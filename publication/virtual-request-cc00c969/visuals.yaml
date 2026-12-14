@@ -1,0 +1,21 @@
+schema: 1
+sections:
+  virtual-request:
+  - id: request-snapshot
+    topic: snapshot
+    kind: flow
+    generation: llm
+    title: 요청의 버퍼 목록을 읽는 시점과 완료를 알리는 시점
+    question: 원본 목록에 접근하는 반복문과 완료 알림을 보내는 반복문은 무엇을 읽습니까?
+    max_nodes: 6
+    require_connected: true
+    prompt: >-
+      Draw a clear two-phase flow. First collect pairs of stream configuration and frame buffer pointers
+      from matching streams. Then iterate the local array to generate frames and emit completion.
+      Emphasize that the original request map is no longer traversed during completion.
+      Describe the two loops at a high level without suggesting a pixel copy or ownership transfer.
+      Use a single directed chain with no branching. The node for generating a frame and setting
+      FrameError on failure must directly precede the completion notification for the same buffer.
+      The previous diagram wrongly forked from the array read to completion and generation as peers.
+      Explicitly show that the notification is sent after the status decision, even on failure.
+      Keep each node short. Use Korean prose and short identifiers. Do not infer control flow from data dependencies.

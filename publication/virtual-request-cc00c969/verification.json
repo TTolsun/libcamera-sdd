@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "change": "5944ea56612caf61c814ddede241922c2d0e332a",
+  "source_file": "src/libcamera/pipeline/virtual/virtual.cpp",
+  "window": [
+    138,
+    183
+  ],
+  "upstream_sync": "https://github.com/TTolsun/libcamera-sdd/actions/runs/49345549064",
+  "generator_pr": "https://github.com/TTolsun/camera-hal-sdd-generator/pull/386",
+  "generator_tree_head": "db806733bdb1996db308cec2098f59f745969698",
+  "base_site_build_id": "5e29301cdfa23a439e916e634b0624b3385f21cee6de62eecca1b09af6b0da37",
+  "build_id": "49d9184280d90bdb183effb99efc225cfbd7786a5e598f33b0adb90bebfb7925",
+  "source_window_sha256": "3a86e15dbff54cc5a3bcb368accb61533307de76ba9a52445e8ba864ca6ce84d",
+  "site": "docs/validation/virtual-request-cc00c969/",
+  "writer_and_translation": {
+    "kind": "cli",
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "args": [
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "max_input_chars": 96000,
+    "timeout_sec": 600,
+    "full_style_guides": false
+  },
+  "independent_reviewer": {
+    "kind": "cli",
+    "runner": "codex",
+    "command": [],
+    "model": "gpt-6.1-terra",
+    "args": [
+      "-c",
+      "model_reasoning_effort=\"high\""
+    ],
+    "max_input_chars": 48000,
+    "timeout_sec": 600
+  },
+  "human_review": "pending",
+  "runtime_camera_execution": false,
+  "full_extraction": {
+    "translation_units": 311,
+    "parse_errors": 0,
+    "scenario_count": 0
+  },
+  "document_translation_units": 1,
+  "pages": 2,
+  "broken_links": 0,
+  "browser_rendering": {
+    "index.html": {
+      "nodes": 5,
+      "edges": 4,
+      "literal_escape_leak": false
+    },
+    "en/index.html": {
+      "nodes": 5,
+      "edges": 4,
+      "literal_escape_leak": false
+    }
+  },
+  "review_decisions": {
+    "omit": 6,
+    "present": 4
+  },
+  "generator_merge": "6a1b6a42a08ac9a5d3abedc61ef7ea32e553e250",
+  "after_merge": {
+    "facts_identical_except_generated_at": true,
+    "site_manifest_sha256": "9881cdc53a870b5ccfc7541ec73dfb92f0a17877059b257d807da75fcb3455b6",
+    "link_errors": 0,
+    "glossary_warnings": [
+      "LLM"
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "items": [
+    {
+      "id": "index.html#$heading-0",
+      "decision": "omit",
+      "reason": "짧은 도입 질문이므로 별도 그림이 필요 없습니다.",
+      "input_sha256": "b70a9a2e8a125fc2e080b742286410dafd0f434af4035142a8d5ed50286845cc"
+    },
+    {
+      "id": "index.html#버퍼를-완료하기-전에-어떤-정보를-보관할까",
+      "decision": "present",
+      "reason": "요청의 관리 시점과 포인터 쌍 복사, 생성 실패 시 상태 변경 및 완료 알림을 설명하며 공유 그림이 두 반복문의 관계를 보여 줍니다(141~145, 154~182행).",
+      "input_sha256": "a769cd618e84fba2293d7e09c2daf049458ed46b298a60fa93ef74d5188ab570"
+    },
+    {
+      "id": "index.html#요청의-버퍼-목록을-읽는-시점과-완료를-알리는-시점",
+      "decision": "present",
+      "reason": "그림은 요청 맵을 읽어 로컬 배열에 저장한 뒤 각 쌍을 처리하고 완료를 알리는 순서를 보여 줍니다(154~182행). 조건 표기도 원문과 일치합니다.",
+      "input_sha256": "ab752844ecff5154de0ee2ace913738e10f58941ba0c9bb4fc5f9233f9a69ec9"
+    },
+    {
+      "id": "index.html#소스-근거",
+      "decision": "omit",
+      "reason": "소스 안내 문구이므로 별도 그림이 필요 없습니다.",
+      "input_sha256": "7db32620d76b923d42bbafca05d424861bdb2b51e8f9fff01cca508b0eb9ac41"
+    },
+    {
+      "id": "index.html#page-evidence",
+      "decision": "omit",
+      "reason": "생성·검토 메타데이터이므로 별도 그림이 필요 없습니다. 해당 이력의 사실 여부는 제공된 코드로 확인할 수 없습니다.",
+      "input_sha256": "e55f878f3fbc4382bca49879cfc2d9b60487934631261169b0d2f414c26c50ee"
+    },
+    {
+      "id": "en/index.html#$heading-0",
+      "decision": "omit",
+      "reason": "번역 및 검토 안내와 짧은 도입 질문으로, 한국어와 뜻이 일치하며 별도 그림이 필요 없습니다.",
+      "input_sha256": "03800627554cc93d69db564f29defdab930e066a516f7068cbbb15227bca707f"
+    },
+    {
+      "id": "en/index.html#버퍼를-완료하기-전에-어떤-정보를-보관할까",
+      "decision": "present",
+      "reason": "한국어 설명과 일치하고 요청 관리 시점, 포인터 복사 및 완료 알림을 코드에 맞게 설명합니다. 공유 그림도 질문에 유용합니다(141~145, 154~182행).",
+      "input_sha256": "f9de6e7554a01a20ce64d195bd0d75ac1bf0002d3b26220e9141657a63c9f979"
+    },
+    {
+      "id": "en/index.html#요청의-버퍼-목록을-읽는-시점과-완료를-알리는-시점",
+      "decision": "present",
+      "reason": "영어 그림의 노드와 간선은 한국어와 일치하며, 배열 복사부터 버퍼별 완료 알림까지의 순서와 일치 조건을 보여 줍니다(154~182행).",
+      "input_sha256": "33be37f86152caefaa57c47c168a963dff26df144b9c9abcdb3af0ed6cbd5176"
+    },
+    {
+      "id": "en/index.html#소스-근거",
+      "decision": "omit",
+      "reason": "한국어와 일치하는 소스 안내 문구로 별도 그림이 필요 없습니다.",
+      "input_sha256": "ce0d728cebe75da893de8ed5548bcd204ab2f5579df5cd1c535c1c8e5541df97"
+    },
+    {
+      "id": "en/index.html#page-evidence",
+      "decision": "omit",
+      "reason": "한국어와 대응하는 생성·검토 메타데이터로 별도 그림이 필요 없습니다. 해당 이력의 사실 여부는 제공된 코드로 확인할 수 없습니다.",
+      "input_sha256": "f22be4d1783a88c2598885142154a24b1707b197a701f3cc3fae50e1ac60efc0"
+    }
+  ],
+  "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "file": "src/libcamera/pipeline/virtual/virtual.cpp",
+  "lines": [
+    138,
+    183
+  ],
+  "human_review": "pending",
+  "source_window_sha256": "3a86e15dbff54cc5a3bcb368accb61533307de76ba9a52445e8ba864ca6ce84d",
+  "build_id": "49d9184280d90bdb183effb99efc225cfbd7786a5e598f33b0adb90bebfb7925"
+}

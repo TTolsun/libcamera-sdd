@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual camera request handling and buffer lifetime · libcamera · Virtual camera request handling</title><link rel="stylesheet" href="../assets/reading.css?v=46721d0841"><link rel="alternate" hreflang="ko" href="../index.html"><link rel="alternate" hreflang="en" href="index.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera · Virtual camera request handling</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../index.html">한국어</a><a lang="en" hreflang="en" href="index.html" aria-current="true">English</a></nav></details><button id="search-open" hidden>Find in document <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Document menu"><details class="nav-group" data-nav-id="group-4d181b0a0e0a714cf7c93789" open><summary>Design document</summary><a href="index.html" aria-current="page">Virtual camera request handling and buffer lifetime</a></details></nav><p class="sidebar-note">Extract the structure from the code and<br> review it alongside the evidence.</p></aside>
+<main id="main"><p class="breadcrumb">Design document <span>/</span> Virtual camera request handling and buffer lifetime</p><h1>Virtual camera request handling and buffer lifetime</h1><div class="page-state"><span class="review-state">Before human review</span><span>Automated checks passed</span><span class="generation-method">Authored from extracted structure and a model-written draft</span><a class="state-help" href="#page-evidence">Status description ↓</a></div>
+<details class="mobile-toc"><summary>Contents of this page</summary><div class="toc">
+<ul>
+<li><a href="#버퍼를-완료하기-전에-어떤-정보를-보관할까">What information should be saved before completing a buffer?</a><ul>
+<li><a href="#요청의-버퍼-목록을-읽는-시점과-완료를-알리는-시점">When the request's buffer list is read and when completion is signaled</a></li>
+</ul>
+</li>
+<li><a href="#소스-근거">Source evidence</a></li>
+</ul>
+</div>
+</details><p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>Check whether any code reads the request's buffer list after completing the last buffer.</strong></p><details class="note scope-notices">
+<summary>Design questions and validation scope</summary>
+<p>The links between each answer and its evidence have been checked. Meaning and execution results require human review.</p>
+<ul class="coverage-links"><li><p>How do you avoid accessing the request's buffer list again when notifying completion of the last buffer?</p><p><a href="#버퍼를-완료하기-전에-어떤-정보를-보관할까">What information should be saved before completing a buffer?</a></p></li></ul><p><span>Scope of review</span>: <span>Links between code evidence and explanations</span></p>
+</details>
+<h2 id="버퍼를-완료하기-전에-어떤-정보를-보관할까">What information should be saved before completing a buffer?</h2>
+<p data-sdd-evidence="[[&quot;src/libcamera/pipeline/virtual/virtual.cpp:138&quot;, &quot;&lt;a class=\&quot;citation\&quot; href=\&quot;https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/virtual/virtual.cpp#L138\&quot;&gt;&lt;code&gt;src/libcamera/pipeline/virtual/virtual.cpp:138&lt;/code&gt;&lt;/a&gt;&quot;]]" data-sdd-excerpts="{&quot;src/libcamera/pipeline/virtual/virtual.cpp:138&quot;: [&quot;#source-a2abb063da3302a4&quot;]}">The request may be completed and managed by the application before the final <code>bufferCompleted.emit()</code> returns, so it is not safe for <code>VirtualCameraData::processRequest</code> to continue iterating directly over the request's buffer map. The first loop finds the matching stream configuration for each stream in the request and copies pairs of stream configuration and buffer pointers into an array. The second loop iterates over that array. It sets the metadata, changes the status to <code>FrameError</code> if <code>generateFrame()</code> returns a value indicating failure, and then calls <code>bufferCompleted.emit(buffer)</code> for each buffer.</p>
+<!-- sdd:visual:request-snapshot -->
+<h3 id="요청의-버퍼-목록을-읽는-시점과-완료를-알리는-시점">When the request's buffer list is read and when completion is signaled</h3>
+<pre class="mermaid">flowchart TB
+
+  v_request["The first loop reads &lt;br/&gt;request-#62;buffers#40;#41; and &lt;br/&gt;streamConfigs#95; to find &lt;br/&gt;matching streams."]
+  v_buffers["It collects pairs of &lt;br/&gt;pointers to matching &lt;br/&gt;streamConfig and buffer &lt;br/&gt;objects in the local &lt;br/&gt;buffers array."]
+  v_buffer["The second loop reads each &lt;br/&gt;pair from the local buffers &lt;br/&gt;array without traversing &lt;br/&gt;the original request map."]
+  v_generate["It generates a frame with &lt;br/&gt;generateFrame and sets the &lt;br/&gt;status to FrameError if the &lt;br/&gt;return value is true."]
+  v_completion["After the status decision, &lt;br/&gt;it signals completion for &lt;br/&gt;the same buffer, even on &lt;br/&gt;failure."]
+  v_request --&gt;|"It stores the pointers for &lt;br/&gt;the matching pair. · stream &lt;br/&gt;#61;#61; #38;streamConfig.stream &lt;br/&gt;#91;true#93;"| v_buffers
+  v_buffers --&gt;|"It reads a pair from the &lt;br/&gt;local array."| v_buffer
+  v_buffer --&gt;|"It passes the retrieved &lt;br/&gt;buffer to frame generation."| v_generate
+  v_generate --&gt;|"After the status decision, &lt;br/&gt;it signals completion for &lt;br/&gt;the same buffer."| v_completion</pre>
+<p><a href="index.request-snapshot.mmd">Original Mermaid</a></p>
+<details class="note">
+<summary>Diagram evidence and verification scope</summary>
+<p>What do the loop that accesses the original list and the loop that sends completion notifications read?</p>
+<p>Source-linked interpretation · automatic link check only · meaning and device execution not yet verified</p>
+<p>LLM-generated diagram draft · Awaiting human review</p>
+<p>Authoring model: <code>cli/codex/gpt-6.1-terra</code></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Elements and transitions</th>
+<th>Source evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span data-sdd-label-en="The first loop reads request-&gt;buffers() and streamConfigs_ to find matching streams.">The first loop reads request-&gt;buffers() and streamConfigs_ to find matching streams.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="It collects pairs of pointers to matching streamConfig and buffer objects in the local buffers array.">It collects pairs of pointers to matching streamConfig and buffer objects in the local buffers array.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="The second loop reads each pair from the local buffers array without traversing the original request map.">The second loop reads each pair from the local buffers array without traversing the original request map.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="It generates a frame with generateFrame and sets the status to FrameError if the return value is true.">It generates a frame with generateFrame and sets the status to FrameError if the return value is true.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="After the status decision, it signals completion for the same buffer, even on failure.">After the status decision, it signals completion for the same buffer, even on failure.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="It stores the pointers for the matching pair. · stream == &amp;streamConfig.stream [true]">It stores the pointers for the matching pair. · stream == &amp;streamConfig.stream [true]</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="It reads a pair from the local array.">It reads a pair from the local array.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="It passes the retrieved buffer to frame generation.">It passes the retrieved buffer to frame generation.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="After the status decision, it signals completion for the same buffer.">After the status decision, it signals completion for the same buffer.</span></td>
+<td><a href="#source-a2abb063da3302a4">src/libcamera/pipeline/virtual/virtual.cpp:138</a></td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<!-- /sdd:visual:request-snapshot -->
+
+
+
+<details class="evidence-links evidence-section"><summary>Section-wide evidence: <span>1</span></summary><ul><li><code>src/libcamera/pipeline/virtual/virtual.cpp</code><span class="evidence-lines"><a href="#source-a2abb063da3302a4" aria-label="src/libcamera/pipeline/virtual/virtual.cpp:138 excerpt"><code>L138</code> excerpt</a> · <a aria-label="src/libcamera/pipeline/virtual/virtual.cpp:138" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/virtual/virtual.cpp#L138">Full source <code>L138</code></a></span></li></ul></details><h2 id="소스-근거">Source evidence</h2>
+<details class="source-excerpts"><summary><span>1</span> source excerpts</summary>
+<p>Each excerpt appears only once. Expand the source text you need to compare it with the explanation.</p>
+<p><a id="source-a2abb063da3302a4"></a></p>
+<details class="note">
+<summary>Source evidence: src/libcamera/pipeline/virtual/virtual.cpp:138</summary>
+<p>Excerpt range: <a class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/virtual/virtual.cpp#L138"><code>src/libcamera/pipeline/virtual/virtual.cpp:138</code></a> to <code>183</code></p>
+<p>SHA-256: <code>3a86e15dbff54cc5a3bcb368accb61533307de76ba9a52445e8ba864ca6ce84d</code></p>
+<div class="highlight"><pre><span></span><code>void VirtualCameraData::processRequest(Request *request,
+                       uint64_t targetTimestamp)
+{
+    /*
+     * A copy of the (stream, buffer) pairs is made because by the time the
+     * last `bufferCompleted.emit()` returns, the request may already be
+     * completed and managed by the application, so iterating its buffer
+     * map directly is not safe.
+     */
+    std::array&lt;std::pair&lt;StreamConfig *, FrameBuffer *&gt;, kMaxStream&gt; buffers;
+    size_t bufferCount = 0;
+    const auto targetTime = std::chrono::steady_clock::time_point{
+        std::chrono::nanoseconds(targetTimestamp)
+    };
+    std::this_thread::sleep_until(targetTime);
+
+    for (const auto &amp;[stream, buffer] : request-&gt;buffers()) {
+        bool found = false;
+        for (auto &amp;streamConfig : streamConfigs_) {
+            if (stream == &amp;streamConfig.stream) {
+                buffers[bufferCount++] = { &amp;streamConfig, buffer };
+                found = true;
+                break;
+            }
+        }
+        ASSERT(found);
+    }
+
+    for (size_t i = 0; i &lt; bufferCount; i++) {
+        const auto &amp;[stream, buffer] = buffers[i];
+        FrameMetadata &amp;fmd = buffer-&gt;_d()-&gt;metadata();
+
+        fmd.status = FrameMetadata::Status::FrameSuccess;
+        fmd.sequence = stream-&gt;seq++;
+        fmd.timestamp = targetTimestamp;
+
+        std::span&lt;const FrameBuffer::Plane&gt; planes = buffer-&gt;planes();
+        for (const auto [j, p] : utils::enumerate(planes))
+            fmd.planes()[j].bytesused = p.length;
+
+        if (stream-&gt;frameGenerator-&gt;generateFrame(stream-&gt;stream.configuration(), buffer))
+            fmd.status = FrameMetadata::Status::FrameError;
+
+        bufferCompleted.emit(buffer);
+    }
+}
+</code></pre></div>
+</details>
+</details>
+
+<p>Next: <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/virtual/virtual.cpp#L138-L183">Virtual camera request handling code</a></p></article><section class="evidence"><h2 id="page-evidence">Document generation and review information</h2><dl><dt>Generation method</dt><dd>Extracted facts and LLM explanations</dd><dt>Verification scope</dt><dd>Tables and figures are generated from facts, and the LLM writes the descriptions. Citation, sentence, and configured structural checks are applied.</dd><dt>Automated checks</dt><dd>Passed (<code>ok</code>). The verification scope lists the items checked. A person checks whether the descriptions are accurate.</dd><dt>Human review</dt><dd>Before human review</dd><dt>Analysis baseline commit</dt><dd><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></dd><dt>Document generation time</dt><dd><code>2026-12-14 17:40:02+00:00</code></dd><dt>Text generation model</dt><dd><code>cli/codex/gpt-6.1-terra</code></dd></dl><details class="note manuscript-record"><summary>Record from when the draft was written</summary><p>This record was saved in the draft at the time it was written. It may differ from the current document's baseline.</p><ul><li>Evidence file: <code>src/libcamera/pipeline/virtual/virtual.cpp</code></li><li>Evidence level: Code verified (static analysis, simple_compdb configuration, commit <code>cc00c96902</code>)</li><li>Automated checks (citations, sentences, and configured structure): passed</li><li>Review status recorded: 2026-12-15 · Awaiting human review</li></ul></details><a href="../index.md">Original Markdown ↗</a></section><nav class="pagination" aria-label="Previous and next documents"></nav>
+<footer>Generated by camera-hal-sdd-generator · Citation checks and human content review are separate.</footer></main>
+<aside class="page-toc"><nav aria-label="Current page contents"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#버퍼를-완료하기-전에-어떤-정보를-보관할까">What information should be saved before completing a buffer?</a><ul>
+<li><a href="#요청의-버퍼-목록을-읽는-시점과-완료를-알리는-시점">When the request's buffer list is read and when completion is signaled</a></li>
+</ul>
+</li>
+<li><a href="#소스-근거">Source evidence</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Find in document</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search documents, sections, terms, and code elements</label><input id="search-input" type="search" autocomplete="off" placeholder="e.g., Pipeline, IPA, class relationships"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Class relationships</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find elements</label><input id="node-search" type="search" placeholder="Diagram element · function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Collapse">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to screen</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag with the mouse or swipe to move the image. 'Fit to screen' provides an overview of the entire image.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script defer src="../assets/site.js?v=46721d0841"></script><script defer src="../assets/reader-tools.js?v=46721d0841"></script></body></html>

@@ -2,8 +2,8 @@
   "schema": 1,
   "source_commit": "adfa719f8ed67d18fd8a0739fc088a1f8b9e7252",
   "upstream_changed": true,
-  "observed_upstream": "7ae183f58d7c2ee8643f002560d3a616e2a77726",
-  "upstream_source_sync": "https://github.com/TTolsun/libcamera-sdd/actions/runs/45845691019",
+  "observed_upstream": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "upstream_source_sync": "https://github.com/TTolsun/libcamera-sdd/actions/runs/49345549064",
   "latest_runtime_execution": false,
   "generator_merge": {
     "pr": "https://github.com/TTolsun/camera-hal-sdd-generator/pull/378",
@@ -279,5 +279,12 @@
     "structural_source_commit": "adfa719f8ed67d18fd8a0739fc088a1f8b9e7252",
     "build_material_commit": "7ae183f58d7c2ee8643f002560d3a616e2a77726",
     "verification": "publication/rcar-gen4-build-conditions/verification.json"
+  },
+  "virtual_request_snapshot": {
+    "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+    "build_id": "49d9184280d90bdb183effb99efc225cfbd7786a5e598f33b0adb90bebfb7925",
+    "site": "docs/validation/virtual-request-cc00c969/",
+    "verification": "publication/virtual-request-cc00c969/verification.json",
+    "human_review": "pending"
   }
 }
