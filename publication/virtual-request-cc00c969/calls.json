@@ -1,0 +1,90 @@
+[
+  {
+    "completed_at": "2026-12-14T17:35:31.540494+00:00",
+    "tag": "virtual-request_snapshot_0",
+    "request_sha256": "6a05c7176cf5756c457a5ca5db5d79e28146dbd485e5128e52d61aa51a1431e0",
+    "response_sha256": "d14906b2d25b4ffb9d1830ceaf2b3d32f9e939f43b45cc98260906b29089d21c",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "8a77047c9c64980402dae76b9b19a9c0ecda4f2e6309561d8718a5d9484ae4e4"
+  },
+  {
+    "completed_at": "2026-12-14T17:35:36.420673+00:00",
+    "tag": "virtual-request_snapshot_0_grounding",
+    "request_sha256": "ee470d6f4b505945a3976ae5203276d21696e1df82ea401ebd810eab38386443",
+    "response_sha256": "471215583f1030382855e2ceb7f400af86e25de96be2ee493e4dba95c36b8034",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "5de98856612935bbcf15f412d901f907c8746cecde7a215d283d1430d336bce2"
+  },
+  {
+    "completed_at": "2026-12-14T17:35:52.100953+00:00",
+    "tag": "visual_virtual-request_request-snapshot_0",
+    "request_sha256": "5ebfb22fc8a8275f00aab8feb9c578ff9d7823a9ea27931130d9590d84f15359",
+    "response_sha256": "9f6800a547f5d2fbe12f735dfb51a1f47e26d50a3d77075bd18c78a07b3c2737",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "09f0b4c0e192c63f927a676b91ad469fc136133845f1b47081821ddbc830cceb"
+  },
+  {
+    "completed_at": "2026-12-14T17:36:45.112146+00:00",
+    "tag": "translation_batch_0_0",
+    "request_sha256": "801b9734ddf0822f14d189dfadc99cca132ddabddc272cb0bc5d6d8683df3ac6",
+    "response_sha256": "928f02942a49242dee2ed551f5b5f25cdbddacefa04b03fea53813dd6d4ccdcf",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "43831df15ec75ffe9f981504e670acc9e0403d31ffcc108514e1d73f6fc29d00"
+  },
+  {
+    "completed_at": "2026-12-14T17:36:55.224545+00:00",
+    "tag": "translation_batch_16_0",
+    "request_sha256": "f3e1fbcdb843f392b35ba9f4c655a83e8fdd7207014600859fd4aef56ff6fe18",
+    "response_sha256": "8e664828a299ce8dc75560a7bc459e8f182ccff58c148c5ff58659d0e9fe806b",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "fff86dad6138223fa21d3ae15f1a7acb9a81d79a11f9138e55d09e498b167af0"
+  },
+  {
+    "completed_at": "2026-12-14T17:37:04.878701+00:00",
+    "tag": "translation_batch_32_0",
+    "request_sha256": "0f0b0df12bd2fb43ff68edee2a2846221696ae59b00672f6eb89f823949dbc31",
+    "response_sha256": "e45bf8e5d5aed6c46a70d32e57ec7330799aad3bc4fe4a54637950752053ce59",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "14aee95060a326047fdc941855265f9b672834b44b480c79291745e1edaed451"
+  },
+  {
+    "completed_at": "2026-12-14T17:37:13.307402+00:00",
+    "tag": "translation_batch_48_0",
+    "request_sha256": "357c7025822fbc88ef25719003594c03b8274b286726f1ca1c6cb0cf98d1e3a3",
+    "response_sha256": "da5690ec1b6d674e4094edd20c3d69a1aeec3d6f3fafc8dc2d718a1fd0534625",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "252ed9c51aca3fe084704e6879450f1c4ccd7f2e2219524fd5167809cb665506"
+  },
+  {
+    "completed_at": "2026-12-14T17:37:20.534092+00:00",
+    "tag": "translation_batch_64_0",
+    "request_sha256": "fb1bd3574808552bf860fab8868117cdb526c5f74f45fa86063164c76ce212f2",
+    "response_sha256": "da218f5f4b849908022ba5ff78347c194c6b7de30064e95d2e91e9c051edc4d7",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "d7b1f6901a4d50a04a1b413df1b281671f2464c73a5a9dc9b85dad9cf9f4ea50"
+  },
+  {
+    "completed_at": "2026-12-14T17:39:27.901050+00:00",
+    "tag": "independent_virtual_request",
+    "request_sha256": "cbbd9679b6a6932194da1eacda4f6161122da172bc337a9fa1c03ce5dbd65e2f",
+    "response_sha256": "4b59e0a46fc1984d8daf31746fb763571c10a077e04850ff2c03da56a3cf1197",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "3d6257059553325b3b3c8922b717f23eda4d37943e8ccc8cf289ae2edd89d1e9"
+  },
+  {
+    "completed_at": "2026-12-14T17:40:01.903655+00:00",
+    "tag": "visual_virtual-request_request-snapshot_0",
+    "request_sha256": "77146d1a52d9fd826b3add3eeccd5c288a0d94628e4f9d7b4d6f1178969456c4",
+    "response_sha256": "fe7e9df8b2915bc064eaafd62d07cc9f3b1e66cf60f48685242cb95b9fa331e4",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "daa6c7da3119b1d0745b6e3a120bd24e6930399f7de3570e0ed45677d3874ab5"
+  },
+  {
+    "completed_at": "2026-12-14T17:41:38.475766+00:00",
+    "tag": "independent_virtual_request",
+    "request_sha256": "2b1d92c53ce3e0133c5f725e230d87bbf3e609b71e33750022fb42b0b0a51ca7",
+    "response_sha256": "c2d5a9f7d956a40ccc10f574a2505643ceb8bf3909e2bf0b7a6686f11b04d0c3",
+    "cli_version": "codex-cli 0.177.4",
+    "stdout_sha256": "82161dfa15ab01d4eb4a9eec9b4b9da5a4dba6ffd6c8bc19a028b4e01b8571e9"
+  }
+]
