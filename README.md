@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [가상 카메라가 요청의 버퍼 목록을 두 번 순회하는 이유](https://ttolsun.github.io/libcamera-sdd/validation/virtual-request-cc00c969/) · [English](https://ttolsun.github.io/libcamera-sdd/validation/virtual-request-cc00c969/en/) · [검증 기록](publication/virtual-request-cc00c969/README.md) · `cc00c969` 기준 별도 문서
+
 - [R-Car Gen4 빌드와 지원 조건](https://ttolsun.github.io/libcamera-sdd/device-integration.html#build-support) · [English](https://ttolsun.github.io/libcamera-sdd/en/device-integration.html#build-support) · [빌드 근거](publication/rcar-gen4-build-conditions/README.md)
 
 - [공개 시작 화면](https://ttolsun.github.io/libcamera-sdd/) · [English](https://ttolsun.github.io/libcamera-sdd/en/) · [장치 검증과 취소 코드 경로](publication/issue347-reader-entries/README.md)

@@ -1,0 +1,32 @@
+sections:
+- id: virtual-request
+  output: index.md
+  kind: prose
+  title: 가상 카메라의 요청 처리와 버퍼 수명
+  lead: 마지막 버퍼를 완료한 뒤에도 요청의 버퍼 목록을 읽는 코드가 있는지 확인하세요.
+  reader: 가상 카메라의 프레임 생성 코드를 수정하는 개발자
+  design_generation: llm
+  semantic_review: true
+  show_evidence: true
+  watch: [src/libcamera/pipeline/virtual/virtual.cpp]
+  design_requirements:
+  - id: lifetime
+    question: 마지막 버퍼의 완료를 알릴 때 요청의 버퍼 목록에 다시 접근하지 않으려면 어떻게 처리합니까?
+  design_topics:
+  - id: snapshot
+    title: 버퍼를 완료하기 전에 어떤 정보를 보관할까
+    covers: [lifetime]
+    question: VirtualCameraData::processRequest는 왜 두 번에 나누어 순회하며 어떤 값을 복사합니까? 프레임 생성 실패와 마지막 완료 알림도 설명하세요.
+    prompt: >-
+      먼저 마지막 알림에서 돌아오기 전에 앱이 요청을 관리할 수 있다는 조건을 설명하세요.
+      원본 목록을 계속 순회할 위험과 두 반복문의 역할을 연결하세요.
+      스트림 설정과 버퍼의 포인터 쌍을 복사하는 동작을 픽셀 복사나 소유권 이전으로 확대하지 마세요.
+      프레임 생성 실패 시 상태와 알림을 구분하세요. 동작이 드러나는 자연스러운 한국어로 쓰세요.
+    sources:
+    - id: process
+      file: src/libcamera/pipeline/virtual/virtual.cpp
+      start: void VirtualCameraData::processRequest(
+      end: "bufferCompleted.emit(buffer);\n\t}\n}"
+  next:
+    title: 가상 카메라의 요청 처리 코드
+    link: https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/virtual/virtual.cpp#L138-L183
