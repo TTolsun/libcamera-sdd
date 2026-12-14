@@ -107,3 +107,8 @@ publication/issue252/** -text -whitespace
 docs/issue252/**/*.md -whitespace
 docs/issue252/assets/mermaid/**/*.mjs -whitespace
 docs/**/*.pdf binary
+
+# Preserve the hashed translation input, source indentation and vendored Mermaid assets.
+publication/virtual-request-cc00c969/english.json -text whitespace=cr-at-eol
+docs/validation/virtual-request-cc00c969/index.md -whitespace
+docs/validation/virtual-request-cc00c969/assets/mermaid/**/*.mjs -whitespace

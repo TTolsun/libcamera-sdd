@@ -1,0 +1,11 @@
+flowchart TB
+
+  v_request["The first loop reads <br/>request-#62;buffers#40;#41; and <br/>streamConfigs#95; to find <br/>matching streams."]
+  v_buffers["It collects pairs of <br/>pointers to matching <br/>streamConfig and buffer <br/>objects in the local <br/>buffers array."]
+  v_buffer["The second loop reads each <br/>pair from the local buffers <br/>array without traversing <br/>the original request map."]
+  v_generate["It generates a frame with <br/>generateFrame and sets the <br/>status to FrameError if the <br/>return value is true."]
+  v_completion["After the status decision, <br/>it signals completion for <br/>the same buffer, even on <br/>failure."]
+  v_request -->|"It stores the pointers for <br/>the matching pair. · stream <br/>#61;#61; #38;streamConfig.stream <br/>#91;true#93;"| v_buffers
+  v_buffers -->|"It reads a pair from the <br/>local array."| v_buffer
+  v_buffer -->|"It passes the retrieved <br/>buffer to frame generation."| v_generate
+  v_generate -->|"After the status decision, <br/>it signals completion for <br/>the same buffer."| v_completion

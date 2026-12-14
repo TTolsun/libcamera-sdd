@@ -1,0 +1,11 @@
+flowchart TB
+%% sdd:translations {"generateFrame으로 프레임을 <br/>생성하고 반환값이 참이면 <br/>상태를 FrameError로 <br/>설정합니다.": "It generates a frame with <br/>generateFrame and sets the <br/>status to FrameError if the <br/>return value is true.", "두 번째 반복문은 원본 <br/>request 맵을 순회하지 않고 <br/>로컬 buffers에서 각 쌍을 <br/>읽습니다.": "The second loop reads each <br/>pair from the local buffers <br/>array without traversing <br/>the original request map.", "로컬 배열에서 쌍을 읽습니다.": "It reads a pair from the <br/>local array.", "상태를 결정한 뒤 같은 <br/>buffer의 완료를 알립니다.": "After the status decision, <br/>it signals completion for <br/>the same buffer.", "상태를 결정한 뒤 실패한 <br/>경우에도 같은 buffer의 <br/>완료를 알립니다.": "After the status decision, <br/>it signals completion for <br/>the same buffer, even on <br/>failure.", "일치하는 streamConfig와 <br/>buffer의 포인터 쌍을 로컬 <br/>buffers에 모읍니다.": "It collects pairs of <br/>pointers to matching <br/>streamConfig and buffer <br/>objects in the local <br/>buffers array.", "일치하는 쌍의 포인터를 <br/>저장합니다. · stream #61;#61; <br/>#38;streamConfig.stream #91;true#93;": "It stores the pointers for <br/>the matching pair. · stream <br/>#61;#61; #38;streamConfig.stream <br/>#91;true#93;", "읽은 buffer를 프레임 생성에 <br/>전달합니다.": "It passes the retrieved <br/>buffer to frame generation.", "첫 번째 반복문은 <br/>request-#62;buffers#40;#41;와 <br/>streamConfigs#95;를 읽어 <br/>일치하는 스트림을 찾습니다.": "The first loop reads <br/>request-#62;buffers#40;#41; and <br/>streamConfigs#95; to find <br/>matching streams."}
+  v_request["첫 번째 반복문은 <br/>request-#62;buffers#40;#41;와 <br/>streamConfigs#95;를 읽어 <br/>일치하는 스트림을 찾습니다."]
+  v_buffers["일치하는 streamConfig와 <br/>buffer의 포인터 쌍을 로컬 <br/>buffers에 모읍니다."]
+  v_buffer["두 번째 반복문은 원본 <br/>request 맵을 순회하지 않고 <br/>로컬 buffers에서 각 쌍을 <br/>읽습니다."]
+  v_generate["generateFrame으로 프레임을 <br/>생성하고 반환값이 참이면 <br/>상태를 FrameError로 <br/>설정합니다."]
+  v_completion["상태를 결정한 뒤 실패한 <br/>경우에도 같은 buffer의 <br/>완료를 알립니다."]
+  v_request -->|"일치하는 쌍의 포인터를 <br/>저장합니다. · stream #61;#61; <br/>#38;streamConfig.stream #91;true#93;"| v_buffers
+  v_buffers -->|"로컬 배열에서 쌍을 읽습니다."| v_buffer
+  v_buffer -->|"읽은 buffer를 프레임 생성에 <br/>전달합니다."| v_generate
+  v_generate -->|"상태를 결정한 뒤 같은 <br/>buffer의 완료를 알립니다."| v_completion
