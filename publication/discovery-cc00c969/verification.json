@@ -1,0 +1,623 @@
+{
+  "inputs": {
+    "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+    "exclude": [
+      "subprojects/**",
+      "test/**",
+      "build/**"
+    ],
+    "generator": "cli/codex/gpt-6.1-terra",
+    "reviewer": "cli/codex/gpt-6.1-terra",
+    "visual_reason": "목차는 읽을 순서와 장별 질문만 짧게 안내합니다. 원리와 예외를 설명하는 그림은 각 장에서 검토합니다."
+  },
+  "tracked": 1567,
+  "eligible": 691,
+  "skipped": {
+    "noncode": 775,
+    "nonregular": 2,
+    "excluded": 97,
+    "large": 2
+  },
+  "routes": [
+    {
+      "question": "카메라 발견과 공개 API는 하드웨어별 파이프라인의 공통 경계를 어떻게 만들며, 실제 장치에는 어떻게 연결되는가?",
+      "files": {
+        "include/libcamera/camera_manager.h": [
+          "CameraManager"
+        ],
+        "src/libcamera/camera_manager.cpp": [
+          "Thread::start",
+          "PipelineHandlerFactoryBase::factory"
+        ],
+        "include/libcamera/internal/pipeline_handler.h": [
+          "PipelineHandler",
+          "DeviceEnumerator",
+          "CameraConfiguration"
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          "PipelineHandlerRkISP1",
+          "RkISP1CameraData"
+        ]
+      }
+    },
+    {
+      "question": "애플리케이션의 캡처 설정과 요청은 프레임 버퍼와 결과 전달까지 어떤 생명주기를 거치는가?",
+      "files": {
+        "src/apps/cam/camera_session.cpp": [
+          "CameraSession",
+          "StreamKeyValueParser"
+        ],
+        "include/libcamera/request.h": [
+          "Request",
+          "FrameBuffer",
+          "CameraControlValidator"
+        ],
+        "src/libcamera/request.cpp": [
+          "Request::Request",
+          "Request::~Request"
+        ],
+        "src/apps/cam/frame_sink.h": [
+          "FrameSink",
+          "Request",
+          "FrameBuffer"
+        ]
+      }
+    },
+    {
+      "question": "Android 카메라 HAL은 플랫폼 인터페이스와 libcamera 사이에서 장치, 요청, 메타데이터를 어떻게 연결하는가?",
+      "files": {
+        "src/android/camera3_hal.cpp": [
+          "CameraHalManager::instance"
+        ],
+        "src/android/camera_hal_manager.h": [
+          "CameraHalManager",
+          "CameraDevice"
+        ],
+        "src/android/camera_request.h": [
+          "Camera3RequestDescriptor",
+          "CameraBuffer",
+          "CameraStream"
+        ],
+        "src/android/camera_capabilities.h": [
+          "CameraCapabilities",
+          "Camera3StreamConfiguration"
+        ]
+      }
+    },
+    {
+      "question": "이미지 처리 알고리즘은 공통 모듈 경계와 하드웨어별 통계·파라미터 제약을 어떻게 결합하는가?",
+      "files": {
+        "src/ipa/libipa/algorithm.h": [
+          "Algorithm",
+          "AlgorithmFactoryBase"
+        ],
+        "src/ipa/libipa/agc.h": [
+          "AgcAlgorithm",
+          "IPACameraSensorInfo",
+          "Histogram"
+        ],
+        "src/ipa/ipu3/algorithms/agc.cpp": [
+          "Agc::configure",
+          "Agc::queueRequest"
+        ],
+        "src/ipa/mali-c55/algorithms/agc.cpp": [
+          "AgcStatistics::decodeBinValue",
+          "AgcStatistics"
+        ]
+      }
+    },
+    {
+      "question": "실제 센서 기반 파이프라인과 소프트웨어 또는 가상 카메라는 프레임 생성 및 처리 경로에서 어떤 제약과 대안을 갖는가?",
+      "files": {
+        "src/libcamera/pipeline/simple/simple.cpp": [
+          "SimplePipelineHandler",
+          "SimpleFrameInfo"
+        ],
+        "src/libcamera/software_isp/software_isp.cpp": [
+          "SoftwareIsp::SoftwareIsp"
+        ],
+        "src/libcamera/pipeline/virtual/virtual.cpp": [
+          "VirtualCameraConfiguration",
+          "PipelineHandlerVirtual"
+        ],
+        "src/libcamera/pipeline/virtual/test_pattern_generator.cpp": [
+          "TestPatternGenerator::generateFrame",
+          "ColorBarsGenerator"
+        ]
+      }
+    }
+  ],
+  "windows": {
+    "include/libcamera/camera_manager.h": {
+      "group": 1,
+      "ranges": [
+        [
+          0,
+          943
+        ]
+      ],
+      "blob": "27835500f781b739863d48398c0d00220d0ea92e"
+    },
+    "src/libcamera/camera_manager.cpp": {
+      "group": 1,
+      "ranges": [
+        [
+          0,
+          11775
+        ]
+      ],
+      "blob": "9c9073053710096f844670e8e1a5b70f2e4372bb"
+    },
+    "include/libcamera/internal/pipeline_handler.h": {
+      "group": 1,
+      "ranges": [
+        [
+          0,
+          4469
+        ]
+      ],
+      "blob": "6a018fe428661c179dc35ec6a986dd5ae22e7b92"
+    },
+    "src/libcamera/pipeline/rkisp1/rkisp1.cpp": {
+      "group": 1,
+      "ranges": [
+        [
+          0,
+          2756
+        ],
+        [
+          22919,
+          24630
+        ],
+        [
+          45268,
+          46979
+        ]
+      ],
+      "blob": "39fe0f0964d755d481fb6efb8114f1c2fe6772d9"
+    },
+    "src/apps/cam/camera_session.cpp": {
+      "group": 2,
+      "ranges": [
+        [
+          0,
+          2540
+        ],
+        [
+          2628,
+          4339
+        ],
+        [
+          6341,
+          8052
+        ],
+        [
+          12112,
+          13823
+        ]
+      ],
+      "blob": "5f66eca22ad587889087d145902557d6b2dfb895"
+    },
+    "include/libcamera/request.h": {
+      "group": 2,
+      "ranges": [
+        [
+          0,
+          1553
+        ]
+      ],
+      "blob": "290983f613520f136f1d56100c665b0e3124ec02"
+    },
+    "src/libcamera/request.cpp": {
+      "group": 2,
+      "ranges": [
+        [
+          0,
+          1997
+        ],
+        [
+          7948,
+          11565
+        ],
+        [
+          15834,
+          17831
+        ]
+      ],
+      "blob": "163d8cf920f6f8852b2125a781706bf884845fee"
+    },
+    "src/apps/cam/frame_sink.h": {
+      "group": 2,
+      "ranges": [
+        [
+          0,
+          635
+        ]
+      ],
+      "blob": "11105c6c191e0f10efde8530ca96bcc149ade8b5"
+    },
+    "src/android/camera3_hal.cpp": {
+      "group": 3,
+      "ranges": [
+        [
+          0,
+          2698
+        ]
+      ],
+      "blob": "a5ad2374a9b65ab5e0aa2bbc42a843c703b77286"
+    },
+    "src/android/camera_hal_manager.h": {
+      "group": 3,
+      "ranges": [
+        [
+          0,
+          1600
+        ]
+      ],
+      "blob": "e2d4eacbb50f4aa844f1a86d8564ac227ebfd63b"
+    },
+    "src/android/camera_request.h": {
+      "group": 3,
+      "ranges": [
+        [
+          0,
+          1979
+        ]
+      ],
+      "blob": "5b479180f0585a3c72314d0a794422aeff8e2419"
+    },
+    "src/android/camera_capabilities.h": {
+      "group": 3,
+      "ranges": [
+        [
+          0,
+          2509
+        ]
+      ],
+      "blob": "56ac1efebcaf97cfa8b0a3b548df55c51e11fb2a"
+    },
+    "src/ipa/libipa/algorithm.h": {
+      "group": 4,
+      "ranges": [
+        [
+          0,
+          2440
+        ]
+      ],
+      "blob": "4ddb16ef3920f867bea443a464f896dbe9a7c2a2"
+    },
+    "src/ipa/libipa/agc.h": {
+      "group": 4,
+      "ranges": [
+        [
+          0,
+          4189
+        ]
+      ],
+      "blob": "bcd42f621ee81d77bd28bc16ef1cf7ca98dc41af"
+    },
+    "src/ipa/ipu3/algorithms/agc.cpp": {
+      "group": 4,
+      "ranges": [
+        [
+          0,
+          7071
+        ]
+      ],
+      "blob": "ccf65da3174f8059a8da8396c0b830eaf9b1ca96"
+    },
+    "src/ipa/mali-c55/algorithms/agc.cpp": {
+      "group": 4,
+      "ranges": [
+        [
+          0,
+          7722
+        ]
+      ],
+      "blob": "22d7bf864bddd72c6bfee5281ad9ffd6b4318026"
+    },
+    "src/libcamera/pipeline/simple/simple.cpp": {
+      "group": 5,
+      "ranges": [
+        [
+          0,
+          2777
+        ],
+        [
+          8200,
+          9911
+        ],
+        [
+          32051,
+          34276
+        ],
+        [
+          64559,
+          66270
+        ]
+      ],
+      "blob": "2f7f4c893fb47881423a9034c3b09841a92555b0"
+    },
+    "src/libcamera/software_isp/software_isp.cpp": {
+      "group": 5,
+      "ranges": [
+        [
+          0,
+          3775
+        ],
+        [
+          5431,
+          8428
+        ],
+        [
+          9863,
+          12860
+        ]
+      ],
+      "blob": "627625b4f54f7f842800886f1c2cd4bf17cddea7"
+    },
+    "src/libcamera/pipeline/virtual/virtual.cpp": {
+      "group": 5,
+      "ranges": [
+        [
+          0,
+          2825
+        ],
+        [
+          6530,
+          8241
+        ],
+        [
+          8325,
+          10036
+        ],
+        [
+          12490,
+          14201
+        ]
+      ],
+      "blob": "72a07eef410b3e93200fa3eef0a5de25bc3d4781"
+    },
+    "src/libcamera/pipeline/virtual/test_pattern_generator.cpp": {
+      "group": 5,
+      "ranges": [
+        [
+          0,
+          4545
+        ]
+      ],
+      "blob": "9e9bc2c5bfef9c38521ab9559ee866049f40deb7"
+    }
+  },
+  "review": {
+    "issues": [],
+    "rationale": "각 장의 제목과 학습 목표는 배정된 설계 개념의 범위에 들어가며, 필요한 개념도 앞선 장에서 다룹니다. 과제는 조건에 따른 판단과 추가 확인을 요구하고, 발췌로 확인할 수 없는 결과를 미리 단정하거나 답을 노출하지 않습니다. 서문부터 장별 질문과 전환까지 자연스럽게 이어지며, 필수적으로 수정할 표현은 없습니다."
+  },
+  "outline_sha256": "58031a0a00580fac6248d4db3a0f85aa20a930806829a92e7cb8e77ac863bcc4",
+  "calls": [
+    {
+      "stage": "group-1/discovery",
+      "request_sha256": "8e2ea2549e45a4128cb82018781db17813de73f05c0023ffee46adfca7acb82d",
+      "response_sha256": "57c583289533c92fc26f36978ef8bb39ff12c6bbe7636684b7a20d91f8bd1a07",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-2/discovery",
+      "request_sha256": "d069c10cef1b07c2afb8b11de6a981dda470ae85fdb53d8f53b0345022a770dd",
+      "response_sha256": "70ef4605c51c6c43bcb1abcc800adeb065c300d7e3824d924c34402bdd12c78b",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-3/discovery",
+      "request_sha256": "034827bd135839be65fb6f9b1595fa49a619f88e06d31b6fe7d94b9cf928f451",
+      "response_sha256": "14cb64f22dfb5e5400d1de5b15bf2aacc4aa8c696d9f93e9aaddb1540942ef87",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-4/discovery",
+      "request_sha256": "db1806731df0c76e4a797ae82460386703b6b37d420b994c1a181d61f2da9d4f",
+      "response_sha256": "d558b3d38f8ac04a0f0835594c82bcf56f1cb12c5c70c3718dfa9fcffe55b613",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-5/discovery",
+      "request_sha256": "5ce2fe8e91be4631a1597d60232fc6b7648a3e85d361ab4814c5fa5ad631336b",
+      "response_sha256": "1649fc0783bdf8425f4ad2343ea36e22c013ac50d6b01da706679d588b7df14f",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "index-1",
+      "request_sha256": "9a02e404c5b17f82e438a7f55657c5630e948cbc0fdcd86cd7f63db7a29222de",
+      "response_sha256": "9c4174596703696f3b10ad681a8e3e0005726a21cef6838b293d3f65d872875c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "plan-1/planning",
+      "request_sha256": "e31c9aa75371a32b3019486b32eb2bc2982b59988898c2ded61cf8d501193014",
+      "response_sha256": "577ed9048e316c79f24e10c65803ef2df2ce8dd312315e1dd6e6ba5461ee8d00",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "plan-1/review",
+      "request_sha256": "5b3b854553a9460bd3e86c3d88045d60f19dd99696398a1f71cbc89734543680",
+      "response_sha256": "0ad60639a59042d1a9286d00f627d2d075d4fd371d1b196c8f2841201db0bfd0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    }
+  ],
+  "chapters": {
+    "01": {
+      "sha256": "0f553a8f588425dcc17bb133493b763678e3a1a7f3c3f76765436d39c7e0ddfd",
+      "evaluation": {
+        "passed": true,
+        "feedback": "",
+        "answers": {
+          "task_1": {
+            "task": "설정된 파이프라인 목록에 등록되지 않은 이름이 포함되어 있고 다른 핸들러가 같은 식별자의 카메라를 등록하려는 상황에서, 공개 목록과 알림에 어떤 일이 생기는지 조건별로 판단하고 근거를 설명하세요.",
+            "role": "카메라 프레임워크 검토자",
+            "answer": "설정된 목록에서는 확인된 파이프라인 이름만 설정 순서대로 시도합니다. 등록되지 않은 이름은 시도 대상이라고 볼 수 없습니다. 다른 핸들러가 같은 ID의 카메라 등록을 요청할 때, 해당 ID가 이미 공개 목록에 있으면 관리자는 중복 등록을 거부합니다. 새 카메라는 목록에 추가되지 않고 그 등록에 따른 cameraAdded도 발생하지 않습니다. 해당 ID가 목록에 없고 추가가 성공하면 카메라가 목록에 들어간 뒤 cameraAdded가 발생합니다. 다만 등록 요청이 관리자에게 전달되어 추가까지 성공할지는 원고만으로 확정할 수 없습니다.",
+            "basis": "원고는 설정 목록이 있으면 확인된 이름만 그 순서로 시도한다고 설명합니다. 또한 관리자가 기존 ID와 중복되는 등록을 거부하고, 추가에 성공하면 목록에 넣은 뒤 cameraAdded를 발생시킨다고 명시합니다. 등록 요청의 전달 구현은 제공되지 않았으므로 요청이 실제 추가로 이어지는지는 판단할 수 없습니다."
+          }
+        },
+        "evaluations": {
+          "task_1": {
+            "outcome": "pass",
+            "file": "src/libcamera/camera_manager.cpp",
+            "reason": "구현은 설정 목록에서 등록되지 않은 팩토리 이름을 건너뛰고 확인된 이름을 순서대로 시도한다. addCamera는 기존 ID와 중복되면 추가와 알림 전에 반환하고, 추가하면 목록에 넣은 뒤 cameraAdded를 발생시킨다. 독자는 두 경우와 등록 요청 전달 구현을 확인할 수 없는 범위를 올바르게 판단했다.",
+            "revision": ""
+          }
+        },
+        "comparison": null
+      },
+      "calls": [
+        {
+          "stage": "1/generation",
+          "request_sha256": "d76fe4015f31de50ff800ed1a0984fef7a3fede503d6a7b5bf67719a7ed6db90",
+          "response_sha256": "311c57d09a2db2b7114a652ba97aaf8b018b27a4763997dd5cd7fe26267d29a1",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/generation",
+          "request_sha256": "f958dc00984a471d6daf8afbf15ec9f0fcce01907ea648c3faa412efc915010a",
+          "response_sha256": "ec490fecba584143e78b6ccd9d6cf0b77ae82318df82551a0243c5a156fef4a7",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/review",
+          "request_sha256": "c3d76b85c6370288c290fd27e4b4561de191404a6cbfd5f819324d2113f10e93",
+          "response_sha256": "eefdda588f9186f2b91dd2f4996f2dba86ca5a1ba167e0c110a746eeb32b0a0c",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/review",
+          "request_sha256": "0e7a66f96c4e69f59f8ae1984bc4a184007137991582febc6c30ffc1e7381540",
+          "response_sha256": "05e1d4951318777819848365811e97f8ec1d25b57cac1fb31bb9eea8a0519553",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        }
+      ],
+      "visuals": [
+        {
+          "heading": "연결된 카메라가 왜 보이지 않을까요?",
+          "reason": "물리 장치의 존재와 공개 목록 사이에 필요한 책임을 구분한다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "탐색한 센서는 언제 카메라가 될까요?",
+          "reason": "탐색과 하드웨어별 판단이 서로 다른 책임임을 보여 준다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "생성된 카메라는 바로 조회될까요?",
+          "reason": "생성, 등록 요청, 공개 조회 사이의 경계와 조건을 보여 준다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "목록에서 사라진 카메라는 어떻게 될까요?",
+          "reason": "현재 등록 여부와 객체 수명, 장치 사용 가능성의 차이를 보여 준다.",
+          "nodes": 4,
+          "edges": 3
+        }
+      ]
+    },
+    "07": {
+      "sha256": "fe5260ff7dd07d1f226672e9be94f9d20182c27606c6ac64d3fe260438b19897",
+      "evaluation": {
+        "passed": true,
+        "feedback": "",
+        "answers": {
+          "task_1": {
+            "task": "지원되는 Bayer 순서를 사용하지만 히스토그램의 샘플링 설정을 바꾸려는 상황에서, 색상별 통계를 해석하기 전에 확인할 조건과 근거를 설명하세요.",
+            "role": "카메라 ISP 통계 검토자",
+            "answer": "색상별 통계를 해석하기 전에 변경된 샘플링 간격과 시작 위치에서 각 색상 채널이 실제로 수집되는지, 버퍼의 각 평면이 어떤 색에 대응하는지 확인해야 합니다. 실제 ISP 입력의 Bayer 순서와 수집 범위·가중치도 함께 확인하세요. 드라이버와 하드웨어 문서에서 채널 수집 및 평면 배치를 확인하고, 설정이 이후 프레임에도 유지되는지와 통계가 유효한지도 관련 구현에서 확인해야 합니다.",
+            "basis": "원고는 샘플링 간격이나 시작 위치에 따라 일부 채널이 채워지지 않거나 평면 위치가 달라질 수 있다고 설명합니다. 기존 RGGB 사례의 평면 순서는 특정 수집 조건에 한정되며, 변경된 조건에서 실제로 어떤 평면이 만들어지는지는 원고만으로 알 수 없습니다. 또한 프레임 0 이후 설정이 유지되는 방식과 통계 유효성 판정 구현은 확인되지 않았습니다."
+          }
+        },
+        "evaluations": {
+          "task_1": {
+            "outcome": "pass",
+            "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+            "reason": "구현 주석은 샘플링 간격과 시작 위치가 바뀌면 일부 채널이 채워지지 않거나 평면 대응이 달라질 수 있다고 명시한다. 독자는 Bayer 순서 외에 실제 채널 수집과 평면 배치를 확인해야 한다고 판단했고, 변경된 설정의 결과와 설정 지속·유효성 판정은 제시된 코드만으로 확인할 수 없다는 한계도 짚었다. 원고와 그림의 나머지 기술적 주장도 소스와 부합한다.",
+            "revision": ""
+          }
+        },
+        "comparison": null
+      },
+      "calls": [
+        {
+          "stage": "1/generation",
+          "request_sha256": "3cb3c2ed537663f1d0d96a300ebe774f56023b57daa77e9eb26346730f6818aa",
+          "response_sha256": "40b9966893322a9b8da2020dc5b207f1cf0c0d2299d614647d4be2a297ead56c",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/generation",
+          "request_sha256": "edb1529564a49be609231209e4a122806a41af2fff8550b3ac822f7e8971abea",
+          "response_sha256": "5b11b8e3f944302c943894a23ed3a6e8d6817ad314393c9a00ed2b8da6f36884",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/review",
+          "request_sha256": "df6f702dd6d26682a558ab4a86d6234b0897e48ba452958ceb8f51edfd7dbc80",
+          "response_sha256": "899a85414b6385d187c006f2f9ca3acfeb45d31201f14d0ee3a98ffe2809d131",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        },
+        {
+          "stage": "1/review",
+          "request_sha256": "3e25feac9a1e0bad2bf577bb133f02e2a7fdbd7fdb58ed11da583858d3334f57",
+          "response_sha256": "dc4c138bcca1aa8cbaaf53f52a2aacaf99b3803967d4d8820af37aaa55373b71",
+          "model": "gpt-6.1-terra",
+          "human_review": "pending"
+        }
+      ],
+      "visuals": [
+        {
+          "heading": "색상 순서만 확인하면 충분할까요?",
+          "reason": "수집 범위와 색상 대응이 서로 다른 책임이며 함께 해석을 뒷받침한다는 관계를 보여 줍니다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "RGGB에서는 버퍼를 어떻게 읽을까요?",
+          "reason": "하나의 통계 블록이 수집 설정과 색상 매핑을 거쳐 색상 히스토그램으로 해석되는 관계를 보여 줍니다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "조건이 바뀌면 무엇이 달라질까요?",
+          "reason": "같은 평면의 색상 대응이 Bayer 순서에 따라 달라지고 샘플링은 별도의 전제임을 보여 줍니다.",
+          "nodes": 4,
+          "edges": 3
+        },
+        {
+          "heading": "색상 통계는 휘도로 어떻게 이어질까요?",
+          "reason": "공통 색상 통계에서 갈라지는 두 계산 경로를 구분합니다.",
+          "nodes": 3,
+          "edges": 2
+        },
+        {
+          "heading": "다음으로 무엇을 확인할까요?",
+          "reason": "프레임 이후의 설정 확인과 통계 상태별 AGC 입력의 차이를 구분합니다.",
+          "nodes": 5,
+          "edges": 4
+        }
+      ]
+    }
+  }
+}
