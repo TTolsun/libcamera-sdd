@@ -16,17 +16,17 @@ If a session has started capture and the last buffer is filled but request compl
 
 ## Contents
 
-1. [Why doesn't the request completion notification arrive when the last buffer is filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html)
-2. [Why can the preference list prevent finding a handler for a connected camera?](https://ttolsun.github.io/libcamera-sdd/en/chapter-02.html)
-3. [Why try Raw when you expected preview?](https://ttolsun.github.io/libcamera-sdd/en/chapter-03.html)
-4. [Why is a different size validated when I request a RAW size?](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html)
-5. [Why does the device need preparation when capture buffers already exist?](https://ttolsun.github.io/libcamera-sdd/en/chapter-05.html)
+1. [Why is there no request completion notification after the last buffer is filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html)
+2. [Why can the preference list prevent a handler from being found when a camera is connected?](https://ttolsun.github.io/libcamera-sdd/en/chapter-02.html)
+3. [Why try Raw when you expected a preview?](https://ttolsun.github.io/libcamera-sdd/en/chapter-03.html)
+4. [Why is a RAW request validated at a different size?](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html)
+5. [Why does the device still need preparation when capture buffers already exist?](https://ttolsun.github.io/libcamera-sdd/en/chapter-05.html)
 6. [Why hasn’t the capture completion notification arrived after the last buffer finished?](https://ttolsun.github.io/libcamera-sdd/en/chapter-06.html)
-7. [Why isn't a completed capture request requeued immediately?](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html)
+7. [Why isn't a completed capture request immediately requeued?](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html)
 8. [Why look up sensor control history after the image buffer is ready?](https://ttolsun.github.io/libcamera-sdd/en/chapter-08.html)
-9. [Are frames without a histogram still processed for automatic exposure?](https://ttolsun.github.io/libcamera-sdd/en/chapter-09.html)
-10. [Why a fence returns after a buffer is added to a request](https://ttolsun.github.io/libcamera-sdd/en/chapter-10.html)
-11. [Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html)
+9. [Do frames without histograms still undergo auto exposure processing?](https://ttolsun.github.io/libcamera-sdd/en/chapter-09.html)
+10. [Why a fence can return after a buffer is added to a request](https://ttolsun.github.io/libcamera-sdd/en/chapter-10.html)
+11. [Why hasn't the completion notification arrived after the last buffer was filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html)
 
 ## Architecture overview
 
