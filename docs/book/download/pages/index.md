@@ -1,22 +1,32 @@
 # 서로 다른 카메라에서 촬영 요청이 처리되기까지
 
+### ForVendor
+
+[카메라 탐색 →](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
+
+### ForDeveloper
+
+[버퍼 관리 →](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
+
+[용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html) · [코드 색인](https://ttolsun.github.io/libcamera-sdd/component-index.html)
+
 검토용 문서
 
 촬영을 시작한 세션에서 마지막 버퍼가 채워졌는데도 요청 완료를 바로 알리지 않는다면, 카메라는 어떤 과정을 거쳐 선택되고 프레임의 설정과 결과는 어떻게 이어질까요?
 
 ## 목차
 
-1. [마지막 버퍼가 채워졌는데 왜 요청 완료 통지가 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-01.html)
-2. [카메라를 연결했는데 왜 선호 목록 때문에 핸들러를 찾지 못할까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-02.html)
-3. [미리보기를 예상했는데 왜 Raw까지 시도할까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-03.html)
-4. [RAW 크기를 요청했는데 왜 다른 크기로 검증될까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-04.html)
-5. [촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-05.html)
-6. [마지막 버퍼가 끝났는데 왜 촬영 완료 통지가 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-06.html)
-7. [촬영이 끝난 요청인데 왜 바로 다시 큐에 들어가지 않을까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-07.html)
-8. [이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-08.html)
-9. [히스토그램이 빠진 프레임도 자동 노출 처리를 거친다고요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-09.html)
-10. [버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유](https://ttolsun.github.io/libcamera-sdd/book/chapter-10.html)
-11. [마지막 버퍼가 채워졌는데 왜 완료 통지는 아직 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/book/chapter-11.html)
+1. [마지막 버퍼가 채워졌는데 왜 요청 완료 통지가 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)
+2. [카메라를 연결했는데 왜 선호 목록 때문에 핸들러를 찾지 못할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
+3. [미리보기를 예상했는데 왜 Raw까지 시도할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-03.html)
+4. [RAW 크기를 요청했는데 왜 다른 크기로 검증될까요?](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)
+5. [촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
+6. [마지막 버퍼가 끝났는데 왜 촬영 완료 통지가 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)
+7. [촬영이 끝난 요청인데 왜 바로 다시 큐에 들어가지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)
+8. [이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-08.html)
+9. [히스토그램이 빠진 프레임도 자동 노출 처리를 거친다고요?](https://ttolsun.github.io/libcamera-sdd/chapter-09.html)
+10. [버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유](https://ttolsun.github.io/libcamera-sdd/chapter-10.html)
+11. [마지막 버퍼가 채워졌는데 왜 완료 통지는 아직 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-11.html)
 
 ## 설계 개요
 
