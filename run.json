@@ -286,5 +286,12 @@
     "site": "docs/validation/virtual-request-cc00c969/",
     "verification": "publication/virtual-request-cc00c969/verification.json",
     "human_review": "pending"
+  },
+  "pisp_cfe_queue": {
+    "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+    "build_id": "50689fcbebf28cda3dc427d3ab3082be6d06d5e8a421acc3b3f131b15b210f0c",
+    "site": "docs/validation/pisp-cfe-cc00c969/",
+    "verification": "publication/pisp-cfe-cc00c969/independent.json",
+    "human_review": "pending"
   }
 }

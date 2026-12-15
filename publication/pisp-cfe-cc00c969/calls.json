@@ -1,0 +1,114 @@
+[
+  {
+    "tag": "pisp-cfe_queue_0",
+    "completed_at": "2026-12-15T14:57:30.184727+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "03b344e85dab4e1516190d5cb0ae1881c7d57fb8a6e3332f6a0c272beaa2ba88",
+    "response_sha256": "430b35489acd996e7b218fbc551a883db4fc178b349f06413c88b84ae169f1cb"
+  },
+  {
+    "tag": "pisp-cfe_queue_0_grounding",
+    "completed_at": "2026-12-15T14:57:34.507022+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "9a535350b77bf4072db42b42bce8e5cab4f9c0e34097884cea2d55261f16643d",
+    "response_sha256": "ac5b9a090f9ec2abb0b21ed269fea965228096ca3939549adf02b2442f2016ae"
+  },
+  {
+    "tag": "visual_pisp-cfe_cfe-queue_0",
+    "completed_at": "2026-12-15T14:57:54.377004+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "a670456bb559cdc735919f4ed40a8ed8e9c52441662c789bb46941b9bbfe1663",
+    "response_sha256": "ad33dd42f35d5598370dad9b5babaf216444c00355d94020cb349e8e1bb0d957"
+  },
+  {
+    "tag": "visual_pisp-cfe_cfe-queue_0",
+    "completed_at": "2026-12-15T14:58:43.081009+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "11042d7dffe4fd68d1bd80dc71b192ff89e1be4204c9d29f6083a6669a0ef17f",
+    "response_sha256": "eab7311a9a3eb6890a41ed7bdab1878dfc322cbe3fbd6448a9f97235a234ad53"
+  },
+  {
+    "tag": "visual_pisp-cfe_cfe-queue_0",
+    "completed_at": "2026-12-15T14:59:36.286019+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "11042d7dffe4fd68d1bd80dc71b192ff89e1be4204c9d29f6083a6669a0ef17f",
+    "response_sha256": "18358150cca2e8ad54aa17ff960a2f2fd462c024d58c391dd61d41386046ffdb"
+  },
+  {
+    "tag": "translation_batch_0_0",
+    "completed_at": "2026-12-15T15:00:29.234307+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "707db0572c89358dd1aa1891b731259e1e2faf7675773ea2cced0797b4280e7f",
+    "response_sha256": "902db9c4d26dedf0c71e2e8a2b6cd2d183ffd8cf268003367f67586ba31c2713"
+  },
+  {
+    "tag": "translation_batch_16_0",
+    "completed_at": "2026-12-15T15:00:36.288422+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "f8620294a3c2d4efc4aa98467c1c2db2a759f962e6a660e0d5e3311163daddf0",
+    "response_sha256": "926dc78e9c84761a24fc6ce97259c63de662c580a3dca5569b2ced2a78c7e4e5"
+  },
+  {
+    "tag": "translation_batch_32_0",
+    "completed_at": "2026-12-15T15:00:41.920348+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "21c61286629c1f9e7162ec22f71d3d7d59aabf6031ae6adc22146c6d4903bc72",
+    "response_sha256": "d3ad86505c1fbe006432db52bc04f13e25cdd2019e42232c8415fbc1e031e9c8"
+  },
+  {
+    "tag": "translation_batch_48_0",
+    "completed_at": "2026-12-15T15:00:48.695765+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "0a2504cfa45ff91416b1541220a4015f7d4f028dddfc4a8be7ef9629f1199f90",
+    "response_sha256": "c53601e935cc493ab7457310e7fbd4aff5d86170e5102d0142942d881e08476d"
+  },
+  {
+    "tag": "translation_batch_64_0",
+    "completed_at": "2026-12-15T15:00:53.644594+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "ea88b7b953ad80b0a0b3dc353cb861e9e7f29318d033f345af182c78775b53d6",
+    "response_sha256": "2937daa5a1d9e178d5011a258e5fe753d1e4461a93a7d6701ba3f5495c3184a4"
+  },
+  {
+    "tag": "independent_pisp_queue",
+    "completed_at": "2026-12-15T15:01:12.231590+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "1951b66d0cd47a6de24c40aa4e10d5eb86ca492ce5ad9a13765369b1045ba44c",
+    "response_sha256": "bdce1796e41ad58bbe158a9e6b200b23b9568aa07441106bb1985f009c44ccce"
+  },
+  {
+    "tag": "visual_pisp-cfe_cfe-queue_0",
+    "completed_at": "2026-12-15T15:02:09.291024+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "493036e71009b5eed0208c06211b8b56413ce004c48d5b277130831d82a6324b",
+    "response_sha256": "06f9eebd4e69063bdb489c8f7a26d45813654376bd2b0e90581c778a4d4e7d42"
+  },
+  {
+    "tag": "translation_batch_0_0",
+    "completed_at": "2026-12-15T15:02:13.358057+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "72a5dcc2b34f14a6bfd332003f78aaa747d9aa7ace813a1e004bec4a8f05f91c",
+    "response_sha256": "2f74f57d1cdfab6a6e5e07cecfa0dc779023abe2c068b9de65bd1b4500f49c68"
+  },
+  {
+    "tag": "independent_pisp_queue",
+    "completed_at": "2026-12-15T15:02:32.466281+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "6a1e6ab9be5ff880ffef184e0b7cc826fa27b0603ab69996b2d839b9f9f5bbff",
+    "response_sha256": "077e57e346c9c90b73e21c4d06fa2dd76807d0d2cf883f9f468e3a0017da120f"
+  },
+  {
+    "tag": "visual_pisp-cfe_cfe-queue_0",
+    "completed_at": "2026-12-15T15:02:57.247161+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "72acd71add31c69fb2005d6cdc171bff31570e33d8ac47cb7311178d7378c2de",
+    "response_sha256": "b89c6e505ea5d6a0ace55fb8b7dcde0381e79e6f9e85ed1495bc8bb8b24da44e"
+  },
+  {
+    "tag": "independent_pisp_queue",
+    "completed_at": "2026-12-15T15:03:18.471991+00:00",
+    "model": "gpt-6.1-terra",
+    "request_sha256": "b4aad74f86eba3b742669d0f5c3bf58ff95b8471797b4e554b43c7a9ff43ac84",
+    "response_sha256": "0610f547078a19c6252b3a8f5648906038007bdf63df41075873ae9c982b4da4"
+  }
+]
