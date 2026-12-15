@@ -1,0 +1,161 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-08.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-08.md" download="chapter-08.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">버퍼가 준비된 뒤에도 남는 일</h2>
+<p>이미지 버퍼가 준비된 뒤에도 그 프레임에 대응하는 센서 제어값과 결과 메타데이터를 처리할 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;취소되지 않은 RAW 이미지&quot;]
+  v2[&quot;센서 제어 이력&quot;]
+  v3[&quot;IPA 처리&quot;]
+  v4[&quot;요청 메타데이터&quot;]
+  v1 --&gt;|&quot;시퀀스로 조회한다&quot;| v2
+  v2 --&gt;|&quot;조회한 값을 전달한다&quot;| v3
+  v3 --&gt;|&quot;프레임 번호로 연결한다&quot;| v4</pre>
+<p>버퍼가 채워지면 필요한 처리가 모두 끝났다고 예상하기 쉽습니다. 하지만 rkisp1은 취소되지 않은 RAW 이미지 버퍼의 시퀀스로 제어 이력을 조회해 IPA에 전달하고, IPA가 내보낸 메타데이터를 해당 요청에 병합합니다. 버퍼 준비와 요청 완료를 같은 사건으로 볼 수 없는 사례입니다.</p>
+<h2 id="d1-section-2">IPA는 어떻게 준비될까요?</h2>
+<p>관리자는 이름과 버전 범위로 모듈을 찾고 서명 유효성에 따라 프록시를 선택합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;이름과 버전&quot;]
+  v2[&quot;일치하는 모듈&quot;]
+  v3[&quot;Threaded 프록시&quot;]
+  v4[&quot;Isolated 프록시&quot;]
+  v5[&quot;생성 실패&quot;]
+  v1 --&gt;|&quot;일치하는 모듈을 찾는다&quot;| v2
+  v1 --&gt;|&quot;모듈이 없으면 반환한다&quot;| v5
+  v2 --&gt;|&quot;서명이 유효하면 생성한다&quot;| v3
+  v2 --&gt;|&quot;서명이 유효하지 않으면 &lt;br/&gt;생성한다&quot;| v4
+  v3 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5
+  v4 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5</pre>
+<p>IPA는 공통 인터페이스와 C 연결 생성 진입점을 제공하고 rkisp1 모듈은 이 진입점에서 자신의 IPA를 만듭니다. rkisp1은 버전 1을 요청하고 센서 제어, 파라미터 완료, 메타데이터 콜백을 연결하며 생성이나 초기화가 실패하면 로드도 실패합니다. 제공된 범위에서는 검색과 서명 검증의 내부 방식, 파이프라인에서 관리자까지의 호출 연결, 각 프록시의 실제 스레드나 프로세스 경계를 확인할 수 없습니다.</p>
+<h2 id="d1-section-3">요청은 RAW 여부에 따라 갈라집니다</h2>
+<p>파이프라인은 프레임 번호와 요청 제어값을 IPA에 전달한 뒤 RAW 여부에 맞춰 버퍼를 준비합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청과 프레임 번호&quot;]
+  v2[&quot;IPA 프레임 컨텍스트&quot;]
+  v3[&quot;비 RAW 파라미터 계산&quot;]
+  v4[&quot;비 RAW 통계 버퍼 큐&quot;]
+  v5[&quot;준비된 비 RAW 통계&quot;]
+  v6[&quot;RAW 이미지 버퍼 큐&quot;]
+  v7[&quot;준비된 RAW 이미지&quot;]
+  v8[&quot;센서 제어 이력&quot;]
+  v9[&quot;IPA 통계 처리&quot;]
+  v10[&quot;메타데이터 처리 완료 표시&quot;]
+  v1 --&gt;|&quot;제어값을 전달해 할당한다&quot;| v2
+  v1 --&gt;|&quot;비 RAW이면 버퍼 쿠키로 &lt;br/&gt;계산을 요청한다&quot;| v3
+  v3 --&gt;|&quot;완료 후 파라미터 큐잉에 &lt;br/&gt;성공하면 큐에 넣는다&quot;| v4
+  v4 --&gt;|&quot;통계 버퍼가 준비된다&quot;| v5
+  v1 --&gt;|&quot;RAW이면 이미지 경로 버퍼를 &lt;br/&gt;직접 큐에 넣는다&quot;| v6
+  v6 --&gt;|&quot;이미지 버퍼가 준비된다&quot;| v7
+  v5 --&gt;|&quot;취소되지 않으면 시퀀스로 &lt;br/&gt;조회한다&quot;| v8
+  v7 --&gt;|&quot;취소되지 않으면 시퀀스로 &lt;br/&gt;조회한다&quot;| v8
+  v8 --&gt;|&quot;조회한 값을 프레임 번호와 &lt;br/&gt;함께 전달한다&quot;| v9
+  v5 --&gt;|&quot;취소되지 않으면 통계 쿠키를 &lt;br/&gt;전달한다&quot;| v9
+  v7 --&gt;|&quot;취소되지 않으면 식별자 0을 &lt;br/&gt;전달한다&quot;| v9
+  v5 --&gt;|&quot;취소되면 표시한다&quot;| v10
+  v7 --&gt;|&quot;취소되면 표시한다&quot;| v10</pre>
+<p>IPA는 전달받은 번호의 프레임 컨텍스트를 할당합니다. 비 RAW에서는 파라미터 계산이 끝나면 파라미터 버퍼를 먼저 큐에 넣고 성공한 경우에만 통계와 이미지 버퍼를 큐에 넣습니다. 취소되지 않은 통계 버퍼가 준비되면 파이프라인은 그 시퀀스로 지연 제어 이력을 조회하고 해당 프레임 번호와 통계 버퍼 쿠키를 함께 processStats에 전달합니다. RAW에서는 파라미터 계산 대신 존재하는 이미지 경로 버퍼를 직접 큐에 넣고, 취소되지 않은 버퍼가 준비되면 이미지 시퀀스로 조회한 이력을 프레임 번호 및 식별자 0과 함께 전달합니다. 어느 쪽이든 해당 버퍼가 취소되면 통계 처리를 호출하지 않고 메타데이터 처리가 끝난 것으로 표시합니다.</p>
+<h2 id="d1-section-4">프레임 번호와 시퀀스는 왜 둘 다 필요할까요?</h2>
+<p>프레임 번호는 요청과 결과를 연결하고 장치 시퀀스는 센서 제어 이력을 조회합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;프레임 번호&quot;]
+  v2[&quot;요청과 IPA 컨텍스트&quot;]
+  v3[&quot;버퍼 시퀀스&quot;]
+  v4[&quot;센서 제어 이력&quot;]
+  v5[&quot;비 RAW 통계 쿠키&quot;]
+  v6[&quot;매핑된 통계 버퍼&quot;]
+  v7[&quot;IPA 통계 처리&quot;]
+  v1 --&gt;|&quot;요청과 결과를 연결한다&quot;| v2
+  v3 --&gt;|&quot;취소되지 않은 버퍼의 이력을 &lt;br/&gt;조회한다&quot;| v4
+  v5 --&gt;|&quot;비 RAW에서 식별한다&quot;| v6
+  v4 --&gt;|&quot;조회한 값을 전달한다&quot;| v7
+  v6 --&gt;|&quot;비 RAW에서 통계를 제공한다&quot;| v7
+  v1 --&gt;|&quot;처리할 프레임을 지정한다&quot;| v7</pre>
+<p>비 RAW 통계 처리에 전달되는 프레임 번호는 버퍼에서 찾은 요청 정보의 번호이며, 현재 프레임 번호를 장치 시퀀스보다 크게 갱신하는 경우에도 이 전달값은 바뀌지 않습니다. IPA는 비 RAW에서 쿠키로 매핑된 통계 버퍼에 접근하고, RAW에서는 통계 포인터를 null로 두므로 식별자 0으로 통계 버퍼를 읽지 않습니다. 프레임 번호와 시퀀스를 하나로 취급하면 둘이 다를 때 결과 연결과 제어 이력 조회를 함께 설명할 수 없습니다.</p>
+<h2 id="d1-section-5">센서 제어와 메타데이터의 경로</h2>
+<p>IPA가 내보낸 센서 제어값은 지연 큐로 가고 메타데이터는 해당 요청에 병합됩니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;IPA 알고리즘 처리&quot;]
+  v2[&quot;센서 제어값&quot;]
+  v3[&quot;지연 제어 큐&quot;]
+  v4[&quot;결과 메타데이터&quot;]
+  v5[&quot;해당 요청&quot;]
+  v1 --&gt;|&quot;처리 후 먼저 내보낸다&quot;| v2
+  v2 --&gt;|&quot;파이프라인이 넣는다&quot;| v3
+  v1 --&gt;|&quot;센서 제어 뒤 내보낸다&quot;| v4
+  v4 --&gt;|&quot;프레임 번호로 찾아 병합한다&quot;| v5</pre>
+<p>IPA는 전달받은 센서 제어값에서 추출한 값을 해당 프레임 컨텍스트에 기록하고 활성 알고리즘을 실행합니다. RAW 설정에서는 RAW를 지원하지 않는 알고리즘이 비활성화됩니다. 파이프라인의 센서 제어 콜백은 프레임 인자를 사용하지 않고 큐 삽입 결과도 확인하지 않으므로 제어값이 반드시 받아들여졌다고 볼 수 없습니다. 두 결과를 같은 즉시 적용 결과로 묶으면 메타데이터가 요청에 연결되는 일과 제어별 지연에 맞춰 센서에 쓰는 일을 설명하기 어렵습니다.</p>
+<h2 id="d1-section-6">이력 조회가 실제 적용을 증명할까요?</h2>
+<p>지연 제어 이력은 시퀀스에 대응하도록 저장한 값을 돌려주며 센서를 다시 읽지는 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;센서별 제어 지연&quot;]
+  v2[&quot;프레임 시작&quot;]
+  v3[&quot;제어값 쓰기&quot;]
+  v4[&quot;장치 시퀀스&quot;]
+  v5[&quot;저장된 이력&quot;]
+  v6[&quot;실제 센서 적용&quot;]
+  v1 --&gt;|&quot;제어별 쓰기 시점을 정한다&quot;| v3
+  v2 --&gt;|&quot;갱신된 값을 쓰게 한다&quot;| v3
+  v4 --&gt;|&quot;최대 지연을 반영해 조회한다&quot;| v5
+  v5 --&gt;|&quot;일치 여부를 별도로 확인해야 &lt;br/&gt;한다&quot;| v6
+  v3 --&gt;|&quot;쓰기 성공과 센서 지연에 &lt;br/&gt;따라 영향을 준다&quot;| v6</pre>
+<p>카메라 생성 시 센서별 지연으로 지연 제어를 만들고 프레임 시작에 쓰기를 연결합니다. 제어별 지연과 최대 지연의 차이에 따라 갱신된 값을 나눠 쓰며 우선순위가 지정된 VBLANK는 먼저 별도로 씁니다. 조회는 시퀀스에서 최대 지연을 뺀 위치를 사용하되 음수이면 0을 사용합니다. 문서는 충분한 요청 큐 깊이를 적용 조건으로 설명하며 16칸 이력에서 너무 오래된 값을 읽지 않도록 요구합니다. 이벤트 전달과 센서 지연이 모델에 맞고 쓰기가 성공해야 이력이 실제 적용값에 대응한다고 볼 수 있고, IPA가 제어를 내보낼 때의 프레임 번호에도 센서 내부 지연을 고려해야 한다는 TODO가 남아 있습니다.</p>
+<h2 id="d1-section-7">다음에 확인할 프레임 상태</h2>
+<p>다음 장에서 IPA에 전달된 프레임 상태와 측정값이 자동 노출 처리에 어떻게 쓰이는지 확인하세요.</p>
+<p>실제 센서 적용까지 판단해야 한다면 프레임 시작 이벤트 전달, 센서별 지연, 장치 쓰기 결과와 충분한 요청 큐 깊이를 함께 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
