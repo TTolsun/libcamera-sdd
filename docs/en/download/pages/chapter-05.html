@@ -1,80 +1,97 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why does the device need preparation when capture buffers already exist?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Why does the device still need preparation when capture buffers already exist?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-05.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-05.md" download="chapter-05.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Why does the device need preparation when capture buffers already exist?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why does the device still need preparation when capture buffers already exist?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d1-section-1">Memory allocation and device preparation are separate</h2>
-<p>Even after cam allocates capture buffers, the device must separately prepare to receive them.</p>
+<p>Even after cam has allocated capture buffers, the device must separately prepare to accept them.</p>
 <pre class="mermaid">flowchart TB
   v1["cam frame buffers"]
   v2["Device import preparation"]
   v3["Capture queue"]
-  v1 --&gt;|"Supplies buffers later"| v3
-  v2 --&gt;|"Prepares buffer management"| v3</pre>
-<p>It is easy to assume that allocating buffers also prepares the device, but cam allocates per-stream buffers and attaches them to requests before starting the camera, and the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these as one responsibility cannot explain a state where memory is available but the device is not yet ready to receive it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.</p>
+  v1 --&gt;|"Provides buffers later"| v3
+  v2 --&gt;|"Prepares to manage incoming &lt;br/&gt;buffers"| v3</pre>
+<p>It is easy to assume that allocating buffers also prepares the device, but cam allocates buffers for each stream and attaches them to requests before starting the camera, while the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these as one responsibility cannot explain a state where memory is already allocated but the device is not yet ready to accept it. Some applications provide buffers externally, so cam's allocation sequence does not apply in every case.</p>
 <h2 id="d1-section-2">The count passed to an active path</h2>
-<p>When the main path is active, the pipeline passes its stream's bufferCount to the path, which prepares to import that same number of buffers.</p>
+<p>When the main path is active, the pipeline passes the stream's bufferCount to the path, which prepares to import that many buffers.</p>
 <pre class="mermaid">flowchart TB
   v1["Active main stream"]
-  v2["Start main path"]
+  v2["Main path start"]
   v3["Import preparation"]
   v4["Inactive main path"]
-  v5["Skip start call"]
+  v5["Start call skipped"]
   v6["Existing, active self stream"]
-  v7["Start self path"]
+  v7["self path start"]
   v1 --&gt;|"Passes bufferCount"| v2
   v2 --&gt;|"Passes the same count"| v3
   v4 --&gt;|"Skips start"| v5
   v6 --&gt;|"Passes its own bufferCount"| v7
   v7 --&gt;|"Prepares using its own count"| v3</pre>
-<p>The self path also passes its stream's count only if the path exists and is active. Sensor size and RAW format support are separate conditions that narrow configuration candidates earlier; the full process by which those results are applied to the final stream configuration and device is not established here. When the dewarper is used, separately allocated ISP internal main path buffers use the minimum buffer count, so the passed count does not apply to all internal buffers.</p>
-<h2 id="d1-section-3">Import preparation and start</h2>
-<p>importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache of the same size for index mapping.</p>
+<p>The self path likewise passes its stream's count only if the path exists and is active. Sensor size and RAW format support are separate conditions that narrow the configuration candidates earlier; the full process by which those results affect the final stream configuration and device is not established here. When the dewarper is used, separately allocated ISP internal main path buffers use the minimum buffer count, so the passed count does not represent every internal buffer count.</p>
+<h2 id="d1-section-3">Why the buffer count is not overwritten with 4</h2>
+<p>Previously, rkisp1 unconditionally changed bufferCount to 4 when validating a stream configuration. A larger count specified by the user was not preserved, even if they intended to allocate that many frame buffers with FrameBufferAllocator.</p>
+<p>To address this, validation was changed to preserve larger user-specified counts while maintaining a minimum of 4. In that change, a count below 4 was adjusted to 4 and the configuration marked adjusted. Currently, active paths prepare imports using each stream's bufferCount.</p>
+<pre class="mermaid">flowchart TB
+  v1["Specified bufferCount"]
+  v2["Previous validation"]
+  v3["Revised validation"]
+  v4["Set to 4"]
+  v5["Preserve larger count"]
+  v6["Adjust to at least 4"]
+  v1 --&gt;|"Uses previous validation"| v2
+  v2 --&gt;|"Always overwrites"| v4
+  v1 --&gt;|"Uses revised validation"| v3
+  v3 --&gt;|"Preserves counts above 4"| v5
+  v3 --&gt;|"Marks adjusted below 4"| v6
+  v3 --&gt;|"Keeps 4 unchanged"| v4</pre>
+<p>A stream's buffer count does not determine the scale of every operation. Currently, cam creates requests based on the smallest number of buffers allocated to any stream.</p>
+<h2 id="d1-section-4">Preparing imports and starting</h2>
+<p>importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache of the same size for associating buffers with indices.</p>
 <pre class="mermaid">flowchart TB
   v1["Import request"]
   v2["Cache creation"]
   v3["Import failure"]
   v4["Streaming start attempt"]
   v5["Running state"]
-  v6["Preparation cleanup"]
-  v1 --&gt;|"Creates the cache if the &lt;br/&gt;driver request succeeds"| v2
-  v1 --&gt;|"Returns if a cache exists &lt;br/&gt;or the request fails"| v3
+  v6["Release preparation &lt;br/&gt;resources"]
+  v1 --&gt;|"Creates cache if the driver &lt;br/&gt;request succeeds"| v2
+  v1 --&gt;|"Returns failure if a cache &lt;br/&gt;exists or the request fails"| v3
   v2 --&gt;|"Attempts to start after &lt;br/&gt;preparation succeeds"| v4
-  v4 --&gt;|"Sets the state if start &lt;br/&gt;succeeds"| v5
+  v4 --&gt;|"Sets running state if start &lt;br/&gt;succeeds"| v5
   v4 --&gt;|"Calls cleanup if start fails"| v6</pre>
-<p>If import fails, streaming does not start; if start fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, unlike the -EBUSY stated in the comment. This scope does not establish how the requested count maps to actual driver resources or whether this path's success leads to the entire camera starting.</p>
-<h2 id="d1-section-4">When does a buffer return?</h2>
-<p>Once an actual buffer is queued to the capture device, the device can fill it with data and return it.</p>
+<p>If import fails, streaming does not start; if starting fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, unlike the -EBUSY stated in the comment. This scope does not establish how the requested count maps to actual driver resources or whether success on this path leads to the entire camera starting.</p>
+<h2 id="d1-section-5">When do buffers return?</h2>
+<p>When an actual buffer is queued to the capture device, the device can fill it with data and return it.</p>
 <pre class="mermaid">flowchart TB
   v1["Actual buffer"]
   v2["Queue buffer"]
   v3["Capture device"]
-  v4["Return attempt"]
+  v4["Dequeue attempt"]
   v5["Returned buffer"]
   v6["No buffer"]
   v7["bufferReady"]
-  v1 --&gt;|"Supplies a buffer"| v2
-  v2 --&gt;|"Passes the index and file &lt;br/&gt;descriptor if conditions &lt;br/&gt;are met"| v3
+  v1 --&gt;|"Provides a buffer"| v2
+  v2 --&gt;|"Passes an index and file &lt;br/&gt;descriptor if conditions &lt;br/&gt;are met"| v3
   v3 --&gt;|"Can return a filled buffer"| v4
   v4 --&gt;|"Can return a buffer"| v5
   v4 --&gt;|"Can return null"| v6
   v5 --&gt;|"Emits a notification"| v7</pre>
-<p>queueBuffer obtains an index from the cache and passes the DMABUF file descriptor, but cannot queue the buffer if stopping is in progress, the cache is missing, or the plane count and contiguity conditions are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that the request is complete.</p>
-<h2 id="d1-section-5">Stopping and what to check next</h2>
+<p>queueBuffer obtains an index from the cache and passes DMABUF file descriptors, but cannot queue the buffer if stopping is in progress, the cache is absent, or plane count and contiguity requirements are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that the request has completed.</p>
+<h2 id="d1-section-6">Stopping and what to check next</h2>
 <p>A running path attempts to stop streaming, then releases buffer management resources.</p>
 <pre class="mermaid">flowchart TB
   v1["Running path"]
   v2["Stop attempt"]
-  v3["Buffer management cleanup"]
+  v3["Release buffer management"]
   v4["Clear running state"]
   v5["Path not running"]
   v6["Immediate return"]
-  v1 --&gt;|"Attempts to stop"| v2
+  v1 --&gt;|"Attempts to stop streaming"| v2
   v2 --&gt;|"Calls cleanup regardless of &lt;br/&gt;success"| v3
-  v3 --&gt;|"Clears the state after &lt;br/&gt;cleanup"| v4
+  v3 --&gt;|"Clears running state after &lt;br/&gt;cleanup"| v4
   v5 --&gt;|"Returns without action when &lt;br/&gt;stop is called"| v6</pre>
-<p>Resource cleanup is called even if streamOff fails, so this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. In the next chapter, examine the conditions for submitting a request and for completing it after buffer completion.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<p>Resource cleanup is called even if streamOff fails, so this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. The next chapter examines the conditions for submitting a request and for completing it after buffer completion.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/521177161a76949e85a76ddebe0694db7545ae4f"><code>521177161a76</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

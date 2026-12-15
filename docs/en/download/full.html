@@ -3,21 +3,21 @@
 <title>libcamera Design Document · Whole document</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="full.md" download="libcamera-Design-Document.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-cover"><h1>libcamera Design Document · Whole document</h1><p>12 pages</p><dl><dt>Analyzed source commit</dt><dd><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></dd><dt>Source site</dt><dd><a href="https://ttolsun.github.io/libcamera-sdd/en/">https://ttolsun.github.io/libcamera-sdd/en/</a></dd></dl><p class="full-notice">This file combines every page of the site into one copy. Code and documents changed after it was made are not included, so check the analyzed source commit. Automated checks such as citation checks are not human review approval. Each page ends with its generation and review record.</p><nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">Contents</h2><ol><li>Start Here<ol><li><a href="#doc-1">How capture requests are processed across cameras</a></li><li><a href="#doc-2">Why doesn't the request completion notification arrive when the last buffer is filled?</a></li></ol></li><li>ForVendor<ol><li><a href="#doc-3">Why can the preference list prevent finding a handler for a connected camera?</a></li><li><a href="#doc-4">Why try Raw when you expected preview?</a></li><li><a href="#doc-5">Why is a different size validated when I request a RAW size?</a></li></ol></li><li>ForDeveloper<ol><li><a href="#doc-6">Why does the device need preparation when capture buffers already exist?</a></li><li><a href="#doc-7">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li><li><a href="#doc-8">Why isn't a completed capture request requeued immediately?</a></li><li><a href="#doc-9">Why look up sensor control history after the image buffer is ready?</a></li><li><a href="#doc-10">Are frames without a histogram still processed for automatic exposure?</a></li><li><a href="#doc-11">Why a fence returns after a buffer is added to a request</a></li><li><a href="#doc-12">Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?</a></li></ol></li></ol></nav></section><section class="full-page" id="doc-1"><p class="breadcrumb">Start Here</p><h1>How capture requests are processed across cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="#doc-3">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="#doc-6">Buffer Management →</a></section></div><p><a href="../glossary.html">Glossary</a> · <a href="../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
+<main id="main"><section class="full-cover"><h1>libcamera Design Document · Whole document</h1><p>12 pages</p><dl><dt>Analyzed source commit</dt><dd><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></dd><dt>Source site</dt><dd><a href="https://ttolsun.github.io/libcamera-sdd/en/">https://ttolsun.github.io/libcamera-sdd/en/</a></dd></dl><p class="full-notice">This file combines every page of the site into one copy. Code and documents changed after it was made are not included, so check the analyzed source commit. Automated checks such as citation checks are not human review approval. Each page ends with its generation and review record.</p><nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">Contents</h2><ol><li>Start Here<ol><li><a href="#doc-1">How capture requests are processed across cameras</a></li><li><a href="#doc-2">Why is there no request completion notification after the last buffer is filled?</a></li></ol></li><li>ForVendor<ol><li><a href="#doc-3">Why can the preference list prevent a handler from being found when a camera is connected?</a></li><li><a href="#doc-4">Why try Raw when you expected a preview?</a></li><li><a href="#doc-5">Why is a RAW request validated at a different size?</a></li></ol></li><li>ForDeveloper<ol><li><a href="#doc-6">Why does the device still need preparation when capture buffers already exist?</a></li><li><a href="#doc-7">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li><li><a href="#doc-8">Why isn't a completed capture request immediately requeued?</a></li><li><a href="#doc-9">Why look up sensor control history after the image buffer is ready?</a></li><li><a href="#doc-10">Do frames without histograms still undergo auto exposure processing?</a></li><li><a href="#doc-11">Why a fence can return after a buffer is added to a request</a></li><li><a href="#doc-12">Why hasn't the completion notification arrived after the last buffer was filled?</a></li></ol></li></ol></nav></section><section class="full-page" id="doc-1"><p class="breadcrumb">Start Here</p><h1>How capture requests are processed across cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="#doc-3">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="#doc-6">Buffer Management →</a></section></div><p><a href="../glossary.html">Glossary</a> · <a href="../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><p>If a session has started capture and the last buffer is filled but request completion is not reported immediately, how was the camera selected, and how do frame settings lead to results?</p>
 <h2 id="d1-section-1">Contents</h2>
 <ol>
-<li><a href="#doc-2">Why doesn't the request completion notification arrive when the last buffer is filled?</a></li>
-<li><a href="#doc-3">Why can the preference list prevent finding a handler for a connected camera?</a></li>
-<li><a href="#doc-4">Why try Raw when you expected preview?</a></li>
-<li><a href="#doc-5">Why is a different size validated when I request a RAW size?</a></li>
-<li><a href="#doc-6">Why does the device need preparation when capture buffers already exist?</a></li>
+<li><a href="#doc-2">Why is there no request completion notification after the last buffer is filled?</a></li>
+<li><a href="#doc-3">Why can the preference list prevent a handler from being found when a camera is connected?</a></li>
+<li><a href="#doc-4">Why try Raw when you expected a preview?</a></li>
+<li><a href="#doc-5">Why is a RAW request validated at a different size?</a></li>
+<li><a href="#doc-6">Why does the device still need preparation when capture buffers already exist?</a></li>
 <li><a href="#doc-7">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li>
-<li><a href="#doc-8">Why isn't a completed capture request requeued immediately?</a></li>
+<li><a href="#doc-8">Why isn't a completed capture request immediately requeued?</a></li>
 <li><a href="#doc-9">Why look up sensor control history after the image buffer is ready?</a></li>
-<li><a href="#doc-10">Are frames without a histogram still processed for automatic exposure?</a></li>
-<li><a href="#doc-11">Why a fence returns after a buffer is added to a request</a></li>
-<li><a href="#doc-12">Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?</a></li>
+<li><a href="#doc-10">Do frames without histograms still undergo auto exposure processing?</a></li>
+<li><a href="#doc-11">Why a fence can return after a buffer is added to a request</a></li>
+<li><a href="#doc-12">Why hasn't the completion notification arrived after the last buffer was filled?</a></li>
 </ol>
 <h2 id="d1-section-2">Architecture overview</h2>
 <p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
@@ -152,44 +152,56 @@
 <td>Adding RAW size candidates and selecting the sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
 </tr>
 </tbody>
-</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-2"><p class="breadcrumb">Start Here</p><h1>Why doesn't the request completion notification arrive when the last buffer is filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-2"><p class="breadcrumb">Start Here</p><h1>Why is there no request completion notification after the last buffer is filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d2-section-1">Buffer completion and request completion are different</h2>
-<p>During capture, the request completion notification may not arrive as soon as the last buffer is filled.</p>
+<p>During capture, the request completion notification may not arrive immediately after the last buffer is filled.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completion"]
   v2["Handler request completion"]
-  v3["Notification to the &lt;br/&gt;application"]
-  v1 --&gt;|"does not automatically &lt;br/&gt;complete"| v2
-  v2 --&gt;|"Explicit request completion &lt;br/&gt;triggers the notification"| v3</pre>
-<p>It is easy to expect the request to finish automatically when all buffers are complete, but the common camera interface emits the completion signal only when the handler explicitly completes the request. Treating the two completions as the same event cannot explain why the last buffer can be complete while the request remains incomplete.</p>
-<h2 id="d2-section-2">Common responsibilities and handler responsibilities</h2>
+  v3["Application completion &lt;br/&gt;notification"]
+  v1 --&gt;|"Does not automatically &lt;br/&gt;complete"| v2
+  v2 --&gt;|"Triggers when explicitly &lt;br/&gt;completed"| v3</pre>
+<p>It is easy to expect the request to complete automatically when all buffers are done, but the handler must explicitly complete the request before the common camera interface emits a completion signal. Treating the two completions as the same event cannot explain why the last buffer is done while the request remains incomplete.</p>
+<h2 id="d2-section-2">Explicit completion for metadata and completion order</h2>
+<p>Previously, a request completed automatically when its last buffer finished. As a result, handlers could not delay completion while waiting for all metadata or guarantee that requests completed in queue order.</p>
+<p>To address this, handlers were changed to complete requests explicitly, and methods were added to the base class to help complete buffers and requests. Handlers must still call completeRequest() after finishing any necessary work following the last buffer. This gives them an opportunity to wait for metadata and manage completion order, but each handler must perform the necessary work.</p>
+<pre class="mermaid">flowchart TB
+  v1["Last buffer completion"]
+  v2["Previous automatic &lt;br/&gt;completion"]
+  v3["Opportunity to handle &lt;br/&gt;metadata and ordering"]
+  v4["Explicit handler completion"]
+  v1 --&gt;|"Completes automatically in &lt;br/&gt;the previous approach"| v2
+  v1 --&gt;|"Allows handling before &lt;br/&gt;explicit completion"| v3
+  v3 --&gt;|"Completes after necessary &lt;br/&gt;work"| v4</pre>
+<p>Explicit completion does not always mean a delay. When it was introduced, the three existing handlers completed requests as soon as the buffers completed because they did not need more complex processing.</p>
+<h2 id="d2-section-3">Common responsibilities and handler responsibilities</h2>
 <p>The application uses Camera to manage configurations and requests, while the associated PipelineHandler implements hardware-specific processing.</p>
 <pre class="mermaid">flowchart TB
   v1["Application"]
   v2["Camera"]
   v3["Associated handler"]
   v4["Hardware-specific &lt;br/&gt;implementation"]
-  v1 --&gt;|"uses the common interface"| v2
-  v2 --&gt;|"holds the handler"| v3
-  v3 --&gt;|"delegates configuration and &lt;br/&gt;device request processing"| v4</pre>
-<p>Camera provides configuration generation and application, request creation and submission, start and stop operations, and completion signals. The handler provides implementation points for configuration generation and application, buffer export, and device request processing, and also handles request registration and common queue processing. This boundary lets applications use the same interface while delegating camera-specific processing to the associated handler.</p>
-<h2 id="d2-section-3">When is the rkisp1 configuration applied?</h2>
-<p>Even a stream configuration generated by rkisp1 is applied by the handler only when validation returns exactly Valid.</p>
+  v1 --&gt;|"Uses the common interface"| v2
+  v2 --&gt;|"Holds the handler"| v3
+  v3 --&gt;|"Delegates configuration and &lt;br/&gt;device request processing"| v4</pre>
+<p>Camera provides configuration generation and application, request creation and submission, start and stop operations, and completion signals. The handler provides implementation points for configuration generation and application, buffer export, and device request processing. It also handles request registration and common queue processing. This boundary lets applications use the same interface while delegating camera-specific processing to the associated handler.</p>
+<h2 id="d2-section-4">When is an rkisp1 configuration applied?</h2>
+<p>A stream configuration generated by rkisp1 is applied by the handler only when validation returns exactly Valid.</p>
 <pre class="mermaid">flowchart TB
-  v1["rkisp1 configuration by role"]
+  v1["Role-based rkisp1 &lt;br/&gt;configuration"]
   v2["Configuration validation"]
   v3["Valid"]
   v4["Adjusted or Invalid"]
   v5["Handler configuration &lt;br/&gt;application"]
   v6["Configuration review"]
-  v1 --&gt;|"validates"| v2
-  v2 --&gt;|"returns Valid when valid"| v3
-  v2 --&gt;|"returns Adjusted or Invalid"| v4
-  v3 --&gt;|"applies in an allowed state"| v5
-  v4 --&gt;|"rejects this application &lt;br/&gt;attempt"| v6</pre>
-<p>The rkisp1 handler generates a configuration on the path selected for the requested roles and configures the sensor and pipeline when applying it. When Camera is in a state that permits configuration, an Adjusted validation result prevents that call from applying the configuration even though the values were adjusted toward a workable configuration. The application must decide whether to accept the adjusted values or try others. Invalid means automatic adjustment is impossible. A handler application error or a missing stream connection after application also prevents successful configuration.</p>
-<h2 id="d2-section-4">How is request completion determined?</h2>
-<p>Even though request creation and submission use the common interface, the handler must explicitly complete the request after the last buffer.</p>
+  v1 --&gt;|"Validates"| v2
+  v2 --&gt;|"Returns Valid if valid"| v3
+  v2 --&gt;|"Returns Adjusted or Invalid"| v4
+  v3 --&gt;|"Applies in an allowed state"| v5
+  v4 --&gt;|"Rejects this application &lt;br/&gt;attempt"| v6</pre>
+<p>The rkisp1 handler generates a configuration from paths selected for the requested roles and configures the sensor and pipeline when applying it. When Camera is in a state that allows configuration, a validation result of Adjusted prevents that call from applying the configuration even if the values were changed to feasible ones. The application must decide whether to accept the adjusted values or try others. Invalid means automatic adjustment is not possible. A handler application error or a missing stream association after application also prevents successful configuration.</p>
+<h2 id="d2-section-5">How is request completion determined?</h2>
+<p>Even though the common interface handles request creation and submission, the handler must explicitly complete the request after the last buffer.</p>
 <pre class="mermaid">flowchart TB
   v1["Request creation and &lt;br/&gt;registration"]
   v2["Request submission checks"]
@@ -197,70 +209,87 @@
   v4["Last buffer completion"]
   v5["Explicit request completion"]
   v6["Completion signal"]
-  v1 --&gt;|"checks on submission"| v2
-  v2 --&gt;|"processes valid requests"| v3
-  v3 --&gt;|"handles buffer completion"| v4
-  v4 --&gt;|"does not automatically &lt;br/&gt;complete the request"| v5
-  v5 --&gt;|"notifies on completion"| v6</pre>
-<p>Camera creates requests in the Configured or Running state and registers them with the handler, but registration alone does not submit them to the device. On submission, it checks the Running state, request ownership, buffers, active streams, and other conditions. The handler separates common request processing from hardware-specific device request processing. Even after the last buffer completes, the handler must explicitly complete the request, and a completion signal does not always mean capture succeeded. Next, see how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="d2-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-3"><p class="breadcrumb">ForVendor</p><h1>Why can the preference list prevent finding a handler for a connected camera?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d3-section-1">A factory can be left out of the attempts even when a device is connected</h2>
-<p>Even with a camera connected, if the manager cannot find its factory in the preference list, it does not try factories outside the list instead.</p>
+  v1 --&gt;|"Checks on submission"| v2
+  v2 --&gt;|"Processes valid requests"| v3
+  v3 --&gt;|"Handles buffer completion"| v4
+  v4 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v5
+  v5 --&gt;|"Notifies on completion"| v6</pre>
+<p>Camera creates requests in the Configured or Running state and registers them with the handler, but registration alone does not submit them to the device. On submission, it checks that the camera is Running, the request belongs to the camera, and the request’s buffers and active streams meet the submission requirements. The handler separates common request processing from hardware-specific device request processing. Even after the last buffer completes, the handler must explicitly complete the request, and a completion signal does not always mean capture succeeded. Next, see how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="d2-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-3"><p class="breadcrumb">ForVendor</p><h1>Why can the preference list prevent a handler from being found when a camera is connected?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d3-section-1">Connected devices can be excluded from matching</h2>
+<p>Even with a camera connected, the manager does not try factories outside the preference list if it cannot find the corresponding factory in the list.</p>
 <pre class="mermaid">flowchart TB
   v1["Device enumeration succeeds"]
   v2["Preference list present"]
   v3["Try found factories only"]
   v4["No preference list"]
   v5["Try all factories"]
-  v1 --&gt;|"If a list exists"| v2
-  v2 --&gt;|"Limit attempts to list order"| v3
-  v1 --&gt;|"If no list exists"| v4
-  v4 --&gt;|"Select all registered &lt;br/&gt;factories"| v5</pre>
-<p>You might expect every handler to check a connected device, but when a list exists, the manager looks up names in order, tries only known factories, and skips unknown names. It does not fall back to all factories if the list is empty or none of the names are found. If it cannot create an enumerator or device enumeration fails, this initialization path ends before matching.</p>
+  v1 --&gt;|"Follows this path if a list &lt;br/&gt;exists"| v2
+  v2 --&gt;|"Limits attempts to list &lt;br/&gt;order"| v3
+  v1 --&gt;|"Follows this path if no &lt;br/&gt;list exists"| v4
+  v4 --&gt;|"Selects all registered &lt;br/&gt;factories"| v5</pre>
+<p>You might expect every handler to check a connected device, but when a list exists, the manager looks up names in order, tries only known factories, and skips unknown names. It does not fall back to all factories if the list is empty or none of the names are found. If it cannot create an enumerator or device enumeration fails, this initialization path exits before matching.</p>
 <h2 id="d3-section-2">How does a name lead to an implementation?</h2>
-<p>A factory connects a name used for selection to a concrete handler type to create.</p>
+<p>A factory links a selectable name to the concrete handler type it creates.</p>
 <pre class="mermaid">flowchart TB
   v1["Manager"]
   v2["rkisp1 name"]
   v3["rkisp1 factory"]
   v4["rkisp1 handler"]
-  v1 --&gt;|"Look up if listed"| v2
-  v2 --&gt;|"Select if found"| v3
-  v3 --&gt;|"Create"| v4</pre>
-<p>rkisp1 uses a registration macro to connect its name to its handler type, and the manager delegates creation to the factory it finds. If the manager had to know the device requirements directly, the component responsible for selection would need to know the requirements for each new hardware platform. At this boundary, the handler can check its own requirements. This excerpt does not show how factories are added to the list or how name lookup works internally.</p>
+  v1 --&gt;|"Looks up the name if listed"| v2
+  v2 --&gt;|"Selects the factory if found"| v3
+  v3 --&gt;|"Creates the handler"| v4</pre>
+<p>rkisp1 uses a registration macro to link its name to its handler type, and the manager delegates creation to the factory it finds. If the manager had to know device requirements itself, the selection logic would also need to know the requirements for each new piece of hardware. At this boundary, the handler can check its own requirements. The process for adding factories to the list and the internals of name lookup are not shown here.</p>
 <h2 id="d3-section-3">rkisp1 matching and camera registration</h2>
-<p>When the manager passes an enumerator, the rkisp1 handler checks its device requirements and requests camera registration.</p>
+<p>When the manager passes in the enumerator, the rkisp1 handler checks its device requirements and requests camera registration.</p>
 <pre class="mermaid">flowchart TB
   v1["Manager"]
   v2["rkisp1 handler"]
-  v3["Required device and &lt;br/&gt;initialization"]
+  v3["Required devices and &lt;br/&gt;initialization"]
   v4["Sensor Camera"]
   v5["Manager camera list"]
-  v1 --&gt;|"Pass the enumerator and &lt;br/&gt;request matching"| v2
-  v2 --&gt;|"Check requirements"| v3
-  v2 --&gt;|"Request registration if &lt;br/&gt;requirements are met and &lt;br/&gt;creation succeeds"| v4
-  v4 --&gt;|"Add if the manager does not &lt;br/&gt;reject it for a duplicate ID"| v5</pre>
-<p>After obtaining the required media device and checking the hardware revision and required initialization, rkisp1 returns a successful match if it creates at least one camera from the connected sensors. Matching fails if it cannot obtain the required device, initialization fails, or camera creation fails for every sensor. The manager adds cameras without duplicate IDs to its list and emits cameraAdded, but this excerpt does not show the internal path by which registration requests reach the manager or how failures propagate.</p>
+  v1 --&gt;|"Passes the enumerator and &lt;br/&gt;requests matching"| v2
+  v2 --&gt;|"Checks requirements"| v3
+  v2 --&gt;|"Requests registration if &lt;br/&gt;requirements are met and &lt;br/&gt;creation succeeds"| v4
+  v4 --&gt;|"Adds the camera if the &lt;br/&gt;manager does not reject a &lt;br/&gt;duplicate ID"| v5</pre>
+<p>rkisp1 returns a successful match after obtaining the required media devices, checking the hardware revision and required initialization, and successfully creating at least one camera from the connected sensors. Matching fails if it cannot obtain the required devices, initialization fails, or camera creation fails for every sensor. The manager adds cameras without duplicate IDs to its list and emits cameraAdded, but this excerpt does not show the internal path by which registration requests reach the manager or how failures propagate.</p>
 <h2 id="d3-section-4">Successful factories are retried</h2>
-<p>The manager creates a new handler from a factory after a successful match and tries again. When matching fails, it stops repeating for that factory.</p>
+<p>The manager creates a new handler from a factory after a successful match and tries again; a failed match ends the loop for that factory.</p>
 <pre class="mermaid">flowchart TB
   v1["Selected factory"]
   v2["New handler match"]
   v3["Retry same factory"]
-  v4["Stop for this factory"]
+  v4["End factory loop"]
   v5["Device added signal"]
-  v1 --&gt;|"Create a handler and try &lt;br/&gt;matching"| v2
-  v2 --&gt;|"Continue on success"| v3
-  v3 --&gt;|"Repeat with a new instance"| v2
-  v2 --&gt;|"Stop on failure"| v4
-  v5 --&gt;|"Restart matching after &lt;br/&gt;successful initialization"| v1</pre>
-<p>For example, if the manager finds rkisp1 in the preference list and the first match succeeds, it tries a new instance from the same factory. If the first match fails, it makes no further attempts with that factory. If a device is added after successful initialization, the manager invokes the same matching process again, but this repetition alone does not establish how devices are prevented from being selected again or guarantee termination conditions for every handler. Without a list, the per-factory repetition is the same, but it covers all registered factories.</p>
-<h2 id="d3-section-5">What to check next</h2>
-<p>If the camera you want is missing, first check whether its factory name is in the preference list.</p>
-<p>If rkisp1 is among the factories being tried, also check the required device, initialization, and conditions for creating cameras from sensors. The next chapter covers which streams can be requested and prepared on a registered Camera.</p></article><section class="evidence"><h2 id="d3-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-4"><p class="breadcrumb">ForVendor</p><h1>Why try Raw when you expected preview?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d4-section-1">How a session chooses when roles are omitted</h2>
-<p>You might expect a session with no capture roles specified to try only preview, but it also tries Raw if the first candidate does not meet the selection criteria.</p>
+  v1 --&gt;|"Creates a handler and &lt;br/&gt;attempts a match"| v2
+  v2 --&gt;|"Continues on success"| v3
+  v3 --&gt;|"Repeats with a new instance"| v2
+  v2 --&gt;|"Ends the loop on failure"| v4
+  v5 --&gt;|"Restarts matching after &lt;br/&gt;successful initialization"| v1</pre>
+<p>For example, if the manager finds rkisp1 in the preference list and the first match succeeds, it tries a new instance from the same factory. If the first match fails, it makes no further attempts with that factory. If a device is added after successful initialization, the manager invokes the same matching process again, but this loop alone does not establish how devices are prevented from being selected again or guarantee the termination conditions for all handlers. Without a list, the per-factory loop is the same, but it covers all registered factories.</p>
+<h2 id="d3-section-5">Why the manager's handler reference was removed</h2>
+<p>Previously, the manager's pipes_ vector held references to handlers, so a handler could remain alive until manager cleanup even after its cameras disappeared. One report documented that a driver directory remained after a UVC camera was unbound while the manager was running and disappeared only when the manager was stopped.</p>
+<p>The pipes_ vector was removed instead of changing the manager to release its reference when a camera disconnected. Cameras were already registered directly with the manager and held strong references to their respective handlers. The diagram compares the reference relationships before and after the change.</p>
 <pre class="mermaid">flowchart TB
-  v1["No roles specified"]
+  v1["Manager before change"]
+  v2["Camera before change"]
+  v3["Handler before change"]
+  v4["Manager after change"]
+  v5["Camera after change"]
+  v6["Handler after change"]
+  v1 --&gt;|"Registers the camera"| v2
+  v1 --&gt;|"References the handler &lt;br/&gt;through pipes#95;"| v3
+  v2 --&gt;|"Holds a strong reference"| v3
+  v1 --&gt;|"Removes pipes#95;"| v4
+  v4 --&gt;|"Registers the camera"| v5
+  v5 --&gt;|"Holds a strong reference"| v6</pre>
+<p>The current matching function holds the handler it creates in a local shared pointer, and cameras are registered separately with the manager. Historical records indicate that the handler can be destroyed when the last camera is destroyed, but the provided current source alone does not establish whether the driver directory is removed after a UVC unbind.</p>
+<h2 id="d3-section-6">What to check next</h2>
+<p>If the camera you want is not visible, first check whether the preference list contains the corresponding factory name.</p>
+<p>If rkisp1 is being tried, also check the required devices, initialization, and conditions for creating cameras from sensors. The next chapter covers which streams can be requested and prepared from a registered Camera.</p></article><section class="evidence"><h2 id="d3-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/e34d3a4f278ec8491ce3b710e989fb2083af92f3"><code>e34d3a4f278e</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-4"><p class="breadcrumb">ForVendor</p><h1>Why try Raw when you expected a preview?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d4-section-1">How a session chooses when roles are omitted</h2>
+<p>When no capture role is specified, you might expect the session to try only preview, but it also tries Raw if the first candidate does not meet the selection criteria.</p>
+<pre class="mermaid">flowchart TB
+  v1["No role specified"]
   v2["Viewfinder candidate"]
   v3["Raw candidate"]
   v4["Candidate selected"]
@@ -270,44 +299,48 @@
   v2 --&gt;|"Try if no configuration &lt;br/&gt;exists or the entry count &lt;br/&gt;differs"| v3
   v3 --&gt;|"Select if a configuration &lt;br/&gt;exists and the entry count &lt;br/&gt;matches"| v4
   v3 --&gt;|"Stop if no configuration &lt;br/&gt;exists or the entry count &lt;br/&gt;differs"| v5</pre>
-<p>The session selects the first candidate with a configuration whose entry count matches the number of requested roles. Once selected, it does not return to the Raw candidate if applying options or preliminary validation fails. If roles are specified, it tries only that combination.</p>
+<p>The session selects the first candidate with an existing configuration whose entry count matches the number of requested roles. Once selected, it does not return to the Raw candidate if option application or pre-validation fails. If roles are specified explicitly, it tries only that combination.</p>
 <h2 id="d4-section-2">rkisp1 constraints in the common interface</h2>
 <p>In rkisp1, explicitly combining Raw with another role causes configuration generation to be rejected, even through the common configuration interface.</p>
 <pre class="mermaid">flowchart TB
   v1["Specified roles"]
   v2["Raw and another role"]
-  v3["Single role or combination &lt;br/&gt;of processed roles"]
+  v3["Single role or processed &lt;br/&gt;role combination"]
   v4["Generation rejected"]
   v5["Default configuration and &lt;br/&gt;validation"]
   v1 --&gt;|"Can specify together"| v2
   v1 --&gt;|"Can specify"| v3
   v2 --&gt;|"Reject"| v4
-  v3 --&gt;|"Reject if the path count is &lt;br/&gt;exceeded or generation fails"| v4
+  v3 --&gt;|"Reject if the path limit is &lt;br/&gt;exceeded or generation fails"| v4
   v3 --&gt;|"Validate if generation &lt;br/&gt;succeeds"| v5</pre>
-<p>With one available path, it accepts at most one role; with a self path, it accepts at most two. Without a self path, requesting Raw and another role fails for exceeding the path count before the mixed-role check, and generation can fail even for a single role. Default generation prefers the available main path and validates at the end, but does not check the returned status. Therefore, the generated configuration is not necessarily valid in the end or guaranteed to retain the same path. The combination constraints of other pipelines cannot be determined here.</p>
+<p>If one path is available, it accepts at most one role; if the self path is available, it accepts at most two. Without a self path, requesting Raw with another role exceeds the path limit before the mixed-role check, and generation can fail even for a single role. Default generation prefers the available main path and validates at the end, but does not check the returned status, so the resulting configuration is not necessarily valid or guaranteed to retain the same path. The combination constraints of other pipelines cannot be determined here.</p>
 <h2 id="d4-section-3">Will an adjusted configuration be applied?</h2>
-<p>Even if the session accepts an adjusted configuration in normal mode, Camera requests handler application only if revalidation returns exactly Valid.</p>
+<p>Even if the session accepts an adjusted configuration in normal mode, Camera revalidation must return exactly Valid before it requests handler application.</p>
 <pre class="mermaid">flowchart TB
   v1["Configuration with options &lt;br/&gt;applied"]
-  v2["Preliminary validation"]
+  v2["Pre-validation"]
   v3["Camera state check"]
-  v4["Stream association &lt;br/&gt;initialization"]
+  v4["Stream association reset"]
   v5["Camera revalidation"]
   v6["Handler application"]
   v7["Application succeeded"]
   v8["Stop"]
   v1 --&gt;|"Validate"| v2
   v2 --&gt;|"Request application if &lt;br/&gt;Valid or Adjusted in normal &lt;br/&gt;mode"| v3
-  v2 --&gt;|"Stop if Invalid or Adjusted &lt;br/&gt;with strict-formats"| v8
-  v3 --&gt;|"Initialize if the state &lt;br/&gt;check passes"| v4
+  v2 --&gt;|"Stop if Invalid or Adjusted &lt;br/&gt;in strict-formats"| v8
+  v3 --&gt;|"Reset if the state check &lt;br/&gt;passes"| v4
   v3 --&gt;|"Stop if the state check &lt;br/&gt;fails"| v8
-  v4 --&gt;|"Revalidate after &lt;br/&gt;initialization"| v5
+  v4 --&gt;|"Revalidate after reset"| v5
   v5 --&gt;|"Request application if Valid"| v6
   v5 --&gt;|"Reject if Adjusted or &lt;br/&gt;Invalid"| v8
   v6 --&gt;|"Complete if application and &lt;br/&gt;Stream association checks &lt;br/&gt;succeed"| v7
   v6 --&gt;|"Stop if application fails &lt;br/&gt;or a Stream association is &lt;br/&gt;missing"| v8</pre>
-<p>Adjusted in preliminary validation means the configuration has already changed, so revalidation may return Valid after acceptance in normal mode. With strict-formats, preliminary validation stops on Adjusted or Invalid. After passing the state check, Camera initializes Stream associations and revalidates. If revalidation returns Adjusted or Invalid, the call returns -EINVAL. Even if revalidation returns Valid, an error occurs if handler application fails or a configuration entry lacks a Stream association afterward.</p>
-<h2 id="d4-section-4">When and by whom are buffers prepared?</h2>
+<p>Adjusted during pre-validation means the configuration has already changed, so revalidation can return Valid after it is accepted in normal mode. In strict-formats, pre-validation stops on Adjusted, and it also stops on Invalid. After passing the state check, Camera resets the Stream associations and revalidates; if revalidation returns Adjusted or Invalid, the call returns -EINVAL. Even if revalidation returns Valid, an error results if handler application fails or a configuration entry lacks a Stream association afterward.</p>
+<h2 id="d4-section-4">Choosing adjustments and checking validity at application</h2>
+<p>The previous check only verified whether the stream configuration was empty, making it difficult to guarantee that a valid configuration reached the pipeline handler if an application modified the defaults. This was a limitation of the previous approach, not a separately documented rejected alternative.</p>
+<p>The pipeline handler-backed validate() adjusts invalid configurations and lets the application accept the changes or retry with different parameters. The documented design rationale was to pass a valid configuration to configure() so the handler could rely on its validity.</p>
+<p>Some configurations still cannot be adjusted automatically. cam stops on such Invalid configurations, and even if it accepts adjustments in normal mode, Camera::configure() returns -EINVAL if revalidation is not Valid.</p>
+<h2 id="d4-section-5">When and by whom are buffers prepared?</h2>
 <p>After successfully applying the configuration, cam prepares buffers for each configured stream, attaches them to requests, and starts the camera.</p>
 <pre class="mermaid">flowchart TB
   v1["Configuration applied"]
@@ -318,76 +351,80 @@
   v6["Camera start"]
   v7["Preparation stopped"]
   v1 --&gt;|"Create an allocator and &lt;br/&gt;request allocation"| v2
-  v2 --&gt;|"Delegate export if &lt;br/&gt;allocation is not a &lt;br/&gt;duplicate"| v3
+  v2 --&gt;|"Delegate export if not &lt;br/&gt;already allocated"| v3
   v2 --&gt;|"Stop on duplicate allocation"| v7
-  v3 --&gt;|"Call the handler if state, &lt;br/&gt;ownership, and active &lt;br/&gt;checks pass"| v4
+  v3 --&gt;|"Call if state, ownership, &lt;br/&gt;and active checks pass"| v4
   v3 --&gt;|"Stop if a check fails"| v7
   v4 --&gt;|"Prepare requests if &lt;br/&gt;allocation succeeds for all &lt;br/&gt;streams"| v5
   v4 --&gt;|"Stop if export fails"| v7
   v5 --&gt;|"Start if request creation &lt;br/&gt;and buffer attachment &lt;br/&gt;succeed"| v6
   v5 --&gt;|"Stop if request creation or &lt;br/&gt;buffer attachment fails"| v7</pre>
-<p>The allocator rejects duplicate allocations, delegates export to Camera, and manages the returned buffers. Camera checks access in the Configured state and whether the stream belongs to the camera and is active, so selecting a stream in the session alone does not permit export. The contract permits export after configuration and before starting, or after stopping. Buffers returned by the handler must be suitable for requests on that stream and support CPU mapping through dmabuf. cam creates as many requests as the minimum actual allocation count and attaches one buffer per stream to each request. Other applications can provide external buffers for some or all streams and must ensure allocator buffers are not deleted while in use.</p>
-<h2 id="d4-section-5">Configuration to examine next</h2>
+<p>The allocator rejects duplicate allocations, delegates export to Camera, and manages the returned buffers. Camera checks for Configured state access and verifies that the stream belongs to the camera and is active, so selecting a stream in the session alone does not permit export. The contract permits export after configuration and before start, or after stop; buffers returned by the handler must suit requests for that stream and support CPU mapping via dmabuf. cam creates as many requests as the minimum actual allocation count and attaches one buffer per stream to each request. Other applications can supply external buffers for some or all streams and must ensure allocator buffers are not deleted while in use.</p>
+<h2 id="d4-section-6">Configuration to examine next</h2>
 <p>After choosing roles and default paths, see the next chapter for how the sensor and paths constrain formats and sizes.</p>
-<p>Even when the main path is preferred by default, the same path is not guaranteed to be selected after validation. See how the chosen configuration translates into actual formats and sizes.</p></article><section class="evidence"><h2 id="d4-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-5"><p class="breadcrumb">ForVendor</p><h1>Why is a different size validated when I request a RAW size?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p>Even if the main path is preferred by default, the same path is not guaranteed to be selected after validation. See how the selected configuration leads to actual formats and sizes.</p></article><section class="evidence"><h2 id="d4-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/2b1a908b5222e26317d761a18e91d6ede93b6e16"><code>2b1a908b5222</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-5"><p class="breadcrumb">ForVendor</p><h1>Why is a RAW request validated at a different size?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d5-section-1">The requested size can change</h2>
-<p>If the sensor returns a different size from the requested RAW size, the stream size can change too.</p>
+<p>If the sensor returns a different size for a RAW request, the stream size can change too.</p>
 <pre class="mermaid">flowchart TB
   v1["RAW request"]
   v2["No explicit sensor &lt;br/&gt;configuration"]
   v3["Explicit sensor &lt;br/&gt;configuration"]
-  v4["Constrained request size"]
+  v4["Clamped request size"]
   v5["Explicit output size"]
-  v6["Size returned by sensor &lt;br/&gt;without configuration"]
-  v7["Size returned by sensor &lt;br/&gt;with configuration"]
-  v8["Constrained to returned size"]
+  v6["Sensor size without &lt;br/&gt;configuration"]
+  v7["Sensor size with &lt;br/&gt;configuration"]
+  v8["Clamp to returned size"]
   v9["Invalid"]
-  v1 --&gt;|"Branches if there is no &lt;br/&gt;configuration"| v2
-  v1 --&gt;|"Branches if there is a &lt;br/&gt;configuration"| v3
-  v2 --&gt;|"Uses as the query size"| v4
-  v3 --&gt;|"Uses as the query size"| v5
-  v4 --&gt;|"Queries with the selected &lt;br/&gt;code"| v6
-  v5 --&gt;|"Queries with the selected &lt;br/&gt;code"| v7
-  v6 --&gt;|"Uses the returned size"| v8
-  v7 --&gt;|"Uses it if it matches the &lt;br/&gt;explicit output size"| v8
-  v7 --&gt;|"Returns if it differs from &lt;br/&gt;the explicit output size"| v9</pre>
-<p>The requested size might seem fixed, but the path constrains the stream based on the size returned by the sensor. With an explicit sensor configuration, the result is Invalid if the returned size differs from the specified output size. The provided information does not establish which size the sensor will select.</p>
+  v1 --&gt;|"Branch if no configuration &lt;br/&gt;exists"| v2
+  v1 --&gt;|"Branch if a configuration &lt;br/&gt;exists"| v3
+  v2 --&gt;|"Use as the query size"| v4
+  v3 --&gt;|"Use as the query size"| v5
+  v4 --&gt;|"Query with the selected code"| v6
+  v5 --&gt;|"Query with the selected code"| v7
+  v6 --&gt;|"Use the returned size"| v8
+  v7 --&gt;|"Use if it matches the &lt;br/&gt;explicit output size"| v8
+  v7 --&gt;|"Return if it differs from &lt;br/&gt;the explicit output size"| v9</pre>
+<p>The requested size may seem fixed, but the path constrains the stream using the size returned by the sensor. With an explicit sensor configuration, a returned size that differs from the specified output size yields Invalid. The provided scope does not establish which size the sensor will select.</p>
 <h2 id="d5-section-2">What do the media device and sensor provide?</h2>
-<p>The media device looks up entities and links, while the sensor provides sizes and formats by code and control interfaces.</p>
+<p>The media device queries entities and links, while the sensor provides sizes and formats by code and a control interface.</p>
 <pre class="mermaid">flowchart TB
   v1["Media device"]
   v2["Entities and links"]
   v3["Sensor factory"]
   v4["Sensor"]
   v5["Formats and controls"]
-  v1 --&gt;|"Looks up"| v2
+  v1 --&gt;|"Queries"| v2
   v3 --&gt;|"Receives an entity for &lt;br/&gt;creation"| v2
   v3 --&gt;|"Requests creation"| v4
   v4 --&gt;|"References the entity"| v2
   v4 --&gt;|"Provides"| v5</pre>
-<p>The sensor factory can receive a media entity and request sensor creation. Treating link discovery and sensor capability queries as one operation can lead to the mistaken assumption that a link alone reveals supported sizes. The declarations examined do not establish the actual topology or sensor selection order.</p>
+<p>The sensor factory can receive a media entity and request sensor creation. Conflating link discovery with querying sensor capabilities can lead to the mistaken assumption that a link alone reveals supported sizes. The declarations examined do not establish the actual topology or sensor selection order.</p>
 <h2 id="d5-section-3">Conditions for creating RAW candidates</h2>
-<p>If sensor resolution filtering completes normally, each size for a matching code that does not exceed the path's maximum width and height becomes a fixed-size RAW candidate.</p>
+<p>If sensor resolution filtering completes normally, each sensor size for a matching code that does not exceed the path's maximum width and height becomes a fixed-size RAW candidate.</p>
 <pre class="mermaid">flowchart TB
   v1["Video format enumeration"]
   v2["Known mappings and path &lt;br/&gt;limits"]
   v3["Defaults for empty &lt;br/&gt;enumeration"]
-  v4["Sizes by sensor code"]
+  v4["Sensor sizes by code"]
   v5["Fixed-size RAW candidates"]
   v6["Default RAW format"]
   v7["No filtered sizes"]
-  v8["Normal outcome not &lt;br/&gt;guaranteed"]
-  v1 --&gt;|"Collects known mappings if &lt;br/&gt;results exist"| v2
-  v1 --&gt;|"Uses defaults if results &lt;br/&gt;are empty"| v3
-  v3 --&gt;|"Provides formats and limits"| v2
-  v2 --&gt;|"Provides matching RAW &lt;br/&gt;formats and maximum size"| v5
-  v4 --&gt;|"Adds matching sizes within &lt;br/&gt;the limits"| v5
-  v2 --&gt;|"Selects by the bit count of &lt;br/&gt;matching formats"| v6
-  v4 --&gt;|"Provides matching bus codes"| v6
-  v4 --&gt;|"Leaves the list empty if &lt;br/&gt;sizes are filtered out for &lt;br/&gt;every code"| v7
-  v7 --&gt;|"Accesses the last element &lt;br/&gt;of an empty list"| v8</pre>
-<p>The path enumerates video formats without specifying a sensor bus code and uses predefined formats and resolution limits if the results are empty. It selects the matching format with the highest bit count as the default RAW format, but does not check whether any size within the limits was added for that code. If no sizes remain after filtering across all codes, it accesses the last element of an empty list, so neither normal candidate creation nor an error return is guaranteed. No external condition preventing this was identified.</p>
-<h2 id="d5-section-4">Alternatives for unsupported RAW requests</h2>
+  v8["Normal result not guaranteed"]
+  v1 --&gt;|"Collect known mappings if &lt;br/&gt;results exist"| v2
+  v1 --&gt;|"Use if enumeration is empty"| v3
+  v3 --&gt;|"Provide formats and limits"| v2
+  v2 --&gt;|"Provide matching RAW &lt;br/&gt;formats and maximum size"| v5
+  v4 --&gt;|"Add matching sizes within &lt;br/&gt;the limits"| v5
+  v2 --&gt;|"Select by matching format &lt;br/&gt;bit count"| v6
+  v4 --&gt;|"Provide matching bus codes"| v6
+  v4 --&gt;|"Leave empty if sizes are &lt;br/&gt;filtered out for all codes"| v7
+  v7 --&gt;|"Access the last element of &lt;br/&gt;an empty list"| v8</pre>
+<p>The path enumerates video formats without specifying a sensor bus code and uses predefined formats and resolution limits if the result is empty. It selects the matching format with the highest bit count as the default RAW format, but does not check whether a size within the limits was added for that code. If filtering leaves no sizes for any code, the code accesses the last element of an empty list, so neither successful candidate generation nor an error return is guaranteed. No external condition preventing this was identified.</p>
+<h2 id="d5-section-4">Why fixed resizer limits remain as a fallback</h2>
+<p>A change that removed fixed limits and relied solely on driver queries caused assertion failures on older kernels and was reverted. According to the record at the time, rkisp1 drivers before Linux 6.4 lacked an ioctl to query limits dynamically. The limits remained zero, leaving the sensor size list empty and causing a subsequent back() call to fail.</p>
+<p>To address this, the fixed resizer limits were restored as a fallback while retaining driver queries. Currently, if format enumeration returns no results, the code uses a fixed format list and retains the size limits supplied to the constructor.</p>
+<p>The record at the time said it was too early to remove the fixed values because Linux 6.1 was supported until December 2027. The current code still contains a TODO to remove the fixed formats and sizes when long-term support for kernels before 6.4 ends.</p>
+<h2 id="d5-section-5">Alternatives for unsupported RAW requests</h2>
 <p>Depending on the conditions, an unsupported RAW request may be replaced with another RAW format or NV12.</p>
 <pre class="mermaid">flowchart TB
   v1["Unsupported RAW request"]
@@ -395,158 +432,175 @@
   v3["Explicit configuration"]
   v4["Supported RAW format &lt;br/&gt;available"]
   v5["No supported RAW format"]
-  v6["Valid RAW format matching &lt;br/&gt;bit depth"]
-  v7["No valid RAW format &lt;br/&gt;matching bit depth"]
+  v6["Valid RAW matching bit depth"]
+  v7["No valid RAW matching bit &lt;br/&gt;depth"]
   v8["Alternative RAW format"]
   v9["NV12"]
   v10["Invalid"]
-  v1 --&gt;|"Branches if there is no &lt;br/&gt;configuration"| v2
-  v1 --&gt;|"Branches if there is a &lt;br/&gt;configuration"| v3
-  v2 --&gt;|"Branches if a supported RAW &lt;br/&gt;format exists"| v4
-  v2 --&gt;|"Branches if no supported &lt;br/&gt;RAW format exists"| v5
+  v1 --&gt;|"Branch if no configuration &lt;br/&gt;exists"| v2
+  v1 --&gt;|"Branch if a configuration &lt;br/&gt;exists"| v3
+  v2 --&gt;|"Branch if supported RAW &lt;br/&gt;exists"| v4
+  v2 --&gt;|"Branch if no supported RAW &lt;br/&gt;exists"| v5
   v4 --&gt;|"May substitute a suitable &lt;br/&gt;format"| v8
   v5 --&gt;|"May switch to NV12"| v9
-  v3 --&gt;|"Branches if a matching &lt;br/&gt;valid format exists"| v6
-  v3 --&gt;|"Branches if no matching &lt;br/&gt;valid format exists"| v7
-  v6 --&gt;|"May substitute the format"| v8
-  v7 --&gt;|"Returns"| v10</pre>
-<p>Path validation checks the RAW codes supported by the sensor and, if an explicit sensor configuration exists, its bit depth. If it cannot find a valid RAW format matching the explicit configuration, the result is Invalid. Even if it substitutes a format, the result must still pass the subsequent size check and V4L2 test.</p>
-<h2 id="d5-section-5">When the sensor returns a different size</h2>
+  v3 --&gt;|"Branch if a matching valid &lt;br/&gt;format exists"| v6
+  v3 --&gt;|"Branch if no matching valid &lt;br/&gt;format exists"| v7
+  v6 --&gt;|"May substitute"| v8
+  v7 --&gt;|"Return"| v10</pre>
+<p>Path validation checks the RAW codes supported by the sensor and, if an explicit sensor configuration exists, its bit depth. If no valid RAW format matching the explicit configuration is found, the result is Invalid. Even a substituted format must pass subsequent size checks and the V4L2 test.</p>
+<h2 id="d5-section-6">When the sensor returns a different size</h2>
 <p>RAW path validation uses the size returned by the sensor as both the minimum and maximum stream size.</p>
 <pre class="mermaid">flowchart TB
   v1["RAW request"]
   v2["No explicit configuration"]
   v3["Explicit configuration"]
-  v4["Query with constrained &lt;br/&gt;request"]
+  v4["Query with clamped request"]
   v5["Query with explicit output &lt;br/&gt;size"]
   v6["Returned size without &lt;br/&gt;configuration"]
   v7["Returned size with &lt;br/&gt;configuration"]
-  v8["Constrained to returned size"]
+  v8["Clamp to returned size"]
   v9["Invalid"]
-  v1 --&gt;|"Branches if there is no &lt;br/&gt;configuration"| v2
-  v1 --&gt;|"Branches if there is a &lt;br/&gt;configuration"| v3
-  v2 --&gt;|"Queries with the selected &lt;br/&gt;code"| v4
-  v3 --&gt;|"Queries with the selected &lt;br/&gt;code"| v5
+  v1 --&gt;|"Branch if no configuration &lt;br/&gt;exists"| v2
+  v1 --&gt;|"Branch if a configuration &lt;br/&gt;exists"| v3
+  v2 --&gt;|"Query with the selected code"| v4
+  v3 --&gt;|"Query with the selected code"| v5
   v4 --&gt;|"Sensor returns size"| v6
   v5 --&gt;|"Sensor returns size"| v7
-  v6 --&gt;|"Uses as minimum and maximum"| v8
-  v7 --&gt;|"Uses it if it matches the &lt;br/&gt;explicit output size"| v8
-  v7 --&gt;|"Returns if it differs from &lt;br/&gt;the explicit output size"| v9</pre>
-<p>Without an explicit configuration, the query uses the constrained stream request size, so the stream can be adjusted to the returned size even if it differs from the original request. With an explicit configuration, the query uses the specified output size and returns Invalid if the result differs. Both cases use the sensor's returned size as the basis, but a mismatch with the explicit output size is handled separately.</p>
-<h2 id="d5-section-6">Overall validation combines path results</h2>
-<p>Overall validation first tries available paths without adjustment, then allows adjustment if needed.</p>
+  v6 --&gt;|"Use as minimum and maximum"| v8
+  v7 --&gt;|"Use if it matches the &lt;br/&gt;explicit output size"| v8
+  v7 --&gt;|"Return if it differs from &lt;br/&gt;the explicit output size"| v9</pre>
+<p>Without an explicit configuration, the query uses the clamped stream request size, so the stream can be adjusted to the returned size even if it differs from the original request. With an explicit configuration, the query uses the specified output size and returns Invalid if the returned size differs. Both cases use the sensor's returned size, but a mismatch with an explicit output size is handled separately.</p>
+<h2 id="d5-section-7">Overall configuration validation combines path results</h2>
+<p>Overall validation first tries available paths without adjustment, then permits adjustment if necessary.</p>
 <pre class="mermaid">flowchart TB
   v1["Path validation"]
   v2["First attempt without &lt;br/&gt;adjustment"]
-  v3["Retry with adjustment &lt;br/&gt;allowed"]
+  v3["Retry with adjustment"]
   v4["Selected path configuration"]
   v5["Accumulated validation size"]
   v6["Sensor format query"]
-  v7["Sensor resolution fallback"]
+  v7["Fallback sensor resolution"]
   v8["Invalid"]
-  v1 --&gt;|"Tries first"| v2
-  v2 --&gt;|"Retries if needed"| v3
-  v2 --&gt;|"Selects if conditions are &lt;br/&gt;met"| v4
-  v3 --&gt;|"Selects if conditions are &lt;br/&gt;met"| v4
-  v3 --&gt;|"Returns if all paths fail"| v8
-  v4 --&gt;|"Accumulates validation sizes"| v5
-  v5 --&gt;|"Uses the code list and main &lt;br/&gt;path maximum size together"| v6
-  v6 --&gt;|"Substitutes if the returned &lt;br/&gt;size is null"| v7</pre>
-<p>When using the dewarper, the first attempt does not reject a path solely because its result is Adjusted; it checks the dewarper output and buffer conditions. After copying a successful configuration and connecting the stream, it accumulates path validation sizes and queries the sensor format. The complete chain that ultimately applies the saved sensor format and validated stream configuration to the remaining devices has not been confirmed.</p>
-<h2 id="d5-section-7">Do the tested and applied values match?</h2>
-<p>A V4L2 test does not change the device configuration, and the returned size and format must also be checked after actual application.</p>
+  v1 --&gt;|"Try first"| v2
+  v2 --&gt;|"Retry if needed"| v3
+  v2 --&gt;|"Select if conditions are met"| v4
+  v3 --&gt;|"Select if conditions are met"| v4
+  v3 --&gt;|"Return if all paths fail"| v8
+  v4 --&gt;|"Accumulate validation sizes"| v5
+  v5 --&gt;|"Use the code list and main &lt;br/&gt;path maximum size together"| v6
+  v6 --&gt;|"Substitute if the returned &lt;br/&gt;size is null"| v7</pre>
+<p>When using the dewarper, validation does not reject a path solely because it is Adjusted on the first attempt; it checks the dewarper output and buffer conditions. It copies the successful configuration, connects the stream, accumulates path validation sizes, and queries the sensor format. The complete chain applying the stored sensor format and validated stream configuration to the remaining devices has not been confirmed.</p>
+<h2 id="d5-section-8">Do the tested and applied values match?</h2>
+<p>The V4L2 test does not change device settings, and the returned size and format must also be checked after actual application.</p>
 <pre class="mermaid">flowchart TB
   v1["Path configuration"]
   v2["V4L2 test"]
   v3["Save first plane information"]
   v4["Test failure"]
-  v5["Application succeeds"]
-  v6["Application fails"]
+  v5["Application succeeded"]
+  v6["Application failed"]
   v7["Size and fourcc match"]
-  v8["Size or fourcc differs"]
-  v9["Configuration succeeds"]
+  v8["Size or fourcc mismatch"]
+  v9["Configuration succeeded"]
   v10["-EINVAL"]
-  v1 --&gt;|"Requests a test"| v2
-  v2 --&gt;|"Saves stride and frameSize &lt;br/&gt;on success"| v3
-  v2 --&gt;|"Returns Invalid on failure"| v4
-  v1 --&gt;|"Requests application and &lt;br/&gt;succeeds"| v5
-  v1 --&gt;|"Returns an error if &lt;br/&gt;application fails"| v6
-  v5 --&gt;|"Branches if returned size &lt;br/&gt;and fourcc match"| v7
-  v5 --&gt;|"Branches if returned size &lt;br/&gt;or fourcc differs"| v8
-  v7 --&gt;|"Completes configuration"| v9
-  v8 --&gt;|"Returns an error"| v10</pre>
-<p>Even if the test returns a different size or fourcc, path validation neither copies those values into the stream configuration nor compares them; it saves the first plane's stride and size. After actual application succeeds, it returns -EINVAL if the returned size or fourcc differs, but it does not compare every plane attribute. When checking the requested RAW size, inspect the returned size and fourcc. The next chapter explains how the active path's buffer count is passed to device preparation.</p></article><section class="evidence"><h2 id="d5-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-6"><p class="breadcrumb">ForDeveloper</p><h1>Why does the device need preparation when capture buffers already exist?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+  v1 --&gt;|"Request a test"| v2
+  v2 --&gt;|"Save stride and frameSize &lt;br/&gt;on success"| v3
+  v2 --&gt;|"Return Invalid on failure"| v4
+  v1 --&gt;|"Request application and &lt;br/&gt;succeed"| v5
+  v1 --&gt;|"Return an error if &lt;br/&gt;application fails"| v6
+  v5 --&gt;|"Branch if returned size and &lt;br/&gt;fourcc match"| v7
+  v5 --&gt;|"Branch if returned size or &lt;br/&gt;fourcc differs"| v8
+  v7 --&gt;|"Complete configuration"| v9
+  v8 --&gt;|"Return an error"| v10</pre>
+<p>Even if the test returns a different size or fourcc, path validation saves the first plane's stride and size without copying the returned size or fourcc to the stream configuration or comparing them. After successful application, it returns -EINVAL if the returned size or fourcc differs, but does not compare every plane property. When checking a requested RAW size, inspect the returned size and fourcc, and see the next chapter for how the active path's buffer count is passed to device preparation.</p></article><section class="evidence"><h2 id="d5-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/6e24360d3fc91cbeecb4f5cf432cd194bc098618"><code>6e24360d3fc9</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/4c30ed47f656d67b619470b9091ebf6661b8a778"><code>4c30ed47f656</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-6"><p class="breadcrumb">ForDeveloper</p><h1>Why does the device still need preparation when capture buffers already exist?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d6-section-1">Memory allocation and device preparation are separate</h2>
-<p>Even after cam allocates capture buffers, the device must separately prepare to receive them.</p>
+<p>Even after cam has allocated capture buffers, the device must separately prepare to accept them.</p>
 <pre class="mermaid">flowchart TB
   v1["cam frame buffers"]
   v2["Device import preparation"]
   v3["Capture queue"]
-  v1 --&gt;|"Supplies buffers later"| v3
-  v2 --&gt;|"Prepares buffer management"| v3</pre>
-<p>It is easy to assume that allocating buffers also prepares the device, but cam allocates per-stream buffers and attaches them to requests before starting the camera, and the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these as one responsibility cannot explain a state where memory is available but the device is not yet ready to receive it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.</p>
+  v1 --&gt;|"Provides buffers later"| v3
+  v2 --&gt;|"Prepares to manage incoming &lt;br/&gt;buffers"| v3</pre>
+<p>It is easy to assume that allocating buffers also prepares the device, but cam allocates buffers for each stream and attaches them to requests before starting the camera, while the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these as one responsibility cannot explain a state where memory is already allocated but the device is not yet ready to accept it. Some applications provide buffers externally, so cam's allocation sequence does not apply in every case.</p>
 <h2 id="d6-section-2">The count passed to an active path</h2>
-<p>When the main path is active, the pipeline passes its stream's bufferCount to the path, which prepares to import that same number of buffers.</p>
+<p>When the main path is active, the pipeline passes the stream's bufferCount to the path, which prepares to import that many buffers.</p>
 <pre class="mermaid">flowchart TB
   v1["Active main stream"]
-  v2["Start main path"]
+  v2["Main path start"]
   v3["Import preparation"]
   v4["Inactive main path"]
-  v5["Skip start call"]
+  v5["Start call skipped"]
   v6["Existing, active self stream"]
-  v7["Start self path"]
+  v7["self path start"]
   v1 --&gt;|"Passes bufferCount"| v2
   v2 --&gt;|"Passes the same count"| v3
   v4 --&gt;|"Skips start"| v5
   v6 --&gt;|"Passes its own bufferCount"| v7
   v7 --&gt;|"Prepares using its own count"| v3</pre>
-<p>The self path also passes its stream's count only if the path exists and is active. Sensor size and RAW format support are separate conditions that narrow configuration candidates earlier; the full process by which those results are applied to the final stream configuration and device is not established here. When the dewarper is used, separately allocated ISP internal main path buffers use the minimum buffer count, so the passed count does not apply to all internal buffers.</p>
-<h2 id="d6-section-3">Import preparation and start</h2>
-<p>importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache of the same size for index mapping.</p>
+<p>The self path likewise passes its stream's count only if the path exists and is active. Sensor size and RAW format support are separate conditions that narrow the configuration candidates earlier; the full process by which those results affect the final stream configuration and device is not established here. When the dewarper is used, separately allocated ISP internal main path buffers use the minimum buffer count, so the passed count does not represent every internal buffer count.</p>
+<h2 id="d6-section-3">Why the buffer count is not overwritten with 4</h2>
+<p>Previously, rkisp1 unconditionally changed bufferCount to 4 when validating a stream configuration. A larger count specified by the user was not preserved, even if they intended to allocate that many frame buffers with FrameBufferAllocator.</p>
+<p>To address this, validation was changed to preserve larger user-specified counts while maintaining a minimum of 4. In that change, a count below 4 was adjusted to 4 and the configuration marked adjusted. Currently, active paths prepare imports using each stream's bufferCount.</p>
+<pre class="mermaid">flowchart TB
+  v1["Specified bufferCount"]
+  v2["Previous validation"]
+  v3["Revised validation"]
+  v4["Set to 4"]
+  v5["Preserve larger count"]
+  v6["Adjust to at least 4"]
+  v1 --&gt;|"Uses previous validation"| v2
+  v2 --&gt;|"Always overwrites"| v4
+  v1 --&gt;|"Uses revised validation"| v3
+  v3 --&gt;|"Preserves counts above 4"| v5
+  v3 --&gt;|"Marks adjusted below 4"| v6
+  v3 --&gt;|"Keeps 4 unchanged"| v4</pre>
+<p>A stream's buffer count does not determine the scale of every operation. Currently, cam creates requests based on the smallest number of buffers allocated to any stream.</p>
+<h2 id="d6-section-4">Preparing imports and starting</h2>
+<p>importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache of the same size for associating buffers with indices.</p>
 <pre class="mermaid">flowchart TB
   v1["Import request"]
   v2["Cache creation"]
   v3["Import failure"]
   v4["Streaming start attempt"]
   v5["Running state"]
-  v6["Preparation cleanup"]
-  v1 --&gt;|"Creates the cache if the &lt;br/&gt;driver request succeeds"| v2
-  v1 --&gt;|"Returns if a cache exists &lt;br/&gt;or the request fails"| v3
+  v6["Release preparation &lt;br/&gt;resources"]
+  v1 --&gt;|"Creates cache if the driver &lt;br/&gt;request succeeds"| v2
+  v1 --&gt;|"Returns failure if a cache &lt;br/&gt;exists or the request fails"| v3
   v2 --&gt;|"Attempts to start after &lt;br/&gt;preparation succeeds"| v4
-  v4 --&gt;|"Sets the state if start &lt;br/&gt;succeeds"| v5
+  v4 --&gt;|"Sets running state if start &lt;br/&gt;succeeds"| v5
   v4 --&gt;|"Calls cleanup if start fails"| v6</pre>
-<p>If import fails, streaming does not start; if start fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, unlike the -EBUSY stated in the comment. This scope does not establish how the requested count maps to actual driver resources or whether this path's success leads to the entire camera starting.</p>
-<h2 id="d6-section-4">When does a buffer return?</h2>
-<p>Once an actual buffer is queued to the capture device, the device can fill it with data and return it.</p>
+<p>If import fails, streaming does not start; if starting fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, unlike the -EBUSY stated in the comment. This scope does not establish how the requested count maps to actual driver resources or whether success on this path leads to the entire camera starting.</p>
+<h2 id="d6-section-5">When do buffers return?</h2>
+<p>When an actual buffer is queued to the capture device, the device can fill it with data and return it.</p>
 <pre class="mermaid">flowchart TB
   v1["Actual buffer"]
   v2["Queue buffer"]
   v3["Capture device"]
-  v4["Return attempt"]
+  v4["Dequeue attempt"]
   v5["Returned buffer"]
   v6["No buffer"]
   v7["bufferReady"]
-  v1 --&gt;|"Supplies a buffer"| v2
-  v2 --&gt;|"Passes the index and file &lt;br/&gt;descriptor if conditions &lt;br/&gt;are met"| v3
+  v1 --&gt;|"Provides a buffer"| v2
+  v2 --&gt;|"Passes an index and file &lt;br/&gt;descriptor if conditions &lt;br/&gt;are met"| v3
   v3 --&gt;|"Can return a filled buffer"| v4
   v4 --&gt;|"Can return a buffer"| v5
   v4 --&gt;|"Can return null"| v6
   v5 --&gt;|"Emits a notification"| v7</pre>
-<p>queueBuffer obtains an index from the cache and passes the DMABUF file descriptor, but cannot queue the buffer if stopping is in progress, the cache is missing, or the plane count and contiguity conditions are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that the request is complete.</p>
-<h2 id="d6-section-5">Stopping and what to check next</h2>
+<p>queueBuffer obtains an index from the cache and passes DMABUF file descriptors, but cannot queue the buffer if stopping is in progress, the cache is absent, or plane count and contiguity requirements are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that the request has completed.</p>
+<h2 id="d6-section-6">Stopping and what to check next</h2>
 <p>A running path attempts to stop streaming, then releases buffer management resources.</p>
 <pre class="mermaid">flowchart TB
   v1["Running path"]
   v2["Stop attempt"]
-  v3["Buffer management cleanup"]
+  v3["Release buffer management"]
   v4["Clear running state"]
   v5["Path not running"]
   v6["Immediate return"]
-  v1 --&gt;|"Attempts to stop"| v2
+  v1 --&gt;|"Attempts to stop streaming"| v2
   v2 --&gt;|"Calls cleanup regardless of &lt;br/&gt;success"| v3
-  v3 --&gt;|"Clears the state after &lt;br/&gt;cleanup"| v4
+  v3 --&gt;|"Clears running state after &lt;br/&gt;cleanup"| v4
   v5 --&gt;|"Returns without action when &lt;br/&gt;stop is called"| v6</pre>
-<p>Resource cleanup is called even if streamOff fails, so this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. In the next chapter, examine the conditions for submitting a request and for completing it after buffer completion.</p></article><section class="evidence"><h2 id="d6-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-7"><p class="breadcrumb">ForDeveloper</p><h1>Why hasn’t the capture completion notification arrived after the last buffer finished?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p>Resource cleanup is called even if streamOff fails, so this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. The next chapter examines the conditions for submitting a request and for completing it after buffer completion.</p></article><section class="evidence"><h2 id="d6-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/521177161a76949e85a76ddebe0694db7545ae4f"><code>521177161a76</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-7"><p class="breadcrumb">ForDeveloper</p><h1>Why hasn’t the capture completion notification arrived after the last buffer finished?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d7-section-1">Why the wait continues after the last buffer</h2>
 <p>A capture request completion notification may not arrive immediately after the last buffer finishes.</p>
 <pre class="mermaid">flowchart TB
@@ -608,9 +662,9 @@
   v1 --&gt;|"Defers until earlier &lt;br/&gt;request completes"| v3
   v2 --&gt;|"Proceeds in submission order"| v3
   v3 --&gt;|"Proceeds when output &lt;br/&gt;conditions are met"| v4</pre>
-<p>If an earlier request is Pending, the notification is held back even if a later request is marked complete first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used per plane, and also prints request metadata if the option is enabled. The session returns before this output for cancelled requests or requests processed after the capture count limit has already been reached. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.</p></article><section class="evidence"><h2 id="d7-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-8"><p class="breadcrumb">ForDeveloper</p><h1>Why isn't a completed capture request requeued immediately?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d8-section-1">Why wait for the buffer after completion?</h2>
-<p>A completed capture request is not requeued immediately if the sink is still using its buffer.</p>
+<p>If an earlier request is Pending, the notification is held back even if a later request is marked complete first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used per plane, and also prints request metadata if the option is enabled. The session returns before this output for cancelled requests or requests processed after the capture count limit has already been reached. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.</p></article><section class="evidence"><h2 id="d7-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-8"><p class="breadcrumb">ForDeveloper</p><h1>Why isn't a completed capture request immediately requeued?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d8-section-1">Why wait for buffers after completion?</h2>
+<p>A completed capture request is not immediately requeued if the sink is still using its buffers.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
   v2["Check results"]
@@ -618,64 +672,75 @@
   v4["Awaiting reuse"]
   v1 --&gt;|"Check results if the limit &lt;br/&gt;has not yet been reached"| v2
   v2 --&gt;|"Sink may hold the request"| v3
-  v3 --&gt;|"Defer while the sink holds &lt;br/&gt;it"| v4</pre>
-<p>Once the buffer is filled and the request completes, it is easy to expect another capture immediately. But the sink may hold the request even after the session reads the results, so capture completion and buffer availability must be assessed separately. If the capture limit has already been reached when processing starts, the session returns before reading the results.</p>
-<h2 id="d8-section-2">What happens when the sink releases the request?</h2>
-<p>If the sink indicates that it holds the request, the session waits for a release signal before attempting reuse.</p>
+  v3 --&gt;|"Defer while held"| v4</pre>
+<p>Once the buffers are filled and the request completes, you might expect to capture again immediately. But the sink may hold the request even after the session reads the results, so capture completion and buffer availability must be considered separately. If the capture limit has already been reached when processing begins, the session returns before reading the results.</p>
+<h2 id="d8-section-2">Why defer the completion callback to the event loop?</h2>
+<p>Lengthy processing in the completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The design document recommends avoiding prolonged blocking of this thread.</p>
 <pre class="mermaid">flowchart TB
-  v1["Completion handling"]
+  v1["Completion callback"]
+  v2["CameraManager thread"]
+  v3["Event loop"]
+  v4["Completed request processing"]
+  v1 --&gt;|"Runs on this thread"| v2
+  v1 --&gt;|"Defers uncancelled requests"| v3
+  v3 --&gt;|"Processes later"| v4</pre>
+<p>The current cam session ignores cancelled requests and defers processing of other completed requests to the event loop. Even with deferred processing, buffers cannot be reused while the sink holds the request; when it releases the request depends on the sink implementation.</p>
+<h2 id="d8-section-3">What happens when the sink releases a request?</h2>
+<p>If the sink indicates that it holds the request, the session waits for a release signal and then attempts to reuse it.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion processing"]
   v2["Sink returns false"]
   v3["Release signal"]
-  v4["Attempt reuse"]
+  v4["Reuse attempt"]
   v5["No sink or sink returns true"]
-  v6["Attempt reuse on normal path"]
-  v1 --&gt;|"Continue if the sink holds &lt;br/&gt;the request"| v2
-  v2 --&gt;|"Wait for the subsequent &lt;br/&gt;signal"| v3
-  v3 --&gt;|"Trigger release handling"| v4
-  v1 --&gt;|"Continue if the sink does &lt;br/&gt;not hold the request"| v5
-  v5 --&gt;|"Continue if the capture &lt;br/&gt;limit has not been reached"| v6</pre>
-<p>The session ignores canceled completed requests and defers the remaining processing to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled. If the sink's processRequest returns false, normal completion handling does not requeue the request immediately. Instead, sinkRelease attempts reuse when the requestProcessed signal connected at startup arrives. If there is no sink or it returns true, and the capture limit has not been reached, the normal path attempts reuse immediately. Check the sink implementation to determine when it actually emits the signal.</p>
-<h2 id="d8-section-3">Capture and submission counts have separate limits</h2>
-<p>When the capture limit is reached, normal completion handling signals completion and returns. A separate queue limit also applies to submission attempts on the release path.</p>
+  v6["Normal-path reuse attempt"]
+  v1 --&gt;|"Proceeds if the sink holds &lt;br/&gt;the request"| v2
+  v2 --&gt;|"Waits for a later signal"| v3
+  v3 --&gt;|"Triggers release handling"| v4
+  v1 --&gt;|"Proceeds if the sink does &lt;br/&gt;not hold the request"| v5
+  v5 --&gt;|"Proceeds if the capture &lt;br/&gt;limit has not been reached"| v6</pre>
+<p>The session ignores cancelled completed requests and defers processing of the rest to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled. If the sink's processRequest returns false, normal completion processing does not immediately requeue the request. Instead, sinkRelease attempts reuse when the requestProcessed signal connected at startup arrives. If there is no sink or it returns true, and the capture limit has not been reached, the normal path attempts reuse immediately. Check the sink implementation to see when it actually emits the signal.</p>
+<h2 id="d8-section-4">Capture and submission counts have separate limits</h2>
+<p>When the capture limit is reached, normal completion processing signals completion and returns. A separate queue limit also applies to submission attempts on the release path.</p>
 <pre class="mermaid">flowchart TB
   v1["Increment completion count &lt;br/&gt;after sink processing"]
   v2["Capture limit reached"]
   v3["Emit captureDone and return"]
   v4["Reuse after sink release"]
-  v5["Check queue limit"]
-  v6["Attempt camera submission"]
-  v1 --&gt;|"Continue when a nonzero &lt;br/&gt;limit is reached"| v2
-  v2 --&gt;|"Signal completion"| v3
-  v4 --&gt;|"Check before submission"| v5
-  v5 --&gt;|"Allow if the limit is 0 or &lt;br/&gt;has not been reached"| v6</pre>
-<p>Even if the sink holds the request, the session increments the completion count after sink processing and result output. When a nonzero capture limit is reached, it emits captureDone and returns from normal completion handling. If the sink later sends a release signal, sinkRelease attempts reuse and calls the queue function without checking the completed capture count, but it does not submit to the camera if the queue count is at or above the limit. A limit of 0 disables both limit checks. The queue count increments before the camera submission call, so it cannot be assumed to count successful submissions.</p>
-<h2 id="d8-section-4">Request results and controls are cleared even when buffers are retained</h2>
-<p>ReuseBuffers retains existing stream-to-buffer associations while resetting the request state for the next submission.</p>
+  v5["Queue limit check"]
+  v6["Camera submission attempt"]
+  v1 --&gt;|"Proceeds when a nonzero &lt;br/&gt;limit is reached"| v2
+  v2 --&gt;|"Signals completion"| v3
+  v4 --&gt;|"Checks before submission"| v5
+  v5 --&gt;|"Allows submission if the &lt;br/&gt;limit is zero or not yet &lt;br/&gt;reached"| v6</pre>
+<p>Even if the sink holds the request, the session increments the completion count after sink processing and result output. When a nonzero capture limit is reached, it emits captureDone and returns from normal completion processing. If the sink later sends a release signal, sinkRelease attempts to reuse and queue the request without checking the completed capture count, but does not submit it to the camera if the queue count has reached or exceeded the limit. If the limit is zero, neither limit check applies. The queue count is incremented before the camera submission call, so it cannot be assumed to count successful submissions.</p>
+<h2 id="d8-section-5">Request results and controls are cleared even when buffers are retained</h2>
+<p>ReuseBuffers resets the request state needed for the next submission while retaining the existing stream-to-buffer associations.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
   v2["ReuseBuffers"]
-  v3["Retain existing buffer &lt;br/&gt;associations"]
-  v4["Reset controls and result &lt;br/&gt;metadata"]
-  v5["Fence path"]
-  v6["Default and buffer &lt;br/&gt;reassociation"]
-  v1 --&gt;|"Reset for reuse"| v2
-  v2 --&gt;|"Retain associations"| v3
-  v2 --&gt;|"Clear previous values"| v4
-  v5 --&gt;|"Consider reassociating with &lt;br/&gt;the required fences"| v6</pre>
-<p>Treating the request and its buffers as having the same state cannot explain how existing buffers are reused while previous controls and result metadata are cleared. New buffers do not appear in an empty buffer map, and whether the buffers' own frame metadata is cleared has not been verified here. The specification says not to use this flag with fences, so consider resetting with Default and reassociating the buffers with the required fences. If a previous fence remains on a buffer, it must first be retrieved. Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. See the IPA exchange in the next chapter to learn how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="d8-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-9"><p class="breadcrumb">ForDeveloper</p><h1>Why look up sensor control history after the image buffer is ready?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d9-section-1">Work remaining after the buffer is ready</h2>
-<p>Even after an image buffer is ready, the sensor control values and result metadata for that frame can still be processed.</p>
+  v3["Retain buffer associations"]
+  v4["Clear controls and result &lt;br/&gt;metadata"]
+  v5["Fence usage path"]
+  v6["Default and buffer &lt;br/&gt;reattachment"]
+  v1 --&gt;|"Resets for reuse"| v2
+  v2 --&gt;|"Retains associations"| v3
+  v2 --&gt;|"Clears previous values"| v4
+  v5 --&gt;|"Consider reattaching with &lt;br/&gt;required fences"| v6</pre>
+<p>Treating the request and buffers as having the same state cannot explain how existing buffers are reused while previous controls and result metadata are cleared. An empty buffer map does not acquire new buffers, and this does not establish whether the buffer's own frame metadata is cleared. The specification says not to use this flag with fences, so consider resetting with Default and reattaching the buffers with the necessary fences. If a buffer still has an earlier fence, retrieve it first. Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. See the next chapter on IPA exchanges for how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="d8-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-9"><p class="breadcrumb">ForDeveloper</p><h1>Why look up sensor control history after the image buffer is ready?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d9-section-1">Work remains after the buffer is ready</h2>
+<p>Even after the image buffer is ready, the sensor control values and result metadata for that frame can still be processed.</p>
 <pre class="mermaid">flowchart TB
   v1["Non-cancelled RAW image"]
   v2["Sensor control history"]
   v3["IPA processing"]
   v4["Request metadata"]
   v1 --&gt;|"Looks up by sequence"| v2
-  v2 --&gt;|"Passes retrieved values"| v3
+  v2 --&gt;|"Passes the retrieved values"| v3
   v3 --&gt;|"Links by frame number"| v4</pre>
-<p>It is easy to assume that all processing is complete once a buffer is filled. But rkisp1 uses the sequence of a non-cancelled RAW image buffer to look up control history and pass it to the IPA, then merges the metadata emitted by the IPA into the corresponding request. This shows why buffer readiness and request completion are distinct events.</p>
+<p>It is easy to assume that all processing is complete once a buffer is filled. However, rkisp1 looks up control history using the sequence of a non-cancelled RAW image buffer, passes it to the IPA, and merges the metadata emitted by the IPA into the corresponding request. Buffer readiness and request completion are distinct events.</p>
 <h2 id="d9-section-2">How is the IPA prepared?</h2>
-<p>The manager finds a module by name and version range, then selects a proxy based on signature validity.</p>
+<p>The manager finds a module by name and version range and selects a proxy based on signature validity.</p>
 <pre class="mermaid">flowchart TB
   v1["Name and version"]
   v2["Matching module"]
@@ -688,7 +753,7 @@
   v2 --&gt;|"Creates if the signature is &lt;br/&gt;invalid"| v4
   v3 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5
   v4 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5</pre>
-<p>The IPA provides a common interface and a C linkage creation entry point, which the rkisp1 module uses to create its IPA. rkisp1 requests version 1 and connects callbacks for sensor controls, parameter completion, and metadata. Loading fails if creation or initialization fails. The provided scope does not reveal how searching and signature verification work internally, the call chain from the pipeline to the manager, or the actual thread or process boundaries of each proxy.</p>
+<p>The IPA provides a common interface and a creation entry point with C linkage, and the rkisp1 module creates its IPA at that entry point. rkisp1 requests version 1, connects sensor control, parameter completion and metadata callbacks, and fails to load if creation or initialization fails. The supplied scope does not reveal the internals of module discovery or signature verification, the call path from the pipeline to the manager, or the actual thread or process boundaries of each proxy.</p>
 <h2 id="d9-section-3">Requests follow different paths for RAW and non-RAW</h2>
 <p>The pipeline passes the frame number and request controls to the IPA, then prepares buffers according to whether the request is RAW.</p>
 <pre class="mermaid">flowchart TB
@@ -701,23 +766,23 @@
   v7["Ready RAW image"]
   v8["Sensor control history"]
   v9["IPA statistics processing"]
-  v10["Metadata processing marked &lt;br/&gt;complete"]
-  v1 --&gt;|"Passes controls and &lt;br/&gt;allocates context"| v2
+  v10["Metadata processing complete"]
+  v1 --&gt;|"Passes controls and &lt;br/&gt;allocates"| v2
   v1 --&gt;|"Requests calculation with a &lt;br/&gt;buffer cookie for non-RAW"| v3
-  v3 --&gt;|"Queues after calculation if &lt;br/&gt;parameter queueing succeeds"| v4
+  v3 --&gt;|"Queues after calculation if &lt;br/&gt;parameter queuing succeeds"| v4
   v4 --&gt;|"Statistics buffer becomes &lt;br/&gt;ready"| v5
-  v1 --&gt;|"Queues image path buffers &lt;br/&gt;directly for RAW"| v6
+  v1 --&gt;|"Directly queues image path &lt;br/&gt;buffers for RAW"| v6
   v6 --&gt;|"Image buffer becomes ready"| v7
   v5 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
   v7 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
-  v8 --&gt;|"Passes retrieved values &lt;br/&gt;with frame number"| v9
-  v5 --&gt;|"Passes statistics cookie if &lt;br/&gt;not cancelled"| v9
+  v8 --&gt;|"Passes retrieved values &lt;br/&gt;with the frame number"| v9
+  v5 --&gt;|"Passes the statistics &lt;br/&gt;cookie if not cancelled"| v9
   v7 --&gt;|"Passes identifier 0 if not &lt;br/&gt;cancelled"| v9
   v5 --&gt;|"Marks complete if cancelled"| v10
   v7 --&gt;|"Marks complete if cancelled"| v10</pre>
-<p>The IPA allocates a frame context for the supplied number. For non-RAW, once parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline uses its sequence to look up delayed control history and passes it to processStats along with the corresponding frame number and statistics buffer cookie. For RAW, it queues existing image path buffers directly instead of calculating parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the buffer is cancelled, it marks metadata processing complete without calling statistics processing.</p>
-<h2 id="d9-section-4">Why are both a frame number and a sequence needed?</h2>
-<p>The frame number links requests and results, while the device sequence is used to look up sensor control history.</p>
+<p>The IPA allocates a frame context for the supplied number. For non-RAW, once parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline looks up delayed control history using its sequence and passes it to processStats along with the corresponding frame number and statistics buffer cookie. For RAW, it directly queues existing image path buffers instead of calculating parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.</p>
+<h2 id="d9-section-4">Why are both frame number and sequence needed?</h2>
+<p>The frame number links requests to results, while the device sequence is used to look up sensor control history.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame number"]
   v2["Request and IPA context"]
@@ -726,46 +791,62 @@
   v5["Non-RAW statistics cookie"]
   v6["Mapped statistics buffer"]
   v7["IPA statistics processing"]
-  v1 --&gt;|"Links request and result"| v2
+  v1 --&gt;|"Links requests and results"| v2
   v3 --&gt;|"Looks up history for a &lt;br/&gt;non-cancelled buffer"| v4
   v5 --&gt;|"Identifies the buffer for &lt;br/&gt;non-RAW"| v6
-  v4 --&gt;|"Passes retrieved values"| v7
+  v4 --&gt;|"Passes the retrieved values"| v7
   v6 --&gt;|"Provides statistics for &lt;br/&gt;non-RAW"| v7
   v1 --&gt;|"Specifies the frame to &lt;br/&gt;process"| v7</pre>
-<p>The frame number passed to non-RAW statistics processing comes from the request information found through the buffer. This passed value does not change even when the current frame number is updated to exceed the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it leaves the statistics pointer null, so it does not read a statistics buffer using identifier 0. Treating the frame number and sequence as one value cannot explain both result association and control history lookup when they differ.</p>
+<p>The frame number passed to non-RAW statistics processing comes from the request information found for the buffer. This value does not change even if the current frame number is updated to a value greater than the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it sets the statistics pointer to null, so it does not read a statistics buffer using identifier 0. Treating frame number and sequence as the same cannot explain both result association and control history lookup when the two differ.</p>
 <h2 id="d9-section-5">Sensor control and metadata paths</h2>
-<p>Sensor controls emitted by the IPA go to the delayed control queue, while metadata is merged into the corresponding request.</p>
+<p>Sensor controls emitted by the IPA go to a delayed queue, and metadata is merged into the corresponding request.</p>
 <pre class="mermaid">flowchart TB
   v1["IPA algorithm processing"]
-  v2["Sensor control values"]
+  v2["Sensor controls"]
   v3["Delayed control queue"]
   v4["Result metadata"]
   v5["Corresponding request"]
   v1 --&gt;|"Emits first after processing"| v2
-  v2 --&gt;|"Pipeline enqueues"| v3
+  v2 --&gt;|"Pipeline queues the controls"| v3
   v1 --&gt;|"Emits after sensor controls"| v4
-  v4 --&gt;|"Finds by frame number and &lt;br/&gt;merges"| v5</pre>
-<p>The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted. Treating both outputs as immediately applied would make it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.</p>
-<h2 id="d9-section-6">Does a history lookup prove actual sensor application?</h2>
+  v4 --&gt;|"Finds the request by frame &lt;br/&gt;number and merges"| v5</pre>
+<p>The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted. Treating both outputs as immediately applied makes it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.</p>
+<h2 id="d9-section-6">Does a history lookup prove actual application?</h2>
 <p>Delayed control history returns values stored for a sequence; it does not read the sensor again.</p>
 <pre class="mermaid">flowchart TB
-  v1["Per-sensor control delays"]
+  v1["Sensor-specific control &lt;br/&gt;delays"]
   v2["Frame start"]
-  v3["Control value writes"]
+  v3["Control writes"]
   v4["Device sequence"]
   v5["Stored history"]
   v6["Actual sensor application"]
   v1 --&gt;|"Determines write timing for &lt;br/&gt;each control"| v3
   v2 --&gt;|"Triggers writes of updated &lt;br/&gt;values"| v3
-  v4 --&gt;|"Looks up history accounting &lt;br/&gt;for maximum delay"| v5
-  v5 --&gt;|"Requires separate &lt;br/&gt;verification of a match"| v6
+  v4 --&gt;|"Looks up using the maximum &lt;br/&gt;delay"| v5
+  v5 --&gt;|"Requires a separate match &lt;br/&gt;check"| v6
   v3 --&gt;|"Affects application &lt;br/&gt;depending on write success &lt;br/&gt;and sensor delay"| v6</pre>
-<p>When the camera is created, delayed controls are configured with per-sensor delays, and writes are connected to frame start. Updated values are written in groups according to the difference between each control's delay and the maximum delay. A prioritized VBLANK is written separately first. Lookup uses the position obtained by subtracting the maximum delay from the sequence, or 0 if the result is negative. The documentation specifies sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-slot history. The history can be considered representative of actual applied values only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number used when the IPA emits controls.</p>
-<h2 id="d9-section-7">Frame state to examine next</h2>
+<p>When the camera is created, delayed controls are created with sensor-specific delays, and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay; prioritized VBLANK is written separately first. The lookup uses the sequence minus the maximum delay, or 0 if the result is negative. The documentation describes sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-slot history. The history can be considered representative of values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number when the IPA emits controls.</p>
+<h2 id="d9-section-7">Why write VBLANK before other controls?</h2>
+<p>Setting VBLANK and EXPOSURE in a single VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When a change in exposure time altered the VBLANK limits, the driver could validate EXPOSURE against the old VBLANK. Listing VBLANK first in the same call did not resolve the problem.</p>
+<p>To address this, the current rkisp1 implementation designates VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This order allows the driver to update the permitted limits before receiving the new EXPOSURE.</p>
+<pre class="mermaid">flowchart TB
+  v1["Both values updated"]
+  v2["Previous batch write"]
+  v3["Validation against old &lt;br/&gt;limits"]
+  v4["Priority VBLANK write"]
+  v5["Limits can update"]
+  v6["Write remaining values"]
+  v1 --&gt;|"Uses the previous approach"| v2
+  v2 --&gt;|"May reject EXPOSURE"| v3
+  v1 --&gt;|"Writes when updated in the &lt;br/&gt;same operation"| v4
+  v4 --&gt;|"Allows the driver to update &lt;br/&gt;limits"| v5
+  v4 --&gt;|"Calls without checking &lt;br/&gt;success"| v6</pre>
+<p>If control delays differ, the two values may be written at different times. The current code calls the remaining writes without checking whether the priority write succeeded or the limits were updated, so it does not guarantee actual application. DelayedControls handles only controls specified at construction, so values intended for immediate application must also be specified with delay 0.</p>
+<h2 id="d9-section-8">Frame state to examine next</h2>
 <p>In the next chapter, see how the frame state and measurements passed to the IPA are used for automatic exposure processing.</p>
-<p>To assess actual sensor application, check frame start event delivery, per-sensor delays, device write results, and sufficient request queue depth together.</p></article><section class="evidence"><h2 id="d9-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-10"><p class="breadcrumb">ForDeveloper</p><h1>Are frames without a histogram still processed for automatic exposure?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p>To determine what was actually applied to the sensor, also check frame start event delivery, sensor-specific delays, device write results and sufficient request queue depth.</p></article><section class="evidence"><h2 id="d9-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/96c0eb338e5e9168147538736b688601c00b87f9"><code>96c0eb338e5e</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-10"><p class="breadcrumb">ForDeveloper</p><h1>Do frames without histograms still undergo auto exposure processing?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d10-section-1">Processing is called even without statistics</h2>
-<p>Frames without a histogram still undergo automatic exposure processing.</p>
+<p>Frames without histograms still undergo auto exposure processing.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame statistics"]
   v2["Both statistics present"]
@@ -773,11 +854,11 @@
   v4["Common processing with &lt;br/&gt;measurement arguments"]
   v5["Common processing without &lt;br/&gt;optional measurement &lt;br/&gt;arguments"]
   v1 --&gt;|"Applies when both AEC and &lt;br/&gt;histogram statistics are &lt;br/&gt;present"| v2
-  v1 --&gt;|"Applies when either &lt;br/&gt;statistic or a pointer is &lt;br/&gt;missing"| v3
+  v1 --&gt;|"Applies when either &lt;br/&gt;statistic or the pointer is &lt;br/&gt;missing"| v3
   v2 --&gt;|"Passes measurements and &lt;br/&gt;frame sensor values"| v4
-  v3 --&gt;|"Calls processing without &lt;br/&gt;optional measurement &lt;br/&gt;arguments"| v5</pre>
-<p>You might expect processing to be skipped when statistics are missing, but rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it constructs inputs from the measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and the flag indicating whether automatic operation is allowed is passed as false, but what common processing updates internally in that case has not been verified.</p>
-<h2 id="d10-section-2">The roles of common processing and measurement</h2>
+  v3 --&gt;|"Calls without optional &lt;br/&gt;measurement arguments"| v5</pre>
+<p>Missing statistics might seem to warrant skipping processing, but rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it constructs inputs from the measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and auto is passed as disallowed, but what common processing updates internally in that case has not been verified.</p>
+<h2 id="d10-section-2">Roles of common processing and measurement</h2>
 <p>Common AGC provides the processing interface, and rkisp1 constructs inputs from hardware measurements.</p>
 <pre class="mermaid">flowchart TB
   v1["Common AGC"]
@@ -785,11 +866,21 @@
   v3["IPU3 measurements"]
   v4["Common processing inputs"]
   v1 --&gt;|"Provides the input interface"| v4
-  v2 --&gt;|"Constructs inputs including &lt;br/&gt;the AEC mean and histogram &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v4
+  v2 --&gt;|"Constructs AEC mean, &lt;br/&gt;histogram and other inputs &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v4
   v3 --&gt;|"Constructs inputs from AWB &lt;br/&gt;grid statistics"| v4</pre>
-<p>Common AGC provides configuration, request, preparation, and processing interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these responsibilities as one makes it hard to explain why IPU3, which uses the same interface, constructs inputs from different statistics. This division works when each hardware platform can produce inputs for the interface, but a shared interface does not guarantee identical measurement results.</p>
-<h2 id="d10-section-3">Which frame's mode is used?</h2>
-<p>When both statistics are present, weights are selected using the mode recorded for that frame, even if the currently active metering mode has changed.</p>
+<p>Common AGC provides configuration, request, preparation and processing interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these as one responsibility makes it difficult to explain how IPU3 uses different statistics to construct inputs for the same interface. This division works when each hardware implementation can construct inputs that fit the interface, but a shared interface does not guarantee identical measurements.</p>
+<h2 id="d10-section-3">Default for tuning files without metering modes</h2>
+<p>rkisp1 continues initialization with a default matrix mode even if it reads no valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera failed to initialize.</p>
+<p>To address this problem, the error was downgraded to a warning and initialization was changed to continue with a default mode. The default matrix mode currently uses histogram weights of 1 throughout.</p>
+<pre class="mermaid">flowchart TB
+  v1["Tuning file"]
+  v2["Registered metering modes"]
+  v3["Default matrix mode"]
+  v1 --&gt;|"Reads and registers valid &lt;br/&gt;modes"| v2
+  v1 --&gt;|"Creates a default if no &lt;br/&gt;valid modes exist"| v3</pre>
+<p>Unknown modes and modes whose weight counts do not match hardware requirements are skipped. If at least one valid mode is read, no default matrix mode is created, so check the tuning file to ensure the required metering modes are registered.</p>
+<h2 id="d10-section-4">Which frame's mode is used?</h2>
+<p>When both statistics are present, weights are selected using the mode recorded for the frame, even if the currently active metering mode has changed.</p>
 <pre class="mermaid">flowchart TB
   v1["Session constraints"]
   v2["Current active state"]
@@ -798,31 +889,31 @@
   v5["Common processing"]
   v6["Gain with compression"]
   v7["Gain without compression"]
-  v1 --&gt;|"Provides sensor and frame &lt;br/&gt;duration constraints and &lt;br/&gt;whether automatic operation &lt;br/&gt;is allowed"| v5
+  v1 --&gt;|"Provides sensor and frame &lt;br/&gt;time constraints and &lt;br/&gt;whether auto is allowed"| v5
   v2 --&gt;|"Records the active metering &lt;br/&gt;mode during request &lt;br/&gt;processing"| v3
   v3 --&gt;|"Selects weights using the &lt;br/&gt;recorded mode when both &lt;br/&gt;statistics are present"| v4
   v4 --&gt;|"Includes weights in &lt;br/&gt;measurement inputs when &lt;br/&gt;both statistics are present"| v5
   v3 --&gt;|"Provides frame sensor &lt;br/&gt;exposure when both &lt;br/&gt;statistics are present"| v5
   v3 --&gt;|"Multiplies sensor gain by &lt;br/&gt;frame quantization gain &lt;br/&gt;when compression is enabled"| v6
   v3 --&gt;|"Uses sensor gain when &lt;br/&gt;compression is disabled"| v7
-  v6 --&gt;|"Passes the combined gain &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v5
+  v6 --&gt;|"Passes the multiplied gain &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v5
   v7 --&gt;|"Passes sensor gain when &lt;br/&gt;both statistics are present"| v5
   v2 --&gt;|"Provides additional &lt;br/&gt;constraints when both &lt;br/&gt;statistics are present and &lt;br/&gt;WDR is not off"| v5</pre>
-<p>Even if the active mode changes after a metering mode is recorded for a frame, that frame's statistics use the weights for the recorded mode. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame duration constraints and whether automatic operation is allowed, the active state holds current settings, and the frame state holds values for individual frames. This separation supports interpreting measurements when the supplied sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.</p>
-<h2 id="d10-section-4">Sensor gain conversion boundary</h2>
-<p>When a sensor helper is available, it converts the input gain code to a gain and the output gain to a code for sensor control.</p>
+<p>Even if the active mode changes after a metering mode is recorded for a frame, that frame's statistics use the recorded mode's weights. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame time constraints and whether auto is allowed, the active state holds current settings, and the frame state holds values for individual frames. This distinction supports measurement interpretation when the passed sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.</p>
+<h2 id="d10-section-5">Sensor gain conversion boundary</h2>
+<p>When a sensor helper is present, it converts the input gain code to a gain and the output gain to a code for sensor control.</p>
 <pre class="mermaid">flowchart TB
   v1["Input sensor gain code"]
   v2["Frame sensor gain"]
   v3["Output frame gain"]
   v4["Output sensor gain code"]
-  v1 --&gt;|"Converts using gain when a &lt;br/&gt;helper is available"| v2
-  v1 --&gt;|"Uses the value unchanged in &lt;br/&gt;the common function when no &lt;br/&gt;helper is available"| v2
-  v3 --&gt;|"Converts using gainCode &lt;br/&gt;when a helper is available"| v4
-  v3 --&gt;|"Converts to uint32#95;t in the &lt;br/&gt;common function when no &lt;br/&gt;helper is available"| v4</pre>
-<p>If sensor helper creation fails, rkisp1 returns -ENODEV during initialization. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Check sensor control delays and the application path directly to determine whether values passed to a frame match the values actually applied, then see the next chapter for how buffers and requests are connected in different usage environments.</p></article><section class="evidence"><h2 id="d10-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-11"><p class="breadcrumb">ForDeveloper</p><h1>Why a fence returns after a buffer is added to a request</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+  v1 --&gt;|"Converts using gain when a &lt;br/&gt;helper is present"| v2
+  v1 --&gt;|"Uses the value unchanged in &lt;br/&gt;the common function when no &lt;br/&gt;helper is present"| v2
+  v3 --&gt;|"Converts using gainCode &lt;br/&gt;when a helper is present"| v4
+  v3 --&gt;|"Converts to uint32#95;t in the &lt;br/&gt;common function when no &lt;br/&gt;helper is present"| v4</pre>
+<p>If sensor helper creation fails, rkisp1 returns -ENODEV during initialization. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Check sensor control delays and the application path directly to establish whether values passed to a frame match those actually applied, then see the next chapter for how buffers and requests are connected in each usage environment.</p></article><section class="evidence"><h2 id="d10-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a"><code>8fd673deaf9b</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-11"><p class="breadcrumb">ForDeveloper</p><h1>Why a fence can return after a buffer is added to a request</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d11-section-1">Do buffers and fences finish together?</h2>
-<p>In Android Direct, a remaining fence can return with the result even after a buffer is attached to a request.</p>
+<p>In Android Direct, a fence can remain and return with the result even after its buffer is attached to a request.</p>
 <pre class="mermaid">flowchart TB
   v1["Android Direct buffer"]
   v2["Common request"]
@@ -833,7 +924,7 @@
   v2 --&gt;|"References it on successful &lt;br/&gt;addition"| v4
   v3 --&gt;|"Moves to it on successful &lt;br/&gt;addition"| v4
   v4 --&gt;|"Returns any remaining fence"| v5</pre>
-<p>It is easy to assume that adding a buffer makes the request own and handle all associated resources. But the common request references the buffer, so the caller must keep it valid until the completion callback. Even after a valid fence is added successfully, it returns in the result if it remains.</p>
+<p>It is easy to expect the request to own and handle every resource associated with an added buffer. But the common request only references the buffer, so the caller must keep it valid until the completion callback. Even after the buffer is successfully added and a valid fence is moved to it, any remaining fence returns with the result.</p>
 <h2 id="d11-section-2">How does each environment represent requests?</h2>
 <p>Android uses a request descriptor, while GStreamer uses pads and a request wrapper to connect to the common request.</p>
 <pre class="mermaid">flowchart TB
@@ -847,21 +938,34 @@
   v4 --&gt;|"Provides streams and buffers"| v5
   v5 --&gt;|"Owns the request"| v3</pre>
 <p>Android HAL initialization initializes the manager without opening a camera. A separate successful device open returns the camera3 device's common member. The descriptor stores the frame number and per-stream buffer and result state. GStreamer has an always-present src pad and a requestable src_%u pad, and returns an error if request creation fails. How Android request fields are populated and the GStreamer element's full startup path are not established here.</p>
-<h2 id="d11-section-3">Conditions for Direct attachment</h2>
-<p>Android Direct adds a frame buffer, whose lifetime is managed by the descriptor, to the request along with its stream. If the addition succeeds, it moves a valid acquire fence to the buffer.</p>
+<h2 id="d11-section-3">Conditions for a Direct connection</h2>
+<p>Android Direct adds a frame buffer, whose lifetime the descriptor manages, to the request along with its stream. If the addition succeeds, it moves a valid acquire fence to the buffer.</p>
 <pre class="mermaid">flowchart TB
   v1["Android buffer handle"]
   v2["Descriptor#39;s frame buffer"]
   v3["Common request"]
   v4["Valid acquire fence"]
   v5["Rejected addition"]
-  v1 --&gt;|"Creates a frame buffer from &lt;br/&gt;dmabuf"| v2
+  v1 --&gt;|"Creates a frame buffer from &lt;br/&gt;the handle as a dmabuf"| v2
   v3 --&gt;|"References it on successful &lt;br/&gt;addition"| v2
   v4 --&gt;|"Moves to it on successful &lt;br/&gt;addition"| v2
   v3 --&gt;|"Rejects invalid or &lt;br/&gt;duplicate streams and other &lt;br/&gt;cases"| v5</pre>
-<p>The common request attaches one buffer per stream but does not own the buffer. Treating request attachment and descriptor lifetime management as one responsibility therefore fails to explain who keeps the buffer alive until completion. If the fence is invalid, it is not set on the buffer even if the addition succeeds. A null stream, a buffer with an existing fence, or a duplicate stream is rejected, and this Android call site does not check the return value.</p>
-<h2 id="d11-section-4">Where does a remaining fence go?</h2>
-<p>When a Direct request completes, any fence remaining on the frame buffer passes through the descriptor to the result as its release fence.</p>
+<p>The common request attaches one buffer per stream but does not own it. Treating request attachment and descriptor lifetime management as one responsibility obscures who keeps the buffer alive until completion. An invalid fence is not set on the buffer, even if the addition succeeds. A null stream, a buffer with an existing fence, or a duplicate stream is rejected, and this Android call site does not check the return value.</p>
+<h2 id="d11-section-4">Why check for a remaining fence first?</h2>
+<p>Previously, adding a buffer with a remaining fence could return an error even though the buffer had effectively been added to the request. The order was changed to check for a fence before modifying request state. The diagram below shows how the error and request state differ.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer with a remaining &lt;br/&gt;fence"]
+  v2["Previous check order"]
+  v3["May be added despite an &lt;br/&gt;error"]
+  v4["Current check order"]
+  v5["Error before map insertion"]
+  v1 --&gt;|"Previously follows"| v2
+  v2 --&gt;|"May return an error after &lt;br/&gt;changing state"| v3
+  v1 --&gt;|"Now follows"| v4
+  v4 --&gt;|"Checks first"| v5</pre>
+<p>Currently, if a buffer still has a fence, the request returns -EEXIST before adding it to the stream-to-buffer map. The request only retains a buffer reference, so the caller must keep the buffer valid until the completion callback. If waiting for the fence to signal times out, the application must retrieve the remaining fence with FrameBuffer::releaseFence() before reusing the buffer.</p>
+<h2 id="d11-section-5">Where does a remaining fence go?</h2>
+<p>When a Direct request completes, any fence remaining on the frame buffer passes through the descriptor to become the result's release fence.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame buffer"]
   v2["Descriptor"]
@@ -870,8 +974,8 @@
   v1 --&gt;|"Retrieves and restores any &lt;br/&gt;remaining fence"| v2
   v2 --&gt;|"Transfers ownership of the &lt;br/&gt;remaining fence"| v3
   v1 --&gt;|"Restores nothing if no &lt;br/&gt;fence remains"| v4</pre>
-<p>If valid fences are present, the request is queued to the device after all buffer fences signal; an unsignaled fence causes the request to fail on timeout. The completion path retrieves any remaining fence and sets the result buffer's acquire fence to -1. If no fence remains, there is nothing to restore. Fence handling in Internal and Mapped cannot be determined from this Direct example alone.</p>
-<h2 id="d11-section-5">GStreamer detachment and cleanup</h2>
+<p>When valid fences are present, the request is queued to the device after all buffer fences signal. An unsignaled fence causes the request to fail on timeout. The completion path retrieves any remaining fence and sets the result buffer's acquire fence to -1. If no fence remains, there is nothing to restore. Fence handling for Internal and Mapped cannot be determined from this Direct case alone.</p>
+<h2 id="d11-section-6">GStreamer detachment and cleanup</h2>
 <p>GStreamer uses the frame buffer's cookie to find and detach the GstBuffer, while the wrapper cleans up references left in the request map.</p>
 <pre class="mermaid">flowchart TB
   v1["Pad#39;s GstBuffer"]
@@ -879,26 +983,26 @@
   v3["Common request map"]
   v4["Detached GstBuffer"]
   v5["Wrapper cleanup of &lt;br/&gt;remaining references"]
-  v1 --&gt;|"Links via a pointer"| v2
+  v1 --&gt;|"Links with a pointer"| v2
   v3 --&gt;|"Stores the buffer on &lt;br/&gt;successful addition"| v2
-  v2 --&gt;|"Finds by stream, clears the &lt;br/&gt;cookie, and returns the &lt;br/&gt;buffer"| v4
+  v2 --&gt;|"Finds by stream, clears the &lt;br/&gt;cookie, and returns it"| v4
   v3 --&gt;|"Cleans up remaining cookies &lt;br/&gt;when the wrapper is &lt;br/&gt;destroyed"| v5</pre>
-<p>If a buffer cannot be obtained from the pad pool, an error is returned without queuing the request. Detachment returns nullptr if the stream has no buffer. When addition succeeds, detachment clears the buffer's cookie, and remaining buffers are unreferenced when the wrapper is destroyed. However, the cookie is set without checking the addition's return value, so cleanup after a failed addition is not established. The initial acquisition of the buffer reference and the buffer's delivery and lifetime after detachment also need verification.</p>
-<h2 id="d11-section-6">What to check next</h2>
-<p>After checking the lifetime and fences of attached buffers, examine how each environment handles completed requests and results.</p>
-<p>In particular, check Android's full request and internal buffer return paths and GStreamer's buffer delivery path after detachment to determine how the attachments examined in this chapter lead to completion handling.</p></article><section class="evidence"><h2 id="d11-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-12"><p class="breadcrumb">ForDeveloper</p><h1>Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d12-section-1">Completed Requests Wait Their Turn</h2>
-<p>A request completion notification may not arrive immediately, even after the last buffer is filled.</p>
+<p>If a buffer cannot be obtained from the pad pool, an error is returned without queuing the request. Detachment returns nullptr if the stream has no buffer. When addition succeeds, the frame buffer's cookie is cleared when the GstBuffer is detached, and references to remaining buffers are released when the wrapper is destroyed. However, the cookie is set without checking the addition's return value, so cleanup after a failed addition is not established. How the initial buffer reference is acquired, and how the buffer is passed on and kept alive after detachment, also require verification.</p>
+<h2 id="d11-section-7">What to check next</h2>
+<p>After examining the attached buffers' lifetimes and fences, check how each environment handles completed requests and results.</p>
+<p>In particular, examining Android's full request and internal buffer return paths and GStreamer's buffer delivery path after detachment can show how the connections covered in this chapter lead to completion handling.</p></article><section class="evidence"><h2 id="d11-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>Automated checks only. Human review pending.</p></section></section><section class="full-page" id="doc-12"><p class="breadcrumb">ForDeveloper</p><h1>Why hasn't the completion notification arrived after the last buffer was filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d12-section-1">Completed requests still wait their turn</h2>
+<p>The request completion notification may not arrive immediately after the last buffer is filled.</p>
 <pre class="mermaid">flowchart TB
-  v1["Last buffer complete"]
+  v1["Last buffer completed"]
   v2["Explicit request completion"]
   v3["Earlier request pending"]
   v4["Completion notification"]
-  v1 --&gt;|"Does not automatically &lt;br/&gt;complete"| v2
-  v2 --&gt;|"Notifies in submission order"| v4
-  v3 --&gt;|"Delays notification of &lt;br/&gt;later requests while pending"| v4</pre>
-<p>Although all buffers are complete, the handler must explicitly complete the request. A completed request waits for notification if an earlier submitted request is pending; Camera emits the completion signal when its turn comes. Canceled requests can also be notified, so the signal alone does not establish that capture succeeded or that environment-specific post-processing is complete.</p>
-<h2 id="d12-section-2">Android Stores Settings and Results Separately</h2>
+  v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
+  v2 --&gt;|"Notifies when the request#39;s &lt;br/&gt;turn in submission order &lt;br/&gt;arrives"| v4
+  v3 --&gt;|"Delays later requests#39; &lt;br/&gt;notifications while pending"| v4</pre>
+<p>Even when all buffers are complete, the handler must explicitly complete the request. A completed request waits for notification if an earlier submitted request is still pending. When its turn arrives, Camera emits a completion signal. Canceled requests can also trigger a notification, so the signal alone does not establish that capture succeeded or that environment-specific post-processing is complete.</p>
+<h2 id="d12-section-2">Android stores settings and results separately</h2>
 <p>The Android request descriptor stores input settings and result metadata in separate fields.</p>
 <pre class="mermaid">flowchart TB
   v1["Request descriptor"]
@@ -908,23 +1012,23 @@
   v5["Update existing tag"]
   v6["Add missing tag"]
   v1 --&gt;|"Stores by value"| v2
-  v1 --&gt;|"Stores through a separate &lt;br/&gt;unique pointer"| v3
+  v1 --&gt;|"Stores in a separate unique &lt;br/&gt;pointer"| v3
   v2 --&gt;|"Provides metadata operations"| v4
   v3 --&gt;|"Provides metadata operations"| v4
-  v4 --&gt;|"Updates if the tag for a &lt;br/&gt;single arithmetic or enum &lt;br/&gt;value exists"| v5
-  v4 --&gt;|"Adds if the tag for a &lt;br/&gt;single arithmetic or enum &lt;br/&gt;value is absent"| v6</pre>
-<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Add and update overloads exist for arrays and containers, but the same automatic branching has not been confirmed. Separate fields alone do not reveal how tags are converted or how results are generated and delivered.</p>
-<h2 id="d12-section-3">Scope of Protection for Pending Post-Processing</h2>
-<p>Android tracks streams requiring post-processing in a map and designates a mutex to protect it.</p>
+  v4 --&gt;|"Updates an existing tag for &lt;br/&gt;a single arithmetic or enum &lt;br/&gt;value"| v5
+  v4 --&gt;|"Adds a missing tag for a &lt;br/&gt;single arithmetic or enum &lt;br/&gt;value"| v6</pre>
+<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Add and update overloads exist for arrays and containers, but the same automatic branching has not been confirmed. Separate fields alone do not reveal how tags are transformed or results are generated and delivered.</p>
+<h2 id="d12-section-3">Scope of protection for pending post-processing</h2>
+<p>Android tracks streams needing post-processing in a map and specifies mutex protection for that map.</p>
 <pre class="mermaid">flowchart TB
   v1["Pending post-processing map"]
-  v2["Streams requiring &lt;br/&gt;post-processing"]
+  v2["Streams needing &lt;br/&gt;post-processing"]
   v3["streamsProcessMutex#95;"]
   v1 --&gt;|"Tracks"| v2
   v3 --&gt;|"Is designated to protect"| v1</pre>
-<p>Result metadata represents result information, while the pending map represents streams requiring post-processing. The same protection designation is not attached to settings, result metadata, or completion state. The declaration alone does not establish whether locks are actually acquired or the order of post-processing.</p>
-<h2 id="d12-section-4">How Does GStreamer Hand Off Completed Requests?</h2>
-<p>GStreamer queues a completed request if it matches and has not been canceled, then resumes the streaming task.</p>
+<p>Result metadata represents result information, while the pending map represents streams requiring post-processing. The same protection annotation is not applied to settings, result metadata, or completion state. The declaration alone does not establish whether the lock is actually acquired or the order of post-processing.</p>
+<h2 id="d12-section-4">How does GStreamer hand off completed requests?</h2>
+<p>GStreamer queues completed requests that match and have not been canceled, then resumes the streaming task.</p>
 <pre class="mermaid">flowchart TB
   v1["Completion callback"]
   v2["Front wrapper in submission &lt;br/&gt;queue"]
@@ -933,16 +1037,16 @@
   v5["Mismatch or cancellation"]
   v6["Completion queue insertion"]
   v7["Unlock"]
-  v8["Task resumption"]
-  v1 --&gt;|"Reads metadata and dequeues &lt;br/&gt;the wrapper under lock#95;"| v2
-  v2 --&gt;|"Releases the lock and &lt;br/&gt;checks for a match"| v3
+  v8["Task resume"]
+  v1 --&gt;|"Reads metadata and removes &lt;br/&gt;the wrapper under lock#95;"| v2
+  v2 --&gt;|"Checks after releasing the &lt;br/&gt;lock"| v3
   v3 --&gt;|"Proceeds if matched and not &lt;br/&gt;canceled"| v4
   v3 --&gt;|"Does not enqueue if &lt;br/&gt;mismatched or canceled"| v5
-  v4 --&gt;|"Enqueues under a separate &lt;br/&gt;lock#95; acquisition"| v6
+  v4 --&gt;|"Inserts in a separate lock#95; &lt;br/&gt;critical section"| v6
   v6 --&gt;|"Releases the lock after &lt;br/&gt;insertion"| v7
   v7 --&gt;|"Calls gst#95;task#95;resume after &lt;br/&gt;unlocking"| v8</pre>
-<p>When submitting a request, camera submission and wrapper insertion occur under the same lock_ acquisition. The callback reads metadata and removes the front wrapper under the lock, then releases the lock and checks whether the requests match. Submission-order notification on the common path supports matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking whether the queue is empty. It therefore does not guarantee a match if submission fails or other submitters are present.</p>
-<h2 id="d12-section-5">What the Empty Queue Return Value Means</h2>
+<p>When submitting a request, camera submission and wrapper insertion occur in the same lock_ critical section. The callback reads metadata and removes the front wrapper under the lock, then releases the lock and checks whether the requests match. Submission-order notifications in the common path support matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee a match when submission fails or other submitters are present.</p>
+<h2 id="d12-section-5">What the empty-queue return value means</h2>
 <p>Even if processRequest returns -ENOBUFS, it may have processed one request during that call.</p>
 <pre class="mermaid">flowchart TB
   v1["Completion queue check"]
@@ -953,15 +1057,15 @@
   v6["-ENOBUFS after processing"]
   v7["Other return value"]
   v1 --&gt;|"Detects an initially empty &lt;br/&gt;queue"| v2
-  v2 --&gt;|"Returns without processing &lt;br/&gt;pads"| v5
-  v1 --&gt;|"Dequeues under lock#95; if a &lt;br/&gt;request is available"| v3
-  v3 --&gt;|"Releases the lock and &lt;br/&gt;processes"| v4
+  v2 --&gt;|"Returns without pad &lt;br/&gt;processing"| v5
+  v1 --&gt;|"Dequeues a request under &lt;br/&gt;lock#95; if one exists"| v3
+  v3 --&gt;|"Releases the lock and &lt;br/&gt;processes the request"| v4
   v4 --&gt;|"Returns if the queue is &lt;br/&gt;empty immediately after &lt;br/&gt;dequeue and no other error &lt;br/&gt;occurs"| v6
   v4 --&gt;|"Returns according to &lt;br/&gt;conditions if requests &lt;br/&gt;remain or processing fails"| v7</pre>
-<p>If the queue is initially empty, the function returns -ENOBUFS immediately. If it dequeues the last request, it returns the same value after per-pad processing even if no other error occurs. If requests remain in the queue after dequeue and processing succeeds, it can return 0; buffer acquisition or copy failures can lead to -EPIPE. Pad processing takes place outside the lock, consistent with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
-<h2 id="d12-section-6">What to Check After Notification</h2>
+<p>If the queue is initially empty, the function returns -ENOBUFS immediately. If it dequeues the last request, it returns the same value after per-pad processing even if no other error occurs. If requests remain after dequeue and processing succeeds, it can return 0; buffer acquisition or copy failures can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
+<h2 id="d12-section-6">What to check after notification</h2>
 <p>After receiving a completion signal, check the request status and any remaining processing in the relevant environment separately.</p>
-<p>The exact notification timing, handler-specific conditions for calling completion, and actual Android post-processing order are not established here. Check the relevant handler's completion call conditions and the Android post-processing implementation. For GStreamer, check whether a callback occurs if submission fails, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d12-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<p>The exact notification timing, completion call conditions for each handler, and actual Android post-processing order are not established within this scope. Check the handler's completion call conditions and the Android post-processing implementation. For GStreamer, check whether a callback occurs on submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d12-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

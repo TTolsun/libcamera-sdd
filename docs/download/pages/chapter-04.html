@@ -61,7 +61,11 @@
   v4 --&gt;|&quot;모든 코드에서 크기가 &lt;br/&gt;필터되면 비게 된다&quot;| v7
   v7 --&gt;|&quot;빈 목록의 마지막 원소에 &lt;br/&gt;접근한다&quot;| v8</pre>
 <p>경로는 센서 버스 코드를 지정하지 않고 비디오 형식을 열거하며, 결과가 비면 미리 정한 형식과 해상도 한계를 씁니다. 기본 RAW 형식은 일치하는 형식 중 비트 수가 가장 높은 것으로 고르지만 그 코드에 한계 이내 크기가 추가됐는지는 검사하지 않습니다. 모든 코드에서 필터된 크기가 비면 빈 목록의 마지막 원소에 접근하므로 정상적인 후보 생성이나 오류 반환을 보장할 수 없고, 이를 막는 외부 조건도 확인되지 않았습니다.</p>
-<h2 id="d1-section-4">지원하지 않는 RAW 요청의 대안</h2>
+<h2 id="d1-section-4">리사이저의 고정 한계를 대체값으로 남겨 둔 이유</h2>
+<p>고정 한계를 없애고 드라이버 조회에만 의존한 변경은 구형 커널에서 단언 실패를 일으켜 되돌려졌습니다. 당시 기록에 따르면 Linux 6.4 이전 rkisp1 드라이버에는 한계를 동적으로 조회할 ioctl이 없었고, 한계가 0으로 남아 센서 크기 목록이 비면 다음 조회의 back() 호출에서 실패했습니다.</p>
+<p>이를 해결하려고 드라이버 조회는 유지하면서 고정 리사이저 한계를 대체값으로 복구했습니다. 현재 형식 열거 결과가 비면 고정 형식 목록을 사용하고 생성자에서 받은 크기 한계를 유지합니다.</p>
+<p>당시 기록은 Linux 6.1이 2027년 12월까지 지원된다는 점을 들어 고정값을 없애기 이르다고 설명했습니다. 현재 코드에도 6.4 이전 커널의 장기 지원이 끝나면 고정 형식과 크기를 제거하라는 TODO가 남아 있습니다.</p>
+<h2 id="d1-section-5">지원하지 않는 RAW 요청의 대안</h2>
 <p>지원하지 않는 RAW 요청은 조건에 따라 다른 RAW 형식이나 NV12로 대체될 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;지원하지 않는 RAW 요청&quot;]
@@ -85,7 +89,7 @@
   v6 --&gt;|&quot;대체할 수 있다&quot;| v8
   v7 --&gt;|&quot;반환한다&quot;| v10</pre>
 <p>경로 검증은 센서가 지원하는 RAW 코드와 명시 센서 설정이 있다면 그 비트 깊이를 검사합니다. 명시 설정에 맞는 유효한 RAW 형식을 찾지 못하면 Invalid이며, 형식을 대체하더라도 이후 크기 검사와 V4L2 시험을 통과해야 합니다.</p>
-<h2 id="d1-section-5">센서가 다른 크기를 반환하면</h2>
+<h2 id="d1-section-6">센서가 다른 크기를 반환하면</h2>
 <p>RAW 경로 검증은 센서가 반환한 크기를 스트림 크기의 최소와 최대로 사용합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;RAW 요청&quot;]
@@ -107,7 +111,7 @@
   v7 --&gt;|&quot;명시 출력 크기와 같으면 &lt;br/&gt;사용한다&quot;| v8
   v7 --&gt;|&quot;명시 출력 크기와 다르면 &lt;br/&gt;반환한다&quot;| v9</pre>
 <p>명시 설정이 없으면 제한된 스트림 요청 크기로 조회하므로 반환 크기가 원래 요청과 달라도 그 크기를 기준으로 조정할 수 있습니다. 명시 설정이 있으면 지정 출력 크기로 조회하고 반환값이 그 크기와 다를 때 Invalid입니다. 두 경우 모두 센서 반환 크기를 기준으로 삼지만 명시된 출력 크기의 불일치는 별도로 다룹니다.</p>
-<h2 id="d1-section-6">전체 설정은 경로 결과를 모아 검증합니다</h2>
+<h2 id="d1-section-7">전체 설정은 경로 결과를 모아 검증합니다</h2>
 <p>전체 검증은 사용 가능한 경로를 조정 없이 먼저 시도하고 필요하면 조정을 허용합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;경로 검증&quot;]
@@ -127,7 +131,7 @@
   v5 --&gt;|&quot;코드 목록과 메인 경로 최대 &lt;br/&gt;크기를 함께 사용한다&quot;| v6
   v6 --&gt;|&quot;반환 크기가 null이면 &lt;br/&gt;대체한다&quot;| v7</pre>
 <p>디워퍼를 사용하면 첫 시도에서 경로가 Adjusted여도 그 이유만으로 거부하지 않고 디워퍼 출력과 버퍼 조건을 검사합니다. 성공한 설정을 복사하고 스트림을 연결한 뒤 경로 검증 크기를 누적해 센서 형식을 조회합니다. 저장된 센서 형식과 검증된 스트림 설정이 나머지 장치에 최종 적용되는 전체 연결은 확인되지 않았습니다.</p>
-<h2 id="d1-section-7">시험한 값과 적용된 값은 같을까요?</h2>
+<h2 id="d1-section-8">시험한 값과 적용된 값은 같을까요?</h2>
 <p>V4L2 시험은 장치 설정을 바꾸지 않으며 실제 적용 후에도 반환된 크기와 형식을 확인해야 합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;경로 설정&quot;]
@@ -149,7 +153,7 @@
   v5 --&gt;|&quot;반환 크기나 fourcc가 다르면 &lt;br/&gt;구분한다&quot;| v8
   v7 --&gt;|&quot;설정을 완료한다&quot;| v9
   v8 --&gt;|&quot;오류를 반환한다&quot;| v10</pre>
-<p>시험이 다른 크기나 fourcc를 반환해도 경로 검증은 이를 스트림 설정에 복사하거나 비교하지 않고 첫 평면의 stride와 크기를 저장합니다. 실제 적용이 성공한 뒤 반환 크기나 fourcc가 다르면 -EINVAL을 반환하지만 모든 평면 속성의 일치까지 비교하지는 않습니다. 요청한 RAW 크기를 확인할 때 반환된 크기와 fourcc를 살펴보고, 다음 장에서 활성 경로의 버퍼 수가 장치 준비에 어떻게 전달되는지 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<p>시험이 다른 크기나 fourcc를 반환해도 경로 검증은 이를 스트림 설정에 복사하거나 비교하지 않고 첫 평면의 stride와 크기를 저장합니다. 실제 적용이 성공한 뒤 반환 크기나 fourcc가 다르면 -EINVAL을 반환하지만 모든 평면 속성의 일치까지 비교하지는 않습니다. 요청한 RAW 크기를 확인할 때 반환된 크기와 fourcc를 살펴보고, 다음 장에서 활성 경로의 버퍼 수가 장치 준비에 어떻게 전달되는지 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/6e24360d3fc91cbeecb4f5cf432cd194bc098618"><code>6e24360d3fc9</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/4c30ed47f656d67b619470b9091ebf6661b8a778"><code>4c30ed47f656</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);
