@@ -1,0 +1,161 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why look up sensor control history after the image buffer is ready?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-08.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-08.md" download="chapter-08.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why look up sensor control history after the image buffer is ready?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Work remaining after the buffer is ready</h2>
+<p>Even after an image buffer is ready, the sensor control values and result metadata for that frame can still be processed.</p>
+<pre class="mermaid">flowchart TB
+  v1["Non-cancelled RAW image"]
+  v2["Sensor control history"]
+  v3["IPA processing"]
+  v4["Request metadata"]
+  v1 --&gt;|"Looks up by sequence"| v2
+  v2 --&gt;|"Passes retrieved values"| v3
+  v3 --&gt;|"Links by frame number"| v4</pre>
+<p>It is easy to assume that all processing is complete once a buffer is filled. But rkisp1 uses the sequence of a non-cancelled RAW image buffer to look up control history and pass it to the IPA, then merges the metadata emitted by the IPA into the corresponding request. This shows why buffer readiness and request completion are distinct events.</p>
+<h2 id="d1-section-2">How is the IPA prepared?</h2>
+<p>The manager finds a module by name and version range, then selects a proxy based on signature validity.</p>
+<pre class="mermaid">flowchart TB
+  v1["Name and version"]
+  v2["Matching module"]
+  v3["Threaded proxy"]
+  v4["Isolated proxy"]
+  v5["Creation failure"]
+  v1 --&gt;|"Finds a matching module"| v2
+  v1 --&gt;|"Returns if no module exists"| v5
+  v2 --&gt;|"Creates if the signature is &lt;br/&gt;valid"| v3
+  v2 --&gt;|"Creates if the signature is &lt;br/&gt;invalid"| v4
+  v3 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5
+  v4 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5</pre>
+<p>The IPA provides a common interface and a C linkage creation entry point, which the rkisp1 module uses to create its IPA. rkisp1 requests version 1 and connects callbacks for sensor controls, parameter completion, and metadata. Loading fails if creation or initialization fails. The provided scope does not reveal how searching and signature verification work internally, the call chain from the pipeline to the manager, or the actual thread or process boundaries of each proxy.</p>
+<h2 id="d1-section-3">Requests follow different paths for RAW and non-RAW</h2>
+<p>The pipeline passes the frame number and request controls to the IPA, then prepares buffers according to whether the request is RAW.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request and frame number"]
+  v2["IPA frame context"]
+  v3["Non-RAW parameter &lt;br/&gt;calculation"]
+  v4["Non-RAW statistics buffer &lt;br/&gt;queue"]
+  v5["Ready non-RAW statistics"]
+  v6["RAW image buffer queue"]
+  v7["Ready RAW image"]
+  v8["Sensor control history"]
+  v9["IPA statistics processing"]
+  v10["Metadata processing marked &lt;br/&gt;complete"]
+  v1 --&gt;|"Passes controls and &lt;br/&gt;allocates context"| v2
+  v1 --&gt;|"Requests calculation with a &lt;br/&gt;buffer cookie for non-RAW"| v3
+  v3 --&gt;|"Queues after calculation if &lt;br/&gt;parameter queueing succeeds"| v4
+  v4 --&gt;|"Statistics buffer becomes &lt;br/&gt;ready"| v5
+  v1 --&gt;|"Queues image path buffers &lt;br/&gt;directly for RAW"| v6
+  v6 --&gt;|"Image buffer becomes ready"| v7
+  v5 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
+  v7 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
+  v8 --&gt;|"Passes retrieved values &lt;br/&gt;with frame number"| v9
+  v5 --&gt;|"Passes statistics cookie if &lt;br/&gt;not cancelled"| v9
+  v7 --&gt;|"Passes identifier 0 if not &lt;br/&gt;cancelled"| v9
+  v5 --&gt;|"Marks complete if cancelled"| v10
+  v7 --&gt;|"Marks complete if cancelled"| v10</pre>
+<p>The IPA allocates a frame context for the supplied number. For non-RAW, once parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline uses its sequence to look up delayed control history and passes it to processStats along with the corresponding frame number and statistics buffer cookie. For RAW, it queues existing image path buffers directly instead of calculating parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the buffer is cancelled, it marks metadata processing complete without calling statistics processing.</p>
+<h2 id="d1-section-4">Why are both a frame number and a sequence needed?</h2>
+<p>The frame number links requests and results, while the device sequence is used to look up sensor control history.</p>
+<pre class="mermaid">flowchart TB
+  v1["Frame number"]
+  v2["Request and IPA context"]
+  v3["Buffer sequence"]
+  v4["Sensor control history"]
+  v5["Non-RAW statistics cookie"]
+  v6["Mapped statistics buffer"]
+  v7["IPA statistics processing"]
+  v1 --&gt;|"Links request and result"| v2
+  v3 --&gt;|"Looks up history for a &lt;br/&gt;non-cancelled buffer"| v4
+  v5 --&gt;|"Identifies the buffer for &lt;br/&gt;non-RAW"| v6
+  v4 --&gt;|"Passes retrieved values"| v7
+  v6 --&gt;|"Provides statistics for &lt;br/&gt;non-RAW"| v7
+  v1 --&gt;|"Specifies the frame to &lt;br/&gt;process"| v7</pre>
+<p>The frame number passed to non-RAW statistics processing comes from the request information found through the buffer. This passed value does not change even when the current frame number is updated to exceed the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it leaves the statistics pointer null, so it does not read a statistics buffer using identifier 0. Treating the frame number and sequence as one value cannot explain both result association and control history lookup when they differ.</p>
+<h2 id="d1-section-5">Sensor control and metadata paths</h2>
+<p>Sensor controls emitted by the IPA go to the delayed control queue, while metadata is merged into the corresponding request.</p>
+<pre class="mermaid">flowchart TB
+  v1["IPA algorithm processing"]
+  v2["Sensor control values"]
+  v3["Delayed control queue"]
+  v4["Result metadata"]
+  v5["Corresponding request"]
+  v1 --&gt;|"Emits first after processing"| v2
+  v2 --&gt;|"Pipeline enqueues"| v3
+  v1 --&gt;|"Emits after sensor controls"| v4
+  v4 --&gt;|"Finds by frame number and &lt;br/&gt;merges"| v5</pre>
+<p>The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted. Treating both outputs as immediately applied would make it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.</p>
+<h2 id="d1-section-6">Does a history lookup prove actual sensor application?</h2>
+<p>Delayed control history returns values stored for a sequence; it does not read the sensor again.</p>
+<pre class="mermaid">flowchart TB
+  v1["Per-sensor control delays"]
+  v2["Frame start"]
+  v3["Control value writes"]
+  v4["Device sequence"]
+  v5["Stored history"]
+  v6["Actual sensor application"]
+  v1 --&gt;|"Determines write timing for &lt;br/&gt;each control"| v3
+  v2 --&gt;|"Triggers writes of updated &lt;br/&gt;values"| v3
+  v4 --&gt;|"Looks up history accounting &lt;br/&gt;for maximum delay"| v5
+  v5 --&gt;|"Requires separate &lt;br/&gt;verification of a match"| v6
+  v3 --&gt;|"Affects application &lt;br/&gt;depending on write success &lt;br/&gt;and sensor delay"| v6</pre>
+<p>When the camera is created, delayed controls are configured with per-sensor delays, and writes are connected to frame start. Updated values are written in groups according to the difference between each control's delay and the maximum delay. A prioritized VBLANK is written separately first. Lookup uses the position obtained by subtracting the maximum delay from the sequence, or 0 if the result is negative. The documentation specifies sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-slot history. The history can be considered representative of actual applied values only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number used when the IPA emits controls.</p>
+<h2 id="d1-section-7">Frame state to examine next</h2>
+<p>In the next chapter, see how the frame state and measurements passed to the IPA are used for automatic exposure processing.</p>
+<p>To assess actual sensor application, check frame start event delivery, per-sensor delays, device write results, and sufficient request queue depth together.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>히스토그램이 빠진 프레임도 자동 노출 처리를 거친다고요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-09.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-09.md" download="chapter-09.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>히스토그램이 빠진 프레임도 자동 노출 처리를 거친다고요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">통계가 없어도 처리는 호출됩니다</h2>
+<p>히스토그램이 빠진 프레임도 자동 노출 처리를 거칩니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;프레임 통계&quot;]
+  v2[&quot;두 통계가 모두 있음&quot;]
+  v3[&quot;통계가 부족하거나 포인터가 &lt;br/&gt;없음&quot;]
+  v4[&quot;측정 인자를 넣은 공통 처리&quot;]
+  v5[&quot;선택적 측정 인자가 없는 &lt;br/&gt;공통 처리&quot;]
+  v1 --&gt;|&quot;AEC와 히스토그램이 모두 &lt;br/&gt;있으면 해당한다&quot;| v2
+  v1 --&gt;|&quot;하나라도 없거나 포인터가 &lt;br/&gt;없으면 해당한다&quot;| v3
+  v2 --&gt;|&quot;측정값과 프레임 센서 값을 &lt;br/&gt;전달한다&quot;| v4
+  v3 --&gt;|&quot;선택적 측정 인자 없이 &lt;br/&gt;호출한다&quot;| v5</pre>
+<p>통계가 빠지면 처리를 건너뛸 것 같지만, rkisp1은 선택적 측정 인자 없이 공통 처리를 호출하고 측광 모드 메타데이터를 기록합니다. 두 통계가 모두 있으면 측정값과 프레임 센서 값을 입력으로 구성합니다. RAW 스트림이 하나라도 있으면 통계 버퍼가 제공되지 않고 자동 허용은 거짓으로 전달되지만, 그때 공통 처리가 내부에서 무엇을 갱신하는지는 확인되지 않습니다.</p>
+<h2 id="d1-section-2">공통 처리와 측정의 역할</h2>
+<p>공통 AGC는 처리 인터페이스를 제공하고 rkisp1은 하드웨어 측정값을 입력으로 구성합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;공통 AGC&quot;]
+  v2[&quot;rkisp1 측정&quot;]
+  v3[&quot;IPU3 측정&quot;]
+  v4[&quot;공통 처리 입력&quot;]
+  v1 --&gt;|&quot;입력 인터페이스를 제공한다&quot;| v4
+  v2 --&gt;|&quot;두 통계가 모두 있으면 AEC &lt;br/&gt;평균과 히스토그램 등을 &lt;br/&gt;구성한다&quot;| v4
+  v3 --&gt;|&quot;AWB 격자 통계로 입력을 &lt;br/&gt;구성한다&quot;| v4</pre>
+<p>공통 AGC는 설정, 요청, 준비, 처리 인터페이스와 상태 자료형을 제공하고, rkisp1은 측정 창과 가중치를 설정합니다. 두 책임을 하나로 보면 같은 인터페이스를 쓰는 IPU3가 다른 통계로 입력을 구성하는 차이를 설명하기 어렵습니다. 각 하드웨어가 인터페이스에 맞는 입력을 만들 수 있을 때 이 분담을 쓸 수 있지만, 같은 인터페이스가 같은 측정 결과를 보장하지는 않습니다.</p>
+<h2 id="d1-section-3">어느 프레임의 모드를 사용할까요?</h2>
+<p>두 통계가 모두 있으면 현재 활성 측광 모드가 바뀌었더라도 해당 프레임에 기록된 모드로 가중치를 고릅니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;세션 제약&quot;]
+  v2[&quot;현재 활성 상태&quot;]
+  v3[&quot;프레임 상태&quot;]
+  v4[&quot;프레임 측광 가중치&quot;]
+  v5[&quot;공통 처리&quot;]
+  v6[&quot;압축된 경우의 게인&quot;]
+  v7[&quot;압축되지 않은 경우의 게인&quot;]
+  v1 --&gt;|&quot;센서와 프레임 시간 제약 및 &lt;br/&gt;자동 허용 여부를 제공한다&quot;| v5
+  v2 --&gt;|&quot;요청 처리 때 활성 측광 &lt;br/&gt;모드를 기록한다&quot;| v3
+  v3 --&gt;|&quot;두 통계가 모두 있으면 &lt;br/&gt;기록된 모드로 선택한다&quot;| v4
+  v4 --&gt;|&quot;두 통계가 모두 있으면 측정 &lt;br/&gt;입력에 포함된다&quot;| v5
+  v3 --&gt;|&quot;두 통계가 모두 있으면 &lt;br/&gt;프레임 센서 노출을 제공한다&quot;| v5
+  v3 --&gt;|&quot;압축이 활성화되면 센서 &lt;br/&gt;게인과 프레임 양자화 게인을 &lt;br/&gt;곱한다&quot;| v6
+  v3 --&gt;|&quot;압축이 비활성화되면 센서 &lt;br/&gt;게인을 사용한다&quot;| v7
+  v6 --&gt;|&quot;두 통계가 모두 있으면 곱한 &lt;br/&gt;게인을 전달한다&quot;| v5
+  v7 --&gt;|&quot;두 통계가 모두 있으면 센서 &lt;br/&gt;게인을 전달한다&quot;| v5
+  v2 --&gt;|&quot;두 통계가 있고 WDR이 꺼져 &lt;br/&gt;있지 않으면 추가 제약을 &lt;br/&gt;제공한다&quot;| v5</pre>
+<p>한 프레임에 측광 모드를 기록한 뒤 활성 모드가 바뀌어도 그 프레임의 통계에는 기록된 모드의 가중치를 씁니다. 요청에 모드가 없으면 기존 활성 모드를 기록합니다. 세션은 센서와 프레임 시간 제약 및 자동 허용 여부를, 활성 상태는 현재 설정을, 프레임 상태는 개별 프레임의 값을 담습니다. 전달된 센서 값이 해당 프레임과 일치할 때 이 구분이 측정 해석을 뒷받침하지만, WDR 추가 제약은 처리 시점의 활성 WDR 상태에서 선택합니다.</p>
+<h2 id="d1-section-4">센서 게인 변환 경계</h2>
+<p>센서 도우미가 있으면 입력 게인 코드를 게인으로 바꾸고 출력 게인을 센서 제어용 코드로 바꿉니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;입력 센서 게인 코드&quot;]
+  v2[&quot;프레임 센서 게인&quot;]
+  v3[&quot;출력 프레임 게인&quot;]
+  v4[&quot;출력 센서 게인 코드&quot;]
+  v1 --&gt;|&quot;도우미가 있으면 gain으로 &lt;br/&gt;변환한다&quot;| v2
+  v1 --&gt;|&quot;공통 함수에서 도우미가 &lt;br/&gt;없으면 그대로 사용한다&quot;| v2
+  v3 --&gt;|&quot;도우미가 있으면 gainCode로 &lt;br/&gt;변환한다&quot;| v4
+  v3 --&gt;|&quot;공통 함수에서 도우미가 &lt;br/&gt;없으면 uint32#95;t로 변환한다&quot;| v4</pre>
+<p>rkisp1은 센서 도우미 생성에 실패하면 초기화에서 -ENODEV를 반환합니다. 도우미 없는 변환은 공통 함수의 대체 경로입니다. 노출은 정수로 전달하고 출력 제어 목록에는 수직 블랭킹도 넣지만 입력 추출은 이를 읽지 않으며, 센서별 변환식과 왕복 변환의 정확성은 확인되지 않습니다. 프레임에 전달된 값이 실제 적용값과 일치하는지 센서 제어 지연과 적용 경로를 직접 확인한 뒤, 다음 장에서 사용 환경별 버퍼와 요청의 연결을 살펴보세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

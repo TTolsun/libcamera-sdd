@@ -1,129 +1,89 @@
-# Start Here
+# How capture requests are processed across cameras
 
-English translation · human review pending. Review states below refer to the Korean source.
+### ForVendor
 
-If you’re integrating a device for the first time, ForVendor walks you through testing your first capture and checking that capture stops as expected. If completion notifications arrive after you stop capture, follow the code in ForDeveloper that checks the request’s cancellation status.
+[Camera Discovery →](https://ttolsun.github.io/libcamera-sdd/en/chapter-02.html)
 
-[ForVendor](https://ttolsun.github.io/libcamera-sdd/en/for-vendor.html)
+### ForDeveloper
 
-[ForDeveloper](https://ttolsun.github.io/libcamera-sdd/en/for-developer.html)
+[Buffer Management →](https://ttolsun.github.io/libcamera-sdd/en/chapter-05.html)
 
-## What it does
+[Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html) · [Code index](https://ttolsun.github.io/libcamera-sdd/en/component-index.html)
 
-libcamera is an open-source complex camera support library for Linux, Android, and ChromeOS. It interfaces with Linux kernel device drivers and provides developers with an intuitive API, reducing the complexity of capturing images from complex cameras on Linux systems. Responsibility for providing a functioning camera stack using the drivers lies in userspace, and vendors typically implement it separately. These implementations have no common architecture or API for application developers, and often require bespoke handling because hardware pipelines and their representation in kernel APIs differ.
+Review copy
 
-### Four layers of the camera stack
+If a session has started capture and the last buffer is filled but request completion is not reported immediately, how was the camera selected, and how do frame settings lead to results?
+
+## Contents
+
+1. [Why doesn't the request completion notification arrive when the last buffer is filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html)
+2. [Why can the preference list prevent finding a handler for a connected camera?](https://ttolsun.github.io/libcamera-sdd/en/chapter-02.html)
+3. [Why try Raw when you expected preview?](https://ttolsun.github.io/libcamera-sdd/en/chapter-03.html)
+4. [Why is a different size validated when I request a RAW size?](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html)
+5. [Why does the device need preparation when capture buffers already exist?](https://ttolsun.github.io/libcamera-sdd/en/chapter-05.html)
+6. [Why hasn’t the capture completion notification arrived after the last buffer finished?](https://ttolsun.github.io/libcamera-sdd/en/chapter-06.html)
+7. [Why isn't a completed capture request requeued immediately?](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html)
+8. [Why look up sensor control history after the image buffer is ready?](https://ttolsun.github.io/libcamera-sdd/en/chapter-08.html)
+9. [Are frames without a histogram still processed for automatic exposure?](https://ttolsun.github.io/libcamera-sdd/en/chapter-09.html)
+10. [Why a fence returns after a buffer is added to a request](https://ttolsun.github.io/libcamera-sdd/en/chapter-10.html)
+11. [Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html)
+
+## Architecture overview
+
+Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.
+
+The arrows show verified relationships. Use the numbers to find their conditions in the table. The diagram alone does not establish execution order.
 
 ```mermaid
 flowchart TB
-
-  v_apps["Applications and <br/>upper-level frameworks"]
-  v_adaptation["Adaptation #40;V4L2 <br/>compatibility, GStreamer, <br/>Android HAL#41;"]
-  v_framework["libcamera framework"]
-  v_kernel["Kernel drivers #40;V4L2 family <br/>of APIs#41;"]
-  v_apps -->|"Use the C++ API directly"| v_framework
-  v_apps -->|"Use through another <br/>framework"| v_adaptation
-  v_adaptation -->|"Connect to libcamera"| v_framework
-  v_framework -->|"Control through the V4L2 <br/>family of APIs"| v_kernel
+  v1["Camera management"]
+  v2["Pipeline"]
+  v3["Capture session"]
+  v4["Common request"]
+  v5["Devices and paths"]
+  v6["IPA and algorithms"]
+  v7["Platform integration"]
+  v1 -->|"Creates handlers and <br/>delegates matching, <br/>relation 1"| v2
+  v3 -->|"Applies camera <br/>configuration, relation 2"| v2
+  v2 -->|"Completes requests, <br/>relation 3"| v4
+  v3 -->|"Reuses requests, relation 4"| v4
+  v2 -->|"Configures paths, relation 5"| v5
+  v2 -->|"Exchanges controls and <br/>statistics, relation 6"| v6
+  v7 -->|"Connects buffers to <br/>requests, relation 7"| v4
 ```
 
-[Mermaid source](https://ttolsun.github.io/libcamera-sdd/en/team-overview.camera-stack.mmd)
+| Number | Relationship | Condition | Behavior |
+| --- | --- | --- | --- |
+| 1 | Camera management to pipeline | When a preferred pipeline list is specified, names that are found are tried in list order; names that are not found are skipped. | The manager creates handlers using registered factories and delegates matching of enumerated devices to the handlers. |
+| 2 | Capture session to pipeline | Buffers can be exported only for active streams, after configuration and before starting or after stopping. | The session generates and applies a configuration from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams. |
+| 3 | Pipeline to common request | The handler must explicitly complete the request even after the last buffer completes. The request must not be accessed after the completion function returns. | The handler reports buffer completion and request completion separately, and request completion notifications are delivered in submission order. |
+| 4 | Capture session to common request | If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it. | The session reads buffer metadata from completed requests and retains buffers when reusing requests. |
+| 5 | Pipeline to devices and paths | This applies when the path is enabled and started. | The rkisp1 pipeline passes the stream's buffer count to the active path, which uses it to prepare V4L2 buffer import. |
+| 6 | Pipeline to IPA and algorithms | Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed for statistics processing. | The rkisp1 pipeline passes the frame number and request controls to the IPA, puts the returned sensor controls into delayed controls, and merges metadata into the corresponding request. |
+| 7 | Platform integration to common request | This applies when adding the buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected. | An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer. |
 
-<details open>
-<summary>Diagram evidence and verification scope</summary>
+## Component responsibilities
 
-Which layers does a path pass from the application to the camera hardware? This diagram does not guarantee supported models or performance.
-
-Source-linked interpretation · automatic link check only · meaning and device execution not yet verified
-
-| Elements and transitions | Source evidence |
+| Component | Responsibility |
 | --- | --- |
-| Applications and upper-level frameworks | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Adaptation (V4L2 compatibility, GStreamer, Android HAL) | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| libcamera framework | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Kernel drivers (V4L2 family of APIs) | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Use the C++ API directly | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Use through another framework | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Connect to libcamera | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
-| Control through the V4L2 family of APIs | [Documentation/introduction.rst:137](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) |
+| Camera management | Enumerates devices and creates pipeline handlers using registered factories to attempt matching. Retries matching when devices are added. |
+| Pipeline | Implements hardware-specific stream configuration and request processing, distinguishing buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata. |
+| Capture session | Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released. |
+| Devices and paths | Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare buffer import. |
+| IPA and algorithms | The IPA manager locates modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common automatic exposure processing. |
+| Platform integration | Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. An Android Direct stream passes fences to buffers and returns remaining fences with the result. |
+| Common request | Groups capture controls and per-stream frame buffers and provides completion metadata. |
 
-</details>
+## Questions for further investigation
 
-libcamera provides a camera stack for Linux-based systems, abstracting the work of configuring hardware and handling the image control algorithms needed to obtain the desired results from a camera through kernel APIs. This allows developers to perform those tasks in a simple and consistent way. The camera stack consists of four layers, from bottom to top: kernel drivers, the libcamera framework, the libcamera adaptation layer, and applications and upper-level frameworks.
+| Question | Why it needs investigation |
+| --- | --- |
+| How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are they applied to the physical sensor? | Calls passing the statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and implementation that applies controls to the sensor are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls. |
+| How do Android and GStreamer manage ownership of requests and buffers through completion and return them? | Android Direct buffer and fence association and result return are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the chain from acquiring the initial buffer reference to passing the completed buffer to the pad also needs verification. |
+| How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device? | Adding RAW size candidates and selecting the sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted. |
 
-<details open>
-<summary>Section-wide evidence: 4</summary>
+## Source revision
 
-- `Documentation/introduction.rst`[`L10` excerpt](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-34fda84500757231) · [Full source `L10`](https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L10) · [`L35` excerpt](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-de476c940b030e4a) · [Full source `L35`](https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L35) · [`L45` excerpt](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-f350cabac0db8343) · [Full source `L45`](https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L45) · [`L137` excerpt](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#source-e3b563f549a8c46d) · [Full source `L137`](https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L137)
+`cc00c9690257ca82f311a62af3a7c5d7056cfe3b`
 
-</details>
-
-## How to read this document
-
-Clicking **Excerpt** in the section-wide evidence expands the original text in the document. Clicking **Full source** takes you to the file and line in the analyzed commit. See [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html) for terminology.
-
-Clicking a diagram lets you zoom in and search for elements. Relationship diagrams and static call tracing do not guarantee the actual execution order. All classes are in [Component index](https://ttolsun.github.io/libcamera-sdd/en/implementation.html), and main calls and trace boundaries are in [Key scenario](https://ttolsun.github.io/libcamera-sdd/en/architecture.html).
-
-<details open>
-<summary>Validation scope and document status</summary>
-
-"Automated check passed" means that the cited code locations and sentence format were verified by machine. It is not human approval of the content. The review status is shown at the top of the document, and the analysis commit and automated check results are shown in the generation evidence below. Explanations checked against code excerpts must also be reviewed by a person to confirm that their content is correct.
-
-This site is a static analysis result of public libcamera. Actual device capture, performance, and error recovery, as well as the in-house HAL, were not verified. Reasons for design choices and performance budgets can be explained only when the code provides evidence.
-
-The 4B and 9B drafts of [Model comparison record](https://github.com/TTolsun/camera-hal-sdd-generator/blob/main/docs/libcamera/records/model-comparison.md) were not adopted because content errors remained.
-
-</details>
-
-<details open>
-<summary>Generation and deployment</summary>
-
-[Generator](https://github.com/TTolsun/camera-hal-sdd-generator) handles extraction, validation, and screen composition, and [Public documentation repository](https://github.com/TTolsun/libcamera-sdd) stores the history and artifacts of public inputs. In the public environment, a recurring schedule is not installed.
-
-For the original library usage, check [libcamera official documentation](https://docs.libcamera.org/master/).
-
-</details>
-
-## Source manuscripts and review records
-
-<details open>
-<summary>What this project does</summary>
-
-- **Generation method**: Extracted facts and LLM explanation
-- **Validation scope**: Tables and figures are created from facts, and the explanations are written by the LLM. Citation, sentence, and configured structure checks are applied.
-- **Automated check**: Passed (`ok`). The items checked are listed in the verification scope. Whether the explanation content is correct is checked by a human reviewer.
-- **Human review**: Before human review
-- **Analysis baseline commit**: `adfa719f8ed67d18fd8a0739fc088a1f8b9e7252`
-- **Document generation time**: `2026-11-11 20:35:47+00:00`
-- **Sentence generation model**: `cli/codex/gpt-6.1-terra`
-- **Contracts between documents**: [Automated comparison report](https://ttolsun.github.io/libcamera-sdd/contract-consistency.json) · Before human review
-- **Reader scope**: [Answers by task and unreviewed scope](https://ttolsun.github.io/libcamera-sdd/reader-scope.json)
-
-<details open>
-<summary>Record from when the manuscript was written</summary>
-
-This is a record saved in the manuscript as of that time. It may differ from the current document's standards.
-
-- Evidence files: `Documentation/introduction.rst`, `Documentation/libcamera_architecture.rst`, `include/libcamera/camera.h`, `include/libcamera/camera_manager.h`, `include/libcamera/internal/pipeline_handler.h`, `src/libcamera/camera.cpp`, `src/libcamera/camera_manager.cpp`, `src/libcamera/pipeline_handler.cpp`
-- Evidence level: code verified (static analysis, simple_compdb configuration, commit `c19d05128f`)
-- Automated check (citation, sentence, and configured structure checks): passed
-- Review status recorded: 2026-11-12 · Before human review
-
-</details>
-
-[Markdown source ↗](https://ttolsun.github.io/libcamera-sdd/team-overview.md)
-
-[Open earlier detail](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/team-overview.html#page-evidence)
-
-</details>
-
-<details open>
-<summary>libcamera design document</summary>
-
-- **Contracts between documents**: [Automated comparison report](https://ttolsun.github.io/libcamera-sdd/contract-consistency.json) · Before human review
-
-[Open earlier detail](https://ttolsun.github.io/libcamera-sdd/en/reader-archive/index.html#page-evidence)
-
-</details>
-
-[Download page Markdown](https://ttolsun.github.io/libcamera-sdd/en/index.md) · [Reader edition source map](https://ttolsun.github.io/libcamera-sdd/reader-edition.json)
+Automated checks only. Human review pending.
