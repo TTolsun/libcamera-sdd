@@ -1,0 +1,1691 @@
+{
+  "manifest": {
+    "schema": 1,
+    "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+    "passes": 1,
+    "chapters": {
+      "1": {
+        "origin": "pass-1/chapter-01/2",
+        "sha256": "f32512193f782223a50005d3c56f81383b0a78c334ee5f120a0fbb735b187db1"
+      },
+      "2": {
+        "origin": "pass-1/chapter-02/3",
+        "sha256": "331ba609ec803b916806f634a1e86d72cd401dc8ac4921886d313076e04b6594"
+      },
+      "3": {
+        "origin": "pass-1/chapter-03/1",
+        "sha256": "21017b1a33b699645ef7de4bc755e5c3f30a99e609d5810832697e24c705e88e"
+      },
+      "4": {
+        "origin": "pass-1/chapter-04/3",
+        "sha256": "309a2fe5ab24741cf9788f2f0c07e93f82f20c352886f47b342c27d5ecf78143"
+      },
+      "5": {
+        "origin": "pass-1/chapter-05/3",
+        "sha256": "16c1ad92cd3f694dd18bafd0ecfec62eee78f384f28d3d6f5d21f88ddf36f060"
+      },
+      "6": {
+        "origin": "pass-1/chapter-06/4",
+        "sha256": "9b707e86ec6541623b7c2b94709e62015a4850987e6a9c519c324dc196b2aa27"
+      },
+      "7": {
+        "origin": "pass-1/chapter-07/1",
+        "sha256": "8fd1f05c22418669fbf98316145b5d1a7aab1f1a8ddcf04bc62735114eae9d80"
+      },
+      "8": {
+        "origin": "pass-1/chapter-08/1",
+        "sha256": "d3e922fdd90b657087e97332c6eee954091d6dac013d272424072e55f9d25718"
+      },
+      "9": {
+        "origin": "pass-1/chapter-09/6",
+        "sha256": "dca19750cf7a9d84f09427d035adde54abf948724d1d1cd4302cec8ed1e891d7"
+      },
+      "10": {
+        "origin": "pass-1/chapter-10/1",
+        "sha256": "328c5eb90a4051a10617b341cfc82891eb6dbecce59fab80dcfb7d2e8bd6d153"
+      },
+      "11": {
+        "origin": "pass-1/chapter-11/1",
+        "sha256": "b8fcec2f94d00ad996c4cf6ee50c49ba90666251ad14c0a51688e320890b0e97"
+      }
+    },
+    "sha256": "c32a1566e099b348347b0489fa4aee5393127e2c7628f08a9dda530ddc9481a4"
+  },
+  "passes": [
+    {
+      "edited": {
+        "1": {
+          "title": "같은 카메라 API를 쓰는데 설정이 만들어지지 않을 수도 있을까요?",
+          "attempts": [
+            "explanation",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "같은 방식으로 요청해도 왜 결과가 다를까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "공통 사용 방식과 카메라별 구현 책임의 경계를 보여 줍니다."
+            },
+            {
+              "heading": "rkisp1에서는 어떤 설정이 돌아올까요?",
+              "nodes": 5,
+              "edges": 5,
+              "reason": "역할을 받는 공통 사용 방식과 rkisp1에서 설정 객체 또는 실패가 나오는 조건을 구분합니다."
+            },
+            {
+              "heading": "설정 객체가 있으면 적용도 성공할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "설정 객체의 존재와 장치 적용의 성공이 별개임을 보여 줍니다."
+            },
+            {
+              "heading": "촬영 요청의 완료까지 무엇을 확인해야 할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "두 완료 신호와 장치별 요청 처리의 책임을 표시하되 신호의 실행 순서는 주장하지 않습니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/camera.h": "184684461615ed440e3c68ea5851451d0efc51c6fcaef49e9b12b6fea21b9895",
+            "include/libcamera/internal/pipeline_handler.h": "cbbeb62f73ed3fbc5142eb24190b44f8084c47920ae92a29069c334f9f1b83f8",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "061373c656a35047d095240042d47676e4922ace70fec5052fda2d216251ed5a"
+          },
+          "ranges": {
+            "include/libcamera/camera.h": [
+              [
+                0,
+                3714
+              ]
+            ],
+            "include/libcamera/internal/pipeline_handler.h": [
+              [
+                0,
+                4469
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                16026,
+                32025
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+              "reason": "독자는 Camera의 공통 기능과 하드웨어별 설정 생성·적용 및 요청 처리 지점을 구분했다. rkisp1 구현은 역할 수 초과와 미지원 역할 등의 생성 실패, 검증 반환값을 검사하지 않는 점, 적용 단계의 오류 반환을 뒷받침한다. 완료 신호의 실제 순서와 조건은 제공된 선언만으로 확인할 수 없다고 판단한 점도 적절하다.",
+              "revision": ""
+            }
+          }
+        },
+        "2": {
+          "title": "카메라가 연결됐는데 선호 목록 때문에 찾지 못한다면?",
+          "attempts": [
+            "analysis",
+            "visual",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "연결된 장치는 왜 바로 카메라가 되지 않을까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "열거 결과를 제공하는 책임과 매칭할 후보를 정하는 책임을 구분한다."
+            },
+            {
+              "heading": "선호 목록은 순서만 바꿀까요?",
+              "nodes": 4,
+              "edges": 2,
+              "reason": "목록의 지정 여부가 후보 범위를 어떻게 바꾸는지 보여 준다."
+            },
+            {
+              "heading": "관리자는 핸들러를 어떻게 만들고 반복할까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "이름과 구체 타입의 연결, 매칭 결과에 따른 반복 조건을 함께 보여 준다."
+            },
+            {
+              "heading": "매칭 뒤에는 무엇을 확인해야 할까요?",
+              "nodes": 7,
+              "edges": 5,
+              "reason": "확인되지 않은 등록 연결과 확인된 목록 추가 및 신호를 구분하고, 장치 추가 시 재선택을 보여 준다."
+            }
+          ],
+          "source_sha256": {
+            "src/libcamera/camera_manager.cpp": "df5a45b22a9b3c11049e46f751ea0d8ad4fd4d225b3ed7bca439f25bf48e4088",
+            "include/libcamera/internal/pipeline_handler.h": "cbbeb62f73ed3fbc5142eb24190b44f8084c47920ae92a29069c334f9f1b83f8",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "b5e328db448e8310731fdc7527cdd8867c136eccb7adb34f6d1661e03208e9c0"
+          },
+          "ranges": {
+            "src/libcamera/camera_manager.cpp": [
+              [
+                0,
+                11775
+              ]
+            ],
+            "include/libcamera/internal/pipeline_handler.h": [
+              [
+                0,
+                4469
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                30979,
+                46979
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/camera_manager.cpp",
+              "reason": "관리자는 지정된 목록의 이름을 순서대로 조회해 찾지 못한 이름은 건너뛰고 찾은 팩토리만 매칭하며, 목록 밖 팩토리로 대체하지 않는다. 초기 열거 성공 후 devicesAdded 신호가 오면 같은 선택 절차를 다시 실행하므로 독자의 판단이 소스와 일치한다. 팩토리 시도가 카메라 생성을 보장하지 않는다는 설명과 원고의 확인 범위도 적절하다.",
+              "revision": ""
+            }
+          }
+        },
+        "3": {
+          "title": "기본 스트림 설정을 얻었는데 왜 촬영을 시작하지 못할까요?",
+          "attempts": [
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "기본 설정을 얻으면 바로 촬영할 수 있을까요?",
+              "nodes": 5,
+              "edges": 5,
+              "reason": "기본 역할의 대체 조건과 설정을 얻은 뒤에도 남는 단계를 구분합니다."
+            },
+            {
+              "heading": "역할을 직접 지정하면 무엇이 달라질까요?",
+              "nodes": 4,
+              "edges": 4,
+              "reason": "명시한 조합에 하드웨어별 제약이 적용되는 경계를 보여 줍니다."
+            },
+            {
+              "heading": "공통 설정과 파이프라인은 무엇을 나누어 맡을까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "공통 표현과 하드웨어별 결정의 책임 관계를 실행 순서와 구분해 보여 줍니다."
+            },
+            {
+              "heading": "검증된 설정은 언제 적용될까요?",
+              "nodes": 4,
+              "edges": 4,
+              "reason": "검증 결과와 적용 실패가 버퍼 준비에 미치는 영향을 보여 줍니다."
+            },
+            {
+              "heading": "적용한 스트림에는 어떻게 버퍼를 준비할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "세션에서 확인된 준비 순서와 파이프라인에 적용되는 별도의 내보내기 조건을 구분합니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/camera.h": "184684461615ed440e3c68ea5851451d0efc51c6fcaef49e9b12b6fea21b9895",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "1e74f65b862b833754c47d9b9f0e8102666b8a40bfb17187a4f8f3b7b4caf8d3",
+            "src/apps/cam/camera_session.cpp": "47e97a65accfc466f4c7361d1c9aaad7fad0bee950443e350a66865c841b8284",
+            "src/libcamera/pipeline_handler.cpp": "90dc989884029cb3132d5609ea30158978dd7a48a738b52496f264f36d983253"
+          },
+          "ranges": {
+            "include/libcamera/camera.h": [
+              [
+                0,
+                3714
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                17741,
+                29740
+              ]
+            ],
+            "src/apps/cam/camera_session.cpp": [
+              [
+                0,
+                12000
+              ]
+            ],
+            "src/libcamera/pipeline_handler.cpp": [
+              [
+                5729,
+                17728
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/apps/cam/camera_session.cpp",
+              "reason": "세션 구현은 역할 미지정 시 Viewfinder 다음에 Raw를 시도하고, 명시된 역할은 다른 조합으로 대체하지 않습니다. rkisp1은 Raw와 다른 역할의 조합을 거부합니다. 독자가 답한 버퍼 내보내기 시점도 파이프라인 계약과 일치하며, 대상은 활성 설정의 스트림입니다.",
+              "revision": ""
+            }
+          }
+        },
+        "4": {
+          "title": "요청한 RAW 크기가 장치 시험에서 달라져도 스트림 크기는 그대로일 수 있을까요?",
+          "attempts": [
+            "explanation",
+            "explanation",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "같은 RAW 요청에서 왜 크기가 달라질까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "센서가 정하는 검증 범위와 별도로 반환되는 장치 시험 결과의 경계를 보여줍니다."
+            },
+            {
+              "heading": "연결 정보와 센서 기능은 누가 제공할까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "연결 조회와 센서 기능 제공의 책임을 구분합니다."
+            },
+            {
+              "heading": "RAW 후보에는 어떤 크기가 들어갈까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "센서의 코드별 크기와 경로의 두 최대값이 후보를 함께 제한하는 관계를 보여줍니다."
+            },
+            {
+              "heading": "RAW 요청을 검증하면 무엇이 달라질까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "같은 RAW 요청에서도 명시적 센서 출력 크기의 일치 여부가 결과를 바꾸는 지점을 보여줍니다."
+            },
+            {
+              "heading": "여러 경로 중 무엇을 선택할까요?",
+              "nodes": 7,
+              "edges": 8,
+              "reason": "첫 시험과 재시험의 허용 조건 및 선택된 경로 설정이 센서 포맷 선택에 미치는 관계를 보여줍니다."
+            },
+            {
+              "heading": "장치가 돌려준 값은 무엇을 뜻할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "장치가 돌려주는 값 중 경로 검증에서 스트림 설정에 복사하는 항목을 구분합니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/internal/media_device.h": "f3f248c4e80ad9355a32234418cd04c66ef80dd22a7d0e9515de29b12ab8603c",
+            "include/libcamera/internal/camera_sensor.h": "d2ca78956ebf778e6ef64588bc0f095d9df06986ab7e317318ad25ddc19e1e23",
+            "include/libcamera/stream.h": "584dc93c4826bb0c7ae27ca47260521d329c660b55efda92577d467dc2216345",
+            "src/libcamera/v4l2_videodevice.cpp": "d119eee2ffe7e477099baaff53be014993dec6150bca2e18142a4b2d115b57af",
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": "973bdd10e96f226c64c71c050fc64b08a97d5e0a8c21aef42734644cfc2b499d",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "44bc67318d7318187b13cbaac7e2989c0ee3a9c0e79a6e0803bd06f94a41478b"
+          },
+          "ranges": {
+            "include/libcamera/internal/media_device.h": [
+              [
+                0,
+                2781
+              ]
+            ],
+            "include/libcamera/internal/camera_sensor.h": [
+              [
+                0,
+                3816
+              ]
+            ],
+            "include/libcamera/stream.h": [
+              [
+                0,
+                1709
+              ]
+            ],
+            "src/libcamera/v4l2_videodevice.cpp": [
+              [
+                29662,
+                37662
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+              [
+                5109,
+                8561
+              ],
+              [
+                8793,
+                13336
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                16840,
+                24840
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+              "reason": "코드가 지원되지 않거나 센서 크기가 경로의 최대 너비·높이를 넘으면 해당 RAW 후보가 추가되지 않는다. 검증에서는 형식 대체와 명시적 센서 설정에 따른 Invalid 조건을 별도로 확인하며, 장치 시험은 첫 평면 정보만 스트림에 복사한다. 독자는 후보 제외만으로 검증 결과나 최종 적용값을 확정할 수 없다는 범위를 정확히 짚었다.",
+              "revision": ""
+            }
+          }
+        },
+        "5": {
+          "title": "버퍼 수를 정했는데 왜 촬영할 버퍼는 아직 없을까요?",
+          "attempts": [
+            "explanation",
+            "visual",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "버퍼 수를 정하면 무엇이 준비될까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "버퍼 수로 장치를 준비하는 책임과 실제 버퍼를 제공하는 책임을 구분합니다."
+            },
+            {
+              "heading": "설정한 수는 어디까지 전달될까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "스트림의 수와 내부 버퍼의 최소 수를 독립된 가지로 보여 줍니다."
+            },
+            {
+              "heading": "실제 버퍼는 언제 촬영에 쓰일까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "실제 버퍼 제공부터 캡처와 버퍼 알림까지의 조건부 흐름을 보여 줍니다."
+            },
+            {
+              "heading": "시작에 실패하거나 경로를 멈추면 어떻게 될까요?",
+              "nodes": 10,
+              "edges": 7,
+              "reason": "서로 다른 오류 조건과 정리 경로를 구분하고 내보낸 버퍼의 수명 관계를 보여 줍니다."
+            },
+            {
+              "heading": "다음 설계에서 무엇을 확인해야 할까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "확인된 수의 전달과 아직 확인되지 않은 드라이버 응답의 관계를 구분합니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/stream.h": "584dc93c4826bb0c7ae27ca47260521d329c660b55efda92577d467dc2216345",
+            "src/libcamera/v4l2_videodevice.cpp": "c2072fc74ae727ea2698ee79b6b61242ad21f9640199eb8557bd544b9875f289",
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": "e43a94f42aad64000ac1f1166d4f52e34240057b93a30668ad993208fa8305dc",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "bcdc62fedc8c738ab4743d626370d1ee723947d916f30fcacc320d15888b2336"
+          },
+          "ranges": {
+            "include/libcamera/stream.h": [
+              [
+                0,
+                1709
+              ]
+            ],
+            "src/libcamera/v4l2_videodevice.cpp": [
+              [
+                42579,
+                54578
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+              [
+                0,
+                8392
+              ],
+              [
+                12569,
+                16173
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                28821,
+                40820
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/v4l2_videodevice.cpp",
+              "reason": "독자는 경로 재시작의 -EBUSY와 기존 캐시가 있는 importBuffers의 구현 반환값 -EINVAL을 구분했다. 소스의 주석은 후자에 -EBUSY를 명시하며, 활성 경로의 bufferCount 전달과 실제 확보 슬롯 수의 확인 범위도 원고와 소스에 부합한다.",
+              "revision": ""
+            }
+          }
+        },
+        "6": {
+          "title": "마지막 버퍼가 끝났는데 촬영 요청은 왜 아직 돌아오지 않을까요?",
+          "attempts": [
+            "explanation",
+            "visual",
+            "explanation",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "버퍼가 모두 끝나면 요청도 바로 돌아올까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "버퍼 완료와 요청 완료, 순서에 따른 반환이 서로 다른 관계임을 보여줍니다."
+            },
+            {
+              "heading": "두 스트림의 촬영 정보는 어떻게 묶을까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "한 요청 안에서 입력 제어값, 스트림별 버퍼, 결과 메타데이터가 맡는 관계를 보여줍니다."
+            },
+            {
+              "heading": "요청은 언제 장치에 들어갈까요?",
+              "nodes": 6,
+              "edges": 6,
+              "reason": "준비 상태와 장치 용량에 따른 대기, 투입, 취소 분기를 보여줍니다."
+            },
+            {
+              "heading": "마지막 버퍼가 끝난 뒤 누가 요청을 완료할까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "마지막 버퍼 완료와 명시적 요청 완료의 경계 및 반환 대기 조건을 보여줍니다."
+            },
+            {
+              "heading": "돌아온 요청의 결과는 어떻게 확인할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "취소 여부와 촬영 횟수 제한, 메타데이터 옵션에 따라 결과 출력이 달라지는 경로를 보여줍니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/request.h": "7a6e5454e6ea69f4a90e9459656e1cbd8dae0ff1253989be7be49392912ac863",
+            "src/apps/cam/camera_session.cpp": "f4a3f3ee9b200aca7e03a30e8f74a6775669e8314bdc1c1472378f0f94e129a8",
+            "src/libcamera/pipeline_handler.cpp": "c4429ac618bbf3a2e5bfe99b3e81250d88adf71acd66ae0e28f8eca9b3a8a247"
+          },
+          "ranges": {
+            "include/libcamera/request.h": [
+              [
+                0,
+                1553
+              ]
+            ],
+            "src/apps/cam/camera_session.cpp": [
+              [
+                0,
+                13823
+              ]
+            ],
+            "src/libcamera/pipeline_handler.cpp": [
+              [
+                10577,
+                26577
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/pipeline_handler.cpp",
+              "reason": "doQueueRequests()는 맨 앞 요청이 준비되지 않으면 장치 큐에 여유가 있어도 뒤 요청을 투입하지 않는다. completeBuffer()는 마지막 버퍼를 처리해도 요청을 자동 완료하지 않으며, completeRequest()는 앞 요청이 대기 중이면 뒤 요청의 반환을 보류한다. 독자의 판단과 일치하며 준비·완료 시점은 제공된 자료로 특정할 수 없다.",
+              "revision": ""
+            }
+          }
+        },
+        "7": {
+          "title": "촬영이 끝났는데 왜 같은 버퍼를 바로 다시 쓰지 않을까요?",
+          "attempts": [
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "완료된 요청이 왜 바로 돌아가지 않을까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "완료 통지와 후속 처리를 구분하고, 메타데이터 확인과 싱크 판단이 이벤트 루프에서 이뤄지는 관계를 보여 줍니다."
+            },
+            {
+              "heading": "싱크가 요청을 보유하면 누가 다시 제출할까요?",
+              "nodes": 6,
+              "edges": 6,
+              "reason": "싱크의 보유 판단과 세션의 재사용 책임을 나누고, 즉시 처리와 나중의 신호에 따른 경로를 비교합니다."
+            },
+            {
+              "heading": "촬영 횟수 제한에 도달하면 무엇이 달라질까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "완료 횟수에 따른 종료 통지와 제출 횟수에 따른 카메라 큐 제한이 별개임을 보여 줍니다."
+            }
+          ],
+          "source_sha256": {
+            "src/apps/cam/camera_session.cpp": "f4a3f3ee9b200aca7e03a30e8f74a6775669e8314bdc1c1472378f0f94e129a8",
+            "src/apps/cam/frame_sink.h": "b87e8c2d8906afe4ca788e8b3d14fa3cffd6c3d026c4d69343f156a990170919",
+            "include/libcamera/request.h": "7a6e5454e6ea69f4a90e9459656e1cbd8dae0ff1253989be7be49392912ac863"
+          },
+          "ranges": {
+            "src/apps/cam/camera_session.cpp": [
+              [
+                0,
+                13823
+              ]
+            ],
+            "src/apps/cam/frame_sink.h": [
+              [
+                0,
+                635
+              ]
+            ],
+            "include/libcamera/request.h": [
+              [
+                0,
+                1553
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/apps/cam/camera_session.cpp",
+              "reason": "processRequest는 싱크가 false를 반환하면 일반 경로의 재큐잉을 보류하고, 완료 횟수가 제한에 도달하면 captureDone을 발생시킨 뒤 반환한다. sinkRelease는 완료 횟수를 검사하지 않고 재사용과 queueRequest를 호출하며, queueRequest는 제출 횟수 제한에 도달하면 카메라를 호출하지 않는다. 독자는 두 경로와 확인할 수 없는 범위를 정확히 구분했다.",
+              "revision": ""
+            }
+          }
+        },
+        "8": {
+          "title": "같은 프레임 번호인데 센서 제어는 다른 프레임에 적용될 수 있을까요?",
+          "attempts": [
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "프레임 번호가 같으면 센서에도 바로 적용될까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "프레임 번호가 연결하는 결과와 확인되지 않은 센서 적용 시점을 구분합니다."
+            },
+            {
+              "heading": "어떤 IPA와 프록시를 사용할까요?",
+              "nodes": 7,
+              "edges": 6,
+              "reason": "모듈 검색과 서명 조건에 따른 프록시 선택을 구분합니다."
+            },
+            {
+              "heading": "RAW 요청의 제어값은 어떻게 이어질까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "하나의 RAW 요청에서 프레임 컨텍스트와 센서 제어값이 IPA 처리와 결과에 연결되는 관계를 보여 줍니다."
+            },
+            {
+              "heading": "비 RAW에서는 무엇이 달라질까요?",
+              "nodes": 6,
+              "edges": 5,
+              "reason": "비 RAW의 파라미터 준비와 확인되지 않은 통계 전달 경로를 구별합니다."
+            },
+            {
+              "heading": "센서 적용 시점은 무엇을 더 확인해야 할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "지연을 다루는 연결과 아직 확인되지 않은 실제 적용 시점의 경계를 보여 줍니다."
+            }
+          ],
+          "source_sha256": {
+            "include/libcamera/ipa/ipa_interface.h": "4f826821d3a543063b6956a2c268102bef927656741d918055b0ab93d954cc75",
+            "include/libcamera/internal/ipa_manager.h": "352cf7fd32f2dcb3dd1cd9f889e67780497d6febca76544e8a0dd03dc3974909",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "e65185660f274b9811f300c02020054f43cf5eac7a9e6d49f27273b227526141",
+            "src/ipa/rkisp1/rkisp1.cpp": "0b7a7fab28d512c94b2573fb959a740fb0f514d5f605bd9f0954af495426039e"
+          },
+          "ranges": {
+            "include/libcamera/ipa/ipa_interface.h": [
+              [
+                0,
+                439
+              ]
+            ],
+            "include/libcamera/internal/ipa_manager.h": [
+              [
+                0,
+                1741
+              ]
+            ],
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+              [
+                9490,
+                11610
+              ],
+              [
+                11882,
+                14525
+              ],
+              [
+                35053,
+                37463
+              ],
+              [
+                38697,
+                41404
+              ],
+              [
+                43728,
+                45836
+              ]
+            ],
+            "src/ipa/rkisp1/rkisp1.cpp": [
+              [
+                0,
+                10407
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+              "reason": "독자는 비 RAW 파라미터와 통계 버퍼의 큐잉 조건을 구현에 맞게 구분했고, 통계 처리로 이어지는 경로와 센서의 실제 적용 프레임은 발췌만으로 확인할 수 없다고 판단했다. 원고의 프록시 선택과 IPA 처리 설명도 제시된 소스와 부합한다.",
+              "revision": ""
+            }
+          }
+        },
+        "9": {
+          "title": "통계가 하나 빠진 프레임도 자동 노출 처리를 거치는 이유는 무엇일까요?",
+          "attempts": [
+            "visual",
+            "explanation",
+            "visual",
+            "visual",
+            "explanation",
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "통계가 부족해도 처리가 이어질까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "통계 유무에 관계없이 전달되는 인자와 조건부 인자, 호출 후 메타데이터 설정을 구분합니다."
+            },
+            {
+              "heading": "측정과 공통 처리는 누가 맡을까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "하드웨어별 측정 구성과 공통 처리 인터페이스의 책임 경계를 보여 줍니다."
+            },
+            {
+              "heading": "어느 상태가 프레임 처리에 쓰일까요?",
+              "nodes": 6,
+              "edges": 6,
+              "reason": "서로 다른 수명의 상태와 처리 시점에 읽는 WDR 제약을 구분합니다."
+            },
+            {
+              "heading": "센서 게인 코드는 어디서 바뀔까요?",
+              "nodes": 5,
+              "edges": 3,
+              "reason": "도우미의 유무에 따른 입력과 출력 변환 경계를 보여 줍니다."
+            }
+          ],
+          "source_sha256": {
+            "src/ipa/libipa/agc.h": "4c20ae0b5afe171b9a369022f6fb8301980bf524f6e817dd92524f41429dc94a",
+            "src/ipa/rkisp1/algorithms/agc.cpp": "7335d911d17be092dfaa15547844e0e6a07716ff033ba2fec6c4e526f59250ba"
+          },
+          "ranges": {
+            "src/ipa/libipa/agc.h": [
+              [
+                0,
+                4189
+              ]
+            ],
+            "src/ipa/rkisp1/algorithms/agc.cpp": [
+              [
+                0,
+                13320
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/ipa/rkisp1/algorithms/agc.cpp",
+              "reason": "구현은 히스토그램이 빠지면 선택적 처리 인자를 비워 공통 처리를 호출하고 이후 측광 모드 메타데이터를 설정하므로 독자의 판단이 맞습니다. 공통 AGC 헤더의 도우미 없는 게인 변환 설명도 정확하며, 제공된 소스로 확인할 수 없는 내부 계산과 적용 시점을 구분했습니다. 원고와 그림의 나머지 주장도 제공된 소스와 부합합니다.",
+              "revision": ""
+            }
+          }
+        },
+        "10": {
+          "title": "촬영 요청에 넘긴 펜스가 결과로 다시 돌아오는 이유",
+          "attempts": [
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "왜 넘긴 펜스가 결과에 다시 나타날까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "버퍼 연결과 남은 펜스의 반환을 조건과 함께 보여 줍니다."
+            },
+            {
+              "heading": "두 환경은 요청을 어디에서 표현할까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "환경마다 다른 요청 표현과 공통 요청의 관계를 보여 줍니다."
+            },
+            {
+              "heading": "Direct 버퍼와 펜스는 언제 연결될까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "버퍼의 수명 관리와 성공 조건이 붙은 스트림 및 펜스 연결을 구분합니다."
+            },
+            {
+              "heading": "남은 펜스는 어떻게 결과로 돌아갈까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "남은 펜스가 있을 때만 성립하는 반환 경로를 보여 줍니다."
+            },
+            {
+              "heading": "GStreamer는 버퍼를 어떻게 되찾고 정리할까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "연결 성공 여부와 분리 또는 파괴에 따른 정리 범위를 보여 줍니다."
+            },
+            {
+              "heading": "환경별 연결과 공통 요청을 왜 구분할까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "같은 공통 연결을 사용하는 두 환경의 책임 경계를 보여 줍니다."
+            }
+          ],
+          "source_sha256": {
+            "src/android/camera3_hal.cpp": "a24c49f04d3654a4f48728f97823667d2bdf49fd16759118b6dd9c9da12bda42",
+            "src/android/camera_request.h": "7dddedfea23d78290cb6d62e4749d98978b6d3826faa59d2367a4d143c3f3390",
+            "src/gstreamer/gstlibcamerasrc.cpp": "6763434fa97ddf1b38bd7825ce809254fe6461acc2b508c3b38bdfe00d23df2a",
+            "src/android/camera_device.cpp": "9233c6b9c5bd73c64f71b140e30ff311d08d2b9a0bb7954abbd236af1dff4ee8",
+            "src/libcamera/request.cpp": "002988701cfe1485a55014a8ede75ff62bb92d076e68a26a62d50c8dc553a25b"
+          },
+          "ranges": {
+            "src/android/camera3_hal.cpp": [
+              [
+                0,
+                2698
+              ]
+            ],
+            "src/android/camera_request.h": [
+              [
+                0,
+                1979
+              ]
+            ],
+            "src/gstreamer/gstlibcamerasrc.cpp": [
+              [
+                0,
+                9600
+              ]
+            ],
+            "src/android/camera_device.cpp": [
+              [
+                28413,
+                32031
+              ],
+              [
+                32706,
+                35587
+              ],
+              [
+                38132,
+                41222
+              ]
+            ],
+            "src/libcamera/request.cpp": [
+              [
+                8231,
+                17831
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/libcamera/request.cpp",
+              "reason": "이미 버퍼가 연결된 스트림에는 addBuffer가 -EEXIST를 반환하고 펜스 소유권을 가져가지 않는다. 독자는 호출부가 반환값을 검사하지 않으므로 연결을 단정할 수 없다고 판단했고, GStreamer의 분리·정리 조건과 남은 소유권 질문도 원고 및 소스에 맞게 짚었다.",
+              "revision": ""
+            }
+          }
+        },
+        "11": {
+          "title": "완료된 요청을 처리했는데 왜 버퍼가 없다는 신호가 나올까요?",
+          "attempts": [
+            "pass"
+          ],
+          "visuals": [
+            {
+              "heading": "완료된 요청이 있는데도 왜 대기 신호가 나올까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "요청 하나의 처리와 처리 후 큐의 상태가 서로 다른 판단임을 보여 줍니다."
+            },
+            {
+              "heading": "Android는 요청 설정과 결과를 어떻게 구분할까요?",
+              "nodes": 3,
+              "edges": 2,
+              "reason": "입력 설정과 결과를 보관하는 책임이 분리되어 있음을 보여 줍니다."
+            },
+            {
+              "heading": "Android의 후처리 대기 상태는 완료 여부와 같을까요?",
+              "nodes": 4,
+              "edges": 3,
+              "reason": "후처리 대상과 그 보호 규약을 완료 상태와 구분해 보여 줍니다."
+            },
+            {
+              "heading": "GStreamer는 완료 요청을 어떻게 패드 처리로 넘길까요?",
+              "nodes": 5,
+              "edges": 4,
+              "reason": "완료 콜백과 이후 스트리밍 작업의 전달 경계와 취소 조건을 보여 줍니다."
+            },
+            {
+              "heading": "완료 큐의 조건이 달라지면 무엇을 확인해야 할까요?",
+              "nodes": 6,
+              "edges": 7,
+              "reason": "큐가 빈 시점에 따라 반환과 처리가 어떻게 달라지는지 비교합니다."
+            }
+          ],
+          "source_sha256": {
+            "src/android/camera_request.h": "7dddedfea23d78290cb6d62e4749d98978b6d3826faa59d2367a4d143c3f3390",
+            "src/android/camera_metadata.h": "3a36e1aca5ac90bfd58b15686f8daaf73b1fe1292f9f093ea420212d0c4b1b93",
+            "src/gstreamer/gstlibcamerasrc.cpp": "e09456672a1a998a8d4b4a6ff33d4e67806730a29a6bfbab5c438f5ddf619ed7"
+          },
+          "ranges": {
+            "src/android/camera_request.h": [
+              [
+                0,
+                1979
+              ]
+            ],
+            "src/android/camera_metadata.h": [
+              [
+                0,
+                2728
+              ]
+            ],
+            "src/gstreamer/gstlibcamerasrc.cpp": [
+              [
+                970,
+                16969
+              ]
+            ]
+          },
+          "evaluation": {
+            "task_1": {
+              "outcome": "pass",
+              "file": "src/gstreamer/gstlibcamerasrc.cpp",
+              "reason": "독자는 없는 태그에 대한 추가 시도와 성공 여부의 불확실성, 후처리 맵의 보호 선언과 실제 동기화 범위의 차이를 올바르게 설명했다. GStreamer 구현에서도 완료 큐에 꺼낼 요청이 없으면 즉시 -ENOBUFS를 반환하며, 독자가 제시한 잠금 규약과 콜백 순서의 확인 범위가 소스 및 원고와 일치한다. 원고와 그림의 다른 기술적 주장도 제시된 소스와 부합한다.",
+              "revision": ""
+            }
+          }
+        }
+      },
+      "review": {
+        "issues": [],
+        "rationale": "각 장은 목차의 목표와 선행 지식을 따라 공통 인터페이스에서 장치 선택, 설정, 요청 완료, 알고리즘과 환경별 연동으로 이어진다. 배정된 원리와 적용 조건도 대체로 설명하며, 반복되는 완료·버퍼 설명은 다음 단계의 판단에 필요한 복습이나 서로 다른 환경의 사례다. 1장의 선언만으로 확인할 수 없는 완료 조건은 6장에서 다른 처리 근거로 설명하고, 11장의 콜백 순서 확인 범위도 공통 요청의 제출 순서 보장과 구분된다. 센서 적용 시점과 환경별 소유권 등은 자료가 미해결로 둔 범위여서 이해를 막는 누락으로 판정하지 않았다.",
+        "coverage": [
+          {
+            "chapter": 1,
+            "finding": "공통 Camera API와 하드웨어별 핸들러의 책임을 구분하고, rkisp1에서 설정 생성과 적용이 각각 실패할 수 있음을 배운다. 선언만으로 완료 조건을 확정하지 않는 한계는 6장의 요청 완료 설명으로 이어진다."
+          },
+          {
+            "chapter": 2,
+            "finding": "관리자가 장치를 열거하고 팩토리에서 만든 핸들러에 매칭을 맡기는 과정을 배운다. 선호 목록이 지정되면 목록 밖 팩토리로 대체하지 않는 조건은 1장의 공통 API 뒤에서 실제 카메라를 선택하는 경계를 구체화한다."
+          },
+          {
+            "chapter": 3,
+            "finding": "세션의 기본 역할 선택, 검증·적용과 버퍼 준비를 파이프라인의 역할 조합·경로 결정과 구분한다. rkisp1의 Raw 혼합 거부는 1장의 설정 생성 실패 사례를 구체화하고, 활성 스트림의 버퍼는 5장의 장치 준비로 이어진다."
+          },
+          {
+            "chapter": 4,
+            "finding": "미디어 토폴로지와 센서 기능을 구분하고, 센서 지원 코드와 크기 및 경로 제한으로 RAW 후보를 좁히는 과정을 배운다. 명시적 센서 크기 불일치의 Invalid와 V4L2 시험 반환값의 확인 범위는 3장의 설정 검증을 구체화한다."
+          },
+          {
+            "chapter": 5,
+            "finding": "활성 rkisp1 경로에서 bufferCount가 V4L2 가져오기 준비까지 전달되며 실제 버퍼는 별도로 큐에 제공해야 함을 배운다. 이는 3장의 스트림 버퍼 준비와 6장의 요청 투입 사이를 연결하며, 시작 실패와 중지 시 해제 조건도 구분한다."
+          },
+          {
+            "chapter": 6,
+            "finding": "요청이 제어값과 스트림별 버퍼를 묶고, 맨 앞 요청의 준비 상태와 장치 용량에 따라 투입됨을 배운다. 마지막 버퍼 완료 뒤에도 명시적 요청 완료가 필요하고 통지는 제출 순서를 따르므로 1장의 최초 의문을 푼다."
+          },
+          {
+            "chapter": 7,
+            "finding": "취소되지 않은 완료 요청의 버퍼 정보를 읽고 싱크가 보유한 요청은 해제까지 재큐잉을 미룬다는 원리를 배운다. 완료 횟수에 따른 종료 통지와 제출 횟수 제한을 구분해 6장의 완료 이후 재사용 조건을 설명한다."
+          },
+          {
+            "chapter": 8,
+            "finding": "IPA 모듈과 프록시 선택, rkisp1의 프레임별 제어·메타데이터 교환을 배운다. RAW 버퍼의 시퀀스로 조회한 지연 제어값과 비 RAW 파라미터·통계 경로를 구분하며, 실제 센서 적용 프레임은 미확인으로 남겨 9장의 프레임 상태 설명에 연결한다."
+          },
+          {
+            "chapter": 9,
+            "finding": "rkisp1의 측정과 공통 AGC 처리를 나누고 세션·활성·프레임 상태 및 센서 게인 변환의 경계를 배운다. 두 통계가 모두 있을 때와 부족할 때의 호출 인자를 구분하여 8장에서 IPA가 받은 프레임 정보가 처리되는 사례를 구체화한다."
+          },
+          {
+            "chapter": 10,
+            "finding": "Android와 GStreamer가 공통 요청에 각자의 버퍼를 연결하는 방식을 비교한다. Direct 버퍼 추가 성공 시 펜스 이전과 남은 펜스의 결과 반환, GStreamer cookie의 분리·정리를 구분하여 6장의 공통 요청을 환경별 사례로 확장한다."
+          },
+          {
+            "chapter": 11,
+            "finding": "Android의 요청 설정과 결과 메타데이터, 후처리 대기 맵을 구분하고 GStreamer의 완료 큐와 패드별 처리를 배운다. 요청을 꺼낸 뒤 큐가 비어 -ENOBUFS가 설정돼도 패드 처리는 계속될 수 있어 10장의 환경별 연결 이후 완료 처리를 보완한다."
+          }
+        ]
+      }
+    }
+  ],
+  "calls": [
+    {
+      "stage": "pass-1/chapter-01/1/generation",
+      "request_sha256": "5de176d1eb7f77d9ee081f732968ce83efb124ab0c9921b693207890aa994e26",
+      "response_sha256": "e5f1d8d5212fb06a5b52906bc23483b017fa9c82867421d66dfdc96817ae5ea6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/1/generation",
+      "request_sha256": "be9c71cebad30aed7e3fa93a2771c2bb24b4ecda851aeade36742e39f8714416",
+      "response_sha256": "5320e2e14187f31b6a05533805c7d031e85bb70e9315ea6b8ff6461a4e08551d",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/1/review",
+      "request_sha256": "457ddfc1391b72fd788b9eca4c576308df563ab6b4509d2a5d5656d00e1d8ad6",
+      "response_sha256": "ce96956fa68a9580efbefc797fe44afaa689ebec1a9e0ec9897c0fdd92138af2",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/1/review",
+      "request_sha256": "2ef09c74a5f43831f29c05f68059e3e7d937ec617c3a0b06059f2e486d775a43",
+      "response_sha256": "fc10ff85d8cd1d45fcecc6140e9677c3ed6eab2a694ff174565146c4a9543568",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/2/generation",
+      "request_sha256": "d53ad58a6800311619173f4cfd89695b3f1eb1f902d1eb66eb8b53c2f48412f7",
+      "response_sha256": "fc3df2bac5cf43c876d879b8b6960c5e111a7738c7bfbe7e36aae5237c49dafe",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/2/review",
+      "request_sha256": "4ee6309641a5b9dd26f1eba3412a48b869f5f7da7b83593bb4f41f2bb7ee417a",
+      "response_sha256": "4c5b2f9c34233d53f94c4778b8864b7c71b4336c988bd633a73bbe3259786b7e",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-01/2/review",
+      "request_sha256": "f0328e1f2e949df10ffa0c036e51c63df60b7d580df327f49d378b19b0987d67",
+      "response_sha256": "9323b93eff1e67fce2e29023202d797a43a540a68468191ce7bd67764a3203d4",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/1/generation",
+      "request_sha256": "3cef7efb2143cb7a3869ee2302019c2cfc1f67e628f1adebcc24c4715ca63134",
+      "response_sha256": "70a2d004c958aee8b34e58f65d411b3ca388e1589dfe99bb8f462a9d3262335e",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/1/generation",
+      "request_sha256": "6cbc6682d66804a1680dc01717f6a4bf02da45fb9505022b577a0aa8e3bf29ea",
+      "response_sha256": "6d871abbd6358c6f5cd756f921fb7b2075cbb9d70be9779e03a7819f03a03c07",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/1/review",
+      "request_sha256": "ab3aed78d3f7bb06c4d4cf28dffd4617fbe7817ff599009f0ee1cabbf2e8bae7",
+      "response_sha256": "99d00e9b2c2f19055989436bf933d64ee83c63ee80d69e8b4e98e53e418e5ae6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/1/review",
+      "request_sha256": "73d4e124324a5804c4c278be6b31e7c262c8da7d32602a31d0b1eb674ad8ebb8",
+      "response_sha256": "6701a95a41d5f75d15be92fe97a4424856ad3b2f8825d35b1eae91160645b4d9",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/2/generation",
+      "request_sha256": "d1b774cf7748f2fdf9d22e904777dd61ddabbb90e737c4b114bc1cb57362892c",
+      "response_sha256": "8422117e2715760061c9d605ced782567fe0716ef548c12464401e2897c52e03",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/2/generation",
+      "request_sha256": "ce0f35c0f471e4c5b671c9f029d8d15891571b62f3a0fc39d39ddad266a4ddc5",
+      "response_sha256": "baa28b79550abe70a7c8f6c08694cba7124ee2c72137ccfb33dc0989a9840798",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/2/review",
+      "request_sha256": "e82e909f468ce941cf5ecf5b77a720a71e6d929e682fe8f80036440fadd3b7d4",
+      "response_sha256": "85bdd3112fbe780d9cd9da01d994a40ef2bceb243504e66fad69a003f7421795",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/2/review",
+      "request_sha256": "58fa214cea23547df25bc8b8a1412e18faad3c5df5302e2d2e9d0b1b3dd82db9",
+      "response_sha256": "db6043f3672e9c03351f2706382427503925afa0fbfd07aafa4aa289cd52b08c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/3/generation",
+      "request_sha256": "29bd7018803c4b21aa441fc6418c4ae659ad1d31cbcb5fe21dd22fba9c9baa60",
+      "response_sha256": "9781b6f37fe205ed88d49dd5a40a70c2d72c8fc2a34eec5e71cc7818a59fe671",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/3/review",
+      "request_sha256": "aa3ff7abfda47b8d6ab01070c32d5e45b5b0b82348b2200a6be931e9956c9cb5",
+      "response_sha256": "9db1d0c9e93ad79be0b2cdd662573c9981141b1acb028c32c8bf9aa05d0684d9",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-02/3/review",
+      "request_sha256": "53da312bd0a5e230549c9be5ca46166aaf1f2d4c32adadb5c4e12eb6926616b2",
+      "response_sha256": "d5547811d88fc58f0070bccf14eb49c93a7a0a06d254a31c1069f3625cf5a253",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-03/1/generation",
+      "request_sha256": "075a770347885303f36b2bbd9a73e698c59cb41717127647d257f04784954233",
+      "response_sha256": "cb7ed4fa4305179cce2138b10cee2b8ff07912b3d25213ec26de40b9927dca89",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-03/1/generation",
+      "request_sha256": "d9cdd48974eecaaa043ba9e87f4651f9e546bd43a8d5be8f53c8a712e8ff0b8f",
+      "response_sha256": "520737a95e0d23261cafccfad1ac3f0398edce37c45fab6283df7a1e8ca79ff6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-03/1/review",
+      "request_sha256": "e8b68ef7ab6f324276001e3ac3ef57218197495f3f2929bd3a4aa172b74e00f0",
+      "response_sha256": "cb87d7e4bc3086e96e97163452636fe9bab2a41e34b507fdb7b11c004ee0a6aa",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-03/1/review",
+      "request_sha256": "b686a4bd418fc593eb755f372eae45c983b39f4384a3e34eda1f010b8ecaad15",
+      "response_sha256": "7b8e8880c72b58b3f700ff032becf126c77c633f49a1174f00c4f0d43aee27e4",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/1/generation",
+      "request_sha256": "32252a350066103775ac21bc5f153450c2f6a7fee5f218ecb3fa94db578cc137",
+      "response_sha256": "a21167841c04b42a286928930a6d762d92d409398bf76f219e98719bfec593a1",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/1/generation",
+      "request_sha256": "98e9efe2c921dc185c3d04e5f15073038c4b1180268eaadda6035c53913cd3c5",
+      "response_sha256": "5b458fd1cce37ab34bb6abb6d3cd7da0c065c291ab86d50be8011d48ca803b93",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/1/review",
+      "request_sha256": "4586bcd9bf22d55729631200f62469b207734c00c42e9e55bb468bd1a0054761",
+      "response_sha256": "6e3b06bbc2338ce14fae56d14510cd6d51a639359dca0077c7665f7b16ea47c0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/1/review",
+      "request_sha256": "830d480c2e49304011a84f234c90122da35188a61497c303e1a1bef0179bfa7b",
+      "response_sha256": "5baca5cbfd2210115e33602e6a71efa5f3613f16d0c3bd9f1b1cacf41c91c789",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/2/generation",
+      "request_sha256": "46ee55b2d878aeaf1ebebde864679eb9b92aa219ed31f91f3f991093a8eb81eb",
+      "response_sha256": "0ee12736d85bb61960fd5698b26e1f5d545331b199af48c60699e089bdd7f6ad",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/2/review",
+      "request_sha256": "3464f9595635d74a1446c6bf69aea630377b6654b4978ec591fa8b53f04735b6",
+      "response_sha256": "bf77cd0346be069c431f10c63bfd57d092fb102aef3c11c2ce3be96d05d93352",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/2/review",
+      "request_sha256": "0c7de59529b46c5bcdbf8bbbe82ca0c4d384d74e3d616722205f1c60a44c6ad2",
+      "response_sha256": "e506fd9861275d38678d0e4290db4e5aa5e0cc80869936b4ef0133bd16ee65a6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/3/generation",
+      "request_sha256": "9f3aa259c01b13a714d23782d4af1a870af5fcb78a0a90d664d3508da30796af",
+      "response_sha256": "49dd0367a618d233d4430a42592be2250395f55af0ddb00caca275e3f345c880",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/3/review",
+      "request_sha256": "fa0fd9ba8fde79160e1a64b5f9d3bc828f7d605a8c9c702f39186b007cf192b1",
+      "response_sha256": "16766afc0825e488b7cdb5eda39ff11094b88b9d9e2650acc57c85a845e86f6e",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-04/3/review",
+      "request_sha256": "2503a187ce4d6662bdab6134fc79bb89fbf4a7907f45e979ab0fbe14536f7c81",
+      "response_sha256": "82d677d626b315d7f8a15e4fb88872dcea891a6cc3f51fe42ea755654e4842bc",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/1/generation",
+      "request_sha256": "4f9e55f058d547ddb38d1ce81ca284e542cc2ffaef0e6acdabf576c89740c857",
+      "response_sha256": "4a62810324bfc6194659eb79e04ad860d95395e15487340db290c4ed7927da60",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/1/generation",
+      "request_sha256": "9816b5bd5cb4ef810abdac0062d1d4eafbc38da204880db6da64b94bf1839e48",
+      "response_sha256": "faef56aecf4967ebc63b1ce40ae2b7ff284ae01ff0acc92c1ae9b530b39f8391",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/1/review",
+      "request_sha256": "2873015186cacd34cb1d01d7ccc0a9f03a2ddb431152841251f8c55182262f03",
+      "response_sha256": "bedb892fcec45a06717485fd8ebab3241a711975a6396dc1d19a3fd3fdf10f0a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/1/review",
+      "request_sha256": "4b68faba79c2fa18e939684facfaaef43adee8adc7d8f871dc833b3d579445ca",
+      "response_sha256": "9d8caf0dbff334e22e09320b09e7d61aac481bb8d62d80c4e2b09251848c72b0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/2/generation",
+      "request_sha256": "f3dc04d7c64e4c351209510955962d91faf626814bc1253f57f52cdfbbaf03e8",
+      "response_sha256": "6086ece2a2439ba9981f4b34a157815be335fa639ae3b9d6c291c4d952ee8c19",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/2/review",
+      "request_sha256": "c3cb2e8c0fc9fc341b925e41ccc8d09fbb96091418dd3fdcbd0ba82140ca030a",
+      "response_sha256": "9a0ab40417ac36951f5234176d2eae35972115c54dc9e24385aef736176cd151",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/2/review",
+      "request_sha256": "9cf805df19b14e08c67c8c5de4e3a6575ca207ae105117979a08b1ef7b473c0d",
+      "response_sha256": "1f72f6fbe810d912bd9b50d25d04818c1bcd2bc73d7a67bc2ad73b794bbac00b",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/3/generation",
+      "request_sha256": "edfb354bf6aecf2c2463dddc3da019cb8cc1033b454c47549babcb8c743b1379",
+      "response_sha256": "b1dc9aa212e4a12fe1cbff1526ed77febe5de83dda4ca4a1046258c848bba52c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/3/review",
+      "request_sha256": "f418c731ecc8bee3493e3f3b14f1230ca4851413399d86f54a68f67efe6dd2c2",
+      "response_sha256": "4f317b80d7f097cafc205fdfd51f361aa31ef09708d30cebc462f09845b048ed",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-05/3/review",
+      "request_sha256": "4bc897b39beafe5d8d7d7406b982cc637cc193d4bc2808d8d5ce4b94f6f71d2a",
+      "response_sha256": "10702bb5241947a2e6175500dd9955302d47844d07fd199df084ab1944187d23",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/1/generation",
+      "request_sha256": "96543f6e487f415d62ba1a81c6281832b0fb8de8caa04cac336d859bb7ef75c2",
+      "response_sha256": "680404ed5e6c1f8ade491e80022e37eb07229178a208a297ae4ea584b90f0043",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/1/generation",
+      "request_sha256": "4daeb960b649ca2719df73f36995a2a287de2df2b38b13f76afef2c3e0e3f227",
+      "response_sha256": "d902c8307b493eb499078ae33d38a96ff2c936cf034cd283e6eb413cfb37691a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/1/review",
+      "request_sha256": "9452136745dac9becdee4b46ed1ff062b73817156eb09c76ade442cfad12afe9",
+      "response_sha256": "840dea80408073ff4fd7c341f784039b8b1ffeb3a285e09895cfc7b8d2a229f7",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/1/review",
+      "request_sha256": "7b6eac07492cab1068e696b438ac275234594e37c05153a33af56c5c96623922",
+      "response_sha256": "fe6d767c8bf56bfbace60e4d574c8ccad7fc77722f402ab25a0373b7d7563de4",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/2/generation",
+      "request_sha256": "6243a3eabf03116299c7611380d024f1353ba253f36478304440b8566869cc42",
+      "response_sha256": "c84f8c314a5333eda95c3d9848efea983dc353cd2cbe190856d5fa89be326e4c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/2/review",
+      "request_sha256": "632fb503c6ef70a68d2efec788d4344f852dc386f04c0e761336a3c3a1e88e1a",
+      "response_sha256": "fac58ce65ea529e9d00ce8dea1af6cdeb11efcd351f319d389ccdf164c907c00",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/2/review",
+      "request_sha256": "22abb467067be9d0fa5dde300807d633b85cc1c571bc77d56058921ca545cdf0",
+      "response_sha256": "ef2230747f91c8d3c8f535988d5e241eb1bb09b19a002b83800e6fbd1599af6a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/3/generation",
+      "request_sha256": "aec8b932e20ddeeec57c5c55b94ba8c11f72c63d364584f53ea1f28504e7fc88",
+      "response_sha256": "d225acb2b6857a3e10ffefa9902336879a7a39796942fae653e836959241a25f",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/3/review",
+      "request_sha256": "de453b99f1f3e7d3537a9380e2bdd87d95058570b4479a9ef6c07e39896f8112",
+      "response_sha256": "10b76b6cc08ea01c76555cd03e0a538384829de711ed1df5c46060e267ddae94",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/3/review",
+      "request_sha256": "fde8c75c4de8f611995d9d5157cba909c6dddc4b76e331e0c59ab18c76f7bc16",
+      "response_sha256": "ec631ccffd86d3120909e11c89eee3f28a037f9d54a9fcbb2561c0d52b6dd0f8",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/4/generation",
+      "request_sha256": "dc0ae7dbbd91cc2337797007a0c8a067d58fc681edc03abb332381b3c05e4c42",
+      "response_sha256": "10ac1a61fae2af70cd75d8a4fbb6bb026226cc38ed4ea31dc30bb13323fb106a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/4/review",
+      "request_sha256": "d8d3a9382169ed0a5c22d37696961c132d79c61dad78821552295ecbd13e2078",
+      "response_sha256": "0c80c2bda4d43aa6527d7a06dc7bbba2bd80c27f6af9e6f458974a0b9f74ccc4",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-06/4/review",
+      "request_sha256": "f27d093277051e2d4fa288a4ec16befbf92fad9bac28a22423290a37a19ad1e7",
+      "response_sha256": "e675c551da3ddf40aae125d91b84e96f10739ad3eff5898eb2df6e0bcc4389f8",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-07/1/generation",
+      "request_sha256": "e6889d6f606eb231f8bdb36938750f89daf072b208ee988bcb6c80c37d78a657",
+      "response_sha256": "e2d6a51665587c50d0b17f9050a0b637ad0ea81c97260ed729215eef038d47d1",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-07/1/generation",
+      "request_sha256": "b41dc13ca8e1a5daf227e5d21a9bd0156883a3280f60814862c2e0e57b4c6f0b",
+      "response_sha256": "b0dbd25380b85ec0958443515acb77bd96902ff11118496e5559f1c6d27ed2a3",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-07/1/review",
+      "request_sha256": "d3a152844b839a4ece2da2a00215f6bc70ac0103b06ca84a51e4dc1b7781f266",
+      "response_sha256": "c7be7866a4083ee9e3133162366c0e73577604474506081c11a870cf72814326",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-07/1/review",
+      "request_sha256": "6508ac8473fd3633ed0a0e61a94021348a6bfbd0e8e29767ae32ee2edbbb64d5",
+      "response_sha256": "c1a7c978e317909abd063b44662487d3f9423471f45718a3ff534f6ceb85e3d8",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-08/1/generation",
+      "request_sha256": "4ac6045f174a7b88b06058b29857de12780c8907f43c12e60b683f71a7b5a4ae",
+      "response_sha256": "b6a5fc4075ee9dfd521e3856323d2512f081839acca978073c72bc752e720611",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-08/1/generation",
+      "request_sha256": "f38d23995b2033fa35ccbd730cba861ecfa5528e8c82c08924a70b826c529947",
+      "response_sha256": "ae472d8701bed32388c776c695108e27893be30059f2ee5a2b4f750711652c50",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-08/1/review",
+      "request_sha256": "8c4622458314a0799abbf037f16d19eef961166d98c9b670798c15b9f3b55869",
+      "response_sha256": "77da4210e50a7ccd915cb525ef4595825036399d419b1e4212b82d0a66577934",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-08/1/review",
+      "request_sha256": "b5c8ebf9f80a31bee7a6d70c15e3b71af2a1dbf8536b2f6cc224b5c9956c69ef",
+      "response_sha256": "edbe3ef145aa36d2e09ebcd81219cfbdfbfa2c16490ea17e1fc7393be60124e3",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/1/generation",
+      "request_sha256": "bd9bd633eff32feb682aaec02e1a0a1ae42a3056d83fd40471bc0af61cb43fc3",
+      "response_sha256": "645eab561f46d1ee54dbc4122138489058fc7d9d389f8b509cdc5bcb739c8ed0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/1/generation",
+      "request_sha256": "8b9a4b5508acd6d99fcc061fd606cffb2666afc7ecdf2cef74676e46204f685f",
+      "response_sha256": "3e06dfba57d87fe5c3600c1dd93b1c8a68f1b7906950ef863100fd3c169f2474",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/1/review",
+      "request_sha256": "de545513acce676e1908b3bbe2ab576ae8a689d495f6c27c73592d68c0bc7748",
+      "response_sha256": "2b72bf878df0beeac017b6d7b29c00364455399c6ad9bcccadafeb3850e633a0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/1/review",
+      "request_sha256": "1f51accb3197bd3e7108b5844e8e0f1ac7fad29aa59b8180ef9b519c1b71893f",
+      "response_sha256": "b5da7d01080f23a0866c5ca0277a149df1b1dc375cf3a2ea085047ac2f408b5c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/2/generation",
+      "request_sha256": "79b34af438c10141157a0899141b29698ccd09a8d0915c9584b724fac6897ab5",
+      "response_sha256": "a660bff39ed3973fe5d1c2df150db491a2c563dd501f8d86cea41b03779236a9",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/2/review",
+      "request_sha256": "d8a6b650db104aeea9db5cea5f7d2d511123e6388d405d39bea4cb662c10e8ae",
+      "response_sha256": "16a2966bc587561c2c855551eed302b033878a04f93fc62835394ed35d06e5c5",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/2/review",
+      "request_sha256": "70f64445ad22e0ffa4a109b131fe92924142975ae6c30196a6e10997b6cf4ce5",
+      "response_sha256": "5c589ab0732740b91409bff7174ee9858dc29c48c4b95e949c3abaed2a1135a0",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/3/generation",
+      "request_sha256": "7e49e96925feb7d51a83431cc143e5e264b0be9e790d0285bc0e9a5e628e08af",
+      "response_sha256": "e284e609ea4e04cb14cbe178d6e2d2694d2079ea6af531a79d8c65789ed03d70",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/3/review",
+      "request_sha256": "1866728413102bfc682712884a0e10f5a4a1993d772ec6a9cb64396614843b63",
+      "response_sha256": "922aaa6fca65a677ba182d98b31f49ad55dc092d8c94638aba00ca5ca53dad25",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/3/review",
+      "request_sha256": "c7de89bc72c6aa30c1d85a386321884c687c41449f4373c1f3e1d327b5523501",
+      "response_sha256": "bb733ff2ff072d7daf5c7be3232defecf8d1bd0107f4819b401e8cd47d92cb4e",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/4/generation",
+      "request_sha256": "e3f1d8467682ac0cbabf248ff011f17bb64f1b12ccbf712ca6c044fbdb2bbce3",
+      "response_sha256": "1c431e0c758d98b621b74219f5e4a2dfde37e8b8c14fa4ef69a704e5b6a8b514",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/4/review",
+      "request_sha256": "ae93470a11b04db6ff2c2d66ef70b0c8e22b213b66d8905e7b2e52487ddf3892",
+      "response_sha256": "ebf629757870656bd6a82a7e49e6cf6a2938d38aa73676a71aae161ae1a1eb4d",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/4/review",
+      "request_sha256": "17640bc09ac2d38c8f73741396625137999855a7c4737bb3bd21e918a16103a1",
+      "response_sha256": "dedf36836386a9c79042e026ca406cb08d1eadee657f65e960a9ef49449ff780",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/5/generation",
+      "request_sha256": "32a0696c6fd0c351520ba231d30258a6b23cf629967f16594660b5348f9f5c05",
+      "response_sha256": "995eecbbaa71fae3d6eaebf88f90ffdae01a8bb38e8b6f1fb927db38360db9d8",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/5/review",
+      "request_sha256": "f248056b85233838a80a813ba8e387c8c57498e1e7f22532d230f6348a4f10d9",
+      "response_sha256": "fef1f71626f5dc4cfea285f258751e456c06c76303f26670e765fec6c26ecf24",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/5/review",
+      "request_sha256": "bf1fef44208b6b75886de27b0a05c71848ac3856f5b77245275d68796e2b9b98",
+      "response_sha256": "89b84239061e596cfab5a9dbbc77f3cfacb81fc98df35e3dc62969c502fcae7b",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/6/generation",
+      "request_sha256": "43990621083c50ee9b6729f8d6f6812151d3069a604134277d8fc8d550fc8a8c",
+      "response_sha256": "65fd926e45efaa89717e71b25e3b1d74a7167ca81f9fcff10760a9fd9e74338c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/6/review",
+      "request_sha256": "f3aa72ec0759c959df9af99ce7e48ab7412be45bb6efd9ec704ac8f045c1663a",
+      "response_sha256": "ef1b013bb6b9e305d4ba2af833097ba843af26609e279260351e585b5d94ed27",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-09/6/review",
+      "request_sha256": "0e4891315440691bc5cf5078c747259a7ef1d1c6285827f227f248e6a7333b54",
+      "response_sha256": "e11f67122dea74af38941c5a0ae276f06cfa3e280f7b70371f0526fba7cdde41",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-10/1/generation",
+      "request_sha256": "7084bc3e83f96a17b4175b86e28e0454e1e6d1dc1f59e39796a898e2a0efea3e",
+      "response_sha256": "b075082037c9e765378af1f914e60a70dc67f65aef74f434376a4d3b0522d042",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-10/1/generation",
+      "request_sha256": "92e9ff8f311139be3b92a560ff474af29aeaea0995dfffb9d6eab7410d3eaf5c",
+      "response_sha256": "d296e0126f17ea8962cb5e1465cb75f1ba6b1be5fe8147be37993c510d376a1d",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-10/1/review",
+      "request_sha256": "ec78b544dddb010e8e8f60efc240c83eb27f3c8e0a5111cbac4e0a83eb4cabf8",
+      "response_sha256": "474f81536f3379558f61b1a3403c92939783af4a863a6e3f9cf3d212906b1c2d",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-10/1/review",
+      "request_sha256": "4532fa5eb9eadce2e2a538bca3db14394d9306e8542cf3169054f5e258affc1a",
+      "response_sha256": "5c603b2f4e2369a3c2fa7c6cabfadbad9ddbd05f94bb5673dbe2584ccc53d5f7",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-11/1/generation",
+      "request_sha256": "5006078c68c8f2e343b2977585b783c764f4a6a38e59c2058e2310833fdea2a3",
+      "response_sha256": "25d8d9538f0511e293e67ba2da0bf830fb5aa43f2f9b435fe119fe31cf5766ef",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-11/1/generation",
+      "request_sha256": "78d14d8f8dabfece43756f6505731e1e76e2e946da16d7dd205cd936ea315150",
+      "response_sha256": "a37a6d3cae620a697d1d879f91ab454c0e44f166d8b1557ed5e268bcf3f4bfd7",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-11/1/review",
+      "request_sha256": "b5e4d1429be5dcc2053172e6d6783d7ea1710ebdf73c614686d8a9243ef395f7",
+      "response_sha256": "e035a9a780ee8c38005149263f17a17510a8dd5c2a8b468dd1e5807592722974",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/chapter-11/1/review",
+      "request_sha256": "09edb0494df46fcc735e51579f16a6398b5adb984f759470705fab6d14138c7f",
+      "response_sha256": "dfe768562405060fc9d199aaa0c4d8e2f41ca30b210ad22be2a6fee9341a5841",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "pass-1/review",
+      "request_sha256": "f20e0cd279da029f84da272f2f6354ff6c1ec279f9ab60fec67bda0e12189115",
+      "response_sha256": "dcc0babf0a330df5fb49861123e67589968b658dfb54857a386f9a270cea3ec5",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    }
+  ],
+  "recheck": {
+    "calls": [
+      {
+        "stage": "chapter-09",
+        "request_sha256": "98a1f4279c99ad44dbc14b2216371733f8cb4362dec27fbc623da8422d127359",
+        "response_sha256": "39690244b68f27269ec0ecfff442c2198e9b4694e701945d764c2af1271e5978",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "chapter-09",
+        "request_sha256": "c2fe56222fd7c1b311b48b8664fe4b88a5b9d907e6a459e6fcd46877c1293eb9",
+        "response_sha256": "1f8dd1cc96ec5d0db8dcedf1779ac7fc46250ec50cb70d5de96184934473cf60",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "review",
+        "request_sha256": "48933eaaa7090e4841c02ef93972b99d8e48dee1d502b9c57f328a9a3ef22b5f",
+        "response_sha256": "8dea89b8f7e61d1ada620717d076900c63cab407d2f9613d454dea718f982fb2",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      }
+    ],
+    "review": {
+      "issues": [],
+      "rationale": "11개 장은 공통 API와 하드웨어별 책임에서 출발해 장치 선택, 설정과 버퍼 준비, 요청 완료, IPA 처리, 환경별 연동으로 이어집니다. 각 장은 해당 목표에 필요한 원리와 사례를 설명하며, 조건이 다른 경로와 발췌로 확인되지 않은 범위를 구분합니다. 버퍼 완료, 요청 완료, 재사용에 관한 반복은 뒤 장의 새 판단을 위한 복습입니다. 같은 조건에서 양립할 수 없는 설명이나 이해를 막는 필수 설명의 누락은 찾지 못했습니다.",
+      "coverage": [
+        {
+          "chapter": 1,
+          "finding": "Camera의 공통 인터페이스와 하드웨어별 파이프라인의 구현 책임을 구분하고, rkisp1에서 설정 생성과 적용이 각각 실패할 수 있음을 배웁니다. 선언만으로 호출 경로와 완료 조건은 알 수 없으며, 핸들러 선택은 2장, 역할 제약은 3장, 완료 처리는 6장으로 이어집니다."
+        },
+        {
+          "chapter": 2,
+          "finding": "관리자는 장치를 열거하고 팩토리에서 만든 핸들러에 매칭을 맡깁니다. 선호 목록이 지정되면 찾지 못한 이름을 건너뛰고 목록 밖으로 대체하지 않는 조건은 1장의 하드웨어별 경계가 실제 후보 선택에 어떻게 적용되는지 보여 줍니다. 매칭 후 공개된 카메라의 설정은 3장에서 다룹니다."
+        },
+        {
+          "chapter": 3,
+          "finding": "세션은 역할로 설정을 만들고 검증한 뒤 적용하며 스트림별 버퍼와 초기 요청을 준비합니다. 역할 미지정 시 Viewfinder에서 Raw로 대체하는 조건과 명시한 조합의 실패 조건을 구분하고, rkisp1의 Raw 혼합 금지 및 내보내기 시점 제약을 제시합니다. 설정 후보의 센서 제약은 4장, 장치 버퍼 준비는 5장으로 이어집니다."
+        },
+        {
+          "chapter": 4,
+          "finding": "미디어 장치의 연결 정보와 센서의 형식 기능을 구분하고, rkisp1의 RAW 후보와 경로 검증 및 센서 포맷 선택을 설명합니다. 명시적 센서 크기의 불일치는 Invalid가 되는 반면, V4L2 시험에서 반환된 크기가 스트림에 반영되는지는 확인되지 않습니다. 이는 3장의 설정 검증과 5장의 버퍼 수 전달을 연결합니다."
+        },
+        {
+          "chapter": 5,
+          "finding": "활성 rkisp1 경로의 bufferCount가 V4L2 가져오기 준비까지 전달되지만, 실제 FrameBuffer는 큐에 제공해야 캡처에 쓰입니다. 시작 실패와 정지 시 해제 조건도 구분해 3장의 스트림 버퍼 준비와 6장의 요청 투입 사이에 장치 수명주기를 놓습니다."
+        },
+        {
+          "chapter": 6,
+          "finding": "요청이 제어값과 스트림별 버퍼를 묶고, 맨 앞 요청의 준비 상태와 장치 큐 용량에 따라 투입됨을 배웁니다. 마지막 버퍼가 완료돼도 핸들러의 명시적 요청 완료와 제출 순서에 따른 반환이 필요하므로, 1장의 완료 신호 구분과 처음의 질문을 설명합니다. 완료 후 재사용은 7장에서 이어집니다."
+        },
+        {
+          "chapter": 7,
+          "finding": "세션은 완료 버퍼의 메타데이터를 읽고 싱크가 요청을 보유하면 해제까지 재큐잉을 미룹니다. 완료 횟수에 따른 종료와 제출 횟수에 따른 제한을 구분하므로, 6장의 요청 완료가 곧 다음 촬영을 위한 제출을 뜻하지 않음을 알 수 있습니다."
+        },
+        {
+          "chapter": 8,
+          "finding": "IPA 관리자의 모듈 및 프록시 선택과 rkisp1의 프레임별 제어값·통계 전달을 살펴봅니다. RAW 버퍼의 시퀀스로 지연 제어값을 조회하는 사례와 비 RAW 통계 전달 경로의 확인 한계를 구분하며, 6장의 요청 제어값이 센서에 실제 적용되는 시점은 단정하지 않습니다. 알고리즘 내부 역할은 9장에서 이어집니다."
+        },
+        {
+          "chapter": 9,
+          "finding": "공통 AGC의 처리 인터페이스와 rkisp1의 측정 준비를 구분하고 세션, 활성 및 프레임 상태가 제공하는 입력을 설명합니다. 두 통계가 모두 있을 때와 하나라도 빠졌을 때의 호출을 나누며, 센서 도우미를 통한 게인 변환을 8장의 프레임 처리 및 실제 적용 시점의 한계와 연결합니다."
+        },
+        {
+          "chapter": 10,
+          "finding": "Android Direct는 버퍼 추가 성공 시 유효한 펜스를 공통 요청의 프레임 버퍼로 넘기고 남은 펜스를 결과로 반환할 수 있습니다. GStreamer는 cookie로 버퍼를 연결하고 분리 또는 정리합니다. 이는 6장의 공통 요청을 두 환경의 서로 다른 버퍼 수명 처리와 연결하며, 환경별 완료 관리는 11장에서 다룹니다."
+        },
+        {
+          "chapter": 11,
+          "finding": "Android의 요청 설정과 결과 메타데이터 및 후처리 대기 맵을 구분하고, GStreamer의 완료 큐와 패드 처리를 설명합니다. 큐가 처음부터 비었을 때와 요청을 꺼낸 뒤 비었을 때는 모두 -ENOBUFS가 가능하지만 후자에서는 패드 처리가 이어집니다. 이는 10장의 환경별 버퍼 연결과 6장의 공통 요청 완료 이후에 남는 처리를 연결합니다."
+        }
+      ]
+    },
+    "chapter_09": {
+      "task_1": {
+        "outcome": "pass",
+        "file": "src/ipa/rkisp1/algorithms/agc.cpp",
+        "reason": "히스토그램이 없으면 공통 처리에 세션·활성·프레임 AGC 상태와 메타데이터 목록을 전달하고 선택적 처리 인자는 비운 뒤 측광 모드 메타데이터를 설정한다. 공통 AGC 헤더의 도우미 없는 게인 변환도 독자의 답과 일치하며, 공통 처리 내부 계산과 실제 적용 시점은 제공된 소스로 확인할 수 없다.",
+        "revision": ""
+      }
+    }
+  }
+}
