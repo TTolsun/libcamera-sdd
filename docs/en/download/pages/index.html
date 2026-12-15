@@ -1,89 +1,158 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start Here</title><link rel="stylesheet" href="../../../assets/reading.css?v=46721d0841"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>How capture requests are processed across cameras</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Start Here</h1><p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>If you’re integrating a device for the first time, ForVendor walks you through testing your first capture and checking that capture stops as expected. If completion notifications arrive after you stop capture, follow the code in ForDeveloper that checks the request’s cancellation status.</p><div class="reader-start"><section><a href="../../for-vendor.html">ForVendor</a></section><section><a href="../../for-developer.html">ForDeveloper</a></section></div><nav aria-label="On this page"></nav><h2 id="d1-project-purpose">What it does</h2>
-<p data-sdd-evidence='[["Documentation/introduction.rst:10", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L10\"><code>Documentation/introduction.rst:10</code></a>"], ["Documentation/introduction.rst:35", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L35\"><code>Documentation/introduction.rst:35</code></a>"]]' data-sdd-excerpts='{"Documentation/introduction.rst:10": ["reader-archive/team-overview.html#source-34fda84500757231"], "Documentation/introduction.rst:35": ["reader-archive/team-overview.html#source-de476c940b030e4a"]}'>libcamera is an open-source complex camera support library for Linux, Android, and ChromeOS. It interfaces with Linux kernel device drivers and provides developers with an intuitive API, reducing the complexity of capturing images from complex cameras on Linux systems. Responsibility for providing a functioning camera stack using the drivers lies in userspace, and vendors typically implement it separately. These implementations have no common architecture or API for application developers, and often require bespoke handling because hardware pipelines and their representation in kernel APIs differ.</p>
-<!-- sdd:visual:camera-stack -->
-<h3 id="d1-카메라-스택의-네-계층">Four layers of the camera stack</h3>
+<main id="main"><section class="full-page" id="doc-1"><h1>How capture requests are processed across cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="../../chapter-02.html">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="../../chapter-05.html">Buffer Management →</a></section></div><p><a href="../../glossary.html">Glossary</a> · <a href="../../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><p>If a session has started capture and the last buffer is filled but request completion is not reported immediately, how was the camera selected, and how do frame settings lead to results?</p>
+<h2 id="d1-section-1">Contents</h2>
+<ol>
+<li><a href="../../chapter-01.html">Why doesn't the request completion notification arrive when the last buffer is filled?</a></li>
+<li><a href="../../chapter-02.html">Why can the preference list prevent finding a handler for a connected camera?</a></li>
+<li><a href="../../chapter-03.html">Why try Raw when you expected preview?</a></li>
+<li><a href="../../chapter-04.html">Why is a different size validated when I request a RAW size?</a></li>
+<li><a href="../../chapter-05.html">Why does the device need preparation when capture buffers already exist?</a></li>
+<li><a href="../../chapter-06.html">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li>
+<li><a href="../../chapter-07.html">Why isn't a completed capture request requeued immediately?</a></li>
+<li><a href="../../chapter-08.html">Why look up sensor control history after the image buffer is ready?</a></li>
+<li><a href="../../chapter-09.html">Are frames without a histogram still processed for automatic exposure?</a></li>
+<li><a href="../../chapter-10.html">Why a fence returns after a buffer is added to a request</a></li>
+<li><a href="../../chapter-11.html">Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?</a></li>
+</ol>
+<h2 id="d1-section-2">Architecture overview</h2>
+<p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
+<p>The arrows show verified relationships. Use the numbers to find their conditions in the table. The diagram alone does not establish execution order.</p>
 <pre class="mermaid">flowchart TB
-
-  v_apps["Applications and &lt;br/&gt;upper-level frameworks"]
-  v_adaptation["Adaptation #40;V4L2 &lt;br/&gt;compatibility, GStreamer, &lt;br/&gt;Android HAL#41;"]
-  v_framework["libcamera framework"]
-  v_kernel["Kernel drivers #40;V4L2 family &lt;br/&gt;of APIs#41;"]
-  v_apps --&gt;|"Use the C++ API directly"| v_framework
-  v_apps --&gt;|"Use through another &lt;br/&gt;framework"| v_adaptation
-  v_adaptation --&gt;|"Connect to libcamera"| v_framework
-  v_framework --&gt;|"Control through the V4L2 &lt;br/&gt;family of APIs"| v_kernel</pre>
-<p><a href="../../team-overview.camera-stack.mmd">Mermaid source</a></p>
-<details open class="note">
-<summary>Diagram evidence and verification scope</summary>
-<p>Which layers does a path pass from the application to the camera hardware? This diagram does not guarantee supported models or performance.</p>
-<p>Source-linked interpretation · automatic link check only · meaning and device execution not yet verified</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+  v1["Camera management"]
+  v2["Pipeline"]
+  v3["Capture session"]
+  v4["Common request"]
+  v5["Devices and paths"]
+  v6["IPA and algorithms"]
+  v7["Platform integration"]
+  v1 --&gt;|"Creates handlers and &lt;br/&gt;delegates matching, &lt;br/&gt;relation 1"| v2
+  v3 --&gt;|"Applies camera &lt;br/&gt;configuration, relation 2"| v2
+  v2 --&gt;|"Completes requests, &lt;br/&gt;relation 3"| v4
+  v3 --&gt;|"Reuses requests, relation 4"| v4
+  v2 --&gt;|"Configures paths, relation 5"| v5
+  v2 --&gt;|"Exchanges controls and &lt;br/&gt;statistics, relation 6"| v6
+  v7 --&gt;|"Connects buffers to &lt;br/&gt;requests, relation 7"| v4</pre>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Elements and transitions</th>
-<th>Source evidence</th>
+<th>Number</th>
+<th>Relationship</th>
+<th>Condition</th>
+<th>Behavior</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span data-sdd-label-en="Applications and upper-level frameworks">Applications and upper-level frameworks</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">1</td>
+<td data-label="Relationship">Camera management to pipeline</td>
+<td data-label="Condition">When a preferred pipeline list is specified, names that are found are tried in list order; names that are not found are skipped.</td>
+<td data-label="Behavior">The manager creates handlers using registered factories and delegates matching of enumerated devices to the handlers.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Adaptation (V4L2 compatibility, GStreamer, Android HAL)">Adaptation (V4L2 compatibility, GStreamer, Android HAL)</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">2</td>
+<td data-label="Relationship">Capture session to pipeline</td>
+<td data-label="Condition">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
+<td data-label="Behavior">The session generates and applies a configuration from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="libcamera framework">libcamera framework</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">3</td>
+<td data-label="Relationship">Pipeline to common request</td>
+<td data-label="Condition">The handler must explicitly complete the request even after the last buffer completes. The request must not be accessed after the completion function returns.</td>
+<td data-label="Behavior">The handler reports buffer completion and request completion separately, and request completion notifications are delivered in submission order.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Kernel drivers (V4L2 family of APIs)">Kernel drivers (V4L2 family of APIs)</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">4</td>
+<td data-label="Relationship">Capture session to common request</td>
+<td data-label="Condition">If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it.</td>
+<td data-label="Behavior">The session reads buffer metadata from completed requests and retains buffers when reusing requests.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Use the C++ API directly">Use the C++ API directly</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">5</td>
+<td data-label="Relationship">Pipeline to devices and paths</td>
+<td data-label="Condition">This applies when the path is enabled and started.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the stream's buffer count to the active path, which uses it to prepare V4L2 buffer import.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Use through another framework">Use through another framework</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">6</td>
+<td data-label="Relationship">Pipeline to IPA and algorithms</td>
+<td data-label="Condition">Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed for statistics processing.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the frame number and request controls to the IPA, puts the returned sensor controls into delayed controls, and merges metadata into the corresponding request.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Connect to libcamera">Connect to libcamera</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
-</tr>
-<tr>
-<td><span data-sdd-label-en="Control through the V4L2 family of APIs">Control through the V4L2 family of APIs</span></td>
-<td><a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">7</td>
+<td data-label="Relationship">Platform integration to common request</td>
+<td data-label="Condition">This applies when adding the buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
+<td data-label="Behavior">An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
 </tr>
 </tbody>
 </table></div>
-</details>
-<!-- /sdd:visual:camera-stack -->
-
-<p data-sdd-evidence='[["Documentation/introduction.rst:45", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L45\"><code>Documentation/introduction.rst:45</code></a>"], ["Documentation/introduction.rst:137", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L137\"><code>Documentation/introduction.rst:137</code></a>"]]' data-sdd-excerpts='{"Documentation/introduction.rst:45": ["reader-archive/team-overview.html#source-f350cabac0db8343"], "Documentation/introduction.rst:137": ["reader-archive/team-overview.html#source-e3b563f549a8c46d"]}'>libcamera provides a camera stack for Linux-based systems, abstracting the work of configuring hardware and handling the image control algorithms needed to obtain the desired results from a camera through kernel APIs. This allows developers to perform those tasks in a simple and consistent way. The camera stack consists of four layers, from bottom to top: kernel drivers, the libcamera framework, the libcamera adaptation layer, and applications and upper-level frameworks.</p>
-
-<details open class="evidence-links evidence-section"><summary>Section-wide evidence: <span>4</span></summary><ul><li><code>Documentation/introduction.rst</code><span class="evidence-lines"><a href="../../reader-archive/team-overview.html#source-34fda84500757231" aria-label="Documentation/introduction.rst:10 excerpt"><code>L10</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:10" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L10">Full source <code>L10</code></a> · <a href="../../reader-archive/team-overview.html#source-de476c940b030e4a" aria-label="Documentation/introduction.rst:35 excerpt"><code>L35</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:35" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L35">Full source <code>L35</code></a> · <a href="../../reader-archive/team-overview.html#source-f350cabac0db8343" aria-label="Documentation/introduction.rst:45 excerpt"><code>L45</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:45" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L45">Full source <code>L45</code></a> · <a href="../../reader-archive/team-overview.html#source-e3b563f549a8c46d" aria-label="Documentation/introduction.rst:137 excerpt"><code>L137</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:137" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L137">Full source <code>L137</code></a></span></li></ul></details><h2 id="d1-read-evidence">How to read this document</h2>
-<p>Clicking <strong>Excerpt</strong> in the section-wide evidence expands the original text in the document. Clicking <strong>Full source</strong> takes you to the file and line in the analyzed commit. See <a href="../../glossary.html">Glossary</a> for terminology.</p>
-<p>Clicking a diagram lets you zoom in and search for elements. Relationship diagrams and static call tracing do not guarantee the actual execution order. All classes are in <a href="../../implementation.html">Component index</a>, and main calls and trace boundaries are in <a href="../../architecture.html">Key scenario</a>.</p>
-<details open class="note">
-<summary>Validation scope and document status</summary>
-<p>"Automated check passed" means that the cited code locations and sentence format were verified by machine. It is not human approval of the content. The review status is shown at the top of the document, and the analysis commit and automated check results are shown in the generation evidence below. Explanations checked against code excerpts must also be reviewed by a person to confirm that their content is correct.</p>
-<p>This site is a static analysis result of public libcamera. Actual device capture, performance, and error recovery, as well as the in-house HAL, were not verified. Reasons for design choices and performance budgets can be explained only when the code provides evidence.</p>
-<p>The 4B and 9B drafts of <a href="https://github.com/TTolsun/camera-hal-sdd-generator/blob/main/docs/libcamera/records/model-comparison.md">Model comparison record</a> were not adopted because content errors remained.</p>
-</details>
-<details open class="note">
-<summary>Generation and deployment</summary>
-<p><a href="https://github.com/TTolsun/camera-hal-sdd-generator">Generator</a> handles extraction, validation, and screen composition, and <a href="https://github.com/TTolsun/libcamera-sdd">Public documentation repository</a> stores the history and artifacts of public inputs. In the public environment, a recurring schedule is not installed.</p>
-<p>For the original library usage, check <a href="https://docs.libcamera.org/master/">libcamera official documentation</a>.</p>
-</details>
-</article><section class="evidence"><h2 id="d1-page-evidence">Source manuscripts and review records</h2><details open><summary>What this project does</summary><section><dl><dt>Generation method</dt><dd>Extracted facts and LLM explanation</dd><dt>Validation scope</dt><dd>Tables and figures are created from facts, and the explanations are written by the LLM. Citation, sentence, and configured structure checks are applied.</dd><dt>Automated check</dt><dd>Passed (<code>ok</code>). The items checked are listed in the verification scope. Whether the explanation content is correct is checked by a human reviewer.</dd><dt>Human review</dt><dd>Before human review</dd><dt>Analysis baseline commit</dt><dd><code>adfa719f8ed67d18fd8a0739fc088a1f8b9e7252</code></dd><dt>Document generation time</dt><dd><code>2026-11-11 20:35:47+00:00</code></dd><dt>Sentence generation model</dt><dd><code>cli/codex/gpt-6.1-terra</code></dd><dt>Contracts between documents</dt><dd><a href="../../../contract-consistency.json">Automated comparison report</a> · Before human review</dd><dt>Reader scope</dt><dd><a href="../../../reader-scope.json">Answers by task and unreviewed scope</a></dd></dl><details open class="note manuscript-record"><summary>Record from when the manuscript was written</summary><p>This is a record saved in the manuscript as of that time. It may differ from the current document's standards.</p><ul><li>Evidence files: <code>Documentation/introduction.rst</code>, <code>Documentation/libcamera_architecture.rst</code>, <code>include/libcamera/camera.h</code>, <code>include/libcamera/camera_manager.h</code>, <code>include/libcamera/internal/pipeline_handler.h</code>, <code>src/libcamera/camera.cpp</code>, <code>src/libcamera/camera_manager.cpp</code>, <code>src/libcamera/pipeline_handler.cpp</code></li><li>Evidence level: code verified (static analysis, simple_compdb configuration, commit <code>c19d05128f</code>)</li><li>Automated check (citation, sentence, and configured structure checks): passed</li><li>Review status recorded: 2026-11-12 · Before human review</li></ul></details><a href="../../../team-overview.md">Markdown source ↗</a></section><p><a href="../../reader-archive/team-overview.html#page-evidence">Open earlier detail</a></p></details><details open><summary>libcamera design document</summary><section><dl><dt>Contracts between documents</dt><dd><a href="../../../contract-consistency.json">Automated comparison report</a> · Before human review</dd></dl></section><p><a href="../../reader-archive/index.html#page-evidence">Open earlier detail</a></p></details></section><p><a href="../../index.md" download>Download page Markdown</a> · <a href="../../../reader-edition.json">Reader edition source map</a></p></section></main>
+<h2 id="d1-section-3">Component responsibilities</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camera management</td>
+<td>Enumerates devices and creates pipeline handlers using registered factories to attempt matching. Retries matching when devices are added.</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>Implements hardware-specific stream configuration and request processing, distinguishing buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
+</tr>
+<tr>
+<td>Capture session</td>
+<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released.</td>
+</tr>
+<tr>
+<td>Devices and paths</td>
+<td>Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare buffer import.</td>
+</tr>
+<tr>
+<td>IPA and algorithms</td>
+<td>The IPA manager locates modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common automatic exposure processing.</td>
+</tr>
+<tr>
+<td>Platform integration</td>
+<td>Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. An Android Direct stream passes fences to buffers and returns remaining fences with the result.</td>
+</tr>
+<tr>
+<td>Common request</td>
+<td>Groups capture controls and per-stream frame buffers and provides completion metadata.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="d1-section-4">Questions for further investigation</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Why it needs investigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are they applied to the physical sensor?</td>
+<td>Calls passing the statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and implementation that applies controls to the sensor are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls.</td>
+</tr>
+<tr>
+<td>How do Android and GStreamer manage ownership of requests and buffers through completion and return them?</td>
+<td>Android Direct buffer and fence association and result return are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the chain from acquiring the initial buffer reference to passing the completed buffer to the pad also needs verification.</td>
+</tr>
+<tr>
+<td>How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device?</td>
+<td>Adding RAW size candidates and selecting the sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
+</tr>
+</tbody>
+</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

@@ -1,92 +1,178 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start Here · libcamera design document</title><link rel="stylesheet" href="../assets/reading.css?v=46721d0841"><link rel="alternate" hreflang="ko" href="../index.html"><link rel="alternate" hreflang="en" href="index.html"></head>
-<body><a class="skip" href="#main">Go to body text</a>
-<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
-<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../index.html">한국어</a><a lang="en" hreflang="en" href="index.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/index.pdf" download="index.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/index.md" download="index.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Find document <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Document menu"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html" aria-current="page">Introduction</a><a href="architecture.html">Architecture</a><a href="../book/en/index.html">Software Design</a><a href="../book/en/chapter-01.html">Camera API</a><a href="glossary.html">Glossary</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="for-vendor.html">Integration Guide</a><a href="features-and-support.html">Platform Support</a><a href="device-integration.html">Device Testing</a><a href="../book/en/chapter-02.html">Camera Discovery</a><a href="../book/en/chapter-03.html">Stream Configuration</a><a href="../book/en/chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="for-developer.html">Developer Guide</a><a href="request-flow.html">Request Lifecycle</a><a href="../book/en/chapter-05.html">Buffer Management</a><a href="../book/en/chapter-06.html">Request Completion</a><a href="../book/en/chapter-07.html">Buffer Reuse</a><a href="../book/en/chapter-08.html">IPA and Sensor Controls</a><a href="../book/en/chapter-09.html">Auto Exposure Design</a><a href="../book/en/chapter-10.html">Android and Buffer Fences</a><a href="../book/en/chapter-11.html">Android and GStreamer</a><a href="implementation.html">Pipeline Extensions</a><a href="troubleshooting.html">Troubleshooting</a></details></nav><p class="sidebar-note">Extract the structure from the code and review it together with <br> evidence.</p></aside>
-<main id="main"><p class="breadcrumb">Start Here <span>/</span> Start Here <span>·</span> <a class="design-book" href="../book/en/index.html">Software Design</a></p><h1>Start Here</h1><p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>If you’re integrating a device for the first time, ForVendor walks you through testing your first capture and checking that capture stops as expected. If completion notifications arrive after you stop capture, follow the code in ForDeveloper that checks the request’s cancellation status.</p><div class="reader-start"><section><a href="for-vendor.html">ForVendor</a></section><section><a href="for-developer.html">ForDeveloper</a></section></div><nav aria-label="On this page"><details class="mobile-toc"><summary>On this page</summary><div class="toc"><ul><li><a href="#project-purpose">What it does</a><ul><li><a href="#%EC%B9%B4%EB%A9%94%EB%9D%BC-%EC%8A%A4%ED%83%9D%EC%9D%98-%EB%84%A4-%EA%B3%84%EC%B8%B5">Four layers of the camera stack</a></li></ul></li><li><a href="#read-evidence">How to read this document</a></li></ul></div></details></nav><h2 id="project-purpose">What it does</h2>
-<p data-sdd-evidence='[["Documentation/introduction.rst:10", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L10\"><code>Documentation/introduction.rst:10</code></a>"], ["Documentation/introduction.rst:35", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L35\"><code>Documentation/introduction.rst:35</code></a>"]]' data-sdd-excerpts='{"Documentation/introduction.rst:10": ["reader-archive/team-overview.html#source-34fda84500757231"], "Documentation/introduction.rst:35": ["reader-archive/team-overview.html#source-de476c940b030e4a"]}'>libcamera is an open-source complex camera support library for Linux, Android, and ChromeOS. It interfaces with Linux kernel device drivers and provides developers with an intuitive API, reducing the complexity of capturing images from complex cameras on Linux systems. Responsibility for providing a functioning camera stack using the drivers lies in userspace, and vendors typically implement it separately. These implementations have no common architecture or API for application developers, and often require bespoke handling because hardware pipelines and their representation in kernel APIs differ.</p>
-<!-- sdd:visual:camera-stack -->
-<h3 id="카메라-스택의-네-계층">Four layers of the camera stack</h3>
+<title>How capture requests are processed across cameras · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../index.html"><link rel="alternate" hreflang="en" href="index.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../index.html">한국어</a><a lang="en" hreflang="en" href="index.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/index.pdf" download="index.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/index.md" download="index.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html" aria-current="page">Architecture Overview</a><a href="chapter-01.html">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html">Request Completion</a><a href="chapter-07.html">Buffer Reuse</a><a href="chapter-08.html">IPA and Sensor Controls</a><a href="chapter-09.html">Auto Exposure Design</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Start Here <span>/</span> How capture requests are processed across cameras</p><h1>How capture requests are processed across cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="chapter-02.html">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="chapter-05.html">Buffer Management →</a></section></div><p><a href="glossary.html">Glossary</a> · <a href="component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Contents</a></li>
+<li><a href="#section-2">Architecture overview</a></li>
+<li><a href="#section-3">Component responsibilities</a></li>
+<li><a href="#section-4">Questions for further investigation</a></li>
+</ul>
+</div>
+</details><article><p>If a session has started capture and the last buffer is filled but request completion is not reported immediately, how was the camera selected, and how do frame settings lead to results?</p>
+<h2 id="section-1">Contents</h2>
+<ol>
+<li><a href="chapter-01.html">Why doesn't the request completion notification arrive when the last buffer is filled?</a></li>
+<li><a href="chapter-02.html">Why can the preference list prevent finding a handler for a connected camera?</a></li>
+<li><a href="chapter-03.html">Why try Raw when you expected preview?</a></li>
+<li><a href="chapter-04.html">Why is a different size validated when I request a RAW size?</a></li>
+<li><a href="chapter-05.html">Why does the device need preparation when capture buffers already exist?</a></li>
+<li><a href="chapter-06.html">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li>
+<li><a href="chapter-07.html">Why isn't a completed capture request requeued immediately?</a></li>
+<li><a href="chapter-08.html">Why look up sensor control history after the image buffer is ready?</a></li>
+<li><a href="chapter-09.html">Are frames without a histogram still processed for automatic exposure?</a></li>
+<li><a href="chapter-10.html">Why a fence returns after a buffer is added to a request</a></li>
+<li><a href="chapter-11.html">Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?</a></li>
+</ol>
+<h2 id="section-2">Architecture overview</h2>
+<p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
+<p>The arrows show verified relationships. Use the numbers to find their conditions in the table. The diagram alone does not establish execution order.</p>
 <pre class="mermaid">flowchart TB
-
-  v_apps["Applications and &lt;br/&gt;upper-level frameworks"]
-  v_adaptation["Adaptation #40;V4L2 &lt;br/&gt;compatibility, GStreamer, &lt;br/&gt;Android HAL#41;"]
-  v_framework["libcamera framework"]
-  v_kernel["Kernel drivers #40;V4L2 family &lt;br/&gt;of APIs#41;"]
-  v_apps --&gt;|"Use the C++ API directly"| v_framework
-  v_apps --&gt;|"Use through another &lt;br/&gt;framework"| v_adaptation
-  v_adaptation --&gt;|"Connect to libcamera"| v_framework
-  v_framework --&gt;|"Control through the V4L2 &lt;br/&gt;family of APIs"| v_kernel</pre>
-<p><a href="team-overview.camera-stack.mmd">Mermaid source</a></p>
-<details class="note">
-<summary>Diagram evidence and verification scope</summary>
-<p>Which layers does a path pass from the application to the camera hardware? This diagram does not guarantee supported models or performance.</p>
-<p>Source-linked interpretation · automatic link check only · meaning and device execution not yet verified</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+  v1["Camera management"]
+  v2["Pipeline"]
+  v3["Capture session"]
+  v4["Common request"]
+  v5["Devices and paths"]
+  v6["IPA and algorithms"]
+  v7["Platform integration"]
+  v1 --&gt;|"Creates handlers and &lt;br/&gt;delegates matching, &lt;br/&gt;relation 1"| v2
+  v3 --&gt;|"Applies camera &lt;br/&gt;configuration, relation 2"| v2
+  v2 --&gt;|"Completes requests, &lt;br/&gt;relation 3"| v4
+  v3 --&gt;|"Reuses requests, relation 4"| v4
+  v2 --&gt;|"Configures paths, relation 5"| v5
+  v2 --&gt;|"Exchanges controls and &lt;br/&gt;statistics, relation 6"| v6
+  v7 --&gt;|"Connects buffers to &lt;br/&gt;requests, relation 7"| v4</pre>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Elements and transitions</th>
-<th>Source evidence</th>
+<th>Number</th>
+<th>Relationship</th>
+<th>Condition</th>
+<th>Behavior</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><span data-sdd-label-en="Applications and upper-level frameworks">Applications and upper-level frameworks</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">1</td>
+<td data-label="Relationship">Camera management to pipeline</td>
+<td data-label="Condition">When a preferred pipeline list is specified, names that are found are tried in list order; names that are not found are skipped.</td>
+<td data-label="Behavior">The manager creates handlers using registered factories and delegates matching of enumerated devices to the handlers.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Adaptation (V4L2 compatibility, GStreamer, Android HAL)">Adaptation (V4L2 compatibility, GStreamer, Android HAL)</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">2</td>
+<td data-label="Relationship">Capture session to pipeline</td>
+<td data-label="Condition">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
+<td data-label="Behavior">The session generates and applies a configuration from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="libcamera framework">libcamera framework</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">3</td>
+<td data-label="Relationship">Pipeline to common request</td>
+<td data-label="Condition">The handler must explicitly complete the request even after the last buffer completes. The request must not be accessed after the completion function returns.</td>
+<td data-label="Behavior">The handler reports buffer completion and request completion separately, and request completion notifications are delivered in submission order.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Kernel drivers (V4L2 family of APIs)">Kernel drivers (V4L2 family of APIs)</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">4</td>
+<td data-label="Relationship">Capture session to common request</td>
+<td data-label="Condition">If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it.</td>
+<td data-label="Behavior">The session reads buffer metadata from completed requests and retains buffers when reusing requests.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Use the C++ API directly">Use the C++ API directly</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">5</td>
+<td data-label="Relationship">Pipeline to devices and paths</td>
+<td data-label="Condition">This applies when the path is enabled and started.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the stream's buffer count to the active path, which uses it to prepare V4L2 buffer import.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Use through another framework">Use through another framework</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">6</td>
+<td data-label="Relationship">Pipeline to IPA and algorithms</td>
+<td data-label="Condition">Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed for statistics processing.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the frame number and request controls to the IPA, puts the returned sensor controls into delayed controls, and merges metadata into the corresponding request.</td>
 </tr>
 <tr>
-<td><span data-sdd-label-en="Connect to libcamera">Connect to libcamera</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
-</tr>
-<tr>
-<td><span data-sdd-label-en="Control through the V4L2 family of APIs">Control through the V4L2 family of APIs</span></td>
-<td><a href="reader-archive/team-overview.html#source-e3b563f549a8c46d">Documentation/introduction.rst:137</a></td>
+<td data-label="Number">7</td>
+<td data-label="Relationship">Platform integration to common request</td>
+<td data-label="Condition">This applies when adding the buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
+<td data-label="Behavior">An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
 </tr>
 </tbody>
 </table></div>
-</details>
-<!-- /sdd:visual:camera-stack -->
-
-<p data-sdd-evidence='[["Documentation/introduction.rst:45", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L45\"><code>Documentation/introduction.rst:45</code></a>"], ["Documentation/introduction.rst:137", "<a class=\"citation\" href=\"https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L137\"><code>Documentation/introduction.rst:137</code></a>"]]' data-sdd-excerpts='{"Documentation/introduction.rst:45": ["reader-archive/team-overview.html#source-f350cabac0db8343"], "Documentation/introduction.rst:137": ["reader-archive/team-overview.html#source-e3b563f549a8c46d"]}'>libcamera provides a camera stack for Linux-based systems, abstracting the work of configuring hardware and handling the image control algorithms needed to obtain the desired results from a camera through kernel APIs. This allows developers to perform those tasks in a simple and consistent way. The camera stack consists of four layers, from bottom to top: kernel drivers, the libcamera framework, the libcamera adaptation layer, and applications and upper-level frameworks.</p>
-
-<details class="evidence-links evidence-section"><summary>Section-wide evidence: <span>4</span></summary><ul><li><code>Documentation/introduction.rst</code><span class="evidence-lines"><a href="reader-archive/team-overview.html#source-34fda84500757231" aria-label="Documentation/introduction.rst:10 excerpt"><code>L10</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:10" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L10">Full source <code>L10</code></a> · <a href="reader-archive/team-overview.html#source-de476c940b030e4a" aria-label="Documentation/introduction.rst:35 excerpt"><code>L35</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:35" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L35">Full source <code>L35</code></a> · <a href="reader-archive/team-overview.html#source-f350cabac0db8343" aria-label="Documentation/introduction.rst:45 excerpt"><code>L45</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:45" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L45">Full source <code>L45</code></a> · <a href="reader-archive/team-overview.html#source-e3b563f549a8c46d" aria-label="Documentation/introduction.rst:137 excerpt"><code>L137</code> excerpt</a> · <a aria-label="Documentation/introduction.rst:137" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/adfa719f8ed67d18fd8a0739fc088a1f8b9e7252/Documentation/introduction.rst#L137">Full source <code>L137</code></a></span></li></ul></details><h2 id="read-evidence">How to read this document</h2>
-<p>Clicking <strong>Excerpt</strong> in the section-wide evidence expands the original text in the document. Clicking <strong>Full source</strong> takes you to the file and line in the analyzed commit. See <a href="glossary.html">Glossary</a> for terminology.</p>
-<p>Clicking a diagram lets you zoom in and search for elements. Relationship diagrams and static call tracing do not guarantee the actual execution order. All classes are in <a href="implementation.html">Component index</a>, and main calls and trace boundaries are in <a href="architecture.html">Key scenario</a>.</p>
-<details class="note">
-<summary>Validation scope and document status</summary>
-<p>"Automated check passed" means that the cited code locations and sentence format were verified by machine. It is not human approval of the content. The review status is shown at the top of the document, and the analysis commit and automated check results are shown in the generation evidence below. Explanations checked against code excerpts must also be reviewed by a person to confirm that their content is correct.</p>
-<p>This site is a static analysis result of public libcamera. Actual device capture, performance, and error recovery, as well as the in-house HAL, were not verified. Reasons for design choices and performance budgets can be explained only when the code provides evidence.</p>
-<p>The 4B and 9B drafts of <a href="https://github.com/TTolsun/camera-hal-sdd-generator/blob/main/docs/libcamera/records/model-comparison.md">Model comparison record</a> were not adopted because content errors remained.</p>
-</details>
-<details class="note">
-<summary>Generation and deployment</summary>
-<p><a href="https://github.com/TTolsun/camera-hal-sdd-generator">Generator</a> handles extraction, validation, and screen composition, and <a href="https://github.com/TTolsun/libcamera-sdd">Public documentation repository</a> stores the history and artifacts of public inputs. In the public environment, a recurring schedule is not installed.</p>
-<p>For the original library usage, check <a href="https://docs.libcamera.org/master/">libcamera official documentation</a>.</p>
-</details>
-</article><section class="evidence"><h2 id="page-evidence">Source manuscripts and review records</h2><details><summary>What this project does</summary><section><dl><dt>Generation method</dt><dd>Extracted facts and LLM explanation</dd><dt>Validation scope</dt><dd>Tables and figures are created from facts, and the explanations are written by the LLM. Citation, sentence, and configured structure checks are applied.</dd><dt>Automated check</dt><dd>Passed (<code>ok</code>). The items checked are listed in the verification scope. Whether the explanation content is correct is checked by a human reviewer.</dd><dt>Human review</dt><dd>Before human review</dd><dt>Analysis baseline commit</dt><dd><code>adfa719f8ed67d18fd8a0739fc088a1f8b9e7252</code></dd><dt>Document generation time</dt><dd><code>2026-11-11 20:35:47+00:00</code></dd><dt>Sentence generation model</dt><dd><code>cli/codex/gpt-6.1-terra</code></dd><dt>Contracts between documents</dt><dd><a href="../contract-consistency.json">Automated comparison report</a> · Before human review</dd><dt>Reader scope</dt><dd><a href="../reader-scope.json">Answers by task and unreviewed scope</a></dd></dl><details class="note manuscript-record"><summary>Record from when the manuscript was written</summary><p>This is a record saved in the manuscript as of that time. It may differ from the current document's standards.</p><ul><li>Evidence files: <code>Documentation/introduction.rst</code>, <code>Documentation/libcamera_architecture.rst</code>, <code>include/libcamera/camera.h</code>, <code>include/libcamera/camera_manager.h</code>, <code>include/libcamera/internal/pipeline_handler.h</code>, <code>src/libcamera/camera.cpp</code>, <code>src/libcamera/camera_manager.cpp</code>, <code>src/libcamera/pipeline_handler.cpp</code></li><li>Evidence level: code verified (static analysis, simple_compdb configuration, commit <code>c19d05128f</code>)</li><li>Automated check (citation, sentence, and configured structure checks): passed</li><li>Review status recorded: 2026-11-12 · Before human review</li></ul></details><a href="../team-overview.md">Markdown source ↗</a></section><p><a href="reader-archive/team-overview.html#page-evidence">Open earlier detail</a></p></details><details><summary>libcamera design document</summary><section><dl><dt>Contracts between documents</dt><dd><a href="../contract-consistency.json">Automated comparison report</a> · Before human review</dd></dl></section><p><a href="reader-archive/index.html#page-evidence">Open earlier detail</a></p></details></section><p><a href="index.md" download>Download page Markdown</a> · <a href="../reader-edition.json">Reader edition source map</a></p><nav class="pagination" aria-label="Previous and next pages"><a class="next" href="architecture.html"><small>Next</small>Architecture →</a></nav><details class="reader-old-fragments"><summary>Open earlier detail</summary><ul><li id="for-developer"><a href="reader-archive/index.html#for-developer">for-developer</a></li><li id="for-vendor"><a href="reader-archive/index.html#for-vendor">for-vendor</a></li><li id="vendor가-먼저-확인할-내용"><a href="for-vendor.html#adoption-check">vendor가-먼저-확인할-내용</a></li><li id="기준-설명-찾기"><a href="reader-archive/index.html#%EA%B8%B0%EC%A4%80-%EC%84%A4%EB%AA%85-%EC%B0%BE%EA%B8%B0">기준-설명-찾기</a></li><li id="문서-목록"><a href="reader-archive/index.html#%EB%AC%B8%EC%84%9C-%EB%AA%A9%EB%A1%9D">문서-목록</a></li><li id="문서를-읽는-방법"><a href="#read-evidence">문서를-읽는-방법</a></li><li id="어디서-시작할까요"><a href="reader-archive/index.html#%EC%96%B4%EB%94%94%EC%84%9C-%EC%8B%9C%EC%9E%91%ED%95%A0%EA%B9%8C%EC%9A%94">어디서-시작할까요</a></li><li id="지금-필요한-문서"><a href="reader-archive/index.html#%EC%A7%80%EA%B8%88-%ED%95%84%EC%9A%94%ED%95%9C-%EB%AC%B8%EC%84%9C">지금-필요한-문서</a></li><li id="처음-읽는-개발자의-순서"><a href="for-developer.html#cancellation-entry">처음-읽는-개발자의-순서</a></li></ul></details><footer>Generated by camera-hal-sdd-generator · Citation checks and human content review are separate.</footer></main>
-<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc"><ul><li><a href="#project-purpose">What it does</a><ul><li><a href="#%EC%B9%B4%EB%A9%94%EB%9D%BC-%EC%8A%A4%ED%83%9D%EC%9D%98-%EB%84%A4-%EA%B3%84%EC%B8%B5">Four layers of the camera stack</a></li></ul></li><li><a href="#read-evidence">How to read this document</a></li></ul></div></nav></aside></div>
-<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Find document</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search documents, sections, terms, and code elements</label><input id="search-input" type="search" autocomplete="off" placeholder="Example: Pipeline, IPA, class relationships"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
-<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Class relationships</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find elements</label><input id="node-search" type="search" placeholder="Diagram element and function names"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Collapse">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to screen</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag with a mouse or swipe with touch to move the diagram. "Fit to screen" shows an overview of the whole diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Zoomed diagram"><div id="diagram-canvas"></div></div></dialog>
-<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "terms": "10c7b0ad3c", "language": "en", "searchIndex": "assets/combined-search.json?v=8b3c08604795"}</script><script defer src="../assets/combined-site.js?v=17fcc8d67d83"></script><script defer src="../assets/reader-tools.js?v=46721d0841"></script><script type="application/json" data-reader-compatibility>{"page": null, "fragments": {"for-developer": "reader-archive/index.html#for-developer", "for-vendor": "reader-archive/index.html#for-vendor", "vendor가-먼저-확인할-내용": "for-vendor.html#adoption-check", "기준-설명-찾기": "reader-archive/index.html#%EA%B8%B0%EC%A4%80-%EC%84%A4%EB%AA%85-%EC%B0%BE%EA%B8%B0", "문서-목록": "reader-archive/index.html#%EB%AC%B8%EC%84%9C-%EB%AA%A9%EB%A1%9D", "문서를-읽는-방법": "#read-evidence", "어디서-시작할까요": "reader-archive/index.html#%EC%96%B4%EB%94%94%EC%84%9C-%EC%8B%9C%EC%9E%91%ED%95%A0%EA%B9%8C%EC%9A%94", "지금-필요한-문서": "reader-archive/index.html#%EC%A7%80%EA%B8%88-%ED%95%84%EC%9A%94%ED%95%9C-%EB%AC%B8%EC%84%9C", "처음-읽는-개발자의-순서": "for-developer.html#cancellation-entry"}}</script><script defer src="../assets/reader-compatibility.js"></script></body></html>
+<h2 id="section-3">Component responsibilities</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camera management</td>
+<td>Enumerates devices and creates pipeline handlers using registered factories to attempt matching. Retries matching when devices are added.</td>
+</tr>
+<tr>
+<td>Pipeline</td>
+<td>Implements hardware-specific stream configuration and request processing, distinguishing buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
+</tr>
+<tr>
+<td>Capture session</td>
+<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released.</td>
+</tr>
+<tr>
+<td>Devices and paths</td>
+<td>Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare buffer import.</td>
+</tr>
+<tr>
+<td>IPA and algorithms</td>
+<td>The IPA manager locates modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common automatic exposure processing.</td>
+</tr>
+<tr>
+<td>Platform integration</td>
+<td>Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. An Android Direct stream passes fences to buffers and returns remaining fences with the result.</td>
+</tr>
+<tr>
+<td>Common request</td>
+<td>Groups capture controls and per-stream frame buffers and provides completion metadata.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="section-4">Questions for further investigation</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Why it needs investigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are they applied to the physical sensor?</td>
+<td>Calls passing the statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and implementation that applies controls to the sensor are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls.</td>
+</tr>
+<tr>
+<td>How do Android and GStreamer manage ownership of requests and buffers through completion and return them?</td>
+<td>Android Direct buffer and fence association and result return are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the chain from acquiring the initial buffer reference to passing the completed buffer to the pad also needs verification.</td>
+</tr>
+<tr>
+<td>How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device?</td>
+<td>Adding RAW size candidates and selecting the sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
+</tr>
+</tbody>
+</table></div></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="next" href="chapter-01.html"><small>Next</small>Why doesn't the request completion notification arrive when the last buffer is filled? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Contents</a></li>
+<li><a href="#section-2">Architecture overview</a></li>
+<li><a href="#section-3">Component responsibilities</a></li>
+<li><a href="#section-4">Questions for further investigation</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "glossary": "glossary.html", "terms": "10c7b0ad3c"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

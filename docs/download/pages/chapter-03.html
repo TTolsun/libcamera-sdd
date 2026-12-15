@@ -1,0 +1,133 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>미리보기를 예상했는데 왜 Raw까지 시도할까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-03.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-03.md" download="chapter-03.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>미리보기를 예상했는데 왜 Raw까지 시도할까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">역할을 생략한 세션의 선택</h2>
+<p>촬영 역할을 지정하지 않으면 미리보기만 시도할 것 같지만, 첫 후보가 선택 조건을 충족하지 못하면 Raw도 시도합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;역할 미지정&quot;]
+  v2[&quot;Viewfinder 후보&quot;]
+  v3[&quot;Raw 후보&quot;]
+  v4[&quot;후보 선택&quot;]
+  v5[&quot;후보 없음&quot;]
+  v1 --&gt;|&quot;먼저 시도한다&quot;| v2
+  v2 --&gt;|&quot;설정이 있고 항목 수가 &lt;br/&gt;맞으면 선택한다&quot;| v4
+  v2 --&gt;|&quot;설정이 없거나 항목 수가 &lt;br/&gt;다르면 시도한다&quot;| v3
+  v3 --&gt;|&quot;설정이 있고 항목 수가 &lt;br/&gt;맞으면 선택한다&quot;| v4
+  v3 --&gt;|&quot;설정이 없거나 항목 수가 &lt;br/&gt;다르면 중단한다&quot;| v5</pre>
+<p>세션은 설정이 존재하고 설정 항목 수가 요청한 역할 수와 같은 첫 후보를 고릅니다. 선택한 뒤 옵션 적용이나 사전 검증이 실패해도 Raw 후보로 돌아가지 않으며, 역할을 명시하면 그 조합만 시도합니다.</p>
+<h2 id="d1-section-2">공통 인터페이스 안의 rkisp1 제약</h2>
+<p>rkisp1에서는 Raw와 다른 역할을 함께 명시하면 공통 설정 인터페이스를 사용해도 설정 생성이 거부됩니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;명시한 역할&quot;]
+  v2[&quot;Raw와 다른 역할&quot;]
+  v3[&quot;단독 역할 또는 처리 역할 &lt;br/&gt;조합&quot;]
+  v4[&quot;생성 거부&quot;]
+  v5[&quot;기본 설정과 검증&quot;]
+  v1 --&gt;|&quot;함께 지정할 수 있다&quot;| v2
+  v1 --&gt;|&quot;지정할 수 있다&quot;| v3
+  v2 --&gt;|&quot;거부된다&quot;| v4
+  v3 --&gt;|&quot;경로 수 초과나 생성 실패 시 &lt;br/&gt;거부된다&quot;| v4
+  v3 --&gt;|&quot;생성에 성공하면 검증한다&quot;| v5</pre>
+<p>사용 가능한 경로가 하나면 역할을 최대 하나, self 경로가 있으면 최대 둘 받습니다. self 경로가 없을 때 Raw와 다른 역할을 함께 요청하면 혼합 여부를 검사하기 전에 경로 수 초과로 실패하고, 단독 역할도 생성에 실패할 수 있습니다. 기본 생성은 사용 가능한 메인 경로를 우선하고 마지막에 검증하지만 그 반환 상태를 검사하지 않으므로, 생성된 설정이 최종적으로 유효하거나 같은 경로를 유지한다고 단정할 수 없습니다. 다른 파이프라인의 조합 제약은 여기서 확인할 수 없습니다.</p>
+<h2 id="d1-section-3">조정된 설정은 적용될까요?</h2>
+<p>세션이 조정된 설정을 일반 모드에서 수용해도 Camera의 재검증이 정확히 Valid여야 핸들러에 적용을 요청합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;옵션 반영 설정&quot;]
+  v2[&quot;사전 검증&quot;]
+  v3[&quot;Camera 상태 검사&quot;]
+  v4[&quot;Stream 연결 초기화&quot;]
+  v5[&quot;Camera 재검증&quot;]
+  v6[&quot;핸들러 적용&quot;]
+  v7[&quot;적용 성공&quot;]
+  v8[&quot;중단&quot;]
+  v1 --&gt;|&quot;검증한다&quot;| v2
+  v2 --&gt;|&quot;Valid이거나 일반 모드에서 &lt;br/&gt;Adjusted이면 적용을 요청한다&quot;| v3
+  v2 --&gt;|&quot;Invalid이거나 &lt;br/&gt;strict-formats에서 &lt;br/&gt;Adjusted이면 중단한다&quot;| v8
+  v3 --&gt;|&quot;상태 검사를 통과하면 &lt;br/&gt;초기화한다&quot;| v4
+  v3 --&gt;|&quot;상태 검사에 실패하면 &lt;br/&gt;중단한다&quot;| v8
+  v4 --&gt;|&quot;초기화한 뒤 재검증한다&quot;| v5
+  v5 --&gt;|&quot;Valid이면 적용을 요청한다&quot;| v6
+  v5 --&gt;|&quot;Adjusted 또는 Invalid이면 &lt;br/&gt;거부한다&quot;| v8
+  v6 --&gt;|&quot;적용과 Stream 연결 확인이 &lt;br/&gt;성공하면 완료한다&quot;| v7
+  v6 --&gt;|&quot;적용이 실패하거나 Stream &lt;br/&gt;연결이 빠지면 중단한다&quot;| v8</pre>
+<p>사전 검증의 Adjusted는 이미 설정이 바뀌었다는 뜻이므로, 일반 모드에서 수용한 뒤 재검증이 Valid가 될 수 있습니다. strict-formats에서는 사전 검증이 Adjusted일 때 중단하고 Invalid도 중단합니다. Camera는 상태 검사를 통과한 뒤 Stream 연결을 초기화하고 다시 검증하며, 재검증이 Adjusted나 Invalid이면 해당 호출에서 -EINVAL을 반환합니다. 재검증이 Valid여도 핸들러 적용이 실패하거나 적용 후 설정 항목에 Stream 연결이 빠져 있으면 오류가 됩니다.</p>
+<h2 id="d1-section-4">버퍼는 언제 누가 준비할까요?</h2>
+<p>cam은 설정 적용에 성공한 뒤 각 설정 스트림의 버퍼를 준비하고 요청에 연결한 다음 카메라를 시작합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;설정 적용 성공&quot;]
+  v2[&quot;스트림별 할당&quot;]
+  v3[&quot;Camera 검사&quot;]
+  v4[&quot;핸들러 내보내기&quot;]
+  v5[&quot;요청 준비&quot;]
+  v6[&quot;카메라 시작&quot;]
+  v7[&quot;준비 중단&quot;]
+  v1 --&gt;|&quot;할당기를 만들어 요청한다&quot;| v2
+  v2 --&gt;|&quot;중복이 아니면 내보내기를 &lt;br/&gt;위임한다&quot;| v3
+  v2 --&gt;|&quot;중복 할당이면 중단한다&quot;| v7
+  v3 --&gt;|&quot;상태와 소속 및 활성 검사를 &lt;br/&gt;통과하면 호출한다&quot;| v4
+  v3 --&gt;|&quot;검사에 실패하면 중단한다&quot;| v7
+  v4 --&gt;|&quot;모든 스트림의 할당에 &lt;br/&gt;성공하면 준비한다&quot;| v5
+  v4 --&gt;|&quot;내보내기에 실패하면 중단한다&quot;| v7
+  v5 --&gt;|&quot;요청 생성과 버퍼 연결에 &lt;br/&gt;성공하면 시작한다&quot;| v6
+  v5 --&gt;|&quot;요청 생성이나 버퍼 연결이 &lt;br/&gt;실패하면 중단한다&quot;| v7</pre>
+<p>할당기는 중복 할당을 거부하고 Camera에 내보내기를 위임하며 반환된 버퍼를 관리합니다. Camera는 Configured 상태 접근과 스트림의 소속 및 활성 여부를 검사하므로, 세션이 스트림을 골랐다는 사실만으로 내보낼 수는 없습니다. 계약상 내보내기는 설정 후 시작 전 또는 중지 후에 가능하며, 핸들러가 반환하는 버퍼는 해당 스트림 요청에 적합하고 dmabuf로 CPU 매핑이 가능해야 합니다. cam은 실제 할당 수의 최솟값만큼 요청을 만들고 각 요청에 스트림별 버퍼 하나씩을 연결합니다. 다른 애플리케이션은 일부 또는 모든 스트림에 외부 버퍼를 제공할 수 있으며, 할당기 버퍼가 사용 중 삭제되지 않게 해야 합니다.</p>
+<h2 id="d1-section-5">다음으로 확인할 설정</h2>
+<p>역할과 기본 경로를 고른 뒤에는 센서와 경로가 형식과 크기를 어떻게 제한하는지 다음 장에서 확인하세요.</p>
+<p>메인 경로를 기본으로 우선해도 검증 후 같은 경로가 선택된다고 단정할 수 없습니다. 선택한 설정이 실제 형식과 크기로 어떻게 이어지는지 살펴보세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

@@ -1,6 +1,6 @@
 # libcamera SDD
 
-- [소프트웨어 설계서 · 개정판 11장](https://ttolsun.github.io/libcamera-sdd/book/) · [English](https://ttolsun.github.io/libcamera-sdd/book/en/) · [전체 PDF](docs/book/download/full.pdf) · [검토 범위](publication/edited-cc00c969/README.md)
+- [소프트웨어 설계서 · 개요와 11장](https://ttolsun.github.io/libcamera-sdd/) · [English](https://ttolsun.github.io/libcamera-sdd/en/) · [전체 PDF](docs/download/full.pdf) · [Markdown](docs/download/full.md) · [검토 범위](publication/edited-cc00c969/README.md)
 
 - [이전 11장 검증본](docs/validation/book-cc00c969/book.md) · [이전 검토 기록](publication/book-cc00c969/README.md) · `cc00c969` 기준
 

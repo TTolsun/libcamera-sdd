@@ -1,34 +1,48 @@
-# Design book · Whole document
+# libcamera Design Document · Whole document
 
 12 pages
 
 - **Analyzed source commit**: `cc00c9690257ca82f311a62af3a7c5d7056cfe3b`
-- **Source site**: [https://ttolsun.github.io/libcamera-sdd/book/en/](https://ttolsun.github.io/libcamera-sdd/book/en/)
+- **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
 This file combines every page of the site into one copy. Code and documents changed after it was made are not included, so check the analyzed source commit. Automated checks such as citation checks are not human review approval. Each page ends with its generation and review record.
 
 ## Contents
 
-1. Design book
+1. Start Here
 
    1. [How capture requests are processed across cameras](#doc-1)
    2. [Why doesn't the request completion notification arrive when the last buffer is filled?](#doc-2)
-   3. [Why can the preference list prevent finding a handler for a connected camera?](#doc-3)
-   4. [Why try Raw when you expected preview?](#doc-4)
-   5. [Why is a different size validated when I request a RAW size?](#doc-5)
-   6. [Why does the device need preparation when capture buffers already exist?](#doc-6)
-   7. [Why hasn’t the capture completion notification arrived after the last buffer finished?](#doc-7)
-   8. [Why isn't a completed capture request requeued immediately?](#doc-8)
-   9. [Why look up sensor control history after the image buffer is ready?](#doc-9)
-   10. [Are frames without a histogram still processed for automatic exposure?](#doc-10)
-   11. [Why a fence returns after a buffer is added to a request](#doc-11)
-   12. [Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?](#doc-12)
+2. ForVendor
+
+   1. [Why can the preference list prevent finding a handler for a connected camera?](#doc-3)
+   2. [Why try Raw when you expected preview?](#doc-4)
+   3. [Why is a different size validated when I request a RAW size?](#doc-5)
+3. ForDeveloper
+
+   1. [Why does the device need preparation when capture buffers already exist?](#doc-6)
+   2. [Why hasn’t the capture completion notification arrived after the last buffer finished?](#doc-7)
+   3. [Why isn't a completed capture request requeued immediately?](#doc-8)
+   4. [Why look up sensor control history after the image buffer is ready?](#doc-9)
+   5. [Are frames without a histogram still processed for automatic exposure?](#doc-10)
+   6. [Why a fence returns after a buffer is added to a request](#doc-11)
+   7. [Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?](#doc-12)
 
 <a id="doc-1"></a>
 
-Design book
+Start Here
 
 # How capture requests are processed across cameras
+
+### ForVendor
+
+[Camera Discovery →](#doc-3)
+
+### ForDeveloper
+
+[Buffer Management →](#doc-6)
+
+[Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html) · [Code index](https://ttolsun.github.io/libcamera-sdd/en/component-index.html)
 
 Review copy
 
@@ -110,7 +124,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-2"></a>
 
-Design book
+Start Here
 
 # Why doesn't the request completion notification arrive when the last buffer is filled?
 
@@ -198,7 +212,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-3"></a>
 
-Design book
+ForVendor
 
 # Why can the preference list prevent finding a handler for a connected camera?
 
@@ -293,7 +307,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-4"></a>
 
-Design book
+ForVendor
 
 # Why try Raw when you expected preview?
 
@@ -407,7 +421,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-5"></a>
 
-Design book
+ForVendor
 
 # Why is a different size validated when I request a RAW size?
 
@@ -609,7 +623,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-6"></a>
 
-Design book
+ForDeveloper
 
 # Why does the device need preparation when capture buffers already exist?
 
@@ -724,7 +738,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-7"></a>
 
-Design book
+ForDeveloper
 
 # Why hasn’t the capture completion notification arrived after the last buffer finished?
 
@@ -830,7 +844,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-8"></a>
 
-Design book
+ForDeveloper
 
 # Why isn't a completed capture request requeued immediately?
 
@@ -922,7 +936,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-9"></a>
 
-Design book
+ForDeveloper
 
 # Why look up sensor control history after the image buffer is ready?
 
@@ -1076,7 +1090,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-10"></a>
 
-Design book
+ForDeveloper
 
 # Are frames without a histogram still processed for automatic exposure?
 
@@ -1171,7 +1185,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-11"></a>
 
-Design book
+ForDeveloper
 
 # Why a fence returns after a buffer is added to a request
 
@@ -1284,7 +1298,7 @@ Automated checks only. Human review pending.
 
 <a id="doc-12"></a>
 
-Design book
+ForDeveloper
 
 # Why Hasn't the Completion Notification Arrived After the Last Buffer Was Filled?
 

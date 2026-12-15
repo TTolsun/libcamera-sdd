@@ -1,0 +1,131 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-05.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-05.md" download="chapter-05.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">메모리와 장치 준비는 별개입니다</h2>
+<p>cam에서 촬영할 버퍼를 이미 마련했는데도 장치는 그 버퍼를 받아들일 준비를 따로 합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;cam의 프레임 버퍼&quot;]
+  v2[&quot;장치의 가져오기 준비&quot;]
+  v3[&quot;캡처 큐&quot;]
+  v1 --&gt;|&quot;나중에 버퍼를 제공한다&quot;| v3
+  v2 --&gt;|&quot;버퍼를 받을 관리를 준비한다&quot;| v3</pre>
+<p>버퍼를 할당했으니 장치 준비도 끝났다고 생각하기 쉽지만, cam은 카메라 시작 전에 스트림별 버퍼를 할당해 요청에 붙이고 장치는 이후 가져오기를 준비합니다. 가져오기 준비 자체는 프레임 메모리를 할당하지 않으며, 두 책임을 하나로 보면 이미 마련된 메모리를 장치가 아직 받을 준비를 하지 않은 상태를 설명할 수 없습니다. 외부에서 버퍼를 제공하는 애플리케이션도 있으므로 cam의 할당 순서를 모든 경우에 적용할 수는 없습니다.</p>
+<h2 id="d1-section-2">활성 경로에 전달되는 수</h2>
+<p>메인 경로가 활성화되면 파이프라인은 그 스트림의 bufferCount를 경로에 넘기고, 경로는 같은 수로 가져오기를 준비합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;활성 메인 스트림&quot;]
+  v2[&quot;메인 경로 시작&quot;]
+  v3[&quot;가져오기 준비&quot;]
+  v4[&quot;비활성 메인 경로&quot;]
+  v5[&quot;시작 호출 생략&quot;]
+  v6[&quot;존재하고 활성화된 self &lt;br/&gt;스트림&quot;]
+  v7[&quot;self 경로 시작&quot;]
+  v1 --&gt;|&quot;bufferCount를 전달한다&quot;| v2
+  v2 --&gt;|&quot;같은 수를 전달한다&quot;| v3
+  v4 --&gt;|&quot;시작을 건너뛴다&quot;| v5
+  v6 --&gt;|&quot;자체 bufferCount를 전달한다&quot;| v7
+  v7 --&gt;|&quot;자체 수로 준비한다&quot;| v3</pre>
+<p>self 경로도 존재하고 활성화된 경우에만 자체 스트림의 수를 전달합니다. 센서 크기와 RAW 형식의 지원 여부는 앞서 설정 후보를 좁히는 별도 조건이며, 그 결과가 최종 스트림 설정과 장치에 적용되는 전체 과정은 여기서 확인되지 않습니다. dewarper 사용 시 별도로 마련하는 ISP 내부 메인 경로 버퍼에는 최소 버퍼 수를 사용하므로 전달된 수를 모든 내부 버퍼의 수로 보지는 마세요.</p>
+<h2 id="d1-section-3">가져오기 준비와 시작</h2>
+<p>importBuffers는 DMABUF 방식으로 드라이버에 전달받은 수를 요청하고 성공하면 같은 수의 인덱스 연결용 캐시를 만듭니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;가져오기 요청&quot;]
+  v2[&quot;캐시 생성&quot;]
+  v3[&quot;가져오기 실패&quot;]
+  v4[&quot;스트리밍 시작 시도&quot;]
+  v5[&quot;실행 상태&quot;]
+  v6[&quot;준비 해제&quot;]
+  v1 --&gt;|&quot;드라이버 요청이 성공하면 &lt;br/&gt;생성한다&quot;| v2
+  v1 --&gt;|&quot;기존 캐시가 있거나 요청이 &lt;br/&gt;실패하면 반환한다&quot;| v3
+  v2 --&gt;|&quot;준비 성공 후 시작을 시도한다&quot;| v4
+  v4 --&gt;|&quot;시작이 성공하면 설정한다&quot;| v5
+  v4 --&gt;|&quot;시작이 실패하면 호출한다&quot;| v6</pre>
+<p>가져오기에 실패하면 스트리밍을 시작하지 않고, 시작에 실패하면 준비한 자원을 해제합니다. 이미 실행 중인 경로의 시작은 -EBUSY를 반환하며, 기존 캐시가 있을 때 가져오기 구현은 주석의 -EBUSY와 달리 -EINVAL을 반환합니다. 요청한 수가 실제 드라이버 자원에 어떻게 반영되는지와 이 경로의 성공이 카메라 전체 시작으로 이어지는지는 이 범위에서 확정할 수 없습니다.</p>
+<h2 id="d1-section-4">버퍼는 언제 돌아올까요?</h2>
+<p>캡처 장치에 실제 버퍼를 큐에 넣으면 장치는 데이터를 채운 뒤 버퍼를 반환할 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;실제 버퍼&quot;]
+  v2[&quot;큐에 넣기&quot;]
+  v3[&quot;캡처 장치&quot;]
+  v4[&quot;반환 시도&quot;]
+  v5[&quot;반환된 버퍼&quot;]
+  v6[&quot;버퍼 없음&quot;]
+  v7[&quot;bufferReady&quot;]
+  v1 --&gt;|&quot;버퍼를 제공한다&quot;| v2
+  v2 --&gt;|&quot;조건을 통과하면 인덱스와 &lt;br/&gt;파일 디스크립터를 전달한다&quot;| v3
+  v3 --&gt;|&quot;채운 버퍼를 반환할 수 있다&quot;| v4
+  v4 --&gt;|&quot;버퍼를 반환할 수 있다&quot;| v5
+  v4 --&gt;|&quot;null을 반환할 수 있다&quot;| v6
+  v5 --&gt;|&quot;알림을 발행한다&quot;| v7</pre>
+<p>queueBuffer는 캐시에서 인덱스를 얻어 DMABUF 파일 디스크립터를 전달하지만, 중지 중이거나 캐시가 없거나 평면 수와 연속성 조건이 맞지 않으면 큐에 넣지 못합니다. dequeueBuffer가 null을 반환하면 bufferReady도 발행되지 않습니다. 버퍼 알림만으로 요청이 완료됐다고 판단할 수는 없습니다.</p>
+<h2 id="d1-section-5">정지와 다음 확인</h2>
+<p>실행 중인 경로는 스트리밍 중지를 시도한 뒤 버퍼 관리 자원을 해제합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;실행 중인 경로&quot;]
+  v2[&quot;중지 시도&quot;]
+  v3[&quot;버퍼 관리 해제&quot;]
+  v4[&quot;실행 상태 해제&quot;]
+  v5[&quot;실행 중이 아닌 경로&quot;]
+  v6[&quot;바로 반환&quot;]
+  v1 --&gt;|&quot;정지할 때 시도한다&quot;| v2
+  v2 --&gt;|&quot;성공 여부와 관계없이 &lt;br/&gt;호출한다&quot;| v3
+  v3 --&gt;|&quot;호출한 뒤 해제한다&quot;| v4
+  v5 --&gt;|&quot;정지할 때 작업 없이 반환한다&quot;| v6</pre>
+<p>streamOff가 실패해도 자원 해제를 호출하므로 이 흐름만으로 스트리밍이 성공적으로 중지됐다고 보장할 수는 없습니다. 마지막 버퍼가 채워진 뒤 요청 완료를 언제 알리는지는 별도 문제입니다. 다음 장에서 요청의 투입 조건과 버퍼 완료 이후 요청 완료 조건을 직접 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
