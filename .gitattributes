@@ -112,3 +112,9 @@ docs/**/*.pdf binary
 publication/virtual-request-cc00c969/english.json -text whitespace=cr-at-eol
 docs/validation/virtual-request-cc00c969/index.md -whitespace
 docs/validation/virtual-request-cc00c969/assets/mermaid/**/*.mjs -whitespace
+
+publication/pisp-cfe-cc00c969/en.json -text whitespace=cr-at-eol
+docs/validation/pisp-cfe-cc00c969/index.md -whitespace
+docs/validation/pisp-cfe-cc00c969/assets/mermaid/**/*.mjs -whitespace
+publication/pisp-cfe-cc00c969/sections.yaml -text whitespace=cr-at-eol
+publication/pisp-cfe-cc00c969/visuals.yaml -text whitespace=cr-at-eol,-blank-at-eof

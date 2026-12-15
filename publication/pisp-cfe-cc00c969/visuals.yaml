@@ -1,0 +1,15 @@
+schema: 1
+sections:
+  pisp-cfe:
+  - id: cfe-queue
+    topic: queue
+    kind: flow
+    generation: llm
+    title: CFE 작업 큐의 앞과 뒤를 확인하는 조건
+    question: 버퍼를 모으는 작업과 실행 여부를 판단하는 작업은 어떻게 다릅니까?
+    max_nodes: 8
+    require_connected: true
+    prompt: >-
+      Create a concept map, not a sequence. Exactly three box nodes and two unconditional association edges (condition_ref always for both; no conditional transitions). Root is explicitly a QUESTION (never a queue object): "언제 어느 쪽 작업을 확인할까요?" / "Which end do we check and when?". First child: "cfeBufferDequeue: 실행 중 큐가 비었거나 뒤 작업이 완료되면 추가. 뒤 작업에 CFE 스트림 버퍼 저장". Second child: "tryRunPipeline: Idle이고 요청이 있으며 큐 앞 작업이 완료돼야 진행". Use 짧은 한국어 and equivalent English. Label the two answers "버퍼를 모을 때" and "실행을 판단할 때". Buffer requirements including Embedded are explained completely in prose; omit them from the diagram. Do not imply any ordering between the two functions. Use evidence from both functions.
+
+

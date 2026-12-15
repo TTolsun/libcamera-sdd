@@ -1,0 +1,7 @@
+flowchart TB
+
+  v_question["Which end do we check and <br/>when?"]
+  v_collect["cfeBufferDequeue: While <br/>running, adds a new job if <br/>the queue is empty or the <br/>back job is complete, and <br/>stores the CFE stream <br/>buffer in the back job."]
+  v_run["tryRunPipeline: Proceeds <br/>only when Idle, a request <br/>is available, and the job <br/>at the front of the queue <br/>is complete."]
+  v_question -->|"When collecting buffers"| v_collect
+  v_question -->|"When deciding whether to run"| v_run
