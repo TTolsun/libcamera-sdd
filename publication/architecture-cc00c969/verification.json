@@ -1,0 +1,1104 @@
+{
+  "inputs": {
+    "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+    "exclude": [
+      "subprojects/**",
+      "test/**",
+      "build/**"
+    ],
+    "generator": "cli/codex/gpt-6.1-terra",
+    "reviewer": "cli/codex/gpt-6.1-terra",
+    "visual_reason": "목차는 읽을 순서와 장별 질문만 짧게 안내합니다. 원리와 예외를 설명하는 그림은 각 장에서 검토합니다."
+  },
+  "tracked": 1567,
+  "eligible": 691,
+  "skipped": {
+    "noncode": 775,
+    "nonregular": 2,
+    "excluded": 97,
+    "large": 2
+  },
+  "routes": [
+    {
+      "question": "카메라 발견과 공개 API는 하드웨어별 파이프라인의 차이를 어떻게 감추며, 공통 파이프라인 경계는 구체적인 구현과 어떻게 연결되는가?",
+      "files": {
+        "src/libcamera/camera_manager.cpp": [
+          "PipelineHandlerFactoryBase::factories",
+          "CameraManager"
+        ],
+        "include/libcamera/camera.h": [
+          "Camera",
+          "PipelineHandler"
+        ],
+        "include/libcamera/internal/pipeline_handler.h": [
+          "PipelineHandler",
+          "CameraConfiguration",
+          "DeviceEnumerator"
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          "PipelineHandlerRkISP1",
+          "RkISP1CameraData"
+        ]
+      }
+    },
+    {
+      "question": "캡처 애플리케이션의 설정과 요청이 프레임 버퍼 및 완료 결과로 이어지는 생명주기는 어떠하며, 어느 계층이 각 단계의 책임을 지는가?",
+      "files": {
+        "src/apps/cam/camera_session.cpp": [
+          "CameraSession",
+          "StreamKeyValueParser"
+        ],
+        "include/libcamera/request.h": [
+          "Request",
+          "FrameBuffer",
+          "CameraControlValidator"
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          "PipelineHandler",
+          "Request",
+          "FrameBuffer"
+        ],
+        "src/apps/cam/frame_sink.h": [
+          "FrameSink",
+          "Request",
+          "FrameBuffer"
+        ]
+      }
+    },
+    {
+      "question": "미디어 장치와 센서의 제약은 스트림 형식 및 버퍼 설정에 어떻게 반영되고, V4L2 장치를 통한 실제 캡처와 어떻게 연결되는가?",
+      "files": {
+        "include/libcamera/internal/media_device.h": [
+          "MediaDevice",
+          "MediaLink::setEnabled"
+        ],
+        "include/libcamera/internal/camera_sensor.h": [
+          "CameraSensor",
+          "SensorConfiguration"
+        ],
+        "include/libcamera/stream.h": [
+          "StreamConfiguration",
+          "StreamFormats",
+          "PixelFormat"
+        ],
+        "src/libcamera/v4l2_videodevice.cpp": [
+          "V4L2BufferCache",
+          "V4L2VideoDevice"
+        ]
+      }
+    },
+    {
+      "question": "이미지 처리 알고리즘은 파이프라인과 어떤 경계를 통해 연결되며, 공통 노출 제어와 하드웨어별 통계·프레임 상태는 어떻게 달라지는가?",
+      "files": {
+        "include/libcamera/internal/ipa_manager.h": [
+          "IPAManager",
+          "IPAModule"
+        ],
+        "include/libcamera/ipa/ipa_interface.h": [
+          "IPAInterface"
+        ],
+        "src/ipa/libipa/agc.h": [
+          "AgcAlgorithm",
+          "IPACameraSensorInfo",
+          "Histogram"
+        ],
+        "src/ipa/rkisp1/algorithms/agc.cpp": [
+          "Agc::parseMeteringModes",
+          "Agc"
+        ]
+      }
+    },
+    {
+      "question": "같은 카메라 기능을 Android HAL과 GStreamer에 제공할 때 요청, 버퍼 및 메타데이터를 각 환경의 규약에 어떻게 맞추는가?",
+      "files": {
+        "src/android/camera3_hal.cpp": [
+          "CameraHalManager::instance"
+        ],
+        "src/android/camera_request.h": [
+          "Camera3RequestDescriptor",
+          "CameraBuffer",
+          "FrameBuffer"
+        ],
+        "src/android/camera_metadata.h": [
+          "CameraMetadata"
+        ],
+        "src/gstreamer/gstlibcamerasrc.cpp": [
+          "RequestWrap",
+          "Camera",
+          "CameraManager"
+        ]
+      }
+    }
+  ],
+  "selection": {
+    "selected": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "deferred": []
+  },
+  "initial_groups": [
+    {
+      "src/libcamera/camera_manager.cpp": [
+        [
+          0,
+          11775
+        ]
+      ],
+      "include/libcamera/camera.h": [
+        [
+          0,
+          3714
+        ]
+      ],
+      "include/libcamera/internal/pipeline_handler.h": [
+        [
+          0,
+          4469
+        ]
+      ],
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          0,
+          2756
+        ],
+        [
+          22919,
+          24630
+        ],
+        [
+          45268,
+          46979
+        ]
+      ]
+    },
+    {
+      "src/apps/cam/camera_session.cpp": [
+        [
+          0,
+          2540
+        ],
+        [
+          2628,
+          4339
+        ],
+        [
+          6341,
+          8052
+        ],
+        [
+          12112,
+          13823
+        ]
+      ],
+      "include/libcamera/request.h": [
+        [
+          0,
+          1553
+        ]
+      ],
+      "src/libcamera/pipeline_handler.cpp": [
+        [
+          0,
+          2953
+        ],
+        [
+          10577,
+          11907
+        ],
+        [
+          16765,
+          18095
+        ],
+        [
+          18936,
+          20266
+        ],
+        [
+          27036,
+          28366
+        ],
+        [
+          33087,
+          34417
+        ]
+      ],
+      "src/apps/cam/frame_sink.h": [
+        [
+          0,
+          635
+        ]
+      ]
+    },
+    {
+      "include/libcamera/internal/media_device.h": [
+        [
+          0,
+          2781
+        ]
+      ],
+      "include/libcamera/internal/camera_sensor.h": [
+        [
+          0,
+          3816
+        ]
+      ],
+      "include/libcamera/stream.h": [
+        [
+          0,
+          1709
+        ]
+      ],
+      "src/libcamera/v4l2_videodevice.cpp": [
+        [
+          0,
+          1711
+        ],
+        [
+          3314,
+          5025
+        ],
+        [
+          13874,
+          15585
+        ],
+        [
+          32958,
+          34669
+        ],
+        [
+          47597,
+          49308
+        ],
+        [
+          65346,
+          67057
+        ]
+      ]
+    },
+    {
+      "include/libcamera/internal/ipa_manager.h": [
+        [
+          0,
+          1741
+        ]
+      ],
+      "include/libcamera/ipa/ipa_interface.h": [
+        [
+          0,
+          439
+        ]
+      ],
+      "src/ipa/libipa/agc.h": [
+        [
+          0,
+          4189
+        ]
+      ],
+      "src/ipa/rkisp1/algorithms/agc.cpp": [
+        [
+          0,
+          2029
+        ],
+        [
+          5995,
+          7992
+        ],
+        [
+          11323,
+          13320
+        ]
+      ]
+    },
+    {
+      "src/android/camera3_hal.cpp": [
+        [
+          0,
+          2698
+        ]
+      ],
+      "src/android/camera_request.h": [
+        [
+          0,
+          1979
+        ]
+      ],
+      "src/android/camera_metadata.h": [
+        [
+          0,
+          2728
+        ]
+      ],
+      "src/gstreamer/gstlibcamerasrc.cpp": [
+        [
+          0,
+          3593
+        ],
+        [
+          8280,
+          9777
+        ],
+        [
+          11273,
+          12770
+        ],
+        [
+          18493,
+          19990
+        ],
+        [
+          36488,
+          37985
+        ]
+      ]
+    }
+  ],
+  "additional_ranges": [
+    {
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          2756,
+          4531
+        ],
+        [
+          4907,
+          7200
+        ],
+        [
+          9368,
+          11624
+        ],
+        [
+          12246,
+          14559
+        ],
+        [
+          21144,
+          22919
+        ],
+        [
+          24630,
+          25556
+        ],
+        [
+          34641,
+          35567
+        ],
+        [
+          35568,
+          36597
+        ],
+        [
+          43844,
+          45268
+        ]
+      ],
+      "src/ipa/rkisp1/ipa_context.h": [
+        [
+          0,
+          3446
+        ]
+      ],
+      "src/ipa/libipa/fc_queue.h": [
+        [
+          0,
+          3352
+        ]
+      ]
+    },
+    {
+      "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+        [
+          0,
+          2283
+        ],
+        [
+          3651,
+          6625
+        ],
+        [
+          6883,
+          9608
+        ],
+        [
+          13599,
+          16173
+        ]
+      ],
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          2756,
+          3257
+        ],
+        [
+          3508,
+          4009
+        ],
+        [
+          4778,
+          5279
+        ],
+        [
+          12670,
+          13171
+        ],
+        [
+          18773,
+          19373
+        ],
+        [
+          21119,
+          22006
+        ],
+        [
+          22418,
+          22919
+        ],
+        [
+          24630,
+          26627
+        ],
+        [
+          28064,
+          31827
+        ],
+        [
+          34284,
+          37975
+        ],
+        [
+          43271,
+          45268
+        ]
+      ],
+      "src/libcamera/v4l2_videodevice.cpp": [
+        [
+          15585,
+          19582
+        ],
+        [
+          22403,
+          26936
+        ],
+        [
+          28961,
+          32958
+        ],
+        [
+          49308,
+          50460
+        ],
+        [
+          56943,
+          58095
+        ],
+        [
+          64194,
+          65346
+        ]
+      ]
+    },
+    {
+      "src/gstreamer/gstlibcamerasrc.cpp": [
+        [
+          3593,
+          8280
+        ],
+        [
+          12770,
+          18493
+        ],
+        [
+          19990,
+          21849
+        ],
+        [
+          27620,
+          29479
+        ],
+        [
+          34629,
+          36488
+        ]
+      ],
+      "src/android/camera_request.cpp": [
+        [
+          0,
+          10015
+        ]
+      ],
+      "src/android/camera_device.cpp": [
+        [
+          0,
+          2283
+        ],
+        [
+          6481,
+          8764
+        ],
+        [
+          25056,
+          28755
+        ],
+        [
+          32507,
+          34790
+        ],
+        [
+          37701,
+          39984
+        ],
+        [
+          49352,
+          51635
+        ]
+      ]
+    },
+    {
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          7200,
+          9368
+        ],
+        [
+          14559,
+          18773
+        ],
+        [
+          19373,
+          21119
+        ],
+        [
+          26627,
+          26659
+        ],
+        [
+          27335,
+          27367
+        ],
+        [
+          28032,
+          28064
+        ],
+        [
+          31827,
+          34284
+        ],
+        [
+          37975,
+          43271
+        ]
+      ],
+      "src/ipa/rkisp1/rkisp1.cpp": [
+        [
+          0,
+          10407
+        ]
+      ],
+      "src/ipa/rkisp1/algorithms/agc.cpp": [
+        [
+          2029,
+          5995
+        ],
+        [
+          7992,
+          11323
+        ]
+      ]
+    },
+    {
+      "src/gstreamer/gstlibcamerasrc.cpp": [
+        [
+          9777,
+          11273
+        ],
+        [
+          21849,
+          27620
+        ],
+        [
+          29479,
+          34629
+        ]
+      ],
+      "src/android/camera_device.cpp": [
+        [
+          8764,
+          11823
+        ],
+        [
+          15891,
+          18950
+        ],
+        [
+          21997,
+          25056
+        ],
+        [
+          28755,
+          32507
+        ],
+        [
+          34790,
+          34909
+        ],
+        [
+          36206,
+          36402
+        ],
+        [
+          37410,
+          37529
+        ],
+        [
+          37582,
+          37701
+        ],
+        [
+          39984,
+          40593
+        ],
+        [
+          42366,
+          42975
+        ],
+        [
+          44465,
+          45074
+        ],
+        [
+          48743,
+          49352
+        ]
+      ],
+      "src/libcamera/request.cpp": [
+        [
+          0,
+          2283
+        ],
+        [
+          8135,
+          12325
+        ],
+        [
+          13157,
+          15440
+        ],
+        [
+          15548,
+          17831
+        ]
+      ]
+    },
+    {
+      "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+        [
+          2283,
+          3651
+        ],
+        [
+          6625,
+          6883
+        ],
+        [
+          9608,
+          13599
+        ]
+      ],
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          4531,
+          4778
+        ],
+        [
+          7200,
+          9368
+        ],
+        [
+          11624,
+          12246
+        ],
+        [
+          14559,
+          18773
+        ],
+        [
+          19373,
+          21119
+        ],
+        [
+          26627,
+          28064
+        ],
+        [
+          31827,
+          34284
+        ],
+        [
+          37975,
+          43271
+        ]
+      ]
+    }
+  ],
+  "review": {
+    "issues": [],
+    "rationale": "그림의 화살표와 관계 표를 대조하고, 양쪽 구성 요소의 책임과 적용 조건을 발췌 및 개념과 비교했습니다. rkisp1과 Android Direct에 한정된 동작은 범위가 표시되어 있으며, 버퍼 완료와 요청 완료, 싱크 보유 시 재큐잉 조건도 구분되어 있습니다. 비 RAW 통계 전달의 주변 분기와 실제 센서 적용 시점, 전체 버퍼 소유권 및 최종 설정 적용은 제시된 자료만으로 완전히 확인할 수 없지만, 글에서 범위를 명시한 미해결 질문으로 남겨 두었습니다."
+  },
+  "architecture_sha256": "ff41c26cf957d74df30efc17a3a65f2dacd7fae1ab57aa7af08bf59b22653375",
+  "calls": [
+    {
+      "stage": "group-1/discovery",
+      "request_sha256": "3a3f43e6833ddb630ae1443480fe1a277a0e949fc1420d0eefd757851607f191",
+      "response_sha256": "d06cca258584ae860a72835d95de597e40bc029a2256a4da31119005dfaf3b5a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-2/discovery",
+      "request_sha256": "151aa442e3f73db97ff55f1de03dd54a4c3ab213de723a6c8bfc9e31446addb4",
+      "response_sha256": "8c976cfd6b4b762bc65a3ce128f61a406ca3372a70c84527bcc934c42f44b978",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-3/discovery",
+      "request_sha256": "da0d54563e66af8341427e077f550868c06ee9ddc40a67ff623da4a2e8b60a89",
+      "response_sha256": "96d2c665967a66736a417ddd287f1256c34283f6053ab27259d42e6d41cf2055",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-4/discovery",
+      "request_sha256": "1943f3f78bdb665de91cd03e3616ccde830e2060d488b661639f4e372ac4c549",
+      "response_sha256": "0dc6c0e352c2f16b688f74f56b01b0e00e45051d320c9517b7376bee2a012687",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "group-5/discovery",
+      "request_sha256": "02e3ff329c5cc6e0a9754591715d3f7798c902911a9bfe35e4ff9b9c0a6b57c3",
+      "response_sha256": "b07bbfc2bdac156d1cefa45978c9aef7af7284a16a59c355a454e85a3b681d08",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "index-1",
+      "request_sha256": "9a02e404c5b17f82e438a7f55657c5630e948cbc0fdcd86cd7f63db7a29222de",
+      "response_sha256": "1913b09c1a77a44ea3a27ada8159212c59180bc08c05ee3c813adfb1c208f7cc",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/check-1/review",
+      "request_sha256": "43307d0eeb6f5436efdced3f8b14b4b23bcb16adcfcbcf631a3e4b594d5ca8a9",
+      "response_sha256": "a0bd2f3ad77950796ca0e15fd6b2e57cde3650356f35062e4433f872675496c5",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/check-2/review",
+      "request_sha256": "809487742df7b484d389c126025d2a2578dc6e7c257a5a92ab7f2b3c3091b1ee",
+      "response_sha256": "252b1e86cb2e629b894401398af39ad404ec69c42a86ec82a85901d9b6ed7bd6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/check-2/synthesis",
+      "request_sha256": "1ea689eab034d3a3d7f52164cac57de510ebea6c3567dc0fc563e0cec596d6f5",
+      "response_sha256": "446c5b1b2a1cd36a7cd226ad53b4b46eedfa2c57af02f3886826a7eb2ab3904f",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/check-3/review",
+      "request_sha256": "862143596d6728454a48ca949f8f7f7ffd945ee0b25f72f37c14e1d1cc5842ec",
+      "response_sha256": "fc988bf855daa79af82c7fd2224310a2baa4c40f8fd11bd6b400a86108597e4c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/check-3/synthesis",
+      "request_sha256": "678319205dbc711f962657bcfa435e74fd49afdef480c5c33b893db0e16875e3",
+      "response_sha256": "db08d22a17e007d02f6e693446cb93de6f9f1f8565dd3b5837198360c66a9b43",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-1",
+      "request_sha256": "5ff78ccebe5c566800ce23ba1d80616ea91aefc1f8a9d1d962b76a7993994240",
+      "response_sha256": "1b564e21dbb3771ed3ba08588d1101a6c208faf2bd34f2a69c11c8e2a543aa46",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-1",
+      "request_sha256": "f4f02f86e7a5322b14de478f9ca757cd491306b87d67cba98228eaa35b7e0851",
+      "response_sha256": "48f0b8542fcb788f8eb3edca2616d8d67c8d2f7f10a9ea22a6d5451b2ca473a8",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-2",
+      "request_sha256": "81d0d7a1febeb6f37858562a45e89bfb466fcb1305d8497d01635b53140052e2",
+      "response_sha256": "5fe2923b2f8fa126686d509dbbec422656fb956d72db98e0e00a8833d3ab9d2a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-2",
+      "request_sha256": "0c0d6724481d048598e94dadf3231ceef0f3a842db8b438eea923fca0d854ddc",
+      "response_sha256": "63cecdc36c78af7407202286498210a4a73ce4ab6060eef251ff1b20e7f20494",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-3",
+      "request_sha256": "782af2b6dad9539283dff4ad516f66cde7bfec3b761d32363492c423f2f61766",
+      "response_sha256": "40a3180ac6bb669ef878cb647f837221e95f6aacb0995721acfc82e06d69ed99",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/question-3",
+      "request_sha256": "66083e59c4f91a75ec8546285d2894f527dd931701c4c69287b734838850d9d3",
+      "response_sha256": "8ae9161f17b1c9ddc610eea9403aa018bcd130c1891d4948b8f8777bfa37a0e6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-1/synthesis",
+      "request_sha256": "9a5e78a2cdd1c3aa83b1048730208a99e26ebc15e0835ff1b0adedf7f1ce560e",
+      "response_sha256": "a3e362757e08b946f7129f3c6a256044b9d4b24701d50c68cfa858565971bbf7",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-1",
+      "request_sha256": "109564ba2568203345acc468424899f5ebef8514f0c6b9ececc25c25b6475c0c",
+      "response_sha256": "4e7843d6c3e00a72ad9303b90d66307943af9b952ec1d35ea3b0b5b4742f119f",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-1",
+      "request_sha256": "a2f19d29f5222b60c4a994e70d33d21255794cbbf029dd52f217e78550334d72",
+      "response_sha256": "2478a4c29d952d3b47a5400e7ad81272e40e44d138310c7862e74ef375bde94c",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-2",
+      "request_sha256": "008b206d5233d6d8192588e7c0403f37f91a22e09df49bd9c17c3c41895c9552",
+      "response_sha256": "5e6a4331b9d4824437e833f13de869125d764afac3a39540b906c36e3a619398",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-2",
+      "request_sha256": "acdcf7c59e1dba6735ab8c6223eb7d6791b640c36f44965bd48d47970b499000",
+      "response_sha256": "d83d0089ac88c9014104998f92f8fd3a8d0fc36ce731c14af325c20738542e08",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-3",
+      "request_sha256": "5dc0ad918d583887fa864b7f34ea81e65379c2ea1e64379872203af76d507396",
+      "response_sha256": "aecc1d0b68bd7b6d7fb54c442324b0a9cc4789d50a730dc938404205a54f8b9e",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/question-3",
+      "request_sha256": "f6f3a115f79daef9016b8e715862311ae45f9d52bbda485f885179d1ab5aef1b",
+      "response_sha256": "4385e2374c6509791d4287b1083846a49949c6fe8d14ece68118f6229abd07fd",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/pass-2/synthesis",
+      "request_sha256": "7402ff6edf2dcd018a0325143efa45ed7d1c9975758b583e212c40599b94e12d",
+      "response_sha256": "1058551bd5ca390ef12d80f48e04bc2d6951c5a613a081d04b5dac5833ec6fdd",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "integration/synthesis",
+      "request_sha256": "8ae9e8dbe7129bd0d860df6a6ad4481891f6fa2b7a66c34e0da20b90e19ce79f",
+      "response_sha256": "69479fb937c8e32e8c994a499779b853781caa0c800fa876f097032362f8b95a",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "plan-1/planning",
+      "request_sha256": "bc021f63d17644dee4781cae789276148a90e0e72b244c145d7aa705fd9d8958",
+      "response_sha256": "b914af23c3648784b0a8c593f9147b9ee03de005226943d8660997d223fd93b6",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    },
+    {
+      "stage": "plan-1/review",
+      "request_sha256": "26547152061681df363b8555cbf0470de94f9e4226b47ed1907ddb271823a150",
+      "response_sha256": "4315a35dd962574383386b0065fca6979c98e8cc8c3bcbdd43b99455a595ea48",
+      "model": "gpt-6.1-terra",
+      "human_review": "pending"
+    }
+  ],
+  "outline_review": {
+    "issues": [],
+    "rationale": "장별 제목과 학습 목표는 배정된 설계 개념의 범위에 들어가며, 필요한 개념도 대체로 앞 장에서 다룹니다. 과제는 조건을 바꾸어 결과와 확인 범위를 추론하도록 구성되어 있고, 제목이나 목표가 사례의 답을 미리 단정하지 않습니다. 서문부터 장별 질문까지 흐름과 용어도 자연스럽습니다."
+  },
+  "outline_sha256": "166e1882cfcc1afc33e2fe9d111ebeaeb46f65114f84914ed79887db61683698",
+  "chapter_08": {
+    "sha256": "f301cd93092fd14ebf87c1355d7586ef69bb7be88284826c541a0d14d0cd628a",
+    "evaluation": {
+      "passed": true,
+      "feedback": "",
+      "answers": {
+        "task_1": {
+          "task": "서명이 유효하지 않은 모듈의 프록시가 생성된 뒤 비 RAW 프레임을 처리하는 상황에서 확인된 교환과 센서 적용 시점을 알려면 더 조사할 부분을 구분하세요.",
+          "role": "카메라 파이프라인 독자",
+          "answer": "서명이 유효하지 않으면 Isolated 프록시를 시도하며, 프록시가 유효해야 생성됩니다. 비 RAW 프레임에서는 요청의 프레임 번호와 제어값이 IPA로 전달되고, IPA가 준비한 ISP 파라미터 버퍼가 큐에 들어갑니다. 성공하면 통계와 존재하는 이미지 버퍼도 이어서 큐에 들어갑니다. IPA는 통계와 전달받은 센서 제어값으로 메타데이터를 생성하고, 파이프라인은 이를 요청에 병합해 완료를 시도합니다.\n\n센서 제어값이 실제 어느 프레임에 적용되는지는 확인되지 않습니다. DelayedControls의 push, applyControls, get 구현과 센서별 gain·exposure·vblank 지연 정의를 조사해 쓰기 시점과 프레임별 적용값을 추적해야 합니다. 비 RAW 통계가 IPA에 전달되는 구체적인 콜백 경로와 요청 완료 조건도 추가 확인이 필요합니다.",
+          "basis": "‘어떤 IPA가 실행될까요?’에서 서명 검증 실패 시 Isolated를 시도하고 유효하지 않은 프록시는 생성에 실패한다고 했습니다. ‘비 RAW 프레임에서는 무엇이 오갈까요?’는 파라미터·통계·메타데이터 교환과 큐잉 실패 조건을 설명하지만, 통계 전달 콜백과 완료 조건은 확인하지 못합니다. ‘센서 적용 프레임은 어떻게 확인할까요?’는 프레임 시작 시 적용 함수 연결과 프레임 인자 미사용, 프레임 번호가 틀릴 수 있다는 TODO를 근거로 실제 적용 프레임의 추가 추적을 요구합니다."
+        }
+      },
+      "evaluations": {
+        "task_1": {
+          "outcome": "pass",
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "reason": "독자는 서명 검증 실패 시 Isolated 프록시의 유효성 조건, 파라미터 큐잉 성공 후의 버퍼 처리, 메타데이터 병합을 올바르게 구분했습니다. 소스는 센서 제어값의 지연 처리 연결을 보여 주지만 실제 적용 프레임, 비 RAW 통계 전달 콜백과 요청 완료 조건은 확인할 수 없어 추가 조사가 필요하다는 판단도 타당합니다.",
+          "revision": ""
+        }
+      },
+      "comparison": null
+    },
+    "calls": [
+      {
+        "stage": "1/generation",
+        "request_sha256": "681518c175942015a3c8c2992f88167460630d5ece28b878fbd34bbf9d7c098d",
+        "response_sha256": "a489811201cf5b27d011717a55de76878c7950576c1e088d28bba18b6ad816c9",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "1/generation",
+        "request_sha256": "85ecbbc1545f2195d10c0ad8f444e1a37f722f77db0d465884bc94c6ce2872e7",
+        "response_sha256": "7b1af2f00d90c57e9c41db74625c7cfc6c0c40c5cf6ab56d52c477befc35840d",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "1/review",
+        "request_sha256": "955741f8fbf29b2ecdf1e65f3fe48a4ba946bb7a7829e5fbd320be48978fbdfd",
+        "response_sha256": "a3a4267fa01cafcb17faf9a72acd6a4a2b03701fd6be2d77801187bfffe84087",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "1/review",
+        "request_sha256": "fa7ff2653221f579289b21211b64a1dd823d989533674e312d21de0179886134",
+        "response_sha256": "9980d7489d8302fc04002989f9b847516019618fd2a02109a8ec18729ed43b89",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "2/generation",
+        "request_sha256": "73b57da25bca699b0ed8a773935b8eb92074a91f4f365771bd771efead4437dd",
+        "response_sha256": "bf32e291971529db3de8552cd7c462d9dce4e13e417d6494631c06613f15a9dc",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "2/review",
+        "request_sha256": "bf2a87755132b7fe0a9839435b3933042bc3815ad58ac37e0ec937766ed2de6f",
+        "response_sha256": "d0978b35f14ddad3a54977e0999005b6b0dd4c346aa2ddbd7d7922727ad523cb",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      },
+      {
+        "stage": "2/review",
+        "request_sha256": "408befc68a00899571d701316dbc5a6a946af45cf20b87ae89d8e63f23e8df0c",
+        "response_sha256": "fd27fca0fb69bf8bf1605a4114425588034796eef8376967f1b4ce6efe4f8c3a",
+        "model": "gpt-6.1-terra",
+        "human_review": "pending"
+      }
+    ],
+    "ranges": {
+      "include/libcamera/ipa/ipa_interface.h": [
+        [
+          0,
+          439
+        ]
+      ],
+      "include/libcamera/internal/ipa_manager.h": [
+        [
+          0,
+          1741
+        ]
+      ],
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+        [
+          9490,
+          11610
+        ],
+        [
+          11882,
+          14525
+        ],
+        [
+          35053,
+          37463
+        ],
+        [
+          38697,
+          41404
+        ],
+        [
+          43728,
+          45836
+        ]
+      ],
+      "src/ipa/rkisp1/rkisp1.cpp": [
+        [
+          0,
+          10407
+        ]
+      ]
+    },
+    "visuals": [
+      {
+        "heading": "요청한 값은 언제 센서에 적용될까요?",
+        "reason": "프레임별 요청 처리와 지연된 센서 제어가 서로 다른 책임임을 보여줍니다.",
+        "nodes": 5,
+        "edges": 4
+      },
+      {
+        "heading": "어떤 IPA가 실행될까요?",
+        "reason": "모듈 조회와 서명에 따른 프록시 선택을 구분합니다.",
+        "nodes": 6,
+        "edges": 5
+      },
+      {
+        "heading": "비 RAW 프레임에서는 무엇이 오갈까요?",
+        "reason": "같은 프레임을 중심으로 요청, 파라미터, 통계와 메타데이터의 관계를 보여줍니다.",
+        "nodes": 5,
+        "edges": 5
+      },
+      {
+        "heading": "RAW 프레임에는 통계가 없는데 어떻게 처리할까요?",
+        "reason": "RAW 이미지 버퍼의 취소 여부에 따른 두 분기를 보여줍니다.",
+        "nodes": 4,
+        "edges": 3
+      },
+      {
+        "heading": "센서 적용 프레임은 어떻게 확인할까요?",
+        "reason": "코드에서 확인한 연결과 아직 확인되지 않은 실제 적용 프레임을 구분합니다.",
+        "nodes": 4,
+        "edges": 3
+      }
+    ]
+  }
+}

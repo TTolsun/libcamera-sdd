@@ -1,0 +1,1113 @@
+{
+  "schema": 1,
+  "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "model": {
+    "purpose": "서로 다른 카메라 하드웨어와 사용 환경에서 촬영할 수 있도록 공통 카메라와 요청 인터페이스를 제공합니다. 파이프라인은 하드웨어별 설정과 요청 처리를 맡고, IPA 알고리즘은 통계를 처리해 제어값과 메타데이터를 만듭니다.",
+    "components": [
+      {
+        "name": "카메라 관리",
+        "responsibility": "장치를 열거하고 등록된 팩토리로 파이프라인 핸들러를 만들어 매칭을 시도합니다. 장치가 추가되면 매칭을 다시 시도합니다.",
+        "concepts": [
+          1,
+          3
+        ]
+      },
+      {
+        "name": "파이프라인",
+        "responsibility": "하드웨어별 스트림 설정과 요청 처리를 구현하고 버퍼 완료와 요청 완료를 구분합니다. rkisp1은 프레임별 제어값과 통계를 IPA에 전달하고 센서 제어값과 메타데이터를 받습니다.",
+        "concepts": [
+          2,
+          4,
+          7,
+          8,
+          21
+        ]
+      },
+      {
+        "name": "촬영 세션",
+        "responsibility": "cam 애플리케이션에서 스트림 역할을 골라 설정을 적용하고 완료 요청을 처리합니다. 싱크가 요청을 보유하면 해제될 때까지 재큐잉을 미룹니다.",
+        "concepts": [
+          5,
+          9
+        ]
+      },
+      {
+        "name": "장치와 경로",
+        "responsibility": "미디어 토폴로지와 센서 기능을 표현하고 rkisp1의 센서와 경로 제약에 따라 형식과 크기를 검증합니다. V4L2 형식을 시험하거나 설정하고 버퍼 가져오기를 준비합니다.",
+        "concepts": [
+          10,
+          11,
+          12,
+          22,
+          26
+        ]
+      },
+      {
+        "name": "IPA와 알고리즘",
+        "responsibility": "IPA 관리자는 모듈을 찾고 서명 유효성에 따라 실행 프록시를 생성합니다. rkisp1 IPA는 프레임별 통계와 상태를 처리하고 공통 자동 노출 처리에 측정값을 전달합니다.",
+        "concepts": [
+          13,
+          14,
+          15,
+          16,
+          24
+        ]
+      },
+      {
+        "name": "환경별 연동",
+        "responsibility": "Android와 GStreamer의 요청과 버퍼를 공통 요청에 연결하고 환경별 완료 처리를 관리합니다. Android Direct 스트림은 펜스를 버퍼에 전달하고 남은 펜스를 결과와 함께 반환합니다.",
+        "concepts": [
+          17,
+          18,
+          19,
+          20,
+          23,
+          25
+        ]
+      },
+      {
+        "name": "공통 요청",
+        "responsibility": "촬영 제어값과 스트림별 프레임 버퍼를 묶고 완료 메타데이터를 제공합니다.",
+        "concepts": [
+          6
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "source": 1,
+        "target": 2,
+        "contract": "관리자는 등록된 팩토리로 핸들러를 만들고 열거된 장치의 매칭을 핸들러에 맡깁니다.",
+        "condition": "선호 파이프라인 목록이 지정되면 찾은 이름을 목록 순서대로 시도하고 찾지 못한 이름은 건너뜁니다.",
+        "concepts": [
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "source": 3,
+        "target": 2,
+        "contract": "세션은 스트림 역할로 설정을 생성하고 적용하며 파이프라인은 카메라별 설정과 활성 스트림의 버퍼 제공을 구현합니다.",
+        "condition": "버퍼는 설정 후 시작 전 또는 중지 후에 활성 스트림에 한해 내보낼 수 있습니다.",
+        "concepts": [
+          5,
+          2
+        ]
+      },
+      {
+        "source": 2,
+        "target": 7,
+        "contract": "핸들러는 버퍼 완료와 요청 완료를 따로 알리며 요청 완료 통지는 제출 순서대로 전달합니다.",
+        "condition": "마지막 버퍼가 완료된 뒤에도 핸들러가 요청을 명시적으로 완료해야 하며 완료 함수가 반환된 뒤에는 요청에 접근하면 안 됩니다.",
+        "concepts": [
+          8,
+          6
+        ]
+      },
+      {
+        "source": 3,
+        "target": 7,
+        "contract": "세션은 완료 요청의 버퍼 메타데이터를 읽고 요청을 재사용할 때 버퍼를 유지합니다.",
+        "condition": "싱크가 요청을 보유하면 해제된 뒤 재큐잉하며 촬영 횟수 제한에 도달하면 일반 완료 처리에서 재큐잉하지 않습니다.",
+        "concepts": [
+          9,
+          6
+        ]
+      },
+      {
+        "source": 2,
+        "target": 4,
+        "contract": "rkisp1 파이프라인은 활성 경로에 스트림의 버퍼 수를 전달하고 경로는 그 수로 V4L2 버퍼 가져오기를 준비합니다.",
+        "condition": "해당 경로가 활성화되어 시작될 때 적용됩니다.",
+        "concepts": [
+          2,
+          22,
+          12
+        ]
+      },
+      {
+        "source": 2,
+        "target": 5,
+        "contract": "rkisp1 파이프라인은 프레임 번호와 요청 제어값을 IPA에 전달하고 IPA가 반환한 센서 제어값을 지연 제어에 넣으며 메타데이터를 해당 요청에 병합합니다.",
+        "condition": "비 RAW 요청은 파라미터 계산을 요청합니다. 취소되지 않은 RAW 버퍼가 준비되면 버퍼 시퀀스로 조회한 지연 제어값을 통계 처리에 전달합니다.",
+        "concepts": [
+          21,
+          24
+        ]
+      },
+      {
+        "source": 6,
+        "target": 7,
+        "contract": "Android Direct 스트림은 요청 기술자가 관리하는 프레임 버퍼를 스트림과 함께 공통 요청에 연결하고 유효한 펜스를 버퍼로 넘깁니다.",
+        "condition": "버퍼 추가가 성공한 경우에 적용되며 유효하지 않은 스트림이나 이미 버퍼가 연결된 스트림 등은 거부됩니다.",
+        "concepts": [
+          25,
+          6
+        ]
+      }
+    ],
+    "gaps": [
+      {
+        "question": "rkisp1의 비 RAW 통계와 지연 센서 제어는 프레임별로 어떻게 연결되고 실제 센서에 언제 적용되나요?",
+        "reason": "통계 버퍼 식별자와 버퍼 시퀀스로 조회한 지연 제어값을 IPA에 전달하는 호출은 보이지만 주변 분기와 실제 센서 적용 구현은 충분히 보이지 않습니다. 제어를 내보내는 프레임 번호에는 센서 지연을 고려해야 한다는 TODO도 남아 있습니다.",
+        "concepts": [
+          15,
+          16,
+          21,
+          24
+        ],
+        "terms": [
+          "processStats",
+          "DelayedControls::applyControls",
+          "setControls",
+          "frameStart"
+        ]
+      },
+      {
+        "question": "Android와 GStreamer는 요청과 버퍼의 소유권을 완료까지 어떻게 관리하고 반환하나요?",
+        "reason": "Android Direct 버퍼와 펜스의 연결 및 결과 반환은 확인됐지만 전체 요청 소유권과 내부 버퍼 반환은 불명확합니다. GStreamer도 최초 버퍼 참조 확보부터 완료 버퍼의 패드 전달까지 연결을 확인해야 합니다.",
+        "concepts": [
+          17,
+          18,
+          20,
+          23,
+          25
+        ],
+        "terms": [
+          "camera_device.cpp",
+          "camera_request.h",
+          "gstlibcamerasrc.cpp",
+          "attachBuffer",
+          "gst_pad_push"
+        ]
+      },
+      {
+        "question": "rkisp1에서 검증한 센서 크기와 포맷은 최종 스트림 설정과 장치에 어떻게 적용되나요?",
+        "reason": "RAW 크기 후보 추가와 센서 포맷 선택은 확인됐지만 누적 센서 크기의 계산, 검증된 경로 설정의 저장과 이후 적용 과정은 생략되어 있습니다.",
+        "concepts": [
+          4,
+          11,
+          22,
+          26
+        ],
+        "terms": [
+          "validateConfig",
+          "rkisp1_path.cpp",
+          "rkisp1.cpp",
+          "accumulatedSensorSize",
+          "sensorFormat_"
+        ]
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "name": "열거와 파이프라인 매칭의 분리",
+      "principle": "카메라 관리자는 장치를 열거하고 파이프라인 팩토리를 선택하며, 실제 장치 매칭은 각 핸들러에 맡긴다. 등록된 카메라는 공통 Camera 객체로 공개한다.",
+      "example": "설정에 선호 파이프라인 목록이 있으면 그 순서대로 팩토리를 찾고, 각 팩토리가 더 이상 매칭하지 못할 때까지 핸들러를 생성한다. 장치가 추가되면 매칭을 다시 시도한다.",
+      "limit": "목록이 지정된 경우 찾지 못한 이름은 건너뛰며, 발췌에서는 그 목록 밖의 팩토리로 대체하지 않는다. 개별 핸들러의 매칭 조건은 보이지 않는다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/camera_manager.cpp",
+          "offset": 1941,
+          "sha256": "d458026b3f67d968a23a29c1bfbb0e85151bdd663bbb63c8c1dff3aa9acce0d1"
+        },
+        {
+          "file": "src/libcamera/camera_manager.cpp",
+          "offset": 2609,
+          "sha256": "f426a9e16a97c0bdb86fad20ba9aaa8c20b1ab50bd48733915ae05ae431dd928"
+        },
+        {
+          "file": "src/libcamera/camera_manager.cpp",
+          "offset": 3568,
+          "sha256": "af6df98f21b992d7975fcc53ec8f9ed6c4532fa759b0d997b9820c0ece65436d"
+        },
+        {
+          "file": "include/libcamera/internal/pipeline_handler.h",
+          "offset": 2490,
+          "sha256": "3b30b271b3ce1bb51c678dc63e36befbf9f5c16c913c1fb2c86f75780b454753"
+        }
+      ],
+      "files": [
+        "src/libcamera/camera_manager.cpp",
+        "include/libcamera/internal/pipeline_handler.h"
+      ],
+      "group": 1
+    },
+    {
+      "name": "공통 API와 하드웨어별 핸들러 경계",
+      "principle": "애플리케이션에는 설정, 요청, 시작과 정지 등의 Camera 인터페이스를 제공하고, 파이프라인 경계에는 설정 생성과 적용, 버퍼 내보내기, 장치 요청 처리 등의 구현 지점을 둔다.",
+      "example": "Camera는 스트림 역할로 설정을 생성하는 API를 제공하며, 파이프라인 핸들러는 카메라별 설정 생성과 적용을 가상 함수로 구현한다. rkisp1 구현은 선택한 경로에서 스트림 설정을 생성한다.",
+      "limit": "헤더의 선언만으로 Camera 메서드가 핸들러를 호출하는 구체적인 경로나 호출 순서는 확인할 수 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/camera.h",
+          "offset": 2789,
+          "sha256": "ac473ac97476dc6591487f337981f0b18ff6038a236f3e9f7f21d62bf14234c3"
+        },
+        {
+          "file": "include/libcamera/internal/pipeline_handler.h",
+          "offset": 1186,
+          "sha256": "78bcb0dccbd8f2c8a1815eec30a39edb55b6e5e3957479e6fb18522c7d560419"
+        },
+        {
+          "file": "include/libcamera/internal/pipeline_handler.h",
+          "offset": 2660,
+          "sha256": "b138e8261019b023a9b70ad63679d432cc230d7ab1f040f8b2bb98159b020d88"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 23995,
+          "sha256": "2857430ccfd8ccf74ab93582ff83a9ac2c7eafe9df74df7bd43d2e3ed3eb6738"
+        }
+      ],
+      "files": [
+        "include/libcamera/camera.h",
+        "include/libcamera/internal/pipeline_handler.h",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+      ],
+      "group": 1
+    },
+    {
+      "name": "팩토리 등록을 통한 구현 연결",
+      "principle": "공통 팩토리는 구체적인 핸들러 타입을 생성하고 이름으로 조회할 수 있게 하여, 관리자가 하드웨어별 클래스 이름을 직접 지정하지 않고 매칭을 시도하도록 한다.",
+      "example": "rkisp1은 등록 매크로로 자신의 핸들러와 이름을 연결한다. 관리자는 팩토리에서 핸들러를 만들고 그 match()를 호출한다.",
+      "limit": "팩토리 등록의 세부 구현과 rkisp1의 match() 구현은 발췌에 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/internal/pipeline_handler.h",
+          "offset": 4257,
+          "sha256": "3973301c53960fdc16373fbd5601d4d625a6309fe6627ec36e7542bffa91261e"
+        },
+        {
+          "file": "include/libcamera/internal/pipeline_handler.h",
+          "offset": 4368,
+          "sha256": "decce1b3908818646ff4339bc2bd5b2aac006859b461e54d23fd1f4c2c040878"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 46891,
+          "sha256": "7ea793bfbd20bda6a47cb026d128490a618b5b19c44e9570f2cae87ea1b0b42c"
+        },
+        {
+          "file": "src/libcamera/camera_manager.cpp",
+          "offset": 3506,
+          "sha256": "43e4a97494d9ced4caf56e813a2a67a446dfce3cbe736b5ce9f79090d91c9b52"
+        }
+      ],
+      "files": [
+        "include/libcamera/internal/pipeline_handler.h",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "src/libcamera/camera_manager.cpp"
+      ],
+      "group": 1
+    },
+    {
+      "name": "공통 설정 인터페이스 안의 하드웨어 제약",
+      "principle": "설정은 공통 상태와 검증 인터페이스로 표현하지만, 지원 가능한 스트림 조합과 경로 선택은 구체적인 파이프라인이 결정한다.",
+      "example": "rkisp1에서 Raw 역할을 다른 역할과 함께 요청하면 설정 생성이 nullptr을 반환한다. 처리 가능한 역할에는 사용 가능한 경우 메인 경로를 우선 선택하고 생성된 설정을 검증한다.",
+      "limit": "검증이 설정을 어떻게 조정하는지와 다른 파이프라인의 제약은 이 발췌로 판단할 수 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/camera.h",
+          "offset": 1343,
+          "sha256": "5994d8b5b469ec29e5841fde1284e436faa5bd0b644474720a2337371fa99815"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 23161,
+          "sha256": "f9968db6d33e1b3469d9ff3e18c083dca172a4e4e52cdc5702c3c60374f4b885"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 23839,
+          "sha256": "40a55361424ceba09fb39125645a8e944da1813917fa37f2c949af9c819359f8"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 24301,
+          "sha256": "7b24015a7b02efaa398c5a48b4b6ca61b860e7f17ff26a9ce12ea2b03ea2695c"
+        }
+      ],
+      "files": [
+        "include/libcamera/camera.h",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+      ],
+      "group": 1
+    },
+    {
+      "name": "스트림 설정과 버퍼 준비의 계층 분담",
+      "principle": "캡처 세션은 스트림 역할을 정해 설정을 생성·적용하고, 파이프라인 핸들러는 활성 스트림에 사용할 프레임 버퍼를 제공한다.",
+      "example": "역할이 지정되지 않으면 세션은 Viewfinder 설정을 먼저 시도하고, 적합한 설정을 얻지 못하면 Raw를 시도한다. 설정 후에는 활성 스트림의 버퍼를 내보낼 수 있다.",
+      "limit": "버퍼 내보내기는 설정 후 시작 전 또는 중지 후에만 가능하다. 발췌에는 세션의 실제 버퍼 할당 호출이 보이지 않는다.",
+      "evidence": [
+        {
+          "file": "src/apps/cam/camera_session.cpp",
+          "offset": 1660,
+          "sha256": "f4eedd18b1ea64a404b29e5cedcf251784bd5325ab8c9aa941b9d54d56cef190"
+        },
+        {
+          "file": "src/apps/cam/camera_session.cpp",
+          "offset": 7180,
+          "sha256": "d6a28449271225f935e2a8980a91e36d6af7c919c04637f0778b9235134bb76d"
+        },
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 11699,
+          "sha256": "753d3149ab89ea2839e1c4d417f236d6c3fa01510329ae42fbffff8b7fe1c910"
+        }
+      ],
+      "files": [
+        "src/apps/cam/camera_session.cpp",
+        "src/libcamera/pipeline_handler.cpp"
+      ],
+      "group": 2
+    },
+    {
+      "name": "요청 단위의 제어와 스트림별 버퍼",
+      "principle": "Request는 촬영 제어값과 스트림별 프레임 버퍼를 묶고, 완료 메타데이터를 제공한다. 세션은 완료된 버퍼의 메타데이터를 읽어 결과를 출력한다.",
+      "example": "여러 스트림의 버퍼가 든 요청이 완료되면 세션은 각 버퍼의 시퀀스와 평면별 사용 바이트 수를 출력한다.",
+      "limit": "발췌만으로 제어값이 하드웨어에 적용되는 시점이나 버퍼 추가 실패 조건은 알 수 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/request.h",
+          "offset": 678,
+          "sha256": "500b5741e6990986d6d871267ecd6bc19b950f96babff2ce2918dc10e6ce90ff"
+        },
+        {
+          "file": "include/libcamera/request.h",
+          "offset": 888,
+          "sha256": "d4bae54fbb7ca7315a44001477f459901f5ab3e2b4e11afa848960b85fc38e2e"
+        },
+        {
+          "file": "src/apps/cam/camera_session.cpp",
+          "offset": 12522,
+          "sha256": "16e384a41646c879d4bcd8086c7be142ac35de3ea4d2946f72478ba383712a20"
+        }
+      ],
+      "files": [
+        "include/libcamera/request.h",
+        "src/apps/cam/camera_session.cpp"
+      ],
+      "group": 2
+    },
+    {
+      "name": "준비 상태와 장치 용량에 따른 요청 큐",
+      "principle": "파이프라인 핸들러는 대기 요청을 순서대로 확인하고, 장치 큐가 가득 찼거나 맨 앞 요청이 준비되지 않았으면 투입을 멈춘다. 장치 큐잉에 실패하면 해당 요청을 취소한다.",
+      "example": "장치에 투입된 요청 수가 최대치에 이르면 다음 요청은 대기 큐에 남는다.",
+      "limit": "발췌에는 요청 준비 과정과 대기 큐를 다시 처리하는 모든 계기가 나타나지 않는다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 17531,
+          "sha256": "8501023346c4d9204587c02132f02889057ed579a0e202db09eac157f0fd83f7"
+        },
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 17659,
+          "sha256": "8d7af6a23085fc0bbe892db8067ae215f526a2d2928f277b075651a3febabdac"
+        },
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 17135,
+          "sha256": "5a63120ccbfb97e6666ba35a8301be588841974d6dbeed0446a9cf9183b33131"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline_handler.cpp"
+      ],
+      "group": 2
+    },
+    {
+      "name": "버퍼 완료와 요청 완료의 분리",
+      "principle": "파이프라인 핸들러는 버퍼 완료를 알리는 것과 요청 전체를 완료하는 것을 별도로 처리한다. 요청 완료 통지는 애플리케이션에 제출 순서대로 전달된다.",
+      "example": "마지막 버퍼가 완료되어도 요청은 자동 완료되지 않으며, 핸들러가 필요한 작업을 마친 뒤 명시적으로 completeRequest를 호출한다.",
+      "limit": "completeRequest가 반환된 뒤 핸들러는 해당 요청에 접근하면 안 된다. 제출 순서를 보장하는 내부 구현은 발췌되지 않았다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 19446,
+          "sha256": "42d77e6e3b1f35cde50c3530021944a7f5db70fd5d87fb0c56b3b6b8cb46bed5"
+        },
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 19076,
+          "sha256": "2056c9359d84d4ff531192033faff967638a025c6af46859a8f9a28f1ddc3147"
+        },
+        {
+          "file": "src/libcamera/pipeline_handler.cpp",
+          "offset": 19943,
+          "sha256": "01dccc628fd85aed060c8a1070a38fbe755aff418e862a84c7a2b46f3386b644"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline_handler.cpp"
+      ],
+      "group": 2
+    },
+    {
+      "name": "싱크의 요청 보유와 버퍼 재사용",
+      "principle": "세션은 완료 요청을 싱크에 전달하고, 싱크가 요청을 보유하면 재큐잉을 미룬다. 즉시 재큐잉하거나 싱크가 해제한 뒤에는 버퍼를 유지하는 플래그로 요청을 재사용한다.",
+      "example": "processRequest가 false를 반환하면 일반 완료 처리에서 재큐잉하지 않고, 이후 sinkRelease에서 요청을 재사용해 큐에 넣는다.",
+      "limit": "촬영 횟수 제한에 도달하면 일반 완료 처리는 captureDone을 발생시키고 반환한다. 싱크 신호와 sinkRelease의 연결 코드는 발췌에 없다.",
+      "evidence": [
+        {
+          "file": "src/apps/cam/camera_session.cpp",
+          "offset": 12921,
+          "sha256": "a185602d09b7c4da97f8b0378a7c1a43eecc025efcded67dbf7a5b346e9ca4da"
+        },
+        {
+          "file": "src/apps/cam/camera_session.cpp",
+          "offset": 13639,
+          "sha256": "b025662addbc7f3745a10e4f60c7ca31a0175f430a6989f245cdbc2d64910948"
+        },
+        {
+          "file": "src/apps/cam/frame_sink.h",
+          "offset": 574,
+          "sha256": "83c07562b3e6a44319568ba01b9bae565c5348b5ea230607f5da6ae64f60de48"
+        },
+        {
+          "file": "include/libcamera/request.h",
+          "offset": 647,
+          "sha256": "c1dac2aa376527b8201f7e0cd4b86588f764fcf99e137ec8b0b7dff37fa0ab3b"
+        }
+      ],
+      "files": [
+        "src/apps/cam/camera_session.cpp",
+        "src/apps/cam/frame_sink.h",
+        "include/libcamera/request.h"
+      ],
+      "group": 2
+    },
+    {
+      "name": "미디어 토폴로지와 센서 역할 분리",
+      "principle": "미디어 장치는 엔티티와 링크를 표현하고, 센서는 미디어 엔티티를 바탕으로 센서별 형식과 제어 인터페이스를 제공한다.",
+      "example": "센서 팩토리는 MediaEntity를 받아 CameraSensor 생성을 요청할 수 있고, 미디어 장치는 엔티티 이름으로 링크를 조회하는 인터페이스를 제공한다.",
+      "limit": "발췌에는 토폴로지 구성이나 팩토리 선택의 실제 구현이 없어 링크 설정과 센서 선택 순서를 판단할 수 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/internal/media_device.h",
+          "offset": 1118,
+          "sha256": "5e8861cde7b567bbdea80bdd1e73390ca9e3d1f8b1d377b3c634ea9dd5f38c43"
+        },
+        {
+          "file": "include/libcamera/internal/camera_sensor.h",
+          "offset": 2795,
+          "sha256": "d232c1304d831e68ea978a3a9786322faa0946576f1e6144441304feca9120cf"
+        }
+      ],
+      "files": [
+        "include/libcamera/internal/media_device.h",
+        "include/libcamera/internal/camera_sensor.h"
+      ],
+      "group": 3
+    },
+    {
+      "name": "형식 제약 조회와 실제 적용값 확인",
+      "principle": "센서는 미디어 버스 코드별 크기를 제공하고 스트림은 픽셀 형식별 크기 범위를 보유한다. V4L2 형식 설정 또는 시험의 결과는 요청과 다를 수 있으므로 반환된 값을 확인해야 한다.",
+      "example": "단일 평면 형식을 설정하거나 시험하면 ioctl이 반환한 너비와 픽셀 형식이 호출자의 format에 기록된다.",
+      "limit": "발췌에는 센서의 미디어 버스 제약이 스트림 설정으로 변환되는 과정이 없다. V4L2의 코드 필터도 0이 아닌 미디어 버스 코드에만 적용된다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/internal/camera_sensor.h",
+          "offset": 1073,
+          "sha256": "380aa681ec579b91a17a51ee2908d4cbe8daa642f963607cddd677e1ee07018d"
+        },
+        {
+          "file": "include/libcamera/stream.h",
+          "offset": 707,
+          "sha256": "5ca907b7cb95d583bc2f0ec291f4c022fd91f6751bfc2fe42e62a5d9e17e7dfa"
+        },
+        {
+          "file": "src/libcamera/v4l2_videodevice.cpp",
+          "offset": 33489,
+          "sha256": "3ef5e8071be42b1d117ff349c0f921d783708d973258c3267a153bb7acc85905"
+        },
+        {
+          "file": "src/libcamera/v4l2_videodevice.cpp",
+          "offset": 33803,
+          "sha256": "8216e32e97085323acb2eb6636912b117e2be33c83f5f1478aab72ca779b67d5"
+        }
+      ],
+      "files": [
+        "include/libcamera/internal/camera_sensor.h",
+        "include/libcamera/stream.h",
+        "src/libcamera/v4l2_videodevice.cpp"
+      ],
+      "group": 3
+    },
+    {
+      "name": "버퍼 준비와 캡처 수명주기",
+      "principle": "스트림 설정은 버퍼 수를 담고, V4L2 장치는 버퍼를 준비한 뒤 큐에 넣어 처리한다. DMABUF 가져오기는 드라이버 버퍼를 요청하고 인덱스 연결용 캐시를 만든다.",
+      "example": "importBuffers가 성공하면 DMABUF 모드로 지정된 수의 버퍼를 요청하고 캐시를 생성한다. 캡처 장치에 큐된 버퍼는 장치가 데이터를 채운 뒤 dequeue할 수 있다.",
+      "limit": "스트림의 bufferCount가 importBuffers에 전달되는 경로는 발췌에 없다. 중복 준비의 주석은 -EBUSY를 명시하지만 표시된 구현은 -EINVAL을 반환한다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/stream.h",
+          "offset": 960,
+          "sha256": "0f4b07a21229068c22869150fa786592f0f874a4d8cee60255f805556ce9318a"
+        },
+        {
+          "file": "src/libcamera/v4l2_videodevice.cpp",
+          "offset": 48062,
+          "sha256": "6115e829d68d47072aea850873f68ef2bd50acf0327cebe674d2638cfef7c099"
+        },
+        {
+          "file": "src/libcamera/v4l2_videodevice.cpp",
+          "offset": 48141,
+          "sha256": "85667ba35e9f5ba02ce421ffabe3b6cfd34bc901d22f32382cc286b339b9512f"
+        },
+        {
+          "file": "src/libcamera/v4l2_videodevice.cpp",
+          "offset": 49018,
+          "sha256": "4e7dd232e49530cd637d33531f8a848c4e5dd7869b28e25086a0bc2ab52fa18d"
+        }
+      ],
+      "files": [
+        "include/libcamera/stream.h",
+        "src/libcamera/v4l2_videodevice.cpp"
+      ],
+      "group": 3
+    },
+    {
+      "name": "IPA 생성과 실행 경계",
+      "principle": "IPA는 공통 인터페이스와 C 연결의 생성 진입점을 제공하며, 관리자는 이름과 버전 범위로 모듈을 찾고 서명 유효성에 따라 스레드형 또는 격리형 프록시를 생성한다.",
+      "example": "서명이 유효하지 않은 모듈은 격리형 프록시로 생성되며, 프록시가 유효하지 않으면 생성 결과는 nullptr이다.",
+      "limit": "발췌에는 모듈 검색과 서명 검증의 구현이나 구체적인 파이프라인 호출 경로가 없다.",
+      "evidence": [
+        {
+          "file": "include/libcamera/ipa/ipa_interface.h",
+          "offset": 370,
+          "sha256": "42750fff7b104cd5fdb5fd8850c0ac8e0d0e7624e4119e0e0940a6ba47a47e83"
+        },
+        {
+          "file": "include/libcamera/internal/ipa_manager.h",
+          "offset": 928,
+          "sha256": "429791f839b39449f1d8d7eda6a2ecc42df6297114d170f3e112392367d7bdc7"
+        },
+        {
+          "file": "include/libcamera/internal/ipa_manager.h",
+          "offset": 993,
+          "sha256": "d78ba82a8f8f4268ad756cd022518a38346fd5d0eef5a898fdd1750b90631786"
+        }
+      ],
+      "files": [
+        "include/libcamera/ipa/ipa_interface.h",
+        "include/libcamera/internal/ipa_manager.h"
+      ],
+      "group": 4
+    },
+    {
+      "name": "공통 AGC와 하드웨어별 측정의 역할 분담",
+      "principle": "공통 AGC는 설정, 요청, 준비, 통계 처리 단계와 상태 자료형을 제공한다. rkisp1 구현은 측정 블록과 하드웨어 통계를 구성해 공통 처리에 전달한다.",
+      "example": "rkisp1은 AEC와 히스토그램 통계가 모두 있을 때 측광 가중치, 센서 노출과 게인 등을 전달하고, 없으면 선택적 처리 인자 없이 공통 process를 호출한다.",
+      "limit": "공통 AGC의 실제 계산 방식과 통계가 없을 때의 내부 동작은 선언만으로 알 수 없다.",
+      "evidence": [
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 3512,
+          "sha256": "1fddb56818541359554e58006d5cf3f5150e429adac391ed55f4e6303c0a1b70"
+        },
+        {
+          "file": "src/ipa/rkisp1/algorithms/agc.cpp",
+          "offset": 6773,
+          "sha256": "ed7991e1648dd2d4a8786559988d2ad98b44c014e1fc8f6de36effb7cd0a5fbd"
+        },
+        {
+          "file": "src/ipa/rkisp1/algorithms/agc.cpp",
+          "offset": 13036,
+          "sha256": "2bdb6eb3d928e7f9d949760632c8997fe56d9b06743e625461f84fd61b820bfe"
+        }
+      ],
+      "files": [
+        "src/ipa/libipa/agc.h",
+        "src/ipa/rkisp1/algorithms/agc.cpp"
+      ],
+      "group": 4
+    },
+    {
+      "name": "세션·활성 상태·프레임 상태의 구분",
+      "principle": "AGC는 센서와 세션의 제약, 현재 자동·수동 제어 상태, 개별 프레임의 노출과 모드 상태를 별도 구조로 전달한다. 통계 처리에서는 해당 프레임의 센서 값을 사용한다.",
+      "example": "rkisp1은 프레임의 측광 모드로 가중치를 고르고, 그 프레임의 센서 노출과 게인을 처리 인자로 넘긴다.",
+      "limit": "발췌만으로 상태가 언제 갱신되는지 전체 순서나 요청과 센서 적용 값의 일치 보장 범위는 확인할 수 없다.",
+      "evidence": [
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 653,
+          "sha256": "5398253594983669b4e71c8244bc2e6e85d106becdda7ad8b673ceba5e9b8563"
+        },
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 995,
+          "sha256": "11e8375a97afc8a70a97c0c79f340a46ebdd520c491c55cfffc08b2348342eba"
+        },
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 1440,
+          "sha256": "478a06498c4a14bdb443c785a433ad26411e6685db4c6bbc7eda9060b3620b24"
+        },
+        {
+          "file": "src/ipa/rkisp1/algorithms/agc.cpp",
+          "offset": 12551,
+          "sha256": "2b4d52641aa775950a5c5808511d27165b95c27ca0da5646b01cbd2b48aaef5c"
+        }
+      ],
+      "files": [
+        "src/ipa/libipa/agc.h",
+        "src/ipa/rkisp1/algorithms/agc.cpp"
+      ],
+      "group": 4
+    },
+    {
+      "name": "센서 제어값 변환 경계",
+      "principle": "공통 AGC 보조 함수는 프레임의 노출·게인·수직 블랭킹을 센서 제어값으로 준비하고, 센서 도우미가 있으면 게인 코드와 게인 사이를 변환한다.",
+      "example": "센서 도우미가 있으면 입력 아날로그 게인 코드를 sensor->gain으로 읽고, 출력 게인은 sensor->gainCode로 제어 목록에 쓴다.",
+      "limit": "도우미가 없을 때는 코드에 나온 직접 변환을 사용하며, 실제 센서별 변환식은 발췌에 없다.",
+      "evidence": [
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 2197,
+          "sha256": "89380730e6bf5c1267cc529e57593eb7f4c313987a702f891ed65520d7539264"
+        },
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 2530,
+          "sha256": "f38ac0a35dfccfbdf17e8a5fb6e906da1db5e225e2c0d79e9ab9520234c43eb8"
+        },
+        {
+          "file": "src/ipa/libipa/agc.h",
+          "offset": 2622,
+          "sha256": "bf8ab8f67fb522a1fe27f93c33e4e90089438fc3020264e422608f2bb8f3fb00"
+        }
+      ],
+      "files": [
+        "src/ipa/libipa/agc.h"
+      ],
+      "group": 4
+    },
+    {
+      "name": "환경별 진입점과 요청 표현",
+      "principle": "Android HAL은 모듈 콜백과 카메라 장치 인터페이스를 제공하고, 요청 기술자에 Android 요청과 libcamera 요청의 관련 상태를 둔다. GStreamer는 패드와 요청 래퍼를 사용한다.",
+      "example": "Android에서 장치 열기에 성공하면 camera3 장치의 common을 반환한다. GStreamer는 패드에서 스트림을 찾아 요청에 프레임 버퍼를 추가한다.",
+      "limit": "발췌에는 Android 요청을 libcamera 요청으로 변환하는 구현과 GStreamer 요청 생성 과정이 없다.",
+      "evidence": [
+        {
+          "file": "src/android/camera3_hal.cpp",
+          "offset": 1918,
+          "sha256": "606e62fd484d4ca19a6c2d4db11504391c6cabae7ca57b65af19214218220e75"
+        },
+        {
+          "file": "src/android/camera_request.h",
+          "offset": 1759,
+          "sha256": "6e880b498eb5c3bac8ef6ac6cd8fb82d272d7d85560dab7e9bbd46fd3d4ccb41"
+        },
+        {
+          "file": "src/gstreamer/gstlibcamerasrc.cpp",
+          "offset": 2019,
+          "sha256": "a0dd27b274e16d36ea074a860de84265c82751015afd7c4cf5c73e9fd340f40c"
+        }
+      ],
+      "files": [
+        "src/android/camera3_hal.cpp",
+        "src/android/camera_request.h",
+        "src/gstreamer/gstlibcamerasrc.cpp"
+      ],
+      "group": 5
+    },
+    {
+      "name": "버퍼 연결과 수명 관리",
+      "principle": "Android 요청은 스트림별 버퍼와 펜스, 내부·대상 버퍼를 기술자에 보관한다. GStreamer 요청 래퍼는 프레임 버퍼의 cookie로 GstBuffer를 연결하고 분리 또는 정리한다.",
+      "example": "GStreamer에서 버퍼를 분리할 때 cookie를 0으로 지우고 GstBuffer를 반환한다. 래퍼가 파괴될 때 남은 cookie의 버퍼는 참조를 해제한다.",
+      "limit": "Android의 펜스 처리와 버퍼 소유권 이전 구현은 발췌에 없으며, GStreamer의 버퍼 참조가 최초로 확보되는 과정도 보이지 않는다.",
+      "evidence": [
+        {
+          "file": "src/android/camera_request.h",
+          "offset": 913,
+          "sha256": "ef56f61416753afbeddd5d5bee9bc3bee454755be311a32c289eab37b56001a9"
+        },
+        {
+          "file": "src/android/camera_request.h",
+          "offset": 960,
+          "sha256": "14dcd8273b2b43e115a23f65e62f5d20d59f15b4571be959ff03e3bb92c0fcd4"
+        },
+        {
+          "file": "src/gstreamer/gstlibcamerasrc.cpp",
+          "offset": 2053,
+          "sha256": "cf97a39291a3fd3795f5ad8c7afa5e956bc1026d63c43f6cdee04cc7e1459cf3"
+        },
+        {
+          "file": "src/gstreamer/gstlibcamerasrc.cpp",
+          "offset": 1774,
+          "sha256": "8006f9e23e64b607faf5f1934fb47b91e9c4f74b960f5083a5e9699ecfe73fd9"
+        }
+      ],
+      "files": [
+        "src/android/camera_request.h",
+        "src/gstreamer/gstlibcamerasrc.cpp"
+      ],
+      "group": 5
+    },
+    {
+      "name": "요청 설정과 결과 메타데이터",
+      "principle": "Android 요청 기술자는 설정과 결과 메타데이터를 별도로 보관하며, 메타데이터 도우미는 태그 존재 여부에 따라 단일 값을 추가하거나 갱신한다.",
+      "example": "setEntry에 이미 존재하는 태그를 넘기면 updateEntry를 호출하고, 없는 태그면 addEntry를 호출한다.",
+      "limit": "발췌만으로 태그별 변환 내용이나 GStreamer에서의 메타데이터 전달 방식은 알 수 없다.",
+      "evidence": [
+        {
+          "file": "src/android/camera_request.h",
+          "offset": 1806,
+          "sha256": "257e361ace58cfd69075d31f36cde827faa4b29d8d886dd06ab4c584119748c5"
+        },
+        {
+          "file": "src/android/camera_metadata.h",
+          "offset": 1003,
+          "sha256": "39309373cd9301d62f47dfbc7bd66e223bf8ac6a1165301c9192b925dec01382"
+        },
+        {
+          "file": "src/android/camera_metadata.h",
+          "offset": 1059,
+          "sha256": "c844f39c5327f3c28dd5e5ae538a15c24356f4c8db24f7bfdf20a58cc08e5d0f"
+        }
+      ],
+      "files": [
+        "src/android/camera_request.h",
+        "src/android/camera_metadata.h"
+      ],
+      "group": 5
+    },
+    {
+      "name": "완료 요청과 후처리 동기화",
+      "principle": "Android는 후처리 대기 스트림 맵을 뮤텍스로 보호한다. GStreamer는 완료 요청 큐를 별도 잠금으로 보호하고 큐에서 꺼낸 뒤 패드별 처리를 이어간다.",
+      "example": "GStreamer의 processRequest는 잠금 안에서 완료 요청을 꺼내며, 꺼낼 요청이 없으면 -ENOBUFS를 반환한다.",
+      "limit": "Android 후처리의 실제 수행 순서와 두 환경 사이의 동기화 관계는 발췌에서 확인할 수 없다.",
+      "evidence": [
+        {
+          "file": "src/android/camera_request.h",
+          "offset": 1388,
+          "sha256": "b88037e3415256516e027ccbb55035712c18ae9a0ba09d24dcc8fca2aab24b02"
+        },
+        {
+          "file": "src/gstreamer/gstlibcamerasrc.cpp",
+          "offset": 8886,
+          "sha256": "f86948d2275dabee92dcf6425ad18661947abd0e21853e3fbd5ff6f75c3bda4b"
+        },
+        {
+          "file": "src/gstreamer/gstlibcamerasrc.cpp",
+          "offset": 9037,
+          "sha256": "91649fa8da8cff5eea385510036c5f7084d55a36e07b8acb8c9df9168c6a9369"
+        }
+      ],
+      "files": [
+        "src/android/camera_request.h",
+        "src/gstreamer/gstlibcamerasrc.cpp"
+      ],
+      "group": 5
+    },
+    {
+      "name": "프레임 번호를 통한 파이프라인과 IPA의 제어값 교환",
+      "principle": "IPA 로드 시 프록시를 생성하고 센서 제어, 파라미터 완료, 메타데이터 준비 콜백을 연결한다. 요청 처리 시 프레임 번호와 요청 제어값을 IPA에 전달한다. RAW가 아니면 파라미터 계산을 요청하고, 계산 완료 콜백에서 해당 프레임의 파라미터 및 통계 버퍼를 큐에 넣는다. IPA가 반환한 센서 제어값은 지연 제어에 넣고, 메타데이터는 해당 요청에 병합한다.",
+      "example": "rkisp1은 RAW 이미지 버퍼가 취소되지 않고 준비되면 버퍼의 시퀀스로 지연 제어값을 조회해 프레임 번호 및 통계 버퍼 식별자 0과 함께 IPA의 processStats에 전달한다.",
+      "limit": "발췌에는 loadIPA를 호출하는 시점과 비 RAW 통계 버퍼가 준비된 뒤 IPA에 전달되는 경로가 나오지 않는다. 지연 제어값이 실제 센서에 적용되는 시점과 IPA 내부 상태 갱신 순서도 확인할 수 없다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 10520,
+          "sha256": "70ced930b224c28c7902c3379d431e6a680703db862cd3c235f285ce1b32cca4"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 36083,
+          "sha256": "e66c64b9106319c71581cd36aa86ac48d4767548797f93a747c095494866a89e"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 36357,
+          "sha256": "5e9b814249f00f6b24360ff27b345744acb5b20745db4352038b328a3fbfa9d1"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 12912,
+          "sha256": "2900426f5b87a4a06c066786d6f778c2c91ee693bb3afdba9b9a7b2601883694"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 13246,
+          "sha256": "32b2f5b3ba2d3cd187662ad0fd93ad387469537df18ba22372beadf6858fc011"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 13447,
+          "sha256": "1484b21ec8e08a066ae5f3249bcd868f24cacc3f4c67eed94c49a921bce35b9b"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 44758,
+          "sha256": "4c2be888d4231f5a9e902783c68b9ff62d6a56b8037503ea68e9b306e86439f9"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+      ],
+      "followup": 1
+    },
+    {
+      "name": "센서 제약을 반영한 경로 설정과 버퍼 준비",
+      "principle": "RKISP1 경로는 센서 크기 중 경로의 최대 너비와 높이를 넘는 크기를 제외하고, RAW 스트림 형식은 센서가 해당 미디어 버스 코드를 지원하는 경우에만 포함한다. 활성화된 경로를 시작할 때는 스트림 설정의 버퍼 수를 전달하고, 경로는 그 수로 V4L2 장치의 버퍼 가져오기를 준비한다.",
+      "example": "RAW 형식 SBGGR10은 MEDIA_BUS_FMT_SBGGR10_1X10에 대응한다. 메인 경로가 활성화되면 mainPath_.start()에 해당 스트림의 bufferCount를 전달하고, start()는 이를 video_->importBuffers()에 전달한다.",
+      "limit": "이 내용은 제시된 RKISP1 코드에 한정된다. RAW 크기를 스트림 형식에 추가하는 코드와 전체 검증 흐름은 생략되어 있다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 4741,
+          "sha256": "999350d7258a53265ea6794e328573a018980949e31a2111bf4de5c085a2e593"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 6374,
+          "sha256": "b7d1c993b6d2063bb23f6756fb45fb704c2dde68bf329495891032fd79275b1a"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 1443,
+          "sha256": "b290a8a2ed26a16440c4812cb32cdc6f7df725084c79f42a3428faeb3253a4c1"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 34784,
+          "sha256": "595ab00b5237a35e28954fd90f46a772262145ac117aeb10f3a04c458ac7d884"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 14451,
+          "sha256": "24a98fdc94705cb01511d2a56f4e2386ba1c37c57bd15f2b8335c417afc300e5"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+      ],
+      "followup": 2
+    },
+    {
+      "name": "Android 버퍼 펜스의 결과 반환",
+      "principle": "Direct 스트림 요청이 완료되면 프레임 버퍼에서 펜스를 회수하고, 펜스 처리가 실패해 펜스가 남아 있으면 기술자에 복원한다. 결과를 프레임워크에 보낼 때 남은 펜스를 release fence로 넘긴다.",
+      "example": "CameraDevice는 Direct 스트림의 frameBuffer에서 releaseFence()를 호출하고, 결과 버퍼에 buffer.fence.release()를 넣어 process_capture_result 콜백으로 전달한다.",
+      "limit": "발췌에는 Direct 스트림에 펜스와 버퍼를 요청에 추가하는 코드와 Internal·Mapped 스트림의 후처리 중 펜스 처리 코드가 없다.",
+      "evidence": [
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 34088,
+          "sha256": "a5c387fe9039f4d1241cf8613124d4ee9ffa5dcb55fa31886f74b4d55e8eace1"
+        },
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 34173,
+          "sha256": "f92ef75b5fd98e19cd5635d412239612df8d7c72ad3308885624eac1b0acc8cb"
+        },
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 39514,
+          "sha256": "866d5362035d156f850424bfda9dfc06a345d2606c17d7f2409037aacff5863b"
+        },
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 39777,
+          "sha256": "e11a81759a1f7ea89c1547dcf19bd08bd86f55e7a362c365444ac841626be7e3"
+        }
+      ],
+      "files": [
+        "src/android/camera_device.cpp"
+      ],
+      "followup": 3
+    },
+    {
+      "name": "프레임별 IPA 처리와 지연 센서 제어 연결",
+      "principle": "카메라 생성 시 센서별 지연값으로 지연 제어를 만들고 ISP 프레임 시작을 제어 적용에 연결한 뒤 IPA를 로드한다. IPA는 요청의 프레임 컨텍스트를 할당하고, 통계 처리 시 같은 프레임의 센서 값을 기록한 후 활성 알고리즘을 실행한다. 이어 센서 제어를 내보내고 메타데이터를 전달한다.",
+      "example": "비 RAW 통계 처리에서는 매핑된 통계 버퍼를 읽고, 알고리즘 처리 후 setControls(frame)을 호출한 다음 metadataReady를 발생시킨다.",
+      "limit": "RAW 통계 처리에서는 통계 포인터가 null이다. 센서 제어를 내보낼 때 사용하는 프레임 번호는 센서 내부 지연 등을 고려해야 한다는 코드의 TODO가 있다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 39727,
+          "sha256": "95d0bca2e6fbe59d48d9dd73bce98925fb41af19ad5c780e4505a8e70a1da694"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 40315,
+          "sha256": "1863d700ddc7e0a12fd816e4dbc5fc614ee97e0a88cd9948ae629c6d9be890a2"
+        },
+        {
+          "file": "src/ipa/rkisp1/rkisp1.cpp",
+          "offset": 7524,
+          "sha256": "72710859bd17d72649459b6f45e1c98fca2c39d2a2bebb7bab308bfc45df09b3"
+        },
+        {
+          "file": "src/ipa/rkisp1/rkisp1.cpp",
+          "offset": 9024,
+          "sha256": "ead8d16b8405cc5659b2fdf94b5e473f23d1b015b3660c06470b271fe889d21f"
+        },
+        {
+          "file": "src/ipa/rkisp1/rkisp1.cpp",
+          "offset": 9092,
+          "sha256": "24f26c47b77366afa4824a0854f3b6b7fac4e6ec2a061f3854b1d932385b9e5e"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "src/ipa/rkisp1/rkisp1.cpp"
+      ],
+      "followup": 4
+    },
+    {
+      "name": "Android Direct 버퍼의 요청 연결과 펜스 이전",
+      "principle": "Direct 스트림에서는 Android 버퍼로 만든 프레임 버퍼를 요청 기술자가 수명 관리하고, 스트림과 프레임 버퍼를 libcamera 요청에 연결한다. addBuffer가 성공하면 유효한 펜스는 프레임 버퍼로 이동한다.",
+      "example": "Direct 분기에서 createFrameBuffer로 버퍼를 만들고 기술자에 보관한 뒤, acquire fence와 함께 addBuffer를 호출한다.",
+      "limit": "addBuffer는 유효하지 않은 스트림, 기존 펜스가 남은 버퍼 또는 이미 버퍼가 연결된 스트림을 거부한다. 발췌에는 이 호출의 반환값 처리가 보이지 않는다.",
+      "evidence": [
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 29795,
+          "sha256": "423ae1f63336d29114a683725e401208c2738bcb14de797f5758067b82b0791a"
+        },
+        {
+          "file": "src/android/camera_device.cpp",
+          "offset": 30556,
+          "sha256": "f1a6ed6a2d957a45fba7d0a38d44fa16004d560eec05d5fc7c91e0654cd3ae7b"
+        },
+        {
+          "file": "src/libcamera/request.cpp",
+          "offset": 14515,
+          "sha256": "7062e833c74fe9392367cd281e48c55b6d304add3ff02b7b47938f86d0e47917"
+        }
+      ],
+      "files": [
+        "src/android/camera_device.cpp",
+        "src/libcamera/request.cpp"
+      ],
+      "followup": 5
+    },
+    {
+      "name": "센서 크기를 반영한 경로 검증과 센서 포맷 선택",
+      "principle": "RAW 후보에는 경로 최대 크기를 넘지 않는 센서 크기를 각각 최소와 최대가 같은 크기 범위로 추가한다. RAW 경로 검증에서는 요청 크기를 제한하고 센서가 반환한 크기를 스트림 크기의 최소·최대로 사용한다. 전체 설정 검증에서는 경로별로 조정 없이 먼저 시도하고 필요하면 조정을 허용한 뒤, 누적된 센서 크기와 메인 경로의 최대 크기로 센서 포맷을 선택한다.",
+      "example": "RAW 요청에서 센서 포맷을 얻으면 minResolution과 maxResolution을 모두 sensorFormat.size로 설정하고 cfg->size를 그 범위로 조정한다. 명시된 센서 출력 크기가 반환된 크기와 다르면 Invalid를 반환한다.",
+      "limit": "발췌에서 누적 센서 크기를 갱신하고 검증된 설정을 최종 스트림에 기록하는 부분이 생략되어 전체 전달 과정을 확인할 수 없다. tryFormat이 반환한 크기를 cfg->size에 반영하는 코드도 제시되지 않았다.",
+      "evidence": [
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 6808,
+          "sha256": "857febc8e0d8952dea2eb21774dda40fdf2a1f5069907ec940206b64386cfa84"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 10492,
+          "sha256": "b39539bd974394addd266c5eda83d2df2f1f03ca9f398ab4a2ae5b156f913c54"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+          "offset": 11568,
+          "sha256": "f729b230d6854bc78ab7e4a2bd7f52f1ce1c05c436f0ec24281329c42f8542ff"
+        },
+        {
+          "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+          "offset": 20789,
+          "sha256": "7406d6fd585e83726e834c5eface3a0927aef56ca52e2eba2934e6f304aa6497"
+        }
+      ],
+      "files": [
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+      ],
+      "followup": 6
+    }
+  ],
+  "findings": [
+    {
+      "step": 1,
+      "question": "파이프라인은 IPA를 언제 생성하고 요청과 프레임의 통계 및 센서 제어값을 어떻게 주고받나요?",
+      "related": [
+        2,
+        13,
+        14,
+        15,
+        16
+      ],
+      "added": [
+        21
+      ],
+      "remaining": "loadIPA의 호출 경로와 생성 시점, 비 RAW 통계 전달 경로, 지연 제어의 센서 적용 시점 및 IPA 내부의 프레임별 상태 갱신 순서를 추가로 조사해야 한다."
+    },
+    {
+      "step": 1,
+      "question": "센서와 V4L2의 형식 및 버퍼 제약이 파이프라인 설정과 버퍼 준비에 어떻게 연결되나요?",
+      "related": [
+        4,
+        10,
+        11,
+        12
+      ],
+      "added": [
+        22
+      ],
+      "remaining": "생략된 RAW 크기 추가 코드와 전체 검증 흐름을 확인해야 센서 크기가 최종 스트림 설정에 반영되는 과정을 완전히 설명할 수 있다."
+    },
+    {
+      "step": 1,
+      "question": "Android와 GStreamer는 각 환경의 요청과 버퍼를 libcamera 요청으로 연결하고 완료 후 어떻게 돌려주나요?",
+      "related": [
+        6,
+        17,
+        18,
+        20
+      ],
+      "added": [
+        23
+      ],
+      "remaining": "Android 요청의 제어값 변환, addBuffer 호출 및 펜스·버퍼 소유권 이전을 확인해야 한다. GStreamer의 attachBuffer 내부에서 최초 버퍼 참조를 확보하는 방식과 완료 버퍼를 패드로 반환하는 코드를 확인해야 한다."
+    },
+    {
+      "step": 2,
+      "question": "rkisp1 파이프라인과 IPA의 프레임별 처리와 센서 제어 적용은 어떤 순서로 이어지나요?",
+      "related": [
+        13,
+        15,
+        16,
+        21
+      ],
+      "added": [
+        24
+      ],
+      "remaining": "발췌에는 파이프라인이 비 RAW 통계 버퍼와 해당 센서 제어값을 processStats에 전달하는 호출부와 DelayedControls::applyControls의 실제 적용 구현이 없어 그 세부 순서는 확인하지 못했다."
+    },
+    {
+      "step": 2,
+      "question": "Android와 GStreamer는 요청과 버퍼의 소유권을 어떻게 연결하고 완료 후 반환하나요?",
+      "related": [
+        6,
+        17,
+        18,
+        20,
+        23
+      ],
+      "added": [
+        25
+      ],
+      "remaining": "Android 요청 기술자의 생성 및 전체 요청 소유권 이전, 완료 후 내부 버퍼 반환 경로는 추가 확인이 필요하다. GStreamer의 최초 GstBuffer 참조 확보와 완료된 요청에서 패드로 버퍼를 전달하기까지의 연결도 추가 확인이 필요하다. 발췌에는 gst_pad_push 호출 자체는 보인다."
+    },
+    {
+      "step": 2,
+      "question": "rkisp1에서 센서 크기는 전체 검증을 거쳐 최종 스트림 설정에 어떻게 반영되나요?",
+      "related": [
+        4,
+        11,
+        22
+      ],
+      "added": [
+        26
+      ],
+      "remaining": "누적 센서 크기의 계산, 검증된 경로 설정의 저장, 최종 스트림 설정과 선택된 센서 포맷의 적용을 확인하려면 생략된 validateConfig 본문과 이후 구성 코드를 조사해야 한다."
+    }
+  ],
+  "stop": "pass_limit",
+  "visual_reason": "근거가 있는 관계만 그림에 표시하고 번호로 조건 표와 연결합니다. 관계가 확인되지 않은 구성 요소는 역할 표에서만 다룹니다. 열린 질문은 확인할 이유와 짝지어 읽으면 충분해 별도 그림을 생략합니다."
+}
