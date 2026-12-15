@@ -1,0 +1,7 @@
+flowchart TB
+%% sdd:translations {"cfeBufferDequeue: 실행 중 <br/>큐가 비었거나 뒤 작업이 <br/>완료되면 새 작업을 <br/>추가하고, 뒤 작업에 CFE <br/>스트림 버퍼를 저장합니다.": "cfeBufferDequeue: While <br/>running, adds a new job if <br/>the queue is empty or the <br/>back job is complete, and <br/>stores the CFE stream <br/>buffer in the back job.", "tryRunPipeline: Idle이고 <br/>요청이 있으며 큐 앞 작업이 <br/>완료돼야 진행합니다.": "tryRunPipeline: Proceeds <br/>only when Idle, a request <br/>is available, and the job <br/>at the front of the queue <br/>is complete.", "버퍼를 모을 때": "When collecting buffers", "실행을 판단할 때": "When deciding whether to run", "언제 어느 쪽 작업을 <br/>확인할까요?": "Which end do we check and <br/>when?"}
+  v_question["언제 어느 쪽 작업을 <br/>확인할까요?"]
+  v_collect["cfeBufferDequeue: 실행 중 <br/>큐가 비었거나 뒤 작업이 <br/>완료되면 새 작업을 <br/>추가하고, 뒤 작업에 CFE <br/>스트림 버퍼를 저장합니다."]
+  v_run["tryRunPipeline: Idle이고 <br/>요청이 있으며 큐 앞 작업이 <br/>완료돼야 진행합니다."]
+  v_question -->|"버퍼를 모을 때"| v_collect
+  v_question -->|"실행을 판단할 때"| v_run

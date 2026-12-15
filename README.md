@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [PiSP에서 다음 프레임을 기다릴 때 확인할 작업과 버퍼](https://ttolsun.github.io/libcamera-sdd/validation/pisp-cfe-cc00c969/) · [English](https://ttolsun.github.io/libcamera-sdd/validation/pisp-cfe-cc00c969/en/) · [검토 기록](publication/pisp-cfe-cc00c969/README.md) · `cc00c969` 기준 별도 문서
+
 - [버퍼가 먼저 끝나도 요청을 기다리는 이유](docs/validation/design-study-cc00c969/request.md) · [장치 없는 가상 카메라의 등록 과정](docs/validation/design-study-cc00c969/pipeline.md) · [독립 독자 시험](publication/design-study-cc00c969/README.md) · `cc00c969` 기준 한국어 설계 원고
 
 - [가상 카메라가 요청의 버퍼 목록을 두 번 순회하는 이유](https://ttolsun.github.io/libcamera-sdd/validation/virtual-request-cc00c969/) · [English](https://ttolsun.github.io/libcamera-sdd/validation/virtual-request-cc00c969/en/) · [검증 기록](publication/virtual-request-cc00c969/README.md) · `cc00c969` 기준 별도 문서

@@ -1,0 +1,83 @@
+{
+  "items": [
+    {
+      "id": "index.html#$heading-0",
+      "decision": "omit",
+      "reason": "독자에게 확인할 대상을 안내하는 짧은 도입이므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "5e4ad3a6e418161d792fe09b298b19dc61e08c640f6027a21d5937e7e9fc5337"
+    },
+    {
+      "id": "index.html#새-버퍼를-넣을-때와-실행할-때-확인하는-작업",
+      "decision": "present",
+      "reason": "완료 조건과 큐의 앞·뒤를 사용하는 시점을 정확히 설명하며, 공유 그림이 두 판단을 비교합니다(837–842, 1720–1721, 1731–1744, 2340–2347행).",
+      "input_sha256": "611a861208a668c71494743231a86eae972e530ae4c293e8ae3f9e160e896cd8"
+    },
+    {
+      "id": "index.html#cfe-작업-큐의-앞과-뒤를-확인하는-조건",
+      "decision": "present",
+      "reason": "그림은 버퍼 수집과 실행 판단을 질문에서 각각 분기해 비교하며 실행 순서를 주장하지 않습니다. 노드와 간선은 소스 및 본문과 일치합니다(1731–1744, 2340–2347행).",
+      "input_sha256": "c3240828a5c91d404417e3e57d0099e7a8aee543d07db95b2775307515446356"
+    },
+    {
+      "id": "index.html#소스-근거",
+      "decision": "omit",
+      "reason": "소스 안내는 짧은 탐색 정보이므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "169add092dd2b144db595319d35bac00c42d2867a7a8ddc6c242b8d635491be4"
+    },
+    {
+      "id": "index.html#page-evidence",
+      "decision": "omit",
+      "reason": "생성·검토 상태와 커밋을 표시하는 메타데이터이므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "89e4f57eaf4dd8b90ea1f4bf3cb813cf4fa72e608d04c85a1c03f7d3901e9ace"
+    },
+    {
+      "id": "en/index.html#$heading-0",
+      "decision": "omit",
+      "reason": "번역 검토 상태와 짧은 도입을 표시하며 한국어 도입과 뜻이 일치하므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "587eef9db5c7c2ec7e42f102979c3af504ce9cb97cbbcc23e96fa9539edc9450"
+    },
+    {
+      "id": "en/index.html#새-버퍼를-넣을-때와-실행할-때-확인하는-작업",
+      "decision": "present",
+      "reason": "영문은 한국어의 조건과 앞·뒤 작업의 역할을 충실히 옮겼고 공유 그림으로 비교할 수 있습니다(837–842, 1731–1744, 2340–2347행).",
+      "input_sha256": "0f4c2edd17ef428d8efeaa9c598747cbc191eda3b06f2ea895f6eb9a382dc953"
+    },
+    {
+      "id": "en/index.html#cfe-작업-큐의-앞과-뒤를-확인하는-조건",
+      "decision": "present",
+      "reason": "영문 그림은 한국어 그림의 노드와 간선 의미를 보존하며 두 판단의 관계를 나타냅니다(1731–1744, 2340–2347행).",
+      "input_sha256": "ab0c0935d6cfa60f9bd7c6fb78b8d39cf96dbbc4959dcd591fedf6d5770cb79d"
+    },
+    {
+      "id": "en/index.html#소스-근거",
+      "decision": "omit",
+      "reason": "한국어와 일치하는 짧은 소스 안내이므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "d7988fe5366fed5302b20e87ac2e41f00a53a424e4585eaa47340a4534abc873"
+    },
+    {
+      "id": "en/index.html#page-evidence",
+      "decision": "omit",
+      "reason": "생성·검토 정보를 한국어와 일치하게 표시하는 메타데이터이므로 별도 그림이 필요하지 않습니다.",
+      "input_sha256": "ca70970b825fe739703e794d43f682be22150284e65fda32211f45a791d293ab"
+    }
+  ],
+  "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "file": "src/libcamera/pipeline/rpi/pisp/pisp.cpp",
+  "lines": [
+    [
+      837,
+      842
+    ],
+    [
+      1715,
+      1744
+    ],
+    [
+      2334,
+      2347
+    ]
+  ],
+  "human_review": "pending",
+  "source_window_sha256": "8671c117ed951911e2d2f57e2269ca301f52572d00bb058f8702872ba096d99b",
+  "build_id": "50689fcbebf28cda3dc427d3ab3082be6d06d5e8a421acc3b3f131b15b210f0c"
+}
