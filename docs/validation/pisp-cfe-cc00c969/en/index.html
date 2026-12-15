@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions for PiSP to process the next frame · libcamera · PiSP job queue</title><link rel="stylesheet" href="../assets/reading.css?v=46721d0841"><link rel="alternate" hreflang="ko" href="../index.html"><link rel="alternate" hreflang="en" href="index.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera · PiSP job queue</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../index.html">한국어</a><a lang="en" hreflang="en" href="index.html" aria-current="true">English</a></nav></details><button id="search-open" hidden>Find in document <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Document menu"><details class="nav-group" data-nav-id="group-4d181b0a0e0a714cf7c93789" open><summary>Design document</summary><a href="index.html" aria-current="page">Conditions for PiSP to process the next frame</a></details></nav><p class="sidebar-note">Extract the structure from the code and<br> review it alongside the evidence.</p></aside>
+<main id="main"><p class="breadcrumb">Design document <span>/</span> Conditions for PiSP to process the next frame</p><h1>Conditions for PiSP to process the next frame</h1><div class="page-state"><span class="review-state">Before human review</span><span>Automated checks passed</span><span class="generation-method">Authored from the extracted structure and a model-written draft</span><a class="state-help" href="#page-evidence">Status descriptions ↓</a></div>
+<details class="mobile-toc"><summary>Table of contents</summary><div class="toc">
+<ul>
+<li><a href="#새-버퍼를-넣을-때와-실행할-때-확인하는-작업">Checks when adding a new buffer and when running</a><ul>
+<li><a href="#cfe-작업-큐의-앞과-뒤를-확인하는-조건">Conditions for checking the front and back of the CFE job queue</a></li>
+</ul>
+</li>
+<li><a href="#소스-근거">Source evidence</a></li>
+</ul>
+</div>
+</details><p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>When PiSP cannot process the next frame, check which buffers and requests are ready.</strong></p><details class="note scope-notices">
+<summary>Design questions and scope of verification</summary>
+<p>The links between each answer and its evidence have been checked. The meaning and execution results require human review.</p>
+<ul class="coverage-links"><li><p>When PiSP holds off execution, which job and buffers in the CFE queue should you check?</p><p><a href="#새-버퍼를-넣을-때와-실행할-때-확인하는-작업">Checks when adding a new buffer and when running</a></p></li></ul><p><span>Review scope</span>: <span>Links between code evidence and explanations</span></p>
+</details>
+<h2 id="새-버퍼를-넣을-때와-실행할-때-확인하는-작업">Checks when adding a new buffer and when running</h2>
+<p data-sdd-evidence="[[&quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334&quot;, &quot;&lt;a class=\&quot;citation\&quot; href=\&quot;https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L2334\&quot;&gt;&lt;code&gt;src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334&lt;/code&gt;&lt;/a&gt;&quot;], [&quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:837&quot;, &quot;&lt;a class=\&quot;citation\&quot; href=\&quot;https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L837\&quot;&gt;&lt;code&gt;src/libcamera/pipeline/rpi/pisp/pisp.cpp:837&lt;/code&gt;&lt;/a&gt;&quot;], [&quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715&quot;, &quot;&lt;a class=\&quot;citation\&quot; href=\&quot;https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L1715\&quot;&gt;&lt;code&gt;src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715&lt;/code&gt;&lt;/a&gt;&quot;]]" data-sdd-excerpts="{&quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334&quot;: [&quot;#source-c9d70ae5c2c4998e&quot;], &quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:837&quot;: [&quot;#source-1f5fa7bea7cf3de8&quot;], &quot;src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715&quot;: [&quot;#source-b86f35f5f77e5f05&quot;]}"><code>PiSPCameraData::tryRunPipeline()</code> returns if the state is not <code>State::Idle</code> or if the request queue or CFE job queue is empty. If both queues contain entries, it checks the front job in the CFE queue and considers it complete only if both the <code>Output0</code> and <code>Stats</code> buffers are present and, when <code>sensorMetadata_</code> is enabled, the <code>Embedded</code> buffer is also present. It returns if the front job is incomplete. Even if the front job is complete and the back job is incomplete, it does not use the back job's completion status to decide whether to run. When running, <code>PiSPCameraData::cfeBufferDequeue()</code> adds a new job if the CFE queue is empty or the back job is complete, then records the buffer in the job at the back of the queue.</p>
+<!-- sdd:visual:cfe-queue -->
+<h3 id="cfe-작업-큐의-앞과-뒤를-확인하는-조건">Conditions for checking the front and back of the CFE job queue</h3>
+<pre class="mermaid">flowchart TB
+
+  v_question["Which end do we check and &lt;br/&gt;when?"]
+  v_collect["cfeBufferDequeue: While &lt;br/&gt;running, adds a new job if &lt;br/&gt;the queue is empty or the &lt;br/&gt;back job is complete, and &lt;br/&gt;stores the CFE stream &lt;br/&gt;buffer in the back job."]
+  v_run["tryRunPipeline: Proceeds &lt;br/&gt;only when Idle, a request &lt;br/&gt;is available, and the job &lt;br/&gt;at the front of the queue &lt;br/&gt;is complete."]
+  v_question --&gt;|"When collecting buffers"| v_collect
+  v_question --&gt;|"When deciding whether to run"| v_run</pre>
+<p><a href="index.cfe-queue.mmd">Mermaid source</a></p>
+<details class="note">
+<summary>Diagram evidence and scope of verification</summary>
+<p>How does collecting buffers differ from deciding whether to run?</p>
+<p>Source-linked interpretation · automatic link check only · meaning and device execution not yet verified</p>
+<p>LLM-generated diagram draft · Awaiting human review</p>
+<p>Authoring model: <code>cli/codex/gpt-6.1-terra</code></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Elements and transitions</th>
+<th>Source evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span data-sdd-label-en="Which end do we check and when?">Which end do we check and when?</span></td>
+<td><a href="#source-b86f35f5f77e5f05">src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715</a> · <a href="#source-c9d70ae5c2c4998e">src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="cfeBufferDequeue: While running, adds a new job if the queue is empty or the back job is complete, and stores the CFE stream buffer in the back job.">cfeBufferDequeue: While running, adds a new job if the queue is empty or the back job is complete, and stores the CFE stream buffer in the back job.</span></td>
+<td><a href="#source-b86f35f5f77e5f05">src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="tryRunPipeline: Proceeds only when Idle, a request is available, and the job at the front of the queue is complete.">tryRunPipeline: Proceeds only when Idle, a request is available, and the job at the front of the queue is complete.</span></td>
+<td><a href="#source-c9d70ae5c2c4998e">src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="When collecting buffers">When collecting buffers</span></td>
+<td><a href="#source-b86f35f5f77e5f05">src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715</a></td>
+</tr>
+<tr>
+<td><span data-sdd-label-en="When deciding whether to run">When deciding whether to run</span></td>
+<td><a href="#source-c9d70ae5c2c4998e">src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334</a></td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<!-- /sdd:visual:cfe-queue -->
+
+
+
+<details class="evidence-links evidence-section"><summary>Section-wide evidence: <span>3</span> items</summary><ul><li><code>src/libcamera/pipeline/rpi/pisp/pisp.cpp</code><span class="evidence-lines"><a href="#source-c9d70ae5c2c4998e" aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334 excerpt"><code>L2334</code> excerpt</a> · <a aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L2334">Full source <code>L2334</code></a> · <a href="#source-1f5fa7bea7cf3de8" aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:837 excerpt"><code>L837</code> excerpt</a> · <a aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:837" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L837">Full source <code>L837</code></a> · <a href="#source-b86f35f5f77e5f05" aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715 excerpt"><code>L1715</code> excerpt</a> · <a aria-label="src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715" class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L1715">Full source <code>L1715</code></a></span></li></ul></details><h2 id="소스-근거">Source evidence</h2>
+<details class="source-excerpts"><summary><span>3</span> source excerpts</summary>
+<p>Each excerpt appears only once. Expand the source you need to compare it with the explanation.</p>
+<p><a id="source-1f5fa7bea7cf3de8"></a></p>
+<details class="note">
+<summary>Source evidence: src/libcamera/pipeline/rpi/pisp/pisp.cpp:837</summary>
+<p>Excerpt range: <a class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L837"><code>src/libcamera/pipeline/rpi/pisp/pisp.cpp:837</code></a> to <code>842</code></p>
+<p>SHA-256: <code>682ace33c9b5cee865b9e9db42ae027111fc3312dabe5bf5d5f0259f5f71ee31</code></p>
+<div class="highlight"><pre><span></span><code>bool cfeJobComplete(const CfeJob &amp;job) const
+    {
+        return job.buffers.count(&amp;cfe_[Cfe::Output0]) &amp;&amp;
+               job.buffers.count(&amp;cfe_[Cfe::Stats]) &amp;&amp;
+               (!sensorMetadata_ ||
+            job.buffers.count(&amp;cfe_[Cfe::Embedded]));
+</code></pre></div>
+</details>
+<p><a id="source-b86f35f5f77e5f05"></a></p>
+<details class="note">
+<summary>Source evidence: src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715</summary>
+<p>Excerpt range: <a class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L1715"><code>src/libcamera/pipeline/rpi/pisp/pisp.cpp:1715</code></a> to <code>1744</code></p>
+<p>SHA-256: <code>9da8349b91867ec63c16c316deb8e09839cffe879ed3dddcee5b49b4ac76c4e3</code></p>
+<div class="highlight"><pre><span></span><code>void PiSPCameraData::cfeBufferDequeue(FrameBuffer *buffer)
+{
+    RPi::Stream *stream = nullptr;
+    int index = 0;
+
+    if (!isRunning())
+        return;
+
+    for (RPi::Stream &amp;s : cfe_) {
+        index = s.getBufferId(buffer);
+        if (index) {
+            stream = &amp;s;
+            break;
+        }
+    }
+
+    /* If the last CFE job has completed, we need a new job entry in the queue. */
+    if (cfeJobQueue_.empty() || cfeJobComplete(cfeJobQueue_.back()))
+        cfeJobQueue_.push({});
+
+    CfeJob &amp;job = cfeJobQueue_.back();
+
+    /* The buffer must belong to one of our streams. */
+    ASSERT(stream);
+
+    LOG(RPI, Debug) &lt;&lt; "Stream " &lt;&lt; stream-&gt;name() &lt;&lt; " buffer dequeue"
+            &lt;&lt; ", buffer id " &lt;&lt; index
+            &lt;&lt; ", timestamp: " &lt;&lt; buffer-&gt;metadata().timestamp;
+
+    job.buffers[stream] = buffer;
+</code></pre></div>
+</details>
+<p><a id="source-c9d70ae5c2c4998e"></a></p>
+<details class="note">
+<summary>Source evidence: src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334</summary>
+<p>Excerpt range: <a class="citation" href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L2334"><code>src/libcamera/pipeline/rpi/pisp/pisp.cpp:2334</code></a> to <code>2347</code></p>
+<p>SHA-256: <code>80980e6b38a8a0892b238a3c66ab08d2e5d6f458229400e17e09a06db2655031</code></p>
+<div class="highlight"><pre><span></span><code>void PiSPCameraData::tryRunPipeline()
+{
+    /*
+     * If any of our request or buffer queues are empty, we cannot proceed.
+     * Also, check that the next job is complete and ready to run.
+     */
+    if (state_ != State::Idle || requestQueue_.empty() ||
+        cfeJobQueue_.empty() || !cfeJobComplete(cfeJobQueue_.front()))
+        return;
+
+    CfeJob &amp;job = cfeJobQueue_.front();
+
+    /* Take the first request from the queue and action the IPA. */
+    Request *request = requestQueue_.front();
+</code></pre></div>
+</details>
+</details>
+
+<p>Next step: <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L2334-L2347">Code for PiSP execution conditions</a></p></article><section class="evidence"><h2 id="page-evidence">Document generation and review information</h2><dl><dt>Generation method</dt><dd>Extracted facts and LLM explanations</dd><dt>Verification scope</dt><dd>Tables and figures are generated from facts, and an LLM writes the descriptions. Citation, sentence, and configured structure checks are applied.</dd><dt>Automated checks</dt><dd>Passed (<code>ok</code>). The validation scope lists the items checked. A person verifies whether the descriptions are accurate.</dd><dt>Human review</dt><dd>Before human review</dd><dt>Commit used for analysis</dt><dd><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></dd><dt>Document generation time</dt><dd><code>2026-12-15 15:02:57+00:00</code></dd><dt>Text generation model</dt><dd><code>cli/codex/gpt-6.1-terra</code></dd></dl><details class="note manuscript-record"><summary>Records from when the draft was written</summary><p>This is the record saved in the draft at the time. It may differ from the current document's standards.</p><ul><li>Evidence file: <code>src/libcamera/pipeline/rpi/pisp/pisp.cpp</code></li><li>Evidence level: Code verified (static analysis, simple_compdb configuration, commit <code>cc00c96902</code>)</li><li>Automated checks (citations, sentences, and configured structure): Passed</li><li>Review status recorded on: 2026-12-16 · Awaiting human review</li></ul></details><a href="../index.md">Markdown source ↗</a></section><nav class="pagination" aria-label="Previous and next documents"></nav>
+<footer>Generated by camera-hal-sdd-generator · Citation checks and human content review are separate.</footer></main>
+<aside class="page-toc"><nav aria-label="Current page contents"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#새-버퍼를-넣을-때와-실행할-때-확인하는-작업">Checks when adding a new buffer and when running</a><ul>
+<li><a href="#cfe-작업-큐의-앞과-뒤를-확인하는-조건">Conditions for checking the front and back of the CFE job queue</a></li>
+</ul>
+</li>
+<li><a href="#소스-근거">Source evidence</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Find in document</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search documents, sections, terms, and code elements</label><input id="search-input" type="search" autocomplete="off" placeholder="e.g., Pipeline, IPA, class relationships"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Class relationships</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find an element</label><input id="node-search" type="search" placeholder="Diagram elements and function names"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Collapse">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to screen</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag with a mouse or swipe to move the diagram. 'Fit to screen' shows an overview of the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script defer src="../assets/site.js?v=46721d0841"></script><script defer src="../assets/reader-tools.js?v=46721d0841"></script></body></html>

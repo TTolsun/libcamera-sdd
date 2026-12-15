@@ -1,0 +1,38 @@
+sections:
+- id: pisp-cfe
+  output: index.md
+  kind: prose
+  title: PiSP가 다음 프레임을 처리할 수 있는 조건
+  lead: PiSP에서 다음 프레임을 처리하지 못할 때 어떤 버퍼와 요청이 준비됐는지 확인하세요.
+  reader: Raspberry Pi의 카메라 파이프라인을 디버깅하는 개발자
+  design_generation: llm
+  semantic_review: true
+  show_evidence: true
+  watch: [src/libcamera/pipeline/rpi/pisp/pisp.cpp]
+  design_requirements:
+  - id: cfe
+    question: PiSP가 실행을 보류하면 CFE 큐의 어느 작업과 어떤 버퍼를 확인해야 합니까?
+  design_topics:
+  - id: queue
+    title: 새 버퍼를 넣을 때와 실행할 때 확인하는 작업
+    covers: [cfe]
+    question: 버퍼를 모을 때와 다음 작업을 실행할 때 큐의 어느 쪽을 검사합니까? 어떤 조건이면 실행을 보류합니까?
+    prompt: >-
+      장치에서 다음 프레임을 기다리는 개발자가 확인할 순서로 설명하세요. Idle 상태, 요청과 작업의 존재, Output0과 Stats, sensorMetadata_가 켜졌을 때만 필요한 Embedded를 빠짐없이 구분하세요.
+      앞 작업이 준비됐지만 뒤 작업이 미완성인 예를 들어 실행 판단에 왜 앞 작업이 중요한지 설명하세요. 큐가 비었을 때의 동작도 구분하세요. 실제 장애가 재현됐다고 말하지 마세요.
+    sources:
+    - id: ready
+      file: src/libcamera/pipeline/rpi/pisp/pisp.cpp
+      start: bool cfeJobComplete(const CfeJob &job) const
+      end: 'job.buffers.count(&cfe_[Cfe::Embedded]));'
+    - id: collect
+      file: src/libcamera/pipeline/rpi/pisp/pisp.cpp
+      start: void PiSPCameraData::cfeBufferDequeue(FrameBuffer *buffer)
+      end: job.buffers[stream] = buffer;
+    - id: run
+      file: src/libcamera/pipeline/rpi/pisp/pisp.cpp
+      start: void PiSPCameraData::tryRunPipeline()
+      end: Request *request = requestQueue_.front();
+  next:
+    title: PiSP의 실행 조건 코드
+    link: https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/pisp/pisp.cpp#L2334-L2347
