@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [카메라가 나타나고 한 프레임이 완성되기까지](publication/discovery-cc00c969/README.md) · [자동 기획한 목차](docs/validation/discovery-cc00c969/outline.md) · [카메라 탐색](docs/validation/discovery-cc00c969/chapter-01.md) · [ISP 색상 통계](docs/validation/discovery-cc00c969/chapter-07.md) · `cc00c969` 기준
+
 - [PiSP에서 다음 프레임을 기다릴 때 확인할 작업과 버퍼](https://ttolsun.github.io/libcamera-sdd/validation/pisp-cfe-cc00c969/) · [English](https://ttolsun.github.io/libcamera-sdd/validation/pisp-cfe-cc00c969/en/) · [검토 기록](publication/pisp-cfe-cc00c969/README.md) · `cc00c969` 기준 별도 문서
 
 - [버퍼가 먼저 끝나도 요청을 기다리는 이유](docs/validation/design-study-cc00c969/request.md) · [장치 없는 가상 카메라의 등록 과정](docs/validation/design-study-cc00c969/pipeline.md) · [독립 독자 시험](publication/design-study-cc00c969/README.md) · `cc00c969` 기준 한국어 설계 원고

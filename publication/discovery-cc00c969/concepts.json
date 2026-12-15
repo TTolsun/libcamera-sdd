@@ -1,0 +1,527 @@
+[
+  {
+    "name": "공개 카메라 목록과 파이프라인의 역할 분리",
+    "principle": "CameraManager는 카메라 조회와 추가·제거 알림을 공개하고, 파이프라인 핸들러는 자신이 처리하는 카메라를 등록한다. 따라서 애플리케이션은 하드웨어별 핸들러 대신 공통 카메라 API를 사용한다.",
+    "example": "핸들러가 카메라를 등록하면 관리자는 목록에 추가한 뒤 cameraAdded 신호를 보낸다. 같은 ID가 이미 있으면 추가하지 않는다.",
+    "limit": "등록되지 않은 카메라는 공개 목록에서 조회할 수 없다. 구체적인 카메라 생성과 등록 과정은 발췌에 없다.",
+    "evidence": [
+      {
+        "file": "include/libcamera/camera_manager.h",
+        "sha256": "e94bf19a9fdd34a90641731f327dd7fc1d782c87b5e8642f2ad4218991ddfd27"
+      },
+      {
+        "file": "include/libcamera/internal/pipeline_handler.h",
+        "sha256": "3b30b271b3ce1bb51c678dc63e36befbf9f5c16c913c1fb2c86f75780b454753"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "dbdcb6bb941133b72118177cd0340211ebba8cded94b1c4fd13d6cbeb845414b"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "6a382c84eb7b087c45df5d3420c3fa95e1bd14f726f8193064aa250254d4dd99"
+      }
+    ],
+    "files": [
+      "include/libcamera/camera_manager.h",
+      "include/libcamera/internal/pipeline_handler.h",
+      "src/libcamera/camera_manager.cpp"
+    ],
+    "group": 1
+  },
+  {
+    "name": "장치 열거와 팩토리 기반 매칭",
+    "principle": "관리자는 장치를 열거하고 등록된 핸들러 팩토리로 인스턴스를 만든 뒤 공통 match 경계에 장치 열거기를 전달한다. 하드웨어별 구현은 그 경계를 통해 적합한 장치를 찾는다.",
+    "example": "설정된 파이프라인 목록이 있으면 그 순서로 팩토리를 찾고, 각 팩토리는 match가 실패할 때까지 새 핸들러를 만들어 매칭한다. rkisp1은 이름이 지정된 팩토리로 등록된다.",
+    "limit": "목록에 없는 팩토리 이름은 건너뛴다. rkisp1의 실제 장치 매칭 조건과 미디어 장치 연결 구현은 발췌에 없다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "5a87d7635b4738b59d79f0d479888046ca4b7f594c3e0e3bb4090d3863fe72da"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "f426a9e16a97c0bdb86fad20ba9aaa8c20b1ab50bd48733915ae05ae431dd928"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "af6df98f21b992d7975fcc53ec8f9ed6c4532fa759b0d997b9820c0ece65436d"
+      },
+      {
+        "file": "include/libcamera/internal/pipeline_handler.h",
+        "sha256": "16304f0cbd3bbc0585f3b38f3839225fef59e8228b9e085b5b5dc9fa4ec231b2"
+      },
+      {
+        "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "sha256": "7ea793bfbd20bda6a47cb026d128490a618b5b19c44e9570f2cae87ea1b0b42c"
+      }
+    ],
+    "files": [
+      "src/libcamera/camera_manager.cpp",
+      "include/libcamera/internal/pipeline_handler.h",
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+    ],
+    "group": 1
+  },
+  {
+    "name": "공통 동작 계약과 하드웨어별 제약",
+    "principle": "파이프라인 인터페이스는 구성 생성, 설정, 시작과 요청 처리를 공통 계약으로 두고 장치별 구현이 지원 범위를 결정하게 한다.",
+    "example": "rkisp1은 Raw 역할이 다른 스트림과 함께 요청되면 구성 생성을 거부하고 nullptr을 반환한다.",
+    "limit": "이 제한은 제시된 rkisp1 구현에서 확인되며 모든 파이프라인의 공통 제한이라고 볼 수 없다.",
+    "evidence": [
+      {
+        "file": "include/libcamera/internal/pipeline_handler.h",
+        "sha256": "78bcb0dccbd8f2c8a1815eec30a39edb55b6e5e3957479e6fb18522c7d560419"
+      },
+      {
+        "file": "include/libcamera/internal/pipeline_handler.h",
+        "sha256": "d6a691038e2645cee0fc348274b0a0d20a8e7d18faaf0f62988ef3b61d9ec8c4"
+      },
+      {
+        "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "sha256": "f9968db6d33e1b3469d9ff3e18c083dca172a4e4e52cdc5702c3c60374f4b885"
+      },
+      {
+        "file": "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "sha256": "b543b44459b699f3fe2d5c3523ba7e40c64fbbf04bda579e068a075f0ae1b62d"
+      }
+    ],
+    "files": [
+      "include/libcamera/internal/pipeline_handler.h",
+      "src/libcamera/pipeline/rkisp1/rkisp1.cpp"
+    ],
+    "group": 1
+  },
+  {
+    "name": "변경 알림과 공유 참조의 수명 경계",
+    "principle": "관리자는 카메라 목록을 잠금으로 보호하고 추가·제거 후 알림을 보낸다. 공유 포인터는 목록에서 제거된 뒤에도 외부 참조가 남을 수 있게 한다.",
+    "example": "카메라가 제거되면 목록에서 지운 뒤 cameraRemoved를 발생시키므로 이후 조회에는 나오지 않지만 애플리케이션의 참조는 남을 수 있다.",
+    "limit": "관리자 정지 후에는 객체가 아직 삭제되지 않았더라도 관리자가 제공한 자원을 유효하거나 동작하는 것으로 취급해서는 안 된다. 알림은 관리자 스레드에서 발생하므로 핸들러는 블로킹 작업을 피해야 한다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "c6170d8a30b2667a7f4292d5615625872d0d6d947024745b876ce07caa621125"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "9519d328e0689f89a22728534d4b8ee5142e5f953e457002702cb4fb3c41b881"
+      },
+      {
+        "file": "src/libcamera/camera_manager.cpp",
+        "sha256": "b5b7970b7a70202d947e97f006cd61ec765ae16b31c205811a712789507d0f0f"
+      },
+      {
+        "file": "include/libcamera/camera_manager.h",
+        "sha256": "c8a7d2c326e0a9a05fad8d8d881ebedd10871fbb17623e73f81e5bb4ac2f584c"
+      }
+    ],
+    "files": [
+      "src/libcamera/camera_manager.cpp",
+      "include/libcamera/camera_manager.h"
+    ],
+    "group": 1
+  },
+  {
+    "name": "스트림 설정의 선택과 적용",
+    "principle": "세션은 요청된 역할로 설정을 생성하고 옵션을 반영한 뒤 검증하며, 캡처 시작 시 카메라에 설정을 적용한다.",
+    "example": "역할을 지정하지 않으면 Viewfinder 설정을 먼저 시도하고, 적합한 설정을 얻지 못하면 Raw를 시도한다.",
+    "limit": "발췌에는 검증 결과별 전체 처리와 버퍼 할당 과정이 나타나지 않는다.",
+    "evidence": [
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "f4eedd18b1ea64a404b29e5cedcf251784bd5325ab8c9aa941b9d54d56cef190"
+      },
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "43b7a5f4493013d8b9b85e2141a8a718345480ecd9a22e43b253dee617ee937c"
+      },
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "d6a28449271225f935e2a8980a91e36d6af7c919c04637f0778b9235134bb76d"
+      }
+    ],
+    "files": [
+      "src/apps/cam/camera_session.cpp"
+    ],
+    "group": 2
+  },
+  {
+    "name": "프레임 단위 요청과 결과",
+    "principle": "Request는 스트림별 프레임 버퍼와 캡처 제어값을 묶고, 완료 후 결과 메타데이터와 상태를 제공한다. 세션은 완료 신호를 받아 결과를 처리한다.",
+    "example": "완료 처리에서 세션은 각 버퍼의 시퀀스와 사용 바이트 수를 출력하고, 옵션이 설정되어 있으면 요청 메타데이터도 출력한다.",
+    "limit": "발췌만으로 요청 생성부터 최초 큐 등록까지의 전체 과정이나 개별 메타데이터 값은 알 수 없다.",
+    "evidence": [
+      {
+        "file": "include/libcamera/request.h",
+        "sha256": "500b5741e6990986d6d871267ecd6bc19b950f96babff2ce2918dc10e6ce90ff"
+      },
+      {
+        "file": "include/libcamera/request.h",
+        "sha256": "d4bae54fbb7ca7315a44001477f459901f5ab3e2b4e11afa848960b85fc38e2e"
+      },
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "10b90e3ba836e0ff64d39b24a851546546e9cdd1cc00b1b24f60026f41a9a409"
+      }
+    ],
+    "files": [
+      "include/libcamera/request.h",
+      "src/apps/cam/camera_session.cpp"
+    ],
+    "group": 2
+  },
+  {
+    "name": "싱크 처리와 요청 재사용",
+    "principle": "완료된 요청은 싱크에 전달될 수 있으며, 싱크가 요청을 보유하면 세션은 즉시 재큐에 넣지 않고 해제 시점에 재사용한다. 재사용은 요청 상태와 제어값 및 메타데이터를 초기화하고 선택적으로 버퍼를 유지한다.",
+    "example": "싱크가 processRequest에서 false를 반환하면 즉시 재큐를 건너뛰고, sinkRelease에서는 기존 버퍼를 유지해 요청을 재큐에 넣는다.",
+    "limit": "ReuseBuffers는 펜스를 재사용하지 않으므로 펜스를 사용하는 경우 쓰지 말라고 명시되어 있다. 캡처 한도에 도달한 완료 처리에서는 즉시 완료 신호를 내고 반환한다.",
+    "evidence": [
+      {
+        "file": "src/apps/cam/frame_sink.h",
+        "sha256": "dc30d3f255e211379a688a0a4b822f235311a66f45d6e68107d6e4613993385b"
+      },
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "a185602d09b7c4da97f8b0378a7c1a43eecc025efcded67dbf7a5b346e9ca4da"
+      },
+      {
+        "file": "src/apps/cam/camera_session.cpp",
+        "sha256": "b025662addbc7f3745a10e4f60c7ca31a0175f430a6989f245cdbc2d64910948"
+      },
+      {
+        "file": "src/libcamera/request.cpp",
+        "sha256": "794ec4bc82f6076eb388d21eab25bd1409e880c0160e00c1fee50d822c8fa82d"
+      },
+      {
+        "file": "src/libcamera/request.cpp",
+        "sha256": "a427bd004c93c4f19f0d0d663af7e78b1b5f8b6ca34ec650abe8ea8c72a74814"
+      }
+    ],
+    "files": [
+      "src/apps/cam/frame_sink.h",
+      "src/apps/cam/camera_session.cpp",
+      "src/libcamera/request.cpp"
+    ],
+    "group": 2
+  },
+  {
+    "name": "모듈 진입점과 장치 관리의 분리",
+    "principle": "Android HAL 콜백은 카메라 수, 정보, 열기 처리를 단일 CameraHalManager에 위임하고, 열린 장치를 Android 장치 인터페이스로 전달한다.",
+    "example": "장치 열기에서 이름을 정수 ID로 변환해 관리자에 전달한다. 성공하면 camera3 장치의 common 주소를 반환하고, -EBUSY 오류는 -EUSERS로 바꾼다.",
+    "limit": "관리자의 ID 조회 및 실제 장치 열기 구현은 발췌에 없다. HAL 초기화는 장치 열기와 별도다.",
+    "evidence": [
+      {
+        "file": "src/android/camera3_hal.cpp",
+        "sha256": "0b0b0c443c032a167cff9d1e04d508d6ee2b949be60201f7cd61d48e3ecd8f55"
+      },
+      {
+        "file": "src/android/camera3_hal.cpp",
+        "sha256": "606e62fd484d4ca19a6c2d4db11504391c6cabae7ca57b65af19214218220e75"
+      },
+      {
+        "file": "src/android/camera_hal_manager.h",
+        "sha256": "876685ccc3680e60d7ffe06f4a09406346e2930f86bcb01e3da028013c183daf"
+      }
+    ],
+    "files": [
+      "src/android/camera3_hal.cpp",
+      "src/android/camera_hal_manager.h"
+    ],
+    "group": 3
+  },
+  {
+    "name": "요청 단위의 버퍼와 상태 관리",
+    "principle": "요청 기술자는 Android 캡처 요청과 libcamera 요청을 연결할 수 있도록 프레임 번호, 스트림별 버퍼, 설정과 결과 메타데이터 및 완료 상태를 한곳에 보관한다.",
+    "example": "각 StreamBuffer는 Android 버퍼 핸들과 HAL 프레임 버퍼를 함께 보유하며, 후처리가 필요한 스트림은 별도 맵으로 추적한다.",
+    "limit": "생성자와 처리 구현이 없어 버퍼 변환, 후처리 순서 및 완료 통지 방식은 판단할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "1c090397e9825f1f84e4ed015330725001e230aa428d65df630348486120b8c8"
+      },
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "ef56f61416753afbeddd5d5bee9bc3bee454755be311a32c289eab37b56001a9"
+      },
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "6e880b498eb5c3bac8ef6ac6cd8fb82d272d7d85560dab7e9bbd46fd3d4ccb41"
+      },
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "eecc01627fefb3b5c021e435324ce0558d4c2fe02c7faa5c051cb1f270c75d1d"
+      }
+    ],
+    "files": [
+      "src/android/camera_request.h"
+    ],
+    "group": 3
+  },
+  {
+    "name": "정적 카메라 능력과 요청별 메타데이터의 분리",
+    "principle": "카메라 능력 객체는 정적 메타데이터, 포맷 대응과 요청 템플릿을 제공하고, 요청 기술자는 각 요청의 설정과 결과 메타데이터를 보유한다.",
+    "example": "미리보기 요청용 템플릿을 얻는 인터페이스가 있으며, 개별 요청에는 settings_와 resultMetadata_가 따로 선언되어 있다.",
+    "limit": "템플릿의 내용이나 요청 설정이 결과로 변환되는 과정은 발췌에서 확인할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/android/camera_capabilities.h",
+        "sha256": "4bbab1a57beeb1662f8212239d4508f558199d513d187105b26a91aeb5cc9788"
+      },
+      {
+        "file": "src/android/camera_capabilities.h",
+        "sha256": "b171f690f1655aac3008a5e7fa844a8733283655753570447b4745d7b7916f85"
+      },
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "257e361ace58cfd69075d31f36cde827faa4b29d8d886dd06ab4c584119748c5"
+      }
+    ],
+    "files": [
+      "src/android/camera_capabilities.h",
+      "src/android/camera_request.h"
+    ],
+    "group": 3
+  },
+  {
+    "name": "공유 상태의 뮤텍스 보호",
+    "principle": "카메라 목록과 ID 맵, 요청의 후처리 대기 스트림처럼 공유될 수 있는 상태에 각각 뮤텍스 보호 주석을 붙여 접근 조건을 명시한다.",
+    "example": "HAL ID로 장치를 찾는 내부 함수는 관리자 뮤텍스를 보유해야 하고, 후처리 대기 맵은 요청의 streamsProcessMutex_로 보호하도록 선언된다.",
+    "limit": "실제 잠금 획득 위치와 동시 실행 시 동작은 구현이 없어 확인할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/android/camera_hal_manager.h",
+        "sha256": "fd6fc10e5d07ac4095b7d390cc65b5c2f7abcac710c42faf7af823599175b538"
+      },
+      {
+        "file": "src/android/camera_hal_manager.h",
+        "sha256": "e409d61c6a81280cdb94779e3513f563bf108ab47eb9680d45cc792ab253c28a"
+      },
+      {
+        "file": "src/android/camera_request.h",
+        "sha256": "b88037e3415256516e027ccbb55035712c18ae9a0ba09d24dcc8fca2aab24b02"
+      }
+    ],
+    "files": [
+      "src/android/camera_hal_manager.h",
+      "src/android/camera_request.h"
+    ],
+    "group": 3
+  },
+  {
+    "name": "공통 생명주기와 알고리즘 등록",
+    "principle": "모듈별 타입을 사용하는 공통 인터페이스가 초기화, 설정, 요청, 준비, 통계 처리를 나누고 팩토리가 구체 알고리즘을 등록·생성한다.",
+    "example": "IPU3와 Mali-C55는 각각 Agc를 같은 이름으로 등록하고 공통 AGC 객체에 생명주기 작업을 위임한다.",
+    "limit": "기본 생명주기 메서드는 비어 있거나 성공을 반환하므로 모든 알고리즘이 각 단계를 구현한다는 뜻은 아니다. 등록 후 선택 과정은 발췌에 없다.",
+    "evidence": [
+      {
+        "file": "src/ipa/libipa/algorithm.h",
+        "sha256": "df39cafbab396656add1414e59f778e2d64b06dc81d9859490095751cd146259"
+      },
+      {
+        "file": "src/ipa/libipa/algorithm.h",
+        "sha256": "146c3062c7adc166c7898ff6ec3a59dab60dd1f4960b172f5f0693261193dacf"
+      },
+      {
+        "file": "src/ipa/ipu3/algorithms/agc.cpp",
+        "sha256": "de1a37735dabd6e3f4571e46fecbf6041d8f3c2b712e6bdcd52b748aa60fe419"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "de1a37735dabd6e3f4571e46fecbf6041d8f3c2b712e6bdcd52b748aa60fe419"
+      }
+    ],
+    "files": [
+      "src/ipa/libipa/algorithm.h",
+      "src/ipa/ipu3/algorithms/agc.cpp",
+      "src/ipa/mali-c55/algorithms/agc.cpp"
+    ],
+    "group": 4
+  },
+  {
+    "name": "공통 AGC와 하드웨어 통계 변환의 분리",
+    "principle": "하드웨어별 코드는 자체 통계를 히스토그램과 휘도 추정 인터페이스로 변환하고, 공통 AGC는 세션·현재 상태·프레임 상태와 함께 이를 받는다.",
+    "example": "IPU3는 격자 셀의 녹색 평균으로 히스토그램을 만들고, Mali-C55는 압축된 색상별 히스토그램을 복원한다. 두 구현은 각자의 AgcTraits를 공통 처리에 전달한다.",
+    "limit": "두 휘도 추정 방식은 서로 다르며 같은 결과를 낸다고 판단할 수 없다. 공통 AGC 내부 계산은 발췌에 없다.",
+    "evidence": [
+      {
+        "file": "src/ipa/libipa/agc.h",
+        "sha256": "7fc1387e7171e5dcbd1a3012f14b30006541fa9782112b3523a7f6e24f7e127d"
+      },
+      {
+        "file": "src/ipa/ipu3/algorithms/agc.cpp",
+        "sha256": "da25a00f757170bbaba32bb87440ccc91a644660971fd407f161271e0b4c6e26"
+      },
+      {
+        "file": "src/ipa/ipu3/algorithms/agc.cpp",
+        "sha256": "324577b80fc4a85ae02f50db5b3556b0e54889b6ea2295da2f8545272c259e91"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "6e333c83fcdb4ec71516d0055e36d93c27540d7773971a61e9871dbf005b4d2a"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "e8ca8ece549174116162adcca26581298daea70563a33d309b6f2d78f939b171"
+      }
+    ],
+    "files": [
+      "src/ipa/libipa/agc.h",
+      "src/ipa/ipu3/algorithms/agc.cpp",
+      "src/ipa/mali-c55/algorithms/agc.cpp"
+    ],
+    "group": 4
+  },
+  {
+    "name": "통계 해석과 ISP 설정의 결합",
+    "principle": "Mali-C55의 히스토그램 해석은 Bayer 순서와 ISP 샘플링·평면 설정에 의존하므로 설정과 파싱을 함께 유지해야 한다.",
+    "example": "설정 단계에서 Bayer 순서별 인덱스를 선택하고, 첫 프레임 준비 단계에서 네 Bayer 평면을 별도 히스토그램으로 수집하도록 설정한다. 지원하지 않는 Bayer 순서는 오류를 반환한다.",
+    "limit": "주석에 따르면 다른 skip 또는 offset 설정에서는 색상 채널이 모두 채워지거나 같은 평면에 놓인다는 보장이 없다. 첫 프레임 이후 설정이 유지되는 방식은 발췌에 없다.",
+    "evidence": [
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "2d2b248ab941501b632c53855b9ab8b23568881abc5da5543ea552d07698c6e9"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "e14373849ec74bab30620fd00ce99901f73a9f03cf74f95e08c4d68ed4331030"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "760af2f23901b47548e8d701cdbb556ad57ee94e285d044f5dccb59f59a88826"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "da1fa5be585a03edb4b6c972aee128997fd224505826ce1c050bd4338b3bd1d9"
+      }
+    ],
+    "files": [
+      "src/ipa/mali-c55/algorithms/agc.cpp"
+    ],
+    "group": 4
+  },
+  {
+    "name": "프레임별 상태와 통계 유효성",
+    "principle": "공통 AGC 경계는 지속 상태와 프레임별 상태를 구분하고 통계 입력의 부재를 표현한다. 하드웨어 구현은 실제 센서 노출과 게인을 처리 입력으로 전달한다.",
+    "example": "Mali-C55는 유효하지 않은 통계에 빈 선택적 입력을 전달하고, 유효한 통계에는 히스토그램과 해당 프레임의 센서 노출·게인을 전달한다. 통계 버퍼가 없으면 즉시 반환한다.",
+    "limit": "빈 입력을 받은 공통 AGC의 구체적인 동작과 메타데이터 결과는 발췌에서 확인할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/ipa/libipa/agc.h",
+        "sha256": "f219b6967697f8c222c870909bdd5e7eb5077ee00bf20e449f0d4ecc03e9523a"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "2bdb6eb3d928e7f9d949760632c8997fe56d9b06743e625461f84fd61b820bfe"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "2b4d52641aa775950a5c5808511d27165b95c27ca0da5646b01cbd2b48aaef5c"
+      },
+      {
+        "file": "src/ipa/mali-c55/algorithms/agc.cpp",
+        "sha256": "e8309e8fb4d2e4ba614992781f682c5e9d5f877463b79772c7ddec8376e380c2"
+      }
+    ],
+    "files": [
+      "src/ipa/libipa/agc.h",
+      "src/ipa/mali-c55/algorithms/agc.cpp"
+    ],
+    "group": 4
+  },
+  {
+    "name": "센서 경로의 지원 범위와 패드 예약",
+    "principle": "실제 센서 기반 simple 파이프라인은 공통 V4L2 API와 선형 캡처 경로를 전제로 하며, 공유 엔티티의 패드별 소유권을 확인해 카메라 간 충돌을 막는다.",
+    "example": "다른 카메라가 필요한 sink 패드를 소유하면 acquirePipeline은 해당 패드를 반환하고 예약을 진행하지 않는다.",
+    "limit": "지원 대상은 명시된 장치 목록에 의존한다. 서로 다른 패드를 쓰는 카메라의 동시 사용은 가능하지만, 발췌만으로 장치별 경로를 판단할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/pipeline/simple/simple.cpp",
+        "sha256": "5d0d92641873b2679261c516fb8793d4be524e78f3e2b2f1470efe241f44d715"
+      },
+      {
+        "file": "src/libcamera/pipeline/simple/simple.cpp",
+        "sha256": "243310c8ad0da73df87571d512e1d70acceb90067ca891956224786d944de7ba"
+      }
+    ],
+    "files": [
+      "src/libcamera/pipeline/simple/simple.cpp"
+    ],
+    "group": 5
+  },
+  {
+    "name": "소프트웨어 ISP의 처리와 제어 분리",
+    "principle": "소프트웨어 ISP는 디베이어 처리와 IPA의 파라미터·통계 계산을 나누고, 파이프라인은 프레임별 통계와 지연된 센서 제어를 연결한다. 디베이어는 조건에 따라 GPU 또는 CPU를 사용한다.",
+    "example": "통계가 준비되면 simple 파이프라인은 해당 프레임의 지연된 센서 제어와 함께 ISP에 통계 처리를 요청한다. EGL 디스플레이를 사용할 수 없으면 CPU 디베이어로 대체한다.",
+    "limit": "GPU 선택 코드는 HAVE_DEBAYER_EGL 빌드 조건에 묶여 있다. 현재 출력은 스트림 하나만 지원하며, frameStart 신호가 없을 때 직접 적용하는 센서 제어에는 프레임 경계와 AGC 문제가 주석에 명시되어 있다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/pipeline/simple/simple.cpp",
+        "sha256": "a5b67c4337cd0d6ca8b3854ee87ca005e4c3df869bde2a30eceb41f61a2ee49b"
+      },
+      {
+        "file": "src/libcamera/software_isp/software_isp.cpp",
+        "sha256": "7f9d5d16a72c880830baeea0cbefc69d564288ad3c8e3dde7928a095cc8059fd"
+      },
+      {
+        "file": "src/libcamera/software_isp/software_isp.cpp",
+        "sha256": "e8fff1d81a3ce8d9f0d805ce695ebdd705841e8c056e8c1d0490fff7237a25f5"
+      }
+    ],
+    "files": [
+      "src/libcamera/pipeline/simple/simple.cpp",
+      "src/libcamera/software_isp/software_isp.cpp"
+    ],
+    "group": 5
+  },
+  {
+    "name": "가상 프레임 생성기와 출력 형식",
+    "principle": "가상 카메라는 스트림별 생성기를 설정에 따라 선택하고, 테스트 패턴 생성기는 공통 ARGB 템플릿을 요청된 출력 형식으로 변환한다.",
+    "example": "대각선 패턴을 선택하면 각 스트림에 대각선 생성기를 만들고, NV12 출력에서는 템플릿을 NV12로 변환한다. 이미지 프레임 설정도 별도 생성기 선택지다.",
+    "limit": "테스트 패턴 변환은 발췌에 열거된 NV12, YUV420, ABGR8888, XBGR8888만 처리한다. DMA 동기화는 모든 플레인이 같은 fd의 연속 영역이라는 현재 할당 방식에 의존한다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/pipeline/virtual/virtual.cpp",
+        "sha256": "0741c921589d52a3ce52f5a00436f7322bda1560d8c8367740676bd6e90f10b1"
+      },
+      {
+        "file": "src/libcamera/pipeline/virtual/virtual.cpp",
+        "sha256": "7c6459b2288af86e15240c4520d84f435ae5dcaed5387421965957f75b956c90"
+      },
+      {
+        "file": "src/libcamera/pipeline/virtual/test_pattern_generator.cpp",
+        "sha256": "ebc84faa0ba41a184a4703e51c0afb5005757b03d612074d8b4d57a94db8c189"
+      }
+    ],
+    "files": [
+      "src/libcamera/pipeline/virtual/virtual.cpp",
+      "src/libcamera/pipeline/virtual/test_pattern_generator.cpp"
+    ],
+    "group": 5
+  },
+  {
+    "name": "비동기 버퍼와 요청 완료",
+    "principle": "처리 단계는 버퍼 완료를 알리고 파이프라인은 이를 요청 완료에 연결한다. 소프트웨어 ISP는 대기 중인 버퍼를 추적하며 중지 시 취소해 반환한다.",
+    "example": "가상 파이프라인은 버퍼 완료 후 completeBuffer가 참이면 요청을 완료한다. simple 파이프라인은 메타데이터가 도착하면 요청에 병합하고 완료를 다시 시도한다.",
+    "limit": "발췌에는 simple 파이프라인의 tryCompleteRequest 구현이 없어 요청 완료의 전체 조건은 확인할 수 없다.",
+    "evidence": [
+      {
+        "file": "src/libcamera/pipeline/virtual/virtual.cpp",
+        "sha256": "0f04045ff6cb5ece736f7700761add5bafba940a0b59a5b31fd0f35523fc2217"
+      },
+      {
+        "file": "src/libcamera/pipeline/simple/simple.cpp",
+        "sha256": "1484b21ec8e08a066ae5f3249bcd868f24cacc3f4c67eed94c49a921bce35b9b"
+      },
+      {
+        "file": "src/libcamera/software_isp/software_isp.cpp",
+        "sha256": "5554cb9e2ff34d20bcc4c8c9ce1ada37ddb5128d257a806e013020498d7ac425"
+      }
+    ],
+    "files": [
+      "src/libcamera/pipeline/virtual/virtual.cpp",
+      "src/libcamera/pipeline/simple/simple.cpp",
+      "src/libcamera/software_isp/software_isp.cpp"
+    ],
+    "group": 5
+  }
+]
