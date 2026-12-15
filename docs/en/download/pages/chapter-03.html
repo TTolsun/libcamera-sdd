@@ -1,13 +1,13 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why try Raw when you expected preview?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Why try Raw when you expected a preview?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-03.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-03.md" download="chapter-03.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Why try Raw when you expected preview?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why try Raw when you expected a preview?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d1-section-1">How a session chooses when roles are omitted</h2>
-<p>You might expect a session with no capture roles specified to try only preview, but it also tries Raw if the first candidate does not meet the selection criteria.</p>
+<p>When no capture role is specified, you might expect the session to try only preview, but it also tries Raw if the first candidate does not meet the selection criteria.</p>
 <pre class="mermaid">flowchart TB
-  v1["No roles specified"]
+  v1["No role specified"]
   v2["Viewfinder candidate"]
   v3["Raw candidate"]
   v4["Candidate selected"]
@@ -17,44 +17,48 @@
   v2 --&gt;|"Try if no configuration &lt;br/&gt;exists or the entry count &lt;br/&gt;differs"| v3
   v3 --&gt;|"Select if a configuration &lt;br/&gt;exists and the entry count &lt;br/&gt;matches"| v4
   v3 --&gt;|"Stop if no configuration &lt;br/&gt;exists or the entry count &lt;br/&gt;differs"| v5</pre>
-<p>The session selects the first candidate with a configuration whose entry count matches the number of requested roles. Once selected, it does not return to the Raw candidate if applying options or preliminary validation fails. If roles are specified, it tries only that combination.</p>
+<p>The session selects the first candidate with an existing configuration whose entry count matches the number of requested roles. Once selected, it does not return to the Raw candidate if option application or pre-validation fails. If roles are specified explicitly, it tries only that combination.</p>
 <h2 id="d1-section-2">rkisp1 constraints in the common interface</h2>
 <p>In rkisp1, explicitly combining Raw with another role causes configuration generation to be rejected, even through the common configuration interface.</p>
 <pre class="mermaid">flowchart TB
   v1["Specified roles"]
   v2["Raw and another role"]
-  v3["Single role or combination &lt;br/&gt;of processed roles"]
+  v3["Single role or processed &lt;br/&gt;role combination"]
   v4["Generation rejected"]
   v5["Default configuration and &lt;br/&gt;validation"]
   v1 --&gt;|"Can specify together"| v2
   v1 --&gt;|"Can specify"| v3
   v2 --&gt;|"Reject"| v4
-  v3 --&gt;|"Reject if the path count is &lt;br/&gt;exceeded or generation fails"| v4
+  v3 --&gt;|"Reject if the path limit is &lt;br/&gt;exceeded or generation fails"| v4
   v3 --&gt;|"Validate if generation &lt;br/&gt;succeeds"| v5</pre>
-<p>With one available path, it accepts at most one role; with a self path, it accepts at most two. Without a self path, requesting Raw and another role fails for exceeding the path count before the mixed-role check, and generation can fail even for a single role. Default generation prefers the available main path and validates at the end, but does not check the returned status. Therefore, the generated configuration is not necessarily valid in the end or guaranteed to retain the same path. The combination constraints of other pipelines cannot be determined here.</p>
+<p>If one path is available, it accepts at most one role; if the self path is available, it accepts at most two. Without a self path, requesting Raw with another role exceeds the path limit before the mixed-role check, and generation can fail even for a single role. Default generation prefers the available main path and validates at the end, but does not check the returned status, so the resulting configuration is not necessarily valid or guaranteed to retain the same path. The combination constraints of other pipelines cannot be determined here.</p>
 <h2 id="d1-section-3">Will an adjusted configuration be applied?</h2>
-<p>Even if the session accepts an adjusted configuration in normal mode, Camera requests handler application only if revalidation returns exactly Valid.</p>
+<p>Even if the session accepts an adjusted configuration in normal mode, Camera revalidation must return exactly Valid before it requests handler application.</p>
 <pre class="mermaid">flowchart TB
   v1["Configuration with options &lt;br/&gt;applied"]
-  v2["Preliminary validation"]
+  v2["Pre-validation"]
   v3["Camera state check"]
-  v4["Stream association &lt;br/&gt;initialization"]
+  v4["Stream association reset"]
   v5["Camera revalidation"]
   v6["Handler application"]
   v7["Application succeeded"]
   v8["Stop"]
   v1 --&gt;|"Validate"| v2
   v2 --&gt;|"Request application if &lt;br/&gt;Valid or Adjusted in normal &lt;br/&gt;mode"| v3
-  v2 --&gt;|"Stop if Invalid or Adjusted &lt;br/&gt;with strict-formats"| v8
-  v3 --&gt;|"Initialize if the state &lt;br/&gt;check passes"| v4
+  v2 --&gt;|"Stop if Invalid or Adjusted &lt;br/&gt;in strict-formats"| v8
+  v3 --&gt;|"Reset if the state check &lt;br/&gt;passes"| v4
   v3 --&gt;|"Stop if the state check &lt;br/&gt;fails"| v8
-  v4 --&gt;|"Revalidate after &lt;br/&gt;initialization"| v5
+  v4 --&gt;|"Revalidate after reset"| v5
   v5 --&gt;|"Request application if Valid"| v6
   v5 --&gt;|"Reject if Adjusted or &lt;br/&gt;Invalid"| v8
   v6 --&gt;|"Complete if application and &lt;br/&gt;Stream association checks &lt;br/&gt;succeed"| v7
   v6 --&gt;|"Stop if application fails &lt;br/&gt;or a Stream association is &lt;br/&gt;missing"| v8</pre>
-<p>Adjusted in preliminary validation means the configuration has already changed, so revalidation may return Valid after acceptance in normal mode. With strict-formats, preliminary validation stops on Adjusted or Invalid. After passing the state check, Camera initializes Stream associations and revalidates. If revalidation returns Adjusted or Invalid, the call returns -EINVAL. Even if revalidation returns Valid, an error occurs if handler application fails or a configuration entry lacks a Stream association afterward.</p>
-<h2 id="d1-section-4">When and by whom are buffers prepared?</h2>
+<p>Adjusted during pre-validation means the configuration has already changed, so revalidation can return Valid after it is accepted in normal mode. In strict-formats, pre-validation stops on Adjusted, and it also stops on Invalid. After passing the state check, Camera resets the Stream associations and revalidates; if revalidation returns Adjusted or Invalid, the call returns -EINVAL. Even if revalidation returns Valid, an error results if handler application fails or a configuration entry lacks a Stream association afterward.</p>
+<h2 id="d1-section-4">Choosing adjustments and checking validity at application</h2>
+<p>The previous check only verified whether the stream configuration was empty, making it difficult to guarantee that a valid configuration reached the pipeline handler if an application modified the defaults. This was a limitation of the previous approach, not a separately documented rejected alternative.</p>
+<p>The pipeline handler-backed validate() adjusts invalid configurations and lets the application accept the changes or retry with different parameters. The documented design rationale was to pass a valid configuration to configure() so the handler could rely on its validity.</p>
+<p>Some configurations still cannot be adjusted automatically. cam stops on such Invalid configurations, and even if it accepts adjustments in normal mode, Camera::configure() returns -EINVAL if revalidation is not Valid.</p>
+<h2 id="d1-section-5">When and by whom are buffers prepared?</h2>
 <p>After successfully applying the configuration, cam prepares buffers for each configured stream, attaches them to requests, and starts the camera.</p>
 <pre class="mermaid">flowchart TB
   v1["Configuration applied"]
@@ -65,18 +69,18 @@
   v6["Camera start"]
   v7["Preparation stopped"]
   v1 --&gt;|"Create an allocator and &lt;br/&gt;request allocation"| v2
-  v2 --&gt;|"Delegate export if &lt;br/&gt;allocation is not a &lt;br/&gt;duplicate"| v3
+  v2 --&gt;|"Delegate export if not &lt;br/&gt;already allocated"| v3
   v2 --&gt;|"Stop on duplicate allocation"| v7
-  v3 --&gt;|"Call the handler if state, &lt;br/&gt;ownership, and active &lt;br/&gt;checks pass"| v4
+  v3 --&gt;|"Call if state, ownership, &lt;br/&gt;and active checks pass"| v4
   v3 --&gt;|"Stop if a check fails"| v7
   v4 --&gt;|"Prepare requests if &lt;br/&gt;allocation succeeds for all &lt;br/&gt;streams"| v5
   v4 --&gt;|"Stop if export fails"| v7
   v5 --&gt;|"Start if request creation &lt;br/&gt;and buffer attachment &lt;br/&gt;succeed"| v6
   v5 --&gt;|"Stop if request creation or &lt;br/&gt;buffer attachment fails"| v7</pre>
-<p>The allocator rejects duplicate allocations, delegates export to Camera, and manages the returned buffers. Camera checks access in the Configured state and whether the stream belongs to the camera and is active, so selecting a stream in the session alone does not permit export. The contract permits export after configuration and before starting, or after stopping. Buffers returned by the handler must be suitable for requests on that stream and support CPU mapping through dmabuf. cam creates as many requests as the minimum actual allocation count and attaches one buffer per stream to each request. Other applications can provide external buffers for some or all streams and must ensure allocator buffers are not deleted while in use.</p>
-<h2 id="d1-section-5">Configuration to examine next</h2>
+<p>The allocator rejects duplicate allocations, delegates export to Camera, and manages the returned buffers. Camera checks for Configured state access and verifies that the stream belongs to the camera and is active, so selecting a stream in the session alone does not permit export. The contract permits export after configuration and before start, or after stop; buffers returned by the handler must suit requests for that stream and support CPU mapping via dmabuf. cam creates as many requests as the minimum actual allocation count and attaches one buffer per stream to each request. Other applications can supply external buffers for some or all streams and must ensure allocator buffers are not deleted while in use.</p>
+<h2 id="d1-section-6">Configuration to examine next</h2>
 <p>After choosing roles and default paths, see the next chapter for how the sensor and paths constrain formats and sizes.</p>
-<p>Even when the main path is preferred by default, the same path is not guaranteed to be selected after validation. See how the chosen configuration translates into actual formats and sizes.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<p>Even if the main path is preferred by default, the same path is not guaranteed to be selected after validation. See how the selected configuration leads to actual formats and sizes.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/2b1a908b5222e26317d761a18e91d6ede93b6e16"><code>2b1a908b5222</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

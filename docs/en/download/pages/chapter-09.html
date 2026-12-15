@@ -1,11 +1,11 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Are frames without a histogram still processed for automatic exposure?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Do frames without histograms still undergo auto exposure processing?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-09.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-09.md" download="chapter-09.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Are frames without a histogram still processed for automatic exposure?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Do frames without histograms still undergo auto exposure processing?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d1-section-1">Processing is called even without statistics</h2>
-<p>Frames without a histogram still undergo automatic exposure processing.</p>
+<p>Frames without histograms still undergo auto exposure processing.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame statistics"]
   v2["Both statistics present"]
@@ -13,11 +13,11 @@
   v4["Common processing with &lt;br/&gt;measurement arguments"]
   v5["Common processing without &lt;br/&gt;optional measurement &lt;br/&gt;arguments"]
   v1 --&gt;|"Applies when both AEC and &lt;br/&gt;histogram statistics are &lt;br/&gt;present"| v2
-  v1 --&gt;|"Applies when either &lt;br/&gt;statistic or a pointer is &lt;br/&gt;missing"| v3
+  v1 --&gt;|"Applies when either &lt;br/&gt;statistic or the pointer is &lt;br/&gt;missing"| v3
   v2 --&gt;|"Passes measurements and &lt;br/&gt;frame sensor values"| v4
-  v3 --&gt;|"Calls processing without &lt;br/&gt;optional measurement &lt;br/&gt;arguments"| v5</pre>
-<p>You might expect processing to be skipped when statistics are missing, but rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it constructs inputs from the measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and the flag indicating whether automatic operation is allowed is passed as false, but what common processing updates internally in that case has not been verified.</p>
-<h2 id="d1-section-2">The roles of common processing and measurement</h2>
+  v3 --&gt;|"Calls without optional &lt;br/&gt;measurement arguments"| v5</pre>
+<p>Missing statistics might seem to warrant skipping processing, but rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it constructs inputs from the measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and auto is passed as disallowed, but what common processing updates internally in that case has not been verified.</p>
+<h2 id="d1-section-2">Roles of common processing and measurement</h2>
 <p>Common AGC provides the processing interface, and rkisp1 constructs inputs from hardware measurements.</p>
 <pre class="mermaid">flowchart TB
   v1["Common AGC"]
@@ -25,11 +25,21 @@
   v3["IPU3 measurements"]
   v4["Common processing inputs"]
   v1 --&gt;|"Provides the input interface"| v4
-  v2 --&gt;|"Constructs inputs including &lt;br/&gt;the AEC mean and histogram &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v4
+  v2 --&gt;|"Constructs AEC mean, &lt;br/&gt;histogram and other inputs &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v4
   v3 --&gt;|"Constructs inputs from AWB &lt;br/&gt;grid statistics"| v4</pre>
-<p>Common AGC provides configuration, request, preparation, and processing interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these responsibilities as one makes it hard to explain why IPU3, which uses the same interface, constructs inputs from different statistics. This division works when each hardware platform can produce inputs for the interface, but a shared interface does not guarantee identical measurement results.</p>
-<h2 id="d1-section-3">Which frame's mode is used?</h2>
-<p>When both statistics are present, weights are selected using the mode recorded for that frame, even if the currently active metering mode has changed.</p>
+<p>Common AGC provides configuration, request, preparation and processing interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these as one responsibility makes it difficult to explain how IPU3 uses different statistics to construct inputs for the same interface. This division works when each hardware implementation can construct inputs that fit the interface, but a shared interface does not guarantee identical measurements.</p>
+<h2 id="d1-section-3">Default for tuning files without metering modes</h2>
+<p>rkisp1 continues initialization with a default matrix mode even if it reads no valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera failed to initialize.</p>
+<p>To address this problem, the error was downgraded to a warning and initialization was changed to continue with a default mode. The default matrix mode currently uses histogram weights of 1 throughout.</p>
+<pre class="mermaid">flowchart TB
+  v1["Tuning file"]
+  v2["Registered metering modes"]
+  v3["Default matrix mode"]
+  v1 --&gt;|"Reads and registers valid &lt;br/&gt;modes"| v2
+  v1 --&gt;|"Creates a default if no &lt;br/&gt;valid modes exist"| v3</pre>
+<p>Unknown modes and modes whose weight counts do not match hardware requirements are skipped. If at least one valid mode is read, no default matrix mode is created, so check the tuning file to ensure the required metering modes are registered.</p>
+<h2 id="d1-section-4">Which frame's mode is used?</h2>
+<p>When both statistics are present, weights are selected using the mode recorded for the frame, even if the currently active metering mode has changed.</p>
 <pre class="mermaid">flowchart TB
   v1["Session constraints"]
   v2["Current active state"]
@@ -38,29 +48,29 @@
   v5["Common processing"]
   v6["Gain with compression"]
   v7["Gain without compression"]
-  v1 --&gt;|"Provides sensor and frame &lt;br/&gt;duration constraints and &lt;br/&gt;whether automatic operation &lt;br/&gt;is allowed"| v5
+  v1 --&gt;|"Provides sensor and frame &lt;br/&gt;time constraints and &lt;br/&gt;whether auto is allowed"| v5
   v2 --&gt;|"Records the active metering &lt;br/&gt;mode during request &lt;br/&gt;processing"| v3
   v3 --&gt;|"Selects weights using the &lt;br/&gt;recorded mode when both &lt;br/&gt;statistics are present"| v4
   v4 --&gt;|"Includes weights in &lt;br/&gt;measurement inputs when &lt;br/&gt;both statistics are present"| v5
   v3 --&gt;|"Provides frame sensor &lt;br/&gt;exposure when both &lt;br/&gt;statistics are present"| v5
   v3 --&gt;|"Multiplies sensor gain by &lt;br/&gt;frame quantization gain &lt;br/&gt;when compression is enabled"| v6
   v3 --&gt;|"Uses sensor gain when &lt;br/&gt;compression is disabled"| v7
-  v6 --&gt;|"Passes the combined gain &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v5
+  v6 --&gt;|"Passes the multiplied gain &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v5
   v7 --&gt;|"Passes sensor gain when &lt;br/&gt;both statistics are present"| v5
   v2 --&gt;|"Provides additional &lt;br/&gt;constraints when both &lt;br/&gt;statistics are present and &lt;br/&gt;WDR is not off"| v5</pre>
-<p>Even if the active mode changes after a metering mode is recorded for a frame, that frame's statistics use the weights for the recorded mode. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame duration constraints and whether automatic operation is allowed, the active state holds current settings, and the frame state holds values for individual frames. This separation supports interpreting measurements when the supplied sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.</p>
-<h2 id="d1-section-4">Sensor gain conversion boundary</h2>
-<p>When a sensor helper is available, it converts the input gain code to a gain and the output gain to a code for sensor control.</p>
+<p>Even if the active mode changes after a metering mode is recorded for a frame, that frame's statistics use the recorded mode's weights. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame time constraints and whether auto is allowed, the active state holds current settings, and the frame state holds values for individual frames. This distinction supports measurement interpretation when the passed sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.</p>
+<h2 id="d1-section-5">Sensor gain conversion boundary</h2>
+<p>When a sensor helper is present, it converts the input gain code to a gain and the output gain to a code for sensor control.</p>
 <pre class="mermaid">flowchart TB
   v1["Input sensor gain code"]
   v2["Frame sensor gain"]
   v3["Output frame gain"]
   v4["Output sensor gain code"]
-  v1 --&gt;|"Converts using gain when a &lt;br/&gt;helper is available"| v2
-  v1 --&gt;|"Uses the value unchanged in &lt;br/&gt;the common function when no &lt;br/&gt;helper is available"| v2
-  v3 --&gt;|"Converts using gainCode &lt;br/&gt;when a helper is available"| v4
-  v3 --&gt;|"Converts to uint32#95;t in the &lt;br/&gt;common function when no &lt;br/&gt;helper is available"| v4</pre>
-<p>If sensor helper creation fails, rkisp1 returns -ENODEV during initialization. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Check sensor control delays and the application path directly to determine whether values passed to a frame match the values actually applied, then see the next chapter for how buffers and requests are connected in different usage environments.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v1 --&gt;|"Converts using gain when a &lt;br/&gt;helper is present"| v2
+  v1 --&gt;|"Uses the value unchanged in &lt;br/&gt;the common function when no &lt;br/&gt;helper is present"| v2
+  v3 --&gt;|"Converts using gainCode &lt;br/&gt;when a helper is present"| v4
+  v3 --&gt;|"Converts to uint32#95;t in the &lt;br/&gt;common function when no &lt;br/&gt;helper is present"| v4</pre>
+<p>If sensor helper creation fails, rkisp1 returns -ENODEV during initialization. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Check sensor control delays and the application path directly to establish whether values passed to a frame match those actually applied, then see the next chapter for how buffers and requests are connected in each usage environment.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a"><code>8fd673deaf9b</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);
