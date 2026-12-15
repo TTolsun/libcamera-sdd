@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [설계서 전체 읽기 · 서로 다른 카메라에서 촬영 요청이 처리되기까지](docs/validation/book-cc00c969/book.md) · [질문별 읽는 순서와 검토 기록](publication/book-cc00c969/README.md) · `cc00c969` 기준 11장
+
 - [마지막 버퍼가 채워졌는데 요청이 끝나지 않았다면?](publication/architecture-cc00c969/README.md) · [아키텍처와 조건](docs/validation/architecture-cc00c969/architecture.md) · [11개 장의 목차](docs/validation/architecture-cc00c969/outline.md) · [8장. 센서 제어 시점](docs/validation/architecture-cc00c969/chapter-08.md) · `cc00c969` 기준
 
 - [카메라가 나타나고 한 프레임이 완성되기까지](publication/discovery-cc00c969/README.md) · [자동 기획한 목차](docs/validation/discovery-cc00c969/outline.md) · [카메라 탐색](docs/validation/discovery-cc00c969/chapter-01.md) · [ISP 색상 통계](docs/validation/discovery-cc00c969/chapter-07.md) · `cc00c969` 기준
