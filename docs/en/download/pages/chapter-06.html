@@ -1,11 +1,11 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>In what order do requests complete after submission to the device?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Common request submission and ordered completion</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-06.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-06.md" download="chapter-06.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>In what order do requests complete after submission to the device?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Why completion waits after the last buffer finishes</h2>
-<p>A capture request's completion notification may not arrive immediately after the last buffer finishes.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>Common request submission and ordered completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Waiting for request completion after the last buffer</h2>
+<p>A capture request completion notification may not arrive immediately after the last buffer completes.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completion"]
   v2["Handler request completion"]
@@ -14,9 +14,9 @@
   v1 --&gt;|"Does not automatically &lt;br/&gt;complete"| v2
   v2 --&gt;|"Notifies in submission order"| v4
   v3 --&gt;|"Defers until the earlier &lt;br/&gt;request completes"| v4</pre>
-<p>Even when all buffers are complete, the handler must finish any required work and separately complete the request as a whole. If an earlier submitted request is still incomplete, the application notification waits even after this request has been completed.</p>
-<h2 id="d1-section-2">What a request contains</h2>
-<p>A cam session puts a frame's controls and each stream's buffer together in one request.</p>
+<p>Although a request might seem complete as soon as all its buffers finish, the handler must separately complete the whole request after any necessary work. Even if the request has been completed, application notification waits until earlier submitted requests have finished.</p>
+<h2 id="d1-section-2">Request controls and per-stream buffers</h2>
+<p>A cam session includes frame controls and a buffer for each stream in a single request.</p>
 <pre class="mermaid">flowchart TB
   v1["cam request"]
   v2["Control list"]
@@ -24,48 +24,48 @@
   v4["Result metadata"]
   v1 --&gt;|"Contains"| v2
   v1 --&gt;|"Associates with each stream"| v3
-  v1 --&gt;|"Makes available for &lt;br/&gt;inspection"| v4</pre>
-<p>In a multiple-stream example, the session creates as many requests as the smallest number of buffers allocated to any stream. For each request index, it adds the buffer at that index from each stream. It stops setup if allocation or buffer addition fails; this does not mean every application must include every stream. It submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so that the request parameters apply to the frame captured into the provided buffers, but the actual timing of their application cannot be determined here.</p>
-<h2 id="d1-section-3">When is a submitted request passed to the device?</h2>
-<p>The handler passes the request at the front of the queue to the device queue function only when the request is ready and the device queue has capacity.</p>
+  v1 --&gt;|"Makes available for &lt;br/&gt;retrieval"| v4</pre>
+<p>In the multiple-stream case, the session creates as many requests as the smallest number of buffers allocated to any stream, and adds the buffer at the same index from each stream to each request. It aborts configuration if allocation or buffer addition fails; this does not mean every application must include every stream. The session submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so the request parameters apply to the frames captured into the supplied buffers, but the actual time of application cannot be determined here.</p>
+<h2 id="d1-section-3">Request readiness and device queue submission</h2>
+<p>The handler passes the request at the front of the pending queue to the device queue function only when the request is ready and the device queue has capacity.</p>
 <pre class="mermaid">flowchart TB
   v1["Front request"]
   v2["Not ready"]
   v3["Device queue full"]
-  v4["Ready with queue capacity"]
+  v4["Ready and queue has capacity"]
   v5["Device queue function"]
   v6["Cancelled request"]
-  v1 --&gt;|"Waits until ready"| v2
-  v1 --&gt;|"Waits when full"| v3
+  v1 --&gt;|"Waits if not ready"| v2
+  v1 --&gt;|"Waits if the queue is full"| v3
   v1 --&gt;|"Proceeds when both &lt;br/&gt;conditions are met"| v4
-  v4 --&gt;|"Passes through if not &lt;br/&gt;cancelled"| v5
-  v4 --&gt;|"Completes without passing &lt;br/&gt;through if already cancelled"| v6</pre>
-<p>For example, when the device queue reaches capacity, the next request remains in the queue. Even when capacity becomes available, a later ready request does not go ahead of an unready request at the front. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not reveal the full preparation process or every trigger for reprocessing.</p>
-<h2 id="d1-section-4">The boundary between buffer completion and request completion</h2>
-<p>The handler signals and tracks each buffer's completion, then explicitly completes the request as a separate step.</p>
+  v4 --&gt;|"Passes to the function if &lt;br/&gt;not cancelled"| v5
+  v4 --&gt;|"Completes without passing &lt;br/&gt;to the function if already &lt;br/&gt;cancelled"| v6</pre>
+<p>For example, when the device queue reaches capacity, the next request remains in the pending queue. Even when capacity becomes available, a later request is not queued ahead of an unready front request, even if the later request is ready. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not establish the full readiness process or every trigger for reprocessing.</p>
+<h2 id="d1-section-4">Buffer completion tracking and explicit request completion</h2>
+<p>The handler signals and tracks each buffer's completion, then separately and explicitly completes the whole request.</p>
 <pre class="mermaid">flowchart TB
   v1["Individual buffer completion"]
   v2["Buffer tracking update"]
   v3["Last buffer completion"]
   v4["Additional handler work"]
   v5["Explicit request completion"]
-  v1 --&gt;|"Updates after signaling"| v2
+  v1 --&gt;|"Updates tracking after &lt;br/&gt;signaling"| v2
   v2 --&gt;|"Checks whether all buffers &lt;br/&gt;are complete"| v3
-  v3 --&gt;|"Additional work may be &lt;br/&gt;needed"| v4
+  v3 --&gt;|"Additional work may remain &lt;br/&gt;if needed"| v4
   v3 --&gt;|"Does not automatically &lt;br/&gt;complete"| v5
-  v4 --&gt;|"Calls after finishing work"| v5</pre>
-<p>completeBuffer signals buffer completion, updates tracking state, and returns whether all buffers are complete. Treating the last buffer's completion and request completion as one event would leave no room to explain the work the handler may need to do afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. After completeRequest returns, the handler must not access that request.</p>
-<h2 id="d1-section-5">From completion notification to the next check</h2>
+  v4 --&gt;|"Calls after finishing the &lt;br/&gt;work"| v5</pre>
+<p>completeBuffer signals buffer completion, updates the tracking state, and returns whether all buffers are complete. Treating the last buffer completion and request completion as one event would leave no room to explain the work the handler may need to perform afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. The handler must not access the request after completeRequest returns.</p>
+<h2 id="d1-section-5">Completion notifications in submission order and result output</h2>
 <p>Even when a request is completed, its notification waits for submission order if an earlier request is still pending.</p>
 <pre class="mermaid">flowchart TB
   v1["Earlier request pending"]
   v2["Later request completed"]
   v3["Later request notification"]
   v4["cam result output"]
-  v1 --&gt;|"Defers until completion"| v3
-  v2 --&gt;|"Proceeds in submission order"| v3
-  v3 --&gt;|"Proceeds when output &lt;br/&gt;conditions are met"| v4</pre>
-<p>If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence number and the bytes used per plane; it also prints request metadata if the option is enabled. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v1 --&gt;|"Defers until the earlier &lt;br/&gt;request completes"| v3
+  v2 --&gt;|"Notifies in submission order"| v3
+  v3 --&gt;|"Outputs when conditions are &lt;br/&gt;met"| v4</pre>
+<p>If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used in each plane; if the option is enabled, it also prints request metadata. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After reviewing completion notifications, see the next chapter for when the session can reuse a request for capture after reading its results.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

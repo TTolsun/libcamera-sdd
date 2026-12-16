@@ -1,0 +1,4430 @@
+{
+  "schema": 1,
+  "source_commit": "8b48f906ecdd66c3e00b24394856163a17320510",
+  "build_id": "089a27cda93c42f4cbe7c675f9eefca728a83a57aa19b062f87f1d35162981b2",
+  "human_review": "pending",
+  "profile": {
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "high"
+  },
+  "site_verification": {
+    "html_pages": 278,
+    "broken_links": 0,
+    "manifest_verified": true
+  },
+  "base_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "baseline_sha256": "5e487435654334e4463777920f62cc19c730dbb9449d817b363a245d0bcd2603",
+  "delta": {
+    "changed": [
+      "src/gstreamer/gstlibcamerasrc.cpp"
+    ],
+    "coverage": [
+      "index.md",
+      "chapter-01.md",
+      "chapter-02.md",
+      "chapter-03.md",
+      "chapter-04.md",
+      "chapter-05.md",
+      "chapter-06.md",
+      "chapter-07.md",
+      "chapter-08.md",
+      "chapter-09.md",
+      "chapter-10.md",
+      "chapter-11.md"
+    ],
+    "issues": 0,
+    "sha256": "d5d85c0acfefa981b6b3d9c4085fd92f0c5ffed989d514105996abf9b17cccd0"
+  },
+  "volume_sha256": "2ee35256bb0f161bdbe1ef25e31228fec3357d533e69cb9123d1e59f0f020135",
+  "navigation_sha256": "33a17d20dca02c20fceb32d07138a34cdd2d8529b1fa68c6be0e37eb25305eb8",
+  "manuscript_sha256": "86d7811726e205bf8628e1e96abfdae69fe128145e7b2535c741b270988efac9",
+  "references_sha256": "75337e107f3401ba9dc61153fe85be828ffb51fcf18cab98adc564cd6d6232a1",
+  "rounds": [
+    {
+      "number": 1,
+      "survey": {
+        "documents": {
+          "scanned_count": 51,
+          "scanned_sha256": "43e94117cf30ace389f3d4972475f0c1e9735a3044c7502b61ed0ea67c211e9a",
+          "skipped_counts": {
+            "nonregular": 2,
+            "unrelated": 28,
+            "budget": 19
+          }
+        },
+        "sample_skipped": {
+          "excluded": 132,
+          "unsupported": 532,
+          "nonregular": 2,
+          "sensitive": 5,
+          "non_api_yaml": 21,
+          "binary_or_empty": 5,
+          "budget": 777
+        },
+        "windows": {
+          "design/Documentation/design/ae.rst": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                15498
+              ]
+            ],
+            "excerpt_sha256": "e0d31b3b2c1cafc7c60d1f77de824bd45a409e20783c662aef2647ba68a59832"
+          },
+          "design/Documentation/libcamera_architecture.rst": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                9081
+              ]
+            ],
+            "excerpt_sha256": "75fd1c596a84e844e700c9395c0cc1050a5dc4d7acacec66fef0e62bb9f751ab"
+          },
+          "design/src/ipa/ipu3/ipu3-ipa-design-guide.rst": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                7109
+              ]
+            ],
+            "excerpt_sha256": "a537d5a4debca461b0804786335857c06487d7394a3e7ba1b84c23f5c7daa105"
+          },
+          "design/LICENSES/GPL-2.0-only.txt": {
+            "ranges": [
+              [
+                0,
+                4000
+              ]
+            ],
+            "remaining": [
+              [
+                4000,
+                18092
+              ]
+            ],
+            "excerpt_sha256": "6e0c53a19952ad312a2cb8238fd0f8fd7e30b27fdf1bd774fa575d5a28b267e8"
+          },
+          "include/android/hardware/libhardware/include/hardware/camera3.h": {
+            "ranges": [
+              [
+                3869,
+                5369
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                3869
+              ],
+              [
+                5369,
+                151970
+              ]
+            ],
+            "excerpt_sha256": "cb7bf13ae98e4e0bcb4d831e6cf54729ba0bc3db76f63183c191fef35724fae9"
+          },
+          "include/android/metadata/system/camera_metadata.h": {
+            "ranges": [
+              [
+                16478,
+                17978
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                16478
+              ],
+              [
+                17978,
+                19953
+              ]
+            ],
+            "excerpt_sha256": "c45e99767bb364d8ce899fa04dc543613f85577d588e8cc4860286d0e3f40aab"
+          },
+          "include/android/system/core/include/system/camera.h": {
+            "ranges": [
+              [
+                8161,
+                9661
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                8161
+              ],
+              [
+                9661,
+                12091
+              ]
+            ],
+            "excerpt_sha256": "75a3344eff30b38109f5d3b1b52ff11fdf0eb17c34f7e35a9e87e827d4578a77"
+          },
+          "include/libcamera/base/span.h": {
+            "ranges": [
+              [
+                0,
+                395
+              ]
+            ],
+            "remaining": [],
+            "excerpt_sha256": "a574122895a0c390bdf370f02391f310185184e036ce3ac35f49882c57a5cf3f"
+          },
+          "include/libcamera/internal/software_isp/debayer_params.h": {
+            "ranges": [
+              [
+                106,
+                1606
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                106
+              ]
+            ],
+            "excerpt_sha256": "5511f6ff7c64011323968588ffd5bf6bc5a1b0315e28027f47de4f492e49c19f"
+          },
+          "include/linux/upstream/linux/bcm2835-isp.h": {
+            "ranges": [
+              [
+                7343,
+                8843
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                7343
+              ],
+              [
+                8843,
+                10366
+              ]
+            ],
+            "excerpt_sha256": "e2d7335b180a4ea33806d0d7cab9c0133765478be3215e84a295a7db311a6124"
+          },
+          "src/apps/qcam/viewfinder_gl.h": {
+            "ranges": [
+              [
+                1375,
+                2875
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                1375
+              ]
+            ],
+            "excerpt_sha256": "871f3b24339bb3d409e3bd9dd1dbf5b41e22e8c3fb0a6a58eeec7ff47dbeaec5"
+          },
+          "src/ipa/libipa/agc_mean_luminance.h": {
+            "ranges": [
+              [
+                946,
+                2446
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                946
+              ],
+              [
+                2446,
+                2544
+              ]
+            ],
+            "excerpt_sha256": "8610b9aad7157ff778873e69abfaf83ac33514250180328b9340a3080344d7f5"
+          }
+        },
+        "selection_sha256": "d9a573c640cbbe48bb4c268a2104a1f96ec7c136fa26d8299c3e1890659c48b2",
+        "git": {
+          "paths": [
+            "include/android/hardware/libhardware/include/hardware/camera3.h",
+            "include/android/metadata/system/camera_metadata.h",
+            "include/android/system/core/include/system/camera.h",
+            "include/libcamera/base/span.h",
+            "include/libcamera/internal/software_isp/debayer_params.h",
+            "include/linux/upstream/linux/bcm2835-isp.h",
+            "src/apps/qcam/viewfinder_gl.h",
+            "src/ipa/libipa/agc_mean_luminance.h",
+            "Documentation/design/ae.rst",
+            "Documentation/libcamera_architecture.rst",
+            "src/ipa/ipu3/ipu3-ipa-design-guide.rst",
+            "LICENSES/GPL-2.0-only.txt",
+            "include/libcamera/camera.h",
+            "include/libcamera/internal/camera.h",
+            "include/libcamera/internal/camera_sensor.h",
+            "include/libcamera/internal/delayed_controls.h",
+            "include/libcamera/internal/ipa_manager.h",
+            "include/libcamera/internal/media_device.h",
+            "include/libcamera/internal/pipeline_handler.h",
+            "include/libcamera/internal/request.h",
+            "include/libcamera/ipa/ipa_interface.h",
+            "include/libcamera/request.h",
+            "include/libcamera/stream.h",
+            "src/android/camera3_hal.cpp",
+            "src/android/camera_device.cpp",
+            "src/android/camera_metadata.h",
+            "src/android/camera_request.h",
+            "src/apps/cam/camera_session.cpp",
+            "src/apps/cam/frame_sink.h",
+            "src/apps/lc-compliance/helpers/capture.cpp",
+            "src/gstreamer/gstlibcamerasrc.cpp",
+            "src/ipa/ipu3/algorithms/agc.cpp",
+            "src/ipa/ipu3/ipu3.cpp",
+            "src/ipa/libipa/agc.h",
+            "src/ipa/rkisp1/algorithms/agc.cpp",
+            "src/ipa/rkisp1/rkisp1.cpp",
+            "src/libcamera/camera.cpp",
+            "src/libcamera/camera_manager.cpp",
+            "src/libcamera/delayed_controls.cpp",
+            "src/libcamera/framebuffer_allocator.cpp",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+            "src/libcamera/pipeline/rpi/common/delayed_controls.cpp",
+            "src/libcamera/pipeline_handler.cpp",
+            "src/libcamera/request.cpp",
+            "src/libcamera/v4l2_videodevice.cpp"
+          ],
+          "scanned_count": 1446,
+          "scanned_sha256": "0816b21a4bdac565b0ea5a91073a1da2a53c3470c8e686218ed12ac06ddf92d7",
+          "selected": [
+            {
+              "commit": "ee2b011b65c69fa2126c0b118a52871d87776b0c",
+              "truncated": false,
+              "excerpt_sha256": "9535033ffd1a7fe64ec84a313377795d12cba801ae6ba5299af6117e66dc3756"
+            },
+            {
+              "commit": "e2b4000dc9cc9440234540a4fe28d2f08d84f5f3",
+              "truncated": true,
+              "excerpt_sha256": "73046afb27e00bbb22c46f87339f53ed036a56d0e0b9c3f56dd802bf311e641b"
+            },
+            {
+              "commit": "c4281ba3bb02f883a9c0980128cfbf3c445e9d89",
+              "truncated": true,
+              "excerpt_sha256": "22a8935c01103f2315b7bbe889abf393691997abcf2700944464b2a632221c02"
+            },
+            {
+              "commit": "5fb28bfe7438c8ed1029501c3c050e667eb2f507",
+              "truncated": false,
+              "excerpt_sha256": "5c5afd46ef154ca8b83afcc20c1ff350d36659ded6398147562a118d896de59b"
+            },
+            {
+              "commit": "d1007485e4eeaf1f1c800ff954537ea6fe5cdcea",
+              "truncated": false,
+              "excerpt_sha256": "94aa61dc00aec8eb51f9ca73cae30f46618def384c9ecc52f639e9c2c5b6589c"
+            },
+            {
+              "commit": "974102049a41029ef2151931db1e24113ca5fe3f",
+              "truncated": true,
+              "excerpt_sha256": "c395050d1bf604b61b1c10f4d37a2b567f8a6879291314e047958b640fc4a43f"
+            }
+          ],
+          "skipped_counts": {},
+          "shallow": false
+        }
+      },
+      "candidates": [
+        {
+          "question": "Android 카메라를 닫는 동안 요청과 버퍼가 아직 처리 중이라면, 정지에 따른 취소 완료와 스트림·버퍼 해제는 어떤 순서로 이루어져야 할까요?",
+          "anchor": "chapter-11.md",
+          "initial_record": "history/d1007485e4eeaf1f1c800ff954537ea6fe5cdcea",
+          "quote_sha256": "c8bde37d91654f493e4fc9d118af5e7a9786f736847deeabb7f065d2a638922a",
+          "status": "accepted",
+          "result_sha256": "147accf5347860ab17a7534695a64949391bfc9ea16c4d4c3ae114ff4ec5f43e",
+          "search": [
+            {
+              "number": 1,
+              "windows": {
+                "src/android/camera_device.cpp": {
+                  "ranges": [
+                    [
+                      10400,
+                      13000
+                    ],
+                    [
+                      14300,
+                      16900
+                    ],
+                    [
+                      22100,
+                      27300
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      10400
+                    ],
+                    [
+                      13000,
+                      14300
+                    ],
+                    [
+                      16900,
+                      22100
+                    ],
+                    [
+                      27300,
+                      51635
+                    ]
+                  ],
+                  "excerpt_sha256": "470dcd0a2821c4a15b8cb3ef104918d0e10a8a4d6fca34cfb90147ee31864c35"
+                },
+                "src/android/camera_device.h": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      2600,
+                      4111
+                    ]
+                  ],
+                  "excerpt_sha256": "62b95c03d3bda6a74e6ad13e18d9f251e6e503c9eb456ef278e346dafeff8a0f"
+                },
+                "Documentation/python-bindings.rst": {
+                  "ranges": [
+                    [
+                      0,
+                      2534
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [],
+                  "excerpt_sha256": "92ba56296d80ddb8361b9d91364b495ed87f920abd7f00f2c1346113c792044f"
+                },
+                "src/libcamera/control_ids_draft.yaml": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      2600,
+                      11211
+                    ]
+                  ],
+                  "excerpt_sha256": "ee57d2881198ac7a8a356ac1dbe25c76d417de63738c5b69f1fa99c5f2b6d9c8"
+                },
+                "src/android/camera_ops.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2433
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [],
+                  "excerpt_sha256": "cd5b1eec36de52877f0eabc98d97a37907700f89b946e2a4dbbc575bc7c72c34"
+                },
+                "src/libcamera/camera.cpp": {
+                  "ranges": [
+                    [
+                      39000,
+                      41600
+                    ],
+                    [
+                      45500,
+                      48100
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      39000
+                    ],
+                    [
+                      41600,
+                      45500
+                    ],
+                    [
+                      48100,
+                      48972
+                    ]
+                  ],
+                  "excerpt_sha256": "5916e46957079a775063f9aa717cb698c379bd31e788b011db959496fbdb2611"
+                },
+                "src/libcamera/request.cpp": {
+                  "ranges": [
+                    [
+                      1300,
+                      3900
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      1300
+                    ],
+                    [
+                      3900,
+                      17831
+                    ]
+                  ],
+                  "excerpt_sha256": "f0d94cab9982d1e393f3b20cd250b2d408fc4bca4f5ca42a8c5a2a0f3d338932"
+                },
+                "src/libcamera/v4l2_videodevice.cpp": {
+                  "ranges": [
+                    [
+                      58500,
+                      61100
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      58500
+                    ],
+                    [
+                      61100,
+                      67057
+                    ]
+                  ],
+                  "excerpt_sha256": "bc99f2739f20cb1c31d8c41625e8f78df641c6c3c5174b5ef0af400ca5462446"
+                },
+                "src/android/camera_request.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      10015
+                    ]
+                  ],
+                  "excerpt_sha256": "78573a4e186f089b28815729985764710309cf5758ab0f5231683882d6be1398"
+                },
+                "src/android/camera_stream.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      8408
+                    ]
+                  ],
+                  "excerpt_sha256": "902dcd32b0682c782da1013564e9abea80fa6c4da09ea1df2e17216a5d6ecd92"
+                },
+                "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": {
+                  "ranges": [
+                    [
+                      23400,
+                      26000
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      23400
+                    ],
+                    [
+                      26000,
+                      34644
+                    ]
+                  ],
+                  "excerpt_sha256": "39fb24c1bd7519a178626b5e5e8cee0d5c48d1a3d0f728372ae66a425cdaedc4"
+                },
+                "src/libcamera/pipeline/mali-c55/mali-c55.cpp": {
+                  "ranges": [
+                    [
+                      42900,
+                      45500
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      42900
+                    ],
+                    [
+                      45500,
+                      55959
+                    ]
+                  ],
+                  "excerpt_sha256": "3ec8a690a7eb28ac801ffdefb5ecb84b7a01fb92dc6e0c96ee729df4641210c6"
+                },
+                "src/libcamera/pipeline/rcar-gen4/rcar-gen4.cpp": {
+                  "ranges": [
+                    [
+                      10400,
+                      11021
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      10400
+                    ],
+                    [
+                      11021,
+                      23037
+                    ]
+                  ],
+                  "excerpt_sha256": "b73af7a6640a77acd9148124a9c6bf856de9ed9052b47edaa9ad604a35d6ff21"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 712,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 145
+              },
+              "report_sha256": "e7a6b0b7f4a6974ebecfec60d02b9703f6da7bdbb6dbb9410571f67982da98af",
+              "status": "search",
+              "assessment_sha256": "296671bcb00b1eaca0cd8cd844c249644fe12110c2463f4b89d4a9e2989503da"
+            },
+            {
+              "number": 2,
+              "windows": {
+                "src/android/camera_device.cpp": {
+                  "ranges": [
+                    [
+                      31700,
+                      33900
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      10400
+                    ],
+                    [
+                      13000,
+                      14300
+                    ],
+                    [
+                      16900,
+                      22100
+                    ],
+                    [
+                      27300,
+                      31700
+                    ],
+                    [
+                      33900,
+                      51635
+                    ]
+                  ],
+                  "excerpt_sha256": "6f9550b71912c3aa2064b4778f55eb1f5c5bcb86750fe4fd6b71a86fabbb4b27"
+                },
+                "Documentation/guides/pipeline-handler.rst": {
+                  "ranges": [
+                    [
+                      45100,
+                      47300
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      45100
+                    ],
+                    [
+                      47300,
+                      57175
+                    ]
+                  ],
+                  "excerpt_sha256": "ebbd5c5567d5720f8b2c9b5a588e186b1469e32b5908efe6981c192bb36fa491"
+                },
+                "src/android/camera_device.h": {
+                  "ranges": [
+                    [
+                      2600,
+                      4111
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [],
+                  "excerpt_sha256": "847b9e78faa12bcfe0b4fda0d37582cb2a8241500d886c025a16a417363a45c2"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      7700,
+                      9900
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      7700
+                    ],
+                    [
+                      9900,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "3cd70dd4f13bbd9a6d730399064216c56fd05a477b67443cda0a2f384dad0a85"
+                },
+                "src/android/camera_stream.cpp": {
+                  "ranges": [
+                    [
+                      2600,
+                      4800
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      4800,
+                      8408
+                    ]
+                  ],
+                  "excerpt_sha256": "ec618de6dc8e40d166c0ea35488529ef0028005331037181c902117b4566df18"
+                },
+                "src/libcamera/request.cpp": {
+                  "ranges": [
+                    [
+                      16357,
+                      17046
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      1300
+                    ],
+                    [
+                      3900,
+                      16357
+                    ],
+                    [
+                      17046,
+                      17831
+                    ]
+                  ],
+                  "excerpt_sha256": "f5c6c6991155d92d1d459d2ecf9ad467a7da28a2e1adc8a41cbda9e1b080225c"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 614,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 250
+              },
+              "report_sha256": "791d4f270d2b7a6c7ea5b0e38b0ae7c485aeeea29a7943b4b2b1fbb9a7dc30dc",
+              "status": "search",
+              "assessment_sha256": "588e997939ccfebee454a6db0df543c1b45636726e6cc40dab74bae9b3347c51"
+            },
+            {
+              "number": 3,
+              "windows": {
+                "src/android/camera_device.cpp": {
+                  "ranges": [
+                    [
+                      36700,
+                      39500
+                    ],
+                    [
+                      40908,
+                      41040
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      10400
+                    ],
+                    [
+                      13000,
+                      14300
+                    ],
+                    [
+                      16900,
+                      22100
+                    ],
+                    [
+                      27300,
+                      31700
+                    ],
+                    [
+                      33900,
+                      36700
+                    ],
+                    [
+                      39500,
+                      40908
+                    ],
+                    [
+                      41040,
+                      51635
+                    ]
+                  ],
+                  "excerpt_sha256": "7eeccfa9c41ab44efb10f10c32f4f4036ff2f6c365dcf24133d17af8fca55883"
+                },
+                "include/libcamera/camera.h": {
+                  "ranges": [
+                    [
+                      2100,
+                      3500
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      2100
+                    ],
+                    [
+                      3500,
+                      3714
+                    ]
+                  ],
+                  "excerpt_sha256": "55de72c01dd32498b9c3ae6b0e5f738a2cd4fd72e35a1f637c45efb0e4078696"
+                },
+                "Documentation/guides/pipeline-handler.rst": {
+                  "ranges": [
+                    [
+                      18200,
+                      19600
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      18200
+                    ],
+                    [
+                      19600,
+                      45100
+                    ],
+                    [
+                      47300,
+                      57175
+                    ]
+                  ],
+                  "excerpt_sha256": "7c9f148b523079d5d6d914bbe97841cdc76a165b50921ad774e83fa7029ff338"
+                },
+                "src/libcamera/property_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      26600,
+                      27862
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      26600
+                    ]
+                  ],
+                  "excerpt_sha256": "d25642cb42745895aa3ebdb7a4e81c381e7366cdb91db402d8db867f0633d702"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 535,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 331
+              },
+              "report_sha256": "4f779198142209019a81e78b935652b3b303af343543d5374abd849d0e7f01c3",
+              "status": "ready",
+              "assessment_sha256": "36353cc9faef8f5a6b2665375760f9de45a71f5dd17c12b104e0ff20dea21adb"
+            }
+          ],
+          "attempt": 7,
+          "references": [
+            "history/d1007485e4eeaf1f1c800ff954537ea6fe5cdcea",
+            "source/src/android/camera_device.cpp",
+            "source/src/libcamera/camera.cpp",
+            "source/src/android/camera_stream.cpp",
+            "source/src/libcamera/request.cpp",
+            "source/src/android/camera_request.cpp"
+          ],
+          "evidence_sha256": "8050795c82a6b22ee70a502b02f7ad23a068d6f2a2c24706ba69d0cd3120a090",
+          "story_sha256": "1bd7f35fae6ae781904b970ed73960a09da233c535fff172d4edaaa66c5dbf71",
+          "visuals": [
+            {
+              "heading": "스트림을 먼저 지우면 어떤 요청이 충돌할까요?",
+              "reason": "버퍼를 요청에 추가하는 주체와 조기 삭제 뒤 취소 완료가 접근하는 대상의 관계를 보여 줍니다.",
+              "nodes": 6,
+              "id": "11.7",
+              "final_heading": "정지 전 스트림 삭제와 버퍼 수명 충돌"
+            },
+            {
+              "heading": "현재 종료 경로는 언제 자원을 지울까요?",
+              "reason": "정상 정지와 비실행 또는 오류 반환을 구분하면서 반환값 검사 없이 자원 정리를 계속하는 현재 순서를 보여 줍니다.",
+              "nodes": 8,
+              "id": "11.8",
+              "final_heading": "Android 정지와 자원 해제 순서"
+            },
+            {
+              "heading": "같은 요청의 종료를 어떻게 확인할까요?",
+              "reason": "동기 취소 완료와 별도로 확인해야 할 후처리 및 콜백 수명 조건을 보여 줍니다. 확인 단계는 현재 코드가 수행한다고 주장하지 않습니다.",
+              "nodes": 5,
+              "id": "11.9",
+              "final_heading": "취소 완료와 후처리 수명의 확인 조건"
+            }
+          ]
+        },
+        {
+          "question": "IPU3에서 IPA 알고리즘을 추가하거나 변경할 때 파라미터·통계 버퍼는 언제 공유되고 해제되며, ISP에 전달할 파라미터의 유효성과 프레임별 상태는 누가 보장할까요?",
+          "anchor": "chapter-08.md",
+          "initial_record": "design/src/ipa/ipu3/ipu3-ipa-design-guide.rst",
+          "quote_sha256": "d74e9fcd5b99bd66e3f2c374f9824b3da78b167be6fbc0e75183e87a85d4b486",
+          "status": "accepted",
+          "result_sha256": "33027de205def7fc7966f1e620167a071b003941dca2a982b84b0a2f383ddb1d",
+          "search": [
+            {
+              "number": 1,
+              "windows": {
+                "src/ipa/ipu3/ipu3-ipa-design-guide.rst": {
+                  "ranges": [
+                    [
+                      0,
+                      7109
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [],
+                  "excerpt_sha256": "70bb82d974580bcd73ec984f3ee5cdad8d8bf34ab30f6e1f5aebad795eaa6c45"
+                },
+                "src/ipa/ipu3/ipu3.cpp": {
+                  "ranges": [
+                    [
+                      3900,
+                      6500
+                    ],
+                    [
+                      13000,
+                      15600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      3900
+                    ],
+                    [
+                      6500,
+                      13000
+                    ],
+                    [
+                      15600,
+                      18407
+                    ]
+                  ],
+                  "excerpt_sha256": "b95db337a3ad1d0045e734503b1a4703c071a972404608e6fff96143138100d1"
+                },
+                "src/ipa/ipu3/ipa_context.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1664
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [],
+                  "excerpt_sha256": "6ff0c9688ae223a6cb5d03f73e8e22b49dbee6185e90efd2e053aaf3f7de4700"
+                },
+                "src/ipa/rppx1/rppx1.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      5200
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      5200,
+                      7135
+                    ]
+                  ],
+                  "excerpt_sha256": "90c614cf424a80e84377a7fc3af2e0a2af4f98dec8d0fff9cf87f6483c0395d4"
+                },
+                "src/ipa/rkisp1/rkisp1.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ],
+                    [
+                      6500,
+                      9100
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      6500
+                    ],
+                    [
+                      9100,
+                      10407
+                    ]
+                  ],
+                  "excerpt_sha256": "4d60be252275f1f600b7cc710a58a3b91e30db54a41f9135abee5a8eeda102d7"
+                },
+                "src/ipa/vimc/vimc.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      4293
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [],
+                  "excerpt_sha256": "3cb4895c3bd979d28c9dc503cd7f8784083d846c6b03f335cbc7fab25f3f68e2"
+                },
+                "src/ipa/mali-c55/mali-c55.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ],
+                    [
+                      3900,
+                      6500
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      3900
+                    ],
+                    [
+                      6500,
+                      7227
+                    ]
+                  ],
+                  "excerpt_sha256": "36ca29b24ce6a09ee426c8674cdf58edbad6f4177e253cf2afd939f30cc9545c"
+                },
+                "src/ipa/softisp/softisp.cpp": {
+                  "ranges": [
+                    [
+                      3900,
+                      6500
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      3900
+                    ],
+                    [
+                      6500,
+                      7188
+                    ]
+                  ],
+                  "excerpt_sha256": "d8d22811235029f483ec94f81ee678a9e33b1a8a87762befbbf41a02293c07ce"
+                },
+                "src/libcamera/pipeline/ipu3/ipu3.cpp": {
+                  "ranges": [
+                    [
+                      20800,
+                      23400
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      20800
+                    ],
+                    [
+                      23400,
+                      41838
+                    ]
+                  ],
+                  "excerpt_sha256": "fe7b7355d1199e1c972a47e9bc8447f3ac4f77d0f4f8b36b61b6f25829eb7216"
+                },
+                "Documentation/guides/ipa.rst": {
+                  "ranges": [
+                    [
+                      7800,
+                      10400
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      7800
+                    ],
+                    [
+                      10400,
+                      21552
+                    ]
+                  ],
+                  "excerpt_sha256": "7265a6bbff2e603a60cfc84a2f49ea45181c1549b5207af1165861814e877199"
+                },
+                "include/linux/upstream/linux/intel-ipu3.h": {
+                  "ranges": [
+                    [
+                      88081,
+                      88400
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      88081
+                    ],
+                    [
+                      88400,
+                      92422
+                    ]
+                  ],
+                  "excerpt_sha256": "a9e5f533bdef5e97c7c55db156be4dbc63625d3b5f1d5348060c5223d04426a1"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 732,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 127
+              },
+              "report_sha256": "e8db2857308d2235e9e7bd3fbd6c043b29f4f123652a7df55e6cae8ec11e4eca",
+              "status": "search",
+              "assessment_sha256": "c6899f3b7b1b8897f6203a880c8e3d137afd0a0fc86a2b490c497f715f46af5e"
+            },
+            {
+              "number": 2,
+              "windows": {
+                "src/ipa/libipa/fc_queue.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2200
+                    ],
+                    [
+                      2203,
+                      4400
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2200,
+                      2203
+                    ],
+                    [
+                      4400,
+                      5559
+                    ]
+                  ],
+                  "excerpt_sha256": "573e50718684a079be654fe50a613000d224b4f56fe6a4fe2009fb8905d4e4c1"
+                },
+                "src/ipa/libipa/fc_queue.h": {
+                  "ranges": [
+                    [
+                      0,
+                      2200
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      2200,
+                      3352
+                    ]
+                  ],
+                  "excerpt_sha256": "5a8ee33dcd415c3ef1c0099146013ef22ff992130f69400bcf8baaaae4a244b6"
+                },
+                "Documentation/guides/application-developer.rst": {
+                  "ranges": [
+                    [
+                      17600,
+                      19800
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      17600
+                    ],
+                    [
+                      19800,
+                      23392
+                    ]
+                  ],
+                  "excerpt_sha256": "108f13bf3e94bce2b389e83851e59ff464ffac57e5145fee1e41089fc2fc685e"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      7700,
+                      9900
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      7700
+                    ],
+                    [
+                      9900,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "3cd70dd4f13bbd9a6d730399064216c56fd05a477b67443cda0a2f384dad0a85"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 426,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 440
+              },
+              "report_sha256": "d24323cd1f44b859a697a2cb79ccea6cab7c9fa9d1ecbdd60b4dae392a9677f7",
+              "status": "search",
+              "assessment_sha256": "325987342fe206d1cc46d46b34c8740258f0ebc03f671e0d5bc77a732afa1e1c"
+            },
+            {
+              "number": 3,
+              "windows": {
+                "src/ipa/ipu3/algorithms/agc.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1400
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      1400,
+                      1413
+                    ]
+                  ],
+                  "excerpt_sha256": "711f5432f6d509eed567deca1bd0b5dbf91f81d894cb89d4345046a651fe53fb"
+                },
+                "src/ipa/ipu3/ipu3.cpp": {
+                  "ranges": [
+                    [
+                      700,
+                      2100
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      700
+                    ],
+                    [
+                      2100,
+                      3900
+                    ],
+                    [
+                      6500,
+                      13000
+                    ],
+                    [
+                      15600,
+                      18407
+                    ]
+                  ],
+                  "excerpt_sha256": "ea974b0b69f57a347975a1400ab03b851c46b75a19fe3b8ec3f105440a97a953"
+                },
+                "Documentation/guides/pipeline-handler.rst": {
+                  "ranges": [
+                    [
+                      20300,
+                      21700
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      20300
+                    ],
+                    [
+                      21700,
+                      57175
+                    ]
+                  ],
+                  "excerpt_sha256": "93672ad9eeab33064023742bfacffcb9a8f6acc0ae0e04f1430b467b10cf0d19"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      28100,
+                      29500
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      7700
+                    ],
+                    [
+                      9900,
+                      28100
+                    ],
+                    [
+                      29500,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "1196673add04acc17bdbaecd02fa36d7e04e75805bcebde0e23486479ce9153a"
+                },
+                "src/ipa/ipu3/algorithms/awb.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1400
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      1400,
+                      1914
+                    ]
+                  ],
+                  "excerpt_sha256": "ac4c60b7ffacd7c4905a4d0685c1f6611f5601a85b35e3b7395b91ae4fac3050"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 277,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 588
+              },
+              "report_sha256": "1e2dc9754cd7ac69591c574e6caa46ac8141565b0cad3af38d6bf5da9e6ccbf9",
+              "status": "ready",
+              "assessment_sha256": "b1f9c98d7563c999ab19f49d360a6114da7ff8f1ea77db6141287bc88998a776"
+            }
+          ],
+          "attempt": 6,
+          "references": [
+            "source/src/ipa/ipu3/ipu3.cpp",
+            "source/src/ipa/ipu3/ipu3-ipa-design-guide.rst",
+            "source/src/libcamera/pipeline/ipu3/ipu3.cpp",
+            "source/src/ipa/ipu3/ipa_context.h",
+            "source/src/ipa/libipa/fc_queue.cpp",
+            "source/src/libcamera/control_ids_core.yaml"
+          ],
+          "evidence_sha256": "8d6317a5a402ec3038bfc8dcfb8d706362dfae3a5c2962131bc5e9602581ac20",
+          "story_sha256": "4962040622dd3c53c4c10c2a0839ec20c203916a9a74b5cbb629591482ac8c8a",
+          "visuals": [
+            {
+              "heading": "변경한 파라미터에 왜 이전 값이 남을까요?",
+              "reason": "부분 초기화의 책임과 완료 신호 뒤 버퍼가 이동하는 순서를 보여 줍니다.",
+              "nodes": 6,
+              "id": "8.9",
+              "final_heading": "IPU3 파라미터 구조체와 use 플래그"
+            },
+            {
+              "heading": "공유 버퍼는 언제까지 접근할 수 있을까요?",
+              "reason": "공유부터 해제까지의 순서와 접근을 끝내야 하는 경계를 보여 줍니다.",
+              "nodes": 6,
+              "id": "8.10",
+              "final_heading": "IPU3 공유 버퍼의 매핑 수명"
+            },
+            {
+              "heading": "돌아온 통계는 어느 프레임의 상태와 연결할까요?",
+              "reason": "준비와 통계 처리가 같은 번호로 상태를 조회하는 관계를 보여 줍니다. 번호 일치 가정과 늦은 요청 조건은 본문에 남겼습니다.",
+              "nodes": 4,
+              "id": "8.11",
+              "final_heading": "IPU3 프레임 컨텍스트와 통계 대응"
+            }
+          ]
+        },
+        {
+          "question": "소프트웨어 ISP에서 색 보정 행렬을 적용하거나 변경할 때 화이트밸런스와 감마를 어떤 순서로 결합하고, 보정 품질과 처리 속도 사이에서 어떤 선택을 해야 할까요?",
+          "anchor": "chapter-03.md",
+          "initial_record": "history/e2b4000dc9cc9440234540a4fe28d2f08d84f5f3",
+          "quote_sha256": "4d228a0dce015c03bf430fd21eda835862ede4c5a93ecde6724ea1174d3ffdc6",
+          "status": "not_selected"
+        },
+        {
+          "question": "여러 애플리케이션이 같은 카메라를 사용하려 하거나 카메라가 연결·분리될 때 CameraManager와 파이프라인 핸들러는 장치 발견과 독점 사용을 어떻게 조정할까요?",
+          "anchor": "chapter-02.md",
+          "initial_record": "design/Documentation/libcamera_architecture.rst",
+          "quote_sha256": "b726b70c2d90709aebf6eda950ea469e699a2e814cf303f25b0cb420b23f2100",
+          "status": "not_selected"
+        }
+      ],
+      "selection_sha256": "9000eb9be3ea0e80b5cc92dd6706b2f08d594ea3d2ef0dfbb9341b794749c715"
+    },
+    {
+      "number": 2,
+      "survey": {
+        "documents": {
+          "scanned_count": 50,
+          "scanned_sha256": "787dcd30908d455ff78f591df4f9ffb6e4c7e0c02499774afa48e9223caf4020",
+          "skipped_counts": {
+            "nonregular": 2,
+            "excluded": 1,
+            "unrelated": 28,
+            "budget": 18
+          }
+        },
+        "sample_skipped": {
+          "excluded": 132,
+          "unsupported": 532,
+          "nonregular": 2,
+          "sensitive": 5,
+          "non_api_yaml": 21,
+          "binary_or_empty": 5,
+          "budget": 756
+        },
+        "windows": {
+          "design/Documentation/design/ae.rst": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                15498
+              ]
+            ],
+            "excerpt_sha256": "e0d31b3b2c1cafc7c60d1f77de824bd45a409e20783c662aef2647ba68a59832"
+          },
+          "design/Documentation/libcamera_architecture.rst": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                9081
+              ]
+            ],
+            "excerpt_sha256": "75fd1c596a84e844e700c9395c0cc1050a5dc4d7acacec66fef0e62bb9f751ab"
+          },
+          "design/LICENSES/GPL-2.0-only.txt": {
+            "ranges": [
+              [
+                0,
+                6000
+              ]
+            ],
+            "remaining": [
+              [
+                6000,
+                18092
+              ]
+            ],
+            "excerpt_sha256": "9c107d691b8d764d60fadfdc4501671d1c955b831ed841322cb3d76d21d50d84"
+          },
+          "design/LICENSES/GPL-2.0-or-later.txt": {
+            "ranges": [
+              [
+                0,
+                4000
+              ]
+            ],
+            "remaining": [
+              [
+                4000,
+                17622
+              ]
+            ],
+            "excerpt_sha256": "f9523a8bee2d2da683a30d40b5645b55fbe5073f10b9db6f297b55808a54f4a7"
+          },
+          "src/ipa/rkisp1/ipa_context.h": {
+            "ranges": [
+              [
+                1710,
+                3210
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                1710
+              ],
+              [
+                3210,
+                3446
+              ]
+            ],
+            "excerpt_sha256": "a5803869503b4eb6a465dc3db77bfcc23ad19d2a93b98176546687b303c4b3e7"
+          },
+          "src/ipa/rpi/cam_helper/md_parser.h": {
+            "ranges": [
+              [
+                480,
+                1980
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                480
+              ],
+              [
+                1980,
+                3698
+              ]
+            ],
+            "excerpt_sha256": "1a402def6fb27f812b2009984026e68a33b4e3575bd5f9119e6b08ff1152831b"
+          },
+          "src/ipa/rpi/controller/agc_status.h": {
+            "ranges": [
+              [
+                0,
+                1269
+              ]
+            ],
+            "remaining": [],
+            "excerpt_sha256": "043b304ce999da8306f823649e2bfd71fc3cde2e442b2def53f522c2df0a9187"
+          },
+          "src/libcamera/property_ids_draft.yaml": {
+            "ranges": [
+              [
+                0,
+                1111
+              ]
+            ],
+            "remaining": [],
+            "excerpt_sha256": "c92a447ab24c8d7c1e1ccf60094c91b858f2d3bf21426f773b2a77a203860643"
+          },
+          "src/android/camera_capabilities.cpp": {
+            "ranges": [
+              [
+                20326,
+                21826
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                20326
+              ],
+              [
+                21826,
+                52616
+              ]
+            ],
+            "excerpt_sha256": "28fc1302bcfe746d513f0692253bce0584a1e592ccba3e523b04866a8a32d0ce"
+          },
+          "src/android/jpeg/encoder_libjpeg.cpp": {
+            "ranges": [
+              [
+                5216,
+                6716
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                5216
+              ]
+            ],
+            "excerpt_sha256": "ef1446099f37156fb4ba1efd707cbfaded586cbd70b3441152a5f3c570f3236d"
+          },
+          "src/android/mm/generic_frame_buffer_allocator.cpp": {
+            "ranges": [
+              [
+                1077,
+                2577
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                1077
+              ],
+              [
+                2577,
+                3820
+              ]
+            ],
+            "excerpt_sha256": "bf29bb65cc0368aeba66bf27d3c0f0fbb7e9a807394af232043e430e642abafd"
+          },
+          "src/apps/cam/drm.cpp": {
+            "ranges": [
+              [
+                11084,
+                12584
+              ]
+            ],
+            "remaining": [
+              [
+                0,
+                11084
+              ],
+              [
+                12584,
+                17079
+              ]
+            ],
+            "excerpt_sha256": "588ac06d7dccdee2638cada72756d259a276c6bc87d51d2e2dbf1533d9def97f"
+          }
+        },
+        "selection_sha256": "d33c79e68d32a7d309493f8eea5769b558c20026641d26e52563d25d2d5a4688",
+        "git": {
+          "paths": [
+            "src/ipa/rkisp1/ipa_context.h",
+            "src/ipa/rpi/cam_helper/md_parser.h",
+            "src/ipa/rpi/controller/agc_status.h",
+            "src/android/camera_capabilities.cpp",
+            "src/android/jpeg/encoder_libjpeg.cpp",
+            "src/android/mm/generic_frame_buffer_allocator.cpp",
+            "src/apps/cam/drm.cpp",
+            "Documentation/design/ae.rst",
+            "Documentation/libcamera_architecture.rst",
+            "LICENSES/GPL-2.0-only.txt",
+            "LICENSES/GPL-2.0-or-later.txt",
+            "Documentation/guides/application-developer.rst",
+            "Documentation/guides/ipa.rst",
+            "Documentation/guides/pipeline-handler.rst",
+            "Documentation/python-bindings.rst",
+            "include/libcamera/camera.h",
+            "include/libcamera/internal/camera.h",
+            "include/libcamera/internal/camera_sensor.h",
+            "include/libcamera/internal/delayed_controls.h",
+            "include/libcamera/internal/ipa_manager.h",
+            "include/libcamera/internal/media_device.h",
+            "include/libcamera/internal/pipeline_handler.h",
+            "include/libcamera/internal/request.h",
+            "include/libcamera/ipa/ipa_interface.h",
+            "include/libcamera/request.h",
+            "include/libcamera/stream.h",
+            "include/linux/upstream/linux/intel-ipu3.h",
+            "src/android/camera3_hal.cpp",
+            "src/android/camera_device.cpp",
+            "src/android/camera_device.h",
+            "src/android/camera_metadata.h",
+            "src/android/camera_ops.cpp",
+            "src/android/camera_request.cpp",
+            "src/android/camera_request.h",
+            "src/android/camera_stream.cpp",
+            "src/apps/cam/camera_session.cpp",
+            "src/apps/cam/frame_sink.h",
+            "src/apps/lc-compliance/helpers/capture.cpp",
+            "src/gstreamer/gstlibcamerasrc.cpp",
+            "src/ipa/ipu3/algorithms/agc.cpp",
+            "src/ipa/ipu3/algorithms/agc.h",
+            "src/ipa/ipu3/algorithms/awb.h",
+            "src/ipa/ipu3/ipa_context.h",
+            "src/ipa/ipu3/ipu3-ipa-design-guide.rst",
+            "src/ipa/ipu3/ipu3.cpp",
+            "src/ipa/libipa/agc.h",
+            "src/ipa/libipa/fc_queue.cpp",
+            "src/ipa/libipa/fc_queue.h",
+            "src/ipa/mali-c55/mali-c55.cpp",
+            "src/ipa/rkisp1/algorithms/agc.cpp",
+            "src/ipa/rkisp1/rkisp1.cpp",
+            "src/ipa/rppx1/rppx1.cpp",
+            "src/ipa/softisp/softisp.cpp",
+            "src/ipa/vimc/vimc.cpp",
+            "src/libcamera/camera.cpp",
+            "src/libcamera/camera_manager.cpp",
+            "src/libcamera/delayed_controls.cpp",
+            "src/libcamera/framebuffer_allocator.cpp",
+            "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp",
+            "src/libcamera/pipeline/ipu3/ipu3.cpp",
+            "src/libcamera/pipeline/mali-c55/mali-c55.cpp",
+            "src/libcamera/pipeline/rcar-gen4/rcar-gen4.cpp",
+            "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+            "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+            "src/libcamera/pipeline/rpi/common/delayed_controls.cpp",
+            "src/libcamera/pipeline_handler.cpp",
+            "src/libcamera/request.cpp",
+            "src/libcamera/v4l2_videodevice.cpp"
+          ],
+          "scanned_count": 1831,
+          "scanned_sha256": "de470cf4c5401dc730a87ad16a7b64621473042563210a4f10b139f63330376b",
+          "selected": [
+            {
+              "commit": "92df79112fb22a9e08cdb5f354652a5a7ade7a6e",
+              "truncated": false,
+              "excerpt_sha256": "18d67348997b247236ad2b603fb0b9ae9649f01b41e053d2e64185f5dc94c750"
+            },
+            {
+              "commit": "ee2b011b65c69fa2126c0b118a52871d87776b0c",
+              "truncated": false,
+              "excerpt_sha256": "9535033ffd1a7fe64ec84a313377795d12cba801ae6ba5299af6117e66dc3756"
+            },
+            {
+              "commit": "c4281ba3bb02f883a9c0980128cfbf3c445e9d89",
+              "truncated": true,
+              "excerpt_sha256": "22a8935c01103f2315b7bbe889abf393691997abcf2700944464b2a632221c02"
+            },
+            {
+              "commit": "5fb28bfe7438c8ed1029501c3c050e667eb2f507",
+              "truncated": false,
+              "excerpt_sha256": "5c5afd46ef154ca8b83afcc20c1ff350d36659ded6398147562a118d896de59b"
+            },
+            {
+              "commit": "4b5541b0862587bb099d127cb6e941b8568d7599",
+              "truncated": false,
+              "excerpt_sha256": "80bc8146bfb5bd16361997e0c4f02b98f29d0a5c9fbb06e51cd9de6b86aa363c"
+            },
+            {
+              "commit": "974102049a41029ef2151931db1e24113ca5fe3f",
+              "truncated": true,
+              "excerpt_sha256": "9c59972fde54c86f5d49ba88a7d0d8d4d875fb0f9ee90a1dbe10c5e6fa245c41"
+            }
+          ],
+          "skipped_counts": {
+            "unsupported": 4,
+            "previously selected": 1
+          },
+          "shallow": false
+        }
+      },
+      "candidates": [
+        {
+          "question": "Android에서 JPEG 촬영 결과가 출력 버퍼보다 클 때 인코더는 어디에 결과를 쓰고, 실패를 요청과 프레임워크에 어떻게 전달해야 할까요?",
+          "anchor": "chapter-11.md",
+          "initial_record": "src/android/jpeg/encoder_libjpeg.cpp",
+          "quote_sha256": "bb8a3fd07333a46fae733cfcaf33634cc943af46ac1d01a33608e0d827f22d2c",
+          "status": "accepted",
+          "result_sha256": "8c00343f18158edff04956b4d4224f93cb746bb42dfadb17912f3e40b16a4b4a",
+          "search": [
+            {
+              "number": 1,
+              "windows": {
+                "src/android/jpeg/encoder_libjpeg.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ],
+                    [
+                      3900,
+                      6500
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      3900
+                    ],
+                    [
+                      6500,
+                      6716
+                    ]
+                  ],
+                  "excerpt_sha256": "60628a6b75e9768eec98489383d5f4936188d2ebf4a3a1447d9067f8ad501eca"
+                },
+                "src/android/camera_request.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1979
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [],
+                  "excerpt_sha256": "7dddedfea23d78290cb6d62e4749d98978b6d3826faa59d2367a4d143c3f3390"
+                },
+                "src/ipa/ipu3/ipu3-ipa-design-guide.rst": {
+                  "ranges": [
+                    [
+                      3900,
+                      6500
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      3900
+                    ],
+                    [
+                      6500,
+                      7109
+                    ]
+                  ],
+                  "excerpt_sha256": "97dd65b7b9026c6f5e291bd095519ddfaacaf0a8ee2975620642400c4a328957"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      27300,
+                      29900
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      27300
+                    ],
+                    [
+                      29900,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "86c0d97c77e40e4385f339c99eb956f8a2034e828d1277f67e33a72ceef101f3"
+                },
+                "src/android/camera_device.cpp": {
+                  "ranges": [
+                    [
+                      31200,
+                      33800
+                    ],
+                    [
+                      35100,
+                      37700
+                    ],
+                    [
+                      39000,
+                      44200
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      31200
+                    ],
+                    [
+                      33800,
+                      35100
+                    ],
+                    [
+                      37700,
+                      39000
+                    ],
+                    [
+                      44200,
+                      51635
+                    ]
+                  ],
+                  "excerpt_sha256": "3fe44002514b583512a1a953f87d03de471111588c2f6af90bd45818404a21db"
+                },
+                "src/android/jpeg/post_processor_jpeg.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ],
+                    [
+                      3900,
+                      6500
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      3900
+                    ],
+                    [
+                      6500,
+                      6786
+                    ]
+                  ],
+                  "excerpt_sha256": "8400533800eae6f1c9320bbad8de601a6544e8464d212e87dd64c0f76cad0537"
+                },
+                "src/android/camera_capabilities.cpp": {
+                  "ranges": [
+                    [
+                      22100,
+                      24700
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      22100
+                    ],
+                    [
+                      24700,
+                      52616
+                    ]
+                  ],
+                  "excerpt_sha256": "fad7f137d90ad0a7d0e5fd15e578074b6edc14c0993ca3c103c96553e93e50c0"
+                },
+                "src/android/camera_request.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      10015
+                    ]
+                  ],
+                  "excerpt_sha256": "78573a4e186f089b28815729985764710309cf5758ab0f5231683882d6be1398"
+                },
+                "src/android/camera_stream.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      8408
+                    ]
+                  ],
+                  "excerpt_sha256": "902dcd32b0682c782da1013564e9abea80fa6c4da09ea1df2e17216a5d6ecd92"
+                },
+                "src/android/camera_stream.h": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      2600,
+                      5574
+                    ]
+                  ],
+                  "excerpt_sha256": "816647d4bdb9bc33038273caccd5ebec6824a960c7dee5a148db3d2bcade3938"
+                },
+                "src/android/mm/cros_camera_buffer.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      3921
+                    ]
+                  ],
+                  "excerpt_sha256": "f4d931ee2e8799384b49375a02cd9bf0109cadd34b66f6987654d761d2ca80ff"
+                },
+                "include/android/hardware/libhardware/include/hardware/camera3.h": {
+                  "ranges": [
+                    [
+                      68900,
+                      69906
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      68900
+                    ],
+                    [
+                      69906,
+                      151970
+                    ]
+                  ],
+                  "excerpt_sha256": "e93d83a6269345a1f73669cd9f7f1c212918b9670c9a87d05aa80e4f5e23d6be"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 638,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 220
+              },
+              "report_sha256": "2a61fae314e2e01b5e26c768270edad9b730d1138df72b8978fa82ce10fb521a",
+              "status": "search",
+              "assessment_sha256": "6688e577d629a09bb3f26a81ba061ee176b0ca6884c1b7eac3b3be1d7e24b7a3"
+            },
+            {
+              "number": 2,
+              "windows": {
+                "src/android/camera_stream.cpp": {
+                  "ranges": [
+                    [
+                      2600,
+                      6997
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      6997,
+                      8408
+                    ]
+                  ],
+                  "excerpt_sha256": "a60341de3991ea0d345b5eec037f1f3b04b73c50e0f19a5bcccbd065be962ece"
+                },
+                "include/android/hardware/libhardware/include/hardware/camera3.h": {
+                  "ranges": [
+                    [
+                      119406,
+                      121606
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      68900
+                    ],
+                    [
+                      69906,
+                      119406
+                    ],
+                    [
+                      121606,
+                      151970
+                    ]
+                  ],
+                  "excerpt_sha256": "00f4b7c40fbbecc8baefbbe5b13afdcb512b2ddca4f4a3788ec47a6dd40d8c5a"
+                },
+                "Documentation/runtime_configuration.rst": {
+                  "ranges": [
+                    [
+                      2200,
+                      4400
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      2200
+                    ],
+                    [
+                      4400,
+                      9831
+                    ]
+                  ],
+                  "excerpt_sha256": "a81d86342422c1e53da72682a1fb682f550c08a93595e64705458006671a19ef"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      22000,
+                      24200
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      22000
+                    ],
+                    [
+                      24200,
+                      27300
+                    ],
+                    [
+                      29900,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "bda4fdc34a92024709e4a28926a01437be72357c31aaa2315c9cf8512ac11cd8"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 351,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 515
+              },
+              "report_sha256": "fc0c8c5a2bae1b471fd5152db9a3c297f705f56088f4a7505b696e2e6107be46",
+              "status": "search",
+              "assessment_sha256": "ec163bd403ec6b829f1e839c1a6500cbfb1a6110355f85e875b5b376536a0fca"
+            },
+            {
+              "number": 3,
+              "windows": {
+                "src/android/camera_buffer.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1400
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      1400,
+                      2307
+                    ]
+                  ],
+                  "excerpt_sha256": "2207540e3a1ad08e5e9e55030cd1d5a5e7f5f9a03bc57d66fd154ec9141381b7"
+                },
+                "src/android/jpeg/post_processor_jpeg.cpp": {
+                  "ranges": [
+                    [
+                      2600,
+                      3900
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      6500,
+                      6786
+                    ]
+                  ],
+                  "excerpt_sha256": "f1c2cf3c47d63f3199be898272d005291efaf92ed1914828e49c938300b6fbab"
+                },
+                "Documentation/ai-policy.rst": {
+                  "ranges": [
+                    [
+                      700,
+                      2100
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      700
+                    ],
+                    [
+                      2100,
+                      4249
+                    ]
+                  ],
+                  "excerpt_sha256": "0cb54a43d46af6263e17cb08c82c48e864af2c0ee74e1d57b6d5d48837873ca7"
+                },
+                "src/libcamera/control_ids_core.yaml": {
+                  "ranges": [
+                    [
+                      32000,
+                      33400
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      22000
+                    ],
+                    [
+                      24200,
+                      27300
+                    ],
+                    [
+                      29900,
+                      32000
+                    ],
+                    [
+                      33400,
+                      53461
+                    ]
+                  ],
+                  "excerpt_sha256": "feb9d2433e3f4bc8c441bfa476dce5a8de366f13347bb267430e97871947d2bb"
+                },
+                "src/android/jpeg/encoder_libjpeg.h": {
+                  "ranges": [
+                    [
+                      0,
+                      997
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [],
+                  "excerpt_sha256": "4e43b7ffc328dbc7c05f734afb5660fe449ef4f1d1e9f19e00e57ee1520300d0"
+                },
+                "src/android/mm/cros_camera_buffer.cpp": {
+                  "ranges": [
+                    [
+                      3046,
+                      3549
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      2600,
+                      3046
+                    ],
+                    [
+                      3549,
+                      3921
+                    ]
+                  ],
+                  "excerpt_sha256": "fdc0233f4ec40190d8644323392843179d0dee17286aa028f77a0091fdbe0172"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 512,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 352
+              },
+              "report_sha256": "bc8a4165cdf8e25458a77b96f9d514d8593c2be54ac5bd9227f64f7b466b0274",
+              "status": "ready",
+              "assessment_sha256": "034d7e68f2781dd16382ab628fcffb1a26916bc537b30bf77c1df4330d541364"
+            }
+          ],
+          "attempt": 3,
+          "references": [
+            "source/src/android/jpeg/encoder_libjpeg.cpp",
+            "source/src/android/jpeg/post_processor_jpeg.cpp",
+            "source/src/android/camera_stream.cpp",
+            "source/src/android/camera_device.cpp",
+            "source/include/android/hardware/libhardware/include/hardware/camera3.h"
+          ],
+          "evidence_sha256": "cc2ae21c7950990f660e0819cf43c45fc744709bd153d352c117a600da766bfc",
+          "story_sha256": "c7e8144ba2a113ba24cd3050926f695bbfc30e867cc2c6994b0f1494ca06798a",
+          "visuals": [
+            {
+              "heading": "JPEG가 출력 버퍼보다 커지면 어디에 기록될까요?",
+              "reason": "현재 재할당 경로와 제안된 용량 제한을 비교하고 헤더 공간을 고려할 위치를 보여 줍니다.",
+              "nodes": 7,
+              "id": "11.10",
+              "final_heading": "JPEG 출력 버퍼 용량과 재할당"
+            },
+            {
+              "heading": "용량 부족을 어떻게 프레임워크에 알릴까요?",
+              "reason": "버퍼 상태 설정, 오류 통지, 요청 기술자 상태 설정의 실제 순서와 이후 결과 반환을 구분합니다.",
+              "nodes": 8,
+              "id": "11.11",
+              "final_heading": "JPEG 용량 부족과 버퍼 오류 전달"
+            },
+            {
+              "heading": "같은 촬영에서 성공과 실패를 어떻게 구분할까요?",
+              "reason": "앞의 두 그림이 용량 분기와 오류 전달 순서를 보여 주므로 여기서는 같은 요청의 관찰 결과와 검증 한계를 정리합니다.",
+              "nodes": 0,
+              "id": "11.12",
+              "final_heading": "JPEG 성공과 용량 부족의 검증 조건"
+            }
+          ]
+        },
+        {
+          "question": "imx8-isi에서 여러 카메라를 각각 설정하고 시작할 때 공유 파이프와 라우팅은 언제 배분해야 하며, 연결된 카메라 수에 따라 각 카메라가 제공할 수 있는 스트림 수는 어떻게 달라질까요?",
+          "anchor": "chapter-03.md",
+          "initial_record": "history/92df79112fb22a9e08cdb5f354652a5a7ade7a6e",
+          "quote_sha256": "38de33cae838583bdf699b7df5ac16639f515d1575049eb2a73d5a98ec2dae55",
+          "status": "accepted",
+          "result_sha256": "e4f98ee863a0e8473c5eb0ac7a019b2ab73643898ca55ffc77bb8dd451cfe4f1",
+          "search": [
+            {
+              "number": 1,
+              "windows": {
+                "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": {
+                  "ranges": [
+                    [
+                      1300,
+                      6500
+                    ],
+                    [
+                      23400,
+                      28600
+                    ],
+                    [
+                      32500,
+                      34644
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      1300
+                    ],
+                    [
+                      6500,
+                      23400
+                    ],
+                    [
+                      28600,
+                      32500
+                    ]
+                  ],
+                  "excerpt_sha256": "b82e38c27ee1c0c48098218d2cf511ccd274a6e3cbc1221415ff4eea46532dea"
+                },
+                "Documentation/platform_support.rst": {
+                  "ranges": [
+                    [
+                      0,
+                      683
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [],
+                  "excerpt_sha256": "e8f562439b770dbb5e6f518d7d328f8b87fac63d251af5b874418d2c82d46e03"
+                },
+                "include/libcamera/internal/v4l2_subdevice.h": {
+                  "ranges": [
+                    [
+                      1300,
+                      3900
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      1300
+                    ],
+                    [
+                      3900,
+                      4703
+                    ]
+                  ],
+                  "excerpt_sha256": "1b2b6bbb86422c0e18403863240983c5551ff722e514dab938013699bef3b084"
+                },
+                "src/libcamera/control_ids_draft.yaml": {
+                  "ranges": [
+                    [
+                      5200,
+                      7800
+                    ]
+                  ],
+                  "role": "api",
+                  "remaining": [
+                    [
+                      0,
+                      5200
+                    ],
+                    [
+                      7800,
+                      11211
+                    ]
+                  ],
+                  "excerpt_sha256": "8671219168658c46186ff618a893d72427d6597bf7c077cab978f2c44ea4739b"
+                },
+                "src/libcamera/pipeline/mali-c55/mali-c55.cpp": {
+                  "ranges": [
+                    [
+                      24700,
+                      27300
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      24700
+                    ],
+                    [
+                      27300,
+                      55959
+                    ]
+                  ],
+                  "excerpt_sha256": "bacc9187e346fbb529e057289de38e085431ebf87767943a4e360b6fa0d81fa7"
+                },
+                "src/libcamera/pipeline/simple/simple.cpp": {
+                  "ranges": [
+                    [
+                      14300,
+                      16900
+                    ],
+                    [
+                      55900,
+                      58500
+                    ],
+                    [
+                      59800,
+                      62400
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      14300
+                    ],
+                    [
+                      16900,
+                      55900
+                    ],
+                    [
+                      58500,
+                      59800
+                    ],
+                    [
+                      62400,
+                      66270
+                    ]
+                  ],
+                  "excerpt_sha256": "74b0e3735dfacdf24e31984f6effca8b5539a6eb1c877b3fdf5b1ca39fcd9ded"
+                },
+                "src/libcamera/v4l2_subdevice.cpp": {
+                  "ranges": [
+                    [
+                      49400,
+                      52000
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      49400
+                    ],
+                    [
+                      52000,
+                      55437
+                    ]
+                  ],
+                  "excerpt_sha256": "83a61088c07db50bb0bfdcce0c85ca7415befcecf9c19359c1aab53e65c71508"
+                },
+                "meson_options.txt": {
+                  "ranges": [
+                    [
+                      0,
+                      2600
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      2600,
+                      3938
+                    ]
+                  ],
+                  "excerpt_sha256": "a83bf9c5e3bc951761038fcd65f74d52ec50158ee84e533016d3d7327c1bada3"
+                },
+                "src/libcamera/sensor/camera_sensor_raw.cpp": {
+                  "ranges": [
+                    [
+                      24700,
+                      27300
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      24700
+                    ],
+                    [
+                      27300,
+                      32415
+                    ]
+                  ],
+                  "excerpt_sha256": "46b7b435a028ed2b04f2bd4412e90e1938ad34785f5c0f99e5b1f5bc62ffb258"
+                },
+                "Documentation/guides/pipeline-handler.rst": {
+                  "ranges": [
+                    [
+                      11700,
+                      14300
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      11700
+                    ],
+                    [
+                      14300,
+                      57175
+                    ]
+                  ],
+                  "excerpt_sha256": "63e13498298a6bccbbbf3049cdae0bc86bde304bd9540874ebe1c510d70c8c17"
+                },
+                "include/android/metadata/system/camera_metadata_tags.h": {
+                  "ranges": [
+                    [
+                      2600,
+                      5200
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      2600
+                    ],
+                    [
+                      5200,
+                      62329
+                    ]
+                  ],
+                  "excerpt_sha256": "419f87be660d9553314d171233c5dec068444b32433dbf087761d6cbcc44787e"
+                },
+                "src/libcamera/media_pipeline.cpp": {
+                  "ranges": [
+                    [
+                      620,
+                      775
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      620
+                    ],
+                    [
+                      775,
+                      8942
+                    ]
+                  ],
+                  "excerpt_sha256": "d53d5508a4be055b01d43103045f3f7b06a4dfacda51dc57dc9623940fa1485c"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 709,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 149
+              },
+              "report_sha256": "ec7d5c5587b0ed0df0d360ddfda2f9c801e3c573ea6eefbd136c7e3552e3284a",
+              "status": "search",
+              "assessment_sha256": "1ecf216e049af7d90370d328f2ab43c949fd64331424851b83405341079b26c1"
+            },
+            {
+              "number": 2,
+              "windows": {
+                "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": {
+                  "ranges": [
+                    [
+                      0,
+                      1300
+                    ],
+                    [
+                      14200,
+                      16400
+                    ],
+                    [
+                      17709,
+                      18600
+                    ],
+                    [
+                      29700,
+                      31900
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      6500,
+                      14200
+                    ],
+                    [
+                      16400,
+                      17709
+                    ],
+                    [
+                      18600,
+                      23400
+                    ],
+                    [
+                      28600,
+                      29700
+                    ],
+                    [
+                      31900,
+                      32500
+                    ]
+                  ],
+                  "excerpt_sha256": "f850a6599d809dd0966a17d1ccc2862e7f85f1dc040ce6c710abf21b59d5f18c"
+                },
+                "Documentation/runtime_configuration.rst": {
+                  "ranges": [
+                    [
+                      3300,
+                      5500
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      3300
+                    ],
+                    [
+                      5500,
+                      9831
+                    ]
+                  ],
+                  "excerpt_sha256": "6604fa8e291880295c2c82ae08eb822edec68eddce0565b556c4867c931d56fd"
+                },
+                "include/libcamera/internal/pipeline_handler.h": {
+                  "ranges": [
+                    [
+                      1100,
+                      3300
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      0,
+                      1100
+                    ],
+                    [
+                      3300,
+                      4469
+                    ]
+                  ],
+                  "excerpt_sha256": "8c32e2cdd6ed814e0e8ba81751f5af6d3e886a127204eac5e02c2e3787318ad9"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 851,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 16
+              },
+              "report_sha256": "5ea41a35e9f46f6a6e8e0065b72168532c63b96485cfd64cb41c5ecbcd207888",
+              "status": "search",
+              "assessment_sha256": "50e18d19717884510d260fd460902a6927d42b72cbefbc7dea635a16899f8489"
+            },
+            {
+              "number": 3,
+              "windows": {
+                "src/libcamera/pipeline_handler.cpp": {
+                  "ranges": [
+                    [
+                      2100,
+                      3500
+                    ],
+                    [
+                      5600,
+                      7594
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      0,
+                      2100
+                    ],
+                    [
+                      3500,
+                      5600
+                    ],
+                    [
+                      7594,
+                      34417
+                    ]
+                  ],
+                  "excerpt_sha256": "92b26c38b79d5ffb35fcb474c4220429968c93439e6e08b25b62809efa8ef333"
+                },
+                "include/libcamera/internal/pipeline_handler.h": {
+                  "ranges": [
+                    [
+                      0,
+                      1100
+                    ]
+                  ],
+                  "role": "header",
+                  "remaining": [
+                    [
+                      3300,
+                      4469
+                    ]
+                  ],
+                  "excerpt_sha256": "90116df3e950f5a4a284ade13a537067a61a318dc596388a96f3427c4b78d800"
+                },
+                "Documentation/guides/pipeline-handler.rst": {
+                  "ranges": [
+                    [
+                      18500,
+                      19900
+                    ]
+                  ],
+                  "role": "document",
+                  "remaining": [
+                    [
+                      0,
+                      11700
+                    ],
+                    [
+                      14300,
+                      18500
+                    ],
+                    [
+                      19900,
+                      57175
+                    ]
+                  ],
+                  "excerpt_sha256": "c143e42362ee765a3c4ae98c2ccd87f8dc6458e1c3b625b92c07382ad8bd9ec8"
+                },
+                "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": {
+                  "ranges": [
+                    [
+                      28600,
+                      29700
+                    ]
+                  ],
+                  "role": "implementation",
+                  "remaining": [
+                    [
+                      6500,
+                      14200
+                    ],
+                    [
+                      16400,
+                      17709
+                    ],
+                    [
+                      18600,
+                      23400
+                    ],
+                    [
+                      31900,
+                      32500
+                    ]
+                  ],
+                  "excerpt_sha256": "b1e2e5e20d733d936ae6c59946e2864f3e106c5ac6e9d621d5a6551a08d7cc5f"
+                }
+              },
+              "scanned_count": 870,
+              "scanned_sha256": "4df494cb30bb3d9ffe4daae4c1780299d42e08b6e0ef2304076d6f1eb2c2cd4c",
+              "skipped_counts": {
+                "excluded": 132,
+                "unsupported": 532,
+                "nonregular": 2,
+                "sensitive": 5,
+                "no_new_match": 849,
+                "non_api_yaml": 21,
+                "binary_or_empty": 5,
+                "budget": 17
+              },
+              "report_sha256": "fd98a58d8973a8f29aff028a83b9961fe58b81fffc9343ee2b6d3a66cbb35cb2",
+              "status": "ready",
+              "assessment_sha256": "ca56dc2e899cf13e9c5b5199e4d4cca62341d237f0b2871c0524efb667da8368"
+            }
+          ],
+          "attempt": 9,
+          "references": [
+            "history/92df79112fb22a9e08cdb5f354652a5a7ade7a6e",
+            "source/src/libcamera/pipeline/imx8-isi/imx8-isi.cpp"
+          ],
+          "evidence_sha256": "d03e465af80a90dd538f572cbe2f6ddc17d3debc4e96a608815d38874e817c79",
+          "story_sha256": "7161a8f5035bc0127772f1bfc537371dd8dcf5c3c867cf78504ed35bbbe9fff9",
+          "visuals": [
+            {
+              "heading": "첫 카메라가 시작된 뒤 라우팅하면 무엇이 깨질까요?",
+              "reason": "경로를 준비하는 시점과 실제로 적용하는 시점을 구분하고, 가능한 두 카메라 사용 순서 중 한 사례를 보여 줍니다.",
+              "nodes": 5,
+              "id": "3.7",
+              "final_heading": "imx8-isi 다중 카메라의 공유 라우팅 시점"
+            },
+            {
+              "heading": "두 카메라가 각각 세 스트림을 원하면 몇 개를 쓸까요?",
+              "reason": "같은 세 스트림 요청이 파이프 수에 따라 줄거나 유지되는 차이와 후속 검증을 보여 줍니다.",
+              "nodes": 6,
+              "id": "3.8",
+              "final_heading": "imx8-isi 카메라별 파이프 배분과 스트림 상한"
+            },
+            {
+              "heading": "첫 카메라가 처리하는 동안 두 번째도 프레임을 낼까요?",
+              "reason": "첫 완료 이후 추가 요청을 계속 공급하고 두 번째 시작 후 양쪽의 새 완료를 관찰하는 순서를 보여 줍니다.",
+              "nodes": 8,
+              "id": "3.9",
+              "final_heading": "다중 카메라의 설정과 동시 완료 관찰"
+            }
+          ]
+        },
+        {
+          "question": "Android 앱이 광고된 프레임 속도를 선택했을 때 HAL의 프레임 지속 시간 제한은 실제 센서 설정과 어떻게 일치하며, 플랫폼별 화질·전력 정책을 바꾸려면 어디서 검증해야 할까요?",
+          "anchor": "chapter-04.md",
+          "initial_record": "src/android/camera_capabilities.cpp",
+          "quote_sha256": "4037d642fd05d8cf2cb3e91f433be79d6921f80b25f2da33ca80d1394856322a",
+          "status": "not_selected"
+        },
+        {
+          "question": "Raspberry Pi 센서의 임베디드 메타데이터를 사용해 프레임의 실제 노출과 게인을 확인할 때, 레이아웃 변경이나 파싱 실패는 어떻게 처리하고 제어 이력과 어떻게 대조해야 할까요?",
+          "anchor": "chapter-08.md",
+          "initial_record": "src/ipa/rpi/cam_helper/md_parser.h",
+          "quote_sha256": "183d62f7ce708cea7e7513efbc719cea26845ed14a193274546960b9e92c4b15",
+          "status": "not_selected"
+        }
+      ],
+      "selection_sha256": "dc0fddf13c0a4b2f5370ab51d80408b75bda188a68c430972816019c76cd2037"
+    }
+  ],
+  "counts": {
+    "accepted": 4,
+    "not_selected": 4
+  },
+  "chapters": [
+    {
+      "path": "chapter-01.html",
+      "group": "start",
+      "title": "공통 카메라 인터페이스와 명시적 요청 완료",
+      "ko": "카메라 공통 API",
+      "en": "Common Camera API",
+      "sections": [
+        {
+          "id": "1.1",
+          "heading": "버퍼 완료와 요청 완료의 분리",
+          "diagrams": 1
+        },
+        {
+          "id": "1.2",
+          "heading": "메타데이터와 완료 순서를 위한 명시적 완료",
+          "diagrams": 1
+        },
+        {
+          "id": "1.3",
+          "heading": "Camera와 파이프라인 핸들러의 책임",
+          "diagrams": 1
+        },
+        {
+          "id": "1.4",
+          "heading": "설정 검증과 핸들러 적용 조건",
+          "diagrams": 1
+        },
+        {
+          "id": "1.5",
+          "heading": "요청 생성부터 완료 신호까지",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-02.html",
+      "group": "vendor",
+      "title": "카메라 탐색과 파이프라인 핸들러 매칭",
+      "ko": "카메라 탐색",
+      "en": "Camera Discovery",
+      "sections": [
+        {
+          "id": "2.1",
+          "heading": "선호 목록에 따른 팩토리 시도 범위",
+          "diagrams": 1
+        },
+        {
+          "id": "2.2",
+          "heading": "팩토리 이름과 핸들러 생성",
+          "diagrams": 1
+        },
+        {
+          "id": "2.3",
+          "heading": "rkisp1 장치 매칭과 카메라 등록",
+          "diagrams": 1
+        },
+        {
+          "id": "2.4",
+          "heading": "팩토리별 반복 매칭과 장치 추가",
+          "diagrams": 1
+        },
+        {
+          "id": "2.5",
+          "heading": "카메라와 핸들러의 참조 수명",
+          "diagrams": 1
+        },
+        {
+          "id": "2.6",
+          "heading": "팩토리 선택과 카메라 등록 조건",
+          "diagrams": 0
+        }
+      ]
+    },
+    {
+      "path": "chapter-03.html",
+      "group": "vendor",
+      "title": "촬영 세션의 스트림 설정과 다중 카메라 라우팅",
+      "ko": "스트림과 라우팅",
+      "en": "Streams and Routing",
+      "sections": [
+        {
+          "id": "3.1",
+          "heading": "역할 미지정 시 후보 선택",
+          "diagrams": 1
+        },
+        {
+          "id": "3.2",
+          "heading": "rkisp1 역할 조합과 경로 수 제약",
+          "diagrams": 1
+        },
+        {
+          "id": "3.4",
+          "heading": "설정 조정의 선택권과 유효성 검증",
+          "diagrams": 0
+        },
+        {
+          "id": "3.3",
+          "heading": "사전 검증과 적용 시 재검증",
+          "diagrams": 1
+        },
+        {
+          "id": "3.5",
+          "heading": "스트림 버퍼 할당과 요청 준비",
+          "diagrams": 1
+        },
+        {
+          "id": "3.7",
+          "heading": "imx8-isi 다중 카메라의 공유 라우팅 시점",
+          "diagrams": 1
+        },
+        {
+          "id": "3.8",
+          "heading": "imx8-isi 카메라별 파이프 배분과 스트림 상한",
+          "diagrams": 1
+        },
+        {
+          "id": "3.9",
+          "heading": "다중 카메라의 설정과 동시 완료 관찰",
+          "diagrams": 1
+        },
+        {
+          "id": "3.6",
+          "heading": "기본 경로와 검증 후 경로",
+          "diagrams": 0
+        }
+      ]
+    },
+    {
+      "path": "chapter-04.html",
+      "group": "vendor",
+      "title": "센서와 경로의 RAW 형식 및 크기 검증",
+      "ko": "센서와 RAW 검증",
+      "en": "Sensor and RAW Validation",
+      "sections": [
+        {
+          "id": "4.1",
+          "heading": "RAW 요청 크기와 센서 반환 크기",
+          "diagrams": 0
+        },
+        {
+          "id": "4.6",
+          "heading": "명시 센서 설정과 반환 크기 검증",
+          "diagrams": 1
+        },
+        {
+          "id": "4.2",
+          "heading": "미디어 토폴로지와 센서 기능",
+          "diagrams": 1
+        },
+        {
+          "id": "4.3",
+          "heading": "센서 크기와 경로 한계에 따른 RAW 후보",
+          "diagrams": 1
+        },
+        {
+          "id": "4.4",
+          "heading": "구형 커널을 위한 리사이저 대체 한계",
+          "diagrams": 0
+        },
+        {
+          "id": "4.5",
+          "heading": "지원하지 않는 RAW 형식의 대체 조건",
+          "diagrams": 1
+        },
+        {
+          "id": "4.7",
+          "heading": "경로 선택과 센서 형식 조회",
+          "diagrams": 1
+        },
+        {
+          "id": "4.8",
+          "heading": "V4L2 형식 시험과 실제 적용 비교",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-05.html",
+      "group": "developer",
+      "title": "프레임 버퍼와 캡처 장치의 가져오기 준비",
+      "ko": "장치 버퍼 준비",
+      "en": "Device Buffer Preparation",
+      "sections": [
+        {
+          "id": "5.1",
+          "heading": "프레임 메모리와 장치 준비의 분리",
+          "diagrams": 1
+        },
+        {
+          "id": "5.3",
+          "heading": "스트림 버퍼 수의 최소값과 사용자 지정",
+          "diagrams": 1
+        },
+        {
+          "id": "5.2",
+          "heading": "활성 경로별 버퍼 수 전달",
+          "diagrams": 1
+        },
+        {
+          "id": "5.4",
+          "heading": "DMABUF 가져오기와 스트리밍 시작",
+          "diagrams": 1
+        },
+        {
+          "id": "5.5",
+          "heading": "버퍼 큐잉과 반환 알림",
+          "diagrams": 1
+        },
+        {
+          "id": "5.6",
+          "heading": "경로 정지와 버퍼 관리 해제",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-06.html",
+      "group": "developer",
+      "title": "공통 요청의 제출과 순서 보장 완료",
+      "ko": "요청 제출과 완료",
+      "en": "Request Submission and Completion",
+      "sections": [
+        {
+          "id": "6.1",
+          "heading": "마지막 버퍼 이후의 요청 완료 대기",
+          "diagrams": 1
+        },
+        {
+          "id": "6.2",
+          "heading": "요청의 제어값과 스트림별 버퍼",
+          "diagrams": 1
+        },
+        {
+          "id": "6.3",
+          "heading": "요청 준비 상태와 장치 큐 투입",
+          "diagrams": 1
+        },
+        {
+          "id": "6.4",
+          "heading": "버퍼 완료 추적과 명시적 요청 완료",
+          "diagrams": 1
+        },
+        {
+          "id": "6.5",
+          "heading": "제출 순서에 따른 완료 통지와 결과 출력",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-07.html",
+      "group": "developer",
+      "title": "촬영 세션의 완료 처리와 요청 재사용",
+      "ko": "세션 요청 재사용",
+      "en": "Session Request Reuse",
+      "sections": [
+        {
+          "id": "7.1",
+          "heading": "싱크의 버퍼 보유와 재사용 대기",
+          "diagrams": 1
+        },
+        {
+          "id": "7.3",
+          "heading": "싱크 해제 신호와 재큐잉 경로",
+          "diagrams": 1
+        },
+        {
+          "id": "7.4",
+          "heading": "촬영 완료 횟수와 큐 제출 제한",
+          "diagrams": 1
+        },
+        {
+          "id": "7.2",
+          "heading": "완료 콜백과 이벤트 루프 처리",
+          "diagrams": 1
+        },
+        {
+          "id": "7.5",
+          "heading": "버퍼 연결 유지와 요청 상태 초기화",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-08.html",
+      "group": "developer",
+      "title": "IPA 프레임 처리와 지연 센서 제어",
+      "ko": "IPA와 프레임 제어",
+      "en": "IPA and Frame Controls",
+      "sections": [
+        {
+          "id": "8.1",
+          "heading": "버퍼 준비 이후의 제어 이력과 메타데이터",
+          "diagrams": 1
+        },
+        {
+          "id": "8.3",
+          "heading": "RAW와 비 RAW의 파라미터 및 통계 처리",
+          "diagrams": 1
+        },
+        {
+          "id": "8.4",
+          "heading": "프레임 번호와 버퍼 시퀀스의 역할",
+          "diagrams": 1
+        },
+        {
+          "id": "8.5",
+          "heading": "센서 제어 큐와 요청 메타데이터",
+          "diagrams": 1
+        },
+        {
+          "id": "8.7",
+          "heading": "지연 제어 이력과 실제 센서 적용",
+          "diagrams": 1
+        },
+        {
+          "id": "8.6",
+          "heading": "VBLANK 우선 쓰기와 노출 한계",
+          "diagrams": 1
+        },
+        {
+          "id": "8.2",
+          "heading": "IPA 모듈 탐색과 프록시 선택",
+          "diagrams": 1
+        },
+        {
+          "id": "8.10",
+          "heading": "IPU3 공유 버퍼의 매핑 수명",
+          "diagrams": 1
+        },
+        {
+          "id": "8.9",
+          "heading": "IPU3 파라미터 구조체와 use 플래그",
+          "diagrams": 1
+        },
+        {
+          "id": "8.11",
+          "heading": "IPU3 프레임 컨텍스트와 통계 대응",
+          "diagrams": 1
+        },
+        {
+          "id": "8.8",
+          "heading": "프레임 상태와 센서 적용 조건",
+          "diagrams": 0
+        }
+      ]
+    },
+    {
+      "path": "chapter-09.html",
+      "group": "developer",
+      "title": "자동 노출 측정과 수동 전환의 프레임 대응",
+      "ko": "자동·수동 노출",
+      "en": "Auto and Manual Exposure",
+      "sections": [
+        {
+          "id": "9.5",
+          "heading": "완료 노출값 복사와 수동 전환 지연",
+          "diagrams": 1
+        },
+        {
+          "id": "9.6",
+          "heading": "수동값 생략과 마지막 자동 계산값",
+          "diagrams": 1
+        },
+        {
+          "id": "9.7",
+          "heading": "개별 모드와 적용값의 전환 확인",
+          "diagrams": 0
+        },
+        {
+          "id": "9.1",
+          "heading": "통계 유무에 따른 자동 노출 처리",
+          "diagrams": 1
+        },
+        {
+          "id": "9.2",
+          "heading": "공통 AGC와 하드웨어별 측정",
+          "diagrams": 1
+        },
+        {
+          "id": "9.3",
+          "heading": "측광 모드 누락 시 기본 매트릭스",
+          "diagrams": 1
+        },
+        {
+          "id": "9.4",
+          "heading": "프레임별 측광 모드와 센서 값",
+          "diagrams": 1
+        },
+        {
+          "id": "9.8",
+          "heading": "Android 잠금과 Raspberry Pi 전환 방식",
+          "diagrams": 0
+        },
+        {
+          "id": "9.9",
+          "heading": "센서 게인과 제어 코드의 변환",
+          "diagrams": 1
+        }
+      ]
+    },
+    {
+      "path": "chapter-10.html",
+      "group": "developer",
+      "title": "Android와 GStreamer의 요청 버퍼 연결과 펜스",
+      "ko": "환경별 버퍼 연결",
+      "en": "Platform Buffer Connections",
+      "sections": [
+        {
+          "id": "10.1",
+          "heading": "Direct 버퍼 연결과 잔여 펜스 반환",
+          "diagrams": 1
+        },
+        {
+          "id": "10.3",
+          "heading": "Direct 버퍼 수명과 펜스 연결 조건",
+          "diagrams": 1
+        },
+        {
+          "id": "10.4",
+          "heading": "잔여 펜스 검사와 요청 상태 보존",
+          "diagrams": 1
+        },
+        {
+          "id": "10.5",
+          "heading": "Direct 완료 결과의 펜스 반환",
+          "diagrams": 1
+        },
+        {
+          "id": "10.2",
+          "heading": "환경별 요청 기술자와 래퍼",
+          "diagrams": 1
+        },
+        {
+          "id": "10.6",
+          "heading": "GStreamer 버퍼 분리와 참조 해제",
+          "diagrams": 1
+        },
+        {
+          "id": "10.7",
+          "heading": "환경별 요청과 버퍼의 완료 경로",
+          "diagrams": 0
+        }
+      ]
+    },
+    {
+      "path": "chapter-11.html",
+      "group": "developer",
+      "title": "환경별 요청 완료와 Android 종료·JPEG 오류 처리",
+      "ko": "환경별 완료와 종료",
+      "en": "Platform Completion and Shutdown",
+      "sections": [
+        {
+          "id": "11.7",
+          "heading": "정지 전 스트림 삭제와 버퍼 수명 충돌",
+          "diagrams": 1
+        },
+        {
+          "id": "11.8",
+          "heading": "Android 정지와 자원 해제 순서",
+          "diagrams": 1
+        },
+        {
+          "id": "11.9",
+          "heading": "취소 완료와 후처리 수명의 확인 조건",
+          "diagrams": 1
+        },
+        {
+          "id": "11.1",
+          "heading": "공통 요청의 순서별 완료 통지",
+          "diagrams": 1
+        },
+        {
+          "id": "11.2",
+          "heading": "Android 입력 설정과 결과 메타데이터",
+          "diagrams": 1
+        },
+        {
+          "id": "11.3",
+          "heading": "Android 후처리 대기 맵의 보호 범위",
+          "diagrams": 1
+        },
+        {
+          "id": "11.10",
+          "heading": "JPEG 출력 버퍼 용량과 재할당",
+          "diagrams": 1
+        },
+        {
+          "id": "11.11",
+          "heading": "JPEG 용량 부족과 버퍼 오류 전달",
+          "diagrams": 1
+        },
+        {
+          "id": "11.12",
+          "heading": "JPEG 성공과 용량 부족의 검증 조건",
+          "diagrams": 0
+        },
+        {
+          "id": "11.4",
+          "heading": "GStreamer 완료 큐와 스트리밍 태스크",
+          "diagrams": 1
+        },
+        {
+          "id": "11.5",
+          "heading": "완료 큐 처리와 빈 큐 반환값",
+          "diagrams": 1
+        },
+        {
+          "id": "11.6",
+          "heading": "환경별 완료 이후의 처리 조건",
+          "diagrams": 0
+        }
+      ]
+    }
+  ],
+  "edited_leads": [
+    "9.1",
+    "11.1"
+  ],
+  "passes": 3,
+  "coverage": [
+    "chapter-01.md",
+    "chapter-02.md",
+    "chapter-03.md",
+    "chapter-04.md",
+    "chapter-05.md",
+    "chapter-06.md",
+    "chapter-07.md",
+    "chapter-08.md",
+    "chapter-09.md",
+    "chapter-10.md",
+    "chapter-11.md"
+  ],
+  "reviews": [
+    {
+      "stage": "delta/call-1/cli",
+      "issues": 0,
+      "sha256": "5e7922da060059b5c701722d1e04f5a9f01c5df3e84a21f61afde82d25df2f1f"
+    },
+    {
+      "stage": "edit-2/review/call-1/cli",
+      "issues": 2,
+      "sha256": "22d6996440cfe9650129ed343e423e37eb3d42400955e1403f5e92895160db6d"
+    },
+    {
+      "stage": "edit-3/check-1/call-1/cli",
+      "issues": 0,
+      "sha256": "3cee2672ab49572ffebe0f68afd36a1d02aac9d29c5b296533a2b645a45ac422"
+    },
+    {
+      "stage": "edit-3/review/call-1/cli",
+      "issues": 1,
+      "sha256": "0d8860c863beae1c20ea70a15a67773d4806af19b31bdaf0908668f3f7bffb8a"
+    },
+    {
+      "stage": "round-1/case-1/draft-1/review/call-1/cli",
+      "issues": 3,
+      "sha256": "0d463e40061a4536512c9e9ad94dab2713dc14766f7422479ea6017221f6c58e"
+    },
+    {
+      "stage": "round-1/case-1/draft-2/review/call-1/cli",
+      "issues": 3,
+      "sha256": "7fdbe90d3a5d62cc23a75177c3c9d75dca0b673dac8ff53e11ea361524eca01e"
+    },
+    {
+      "stage": "round-1/case-1/draft-3/review/call-1/cli",
+      "issues": 3,
+      "sha256": "35aa890ce76788379d3853cdafe35416034266437b4a3a351e210df6618613a2"
+    },
+    {
+      "stage": "round-1/case-1/draft-4/review/call-1/cli",
+      "issues": 2,
+      "sha256": "41904ac525b94a5106be7f465975d614aacb451aeba4b69e117f32bb2f4acbe7"
+    },
+    {
+      "stage": "round-1/case-1/draft-5/review/call-1/cli",
+      "issues": 2,
+      "sha256": "a9073dd545405010beb932c6e73744389a6b740d7ef2e1a68a0453ce230bcc95"
+    },
+    {
+      "stage": "round-1/case-1/draft-6/review/call-1/cli",
+      "issues": 2,
+      "sha256": "f6c5e175e74e1d77579776879e588711278f0a1b051c7e3aebca15d4b946f154"
+    },
+    {
+      "stage": "round-1/case-1/draft-7/review/call-1/cli",
+      "issues": 0,
+      "sha256": "b6a6133f606ba9094c8d9057b3909ceaf4ab3c98c615bc67a47ce7026fa9809a"
+    },
+    {
+      "stage": "round-1/case-2/draft-1/review/call-1/cli",
+      "issues": 3,
+      "sha256": "3a1d1b31aba10a278928e4a41daec1998b217a0a56a3d1bb2169d41a06583abd"
+    },
+    {
+      "stage": "round-1/case-2/draft-2/review/call-1/cli",
+      "issues": 3,
+      "sha256": "fef35c04583024946730e1f2329351772e0496ba00022728c2d104ad3672c440"
+    },
+    {
+      "stage": "round-1/case-2/draft-3/review/call-1/cli",
+      "issues": 1,
+      "sha256": "a7f92eb1172c9bec87170c3b6e79162a39f76002b283da4d7a5767df9113329c"
+    },
+    {
+      "stage": "round-1/case-2/draft-4/review/call-1/cli",
+      "issues": 2,
+      "sha256": "0b81ca43d9e3d9320a60e3f9d970357a87b5b8ac22cf78ae5f6648ec5f8b17cd"
+    },
+    {
+      "stage": "round-1/case-2/draft-5/review/call-1/cli",
+      "issues": 1,
+      "sha256": "48d25206de470059d2cd631eb0e69281fcb3a969248719d9df13b937af3607f3"
+    },
+    {
+      "stage": "round-1/case-2/draft-6/review/call-1/cli",
+      "issues": 0,
+      "sha256": "4355d092ab50d29d3a4b6df07db62488ffe58b1aff534c47dc8ce3bce2943232"
+    },
+    {
+      "stage": "round-2/case-1/draft-1/review/call-1/cli",
+      "issues": 2,
+      "sha256": "a9ed89a90c9d74462a6b10a04b9a23fa838bded05c3186536b7ed722b756ec43"
+    },
+    {
+      "stage": "round-2/case-1/draft-2/review/call-1/cli",
+      "issues": 1,
+      "sha256": "3ee0ff8a98197a3140b2945a429330897ab6948cfbd475e2ac71005ac8600d52"
+    },
+    {
+      "stage": "round-2/case-1/draft-3/review/call-1/cli",
+      "issues": 0,
+      "sha256": "93aa5a3dc697775dd2396781a4023c1bde4769484fc0f63c22202f3b9f3cf78e"
+    },
+    {
+      "stage": "round-2/case-2/draft-1/review/call-1/cli",
+      "issues": 2,
+      "sha256": "74e5e752a1c9d9df7c5dd8569a36dec2bd5a4f1989e9bffbe8b129fb1e52c5e5"
+    },
+    {
+      "stage": "round-2/case-2/draft-2/review/call-1/cli",
+      "issues": 1,
+      "sha256": "0db06736e674cb609a8471e31d94f1f323fbfe30c6c059ffce654b1f7d652673"
+    },
+    {
+      "stage": "round-2/case-2/draft-3/review/call-1/cli",
+      "issues": 1,
+      "sha256": "2f85ac54a84ae47e19cb600c5f5bcc4e7030fe881782f81ad7d24b1d374b3c76"
+    },
+    {
+      "stage": "round-2/case-2/draft-4/review/call-1/cli",
+      "issues": 2,
+      "sha256": "90b5d823f54c113d7eca80eed2b912b692f79395412b376d52f636ddcb078f21"
+    },
+    {
+      "stage": "round-2/case-2/draft-5/review/call-1/cli",
+      "issues": 1,
+      "sha256": "e67f1f40d8b2121fa35a56cf60823979d16ac35a83cb51083396378ac0792313"
+    },
+    {
+      "stage": "round-2/case-2/draft-6/review/call-1/cli",
+      "issues": 2,
+      "sha256": "334b32d4766e7b2e762ab877f1c23571bab329019ec86114db7a040ddbcb3b31"
+    },
+    {
+      "stage": "round-2/case-2/draft-7/review/call-1/cli",
+      "issues": 1,
+      "sha256": "6ad1763b5e989dfe52b37099e6c00d8f0c9e272274286c057a432a5341b0b7e9"
+    },
+    {
+      "stage": "round-2/case-2/draft-8/review/call-1/cli",
+      "issues": 1,
+      "sha256": "a59be23f0813eef5a9edc4f6245390beced8e186c4dbd05e8874385212a59240"
+    },
+    {
+      "stage": "round-2/case-2/draft-9/review/call-1/cli",
+      "issues": 0,
+      "sha256": "5cb799284d8aaaabeb31ae497755e7a949a88dd67eb690db363d8839a55413f7"
+    }
+  ],
+  "repairs": [
+    {
+      "id": "4.1",
+      "covered_by": "4.6",
+      "reason": "명시 센서 설정의 유무에 따른 조회와 반환 크기 검증은 그림이 있는 뒤 절에 모으고, 도입에는 예상과 문제 조건을 남깁니다."
+    }
+  ],
+  "calls": [
+    {
+      "stage": "delta/call-1/cli",
+      "request_sha256": "320213f9827e66db11ef0082acd40a9da8ca0ffcfe79073680eace89cf079cab",
+      "response_sha256": "b4c05305fa881667b0af6d1e0d5c85e3279c9687dd049d8e774d9e394db08168",
+      "receipt_sha256": "12ef769d9d21cdc482b448f7c290240dc34877ed7a45092782d81842fb69bf69"
+    },
+    {
+      "stage": "edit-1/planning/call-1/cli",
+      "request_sha256": "6cc48b2580617b580d9f9283c0bd8d260fcc978537e5d92b5adb33dd5459210b",
+      "response_sha256": "cdda85c67ae5bf4e83fdbf14849c5fe6dc4486fafbfb07fb4dd1ab5cf2afcd7a",
+      "receipt_sha256": "50ac865958eb20188d6f0b23c704cbf34f1a2f34e4e1d7f873ab71ef593efcea"
+    },
+    {
+      "stage": "edit-2/planning/call-1/cli",
+      "request_sha256": "e7bc925349710028efca8e11c7bbb656872dcd30d75c29f1185263920d40de85",
+      "response_sha256": "524979c8bb3eafe260c72c497c4000f587b8e04f1f2f89784a71a704450a9d64",
+      "receipt_sha256": "19c600083bea45a5d63d02bc52e4bdac3f87f91ea68382e66e42583aee9a5682"
+    },
+    {
+      "stage": "edit-2/review/call-1/cli",
+      "request_sha256": "fb7ce00ae26bf83cc0c2b605c853904c35b92749b5a9d4d3aae780d943da6be7",
+      "response_sha256": "14b146311cf5c41e3f1dcda7ff63c5f0cec9982908660c8c05731466402e94b7",
+      "receipt_sha256": "14eedd47ee40a78b89947d13352cef91a5833e3e8afc95da9086d268b466397e"
+    },
+    {
+      "stage": "edit-3/check-1/call-1/cli",
+      "request_sha256": "611a8a8e1bdf98ae793ba6098caea876464013b6d683c8598262dab7ec88f8c1",
+      "response_sha256": "ea645ad3e528a71c4b585e9846aa7d9bdb517ec68fbaf63d8c97a1ecfa9addb5",
+      "receipt_sha256": "b2e1fa725e7273c6622fd305be2741b60fbfb23c0abb53d509a8ab8bb43efdf0"
+    },
+    {
+      "stage": "edit-3/planning/call-1/cli",
+      "request_sha256": "98fa30f1043a59f24ac9b8c3cf22c2d3feb5ac294c9c1c54402d1e67757e77f3",
+      "response_sha256": "bec7e4e4660eaee1960f9fc33bc9af01e9279732f8ecb8983847e816ceb35d1b",
+      "receipt_sha256": "d25992fcc10586d502e5d2c81454ed07ac029a97461e0c6d6c39e5ac01c1caf4"
+    },
+    {
+      "stage": "edit-3/polish-1/call-1/cli",
+      "request_sha256": "1c946ca3f02e121a7221c2aba3a92dbc65a314f1490c0ff2d11ff15074bfbee1",
+      "response_sha256": "6ff83b723dada3fa9789f2a3d2ff6fa7c836c2f123b169fac9067c7d03a753fa",
+      "receipt_sha256": "474600e70468938bcfb995a1dedef40cd3912fc60a1cc4e29fdefafb4332ebcf"
+    },
+    {
+      "stage": "edit-3/review/call-1/cli",
+      "request_sha256": "21711e65b8409569a4edf927f976718ca949feda818ac51d9a7a04e2a028b532",
+      "response_sha256": "8b1134303688fd51d7c7282bd6718692e2fc490b40a0d597bb4d4c8c5c789af8",
+      "receipt_sha256": "714e7ea52908b4eba97650f98cc1874d4d60274710618cc5660d0c02e7342d67"
+    },
+    {
+      "stage": "round-1/case-1/draft-1/generation/call-1/cli",
+      "request_sha256": "de8375652f9aa01dd3150478a171bbbb80bfddd2862db9fe147f87047f78affe",
+      "response_sha256": "29cb9cc720a4ae6007d74d1253e6f888fc07b00bde281d0dcf9cbf1db8525450",
+      "receipt_sha256": "c03badd7f9d12eed411ce14b3a0224eb3563d61789e936a8024b0aeee4e7634c"
+    },
+    {
+      "stage": "round-1/case-1/draft-1/review/call-1/cli",
+      "request_sha256": "512e9dbc542cf578a30ef053651ab48930b8bea7206d37863be12f393fef2c7a",
+      "response_sha256": "213fcd88cb1b33fa601fe0d61f9e1efa130463930bbf69fb2e99fae7f6273a69",
+      "receipt_sha256": "b2ea0d34424a9e63e47f4436b047cb421e01ba5b1d121c9b7ab07e9b5ef9b4f6"
+    },
+    {
+      "stage": "round-1/case-1/draft-2/generation/call-1/cli",
+      "request_sha256": "828447746d304b242c095b3f38f833b5e5dcb16422a581769dc251e0ee67f16e",
+      "response_sha256": "467788f1a1e5820046004d12a0b48c5701a6691c8d3e48de075b251b26aec06c",
+      "receipt_sha256": "3402d377242c69f01f09653069666addd9a75cf8bae5343c3e57c772cdc629d8"
+    },
+    {
+      "stage": "round-1/case-1/draft-2/review/call-1/cli",
+      "request_sha256": "9aa53dc955f6cc554351f3a31110bea09a816fedd31e9e902fda3e7b0ab89302",
+      "response_sha256": "6320e9ec473a0e336012fd3660b525baeca838f47401a330cd5c36e50c1614ae",
+      "receipt_sha256": "fafa89ac9cf4e3a88dc13def5e802b5b7c7f620228df8f8f4a8e4bd86da14bc5"
+    },
+    {
+      "stage": "round-1/case-1/draft-3/generation/call-1/cli",
+      "request_sha256": "6cc50976df501b98243e412d4c8b0ccafba504ac2706ff149db2dbf0b6031595",
+      "response_sha256": "9e26f04f12cde0d5873296eeeff8a73bc3a96195b90b694739ab1c4e62af4810",
+      "receipt_sha256": "3d782e216821a3ee7d428ee547a03239f503787fbe0a595a945095465fad8f86"
+    },
+    {
+      "stage": "round-1/case-1/draft-3/review/call-1/cli",
+      "request_sha256": "4e6e5477af503e9c13e02680378bae919f1dbb109316e37d943f04d88d1ed07c",
+      "response_sha256": "76f67d5bc788fc54e5187ef2adb8f6ad95d546ecdc6bb07bb5f60e337994b5b7",
+      "receipt_sha256": "064f083a2b51a74e484e965249526d0bad3c37bb4e117345ef8b62abd60c03cf"
+    },
+    {
+      "stage": "round-1/case-1/draft-4/generation/call-1/cli",
+      "request_sha256": "9510b7111affd2f59b43cb0985828f1b85076163658cfa27205bed1c606843c8",
+      "response_sha256": "15ee3f1a2c643ad9be1fabd8f5ca42a72c53a508e7ed1085cda91ed36f1e499b",
+      "receipt_sha256": "9e3aaabe0e3b2c9d6315244696c984bf10bc9e77f3f134165cf32bc285491855"
+    },
+    {
+      "stage": "round-1/case-1/draft-4/review/call-1/cli",
+      "request_sha256": "a32911bedf1e9542ae7843ad61e914ffdb541e7e52117846d6f7147059cc8bc9",
+      "response_sha256": "453918a9aee2e23793fe56efcce55d2e2721fe7b385f565c7f7ab74303c894e7",
+      "receipt_sha256": "8f88e0375934178a86d8663fc47c4cca500dea44d4f3e17598b00d38abd6edd3"
+    },
+    {
+      "stage": "round-1/case-1/draft-5/generation/call-1/cli",
+      "request_sha256": "1cddbf4509da21e62286f35984e21b81d344e985528d4cad5392e86a08c1aee4",
+      "response_sha256": "0a2baee44baddef182dc3a6aba116ae696d17d0a7e74cf35b599dee19c0c75fb",
+      "receipt_sha256": "4ca45d1a3b05ab53b1ef6974086726c4d6da1d86af46e34ab2a839378bb44699"
+    },
+    {
+      "stage": "round-1/case-1/draft-5/review/call-1/cli",
+      "request_sha256": "aff93a2a65a62ee3cc66da3f28eed11b8a308a616a30f65c04a14388f5cc04e1",
+      "response_sha256": "802c36cdfa16a7d4f1c74f1f941a94ea4cb46db91be3c7a3d6f2a5aa57f6c53f",
+      "receipt_sha256": "5f25661256ca66320c8b754e0e59afdad0e05b5ed623ca89acf4463d35778707"
+    },
+    {
+      "stage": "round-1/case-1/draft-6/generation/call-1/cli",
+      "request_sha256": "9fe287a49525b41a489a20bd559c2aecdf81bbaf0357390ae6c0d7b816095236",
+      "response_sha256": "04af6feb50ebcfdc0e9355d4f9acbb6d9990e69fc1d6b8e89576f5c0ce11db3e",
+      "receipt_sha256": "5288d5868beac22777eb231d26604f3c4aed930ee827135c4af2f554832c5840"
+    },
+    {
+      "stage": "round-1/case-1/draft-6/review/call-1/cli",
+      "request_sha256": "0bc6b0a934cf5fd5c4a7e7856137da15d2f0f5dc8139e641b6cf559d6f859429",
+      "response_sha256": "272e44bb8933bd0d333d3d589641544c5c70e4b841be544ebf1c2c583ba65af7",
+      "receipt_sha256": "591fe427fa820848695d0b477282e817239fe458c42c4d626d652cf250d85976"
+    },
+    {
+      "stage": "round-1/case-1/draft-7/generation/call-1/cli",
+      "request_sha256": "647e02c4db88c1a63fb2175e8c39cea36b20c04cc6130fbd5501dd526de9cca8",
+      "response_sha256": "668d56dc453e7aec75fe80a9b18a7fb9d34f8aafc8d1f7602975069875a9b6c4",
+      "receipt_sha256": "ef7cb99919cd617a6ecd4ccf7ad15556449ed28fd1f4f86618bd927d563c3503"
+    },
+    {
+      "stage": "round-1/case-1/draft-7/review/call-1/cli",
+      "request_sha256": "2dd2f08430e42d882545c7bdb80ee41e85d8bf0f45b78e751fa04447be9dcd9c",
+      "response_sha256": "057d093e99965cae41132c962fd55d334693564aec33311756ccb37ed82531e7",
+      "receipt_sha256": "c36fef7e87a8bbe42733ae1800ab284a1fe2a432954d9001e55bd42f042e1926"
+    },
+    {
+      "stage": "round-1/case-1/search-1/call-1/cli",
+      "request_sha256": "372f86ca2ffd1b33ae6316f0e21e1d3d70ad10a31162db3aa178b8e081539d12",
+      "response_sha256": "46eb3fd023e025c4506341cefa7cdcadc1e3f69e45a606363642d305162f9039",
+      "receipt_sha256": "917c244916dd57a1a24717304ae8ecc55a2c288e48583f060092ce6de261a865"
+    },
+    {
+      "stage": "round-1/case-1/search-2/call-1/cli",
+      "request_sha256": "f9c972da9d06ae0c2b16778186cc93e3cd9fde11d1a5c3c05c3dfa2efc3ea2f0",
+      "response_sha256": "ced93938cb41ccf03ade3e88c4149696ea4a6abeec6096744196b05bec800acb",
+      "receipt_sha256": "3d9d06afcc13c290ff81488aca45685211f3da3c1f363bb06052377757b761ed"
+    },
+    {
+      "stage": "round-1/case-1/search-3/call-1/cli",
+      "request_sha256": "7a9ac3ff1555ec317b941f08749baab1b5d20fde8ef452ec842b5b859e6c6a03",
+      "response_sha256": "ddaa65712ab4b7efa30acb17e8e037064844c6ef264f70289e86456f6f953745",
+      "receipt_sha256": "a7ec86ae2fef400a55b0bc2a15d14dab6dd856a0bf139f64404f3b1f9c730a06"
+    },
+    {
+      "stage": "round-1/case-2/draft-1/generation/call-1/cli",
+      "request_sha256": "d7c7bb09aafbef17b962f8ec8738ac804173023c7bc08a0fa7299a406616d435",
+      "response_sha256": "e41aa0f45a06dcfe0138daae7415138e3aa66147a8060b639f11c52fce50d353",
+      "receipt_sha256": "c0d78b37239e1ea606d1e52e3040d2591ed1431d27dfebffba452417ae7492af"
+    },
+    {
+      "stage": "round-1/case-2/draft-1/review/call-1/cli",
+      "request_sha256": "4cc0503d467b3875655f569500592428fce25f267d2f28a300567cec39da8d89",
+      "response_sha256": "8495bbfaf71880aae3b06aca0c390eae8d079b25e4c776fb1444117694e912c2",
+      "receipt_sha256": "c8461ed1a019e316d5d8b72f5f27348204b84c6e46a687b6bbebc908760f4eb9"
+    },
+    {
+      "stage": "round-1/case-2/draft-2/generation/call-1/cli",
+      "request_sha256": "f74919c068db12b4004f16966ea86d3a6e5e3aeebc2c152451d61c8791177a28",
+      "response_sha256": "f377fe456cbded35e01f3b92097651b45da7e898bf01c2e47db0580e1dd33b9b",
+      "receipt_sha256": "8304df20e95642508d515123da4267ecf2f25deebefdf4cbfa37109c25a28885"
+    },
+    {
+      "stage": "round-1/case-2/draft-2/review/call-1/cli",
+      "request_sha256": "d293c07450ed9b4b71ebeaaf57eb60bc48ed0bf385e21345133f3832ddaea87a",
+      "response_sha256": "faad7995618f729df4252023a05316cd303079074e87a3985ac309ac584eab2a",
+      "receipt_sha256": "3552f10774328e89ca3986a9eb68ec11b226418ea0e392a34b5c04ea6038d2e6"
+    },
+    {
+      "stage": "round-1/case-2/draft-3/generation/call-1/cli",
+      "request_sha256": "301b5e2feaeb7735b41923a6d552f95985a3a0b9cc2056d61337e3fbc36f3794",
+      "response_sha256": "dc949738bed46ffb1be1f82380a0a2a95a0dffc989e7792110133c3e81fe92bf",
+      "receipt_sha256": "d79c2ae4f48d665244f2ce59b54de04b94687982c65be53f7f09f7ebda057993"
+    },
+    {
+      "stage": "round-1/case-2/draft-3/review/call-1/cli",
+      "request_sha256": "1aeee0c83c43853aff6711f2b0108162096c712ca17ad0650a08327ae10422d2",
+      "response_sha256": "4129787afca90ce2dd4ab906aadd586b6041fc4ceaf749da5c0efeae9cc837cf",
+      "receipt_sha256": "11e5c14a85ac2bcd5a508e9f73f67e93bba221152fb57e3e4e51c83c43b3edad"
+    },
+    {
+      "stage": "round-1/case-2/draft-4/generation/call-1/cli",
+      "request_sha256": "95fe1a7c9c069dd83bef5ae68419d63515d4308dc0ba8958fbbe984cc8ba4706",
+      "response_sha256": "96e1853e48891bdb4b6ebd9e06ab25e0b5bba67350a714176b409e1495a29b88",
+      "receipt_sha256": "8580ff90590b5acbb8a477f7d63ecce7ac3906d430d4e00f8f2dd0dd91fb2c00"
+    },
+    {
+      "stage": "round-1/case-2/draft-4/review/call-1/cli",
+      "request_sha256": "68a314cbc7eb2fe570e0404267b32c428b156a6f1576a45de934c8258e20e8b2",
+      "response_sha256": "7d24aeab94f0aca8c052191eecd1bb8169ca81096063c97befae5710b4626394",
+      "receipt_sha256": "629b6a5490fbdd6811e674e49c4b39737c497177b826e354ebf6b9a43d6d1022"
+    },
+    {
+      "stage": "round-1/case-2/draft-5/generation/call-1/cli",
+      "request_sha256": "f6c29b3e61a6599fad5d4c196085eff936c56775259a2eb62b656064d62e0d63",
+      "response_sha256": "7c89320e7a2f088734751f58a94bb1dd79f588aed5b9523b38cfcd3f6207b8b6",
+      "receipt_sha256": "8d41d0af1b330d800269adde907d378854df0a3e7b379b45507e64c56cad7bf8"
+    },
+    {
+      "stage": "round-1/case-2/draft-5/review/call-1/cli",
+      "request_sha256": "5948f1f110e3189a5ff0e1cacec212a492ee2e8c16da29e5e7f10151acece503",
+      "response_sha256": "a3386534c22a9175535b3f661a2c25c3c29a77fccd2e3dd27e4f3caf2a72c95e",
+      "receipt_sha256": "23fae1705b112ccea7cdfee56bcf8cc07ccf0d64eb2f7c53951379a5a2beb0ef"
+    },
+    {
+      "stage": "round-1/case-2/draft-6/generation/call-1/cli",
+      "request_sha256": "45975e0096ecff5bbfc5ed9855eb91ea1b58406cc800f44479087c63cf01f581",
+      "response_sha256": "74bdd46a077c311a7338641bdbf88893ca9ecf6440ff23ee55d5f77112e74cf2",
+      "receipt_sha256": "4415e7704ab8a0410045f85a4bd99ece9bc62c8a1a3d413cfe58bb5d4d688689"
+    },
+    {
+      "stage": "round-1/case-2/draft-6/review/call-1/cli",
+      "request_sha256": "862b6963deff494c6ca91039c77817249c72c87ef7b046d16bbb1c3c50491ac6",
+      "response_sha256": "2110d16df77e31c5e4f668aa6b4509d29b7f4f5095021a05bb7efdd60d416c5f",
+      "receipt_sha256": "c9820ab1118024f01636a5bc6611df23af632b89d36514af41e6f8bf1ba8882e"
+    },
+    {
+      "stage": "round-1/case-2/search-1/call-1/cli",
+      "request_sha256": "36508999e3045aac9dd1a41d9a68e7034eea6e7a5c3b908aeb644975adda46f0",
+      "response_sha256": "f727efaa6f27fe28fb7db730d157691befcfc6f17f3938a456ae92c0c8dd7621",
+      "receipt_sha256": "5d46c9d8942c0ae3bd8b507a39771bbcda1634d863fdff69b1e0c32197637a54"
+    },
+    {
+      "stage": "round-1/case-2/search-2/call-1/cli",
+      "request_sha256": "e20b79f41ec852b77e01b26b902f83cba155ceb2ae09c22f44f2ce0497a1eb03",
+      "response_sha256": "8b63b647be3fd5fc428a4c711f6e89a9fed3236d4586a12c4c87a70613f74109",
+      "receipt_sha256": "60a0ed115fae2e43bd7f5f5cb34ce04b15bdb0ea56f371e0efb54263e8376fe7"
+    },
+    {
+      "stage": "round-1/case-2/search-3/call-1/cli",
+      "request_sha256": "ab5ae98e5699a3d6f4855e9a8394fbfd184715019094354f924ca05b70ab47bd",
+      "response_sha256": "271e772aa4610ba7b644e5a3c0275e41b9607b7a56ec837e36b86e71c653e4f8",
+      "receipt_sha256": "b6c6e426d4595958194f6ededda17478f5a5ac8bb04e35e8a6552ef357880665"
+    },
+    {
+      "stage": "round-1/survey-1/call-1/cli",
+      "request_sha256": "4ead8f1307f2cefb4649680979b1150d0a2ab0e510ab4b6a86ef0ecf043033ee",
+      "response_sha256": "1be53076d56d6ce4f66454e0a005a1c9d88933509387020a81bf2d2d947a3013",
+      "receipt_sha256": "2f0470832c5e2325392dd7760bd8a76f61da9a1ea531f0276e363a7109334e7b"
+    },
+    {
+      "stage": "round-2/case-1/draft-1/generation/call-1/cli",
+      "request_sha256": "a3f650d29ef731cfa2ea597d03129b83f4f7660523f42345af903a11fe58795d",
+      "response_sha256": "f448e479ef455c9c13e5c3484a7258fbf9012fcb9d2bea6581002458d87afd91",
+      "receipt_sha256": "fe984d82e76064c54808b5a22cbf1965441ecfdf73e3c0a8a5ea4be27175a9f0"
+    },
+    {
+      "stage": "round-2/case-1/draft-1/review/call-1/cli",
+      "request_sha256": "8abe7eaa0cce753574f841c2380d11ddabd646d9f9db6259a5ea728d20aff108",
+      "response_sha256": "eabbc52acca91df82154b23107030aa3ee6907568fa2c5a11c6272f3e9423805",
+      "receipt_sha256": "1c2e8bcbfb9a30eb675cf36f4c2749338a871f0be13819f6ce0314d788bf5319"
+    },
+    {
+      "stage": "round-2/case-1/draft-2/generation/call-1/cli",
+      "request_sha256": "47e08d03a890f2122c749bffcffe07064b77d43965d3c45dfc2834c70cf87fb8",
+      "response_sha256": "ff1254b6f531a0d4cf53c8c55e9c990eda0a92492fdcfb199a611cc5356c8296",
+      "receipt_sha256": "7602b0a9d3f8cb53097ec788a9a5da8e896bfec331eb7032df4bdc03d5f8ee68"
+    },
+    {
+      "stage": "round-2/case-1/draft-2/review/call-1/cli",
+      "request_sha256": "677eb34effc942ec22af234f49ecf77f13d7f8096c58280e5a60eb1cdcb7bddd",
+      "response_sha256": "39db6428662adc3935f2e59fb0168b18f7a653c0f9bfbe3e1ae3c521282a283d",
+      "receipt_sha256": "4492da5392feffa4e70a923472b32ca255df02da1687a88c8a4fc83643580cf3"
+    },
+    {
+      "stage": "round-2/case-1/draft-3/generation/call-1/cli",
+      "request_sha256": "896208fa352963bca698060b39e716a6f112bd9b7296537ed6c7a245a3ef6b3c",
+      "response_sha256": "cda31c74f2aa0d73f4b8a38612107df32446554e2053a09fb0b161900d3566c0",
+      "receipt_sha256": "1c5b0118da4114a020068d7aa28ad9de0251e1949668d36b5105ab0da182c91a"
+    },
+    {
+      "stage": "round-2/case-1/draft-3/review/call-1/cli",
+      "request_sha256": "6eb2567d51de063bcf51c8f5fa2456ff91be440811781b04c1e5fdd3f428f186",
+      "response_sha256": "54fb335077586079f802881695cc99be826018d6709adcaef4d83c2b4bb7715b",
+      "receipt_sha256": "b6590e43c984abff861bb12c404a1d18f71bf2d3a5b80045d12718e0a9e5dc6f"
+    },
+    {
+      "stage": "round-2/case-1/search-1/call-1/cli",
+      "request_sha256": "ba6b5e1bec4687033030fe59cba2f43966335b54dbbbc4b194c4a19c1c48251f",
+      "response_sha256": "1a37132cfa4babe9974a0a80165f485765af17fe83ef02ac705b4b1032558218",
+      "receipt_sha256": "05fa2172c3879af9cb498120ca8605e4a030c8f8b63f5652ad92a9a6d0e8b036"
+    },
+    {
+      "stage": "round-2/case-1/search-2/call-1/cli",
+      "request_sha256": "065e4056b66f2c586aa6ebdf48b859e7d2c2cd2204c79dde404cdf504b646fb6",
+      "response_sha256": "303893d10fa615143c3d211cf0902f005110bc52077b6bda3a95e74d79a0c28f",
+      "receipt_sha256": "90e86f065b8d65186569903a7b890609076d3f2b7c76bddd08a2c769daf721ca"
+    },
+    {
+      "stage": "round-2/case-1/search-3/call-1/cli",
+      "request_sha256": "8331610b38a3bd0fb45a65dddce822ecf17b3b2663a267063b52f3e050195778",
+      "response_sha256": "7b0c09cba3c5d9bbe45a7208fc87b5b4317cff97c0fa79de39ee0d5e955d62ec",
+      "receipt_sha256": "6ebe03332633052c90c3c7ee382e39a65bc4ed522595d62c0893d56a78134a56"
+    },
+    {
+      "stage": "round-2/case-2/draft-1/generation/call-1/cli",
+      "request_sha256": "a7050e9c04baf991370dd70df62f5b04cbe3ce103d46b7209eac7ffd576cfe85",
+      "response_sha256": "f74194e77a7f0814d9d1660aaa8cec8bef0f78e317c61abc7841c58dabd28c9b",
+      "receipt_sha256": "01a6527cf374221ee0412abee477e3c466d3ff5a089cad9b7d9a4079775c06df"
+    },
+    {
+      "stage": "round-2/case-2/draft-1/review/call-1/cli",
+      "request_sha256": "51309968efc331a61b1122bf7635fe427606bdd681828030282e55536ec57009",
+      "response_sha256": "7eaf7fe5166f4beaec9bab6f2edf754bdd4048bf3828c4eae8b76f9868ba7ef0",
+      "receipt_sha256": "e0b3b557c7f4ff7fe0106119ee5f79c4283781310892309d5bf296e54d396035"
+    },
+    {
+      "stage": "round-2/case-2/draft-2/generation/call-1/cli",
+      "request_sha256": "c8d0c8180820180a26e145d479931a8fa087c5d2b84e24c8fc8f62c4cac28287",
+      "response_sha256": "b182701cf512e07395eff11626574007b92d11971fd2f1343d9ca3a3a0001cae",
+      "receipt_sha256": "3b59ec81c20b69a5fdc2947688f40a46369bd6676611fe598e6fbb5f9e12e7ed"
+    },
+    {
+      "stage": "round-2/case-2/draft-2/review/call-1/cli",
+      "request_sha256": "e62d5b6f1fe8d48fcebae9fdace536178512ae02a5073204d9615ce5d5f6bc66",
+      "response_sha256": "fec3de9fb13f90d577c1f1b1fc9f58a70aaaacd625e137d5b2938f3c71fd1eab",
+      "receipt_sha256": "fa7fe4f3edd52a53a1f778d23308703bbb278d4d64361fb3114d4f0e82c9297d"
+    },
+    {
+      "stage": "round-2/case-2/draft-3/generation/call-1/cli",
+      "request_sha256": "3c3a199eddcf6e0432f4d53a89c26b119aae1ca2026428819ec69e5cd831d69c",
+      "response_sha256": "ea53c8723b39dcda2a56fc24d82de6f6c2b13bc16132ce8d430748de3b683a96",
+      "receipt_sha256": "543ca1ab213a0bbabe54f3a3fe7b54f6ff9bf428e9114dbb5ca6e6825982e20a"
+    },
+    {
+      "stage": "round-2/case-2/draft-3/review/call-1/cli",
+      "request_sha256": "7606e3aeaef349f70458b2a5811030fd32b3febdda32565b3b8a9fbcf56d3e8a",
+      "response_sha256": "7db560574f91c9e5e81e8d739e575d8db2befe06dd041afff524a0b9f6d7539c",
+      "receipt_sha256": "844362079dd6fceea2ac9855ce0d5ab1e9ad965113f99cdcd6adfe7ffa56246a"
+    },
+    {
+      "stage": "round-2/case-2/draft-4/generation/call-1/cli",
+      "request_sha256": "3c106f418864425aea10363ce6c676f1b9f00f1585181af419ef0ce546a10dcd",
+      "response_sha256": "a44e8eecfdc9718c4afaa1989ba8e5f34b7ce8227404ef99bbc1be1884c363cc",
+      "receipt_sha256": "a0e82a792a7fc43779f603933709a38532cf62b42e7b3e1e3792f9943907b2cb"
+    },
+    {
+      "stage": "round-2/case-2/draft-4/review/call-1/cli",
+      "request_sha256": "f4e5a8a9d4727dda07ed02118a15f0fdb7e7af9a7709c65fe8b84b45adbe4a09",
+      "response_sha256": "6811aba58149fe3d979f58812b176cb4aca52f54482108fda30f9b8747dffd14",
+      "receipt_sha256": "17d742aff11a9067cd75a5069bb210e59be7191377ea2ee04073bdda27f1ba22"
+    },
+    {
+      "stage": "round-2/case-2/draft-5/generation/call-1/cli",
+      "request_sha256": "83efd0c1676e9f75abfa4708d86792c73f718c7ae4547ebc96b2b1d9a6d53d1c",
+      "response_sha256": "580e09f9cb6df3db6acede0cb988ea3beebe8559e07f479106c5825386caa050",
+      "receipt_sha256": "ed53fd471e3976851b927cb6bae55ab720d3b8b734100b10b933014633cb260d"
+    },
+    {
+      "stage": "round-2/case-2/draft-5/review/call-1/cli",
+      "request_sha256": "92adc270c847bee92ee10e4b91b47cec36adac4104da347da5cc176f103ea315",
+      "response_sha256": "1e64b1cc27ad263a03ced8fa8431f25234efae92f542f894ba2575261f60b925",
+      "receipt_sha256": "84681442435dbc0388609f96f19e020cb8de1336468e07ae8deb70f1889b841d"
+    },
+    {
+      "stage": "round-2/case-2/draft-6/generation/call-1/cli",
+      "request_sha256": "d4251f568d03aa55838e3564325bb738b34be7ca1c8764e0e54cca867deee53f",
+      "response_sha256": "f898ab19e026b5ae03fcf3b5e2b89c350a1451c57b04f8bb773c593ca1811f09",
+      "receipt_sha256": "a295924efbbc66c0b181df29cb9ac1b0b6a09a2bb3a1b5765104c607ed5bd343"
+    },
+    {
+      "stage": "round-2/case-2/draft-6/review/call-1/cli",
+      "request_sha256": "b69f79788358e3788828816af29a7dc9e46cd196f483a0337cd4ab3557128332",
+      "response_sha256": "5a32ef98854f41a8a1edcfc0f73aca110ea51f3c3caed2a5e768cccaac4e2bd8",
+      "receipt_sha256": "fe45104005298af702c121def8f3666b2c9ba3de27eb9ba52e5bd9ee9e7a93ec"
+    },
+    {
+      "stage": "round-2/case-2/draft-7/generation/call-1/cli",
+      "request_sha256": "8e8980c361fd8ada39d2e9d87c32075f4b88f13fa40531fd5b1e34e6003c0a03",
+      "response_sha256": "d6b0400dbb2a99171850fcb805c2bab3dbb568cdb5e6ec255c5003d25f031fc9",
+      "receipt_sha256": "403053d56a76c768a8394547fa4e9086e26ed585cf2866be0047713c2053c2d4"
+    },
+    {
+      "stage": "round-2/case-2/draft-7/review/call-1/cli",
+      "request_sha256": "9f2cebb498d8f02d39754670326a4c95d379781fb2d55f6dc0e3de45d35e6d0d",
+      "response_sha256": "a6e9c709dacf3a0fac95002a63077fbe5a1be72f895aeba8106ca9746c1189b8",
+      "receipt_sha256": "0de82f7befead41900a856c88786638381fa632f2412fc6f22f5ffaf118f4ba1"
+    },
+    {
+      "stage": "round-2/case-2/draft-8/generation/call-1/cli",
+      "request_sha256": "b64f4d5b17d4fd1bde08d2a68fbb58c0003e77f12936ea2e720107d35ee7be8d",
+      "response_sha256": "2d103fa48c06a677cc0f9da39ded63a945920c6e185c61d7daee409f7091f51b",
+      "receipt_sha256": "22ce2d9b17f30b2133ea889fd24e94c66cf0dd339c020878f861acebbed88855"
+    },
+    {
+      "stage": "round-2/case-2/draft-8/review/call-1/cli",
+      "request_sha256": "f1609e4d74d1b9ce18f886fe5cac2564c992398321f14eccb003e0dcecbcd647",
+      "response_sha256": "424631be15db459ca5b5f54dcd4df4b7c4891a18ebd8fe0f63c319ea00585221",
+      "receipt_sha256": "0dee0c93d88fa609b03c9269bf6fdb59d6b4c77cbfea643bca876299137000dd"
+    },
+    {
+      "stage": "round-2/case-2/draft-9/generation/call-1/cli",
+      "request_sha256": "f59c3e6d3c348b2438321faa1bdde48e86fe705355f306b730b30f9ca2e8d11b",
+      "response_sha256": "de6bd986707ba6ebca089f34bbd866e02bffa84f668bd20b9b287f7bd023bfd5",
+      "receipt_sha256": "526af19a3fefd48e4113a131776f281b7c5783860022636a16ead64fddada18c"
+    },
+    {
+      "stage": "round-2/case-2/draft-9/review/call-1/cli",
+      "request_sha256": "8ebbe499f95e2ca3ddc8d343d41f768e615a0c3b6164631cdc10335469f61332",
+      "response_sha256": "6acc3f76fe48c0386cf5459b4a6e27d3f2b96257ded1f8bfbd367b4c067c78a5",
+      "receipt_sha256": "2c1432b406af42dbdb46ca40b9156c4b627a533026769a626c31f489a50ef9d5"
+    },
+    {
+      "stage": "round-2/case-2/search-1/call-1/cli",
+      "request_sha256": "6b7c3d73ec2ce353badbd9691b54a2c0dfbfe4d3439b7e0ff00a8982cb0a3e11",
+      "response_sha256": "7da2fc520eae2e01213cd3805c7fa4caf9586ff77ba8848261fea5f60fc608da",
+      "receipt_sha256": "808e79f2a2f89a7683505c62b0670aa71f1cfb0ace15e4368355f18c24d7ca89"
+    },
+    {
+      "stage": "round-2/case-2/search-2/call-1/cli",
+      "request_sha256": "5376f0c462c9f0f786cfb039c23b85e20ae49cb0eb780f1a2bd7d9de80fea1fa",
+      "response_sha256": "5d5aa26950e338daa28db0731b62830dfa6d70281bbaf9cff65e4823c089cc91",
+      "receipt_sha256": "c467b0a02b584b973917d0a81029a9014b528deff59db3fb874e0275173015da"
+    },
+    {
+      "stage": "round-2/case-2/search-3/call-1/cli",
+      "request_sha256": "121b0c5b2e1073143ad0681d216c3d7335d9dd39e6a4a6c0d6c41922e95b35e5",
+      "response_sha256": "c0340588ac24778cb2043f2b13b1614c73b70acad3950f8a975704b2439e8310",
+      "receipt_sha256": "2e6d325c1cde9375b7798b57dd4d24cd5ed342a83236266fef24b39247677182"
+    },
+    {
+      "stage": "round-2/survey-1/call-1/cli",
+      "request_sha256": "ed47409d18427ee6345df0cfbe71050ac98d96b903831b338f63ab1dfbfddbc8",
+      "response_sha256": "73f5c54d832d9bcd6daa076166c8cd71aa45ac8f42f53e61df5449207c45abd6",
+      "receipt_sha256": "caa05c24314bf9cf979780fa47b5341ae0ab92cf341aa31537ed75d6693f6725"
+    }
+  ],
+  "call_count": 72,
+  "translations": {
+    "index.md": {
+      "korean_sha256": "dd530326322cba87fa7d70aedb501756a281267c5d1a40be8ed8eaf30ae5ed14",
+      "english_sha256": "3e6ea09596a7bb2e1f97b1750c16a24b5148ea23e5367348bc19e6437186e41c",
+      "final_round": 4,
+      "review_sha256": "e1e1fdd5b331aa9dfc06fa8fa9659a85d119d822844dd43682d72b686faef4f8",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "da41f9f368691a853a4bc601ca0a331e630dd4db9cfec6eb09c6867c16a64f87",
+          "response_sha256": "deea1b2a4b234f2e387979a736f128b216fc922f04d7026d65555dd181c1ac08",
+          "receipt_sha256": "7f4adf4a0df5e96e4f18424433504d15ea3a8b00c1da51fc4db9d3194563d4ce"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "a47a18a0bfb9aa3adb4ffb07bdc6ea244bb152257b13a984aaf170cbdb0812d5",
+          "response_sha256": "4d5a9057a4e239e196951f639b3d245638e04a62b31b3cc1f78eeb4e8a903202",
+          "receipt_sha256": "ba3e57974e2041884e023ec4dfb6ee70af44584457e47b2ae7741473d6a922e8"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "ed6f829481f4a18a90bc44b026a499fe4951725539bb57b8a501a0a10ff85655",
+          "response_sha256": "67e7c75daf52a83ea2918490830e1f043a38d6bdbf1e0648f11882291b239c2e",
+          "receipt_sha256": "88ee36fbb99d3d57c3428b8f90cf29c46d9e9d3e7e423f05168ba11bc18aed1b"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "ca1bd58634849ff8ebccf1438cae17418edf723ed721cd494cefdf7044957b76",
+          "response_sha256": "bded7db9718d669fb051105fc6ef97d7b2630b4a4f6d7c72bbd8cff88109d21c",
+          "receipt_sha256": "e8905359e3947d50306402a7fdc2908744569ffffe2678f5365b03e2b99ed8c3"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "ac9a35db8eeb943fdae07988258a0810b829e9c337eddb0e2888502a7f3e764d",
+          "response_sha256": "1e5183aaa5934b08cddd33e197b17833f8b5c8175faae67ce2a05606011caf8b",
+          "receipt_sha256": "0b5105283081b3cba05d125b79f92500bb767bf06293e490fca5c6f57d929fac"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "9f5a53e8c026174363a71e5cd67b4b3d499baa09eb5a54e6cd44579f586cbb10",
+          "response_sha256": "f8057a52766bf7628c6eebd25656dddf726fc6ddba6ab762db8128cf295cc0b9",
+          "receipt_sha256": "ffa8f1e933fc38d227e3675cce7be11fe79efdd86237dec53df314b19ee73d9e"
+        },
+        {
+          "stage": "4/review",
+          "request_sha256": "38b2942b9933759f109fd068a334ce29c8f776c1abfcd98e3d56973dc5cefba3",
+          "response_sha256": "c2c11dacb94fe8aaf45e966e2bfa15458cf7b91cd4909890548477c6a15bb209",
+          "receipt_sha256": "f632763374edbc2a50496a8cd85f698e325d882756c1e2e612353b0dca6f62ba"
+        },
+        {
+          "stage": "4/translation",
+          "request_sha256": "1b7cf6bc4717fa52021ca3d21edebf181a3c53391576d2ef7202e4337fa0fb1b",
+          "response_sha256": "6ab02d4f9d89ef9fb8d0154d18e6750a9a404fa887b0ce1c4b2a9e81f4352d8c",
+          "receipt_sha256": "319aaa690e53b124eb730ea48df971dacf6d3d8e742ac3ca1eeb67566bd34b5c"
+        }
+      ]
+    },
+    "chapter-01.md": {
+      "korean_sha256": "56b4443d0fb6a79b2436e2508ceb8dba57bb47003f99301851943bb0f29979e2",
+      "english_sha256": "1481e1625519bd0474c3119d2ee440d0dc4dcdc006310c6e0b51357a551458a0",
+      "final_round": 3,
+      "review_sha256": "7937c55900ab9d0984788a423a868a3facf82672239afcad20ce946e76db46b8",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "e4774f4acd4f90e9fd36666f4ca9c681c600ebe671d1c6339c0c8decb84f3fbb",
+          "response_sha256": "5a3569408ceb08c2fb3d29dd43b5a94c659fb4dc67bd7b81984cf50940231923",
+          "receipt_sha256": "540abcc44f0c69f10674767c5c4ecd93a040391cef7da1f50b78a556e3bd9821"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "b62c86395a6dfd96f2af215b979a7a76a7f4640ed623d32be2d23c935d35880f",
+          "response_sha256": "7d1d4b478a0efa556efbb15c01a965496c5bb1be307df0d7e037d79c56777eb6",
+          "receipt_sha256": "867375897d694526e589c552fbb7c6222da94a61b68087aea30a88938c50910a"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "9a4e1283dbab8dfba4670cbe62901c22dd9fee90ebda3208edb4f632ccd973bf",
+          "response_sha256": "b66bc640bca97fc8ab61b944f3b321887ee58d577661bbcb419c9dc652e664d7",
+          "receipt_sha256": "0976d22fd283f0a76826081dcff3d5b9d7fa51a3179aa62735551fae3726ebe6"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "e35f27c4abc65a212e02b371361777c92e83f34210267b95c4988cdce03802c1",
+          "response_sha256": "0e0ad023fcd828f32fe31f955d3beed390a4e564bee2d218ed3ae0e471ff2234",
+          "receipt_sha256": "c4a645081822f8a8c0a0bf0b16c33084dd1ac1e29f27d62c2102286a5e1a3987"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "7b4c1959a5c14d34ca9daa031315c0b5923fc0ff4b2b874f665d81e72eaf963d",
+          "response_sha256": "f82828541627cfef02315a18dd939f61c1941650b2cfd4481bbd93270b5f54bd",
+          "receipt_sha256": "035d67da0342a16a584d37d89f5ea08c735f2c20cb89b0d20358d092a222ab8a"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "25cfef05705c91d1a63e3575bb7cd8a42fa113ef7d0f78b3423e59a40f496b85",
+          "response_sha256": "42067a2ee8f6d9afcd64b5c0e64496e9522510f1dfb13f3e0e7f01e64c918453",
+          "receipt_sha256": "5a99a2d02b42153b3b7ebd888b7fca6e5959121015146f9a38729216e8b6e529"
+        }
+      ]
+    },
+    "chapter-02.md": {
+      "korean_sha256": "622f7b35754411e4f127cd55f7a727f388b3a020cfdc7446bd4d3b8f2cc187b0",
+      "english_sha256": "b7974e7463e89b17010bdd5998c71e81778fcc2ad061156b704df67a7b6710a9",
+      "final_round": 2,
+      "review_sha256": "10bdf8d4aeadc4e100043d4e2024073dea2d76f1f8b8739db132d3557e27f1a1",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "2e0cc1dc11f43ae74dee4f7004d1250db28cfc1d2b78cb5f9f73559c32259857",
+          "response_sha256": "771f92979690f65ebe3ee791c09deac546c431cb292bd5ad4bbf965d4e557916",
+          "receipt_sha256": "217737bbfc1acdff7c740e2160dfe8b582c0a308d05758f135a3a7c38368657f"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "d12a5455bc345aa90d1ff494da5b7d703419d3d98f497e125ca16bd57e17ed8c",
+          "response_sha256": "2d244a565d993b1968156db845718a284350de0fd6113d991fb390089369c4e1",
+          "receipt_sha256": "ed440f272867c3b5692796a0d357ef788169f03863ead7b5f424328daeaa22cf"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "d3e4c67cecadf01b49e5a7d8b88ca044e6e3c9fde9fd31808879912cf3f5f8de",
+          "response_sha256": "1f6ba57eeeccb5377be15453e72f77fe51e5985eed8d9c6c0f398f732721d097",
+          "receipt_sha256": "a297d25ea364d6ddca9239d38f660d1a7f09c9d8d9204d84d01e65cedf113878"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "6a5c818807d23fa7c992a2a1a98bc688b63588712582fbdd805f0f2b265dc567",
+          "response_sha256": "6db73fe4d443553602c6d83826f032f1fabbecf3a17e43989337438376ef1cc0",
+          "receipt_sha256": "0918a9aa5c02ca9a927827bac19134949ba9aec6db7ba25837a6d5fa808e2e33"
+        }
+      ]
+    },
+    "chapter-03.md": {
+      "korean_sha256": "979f1269ca4dadcd71b04b09e322825ff561e5a9497ed83d7105fdd9f452346f",
+      "english_sha256": "9f2f136084a367987fa80818255593627cb4146836c7dcb47583949948a1bd7e",
+      "final_round": 2,
+      "review_sha256": "b3a6b5a9ea47ff641bfcc15c5017efe0710765fedab6ae74c921778f0645f044",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "ceb5552662c460d203d4af8a8caf3b30029024040fddf62f490d6b69ff8000d2",
+          "response_sha256": "441b8ae1197254880cde97172a3bc4970611c58dc0a4cd136bca6f82d561e83a",
+          "receipt_sha256": "950d05b4583bc102cd57bc065972015dda9ddb5fcc38f5f67121927897502651"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "c95e72c504bd73003843b960d602bed26a5da3648aaf3f54b68aef64278fbb2b",
+          "response_sha256": "f2d1092a00be31183a81656fb31080bb5baaa6dafe5098ed9c8f2d4466aa02e7",
+          "receipt_sha256": "c4c03084728a3ed5d596fbf4ffb6241de8325cf23457d52ecd275581db6a75fc"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "36eca0bc819b38993018d8aa3e3693b11d6096cb063c07b03b83fbed20073d0e",
+          "response_sha256": "29ec2f4270a8cd6b0285ecb9a6f004b9f8156278d1223d25bffd8b99176895a5",
+          "receipt_sha256": "bf2df056b6c1026bc319906860866edb1e5ba1ede75aad0bbc439636edfc48d3"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "64cc89cd1f215fb93b230f5f46d9d14a372a547ea55e2f4acfb628c704ce5ef2",
+          "response_sha256": "e2050c99a1341a60e4b73feaf9c0bf097faa55cd7e360b75ab24958bcf1d829c",
+          "receipt_sha256": "36ac8072eadc2c354a52f3d89aac255b537e725acbe31300d704468908e2a68e"
+        }
+      ]
+    },
+    "chapter-04.md": {
+      "korean_sha256": "a16d419b1aef25fe26ab77f2b277d1f656d583e0e7b380275a939f5c75fd6c65",
+      "english_sha256": "09cb80cc79b8801ba482c9c1cdd2a2d9429b1c62205d1e9bdb6278855536bce3",
+      "final_round": 5,
+      "review_sha256": "3e98c9bc15f8685df1bad3653cb92a41d25bed8bac78590730b25adec1e485d4",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "66987b0c3437c381f6e1510b3e9f6080da65e61d765e359ddd7d8c6f6ff635c3",
+          "response_sha256": "21be99483f28fcb6322c5e63d8941723314cef8000502fdda3dbd7a90f6a9a87",
+          "receipt_sha256": "ebc0f71d7b35d636276f1ce29b1539825995aa05c4b0a5cf9c843745edb52fd7"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "abde1cb21d730294f4e628b8deda2df61eda88f4197cc9e93b675e4782824492",
+          "response_sha256": "c3ac18e0770f320e5f80631ebf9d6f3b7018b3000ffa167ad82c2690bc82f90e",
+          "receipt_sha256": "fb3fd358db08d4a4b856c927370e415cfd323bf5bf70fa25cea8b4ba7d1fcec7"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "295e7b52af1817ec6b15c3a173a9193bc81f8c8e4d001b89686f4f5ac2aa1a47",
+          "response_sha256": "81c692dabf6ca55d8202d3b52fab394f9d45bd1c60967841e0971bfe647b550c",
+          "receipt_sha256": "565a19e9eb7401f7b726bf2749b7fb67f822293414579771d0d17a73ab3586cf"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "57c43c2875e61345508763304481296e27ea31070ce70eab43d5283787f22a92",
+          "response_sha256": "7735df17849990e0a90283df481322381cd057b547b666025908cbd3cc3f3c99",
+          "receipt_sha256": "a9d5bc1aa08dd98cddb7cc902e9b0ef81c2eee6f8f7ca7c3f1baa8e5f9f79668"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "2c6790dd9746fc835913436fa5a689d4957898ee79967df649564d2a3ba48578",
+          "response_sha256": "b8da101a423f6d317717bdfc7207fb100a2902b6aca63fb78078ebb3b3f06f39",
+          "receipt_sha256": "8d76c548269269ff2fa6322e336024cdf538d2a2fefd061758860bc3fd237e5d"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "1f9c3dd1ba034e7433ac8e7e691ad9da5286dc97c82f3945d1d3e33275853608",
+          "response_sha256": "a7f1708463d562601171640f54ec0c51b1ab3af01f2a31ed31d3d9d69d58293a",
+          "receipt_sha256": "a31ac0a39ef6aa18d57ae86496a0121f2f6acbe7eefa40fcbad13a4f76f38096"
+        },
+        {
+          "stage": "4/review",
+          "request_sha256": "0aaaced4745e9c114a6a8031a609139278658e87272ad0875e0e1b7cd12a268b",
+          "response_sha256": "d42785dbb9fbac15d41f9111b13521f0dca698b9c276e44d98e9fc9efc2be16e",
+          "receipt_sha256": "e0628222bfab642b1c6a50eebc72c216865166b1a268c921928404c1530fd93d"
+        },
+        {
+          "stage": "4/translation",
+          "request_sha256": "8ca8ce2c2645abb4d836bd21eafdc1b89e9764cf07d361dd4e1b30a2620ce7cd",
+          "response_sha256": "41c898d9b534f63433995dcc2bd0c57e17bb0575493739fda9f065c1e7e019b1",
+          "receipt_sha256": "d638e94c3dcb6816f0a0d694fe795d79215df3cadb905187771fe982915ea662"
+        },
+        {
+          "stage": "5/review",
+          "request_sha256": "24b738efbdc735033a23e182efb7ca1faf9b0eee90a9278d6d3fe5c522088815",
+          "response_sha256": "aa5431f5fb262e2993c3ee0f10f1f46953e5c2fb046279882876bf3d3d26737c",
+          "receipt_sha256": "3b9fd4f966c28a03136c0fa7157c7d7d722f67327d643597d4e1b559d7bae37e"
+        },
+        {
+          "stage": "5/translation",
+          "request_sha256": "8ebed268a91c58e54298d2c86635cde9484ab02b99745c5fb15fe2c78b8ff92e",
+          "response_sha256": "14f2fba78491912b0b2120b9edc21bf04e2422a9ab60ee5844bd3110df8ef2d1",
+          "receipt_sha256": "9ffbce65c0c51ab18d0f1104c5f7872d63787828da9aca54d35e3d2f220bb9f7"
+        }
+      ]
+    },
+    "chapter-05.md": {
+      "korean_sha256": "aeade7ccb4261517705154ecd2b40b8b68e672a81bbee069e6381815d3ad4c0e",
+      "english_sha256": "60334ddcb4884449be6987429a577e6f7beeb051ab93a6a61ff66fa15300fb67",
+      "final_round": 1,
+      "review_sha256": "64db3e4c8825be3e0447acd1cfbffb4926b7c44c66f9e087998b68d9eab7392f",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "18072f06742666377de8d486620da06644dac83795886bf977c61ec9f78bd80d",
+          "response_sha256": "aca6e0f38965ff62bee8e5494610f538f655fe9c8cd571ca5a523d488f3c6147",
+          "receipt_sha256": "d7c060d2616b525cfbbde831374883a9b2fe9a01c7b136c31f540b47da8080e8"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "834934ae82ab54c21d7e142a95f82b6538730bf0521e371713de4634758ce086",
+          "response_sha256": "62ea3a6a61ed06f5e5264740747044f0567e17afc1fa319026046ee4217f3bee",
+          "receipt_sha256": "0f92958aaf89e9c13242e703540cf4a6d466e726d76945e12dd0c41e83b7481e"
+        }
+      ]
+    },
+    "chapter-06.md": {
+      "korean_sha256": "91b3175957549655cb4351e37a336177fa5ad35b36abffba727cda1c9ecd458f",
+      "english_sha256": "013270c704bb3b24b7e1c8c70bdb89e6a574beddf8dfb421321320f40e41fe7a",
+      "final_round": 2,
+      "review_sha256": "5b37f55b53ec1b970dc257e92cb96cb88d00381fe37b4dc881a70c2c0e8bb9f5",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "8514d8b5e7cabdd9f671dca00a1957a871aa1970e43e50218e998842cfe90a40",
+          "response_sha256": "4f797bd2569afaa62af9673e3958afb46be2570a64b4d614d0ad2f0ab37e3785",
+          "receipt_sha256": "6b357be9877d0fce031da37a64391cb42e70a4b4f74baa8159251dae4042e0a0"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "d3a004916b09f683ce578d606181dae6912d86d2ac768fbee0fc8729e270e97e",
+          "response_sha256": "ba2201c6a5eeae5106a28f8bbc93356164122025914f8179c295a45a0df9a815",
+          "receipt_sha256": "7aa1f85f2ffdb27a3ccccd4d2736fa2d1419a9b27d84ffcde41f73f46aae284c"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "0c3ccbed02e21866fc8c0da9d017c8eed000bfedd078ad73514410f07d9be1d7",
+          "response_sha256": "4e69719f8036d0b5455aed9bdea173cd78ae286c39cd8c8e6b9c9e47a072762d",
+          "receipt_sha256": "827d93b2ec4c8b1bc17cca114fe62fc585dcb606283f9d637f63d518b6b1df7c"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "2f632e88bb2e90e0416efdf5ae58bc847ac63b357362b8bf4abb6a0c1295e54b",
+          "response_sha256": "b4a347c4546bedc24710f9addb61fdfa5120b0f74e484a7950b5b9187053ccd3",
+          "receipt_sha256": "d3a3917d321be054df33ce32282cf384536ff2f95fadacd5f473450f4f3f8fa7"
+        }
+      ]
+    },
+    "chapter-07.md": {
+      "korean_sha256": "02ed8ae3608858fe280aa763bdb18a03987294ceeb20efd7465254e480050a01",
+      "english_sha256": "8cf8fc5c8de273bd6695b4df3ffcc28ddff5d5538a8563dccbca6dd8d6f9cb92",
+      "final_round": 1,
+      "review_sha256": "9640119ac248b905a7286470026abf6521fa630f69bf4920057d49bb2c12b45c",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "53464aea71176c581cb79528c947b0004699ab94a58c206555aa6254ed01f5fc",
+          "response_sha256": "78cc5063aa957de97c983903c2df3ca9979a9e9f6a768cd1d23f5a61e81e8ae4",
+          "receipt_sha256": "1218c5f68f03ef56cdbcb5c1a427173131971b0283e92e0c33a82c425bb93445"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "34619cf0c7c2b3fc8410cdfb4692ae0547d5b4bb40c578cfc236607fd8ca4c60",
+          "response_sha256": "4aa8efcf5900c2789a5e8815f00a4ab3d8c4651b11f14e9ae9b73d5c07941c20",
+          "receipt_sha256": "1a6edafb4d105daf684f0870bf31e504a4f8c4766885b8cfd3189db6803d8dfd"
+        }
+      ]
+    },
+    "chapter-08.md": {
+      "korean_sha256": "836a8e0a632d5aaed427bee67d4b00ed89001b2556b4a949ee63cadf8a8b51c3",
+      "english_sha256": "b9bf8e9dbadd984c428bb38fe099b507a7f2d5acb8ee2f974fc1ae9c5ba8f220",
+      "final_round": 1,
+      "review_sha256": "4c0bb00283fc45f638a537fcccb2c216d29d66383e1e0bb4bc3b2769c52260a8",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "1f584a7316838dc2309bcdb7480bc85a0a90f29f424897469d9d5fed47642460",
+          "response_sha256": "4ba0856e5de0af335fdc542034880cacf72d7721df38414fd460221bbe3f438e",
+          "receipt_sha256": "7e4620a4e3a8fedbcdff77fb1d0fd5f76d2e832f2214d5667b8fa4db99169d98"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "6f678744519d1dde18e00d2d0025081e4f1102e9cab336193dda6d8c26e38e83",
+          "response_sha256": "9b895c12b0a32fefe081c5f3de5619376c69d746ad4348227fbac58ae37711ee",
+          "receipt_sha256": "049c66f8b396ed8d4113316db8067864298a0670a13a1f758269498960c1c86f"
+        }
+      ]
+    },
+    "chapter-09.md": {
+      "korean_sha256": "9beba3e9c11b7ae6e533e84a0fac468c042d84a2d6a6cfa8c916ed6a9b6bfbd0",
+      "english_sha256": "f3578cf0b0c60b899aaf443a2832391a6d3cb3af8f631ac7c15a29d8d5deebaf",
+      "final_round": 3,
+      "review_sha256": "dd0041c8897877cf4fb9140bd553eac5647df8ede377de12a6d7278587298efa",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "3d1699d7eaa4f899691daa5f634b6929d5035d4049fdcf0a6e9b20a3acaadb18",
+          "response_sha256": "950434230e6a9197b83b421ffb685e64d5402064c3d56ba921c2ca67fa22d16c",
+          "receipt_sha256": "391747ec2cc9a956a0a82379026a01884e56be1fb368d099f94b2285ab087f72"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "8982c1b06052aded2efc55dd77bff691a6ac26308ed80a617d279d4a44afe562",
+          "response_sha256": "b3f2653d4612c4464e1f72eb2d889f1fd7abfedd9471db4054249796e59617c6",
+          "receipt_sha256": "cce64787a5a295c32d43dca1001c023646fe0937162aa80d1fb571aea34d7b73"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "eddeef235fa998c962a6425adc549ec502555b956ae16535772af26c95b62484",
+          "response_sha256": "f10350b8aa37f02f43403151fcac6dc8d85eb8f1cf691945b2664dc1edd02ed0",
+          "receipt_sha256": "55ef1672e0c49533e4ecc579ba34f5dd3fe2fdac9d4754a886be37e8c0d952d7"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "66218c9bc5f06da2360d9643dcf9c4e4408008a6820dc3478d50b8f2151acf3d",
+          "response_sha256": "aa8bb9364b8e499269dafc703386af8220c3b461c1eee88ca9c1d6f88bc06b31",
+          "receipt_sha256": "711a087d0b72b2222ff8807bd4950e05ff3b8418dd84d93f832017c6c18fe300"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "5eb7d483e0198852a455eaea8c37013e831950bc770cd8dfd7966645d6e58259",
+          "response_sha256": "31a70b953b21b04eb13b4f781c4292e34b3fc2f28b9e51c56dda61ad5ed6a7ba",
+          "receipt_sha256": "33bcf4f7dd3a96cae23e781faa29dec21ca26094f4f0761a60db1410a7f7a3ab"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "7e38acfae6074213da328872da5a3ffed3bd6c454346166e0c31daf71e092ea8",
+          "response_sha256": "64aca9f0b4d8b5035d9a9df8df3f3e58ff6e23c88ff4fa7c6c95385500648db4",
+          "receipt_sha256": "dd6ba4ebb4c93c64466c94d3f38d505197199da533ce209dcd5bf4d2f9f0eb6e"
+        }
+      ]
+    },
+    "chapter-10.md": {
+      "korean_sha256": "d7787454e7f411b3ed99933c41aa7bb5c0dc85bc56879256f379c445f0dfc597",
+      "english_sha256": "7de1f87ab4daeef3315bc46f571a74f11b51040efa3b711b939ec6395e030b5a",
+      "final_round": 3,
+      "review_sha256": "d1fffe37a4463c59cf8785cd089bf5de4c53468b6b25dee4f0a0921135e4036d",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "84190d3ed60c4936052a001d7e38de35931bc9963c9336930930816bf97a2cd3",
+          "response_sha256": "14ebab17ce7dfc11202dd7376d77420593b8d152e75774ec6280e307d39f716f",
+          "receipt_sha256": "3ecd4b451bf46590239e3f5a970c8fe1ef1ab43fdcbca5188445268fe234bba8"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "037fd0ab41b8de35c6f425f672bbfc6c6b150682ad1077189ae8b55255a5b7a8",
+          "response_sha256": "49ba1628b55f63361ce78efbf67af34960dd622907be17d0a27e32025cc5d213",
+          "receipt_sha256": "11bced20254ed4bfce6a4f1311347aaa4798a52a8b3416bb96503e9ef698f395"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "fdad90d11cc31a6a870900e3879847efb756005dbee77ff2e8d271be733615c5",
+          "response_sha256": "509fb0328497120311b9888dd6542b7bdd6dbfe4c08a77f601de6553fc8ca766",
+          "receipt_sha256": "87b2693fc83610ede1a238d5e996ec32e7021160d6d4370df918408af9791730"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "934ed0eb9ae101a3dbbbd28e58c5313526630f296fd979e92620229c76177c2a",
+          "response_sha256": "19b050cd1a2cf64de489cf7f5e4a2f1aa151d3240f42cc24f43a0ac8ccd15b77",
+          "receipt_sha256": "81f843fdc4c7f29b1bab01a198ec57e612ddaa4c233edd2837a7bbc5fcd4299b"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "3b75d063aa1823f423f0e7b841501499d162346e49c25ae997a4de48c478be53",
+          "response_sha256": "942096f175c904e274f236fc433f45a2567d383dcae71e22fc15d96a7f7d84ed",
+          "receipt_sha256": "3d242e193387d4469a5d4ecf1a01eae46cc82cc9bf0b001bca4986c366917d76"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "e57054e457e51f06eaa3ee660e0d75984233229f9fa627707418187c825b57b7",
+          "response_sha256": "5396370b6c9390bb89558ccfba9f77d25748621fbc2d74802e5dca6b15c84e83",
+          "receipt_sha256": "11b2bd7f4dcf1d1d9f3e554e5dc246b73672dbb65a547e32d3594ae18f493656"
+        }
+      ]
+    },
+    "chapter-11.md": {
+      "korean_sha256": "f6bf96ab0a59462095be80032d710232f1a9df07225d9e75387441fdad699f10",
+      "english_sha256": "0bc93d986e8e8452e738218a4ba8b13d0c34da32e63fd54fb561c6bc3b7a75e4",
+      "final_round": 1,
+      "review_sha256": "e513bb1e84e1eb2d8e98bf63a26fec0a4fe01ed1a773a4668bb1b72f91806d48",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "869689c77a679f767497d7e0f8e2c1d1dc688329593111aca63f46b600c68e03",
+          "response_sha256": "efa5b0243592e3267caaa1075528e5d935a43cf4729fd4e2e596550d84e6f6df",
+          "receipt_sha256": "233e82e9276ad1c3c3f979f4f06a7b2a717bb0b2c000c256ecf578ba6133a843"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "6bc9ab8159df9d04f81aded08d5552b649036106a1417b8830a961515f0bb1ec",
+          "response_sha256": "37f1873e6582f476441bec6e0a480ffc93971199f43c3dc5450dc10d55175f81",
+          "receipt_sha256": "625b6f6380029930def0a63e129f25dcb62efaef916103a2bc2caca6ebb0accd"
+        }
+      ]
+    }
+  },
+  "translation_call_count": 56,
+  "limits": [
+    "범위는 UTF-8로 읽은 원문에서 0부터 세는 문자 위치이며 끝 위치는 제외합니다.",
+    "remaining은 해당 조사에서 이 단계까지 읽지 않은 파일 내 구간입니다. 검색한 파일 수는 검토 완료 수와 다릅니다.",
+    "변경 이력 조사는 선택한 경로의 변경 설명에 한정합니다. 기준판 이후 변경 영향은 별도로 대조했습니다.",
+    "미선정 후보와 근거 조사 후 보류한 사례를 구분합니다. 그림 수는 최종 절별 Mermaid 블록 수입니다.",
+    "호출 기록은 재시도를 포함하며 번역은 검토를 통과한 판본에 연결된 호출만 집계합니다.",
+    "공개 libcamera에 대한 자동 검토입니다. 사람의 승인과 사내 HAL 검증은 포함하지 않습니다."
+  ]
+}

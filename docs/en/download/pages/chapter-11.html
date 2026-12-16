@@ -1,84 +1,178 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How do Android and GStreamer handle completed requests and results?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Request completion across environments and Android shutdown and JPEG error handling</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-11.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-11.md" download="chapter-11.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>How do Android and GStreamer handle completed requests and results?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Completed requests wait their turn</h2>
-<p>Request completion may not be signaled immediately, even after the last buffer is filled.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>Request completion across environments and Android shutdown and JPEG error handling</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Deleting streams before stopping causes a buffer lifetime conflict</h2>
+<p>Android users expected the camera to close safely even while capture requests were in progress. Previously, however, streams were deleted before stopping, freeing buffers attached to requests. Accessing those buffers during stop caused a crash.</p>
+<p>At the time, CameraDevice::processCaptureRequest added CameraStream buffers to a request according to the stream type. Cleaning up streams first violates the requirement that buffers remain alive while stop marks them FrameMetadata::FrameCancelled and completes them.</p>
 <pre class="mermaid">flowchart TB
-  v1["Last buffer completed"]
+  v1["processCaptureRequest"]
+  v2["Stream buffers added to &lt;br/&gt;request"]
+  v3["Early stream deletion"]
+  v4["Buffer release"]
+  v5["Cancellation completion &lt;br/&gt;during stop"]
+  v6["Freed buffer access"]
+  v1 --&gt;|"Adds buffers according to &lt;br/&gt;stream type"| v2
+  v3 --&gt;|"Frees buffers before stop"| v4
+  v2 --&gt;|"Is affected by stream &lt;br/&gt;deletion"| v4
+  v3 --&gt;|"Proceeds with completion &lt;br/&gt;when stopped after deletion"| v5
+  v4 --&gt;|"Crashes if accessed after &lt;br/&gt;release"| v6
+  v5 --&gt;|"May access buffers during &lt;br/&gt;completion"| v6</pre>
+<p>Keeping streams alive until the stop call returns preserves the buffer lifetime needed for cancellation completion. The shutdown path must retain the streams and related resources in the meantime.</p>
+<h2 id="d1-section-2">Android stop and resource release order</h2>
+<p>CameraDevice::close currently calls CameraDevice::stop and then releases the camera. CameraDevice::stop acquires the state mutex, calls Camera::stop, clears the descriptor queue and streams in that order, and changes the state to Stopped.</p>
+<p>The public Camera::stop contract promises to synchronously cancel and complete pending requests in an error state. On a normal stop, cancellation of the same request completes before stop returns. The CameraStream destructor then clears allocated buffers before releasing the allocator.</p>
+<pre class="mermaid">flowchart TB
+  v1["close"]
+  v2["Camera::stop"]
+  v3["Normal stop"]
+  v4["Not running or error"]
+  v5["Descriptor queue deletion"]
+  v6["Stream deletion"]
+  v7["Buffer and allocator release"]
+  v8["Camera release"]
+  v1 --&gt;|"Acquires the state mutex &lt;br/&gt;and calls stop"| v2
+  v2 --&gt;|"Synchronously cancels and &lt;br/&gt;completes pending requests &lt;br/&gt;on normal stop"| v3
+  v2 --&gt;|"May return if not running &lt;br/&gt;or on error"| v4
+  v3 --&gt;|"Clears after return"| v5
+  v4 --&gt;|"Clears without checking the &lt;br/&gt;return value"| v5
+  v5 --&gt;|"Clears next"| v6
+  v6 --&gt;|"Destructor releases &lt;br/&gt;buffers, then the allocator"| v7
+  v7 --&gt;|"Calls release after cleanup"| v8</pre>
+<p>Camera::stop returns without action if the camera is not running and may also return an error. CameraDevice::stop currently continues cleanup without checking the return value, so an error return alone does not establish that cancellation completed or release is safe.</p>
+<h2 id="d1-section-3">Conditions for verifying cancellation completion and post-processing lifetimes</h2>
+<p>Track the same request to check whether it and its buffers are pending before stop, and how each buffer and the request complete during a normal stop. If any buffer is cancelled, the request state becomes RequestCancelled after all buffers complete.</p>
+<p>On a normal stop, observe whether request cancellation completes before Camera::stop returns. Before deleting descriptors and streams, also verify that post-processing has finished and no callbacks remain that could reference those objects. These are necessary lifetime conditions; they do not mean the shutdown code shown waits separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Pending request and buffers"]
+  v2["Cancellation completion &lt;br/&gt;during normal stop"]
+  v3["Stop return"]
+  v4["Post-processing and &lt;br/&gt;callback lifetime check"]
+  v5["Descriptor and stream &lt;br/&gt;deletion"]
+  v1 --&gt;|"Tracks buffers and state of &lt;br/&gt;the same request"| v2
+  v2 --&gt;|"Completes before return on &lt;br/&gt;normal stop under the &lt;br/&gt;public contract"| v3
+  v3 --&gt;|"Checks lifetime conditions &lt;br/&gt;before deletion"| v4
+  v4 --&gt;|"Requires verification to &lt;br/&gt;determine whether deletion &lt;br/&gt;is safe"| v5</pre>
+<p>Also check the results and buffer states delivered to Android. Verifying cancellation completion order and post-processing and callback lifetimes can explain normal shutdown in this case, but the supplied record alone cannot establish the latter guarantees or safety when stop fails.</p>
+<h2 id="d1-section-4">Ordered completion notification for common requests</h2>
+<p>A request completion notification may not arrive immediately when the last buffer is filled, including for requests cancelled during stop.</p>
+<pre class="mermaid">flowchart TB
+  v1["Last buffer completion"]
   v2["Explicit request completion"]
   v3["Earlier request pending"]
   v4["Completion notification"]
-  v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
+  v1 --&gt;|"Does not complete the &lt;br/&gt;request automatically"| v2
   v2 --&gt;|"Notifies when its &lt;br/&gt;submission-order turn &lt;br/&gt;arrives"| v4
   v3 --&gt;|"Delays later request &lt;br/&gt;notifications while pending"| v4</pre>
-<p>All buffers may be finished, but the handler must explicitly mark the request complete. A completed request waits for notification if an earlier submitted request is still pending; Camera emits the completion signal when its turn arrives. Canceled requests can also be signaled, so the signal alone does not establish successful capture or completion of environment-specific post-processing.</p>
-<h2 id="d1-section-2">Android stores settings and results separately</h2>
+<p>Although notification may seem imminent once all buffers complete, the handler must explicitly complete the request. Even a completed request waits for notification if an earlier submitted request is pending; Camera emits the completion signal when its turn arrives. Cancelled requests can also be notified, so the signal alone does not establish successful capture or completion of environment-specific post-processing.</p>
+<h2 id="d1-section-5">Android input settings and result metadata</h2>
 <p>The Android request descriptor stores input settings and result metadata in separate fields.</p>
 <pre class="mermaid">flowchart TB
   v1["Request descriptor"]
   v2["Input settings"]
   v3["Result metadata"]
   v4["Single-value setEntry"]
-  v5["Update existing tag"]
-  v6["Add missing tag"]
+  v5["Existing tag update"]
+  v6["Missing tag addition"]
   v1 --&gt;|"Stores by value"| v2
   v1 --&gt;|"Stores in a separate unique &lt;br/&gt;pointer"| v3
   v2 --&gt;|"Provides metadata operations"| v4
   v3 --&gt;|"Provides metadata operations"| v4
-  v4 --&gt;|"Updates if the single &lt;br/&gt;arithmetic or enum value#39;s &lt;br/&gt;tag exists"| v5
-  v4 --&gt;|"Adds if the single &lt;br/&gt;arithmetic or enum value#39;s &lt;br/&gt;tag is missing"| v6</pre>
-<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Arrays and containers have add and update overloads, but the same automatic branching has not been confirmed. Separate fields alone do not reveal tag conversion or how results are generated and delivered.</p>
-<h2 id="d1-section-3">Scope of protection for pending post-processing</h2>
-<p>Android tracks streams needing post-processing in a map and designates a mutex to protect it.</p>
+  v4 --&gt;|"Updates if the tag exists &lt;br/&gt;for a single arithmetic or &lt;br/&gt;enum value"| v5
+  v4 --&gt;|"Adds if the tag is absent &lt;br/&gt;for a single arithmetic or &lt;br/&gt;enum value"| v6</pre>
+<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. Passing a single arithmetic or enum value to setEntry updates an existing tag with updateEntry or adds a missing tag with addEntry. Arrays and containers have add and update overloads, but the same automatic branch has not been confirmed. Separate fields alone do not reveal tag conversion or result generation and delivery.</p>
+<h2 id="d1-section-6">Protection scope of the Android post-processing pending map</h2>
+<p>Android tracks streams requiring post-processing in a map and designates a mutex to protect it.</p>
 <pre class="mermaid">flowchart TB
   v1["Pending post-processing map"]
-  v2["Streams needing &lt;br/&gt;post-processing"]
+  v2["Streams requiring &lt;br/&gt;post-processing"]
   v3["streamsProcessMutex#95;"]
-  v1 --&gt;|"Tracks"| v2
-  v3 --&gt;|"Is designated to protect"| v1</pre>
-<p>Result metadata represents result information, while the pending map represents streams needing post-processing. The same protection is not designated for settings, result metadata, or completion state. The declaration alone does not establish actual lock acquisition or post-processing order.</p>
-<h2 id="d1-section-4">How does GStreamer hand off completed requests?</h2>
-<p>GStreamer queues completed requests that match and have not been canceled, then resumes the streaming task.</p>
+  v1 --&gt;|"Tracks streams"| v2
+  v3 --&gt;|"Is designated to protect &lt;br/&gt;the map"| v1</pre>
+<p>Result metadata represents result information, while the pending map represents streams requiring post-processing. The same protection designation does not apply to settings, result metadata, or completion state. The declaration alone does not establish actual lock acquisition or post-processing order.</p>
+<h2 id="d1-section-7">JPEG output buffer capacity and reallocation</h2>
+<p>The Android framework expects to receive the completed JPEG in the output buffer supplied with the capture request. However, according to the current EncoderLibJpeg comment, jpeg_mem_dest reallocates when space is insufficient, so the result may not be written to the original buffer.</p>
+<p>The encoder passes the address and size of the output buffer's first plane to the memory destination. Assuming that completed encoding means the original buffer contains the complete result fails if reallocation occurs. The excerpt does not establish how the reallocated result is ultimately handled.</p>
+<pre class="mermaid">flowchart TB
+  v1["Output buffer plane"]
+  v2["Current memory destination"]
+  v3["Reallocated memory"]
+  v4["Proposed bounded destination"]
+  v5["JPEG data space"]
+  v6["Blob header space"]
+  v7["Insufficient capacity error"]
+  v1 --&gt;|"Passes address and size"| v2
+  v2 --&gt;|"Reallocates if space is &lt;br/&gt;insufficient"| v3
+  v1 --&gt;|"Defines the proposed &lt;br/&gt;destination bounds"| v4
+  v4 --&gt;|"Limits capacity to account &lt;br/&gt;for the header"| v5
+  v1 --&gt;|"Post-processor determines &lt;br/&gt;the header location"| v6
+  v5 --&gt;|"Fails if available capacity &lt;br/&gt;is insufficient"| v7</pre>
+<p>The code proposes a custom memory destination that prevents reallocation and reports failure when space is insufficient. An implementation must define the actual buffer bounds and JPEG data capacity with the post-processor placing the header at jpegBufferSize minus the size of camera3_jpeg_blob. Preserving the original buffer and header space means a JPEG cannot be delivered for captures with insufficient capacity.</p>
+<h2 id="d1-section-8">JPEG capacity exhaustion and buffer error propagation</h2>
+<p>If the proposed encoder is wired to return a negative error for insufficient capacity, the existing JPEG post-processor emits an error completion signal and returns. CameraStream converts the signal to a buffer error and passes it to CameraDevice.</p>
+<p>CameraDevice first sets the buffer state to error, sends CAMERA3_MSG_ERROR_BUFFER for the affected frame and stream, and then sets the request descriptor state to error. It returns the post-processed internal buffer if present and delivers the result when all pending post-processing streams have finished.</p>
+<pre class="mermaid">flowchart TB
+  v1["Encoder capacity exhaustion"]
+  v2["Negative return"]
+  v3["JPEG error completion"]
+  v4["Buffer error state"]
+  v5["Buffer error notification"]
+  v6["Request descriptor error"]
+  v7["Remaining post-processing &lt;br/&gt;completion"]
+  v8["Error buffer return"]
+  v1 --&gt;|"Returns an error in the &lt;br/&gt;proposed implementation"| v2
+  v2 --&gt;|"Post-processor emits an &lt;br/&gt;error signal"| v3
+  v3 --&gt;|"Stream converts and passes &lt;br/&gt;the status"| v4
+  v4 --&gt;|"Notifies with the frame and &lt;br/&gt;stream"| v5
+  v5 --&gt;|"Sets the state after &lt;br/&gt;notification"| v6
+  v6 --&gt;|"Removes the pending entry &lt;br/&gt;and waits for the rest"| v7
+  v7 --&gt;|"Delivers the result when &lt;br/&gt;all finish"| v8</pre>
+<p>The public camera3 contract requires an output buffer that cannot be filled to be returned in an error state and ERROR_BUFFER to be reported. A separate rule applies when the entire capture fails: return all output buffers in error, send empty metadata and ERROR_REQUEST, and do not send individual ERROR_BUFFER or ERROR_RESULT notifications. The request descriptor's internal error state alone does not establish that a full capture failure was reported.</p>
+<h2 id="d1-section-9">Verification conditions for JPEG success and insufficient capacity</h2>
+<p>Using the same request as a basis, check both cases: the JPEG fits within the allowed capacity and it exceeds that capacity. After the result is returned, check whether the original framework buffer contains a complete JPEG and whether header space was preserved.</p>
+<p>For the insufficient-capacity path, apply the proposed limit and then verify the encoder's negative return, the error notification for the affected frame and stream, and the return of the buffer in an error state, in that order. If other post-processing streams remain, wait until the result is returned.</p>
+<p>The custom memory destination and extended error handling remain code TODOs. The excerpt does not show the final handling of the reallocated result or Android camera JPEG CTS results, so the checks above remain to be performed. Conclusions are limited to what verification establishes about buffer contents and reported states for success and failure.</p>
+<h2 id="d1-section-10">GStreamer completion queue and streaming task</h2>
+<p>GStreamer queues completed requests that match and are not cancelled, then resumes the streaming task.</p>
 <pre class="mermaid">flowchart TB
   v1["Completion callback"]
   v2["Front wrapper in submission &lt;br/&gt;queue"]
   v3["Match check after unlock"]
-  v4["Matched and not canceled"]
+  v4["Matched and not cancelled"]
   v5["Mismatch or cancellation"]
-  v6["Insert into completion queue"]
+  v6["Completion queue insertion"]
   v7["Unlock"]
-  v8["Resume task"]
+  v8["Task resume"]
   v1 --&gt;|"Reads metadata and removes &lt;br/&gt;the wrapper under lock#95;"| v2
-  v2 --&gt;|"Unlocks, then checks"| v3
-  v3 --&gt;|"Proceeds if matched and not &lt;br/&gt;canceled"| v4
-  v3 --&gt;|"Does not enqueue if &lt;br/&gt;mismatched or canceled"| v5
-  v4 --&gt;|"Inserts under a separate &lt;br/&gt;lock#95; acquisition"| v6
-  v6 --&gt;|"Unlocks after insertion"| v7
+  v2 --&gt;|"Checks after releasing the &lt;br/&gt;lock"| v3
+  v3 --&gt;|"Proceeds if matched and not &lt;br/&gt;cancelled"| v4
+  v3 --&gt;|"Does not queue if &lt;br/&gt;mismatched or cancelled"| v5
+  v4 --&gt;|"Inserts under a separate &lt;br/&gt;lock#95; section"| v6
+  v6 --&gt;|"Releases the lock after &lt;br/&gt;insertion"| v7
   v7 --&gt;|"Calls gst#95;task#95;resume after &lt;br/&gt;unlocking"| v8</pre>
-<p>When submitting a request, camera submission and wrapper insertion occur under the same lock_ acquisition. The callback reads metadata and removes the front wrapper under the lock, then unlocks and checks whether the requests match. Submission-order notification on the common path supports matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee correct matching after submission failure or when other submitters are present.</p>
-<h2 id="d1-section-5">What the empty-queue return value means</h2>
+<p>When submitting a request, camera submission and wrapper insertion occur in the same lock_ section. The callback reads metadata and removes the front wrapper under the lock, then unlocks and checks for a request match. Submission-order notifications in the common path support matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee matching if submission fails or other submitters exist.</p>
+<h2 id="d1-section-11">Completion queue processing and empty queue return values</h2>
 <p>Even if processRequest returns -ENOBUFS, it may have processed one request during that call.</p>
 <pre class="mermaid">flowchart TB
-  v1["Check completion queue"]
-  v2["Queue initially empty"]
-  v3["Remove one request"]
-  v4["Process pads outside lock"]
+  v1["Completion queue check"]
+  v2["Initially empty queue"]
+  v3["One request dequeued"]
+  v4["Pad processing outside lock"]
   v5["Immediate -ENOBUFS"]
   v6["-ENOBUFS after processing"]
   v7["Other return value"]
   v1 --&gt;|"Detects an initially empty &lt;br/&gt;queue"| v2
-  v2 --&gt;|"Returns without processing &lt;br/&gt;pads"| v5
-  v1 --&gt;|"Removes a request under &lt;br/&gt;lock#95; if available"| v3
-  v3 --&gt;|"Unlocks and processes"| v4
-  v4 --&gt;|"Returns if the queue was &lt;br/&gt;empty immediately after &lt;br/&gt;removal and no other error &lt;br/&gt;occurred"| v6
+  v2 --&gt;|"Returns without pad &lt;br/&gt;processing"| v5
+  v1 --&gt;|"Dequeues under lock#95; if a &lt;br/&gt;request exists"| v3
+  v3 --&gt;|"Unlocks and processes the &lt;br/&gt;request"| v4
+  v4 --&gt;|"Returns if the queue was &lt;br/&gt;empty immediately after &lt;br/&gt;dequeue and no other error &lt;br/&gt;occurred"| v6
   v4 --&gt;|"Returns according to &lt;br/&gt;conditions if requests &lt;br/&gt;remain or processing fails"| v7</pre>
-<p>If the queue is initially empty, the function immediately returns -ENOBUFS. If it removes the last request, it returns the same value after processing each pad, even when no other error occurs. It can return 0 if requests remain after removal and processing succeeds; buffer acquisition or copy failure can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
-<h2 id="d1-section-6">What to check after notification</h2>
-<p>After receiving a completion signal, check the request status and any remaining processing in the relevant environment separately.</p>
-<p>The exact notification timing, the conditions for each handler's completion call, and Android's actual post-processing order are not established within this scope. Inspect the handler's completion-call conditions and Android's post-processing implementation. For GStreamer, check whether a callback occurs after submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<p>If the queue is initially empty, the function immediately returns -ENOBUFS. If it dequeues the last request, it returns the same value after per-pad processing even if no other error occurs. It may return 0 if requests remain after dequeue and processing succeeds; buffer acquisition or copy failure may lead to -EPIPE. Pad processing occurs outside the lock to comply with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
+<h2 id="d1-section-12">Post-completion processing conditions by environment</h2>
+<p>After receiving a completion signal, check the request state and remaining processing for the relevant environment separately.</p>
+<p>The exact notification timing, handler-specific conditions for calling completion, and actual Android post-processing order are not established here. Examine each handler's completion-call conditions and the Android post-processing implementation. For GStreamer, check whether a callback occurs on submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/d1007485e4eeaf1f1c800ff954537ea6fe5cdcea"><code>d1007485e4ee</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_device.cpp"><code>src/android/camera_device.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/camera.cpp"><code>src/libcamera/camera.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_stream.cpp"><code>src/android/camera_stream.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/request.cpp"><code>src/libcamera/request.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_request.cpp"><code>src/android/camera_request.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/jpeg/encoder_libjpeg.cpp"><code>src/android/jpeg/encoder_libjpeg.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/jpeg/post_processor_jpeg.cpp"><code>src/android/jpeg/post_processor_jpeg.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/include/android/hardware/libhardware/include/hardware/camera3.h"><code>include/android/hardware/libhardware/include/hardware/camera3.h</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

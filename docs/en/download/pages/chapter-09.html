@@ -1,45 +1,77 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why does brightness flicker when switching from auto exposure to manual?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Frame alignment for auto exposure metering and manual transitions</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-09.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-09.md" download="chapter-09.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Why does brightness flicker when switching from auto exposure to manual?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Processing is called even without statistics</h2>
-<p>When switching from auto exposure to manual to preserve the current brightness, brightness can jump because the completed frame's value and the manual request apply to the sensor at different times. To understand this delay, examine which frames correspond to the requests and results. To understand the inputs to per-frame auto exposure processing, distinguish between frames with and without statistics. Frames without a histogram still undergo auto exposure processing.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>Frame alignment for auto exposure metering and manual transitions</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Copying completed exposure values and manual transition delay</h2>
+<p>An app developer wants to switch from auto exposure to manual while preserving the current brightness. Copying the exposure value from a completed frame into the next request can cause an unexpected exposure jump when the manual value takes effect.</p>
+<p>In the design example, when frame N+2 completes with exposure value 2, the app puts Manual and 2 in request N+3. In this example, application takes two frames, so N+3 and N+4 use auto values 3 and 4, and manual value 2 takes effect only at N+5.</p>
+<pre class="mermaid">flowchart TB
+  v1["N+2 complete: auto value 2"]
+  v2["N+3 request: Manual and 2"]
+  v3["N+3 to N+4: auto values 3 &lt;br/&gt;and 4"]
+  v4["N+5: manual value 2"]
+  v1 --&gt;|"Copy the completed value"| v2
+  v2 --&gt;|"Auto values change while &lt;br/&gt;awaiting application"| v3
+  v2 --&gt;|"Apply after two frames"| v4
+  v3 --&gt;|"Use manual value 2 after &lt;br/&gt;auto value 4"| v4</pre>
+<p>A completed result contains values used for a past frame. If the auto value changes during the delay, the copied value no longer matches the value immediately before the transition. The numbers are unitless examples that assume the auto value increases by 1 per frame; a two-frame delay is not guaranteed on every device.</p>
+<h2 id="d1-section-2">Omitting the manual value and using the last auto-calculated value</h2>
+<p>Request Manual mode for the item being switched, omit its manual value, and confirm that the mode changes to Manual in the completed result. After reading the applied value, if direct control is needed, submit a value close to it and verify its actual application in subsequent results.</p>
+<p>Omitting the value alone is not enough. The design document notes that under a policy that generally preserves submitted control values, an old manual value submitted during Auto could reappear on transition to Manual. To prevent this, the public contract ignores and does not preserve the corresponding manual value submitted during Auto, and uses the last auto-calculated value when switching to Manual without a value.</p>
+<p>ExposureTimeMode and AnalogueGainMode are independent. AeEnable changes both modes together, but individual modes specified in the same request take precedence. Check the individual modes in the result instead of AeEnable, which is input-only. A desired value can also accompany a Manual transition request, but brightness may change if it differs from the auto value at the transition. A best available default is used when starting in Manual without previously entering Auto.</p>
+<pre class="mermaid">flowchart TB
+  v1["Auto result"]
+  v2["Manual request: value &lt;br/&gt;omitted"]
+  v3["Verify Manual result and &lt;br/&gt;applied value"]
+  v4["Submit manual value if &lt;br/&gt;needed"]
+  v5["Verify applied result"]
+  v1 --&gt;|"Switch the desired item"| v2
+  v2 --&gt;|"Wait for the mode to take &lt;br/&gt;effect"| v3
+  v3 --&gt;|"If needed, specify a value &lt;br/&gt;close to the verified value"| v4
+  v4 --&gt;|"Verify application and &lt;br/&gt;retention"| v5</pre>
+<p>In the design example, the N+3 request omits the value, and Manual with value 5 appears at N+5. However, the last Auto frame in the table, N+4, has value 4, while the description says the Manual value came from N+4, so the source of 5 cannot be established. The value 10 in request N+7 takes effect at N+9 and remains at N+10 even though N+8 omits the value. The example values are unitless; actual ExposureTime is in microseconds.</p>
+<h2 id="d1-section-3">Verifying transitions using individual modes and applied values</h2>
+<p>For each completed frame, check the individual modes together with the applied ExposureTime and AnalogueGain. A transition is confirmed when the item reports Manual and its applied value remains as intended. If the value jumps or does not persist, compare the sequence of requests and completed results and continuously observe the image.</p>
+<p>If one item remains in Auto, it may continue to adjust, so overall brightness is not fixed. AeState represents the combined algorithm state: it reports Idle when both are Manual, and Searching or Converged according to convergence when either is Auto. The design document proposes AeState in place of the existing AeLocked, so do not substitute a lock-state check for checking the individual modes.</p>
+<p>The common AGC code excerpt explains that when switching from Auto to Manual without the corresponding manual value, it records a transition flag on the frame, and the last calculated value is not known until prepare. This excerpt alone does not establish the full subsequent application path. The Raspberry Pi pipeline records the request sequence of the control list applied after the delay in metadata, which can be used to connect requests and results in that implementation.</p>
+<h2 id="d1-section-4">Auto exposure processing with and without statistics</h2>
+<p>Frames missing a histogram still undergo auto exposure processing. To understand the inputs to per-frame auto exposure processing, distinguish between frames with and without statistics.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame statistics"]
-  v2["Both statistics available"]
+  v2["Both statistics present"]
   v3["Missing statistics or &lt;br/&gt;pointer"]
-  v4["Common processing with &lt;br/&gt;measurements"]
-  v5["Common processing without &lt;br/&gt;optional measurements"]
-  v1 --&gt;|"Takes this path when both &lt;br/&gt;AEC and histogram are &lt;br/&gt;available"| v2
-  v1 --&gt;|"Takes this path when either &lt;br/&gt;statistic or a pointer is &lt;br/&gt;missing"| v3
-  v2 --&gt;|"Passes measurements and &lt;br/&gt;frame sensor values"| v4
-  v3 --&gt;|"Calls processing without &lt;br/&gt;optional measurements"| v5</pre>
-<p>Although missing statistics might suggest skipping processing, rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are available, it builds the inputs from measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and auto is passed as disallowed, but what common processing updates internally in that case has not been established.</p>
-<h2 id="d1-section-2">The roles of common processing and measurement</h2>
-<p>Common AGC provides the processing interface, and rkisp1 builds its inputs from hardware measurements.</p>
+  v4["Common processing with &lt;br/&gt;measurement arguments"]
+  v5["Common processing without &lt;br/&gt;optional measurement &lt;br/&gt;arguments"]
+  v1 --&gt;|"Select when both AEC and &lt;br/&gt;histogram are present"| v2
+  v1 --&gt;|"Select when either is &lt;br/&gt;missing or the pointer is &lt;br/&gt;absent"| v3
+  v2 --&gt;|"Pass measurements and frame &lt;br/&gt;sensor values"| v4
+  v3 --&gt;|"Call without optional &lt;br/&gt;measurement arguments"| v5</pre>
+<p>Although missing statistics might suggest skipping processing, rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it builds inputs from measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and false is passed for whether automatic control is allowed, but what common processing updates internally in that case is unverified.</p>
+<h2 id="d1-section-5">Common AGC and hardware-specific measurements</h2>
+<p>Common AGC provides the processing interface, and rkisp1 builds inputs from hardware measurements.</p>
 <pre class="mermaid">flowchart TB
   v1["Common AGC"]
   v2["rkisp1 measurements"]
   v3["IPU3 measurements"]
-  v4["Common processing input"]
-  v1 --&gt;|"Provides the input interface"| v4
-  v2 --&gt;|"Provides the AEC mean, &lt;br/&gt;histogram, and other inputs &lt;br/&gt;when both statistics are &lt;br/&gt;available"| v4
-  v3 --&gt;|"Builds inputs from AWB grid &lt;br/&gt;statistics"| v4</pre>
-<p>Common AGC provides configuration, request, prepare, and process interfaces and state types, while rkisp1 configures the measurement window and weights. Combining these responsibilities makes it difficult to explain why IPU3 uses different statistics to build inputs for the same interface. This division works when each hardware implementation can produce inputs that fit the interface, but a shared interface does not guarantee identical measurement results.</p>
-<h2 id="d1-section-3">Defaults for tuning files without metering modes</h2>
-<p>rkisp1 continues initialization with a default matrix mode even if it cannot read any valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera failed to initialize.</p>
+  v4["Common processing inputs"]
+  v1 --&gt;|"Provide the input interface"| v4
+  v2 --&gt;|"Build inputs including AEC &lt;br/&gt;mean and histogram when &lt;br/&gt;both statistics are present"| v4
+  v3 --&gt;|"Build inputs from AWB grid &lt;br/&gt;statistics"| v4</pre>
+<p>Common AGC provides configure, request, prepare, and process interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these responsibilities as one makes it difficult to explain how IPU3 uses different statistics to build inputs for the same interface. This division works when each hardware implementation can produce inputs that fit the interface, but a shared interface does not guarantee identical measurement results.</p>
+<h2 id="d1-section-6">Default matrix when metering modes are missing</h2>
+<p>rkisp1 continues initialization with a default matrix mode even if it reads no valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera also failed to initialize.</p>
 <p>To address this, the error was downgraded to a warning and initialization was changed to continue with a default mode. The histogram weights in the current default matrix mode are all 1.</p>
 <pre class="mermaid">flowchart TB
   v1["Tuning file"]
   v2["Registered metering modes"]
   v3["Default matrix mode"]
-  v1 --&gt;|"Reads and registers valid &lt;br/&gt;modes"| v2
-  v1 --&gt;|"Creates a default if no &lt;br/&gt;valid modes exist"| v3</pre>
-<p>Unknown modes and modes with a weight count that does not meet hardware requirements are skipped. If at least one valid mode is read, a default matrix mode is not created, so check the tuning file to ensure the required metering modes are registered.</p>
-<h2 id="d1-section-4">Which frame's mode is used?</h2>
-<p>When both statistics are available, weights are selected using the mode recorded for that frame, even if the currently active metering mode has changed.</p>
+  v1 --&gt;|"Read and register valid &lt;br/&gt;modes"| v2
+  v1 --&gt;|"Create when no valid modes &lt;br/&gt;exist"| v3</pre>
+<p>Unknown modes and modes with a weight count that differs from hardware requirements are skipped. If at least one mode is read successfully, a default matrix mode is not created, so check the tuning file to ensure the required metering modes are registered.</p>
+<h2 id="d1-section-7">Per-frame metering modes and sensor values</h2>
+<p>When both statistics are present, weights are selected using the mode recorded for that frame, even if the currently active metering mode has changed.</p>
 <pre class="mermaid">flowchart TB
   v1["Session constraints"]
   v2["Current active state"]
@@ -48,65 +80,33 @@
   v5["Common processing"]
   v6["Gain with compression"]
   v7["Gain without compression"]
-  v1 --&gt;|"Provides sensor and frame &lt;br/&gt;time constraints and &lt;br/&gt;whether auto is allowed"| v5
-  v2 --&gt;|"Records the active metering &lt;br/&gt;mode during request &lt;br/&gt;processing"| v3
-  v3 --&gt;|"Selects weights using the &lt;br/&gt;recorded mode when both &lt;br/&gt;statistics are available"| v4
-  v4 --&gt;|"Includes weights in &lt;br/&gt;measurement input when both &lt;br/&gt;statistics are available"| v5
-  v3 --&gt;|"Provides frame sensor &lt;br/&gt;exposure when both &lt;br/&gt;statistics are available"| v5
-  v3 --&gt;|"Multiplies sensor gain by &lt;br/&gt;frame quantization gain &lt;br/&gt;when compression is enabled"| v6
-  v3 --&gt;|"Uses sensor gain when &lt;br/&gt;compression is disabled"| v7
-  v6 --&gt;|"Passes the multiplied gain &lt;br/&gt;when both statistics are &lt;br/&gt;available"| v5
-  v7 --&gt;|"Passes sensor gain when &lt;br/&gt;both statistics are &lt;br/&gt;available"| v5
-  v2 --&gt;|"Provides additional &lt;br/&gt;constraints when both &lt;br/&gt;statistics are available &lt;br/&gt;and WDR is not off"| v5</pre>
-<p>Even if the active metering mode changes after a mode is recorded for a frame, the frame's statistics use the weights of the recorded mode. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame time constraints and whether auto is allowed, the active state holds current settings, and the frame state holds values for each frame. When the sensor values passed in match that frame, this separation supports measurement interpretation, but additional WDR constraints are selected from the active WDR state at processing time. If you copy a completed frame's exposure value into a manual request, will it still match the auto value immediately before the switch when the request takes effect?</p>
-<h2 id="d1-section-5">Why does copying a completed frame's value cause flicker?</h2>
-<p>An app developer wants to switch from auto exposure to manual while preserving the current brightness. But copying a completed frame's exposure value into the next request can cause an unexpected exposure jump when the manual value takes effect.</p>
-<p>In the design example, when frame N+2 completes with exposure value 2, the app puts Manual and 2 in request N+3. In this example, application takes two frames from the request, so N+3 and N+4 use auto values 3 and 4, and manual value 2 is applied only at N+5.</p>
-<pre class="mermaid">flowchart TB
-  v1["N+2 completed: auto value 2"]
-  v2["N+3 request: Manual and 2"]
-  v3["N+3 to N+4: auto values 3 &lt;br/&gt;and 4"]
-  v4["N+5: manual value 2"]
-  v1 --&gt;|"Copies the completed value"| v2
-  v2 --&gt;|"The auto value changes &lt;br/&gt;while awaiting application"| v3
-  v2 --&gt;|"Applies the request two &lt;br/&gt;frames later"| v4
-  v3 --&gt;|"Uses manual value 2 after &lt;br/&gt;auto value 4"| v4</pre>
-<p>A completed result contains values used for a past frame. If the auto value changes during the delay, the copied value may no longer match the value immediately before the switch. The numbers are a unitless example that assumes the auto value increases by 1 per frame; a two-frame delay is not guaranteed on every device.</p>
-<h2 id="d1-section-6">What is preserved when switching modes without a value?</h2>
-<p>Request Manual mode for the control you want to switch, omit its manual value, and confirm in the completed results that its mode has changed to Manual. After reading the applied value, if direct control is needed, submit a value close to it and check subsequent results to confirm it was applied.</p>
-<p>Omitting the value alone is not enough. The design document notes that under a policy of generally retaining submitted control values, an old manual value submitted during Auto could reappear on switching to Manual. To prevent this, the public contract ignores and does not retain the corresponding manual values submitted during Auto, and uses the last automatically calculated value when switching to Manual without a value.</p>
-<p>ExposureTimeMode and AnalogueGainMode are independent. AeEnable changes both modes together, but individual mode settings in the same request take precedence. Check the individual modes in the result because AeEnable is input-only. You can also include a desired value in the request to switch to Manual, but brightness may change if it differs from the auto value at the time of the switch. A best-effort default is used when starting in Manual without having been in Auto.</p>
-<pre class="mermaid">flowchart TB
-  v1["Auto result"]
-  v2["Manual request: omit value"]
-  v3["Check Manual result and &lt;br/&gt;applied value"]
-  v4["Submit manual value if &lt;br/&gt;needed"]
-  v5["Check applied result"]
-  v1 --&gt;|"Switches the desired control"| v2
-  v2 --&gt;|"Waits until the mode takes &lt;br/&gt;effect"| v3
-  v3 --&gt;|"Specifies a value close to &lt;br/&gt;the observed value if needed"| v4
-  v4 --&gt;|"Confirms application and &lt;br/&gt;retention"| v5</pre>
-<p>In the design example, the value is omitted from request N+3, and Manual with value 5 appears at N+5. However, the table gives 4 for N+4, the last Auto frame, while the explanation says the Manual value came from N+4, so the source of 5 cannot be determined. The value 10 in request N+7 is applied at N+9 and remains at N+10 even though the value is omitted at N+8. The example values are unitless; actual ExposureTime is measured in microseconds.</p>
-<h2 id="d1-section-7">Which results confirm that the switch is complete?</h2>
-<p>For each completed frame, check the individual modes alongside the applied ExposureTime and AnalogueGain. The switch for a control is confirmed when it is reported as Manual and its applied value remains as intended. If the value jumps or is not retained, compare the sequence of requests and completed results and continuously observe the display.</p>
-<p>If one control remains in Auto, it may continue to adjust, so overall brightness is not fixed. AeState represents the combined algorithm state: it reports Idle if both are Manual, or Searching or Converged according to convergence if either is Auto. The design document proposes AeState in place of the existing AeLocked, so do not substitute a lock state check for checking the individual modes.</p>
-<p>The common AGC code excerpt records a transition flag on the frame when switching from Auto to Manual without the corresponding manual value, and explains that the last calculated value is not known until prepare. The excerpt alone does not establish the full subsequent application path. The Raspberry Pi pipeline records in metadata the request sequence of the control list applied after a delay, which can be used to link requests and results in that implementation.</p>
-<h2 id="d1-section-8">How do Android locking and the Raspberry Pi approach differ?</h2>
-<p>In the Android HAL approach compared in the design document, the app enables lock while keeping AE in auto, copies the values from a result reflecting the lock, then unlocks and switches to manual. In this description, exposure and sensitivity are handled together as auto or manual, so independent switching is not supported and the app must wait for the lock to take effect.</p>
-<p>The same document explains that the existing Raspberry Pi approach used the AEGC calculated value for a control when AeEnable was false and its manual value was 0. This special-value approach prevents 0 from being used as a normal value. The document also says that it stops updating the value to be set during the switch and does not restore previous manual exposure time and gain.</p>
-<p>This comparison describes approaches recorded in the design document. The provided Raspberry Pi IPA code treats AeEnable as a wrapper already converted to individual modes, but the excerpt alone cannot establish all current transition behavior or special-value handling. After checking the transition result, also examine the sensor gain conversion boundary in the next section.</p>
-<h2 id="d1-section-9">Sensor gain conversion boundary</h2>
-<p>Determining which value is preserved during a switch is separate from determining the representation used for sensor control. It is not established whether this is the same implementation as in the preceding transition example, but when a sensor helper exists, it converts the input gain code to gain and the output gain to a code for sensor control.</p>
+  v1 --&gt;|"Provide sensor and &lt;br/&gt;frame-duration constraints &lt;br/&gt;and whether automatic &lt;br/&gt;control is allowed"| v5
+  v2 --&gt;|"Record the active metering &lt;br/&gt;mode during request &lt;br/&gt;processing"| v3
+  v3 --&gt;|"Select using the recorded &lt;br/&gt;mode when both statistics &lt;br/&gt;are present"| v4
+  v4 --&gt;|"Include in measurement &lt;br/&gt;inputs when both statistics &lt;br/&gt;are present"| v5
+  v3 --&gt;|"Provide frame sensor &lt;br/&gt;exposure when both &lt;br/&gt;statistics are present"| v5
+  v3 --&gt;|"Multiply sensor gain by &lt;br/&gt;frame quantization gain &lt;br/&gt;when compression is enabled"| v6
+  v3 --&gt;|"Use sensor gain when &lt;br/&gt;compression is disabled"| v7
+  v6 --&gt;|"Pass the multiplied gain &lt;br/&gt;when both statistics are &lt;br/&gt;present"| v5
+  v7 --&gt;|"Pass sensor gain when both &lt;br/&gt;statistics are present"| v5
+  v2 --&gt;|"Provide additional &lt;br/&gt;constraints when both &lt;br/&gt;statistics are present and &lt;br/&gt;WDR is not off"| v5</pre>
+<p>Even if the active metering mode changes after a mode is recorded for a frame, that frame's statistics use the weights of the recorded mode. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame-duration constraints and whether automatic control is allowed, the active state holds current settings, and the frame state holds per-frame values. This distinction supports interpretation of measurements when the supplied sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.</p>
+<h2 id="d1-section-8">Android lock and Raspberry Pi transition approaches</h2>
+<p>In the Android HAL approach compared by the design document, AE remains automatic while the lock is enabled. The app copies values from a result reflecting the lock, then releases the lock and switches to manual. This description treats exposure and sensitivity together as automatic or manual, so it does not support switching them individually, and the app must wait for the lock to take effect.</p>
+<p>The same document explains that in the existing Raspberry Pi approach, when AeEnable was false and a manual value was 0, the AEGC-calculated value was used for that item. This special-value approach prevents 0 from being used as a normal value. The document also states that it stops updating the values to set during the transition and does not restore the previous manual exposure time and gain.</p>
+<p>This comparison describes the approaches recorded in the design document. The supplied Raspberry Pi IPA code handles AeEnable as a wrapper already converted into individual modes, but the excerpt alone cannot establish all current transition behavior or special-value handling. After verifying the transition result, also examine the sensor gain conversion boundary in the next section.</p>
+<h2 id="d1-section-9">Converting sensor gain and control codes</h2>
+<p>Determining which value to retain during a transition is separate from determining how values used for sensor control are represented. It is unverified whether this is the same implementation as the earlier transition example, but when a sensor helper is available, it converts an input gain code to gain and output gain to a code for sensor control.</p>
 <pre class="mermaid">flowchart TB
   v1["Input sensor gain code"]
   v2["Frame sensor gain"]
   v3["Output frame gain"]
   v4["Output sensor gain code"]
-  v1 --&gt;|"Converts with gain when a &lt;br/&gt;helper exists"| v2
-  v1 --&gt;|"Uses the value unchanged in &lt;br/&gt;the common function when no &lt;br/&gt;helper exists"| v2
-  v3 --&gt;|"Converts with gainCode when &lt;br/&gt;a helper exists"| v4
-  v3 --&gt;|"Converts to uint32#95;t in the &lt;br/&gt;common function when no &lt;br/&gt;helper exists"| v4</pre>
-<p>rkisp1 returns -ENODEV during initialization if it cannot create a sensor helper. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. The sensor-specific conversion formulas and round-trip accuracy have not been established. Check the sensor control delay and application path directly to determine whether values passed to the frame match those actually applied, then see the next chapter for how buffers and requests are linked in different environments.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a"><code>8fd673deaf9b</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/Documentation/design/ae.rst"><code>Documentation/design/ae.rst</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/control_ids_core.yaml"><code>src/libcamera/control_ids_core.yaml</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/ipa/libipa/agc.cpp"><code>src/ipa/libipa/agc.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/common/pipeline_base.cpp"><code>src/libcamera/pipeline/rpi/common/pipeline_base.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/ipa/rpi/common/ipa_base.cpp"><code>src/ipa/rpi/common/ipa_base.cpp</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v1 --&gt;|"Convert using gain if a &lt;br/&gt;helper is available"| v2
+  v1 --&gt;|"Use unchanged in the common &lt;br/&gt;function if no helper is &lt;br/&gt;available"| v2
+  v3 --&gt;|"Convert using gainCode if a &lt;br/&gt;helper is available"| v4
+  v3 --&gt;|"Convert to uint32#95;t in the &lt;br/&gt;common function if no &lt;br/&gt;helper is available"| v4</pre>
+<p>rkisp1 returns -ENODEV during initialization if sensor helper creation fails. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Directly check sensor control delays and the application path to determine whether values passed to the frame match those actually applied, then see the next chapter for how buffers and requests are connected in different usage environments.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a"><code>8fd673deaf9b</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/design/ae.rst"><code>Documentation/design/ae.rst</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/control_ids_core.yaml"><code>src/libcamera/control_ids_core.yaml</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/libipa/agc.cpp"><code>src/ipa/libipa/agc.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/pipeline/rpi/common/pipeline_base.cpp"><code>src/libcamera/pipeline/rpi/common/pipeline_base.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/rpi/common/ipa_base.cpp"><code>src/ipa/rpi/common/ipa_base.cpp</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

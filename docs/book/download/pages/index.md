@@ -6,7 +6,7 @@
 
 ### ForDeveloper
 
-[버퍼 관리 →](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
+[장치 버퍼 준비 →](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
 
 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html) · [코드 색인](https://ttolsun.github.io/libcamera-sdd/component-index.html)
 
@@ -16,17 +16,17 @@
 
 ## 목차
 
-1. [마지막 버퍼가 채워졌는데 왜 요청 완료 통지가 오지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)
-2. [카메라를 연결했는데 왜 선호 목록 때문에 핸들러를 찾지 못할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
-3. [미리보기를 예상했는데 왜 Raw까지 시도할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-03.html)
-4. [RAW 크기를 요청했는데 왜 다른 크기로 검증될까요?](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)
-5. [촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
-6. [요청은 장치에 제출된 뒤 어떤 순서로 완료될까요?](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)
-7. [촬영이 끝난 요청인데 왜 바로 다시 큐에 들어가지 않을까요?](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)
-8. [이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-08.html)
-9. [자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요?](https://ttolsun.github.io/libcamera-sdd/chapter-09.html)
-10. [버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유](https://ttolsun.github.io/libcamera-sdd/chapter-10.html)
-11. [Android와 GStreamer는 완료된 요청과 결과를 어떻게 처리할까요?](https://ttolsun.github.io/libcamera-sdd/chapter-11.html)
+1. [공통 카메라 인터페이스와 명시적 요청 완료](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)
+2. [카메라 탐색과 파이프라인 핸들러 매칭](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
+3. [촬영 세션의 스트림 설정과 다중 카메라 라우팅](https://ttolsun.github.io/libcamera-sdd/chapter-03.html)
+4. [센서와 경로의 RAW 형식 및 크기 검증](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)
+5. [프레임 버퍼와 캡처 장치의 가져오기 준비](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
+6. [공통 요청의 제출과 순서 보장 완료](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)
+7. [촬영 세션의 완료 처리와 요청 재사용](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)
+8. [IPA 프레임 처리와 지연 센서 제어](https://ttolsun.github.io/libcamera-sdd/chapter-08.html)
+9. [자동 노출 측정과 수동 전환의 프레임 대응](https://ttolsun.github.io/libcamera-sdd/chapter-09.html)
+10. [Android와 GStreamer의 요청 버퍼 연결과 펜스](https://ttolsun.github.io/libcamera-sdd/chapter-10.html)
+11. [환경별 요청 완료와 Android 종료·JPEG 오류 처리](https://ttolsun.github.io/libcamera-sdd/chapter-11.html)
 
 ## 설계 개요
 
@@ -84,6 +84,6 @@ flowchart TB
 
 ## 분석 기준 커밋
 
-`cc00c9690257ca82f311a62af3a7c5d7056cfe3b`
+`8b48f906ecdd66c3e00b24394856163a17320510`
 
 자동 검토를 거쳤으며 사람 검토 전입니다.

@@ -1,26 +1,26 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How capture requests are processed across cameras</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>How capture requests are processed across different cameras</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>How capture requests are processed across cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="../../chapter-02.html">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="../../chapter-05.html">Buffer Management →</a></section></div><p><a href="../../glossary.html">Glossary</a> · <a href="../../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><p>If a session has started capture and the last buffer is filled but request completion is not reported immediately, how was the camera selected, and how do frame settings lead to results?</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>How capture requests are processed across different cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="../../chapter-02.html">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="../../chapter-05.html">Device Buffer Preparation →</a></section></div><p><a href="../../glossary.html">Glossary</a> · <a href="../../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><p>When the last buffer is filled in the session that started capture but request completion is not immediately reported, how is the camera selected, and how do frame settings and results flow through the system?</p>
 <h2 id="d1-section-1">Contents</h2>
 <ol>
-<li><a href="../../chapter-01.html">Why is there no request completion notification after the last buffer is filled?</a></li>
-<li><a href="../../chapter-02.html">Why can the preference list prevent a handler from being found when a camera is connected?</a></li>
-<li><a href="../../chapter-03.html">Why try Raw when you expected a preview?</a></li>
-<li><a href="../../chapter-04.html">Why is a RAW request validated at a different size?</a></li>
-<li><a href="../../chapter-05.html">Why does the device still need preparation when capture buffers already exist?</a></li>
-<li><a href="../../chapter-06.html">In what order do requests complete after submission to the device?</a></li>
-<li><a href="../../chapter-07.html">Why isn't a completed capture request immediately requeued?</a></li>
-<li><a href="../../chapter-08.html">Why look up sensor control history again after the image buffer is ready?</a></li>
-<li><a href="../../chapter-09.html">Why does brightness flicker when switching from auto exposure to manual?</a></li>
-<li><a href="../../chapter-10.html">Why a fence can return after a buffer is added to a request</a></li>
-<li><a href="../../chapter-11.html">How do Android and GStreamer handle completed requests and results?</a></li>
+<li><a href="../../chapter-01.html">The Common Camera Interface and Explicit Request Completion</a></li>
+<li><a href="../../chapter-02.html">Camera Discovery and Pipeline Handler Matching</a></li>
+<li><a href="../../chapter-03.html">Capture session stream configuration and multi-camera routing</a></li>
+<li><a href="../../chapter-04.html">Validating RAW formats and sizes for sensors and paths</a></li>
+<li><a href="../../chapter-05.html">Frame Buffers and Capture Device Import Preparation</a></li>
+<li><a href="../../chapter-06.html">Common request submission and ordered completion</a></li>
+<li><a href="../../chapter-07.html">Capture session completion and request reuse</a></li>
+<li><a href="../../chapter-08.html">IPA Frame Processing and Delayed Sensor Controls</a></li>
+<li><a href="../../chapter-09.html">Frame alignment for auto exposure metering and manual transitions</a></li>
+<li><a href="../../chapter-10.html">Request buffer attachment and fences in Android and GStreamer</a></li>
+<li><a href="../../chapter-11.html">Request completion across environments and Android shutdown and JPEG error handling</a></li>
 </ol>
 <h2 id="d1-section-2">Architecture overview</h2>
-<p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
+<p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and requests, while IPA algorithms process statistics to produce controls and metadata.</p>
 <p>The arrows show verified relationships. Use the numbers to find their conditions in the table. The diagram alone does not establish execution order.</p>
 <pre class="mermaid">flowchart TB
   v1["Camera management"]
@@ -30,19 +30,19 @@
   v5["Devices and paths"]
   v6["IPA and algorithms"]
   v7["Platform integration"]
-  v1 --&gt;|"Creates handlers and &lt;br/&gt;delegates matching, &lt;br/&gt;relation 1"| v2
-  v3 --&gt;|"Applies camera &lt;br/&gt;configuration, relation 2"| v2
-  v2 --&gt;|"Completes requests, &lt;br/&gt;relation 3"| v4
-  v3 --&gt;|"Reuses requests, relation 4"| v4
-  v2 --&gt;|"Configures paths, relation 5"| v5
-  v2 --&gt;|"Exchanges controls and &lt;br/&gt;statistics, relation 6"| v6
-  v7 --&gt;|"Connects buffers to &lt;br/&gt;requests, relation 7"| v4</pre>
+  v1 --&gt;|"Relationship 1"| v2
+  v3 --&gt;|"Relationship 2"| v2
+  v2 --&gt;|"Relationship 3"| v4
+  v3 --&gt;|"Relationship 4"| v4
+  v2 --&gt;|"Relationship 5"| v5
+  v2 --&gt;|"Relationship 6"| v6
+  v7 --&gt;|"Relationship 7"| v4</pre>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
 <th>Number</th>
 <th>Relationship</th>
-<th>Condition</th>
+<th>Conditions</th>
 <th>Behavior</th>
 </tr>
 </thead>
@@ -50,44 +50,44 @@
 <tr>
 <td data-label="Number">1</td>
 <td data-label="Relationship">Camera management to pipeline</td>
-<td data-label="Condition">When a preferred pipeline list is specified, names that are found are tried in list order; names that are not found are skipped.</td>
-<td data-label="Behavior">The manager creates handlers using registered factories and delegates matching of enumerated devices to the handlers.</td>
+<td data-label="Conditions">When a preferred pipeline list is specified, found names are tried in list order and names not found are skipped.</td>
+<td data-label="Behavior">The manager creates handlers using registered factories and delegates matching against enumerated devices to them.</td>
 </tr>
 <tr>
 <td data-label="Number">2</td>
 <td data-label="Relationship">Capture session to pipeline</td>
-<td data-label="Condition">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
-<td data-label="Behavior">The session generates and applies a configuration from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams.</td>
+<td data-label="Conditions">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
+<td data-label="Behavior">The session generates and applies configurations from stream roles, while the pipeline implements camera-specific configuration and buffer provision for active streams.</td>
 </tr>
 <tr>
 <td data-label="Number">3</td>
 <td data-label="Relationship">Pipeline to common request</td>
-<td data-label="Condition">The handler must explicitly complete the request even after the last buffer completes. The request must not be accessed after the completion function returns.</td>
-<td data-label="Behavior">The handler reports buffer completion and request completion separately, and request completion notifications are delivered in submission order.</td>
+<td data-label="Conditions">The handler must explicitly complete the request even after the last buffer completes, and the request must not be accessed after the completion function returns.</td>
+<td data-label="Behavior">The handler reports buffer and request completion separately and delivers request completion notifications in submission order.</td>
 </tr>
 <tr>
 <td data-label="Number">4</td>
 <td data-label="Relationship">Capture session to common request</td>
-<td data-label="Condition">If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it.</td>
+<td data-label="Conditions">If a sink holds a request, the session requeues it after release. When the capture count limit is reached, normal completion handling does not requeue it.</td>
 <td data-label="Behavior">The session reads buffer metadata from completed requests and retains buffers when reusing requests.</td>
 </tr>
 <tr>
 <td data-label="Number">5</td>
 <td data-label="Relationship">Pipeline to devices and paths</td>
-<td data-label="Condition">This applies when the path is enabled and started.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes the stream's buffer count to the active path, which uses it to prepare V4L2 buffer import.</td>
+<td data-label="Conditions">Applies when the enabled path is being started.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the stream buffer count to the active path, which uses it to prepare V4L2 buffer import.</td>
 </tr>
 <tr>
 <td data-label="Number">6</td>
 <td data-label="Relationship">Pipeline to IPA and algorithms</td>
-<td data-label="Condition">Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed for statistics processing.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes the frame number and request controls to the IPA, puts the returned sensor controls into delayed controls, and merges metadata into the corresponding request.</td>
+<td data-label="Conditions">Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed control values looked up by buffer sequence are passed for statistics processing.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes frame numbers and request controls to the IPA, puts sensor controls returned by the IPA into delayed controls, and merges metadata into the corresponding request.</td>
 </tr>
 <tr>
 <td data-label="Number">7</td>
 <td data-label="Relationship">Platform integration to common request</td>
-<td data-label="Condition">This applies when adding the buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
-<td data-label="Behavior">An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
+<td data-label="Conditions">Applies when adding a buffer succeeds; invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
+<td data-label="Behavior">An Android Direct stream attaches the frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
 </tr>
 </tbody>
 </table></div>
@@ -102,15 +102,15 @@
 <tbody>
 <tr>
 <td>Camera management</td>
-<td>Enumerates devices and creates pipeline handlers using registered factories to attempt matching. Retries matching when devices are added.</td>
+<td>Enumerates devices, creates pipeline handlers using registered factories, and attempts matching. Retries matching when a device is added.</td>
 </tr>
 <tr>
 <td>Pipeline</td>
-<td>Implements hardware-specific stream configuration and request processing, distinguishing buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
+<td>Implements hardware-specific stream configuration and request handling, and distinguishes buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
 </tr>
 <tr>
 <td>Capture session</td>
-<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released.</td>
+<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, it defers requeueing until the request is released.</td>
 </tr>
 <tr>
 <td>Devices and paths</td>
@@ -118,11 +118,11 @@
 </tr>
 <tr>
 <td>IPA and algorithms</td>
-<td>The IPA manager locates modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common automatic exposure processing.</td>
+<td>The IPA manager finds modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common auto-exposure processing.</td>
 </tr>
 <tr>
 <td>Platform integration</td>
-<td>Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. An Android Direct stream passes fences to buffers and returns remaining fences with the result.</td>
+<td>Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. Android Direct streams pass fences to buffers and return remaining fences with results.</td>
 </tr>
 <tr>
 <td>Common request</td>
@@ -135,24 +135,24 @@
 <thead>
 <tr>
 <th>Question</th>
-<th>Why it needs investigation</th>
+<th>Why further investigation is needed</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are they applied to the physical sensor?</td>
-<td>Calls passing the statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and implementation that applies controls to the sensor are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls.</td>
+<td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are the controls applied to the physical sensor?</td>
+<td>Calls passing a statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and the implementation that applies the controls to the sensor are not sufficiently clear. A TODO also remains to account for sensor delay in the frame number used to emit controls.</td>
 </tr>
 <tr>
-<td>How do Android and GStreamer manage ownership of requests and buffers through completion and return them?</td>
-<td>Android Direct buffer and fence association and result return are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the chain from acquiring the initial buffer reference to passing the completed buffer to the pad also needs verification.</td>
+<td>How do Android and GStreamer manage ownership of requests and buffers through completion, and how do they return them?</td>
+<td>The association of Android Direct buffers and fences and the return of results are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the path from acquiring the initial buffer reference to passing the completed buffer to a pad also needs verification.</td>
 </tr>
 <tr>
 <td>How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device?</td>
-<td>Adding RAW size candidates and selecting the sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
+<td>Adding RAW size candidates and selecting a sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
 </tr>
 </tbody>
-</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

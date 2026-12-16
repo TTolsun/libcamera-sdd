@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>In what order do requests complete after submission to the device? · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-06.html"><link rel="alternate" hreflang="en" href="chapter-06.html"></head>
+<title>Common request submission and ordered completion · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-06.html"><link rel="alternate" hreflang="en" href="chapter-06.html"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
 <div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-06.html">한국어</a><a lang="en" hreflang="en" href="chapter-06.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-06.pdf" download="chapter-06.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-06.md" download="chapter-06.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html" aria-current="page">Request Completion</a><a href="chapter-07.html">Buffer Reuse</a><a href="chapter-08.html">IPA and Sensor Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
-<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> In what order do requests complete after submission to the device?</p><h1>In what order do requests complete after submission to the device?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Common Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Streams and Routing</a><a href="chapter-04.html">Sensor and RAW Validation</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Device Buffer Preparation</a><a href="chapter-06.html" aria-current="page">Request Submission and Completion</a><a href="chapter-07.html">Session Request Reuse</a><a href="chapter-08.html">IPA and Frame Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Platform Buffer Connections</a><a href="chapter-11.html">Platform Completion and Shutdown</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Common request submission and ordered completion</p><h1>Common request submission and ordered completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Why completion waits after the last buffer finishes</a></li>
-<li><a href="#section-2">What a request contains</a></li>
-<li><a href="#section-3">When is a submitted request passed to the device?</a></li>
-<li><a href="#section-4">The boundary between buffer completion and request completion</a></li>
-<li><a href="#section-5">From completion notification to the next check</a></li>
+<li><a href="#section-1">Waiting for request completion after the last buffer</a></li>
+<li><a href="#section-2">Request controls and per-stream buffers</a></li>
+<li><a href="#section-3">Request readiness and device queue submission</a></li>
+<li><a href="#section-4">Buffer completion tracking and explicit request completion</a></li>
+<li><a href="#section-5">Completion notifications in submission order and result output</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Why completion waits after the last buffer finishes</h2>
-<p>A capture request's completion notification may not arrive immediately after the last buffer finishes.</p>
+</details><article><h2 id="section-1">Waiting for request completion after the last buffer</h2>
+<p>A capture request completion notification may not arrive immediately after the last buffer completes.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completion"]
   v2["Handler request completion"]
@@ -25,9 +25,9 @@
   v1 --&gt;|"Does not automatically &lt;br/&gt;complete"| v2
   v2 --&gt;|"Notifies in submission order"| v4
   v3 --&gt;|"Defers until the earlier &lt;br/&gt;request completes"| v4</pre>
-<p>Even when all buffers are complete, the handler must finish any required work and separately complete the request as a whole. If an earlier submitted request is still incomplete, the application notification waits even after this request has been completed.</p>
-<h2 id="section-2">What a request contains</h2>
-<p>A cam session puts a frame's controls and each stream's buffer together in one request.</p>
+<p>Although a request might seem complete as soon as all its buffers finish, the handler must separately complete the whole request after any necessary work. Even if the request has been completed, application notification waits until earlier submitted requests have finished.</p>
+<h2 id="section-2">Request controls and per-stream buffers</h2>
+<p>A cam session includes frame controls and a buffer for each stream in a single request.</p>
 <pre class="mermaid">flowchart TB
   v1["cam request"]
   v2["Control list"]
@@ -35,56 +35,56 @@
   v4["Result metadata"]
   v1 --&gt;|"Contains"| v2
   v1 --&gt;|"Associates with each stream"| v3
-  v1 --&gt;|"Makes available for &lt;br/&gt;inspection"| v4</pre>
-<p>In a multiple-stream example, the session creates as many requests as the smallest number of buffers allocated to any stream. For each request index, it adds the buffer at that index from each stream. It stops setup if allocation or buffer addition fails; this does not mean every application must include every stream. It submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so that the request parameters apply to the frame captured into the provided buffers, but the actual timing of their application cannot be determined here.</p>
-<h2 id="section-3">When is a submitted request passed to the device?</h2>
-<p>The handler passes the request at the front of the queue to the device queue function only when the request is ready and the device queue has capacity.</p>
+  v1 --&gt;|"Makes available for &lt;br/&gt;retrieval"| v4</pre>
+<p>In the multiple-stream case, the session creates as many requests as the smallest number of buffers allocated to any stream, and adds the buffer at the same index from each stream to each request. It aborts configuration if allocation or buffer addition fails; this does not mean every application must include every stream. The session submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so the request parameters apply to the frames captured into the supplied buffers, but the actual time of application cannot be determined here.</p>
+<h2 id="section-3">Request readiness and device queue submission</h2>
+<p>The handler passes the request at the front of the pending queue to the device queue function only when the request is ready and the device queue has capacity.</p>
 <pre class="mermaid">flowchart TB
   v1["Front request"]
   v2["Not ready"]
   v3["Device queue full"]
-  v4["Ready with queue capacity"]
+  v4["Ready and queue has capacity"]
   v5["Device queue function"]
   v6["Cancelled request"]
-  v1 --&gt;|"Waits until ready"| v2
-  v1 --&gt;|"Waits when full"| v3
+  v1 --&gt;|"Waits if not ready"| v2
+  v1 --&gt;|"Waits if the queue is full"| v3
   v1 --&gt;|"Proceeds when both &lt;br/&gt;conditions are met"| v4
-  v4 --&gt;|"Passes through if not &lt;br/&gt;cancelled"| v5
-  v4 --&gt;|"Completes without passing &lt;br/&gt;through if already cancelled"| v6</pre>
-<p>For example, when the device queue reaches capacity, the next request remains in the queue. Even when capacity becomes available, a later ready request does not go ahead of an unready request at the front. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not reveal the full preparation process or every trigger for reprocessing.</p>
-<h2 id="section-4">The boundary between buffer completion and request completion</h2>
-<p>The handler signals and tracks each buffer's completion, then explicitly completes the request as a separate step.</p>
+  v4 --&gt;|"Passes to the function if &lt;br/&gt;not cancelled"| v5
+  v4 --&gt;|"Completes without passing &lt;br/&gt;to the function if already &lt;br/&gt;cancelled"| v6</pre>
+<p>For example, when the device queue reaches capacity, the next request remains in the pending queue. Even when capacity becomes available, a later request is not queued ahead of an unready front request, even if the later request is ready. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not establish the full readiness process or every trigger for reprocessing.</p>
+<h2 id="section-4">Buffer completion tracking and explicit request completion</h2>
+<p>The handler signals and tracks each buffer's completion, then separately and explicitly completes the whole request.</p>
 <pre class="mermaid">flowchart TB
   v1["Individual buffer completion"]
   v2["Buffer tracking update"]
   v3["Last buffer completion"]
   v4["Additional handler work"]
   v5["Explicit request completion"]
-  v1 --&gt;|"Updates after signaling"| v2
+  v1 --&gt;|"Updates tracking after &lt;br/&gt;signaling"| v2
   v2 --&gt;|"Checks whether all buffers &lt;br/&gt;are complete"| v3
-  v3 --&gt;|"Additional work may be &lt;br/&gt;needed"| v4
+  v3 --&gt;|"Additional work may remain &lt;br/&gt;if needed"| v4
   v3 --&gt;|"Does not automatically &lt;br/&gt;complete"| v5
-  v4 --&gt;|"Calls after finishing work"| v5</pre>
-<p>completeBuffer signals buffer completion, updates tracking state, and returns whether all buffers are complete. Treating the last buffer's completion and request completion as one event would leave no room to explain the work the handler may need to do afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. After completeRequest returns, the handler must not access that request.</p>
-<h2 id="section-5">From completion notification to the next check</h2>
+  v4 --&gt;|"Calls after finishing the &lt;br/&gt;work"| v5</pre>
+<p>completeBuffer signals buffer completion, updates the tracking state, and returns whether all buffers are complete. Treating the last buffer completion and request completion as one event would leave no room to explain the work the handler may need to perform afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. The handler must not access the request after completeRequest returns.</p>
+<h2 id="section-5">Completion notifications in submission order and result output</h2>
 <p>Even when a request is completed, its notification waits for submission order if an earlier request is still pending.</p>
 <pre class="mermaid">flowchart TB
   v1["Earlier request pending"]
   v2["Later request completed"]
   v3["Later request notification"]
   v4["cam result output"]
-  v1 --&gt;|"Defers until completion"| v3
-  v2 --&gt;|"Proceeds in submission order"| v3
-  v3 --&gt;|"Proceeds when output &lt;br/&gt;conditions are met"| v4</pre>
-<p>If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence number and the bytes used per plane; it also prints request metadata if the option is enabled. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-05.html"><small>Previous</small>Why does the device still need preparation when capture buffers already exist? ←</a><a class="next" href="chapter-07.html"><small>Next</small>Why isn't a completed capture request immediately requeued? →</a></nav>
+  v1 --&gt;|"Defers until the earlier &lt;br/&gt;request completes"| v3
+  v2 --&gt;|"Notifies in submission order"| v3
+  v3 --&gt;|"Outputs when conditions are &lt;br/&gt;met"| v4</pre>
+<p>If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used in each plane; if the option is enabled, it also prints request metadata. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After reviewing completion notifications, see the next chapter for when the session can reuse a request for capture after reading its results.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-05.html"><small>Previous</small>Frame Buffers and Capture Device Import Preparation ←</a><a class="next" href="chapter-07.html"><small>Next</small>Capture session completion and request reuse →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Why completion waits after the last buffer finishes</a></li>
-<li><a href="#section-2">What a request contains</a></li>
-<li><a href="#section-3">When is a submitted request passed to the device?</a></li>
-<li><a href="#section-4">The boundary between buffer completion and request completion</a></li>
-<li><a href="#section-5">From completion notification to the next check</a></li>
+<li><a href="#section-1">Waiting for request completion after the last buffer</a></li>
+<li><a href="#section-2">Request controls and per-stream buffers</a></li>
+<li><a href="#section-3">Request readiness and device queue submission</a></li>
+<li><a href="#section-4">Buffer completion tracking and explicit request completion</a></li>
+<li><a href="#section-5">Completion notifications in submission order and result output</a></li>
 </ul>
 </div>
 </nav></aside></div>
