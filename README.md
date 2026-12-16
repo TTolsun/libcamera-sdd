@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [설계 개념별 목차](https://ttolsun.github.io/libcamera-sdd/) · [다중 카메라 라우팅](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-6) · [Android 정지와 버퍼 수명](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-1) · [추가 탐색과 전권 검토 기록](publication/concept-8b48f906/README.md)
+
 - [자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요?](https://ttolsun.github.io/libcamera-sdd/chapter-09.html) · [목차와 원고를 다시 구성한 과정](publication/replan-cc00c969/README.md)
 
 - [소프트웨어 설계서 · 개요와 11장](https://ttolsun.github.io/libcamera-sdd/) · [English](https://ttolsun.github.io/libcamera-sdd/en/) · [전체 PDF](docs/download/full.pdf) · [Markdown](docs/download/full.md) · [설계 배경과 검토 범위](publication/origins-cc00c969/README.md) · [기존 원고 검토](publication/edited-cc00c969/README.md)
