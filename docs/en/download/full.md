@@ -21,12 +21,12 @@ This file combines every page of the site into one copy. Code and documents chan
 3. ForDeveloper
 
    1. [Why does the device still need preparation when capture buffers already exist?](#doc-6)
-   2. [Why hasn’t the capture completion notification arrived after the last buffer finished?](#doc-7)
+   2. [In what order do requests complete after submission to the device?](#doc-7)
    3. [Why isn't a completed capture request immediately requeued?](#doc-8)
-   4. [Why look up sensor control history after the image buffer is ready?](#doc-9)
-   5. [Do frames without histograms still undergo auto exposure processing?](#doc-10)
+   4. [Why look up sensor control history again after the image buffer is ready?](#doc-9)
+   5. [Why does brightness flicker when switching from auto exposure to manual?](#doc-10)
    6. [Why a fence can return after a buffer is added to a request](#doc-11)
-   7. [Why hasn't the completion notification arrived after the last buffer was filled?](#doc-12)
+   7. [How do Android and GStreamer handle completed requests and results?](#doc-12)
 
 <a id="doc-1"></a>
 
@@ -55,12 +55,12 @@ If a session has started capture and the last buffer is filled but request compl
 3. [Why try Raw when you expected a preview?](#doc-4)
 4. [Why is a RAW request validated at a different size?](#doc-5)
 5. [Why does the device still need preparation when capture buffers already exist?](#doc-6)
-6. [Why hasn’t the capture completion notification arrived after the last buffer finished?](#doc-7)
+6. [In what order do requests complete after submission to the device?](#doc-7)
 7. [Why isn't a completed capture request immediately requeued?](#doc-8)
-8. [Why look up sensor control history after the image buffer is ready?](#doc-9)
-9. [Do frames without histograms still undergo auto exposure processing?](#doc-10)
+8. [Why look up sensor control history again after the image buffer is ready?](#doc-9)
+9. [Why does brightness flicker when switching from auto exposure to manual?](#doc-10)
 10. [Why a fence can return after a buffer is added to a request](#doc-11)
-11. [Why hasn't the completion notification arrived after the last buffer was filled?](#doc-12)
+11. [How do Android and GStreamer handle completed requests and results?](#doc-12)
 
 ## Architecture overview
 
@@ -833,30 +833,30 @@ Automated checks only. Human review pending.
 
 ForDeveloper
 
-# Why hasn’t the capture completion notification arrived after the last buffer finished?
+# In what order do requests complete after submission to the device?
 
 Review copy
 
-## Why the wait continues after the last buffer
+## Why completion waits after the last buffer finishes
 
-A capture request completion notification may not arrive immediately after the last buffer finishes.
+A capture request's completion notification may not arrive immediately after the last buffer finishes.
 
 ```mermaid
 flowchart TB
-  v1["Last buffer complete"]
-  v2["Handler completes request"]
+  v1["Last buffer completion"]
+  v2["Handler request completion"]
   v3["Earlier request still <br/>pending"]
   v4["Application notification"]
   v1 -->|"Does not automatically <br/>complete"| v2
   v2 -->|"Notifies in submission order"| v4
-  v3 -->|"Defers until earlier <br/>request completes"| v4
+  v3 -->|"Defers until the earlier <br/>request completes"| v4
 ```
 
-Once all buffers finish, the request might seem ready to complete immediately, but the handler must separately complete the whole request after finishing any necessary work. Even if that request has been marked complete, the application notification waits if an earlier submitted request has not finished.
+Even when all buffers are complete, the handler must finish any required work and separately complete the request as a whole. If an earlier submitted request is still incomplete, the application notification waits even after this request has been completed.
 
 ## What a request contains
 
-A cam session puts a frame's controls and each stream's buffer into one request.
+A cam session puts a frame's controls and each stream's buffer together in one request.
 
 ```mermaid
 flowchart TB
@@ -865,69 +865,69 @@ flowchart TB
   v3["Per-stream buffers"]
   v4["Result metadata"]
   v1 -->|"Contains"| v2
-  v1 -->|"Associates buffers with <br/>streams"| v3
-  v1 -->|"Makes available for lookup"| v4
+  v1 -->|"Associates with each stream"| v3
+  v1 -->|"Makes available for <br/>inspection"| v4
 ```
 
-In the multiple-stream example, the session creates as many requests as the smallest number of buffers allocated to any stream, and adds each stream's buffer at the same index to each request. It stops configuration if allocation or buffer addition fails; this does not mean every application must include every stream. It submits requests after the camera starts successfully. If a script is present, it merges controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture count limit has already been reached. The handler must configure the device so that the request parameters apply to the frame captured in the provided buffers, but the actual point of application cannot be determined here.
+In a multiple-stream example, the session creates as many requests as the smallest number of buffers allocated to any stream. For each request index, it adds the buffer at that index from each stream. It stops setup if allocation or buffer addition fails; this does not mean every application must include every stream. It submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so that the request parameters apply to the frame captured into the provided buffers, but the actual timing of their application cannot be determined here.
 
 ## When is a submitted request passed to the device?
 
-The handler passes the request at the front of the pending queue to the device queue function only when it is ready and the device queue has room.
+The handler passes the request at the front of the queue to the device queue function only when the request is ready and the device queue has capacity.
 
 ```mermaid
 flowchart TB
   v1["Front request"]
   v2["Not ready"]
   v3["Device queue full"]
-  v4["Ready and queue has room"]
+  v4["Ready with queue capacity"]
   v5["Device queue function"]
   v6["Cancelled request"]
   v1 -->|"Waits until ready"| v2
   v1 -->|"Waits when full"| v3
   v1 -->|"Proceeds when both <br/>conditions are met"| v4
-  v4 -->|"Passes if not cancelled"| v5
-  v4 -->|"Completes without passing <br/>if already cancelled"| v6
+  v4 -->|"Passes through if not <br/>cancelled"| v5
+  v4 -->|"Completes without passing <br/>through if already cancelled"| v6
 ```
 
-For example, when the device queue reaches capacity, the next request stays in the pending queue. Even if room becomes available, a later ready request is not queued ahead of an unready request at the front. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the handler cancels and completes the request. The excerpt does not establish every step in preparation or every trigger for reprocessing.
+For example, when the device queue reaches capacity, the next request remains in the queue. Even when capacity becomes available, a later ready request does not go ahead of an unready request at the front. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not reveal the full preparation process or every trigger for reprocessing.
 
 ## The boundary between buffer completion and request completion
 
-The handler signals and tracks completion of each buffer, then explicitly completes the whole request separately.
+The handler signals and tracks each buffer's completion, then explicitly completes the request as a separate step.
 
 ```mermaid
 flowchart TB
-  v1["Individual buffer complete"]
+  v1["Individual buffer completion"]
   v2["Buffer tracking update"]
-  v3["Last buffer complete"]
+  v3["Last buffer completion"]
   v4["Additional handler work"]
   v5["Explicit request completion"]
   v1 -->|"Updates after signaling"| v2
   v2 -->|"Checks whether all buffers <br/>are complete"| v3
-  v3 -->|"May leave additional work <br/>for the handler"| v4
+  v3 -->|"Additional work may be <br/>needed"| v4
   v3 -->|"Does not automatically <br/>complete"| v5
   v4 -->|"Calls after finishing work"| v5
 ```
 
-completeBuffer signals buffer completion, updates the tracking state, and returns whether all buffers are complete. Treating completion of the last buffer and completion of the request as one event would leave no room to explain the work the handler may need to do afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. The handler must not access the request after completeRequest returns.
+completeBuffer signals buffer completion, updates tracking state, and returns whether all buffers are complete. Treating the last buffer's completion and request completion as one event would leave no room to explain the work the handler may need to do afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. After completeRequest returns, the handler must not access that request.
 
 ## From completion notification to the next check
 
-Even when a request is marked complete, its notification waits for submission order if an earlier request is still pending.
+Even when a request is completed, its notification waits for submission order if an earlier request is still pending.
 
 ```mermaid
 flowchart TB
   v1["Earlier request pending"]
-  v2["Later request marked <br/>complete"]
+  v2["Later request completed"]
   v3["Later request notification"]
   v4["cam result output"]
-  v1 -->|"Defers until earlier <br/>request completes"| v3
+  v1 -->|"Defers until completion"| v3
   v2 -->|"Proceeds in submission order"| v3
   v3 -->|"Proceeds when output <br/>conditions are met"| v4
 ```
 
-If an earlier request is Pending, the notification is held back even if a later request is marked complete first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used per plane, and also prints request metadata if the option is enabled. The session returns before this output for cancelled requests or requests processed after the capture count limit has already been reached. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.
+If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence number and the bytes used per plane; it also prints request metadata if the option is enabled. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After checking the completion notification, see the next chapter to learn when the session can reuse the request for capture after reading the results.
 
 ## Source revision
 
@@ -1050,26 +1050,26 @@ Automated checks only. Human review pending.
 
 ForDeveloper
 
-# Why look up sensor control history after the image buffer is ready?
+# Why look up sensor control history again after the image buffer is ready?
 
 Review copy
 
-## Work remains after the buffer is ready
+## Work remaining after the buffer is ready
 
-Even after the image buffer is ready, the sensor control values and result metadata for that frame can still be processed.
+Even after the image buffer is ready, the sensor controls and result metadata for that frame may still need processing.
 
 ```mermaid
 flowchart TB
-  v1["Non-cancelled RAW image"]
+  v1["Uncancelled RAW image"]
   v2["Sensor control history"]
   v3["IPA processing"]
   v4["Request metadata"]
   v1 -->|"Looks up by sequence"| v2
-  v2 -->|"Passes the retrieved values"| v3
+  v2 -->|"Passes retrieved values"| v3
   v3 -->|"Links by frame number"| v4
 ```
 
-It is easy to assume that all processing is complete once a buffer is filled. However, rkisp1 looks up control history using the sequence of a non-cancelled RAW image buffer, passes it to the IPA, and merges the metadata emitted by the IPA into the corresponding request. Buffer readiness and request completion are distinct events.
+It is easy to assume that all necessary processing is complete once a buffer is filled. But rkisp1 uses the sequence of an uncancelled RAW image buffer to look up control history and pass it to the IPA, then merges the metadata emitted by the IPA into the corresponding request. This shows why buffer readiness and request completion are distinct events.
 
 ## How is the IPA prepared?
 
@@ -1090,9 +1090,9 @@ flowchart TB
   v4 -->|"Returns if the proxy is <br/>invalid"| v5
 ```
 
-The IPA provides a common interface and a creation entry point with C linkage, and the rkisp1 module creates its IPA at that entry point. rkisp1 requests version 1, connects sensor control, parameter completion and metadata callbacks, and fails to load if creation or initialization fails. The supplied scope does not reveal the internals of module discovery or signature verification, the call path from the pipeline to the manager, or the actual thread or process boundaries of each proxy.
+The IPA provides a common interface and a creation entry point with C linkage, where the rkisp1 module creates its IPA. rkisp1 requests version 1 and connects sensor control, parameter completion and metadata callbacks. Loading fails if creation or initialization fails. The provided scope does not establish how module discovery or signature verification works internally, how calls connect the pipeline to the manager, or the actual thread or process boundaries of each proxy.
 
-## Requests follow different paths for RAW and non-RAW
+## Requests take different paths for RAW and non-RAW
 
 The pipeline passes the frame number and request controls to the IPA, then prepares buffers according to whether the request is RAW.
 
@@ -1107,27 +1107,27 @@ flowchart TB
   v7["Ready RAW image"]
   v8["Sensor control history"]
   v9["IPA statistics processing"]
-  v10["Metadata processing complete"]
-  v1 -->|"Passes controls and <br/>allocates"| v2
+  v10["Metadata processing marked <br/>complete"]
+  v1 -->|"Passes controls and <br/>allocates context"| v2
   v1 -->|"Requests calculation with a <br/>buffer cookie for non-RAW"| v3
-  v3 -->|"Queues after calculation if <br/>parameter queuing succeeds"| v4
-  v4 -->|"Statistics buffer becomes <br/>ready"| v5
+  v3 -->|"Queues after calculation if <br/>parameter queueing succeeds"| v4
+  v4 -->|"The statistics buffer <br/>becomes ready"| v5
   v1 -->|"Directly queues image path <br/>buffers for RAW"| v6
-  v6 -->|"Image buffer becomes ready"| v7
-  v5 -->|"Looks up by sequence if not <br/>cancelled"| v8
-  v7 -->|"Looks up by sequence if not <br/>cancelled"| v8
+  v6 -->|"The image buffer becomes <br/>ready"| v7
+  v5 -->|"Looks up by sequence if <br/>uncancelled"| v8
+  v7 -->|"Looks up by sequence if <br/>uncancelled"| v8
   v8 -->|"Passes retrieved values <br/>with the frame number"| v9
-  v5 -->|"Passes the statistics <br/>cookie if not cancelled"| v9
-  v7 -->|"Passes identifier 0 if not <br/>cancelled"| v9
+  v5 -->|"Passes the statistics <br/>cookie if uncancelled"| v9
+  v7 -->|"Passes identifier 0 if <br/>uncancelled"| v9
   v5 -->|"Marks complete if cancelled"| v10
   v7 -->|"Marks complete if cancelled"| v10
 ```
 
-The IPA allocates a frame context for the supplied number. For non-RAW, once parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline looks up delayed control history using its sequence and passes it to processStats along with the corresponding frame number and statistics buffer cookie. For RAW, it directly queues existing image path buffers instead of calculating parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.
+The IPA allocates a frame context for the supplied frame number. For non-RAW requests, after parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When an uncancelled statistics buffer is ready, the pipeline uses its sequence to look up delayed control history and passes it to processStats with the corresponding frame number and statistics buffer cookie. For RAW requests, it queues available image path buffers directly instead of calculating parameters. When an uncancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.
 
 ## Why are both frame number and sequence needed?
 
-The frame number links requests to results, while the device sequence is used to look up sensor control history.
+The frame number links requests and results, while the device sequence is used to look up sensor control history.
 
 ```mermaid
 flowchart TB
@@ -1139,18 +1139,18 @@ flowchart TB
   v6["Mapped statistics buffer"]
   v7["IPA statistics processing"]
   v1 -->|"Links requests and results"| v2
-  v3 -->|"Looks up history for a <br/>non-cancelled buffer"| v4
+  v3 -->|"Looks up history for an <br/>uncancelled buffer"| v4
   v5 -->|"Identifies the buffer for <br/>non-RAW"| v6
-  v4 -->|"Passes the retrieved values"| v7
+  v4 -->|"Passes retrieved values"| v7
   v6 -->|"Provides statistics for <br/>non-RAW"| v7
   v1 -->|"Specifies the frame to <br/>process"| v7
 ```
 
-The frame number passed to non-RAW statistics processing comes from the request information found for the buffer. This value does not change even if the current frame number is updated to a value greater than the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it sets the statistics pointer to null, so it does not read a statistics buffer using identifier 0. Treating frame number and sequence as the same cannot explain both result association and control history lookup when the two differ.
+The frame number passed for non-RAW statistics processing comes from the request information found for the buffer. This value remains unchanged even if the current frame number is updated to exceed the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it leaves the statistics pointer null, so it does not read a statistics buffer using identifier 0. Treating the frame number and sequence as one value cannot explain both result association and control history lookup when they differ.
 
 ## Sensor control and metadata paths
 
-Sensor controls emitted by the IPA go to a delayed queue, and metadata is merged into the corresponding request.
+Sensor controls emitted by the IPA go to a delayed control queue, while metadata is merged into the corresponding request.
 
 ```mermaid
 flowchart TB
@@ -1160,14 +1160,37 @@ flowchart TB
   v4["Result metadata"]
   v5["Corresponding request"]
   v1 -->|"Emits first after processing"| v2
-  v2 -->|"Pipeline queues the controls"| v3
+  v2 -->|"Pipeline enqueues controls"| v3
   v1 -->|"Emits after sensor controls"| v4
-  v4 -->|"Finds the request by frame <br/>number and merges"| v5
+  v4 -->|"Finds by frame number and <br/>merges"| v5
 ```
 
-The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted. Treating both outputs as immediately applied makes it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.
+The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls are not necessarily accepted. Treating both outputs as immediately applied makes it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.
 
-## Does a history lookup prove actual application?
+## Why write VBLANK before other controls?
+
+Setting VBLANK and EXPOSURE in a single VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When a change in exposure time changed the VBLANK limits, the driver could validate EXPOSURE against the previous VBLANK. Listing VBLANK first in the same call did not fix the problem.
+
+To address this, current rkisp1 marks VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This order allows the driver to update the permitted limits before receiving the new EXPOSURE.
+
+```mermaid
+flowchart TB
+  v1["Both values updated"]
+  v2["Previous batch write"]
+  v3["Validation against previous <br/>limits"]
+  v4["Priority VBLANK write"]
+  v5["Limits can update"]
+  v6["Write remaining values"]
+  v1 -->|"Uses the previous approach"| v2
+  v2 -->|"May reject EXPOSURE"| v3
+  v1 -->|"Writes first if both update <br/>in the same operation"| v4
+  v4 -->|"Allows the driver to update <br/>limits"| v5
+  v4 -->|"Calls without checking <br/>success"| v6
+```
+
+If control delays differ, the two values may be written at different times. The current code calls the remaining write without checking whether the priority write succeeded or the limits were updated, so it does not guarantee that the values are actually applied. DelayedControls handles only controls specified at creation, so even values to be applied immediately must be specified with a delay of 0.
+
+## Does a history lookup prove what was applied?
 
 Delayed control history returns values stored for a sequence; it does not read the sensor again.
 
@@ -1182,40 +1205,17 @@ flowchart TB
   v1 -->|"Determines write timing for <br/>each control"| v3
   v2 -->|"Triggers writes of updated <br/>values"| v3
   v4 -->|"Looks up using the maximum <br/>delay"| v5
-  v5 -->|"Requires a separate match <br/>check"| v6
+  v5 -->|"Requires a separate check <br/>for a match"| v6
   v3 -->|"Affects application <br/>depending on write success <br/>and sensor delay"| v6
 ```
 
-When the camera is created, delayed controls are created with sensor-specific delays, and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay; prioritized VBLANK is written separately first. The lookup uses the sequence minus the maximum delay, or 0 if the result is negative. The documentation describes sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-slot history. The history can be considered representative of values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number when the IPA emits controls.
-
-## Why write VBLANK before other controls?
-
-Setting VBLANK and EXPOSURE in a single VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When a change in exposure time altered the VBLANK limits, the driver could validate EXPOSURE against the old VBLANK. Listing VBLANK first in the same call did not resolve the problem.
-
-To address this, the current rkisp1 implementation designates VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This order allows the driver to update the permitted limits before receiving the new EXPOSURE.
-
-```mermaid
-flowchart TB
-  v1["Both values updated"]
-  v2["Previous batch write"]
-  v3["Validation against old <br/>limits"]
-  v4["Priority VBLANK write"]
-  v5["Limits can update"]
-  v6["Write remaining values"]
-  v1 -->|"Uses the previous approach"| v2
-  v2 -->|"May reject EXPOSURE"| v3
-  v1 -->|"Writes when updated in the <br/>same operation"| v4
-  v4 -->|"Allows the driver to update <br/>limits"| v5
-  v4 -->|"Calls without checking <br/>success"| v6
-```
-
-If control delays differ, the two values may be written at different times. The current code calls the remaining writes without checking whether the priority write succeeded or the limits were updated, so it does not guarantee actual application. DelayedControls handles only controls specified at construction, so values intended for immediate application must also be specified with delay 0.
+When a camera is created, delayed controls are initialized with sensor-specific delays, and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay, with priority VBLANK written separately first. Lookup uses the sequence minus the maximum delay, or 0 if the result is negative. The documentation specifies sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-entry history. The history can correspond to values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO remains to account for internal sensor delay in the frame number when the IPA emits controls.
 
 ## Frame state to examine next
 
-In the next chapter, see how the frame state and measurements passed to the IPA are used for automatic exposure processing.
+In the next chapter, see how frame state and measurements passed to the IPA are used for automatic exposure processing.
 
-To determine what was actually applied to the sensor, also check frame start event delivery, sensor-specific delays, device write results and sufficient request queue depth.
+To assess what was actually applied to the sensor, check frame start event delivery, sensor-specific delays, device write results and sufficient request queue depth together.
 
 ## Source revision
 
@@ -1229,51 +1229,51 @@ Automated checks only. Human review pending.
 
 ForDeveloper
 
-# Do frames without histograms still undergo auto exposure processing?
+# Why does brightness flicker when switching from auto exposure to manual?
 
 Review copy
 
 ## Processing is called even without statistics
 
-Frames without histograms still undergo auto exposure processing.
+When switching from auto exposure to manual to preserve the current brightness, brightness can jump because the completed frame's value and the manual request apply to the sensor at different times. To understand this delay, examine which frames correspond to the requests and results. To understand the inputs to per-frame auto exposure processing, distinguish between frames with and without statistics. Frames without a histogram still undergo auto exposure processing.
 
 ```mermaid
 flowchart TB
   v1["Frame statistics"]
-  v2["Both statistics present"]
+  v2["Both statistics available"]
   v3["Missing statistics or <br/>pointer"]
-  v4["Common processing with <br/>measurement arguments"]
-  v5["Common processing without <br/>optional measurement <br/>arguments"]
-  v1 -->|"Applies when both AEC and <br/>histogram statistics are <br/>present"| v2
-  v1 -->|"Applies when either <br/>statistic or the pointer is <br/>missing"| v3
+  v4["Common processing with <br/>measurements"]
+  v5["Common processing without <br/>optional measurements"]
+  v1 -->|"Takes this path when both <br/>AEC and histogram are <br/>available"| v2
+  v1 -->|"Takes this path when either <br/>statistic or a pointer is <br/>missing"| v3
   v2 -->|"Passes measurements and <br/>frame sensor values"| v4
-  v3 -->|"Calls without optional <br/>measurement arguments"| v5
+  v3 -->|"Calls processing without <br/>optional measurements"| v5
 ```
 
-Missing statistics might seem to warrant skipping processing, but rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are present, it constructs inputs from the measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and auto is passed as disallowed, but what common processing updates internally in that case has not been verified.
+Although missing statistics might suggest skipping processing, rkisp1 calls common processing without optional measurement arguments and records metering mode metadata. When both statistics are available, it builds the inputs from measurements and frame sensor values. If any RAW stream is present, no statistics buffer is provided and auto is passed as disallowed, but what common processing updates internally in that case has not been established.
 
-## Roles of common processing and measurement
+## The roles of common processing and measurement
 
-Common AGC provides the processing interface, and rkisp1 constructs inputs from hardware measurements.
+Common AGC provides the processing interface, and rkisp1 builds its inputs from hardware measurements.
 
 ```mermaid
 flowchart TB
   v1["Common AGC"]
   v2["rkisp1 measurements"]
   v3["IPU3 measurements"]
-  v4["Common processing inputs"]
+  v4["Common processing input"]
   v1 -->|"Provides the input interface"| v4
-  v2 -->|"Constructs AEC mean, <br/>histogram and other inputs <br/>when both statistics are <br/>present"| v4
-  v3 -->|"Constructs inputs from AWB <br/>grid statistics"| v4
+  v2 -->|"Provides the AEC mean, <br/>histogram, and other inputs <br/>when both statistics are <br/>available"| v4
+  v3 -->|"Builds inputs from AWB grid <br/>statistics"| v4
 ```
 
-Common AGC provides configuration, request, preparation and processing interfaces and state types, while rkisp1 configures measurement windows and weights. Treating these as one responsibility makes it difficult to explain how IPU3 uses different statistics to construct inputs for the same interface. This division works when each hardware implementation can construct inputs that fit the interface, but a shared interface does not guarantee identical measurements.
+Common AGC provides configuration, request, prepare, and process interfaces and state types, while rkisp1 configures the measurement window and weights. Combining these responsibilities makes it difficult to explain why IPU3 uses different statistics to build inputs for the same interface. This division works when each hardware implementation can produce inputs that fit the interface, but a shared interface does not guarantee identical measurement results.
 
-## Default for tuning files without metering modes
+## Defaults for tuning files without metering modes
 
-rkisp1 continues initialization with a default matrix mode even if it reads no valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera failed to initialize.
+rkisp1 continues initialization with a default matrix mode even if it cannot read any valid metering modes from the tuning file. Previously, if no metering mode was specified, AGC initialization failed and the camera failed to initialize.
 
-To address this problem, the error was downgraded to a warning and initialization was changed to continue with a default mode. The default matrix mode currently uses histogram weights of 1 throughout.
+To address this, the error was downgraded to a warning and initialization was changed to continue with a default mode. The histogram weights in the current default matrix mode are all 1.
 
 ```mermaid
 flowchart TB
@@ -1284,11 +1284,11 @@ flowchart TB
   v1 -->|"Creates a default if no <br/>valid modes exist"| v3
 ```
 
-Unknown modes and modes whose weight counts do not match hardware requirements are skipped. If at least one valid mode is read, no default matrix mode is created, so check the tuning file to ensure the required metering modes are registered.
+Unknown modes and modes with a weight count that does not meet hardware requirements are skipped. If at least one valid mode is read, a default matrix mode is not created, so check the tuning file to ensure the required metering modes are registered.
 
 ## Which frame's mode is used?
 
-When both statistics are present, weights are selected using the mode recorded for the frame, even if the currently active metering mode has changed.
+When both statistics are available, weights are selected using the mode recorded for that frame, even if the currently active metering mode has changed.
 
 ```mermaid
 flowchart TB
@@ -1301,21 +1301,80 @@ flowchart TB
   v7["Gain without compression"]
   v1 -->|"Provides sensor and frame <br/>time constraints and <br/>whether auto is allowed"| v5
   v2 -->|"Records the active metering <br/>mode during request <br/>processing"| v3
-  v3 -->|"Selects weights using the <br/>recorded mode when both <br/>statistics are present"| v4
-  v4 -->|"Includes weights in <br/>measurement inputs when <br/>both statistics are present"| v5
-  v3 -->|"Provides frame sensor <br/>exposure when both <br/>statistics are present"| v5
+  v3 -->|"Selects weights using the <br/>recorded mode when both <br/>statistics are available"| v4
+  v4 -->|"Includes weights in <br/>measurement input when both <br/>statistics are available"| v5
+  v3 -->|"Provides frame sensor <br/>exposure when both <br/>statistics are available"| v5
   v3 -->|"Multiplies sensor gain by <br/>frame quantization gain <br/>when compression is enabled"| v6
   v3 -->|"Uses sensor gain when <br/>compression is disabled"| v7
-  v6 -->|"Passes the multiplied gain <br/>when both statistics are <br/>present"| v5
-  v7 -->|"Passes sensor gain when <br/>both statistics are present"| v5
-  v2 -->|"Provides additional <br/>constraints when both <br/>statistics are present and <br/>WDR is not off"| v5
+  v6 -->|"Passes the multiplied gain <br/>when both statistics are <br/>available"| v5
+  v7 -->|"Passes sensor gain when <br/>both statistics are <br/>available"| v5
+  v2 -->|"Provides additional <br/>constraints when both <br/>statistics are available <br/>and WDR is not off"| v5
 ```
 
-Even if the active mode changes after a metering mode is recorded for a frame, that frame's statistics use the recorded mode's weights. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame time constraints and whether auto is allowed, the active state holds current settings, and the frame state holds values for individual frames. This distinction supports measurement interpretation when the passed sensor values match the frame, but additional WDR constraints are selected from the active WDR state at processing time.
+Even if the active metering mode changes after a mode is recorded for a frame, the frame's statistics use the weights of the recorded mode. If the request has no mode, the existing active mode is recorded. The session holds sensor and frame time constraints and whether auto is allowed, the active state holds current settings, and the frame state holds values for each frame. When the sensor values passed in match that frame, this separation supports measurement interpretation, but additional WDR constraints are selected from the active WDR state at processing time. If you copy a completed frame's exposure value into a manual request, will it still match the auto value immediately before the switch when the request takes effect?
+
+## Why does copying a completed frame's value cause flicker?
+
+An app developer wants to switch from auto exposure to manual while preserving the current brightness. But copying a completed frame's exposure value into the next request can cause an unexpected exposure jump when the manual value takes effect.
+
+In the design example, when frame N+2 completes with exposure value 2, the app puts Manual and 2 in request N+3. In this example, application takes two frames from the request, so N+3 and N+4 use auto values 3 and 4, and manual value 2 is applied only at N+5.
+
+```mermaid
+flowchart TB
+  v1["N+2 completed: auto value 2"]
+  v2["N+3 request: Manual and 2"]
+  v3["N+3 to N+4: auto values 3 <br/>and 4"]
+  v4["N+5: manual value 2"]
+  v1 -->|"Copies the completed value"| v2
+  v2 -->|"The auto value changes <br/>while awaiting application"| v3
+  v2 -->|"Applies the request two <br/>frames later"| v4
+  v3 -->|"Uses manual value 2 after <br/>auto value 4"| v4
+```
+
+A completed result contains values used for a past frame. If the auto value changes during the delay, the copied value may no longer match the value immediately before the switch. The numbers are a unitless example that assumes the auto value increases by 1 per frame; a two-frame delay is not guaranteed on every device.
+
+## What is preserved when switching modes without a value?
+
+Request Manual mode for the control you want to switch, omit its manual value, and confirm in the completed results that its mode has changed to Manual. After reading the applied value, if direct control is needed, submit a value close to it and check subsequent results to confirm it was applied.
+
+Omitting the value alone is not enough. The design document notes that under a policy of generally retaining submitted control values, an old manual value submitted during Auto could reappear on switching to Manual. To prevent this, the public contract ignores and does not retain the corresponding manual values submitted during Auto, and uses the last automatically calculated value when switching to Manual without a value.
+
+ExposureTimeMode and AnalogueGainMode are independent. AeEnable changes both modes together, but individual mode settings in the same request take precedence. Check the individual modes in the result because AeEnable is input-only. You can also include a desired value in the request to switch to Manual, but brightness may change if it differs from the auto value at the time of the switch. A best-effort default is used when starting in Manual without having been in Auto.
+
+```mermaid
+flowchart TB
+  v1["Auto result"]
+  v2["Manual request: omit value"]
+  v3["Check Manual result and <br/>applied value"]
+  v4["Submit manual value if <br/>needed"]
+  v5["Check applied result"]
+  v1 -->|"Switches the desired control"| v2
+  v2 -->|"Waits until the mode takes <br/>effect"| v3
+  v3 -->|"Specifies a value close to <br/>the observed value if needed"| v4
+  v4 -->|"Confirms application and <br/>retention"| v5
+```
+
+In the design example, the value is omitted from request N+3, and Manual with value 5 appears at N+5. However, the table gives 4 for N+4, the last Auto frame, while the explanation says the Manual value came from N+4, so the source of 5 cannot be determined. The value 10 in request N+7 is applied at N+9 and remains at N+10 even though the value is omitted at N+8. The example values are unitless; actual ExposureTime is measured in microseconds.
+
+## Which results confirm that the switch is complete?
+
+For each completed frame, check the individual modes alongside the applied ExposureTime and AnalogueGain. The switch for a control is confirmed when it is reported as Manual and its applied value remains as intended. If the value jumps or is not retained, compare the sequence of requests and completed results and continuously observe the display.
+
+If one control remains in Auto, it may continue to adjust, so overall brightness is not fixed. AeState represents the combined algorithm state: it reports Idle if both are Manual, or Searching or Converged according to convergence if either is Auto. The design document proposes AeState in place of the existing AeLocked, so do not substitute a lock state check for checking the individual modes.
+
+The common AGC code excerpt records a transition flag on the frame when switching from Auto to Manual without the corresponding manual value, and explains that the last calculated value is not known until prepare. The excerpt alone does not establish the full subsequent application path. The Raspberry Pi pipeline records in metadata the request sequence of the control list applied after a delay, which can be used to link requests and results in that implementation.
+
+## How do Android locking and the Raspberry Pi approach differ?
+
+In the Android HAL approach compared in the design document, the app enables lock while keeping AE in auto, copies the values from a result reflecting the lock, then unlocks and switches to manual. In this description, exposure and sensitivity are handled together as auto or manual, so independent switching is not supported and the app must wait for the lock to take effect.
+
+The same document explains that the existing Raspberry Pi approach used the AEGC calculated value for a control when AeEnable was false and its manual value was 0. This special-value approach prevents 0 from being used as a normal value. The document also says that it stops updating the value to be set during the switch and does not restore previous manual exposure time and gain.
+
+This comparison describes approaches recorded in the design document. The provided Raspberry Pi IPA code treats AeEnable as a wrapper already converted to individual modes, but the excerpt alone cannot establish all current transition behavior or special-value handling. After checking the transition result, also examine the sensor gain conversion boundary in the next section.
 
 ## Sensor gain conversion boundary
 
-When a sensor helper is present, it converts the input gain code to a gain and the output gain to a code for sensor control.
+Determining which value is preserved during a switch is separate from determining the representation used for sensor control. It is not established whether this is the same implementation as in the preceding transition example, but when a sensor helper exists, it converts the input gain code to gain and the output gain to a code for sensor control.
 
 ```mermaid
 flowchart TB
@@ -1323,19 +1382,19 @@ flowchart TB
   v2["Frame sensor gain"]
   v3["Output frame gain"]
   v4["Output sensor gain code"]
-  v1 -->|"Converts using gain when a <br/>helper is present"| v2
-  v1 -->|"Uses the value unchanged in <br/>the common function when no <br/>helper is present"| v2
-  v3 -->|"Converts using gainCode <br/>when a helper is present"| v4
-  v3 -->|"Converts to uint32#95;t in the <br/>common function when no <br/>helper is present"| v4
+  v1 -->|"Converts with gain when a <br/>helper exists"| v2
+  v1 -->|"Uses the value unchanged in <br/>the common function when no <br/>helper exists"| v2
+  v3 -->|"Converts with gainCode when <br/>a helper exists"| v4
+  v3 -->|"Converts to uint32#95;t in the <br/>common function when no <br/>helper exists"| v4
 ```
 
-If sensor helper creation fails, rkisp1 returns -ENODEV during initialization. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. Sensor-specific conversion formulas and round-trip accuracy have not been verified. Check sensor control delays and the application path directly to establish whether values passed to a frame match those actually applied, then see the next chapter for how buffers and requests are connected in each usage environment.
+rkisp1 returns -ENODEV during initialization if it cannot create a sensor helper. Conversion without a helper is a fallback path in the common function. Exposure is passed as an integer, and the output control list also includes vertical blanking, but input extraction does not read it. The sensor-specific conversion formulas and round-trip accuracy have not been established. Check the sensor control delay and application path directly to determine whether values passed to the frame match those actually applied, then see the next chapter for how buffers and requests are linked in different environments.
 
 ## Source revision
 
 `cc00c9690257ca82f311a62af3a7c5d7056cfe3b`
 
-**Design records** · [`8fd673deaf9b`](https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a)
+**Design records** · [`8fd673deaf9b`](https://github.com/TTolsun/libcamera-sdd/commit/8fd673deaf9beb2e9be9c81342f728c2b7b0513a) · [`Documentation/design/ae.rst`](https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/Documentation/design/ae.rst) · [`src/libcamera/control_ids_core.yaml`](https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/control_ids_core.yaml) · [`src/ipa/libipa/agc.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/ipa/libipa/agc.cpp) · [`src/libcamera/pipeline/rpi/common/pipeline_base.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/libcamera/pipeline/rpi/common/pipeline_base.cpp) · [`src/ipa/rpi/common/ipa_base.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/src/ipa/rpi/common/ipa_base.cpp)
 
 Automated checks only. Human review pending.
 
@@ -1477,13 +1536,13 @@ Automated checks only. Human review pending.
 
 ForDeveloper
 
-# Why hasn't the completion notification arrived after the last buffer was filled?
+# How do Android and GStreamer handle completed requests and results?
 
 Review copy
 
-## Completed requests still wait their turn
+## Completed requests wait their turn
 
-The request completion notification may not arrive immediately after the last buffer is filled.
+Request completion may not be signaled immediately, even after the last buffer is filled.
 
 ```mermaid
 flowchart TB
@@ -1492,11 +1551,11 @@ flowchart TB
   v3["Earlier request pending"]
   v4["Completion notification"]
   v1 -->|"Does not automatically <br/>complete the request"| v2
-  v2 -->|"Notifies when the request#39;s <br/>turn in submission order <br/>arrives"| v4
-  v3 -->|"Delays later requests#39; <br/>notifications while pending"| v4
+  v2 -->|"Notifies when its <br/>submission-order turn <br/>arrives"| v4
+  v3 -->|"Delays later request <br/>notifications while pending"| v4
 ```
 
-Even when all buffers are complete, the handler must explicitly complete the request. A completed request waits for notification if an earlier submitted request is still pending. When its turn arrives, Camera emits a completion signal. Canceled requests can also trigger a notification, so the signal alone does not establish that capture succeeded or that environment-specific post-processing is complete.
+All buffers may be finished, but the handler must explicitly mark the request complete. A completed request waits for notification if an earlier submitted request is still pending; Camera emits the completion signal when its turn arrives. Canceled requests can also be signaled, so the signal alone does not establish successful capture or completion of environment-specific post-processing.
 
 ## Android stores settings and results separately
 
@@ -1514,15 +1573,15 @@ flowchart TB
   v1 -->|"Stores in a separate unique <br/>pointer"| v3
   v2 -->|"Provides metadata operations"| v4
   v3 -->|"Provides metadata operations"| v4
-  v4 -->|"Updates an existing tag for <br/>a single arithmetic or enum <br/>value"| v5
-  v4 -->|"Adds a missing tag for a <br/>single arithmetic or enum <br/>value"| v6
+  v4 -->|"Updates if the single <br/>arithmetic or enum value#39;s <br/>tag exists"| v5
+  v4 -->|"Adds if the single <br/>arithmetic or enum value#39;s <br/>tag is missing"| v6
 ```
 
-Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Add and update overloads exist for arrays and containers, but the same automatic branching has not been confirmed. Separate fields alone do not reveal how tags are transformed or results are generated and delivered.
+Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Arrays and containers have add and update overloads, but the same automatic branching has not been confirmed. Separate fields alone do not reveal tag conversion or how results are generated and delivered.
 
 ## Scope of protection for pending post-processing
 
-Android tracks streams needing post-processing in a map and specifies mutex protection for that map.
+Android tracks streams needing post-processing in a map and designates a mutex to protect it.
 
 ```mermaid
 flowchart TB
@@ -1533,7 +1592,7 @@ flowchart TB
   v3 -->|"Is designated to protect"| v1
 ```
 
-Result metadata represents result information, while the pending map represents streams requiring post-processing. The same protection annotation is not applied to settings, result metadata, or completion state. The declaration alone does not establish whether the lock is actually acquired or the order of post-processing.
+Result metadata represents result information, while the pending map represents streams needing post-processing. The same protection is not designated for settings, result metadata, or completion state. The declaration alone does not establish actual lock acquisition or post-processing order.
 
 ## How does GStreamer hand off completed requests?
 
@@ -1546,19 +1605,19 @@ flowchart TB
   v3["Match check after unlock"]
   v4["Matched and not canceled"]
   v5["Mismatch or cancellation"]
-  v6["Completion queue insertion"]
+  v6["Insert into completion queue"]
   v7["Unlock"]
-  v8["Task resume"]
+  v8["Resume task"]
   v1 -->|"Reads metadata and removes <br/>the wrapper under lock#95;"| v2
-  v2 -->|"Checks after releasing the <br/>lock"| v3
+  v2 -->|"Unlocks, then checks"| v3
   v3 -->|"Proceeds if matched and not <br/>canceled"| v4
   v3 -->|"Does not enqueue if <br/>mismatched or canceled"| v5
-  v4 -->|"Inserts in a separate lock#95; <br/>critical section"| v6
-  v6 -->|"Releases the lock after <br/>insertion"| v7
+  v4 -->|"Inserts under a separate <br/>lock#95; acquisition"| v6
+  v6 -->|"Unlocks after insertion"| v7
   v7 -->|"Calls gst#95;task#95;resume after <br/>unlocking"| v8
 ```
 
-When submitting a request, camera submission and wrapper insertion occur in the same lock\_ critical section. The callback reads metadata and removes the front wrapper under the lock, then releases the lock and checks whether the requests match. Submission-order notifications in the common path support matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee a match when submission fails or other submitters are present.
+When submitting a request, camera submission and wrapper insertion occur under the same lock\_ acquisition. The callback reads metadata and removes the front wrapper under the lock, then unlocks and checks whether the requests match. Submission-order notification on the common path supports matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee correct matching after submission failure or when other submitters are present.
 
 ## What the empty-queue return value means
 
@@ -1566,28 +1625,28 @@ Even if processRequest returns -ENOBUFS, it may have processed one request durin
 
 ```mermaid
 flowchart TB
-  v1["Completion queue check"]
+  v1["Check completion queue"]
   v2["Queue initially empty"]
-  v3["One request dequeued"]
-  v4["Pad processing outside lock"]
+  v3["Remove one request"]
+  v4["Process pads outside lock"]
   v5["Immediate -ENOBUFS"]
   v6["-ENOBUFS after processing"]
   v7["Other return value"]
   v1 -->|"Detects an initially empty <br/>queue"| v2
-  v2 -->|"Returns without pad <br/>processing"| v5
-  v1 -->|"Dequeues a request under <br/>lock#95; if one exists"| v3
-  v3 -->|"Releases the lock and <br/>processes the request"| v4
-  v4 -->|"Returns if the queue is <br/>empty immediately after <br/>dequeue and no other error <br/>occurs"| v6
+  v2 -->|"Returns without processing <br/>pads"| v5
+  v1 -->|"Removes a request under <br/>lock#95; if available"| v3
+  v3 -->|"Unlocks and processes"| v4
+  v4 -->|"Returns if the queue was <br/>empty immediately after <br/>removal and no other error <br/>occurred"| v6
   v4 -->|"Returns according to <br/>conditions if requests <br/>remain or processing fails"| v7
 ```
 
-If the queue is initially empty, the function returns -ENOBUFS immediately. If it dequeues the last request, it returns the same value after per-pad processing even if no other error occurs. If requests remain after dequeue and processing succeeds, it can return 0; buffer acquisition or copy failures can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock\_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock\_.
+If the queue is initially empty, the function immediately returns -ENOBUFS. If it removes the last request, it returns the same value after processing each pad, even when no other error occurs. It can return 0 if requests remain after removal and processing succeeds; buffer acquisition or copy failure can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock\_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock\_.
 
 ## What to check after notification
 
 After receiving a completion signal, check the request status and any remaining processing in the relevant environment separately.
 
-The exact notification timing, completion call conditions for each handler, and actual Android post-processing order are not established within this scope. Check the handler's completion call conditions and the Android post-processing implementation. For GStreamer, check whether a callback occurs on submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.
+The exact notification timing, the conditions for each handler's completion call, and Android's actual post-processing order are not established within this scope. Inspect the handler's completion-call conditions and Android's post-processing implementation. For GStreamer, check whether a callback occurs after submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.
 
 ## Source revision
 

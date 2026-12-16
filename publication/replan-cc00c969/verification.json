@@ -1,0 +1,1376 @@
+{
+  "schema": 1,
+  "source_commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+  "build_id": "0d6bec3fefdeeafe5b48ffd35cbba1afc4e2503fca5131ed4fe3891a44de1240",
+  "human_review": "pending",
+  "profile": {
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "high"
+  },
+  "site_verification": {
+    "html_pages": 278,
+    "broken_links": 0,
+    "manifest_verified": true
+  },
+  "base": {
+    "edition": {
+      "commit": "cc00c9690257ca82f311a62af3a7c5d7056cfe3b",
+      "manuscript": "8ff08b68a72521a0126e0c424d8db185afb3e7b461860dca408790bb359ef6d9",
+      "profiles": "d76fe795939fc6c494613cf14dbb5348dc09f3c9423e84ad2799781140e2fc94",
+      "style": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
+      "exclusions": "07e6e19d78a36728f4e94f9709a16d9a388d47c0f1146c804e480a7b6973d3ee",
+      "max_nodes": 12
+    },
+    "navigation": "03c4ab10560382add8736a1e61bf88afd247cffdd6d5a2c0522fa9c8a30b9b1d",
+    "origins": "47d2fb810d48cba91d4a0ae252aa3d161e4fb2e317aaa4c156bcb4025b02b168"
+  },
+  "replan_sha256": "92254a0fe41dc78cd2e0fc977bc673fee73c90372d5b9bb0acc379f287a1f23a",
+  "navigation_sha256": "c0e75346c668f0552a11405133137fdbb581b7784e6e4876ab432ac29644a80d",
+  "manuscript_sha256": "7e2d1d5897d71e914d5175bf38c5cc5f54b0569a027c7c918298bc36848a38ca",
+  "evidence_sha256": "bca5dc0283cfe7766758c4157be0a3c628ed10e034fa1e1eb941c7f9cd1a2458",
+  "question": "자동 노출로 촬영하다가 현재 밝기를 유지하며 수동 노출로 전환했는데 화면이 깜박입니다. 완료된 프레임의 노출값을 다음 요청에 복사해도 왜 달라지며, 노출 시간과 게인을 각각 자동 또는 수동으로 다루려면 어떤 전환 절차와 계약을 확인해야 할까요?",
+  "initial_record": "design/Documentation/design/ae.rst",
+  "initial_chapter": "chapter-09.md",
+  "discovery": {
+    "reviewed_selection_sha256": "a3face96d1ed2a87ab7a03cc3948b05fbee369f29f4f4f7fed32b6d5dc00e085",
+    "documents": {
+      "scanned_count": 51,
+      "scanned_sha256": "43e94117cf30ace389f3d4972475f0c1e9735a3044c7502b61ed0ea67c211e9a",
+      "skipped_counts": {
+        "nonregular": 2,
+        "unrelated": 28,
+        "budget": 17
+      },
+      "selected_count": 6,
+      "ranges": {
+        "design/Documentation/design/ae.rst": [
+          [
+            0,
+            6000
+          ]
+        ],
+        "design/Documentation/libcamera_architecture.rst": [
+          [
+            0,
+            6000
+          ]
+        ],
+        "design/src/ipa/ipu3/ipu3-ipa-design-guide.rst": [
+          [
+            0,
+            6000
+          ]
+        ],
+        "design/LICENSES/GPL-2.0-only.txt": [
+          [
+            0,
+            6000
+          ]
+        ],
+        "design/LICENSES/GPL-2.0-or-later.txt": [
+          [
+            0,
+            6000
+          ]
+        ],
+        "design/Documentation/ai-policy.rst": [
+          [
+            0,
+            2000
+          ]
+        ]
+      },
+      "remaining": {
+        "design/Documentation/design/ae.rst": [
+          [
+            6000,
+            15498
+          ]
+        ],
+        "design/Documentation/libcamera_architecture.rst": [
+          [
+            6000,
+            9081
+          ]
+        ],
+        "design/src/ipa/ipu3/ipu3-ipa-design-guide.rst": [
+          [
+            6000,
+            7109
+          ]
+        ],
+        "design/LICENSES/GPL-2.0-only.txt": [
+          [
+            6000,
+            18092
+          ]
+        ],
+        "design/LICENSES/GPL-2.0-or-later.txt": [
+          [
+            6000,
+            17622
+          ]
+        ],
+        "design/Documentation/ai-policy.rst": [
+          [
+            2000,
+            4249
+          ]
+        ]
+      },
+      "non_document_count": 1514
+    },
+    "git": {
+      "paths": [
+        "Documentation/design/ae.rst",
+        "Documentation/libcamera_architecture.rst",
+        "src/ipa/ipu3/ipu3-ipa-design-guide.rst",
+        "LICENSES/GPL-2.0-only.txt",
+        "LICENSES/GPL-2.0-or-later.txt",
+        "Documentation/ai-policy.rst",
+        "include/libcamera/camera.h",
+        "include/libcamera/internal/camera.h",
+        "include/libcamera/internal/camera_sensor.h",
+        "include/libcamera/internal/delayed_controls.h",
+        "include/libcamera/internal/ipa_manager.h",
+        "include/libcamera/internal/media_device.h",
+        "include/libcamera/internal/pipeline_handler.h",
+        "include/libcamera/internal/request.h",
+        "include/libcamera/ipa/ipa_interface.h",
+        "include/libcamera/request.h",
+        "include/libcamera/stream.h",
+        "src/android/camera3_hal.cpp",
+        "src/android/camera_device.cpp",
+        "src/android/camera_metadata.h",
+        "src/android/camera_request.h",
+        "src/apps/cam/camera_session.cpp",
+        "src/apps/cam/frame_sink.h",
+        "src/apps/lc-compliance/helpers/capture.cpp",
+        "src/gstreamer/gstlibcamerasrc.cpp",
+        "src/ipa/ipu3/algorithms/agc.cpp",
+        "src/ipa/ipu3/ipu3.cpp",
+        "src/ipa/libipa/agc.h",
+        "src/ipa/rkisp1/algorithms/agc.cpp",
+        "src/ipa/rkisp1/rkisp1.cpp",
+        "src/libcamera/camera.cpp",
+        "src/libcamera/camera_manager.cpp",
+        "src/libcamera/delayed_controls.cpp",
+        "src/libcamera/framebuffer_allocator.cpp",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp",
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp",
+        "src/libcamera/pipeline/rpi/common/delayed_controls.cpp",
+        "src/libcamera/pipeline_handler.cpp",
+        "src/libcamera/request.cpp",
+        "src/libcamera/v4l2_videodevice.cpp"
+      ],
+      "scanned_count": 1406,
+      "scanned_sha256": "54c8ed7518e09a6adcbdc6bdef66f50f93a2f508abb80eede2ed354ce0750e2c",
+      "selected_count": 9,
+      "selected": [
+        {
+          "commit": "ee2b011b65c69fa2126c0b118a52871d87776b0c",
+          "truncated": false
+        },
+        {
+          "commit": "c4281ba3bb02f883a9c0980128cfbf3c445e9d89",
+          "truncated": true
+        },
+        {
+          "commit": "5fb28bfe7438c8ed1029501c3c050e667eb2f507",
+          "truncated": false
+        },
+        {
+          "commit": "d1007485e4eeaf1f1c800ff954537ea6fe5cdcea",
+          "truncated": false
+        },
+        {
+          "commit": "974102049a41029ef2151931db1e24113ca5fe3f",
+          "truncated": true
+        },
+        {
+          "commit": "670bbf3dc2b1099bd12cdcea0e63a26637db6d00",
+          "truncated": false
+        },
+        {
+          "commit": "395d43d6d75b3a7dc8545cc4d89616a09948ee4c",
+          "truncated": false
+        },
+        {
+          "commit": "96c0eb338e5e9168147538736b688601c00b87f9",
+          "truncated": false
+        },
+        {
+          "commit": "2b1a908b5222e26317d761a18e91d6ede93b6e16",
+          "truncated": true
+        }
+      ],
+      "remaining": "Merges, earlier names and paths outside the selection were not searched. Only selected messages and path-limited change counts are included, not full patches.",
+      "shallow": false,
+      "skipped_counts": {}
+    },
+    "excerpt_sha256": {
+      "design/Documentation/design/ae.rst": "e0d31b3b2c1cafc7c60d1f77de824bd45a409e20783c662aef2647ba68a59832",
+      "design/Documentation/libcamera_architecture.rst": "75fd1c596a84e844e700c9395c0cc1050a5dc4d7acacec66fef0e62bb9f751ab",
+      "design/src/ipa/ipu3/ipu3-ipa-design-guide.rst": "a537d5a4debca461b0804786335857c06487d7394a3e7ba1b84c23f5c7daa105",
+      "design/LICENSES/GPL-2.0-only.txt": "9c107d691b8d764d60fadfdc4501671d1c955b831ed841322cb3d76d21d50d84",
+      "design/LICENSES/GPL-2.0-or-later.txt": "4b008747ea0241141e7e363f22fcb093e25e4d1b733272443e618aba3ac78f1c",
+      "design/Documentation/ai-policy.rst": "efdfa6cd412713ee733da9056c50f2e0c81950699159df4430ab2857debd7d1a",
+      "history/ee2b011b65c69fa2126c0b118a52871d87776b0c": "9535033ffd1a7fe64ec84a313377795d12cba801ae6ba5299af6117e66dc3756",
+      "history/c4281ba3bb02f883a9c0980128cfbf3c445e9d89": "22a8935c01103f2315b7bbe889abf393691997abcf2700944464b2a632221c02",
+      "history/5fb28bfe7438c8ed1029501c3c050e667eb2f507": "5c5afd46ef154ca8b83afcc20c1ff350d36659ded6398147562a118d896de59b",
+      "history/d1007485e4eeaf1f1c800ff954537ea6fe5cdcea": "94aa61dc00aec8eb51f9ca73cae30f46618def384c9ecc52f639e9c2c5b6589c",
+      "history/974102049a41029ef2151931db1e24113ca5fe3f": "5385f202370bd24167a7fea847beefc0283363c33876a99cb007bf786f39b273",
+      "history/670bbf3dc2b1099bd12cdcea0e63a26637db6d00": "b0a44f7578975a09d7f60e0431279696a4478eb31f112b85c9c70aae6da56c31",
+      "history/395d43d6d75b3a7dc8545cc4d89616a09948ee4c": "cacced2a4214581e7046eadbb63e8ec2597c215877e6b8e9247518b8ddbdefd2",
+      "history/96c0eb338e5e9168147538736b688601c00b87f9": "8e400187c2ec25d885351232480f941562ed902197a6b897c42a907141cd7520",
+      "history/2b1a908b5222e26317d761a18e91d6ede93b6e16": "8ea81f13e9b5a8e2ce33f4e4082514f44daaded2c97421b95b5eff6d4b57dd38"
+    }
+  },
+  "search": [
+    {
+      "number": 1,
+      "scanned_count": 870,
+      "scanned_sha256": "1cfb21354cb25ee5a143bf257c8c3b5d31156d043141b22531518ccc1264f32f",
+      "skipped_counts": {
+        "excluded": 132,
+        "unsupported": 532,
+        "nonregular": 2,
+        "sensitive": 5,
+        "no_new_match": 633,
+        "non_api_yaml": 21,
+        "binary_or_empty": 5,
+        "budget": 229
+      },
+      "selected_count": 8,
+      "windows": {
+        "Documentation/design/ae.rst": {
+          "role": "document",
+          "ranges": [
+            [
+              0,
+              15498
+            ]
+          ],
+          "remaining": [],
+          "characters": 15498,
+          "excerpt_sha256": "7f54f52047dc5b1f47fbe7e4ae8db421a07a69240d0113545bce5b192d3bdd84",
+          "file_sha256": "7f54f52047dc5b1f47fbe7e4ae8db421a07a69240d0113545bce5b192d3bdd84"
+        },
+        "src/ipa/libipa/agc.cpp": {
+          "role": "implementation",
+          "ranges": [
+            [
+              16900,
+              22100
+            ]
+          ],
+          "remaining": [
+            [
+              0,
+              16900
+            ],
+            [
+              22100,
+              32250
+            ]
+          ],
+          "characters": 5200,
+          "excerpt_sha256": "5edf1a1fa755fe0642a24074b1e55484dc0a6cf9e801da7cc0882e0b6b9527cc",
+          "file_sha256": "ebf3849afcbc75a96cf2373ca73848c88c15951adf2a1e6f7e15f17e1c097b76"
+        },
+        "src/libcamera/control_ids_core.yaml": {
+          "role": "api",
+          "ranges": [
+            [
+              0,
+              2600
+            ],
+            [
+              7800,
+              10400
+            ],
+            [
+              11700,
+              14300
+            ]
+          ],
+          "remaining": [
+            [
+              2600,
+              7800
+            ],
+            [
+              10400,
+              11700
+            ],
+            [
+              14300,
+              53461
+            ]
+          ],
+          "characters": 7806,
+          "excerpt_sha256": "f9109e36fd71ce96a74f4e32a444798899fadb672cde71d9168af0e4c3ac16a0",
+          "file_sha256": "b12efe51655086f30f7f55a111f3e0642cbb220097ff48025d67751ea5415f36"
+        },
+        "src/ipa/rpi/controller/agc_status.h": {
+          "role": "header",
+          "ranges": [
+            [
+              0,
+              1269
+            ]
+          ],
+          "remaining": [],
+          "characters": 1269,
+          "excerpt_sha256": "043b304ce999da8306f823649e2bfd71fc3cde2e442b2def53f522c2df0a9187",
+          "file_sha256": "043b304ce999da8306f823649e2bfd71fc3cde2e442b2def53f522c2df0a9187"
+        },
+        "src/ipa/rpi/common/ipa_base.cpp": {
+          "role": "implementation",
+          "ranges": [
+            [
+              0,
+              2600
+            ],
+            [
+              35100,
+              37700
+            ]
+          ],
+          "remaining": [
+            [
+              2600,
+              35100
+            ],
+            [
+              37700,
+              58647
+            ]
+          ],
+          "characters": 5203,
+          "excerpt_sha256": "2a63a12ed227725f90509124a398eeb1ea710ba9ecf2bf24325e8b4b36ffe3ce",
+          "file_sha256": "b6b41d3e484a3e4c41096d63e960377e2a10f4ab65ce12a6e49dea16dacf44b0"
+        },
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": {
+          "role": "implementation",
+          "ranges": [
+            [
+              45500,
+              48100
+            ]
+          ],
+          "remaining": [
+            [
+              0,
+              45500
+            ],
+            [
+              48100,
+              49013
+            ]
+          ],
+          "characters": 2600,
+          "excerpt_sha256": "08f02e9e2b9dc52cbf1ba5efb11b3aa1b444dc27c1d4a9b3f67001792f2290be",
+          "file_sha256": "599939ef1ad9cd2eec2512d074a8ece1d75a269fb7a3d548af1d19227777179b"
+        },
+        "utils/codegen/gen-gst-controls.py": {
+          "role": "implementation",
+          "ranges": [
+            [
+              0,
+              2600
+            ]
+          ],
+          "remaining": [
+            [
+              2600,
+              4920
+            ]
+          ],
+          "characters": 2600,
+          "excerpt_sha256": "b98743dc5ca63d8f873b402b3d13edc3396cffdf455a0c0f047854ff86b0c67c",
+          "file_sha256": "7132fef317b2a04d05b10e0224ea63e42f00737e1fde9c9110376904db4d506b"
+        },
+        "src/libcamera/camera.cpp": {
+          "role": "implementation",
+          "ranges": [
+            [
+              41079,
+              42900
+            ]
+          ],
+          "remaining": [
+            [
+              0,
+              41079
+            ],
+            [
+              42900,
+              48972
+            ]
+          ],
+          "characters": 1821,
+          "excerpt_sha256": "e447e6b50b3e6ae68bfe1ded4db23311e8b390eda4f44dfb2c76b6addea00ac2",
+          "file_sha256": "1aa9746b202ca505a0dd4d872f4c3c2e08f07c073028101ac414681a1c0322e8"
+        }
+      },
+      "status": "ready",
+      "assessment_sha256": "9074b0f09ae4e3f2ab9acdb4f2e93f0a2c4b54fd6876ec03a668b9b96a0aab10",
+      "report_sha256": "c1c9da1926f77ab6ecbf9e963db5f4af15f606896adb5111a9a17c00744d622b"
+    }
+  ],
+  "owner": "chapter-09.html",
+  "chapters": [
+    {
+      "path": "chapter-01.html",
+      "previous_number": 1,
+      "number": 1,
+      "previous_title": "마지막 버퍼가 채워졌는데 왜 요청 완료 통지가 오지 않을까요?",
+      "title": "마지막 버퍼가 채워졌는데 왜 요청 완료 통지가 오지 않을까요?",
+      "group": "start",
+      "ko": "카메라 API",
+      "en": "Camera API",
+      "sections": [
+        "1.1",
+        "1.2",
+        "1.3",
+        "1.4",
+        "1.5"
+      ]
+    },
+    {
+      "path": "chapter-02.html",
+      "previous_number": 2,
+      "number": 2,
+      "previous_title": "카메라를 연결했는데 왜 선호 목록 때문에 핸들러를 찾지 못할까요?",
+      "title": "카메라를 연결했는데 왜 선호 목록 때문에 핸들러를 찾지 못할까요?",
+      "group": "vendor",
+      "ko": "카메라 탐색",
+      "en": "Camera Discovery",
+      "sections": [
+        "2.1",
+        "2.2",
+        "2.3",
+        "2.4",
+        "2.5",
+        "2.6"
+      ]
+    },
+    {
+      "path": "chapter-03.html",
+      "previous_number": 3,
+      "number": 3,
+      "previous_title": "미리보기를 예상했는데 왜 Raw까지 시도할까요?",
+      "title": "미리보기를 예상했는데 왜 Raw까지 시도할까요?",
+      "group": "vendor",
+      "ko": "스트림 구성",
+      "en": "Stream Configuration",
+      "sections": [
+        "3.1",
+        "3.2",
+        "3.3",
+        "3.4",
+        "3.5",
+        "3.6"
+      ]
+    },
+    {
+      "path": "chapter-04.html",
+      "previous_number": 4,
+      "number": 4,
+      "previous_title": "RAW 크기를 요청했는데 왜 다른 크기로 검증될까요?",
+      "title": "RAW 크기를 요청했는데 왜 다른 크기로 검증될까요?",
+      "group": "vendor",
+      "ko": "센서와 RAW 형식",
+      "en": "Sensors and RAW Formats",
+      "sections": [
+        "4.1",
+        "4.2",
+        "4.3",
+        "4.4",
+        "4.5",
+        "4.6",
+        "4.7",
+        "4.8"
+      ]
+    },
+    {
+      "path": "chapter-05.html",
+      "previous_number": 5,
+      "number": 5,
+      "previous_title": "촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?",
+      "title": "촬영할 버퍼가 이미 있는데 장치는 왜 다시 준비할까요?",
+      "group": "developer",
+      "ko": "버퍼 관리",
+      "en": "Buffer Management",
+      "sections": [
+        "5.1",
+        "5.2",
+        "5.3",
+        "5.4",
+        "5.5",
+        "5.6"
+      ]
+    },
+    {
+      "path": "chapter-06.html",
+      "previous_number": 6,
+      "number": 6,
+      "previous_title": "마지막 버퍼가 끝났는데 왜 촬영 완료 통지가 오지 않을까요?",
+      "title": "요청은 장치에 제출된 뒤 어떤 순서로 완료될까요?",
+      "group": "developer",
+      "ko": "요청 완료",
+      "en": "Request Completion",
+      "sections": [
+        "6.1",
+        "6.2",
+        "6.3",
+        "6.4",
+        "6.5"
+      ]
+    },
+    {
+      "path": "chapter-07.html",
+      "previous_number": 7,
+      "number": 7,
+      "previous_title": "촬영이 끝난 요청인데 왜 바로 다시 큐에 들어가지 않을까요?",
+      "title": "촬영이 끝난 요청인데 왜 바로 다시 큐에 들어가지 않을까요?",
+      "group": "developer",
+      "ko": "버퍼 재사용",
+      "en": "Buffer Reuse",
+      "sections": [
+        "7.1",
+        "7.2",
+        "7.3",
+        "7.4",
+        "7.5"
+      ]
+    },
+    {
+      "path": "chapter-08.html",
+      "previous_number": 8,
+      "number": 8,
+      "previous_title": "이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?",
+      "title": "이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?",
+      "group": "developer",
+      "ko": "IPA와 센서 제어",
+      "en": "IPA and Sensor Controls",
+      "sections": [
+        "8.1",
+        "8.2",
+        "8.3",
+        "8.4",
+        "8.5",
+        "8.7",
+        "8.6",
+        "8.8"
+      ]
+    },
+    {
+      "path": "chapter-09.html",
+      "previous_number": 9,
+      "number": 9,
+      "previous_title": "히스토그램이 빠진 프레임도 자동 노출 처리를 거친다고요?",
+      "title": "자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요?",
+      "group": "developer",
+      "ko": "자동·수동 노출",
+      "en": "Auto and Manual Exposure",
+      "sections": [
+        "9.1",
+        "9.2",
+        "9.3",
+        "9.4",
+        "story",
+        "9.5"
+      ]
+    },
+    {
+      "path": "chapter-10.html",
+      "previous_number": 10,
+      "number": 10,
+      "previous_title": "버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유",
+      "title": "버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유",
+      "group": "developer",
+      "ko": "Android와 버퍼 펜스",
+      "en": "Android and Buffer Fences",
+      "sections": [
+        "10.1",
+        "10.2",
+        "10.3",
+        "10.4",
+        "10.5",
+        "10.6",
+        "10.7"
+      ]
+    },
+    {
+      "path": "chapter-11.html",
+      "previous_number": 11,
+      "number": 11,
+      "previous_title": "마지막 버퍼가 채워졌는데 왜 완료 통지는 아직 오지 않을까요?",
+      "title": "Android와 GStreamer는 완료된 요청과 결과를 어떻게 처리할까요?",
+      "group": "developer",
+      "ko": "Android와 GStreamer",
+      "en": "Android and GStreamer",
+      "sections": [
+        "11.1",
+        "11.2",
+        "11.3",
+        "11.4",
+        "11.5",
+        "11.6"
+      ]
+    }
+  ],
+  "moved_sections": [
+    {
+      "id": "8.7",
+      "heading": "VBLANK를 왜 다른 제어값보다 먼저 쓸까요?",
+      "original_page": "chapter-08.html",
+      "original_position": 7,
+      "page": "chapter-08.html",
+      "position": 6
+    },
+    {
+      "id": "8.6",
+      "heading": "이력 조회가 실제 적용을 증명할까요?",
+      "original_page": "chapter-08.html",
+      "original_position": 6,
+      "page": "chapter-08.html",
+      "position": 7
+    },
+    {
+      "id": "9.5",
+      "heading": "센서 게인 변환 경계",
+      "original_page": "chapter-09.html",
+      "original_position": 5,
+      "page": "chapter-09.html",
+      "position": 6
+    }
+  ],
+  "written_sections": [
+    {
+      "heading": "완료된 프레임의 값을 복사하면 왜 깜박일까요?",
+      "visual_reason": "요청을 기준으로 두 프레임 뒤에 수동값이 적용되는 동안 자동값이 바뀌는 흐름을 보여 줍니다.",
+      "nodes": 4,
+      "edges": 4,
+      "evidence": [
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "53e38734d8e3eb499d4ed1bf521b7438aac65eb77de9e487d1ca3952175570cb"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "bb85270f2e0d73abaf06979207a5319c28fd503b6d28c73a6cdca34ee3362e38"
+        }
+      ]
+    },
+    {
+      "heading": "값을 생략하고 모드만 바꾸면 무엇이 유지될까요?",
+      "visual_reason": "모드 전환을 확인한 뒤 필요할 때 수동값을 제출하는 순서와 별도 적용 시점을 보여 줍니다.",
+      "nodes": 5,
+      "edges": 4,
+      "evidence": [
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "72bc2b97d3999df8c3f808b1c82f6eb839be48b8074f24828082f1b4e9038f7d"
+        },
+        {
+          "path": "src/libcamera/control_ids_core.yaml",
+          "quote_sha256": "f891ca0c8970826fd320d9a12810a82616abc3d94ed3a916fbb41b321c259cc3"
+        },
+        {
+          "path": "src/libcamera/control_ids_core.yaml",
+          "quote_sha256": "9d8e648c984c24bb87bce1c69d8c73325abe24eed9be9a97817b990c92266134"
+        },
+        {
+          "path": "src/libcamera/control_ids_core.yaml",
+          "quote_sha256": "34457e3c6a4876d5919c2c830b132d20fd37e8dec779d47326150d4f27b681dc"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "17a54bbd0663f9e1e869f7995b3db6f22603fb7de5dafa886f0cbe258ba3dadd"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "f2897965f9306892d946920eafbb023adc1566f50569d33f78bd5c425bbe17c7"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "1d25bb437a657df2851376b5cb53f8543b654cf1bf4279ac94e05aa8fe31c53a"
+        }
+      ]
+    },
+    {
+      "heading": "어떤 결과를 확인해야 전환이 끝날까요?",
+      "visual_reason": "앞 그림의 순서에 이어 관찰할 값과 완료 조건을 설명하므로 별도 그림 없이도 확인할 수 있습니다.",
+      "nodes": 0,
+      "edges": 0,
+      "evidence": [
+        {
+          "path": "src/libcamera/control_ids_core.yaml",
+          "quote_sha256": "6b0c9549d96ff5678591fb2bbb6a844a8b1ac171e5df1ff8b1380295786e5f2c"
+        },
+        {
+          "path": "src/libcamera/control_ids_core.yaml",
+          "quote_sha256": "2d5f726034ac0d5c5c2b4bd1aa88666d08a57eb40abde8ad84f61b7cfe010362"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "54747b80cab9f6c0dad3675520a04de63878ee31210b4ec3865e80be719e8e4d"
+        },
+        {
+          "path": "src/ipa/libipa/agc.cpp",
+          "quote_sha256": "2e7a781a4e1fa4687258651c494a100d4d705f25eb293dc15b630ec5db8c9cb9"
+        },
+        {
+          "path": "src/libcamera/pipeline/rpi/common/pipeline_base.cpp",
+          "quote_sha256": "bebc9da6cdc475f86ea901919afeafc41cde63337ef846ee78b33104704cc85d"
+        }
+      ]
+    },
+    {
+      "heading": "Android 잠금과 Raspberry Pi 방식은 무엇이 다를까요?",
+      "visual_reason": "Android의 잠금 대기와 문서에 기록된 Raspberry Pi 특수값 분기는 짧게 비교할 수 있으며 앞의 전환 흐름과 구별됩니다.",
+      "nodes": 0,
+      "edges": 0,
+      "evidence": [
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "371e0379c6854ad3fcfddb8d3babfd0b8f5ad08a11aac1392acc3f09ad983088"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "4fa0e1164f39a1366274557a8d1f6c53258add8d06398d69ecc4d1154e4bb94b"
+        },
+        {
+          "path": "Documentation/design/ae.rst",
+          "quote_sha256": "a189a6f0f5c60504adab1e3daffe0db82ea539a570f1368a4dc658df6d14a791"
+        },
+        {
+          "path": "src/ipa/rpi/common/ipa_base.cpp",
+          "quote_sha256": "64436df4a2368a0afba1ec604fe50ec2d56bf132bf0beed0f4ed1a4dd7419d29"
+        }
+      ]
+    }
+  ],
+  "review": {
+    "passes": 2,
+    "final_attempt": 9,
+    "sections": [
+      "완료된 프레임의 값을 복사하면 왜 깜박일까요?",
+      "값을 생략하고 모드만 바꾸면 무엇이 유지될까요?",
+      "어떤 결과를 확인해야 전환이 끝날까요?",
+      "Android 잠금과 Raspberry Pi 방식은 무엇이 다를까요?"
+    ],
+    "story_review_sha256": "87eb59a41c2b7d637cc7d685a0a8366721165719d2c29884cfe5fce6426572a5",
+    "coverage": [
+      "chapter-01.md",
+      "chapter-02.md",
+      "chapter-03.md",
+      "chapter-04.md",
+      "chapter-05.md",
+      "chapter-06.md",
+      "chapter-07.md",
+      "chapter-08.md",
+      "chapter-09.md",
+      "chapter-10.md",
+      "chapter-11.md"
+    ],
+    "issues": 0,
+    "book_review_sha256": "757e72e4c1c5135eb4ca7e56e4c765707c4843c1257bb13707dde070c2ab8427",
+    "revised_connections": [
+      "chapter-09.md"
+    ]
+  },
+  "calls": [
+    {
+      "stage": "discovery/call-1/cli",
+      "request_sha256": "6eb0fc5cb72f2865b40e05baa25cd98e6cdd1bb32dcc29642430ca85605e5563",
+      "response_sha256": "9ee7015a1ddd5d9b65aa90b435ee85fc452d483d0bce6dd89d845f31297ae227",
+      "receipt_sha256": "8bc9eb328658a0b3cb2a5df51300ce3d53dc240703d4bffe8c7cf1e04c8237ee"
+    },
+    {
+      "stage": "pass-1/bridge-1/call-1/cli",
+      "request_sha256": "f63a6a9f479427e91f14c664bcd0605b2bbce24c570e29d9443f235385a505e4",
+      "response_sha256": "861dedadfc1173b1fe5e1a712dcb292e191e9e6a992fab5ee37686ed68077377",
+      "receipt_sha256": "f90535f2a65afcc9788596db8339d15a21c434fdc82b2696954b7ffa86cf9458"
+    },
+    {
+      "stage": "pass-1/draft-1/generation/call-1/cli",
+      "request_sha256": "c8cba16db6ba3cc8fcd0e8e5c9ea67937af86474e561e4790b339e5435955b66",
+      "response_sha256": "2d41a2ab1a427a26c233fa6fdc58d781e85c921c3d60ac613e99631ba778cbec",
+      "receipt_sha256": "b38cac9fb8dc675b290fbe8f5bddf262434e75d9fad52ee2631cf2552dc35778"
+    },
+    {
+      "stage": "pass-1/draft-1/review/call-1/cli",
+      "request_sha256": "266973d9edb2eee6ce1cb0b422976388fa0d2a34993cbe79f2c253631511b3d6",
+      "response_sha256": "a45e55c5b9b8d6f77cbd9ba35431c87758170632d8ccfdfe858ad189f9646134",
+      "receipt_sha256": "37d2c1d5af992d025ed4415845b03f8d3f8902af9869bad20e40d55329362684"
+    },
+    {
+      "stage": "pass-1/draft-2/generation/call-1/cli",
+      "request_sha256": "3e6ce360cf048829b89325eb5f51e1ac91e24a348af1057202d973c4ddfb43d6",
+      "response_sha256": "25f36a608d3e46ee0cd17d5760de9e85bbe26f4879b02a0552112f344929fe16",
+      "receipt_sha256": "58c5c11cfd2f7c4fbbba4abdc3ca9f34fb94a486c2f06da616ef57f1f9db61aa"
+    },
+    {
+      "stage": "pass-1/draft-2/review/call-1/cli",
+      "request_sha256": "f18338aa6e11a9af24f659a7894d6fd537fd9908f37b1b0d77926eaa3ead26cb",
+      "response_sha256": "d6d287e93ea89d1fc2c89ec5afdcb3b7e8672b95d8b40f520e97817f69c40152",
+      "receipt_sha256": "eeeae95ab048038b786afdff48a611a508c84057cc489148b3c8f62992d8d799"
+    },
+    {
+      "stage": "pass-1/draft-3/generation/call-1/cli",
+      "request_sha256": "7b1af3535e1a3546dfae6d155b50ca1175ee6a4bc72acfe2edfb015d0c49169f",
+      "response_sha256": "50c0d5e4987f440143c5e021bff844669d46440209a7800bcbc2b80bb6e6f99c",
+      "receipt_sha256": "8c330a6d9d12ee4099de7307062b010add7518ab82c45565a31c0dc55ee16ea7"
+    },
+    {
+      "stage": "pass-1/draft-3/review/call-1/cli",
+      "request_sha256": "50eb3bbb46551634e0e1f97cfc1d8aed63cbcd42cd1f11953361df8c3daa7cd7",
+      "response_sha256": "0ef3bc5b4c3c750383785ad0cece32f8aff1c7b0524e78fd075c1ede434b6ea4",
+      "receipt_sha256": "b0d25f40eb2b0fcac607c027510d0f33ef02c221be6979f49452826c5190ea29"
+    },
+    {
+      "stage": "pass-1/draft-4/generation/call-1/cli",
+      "request_sha256": "48b216da1724f146e143e74f4b10c7984e0cef330895aba58eb3df49eea8a409",
+      "response_sha256": "47af3663531aa10de1e15765f9f5530781af57883bd9868ca4afd00cbfa29ca9",
+      "receipt_sha256": "721153361353ac4ced10123d323b5a02c0994cb72ca552ec3576f761075343d7"
+    },
+    {
+      "stage": "pass-1/draft-4/review/call-1/cli",
+      "request_sha256": "c8c06458b1104303bdf7503a883b75533315a9972df782dbf5693ff4be61bb39",
+      "response_sha256": "485ca58db3128ef460ca3904e863539dbd144df202c517aa29f1d9a02bef74b8",
+      "receipt_sha256": "897458015d2642380acfa335e9e2eed3313d1ed2cba3e82a058bc939b65125be"
+    },
+    {
+      "stage": "pass-1/draft-5/generation/call-1/cli",
+      "request_sha256": "77b45841ae4695605094bfb6bb615e139badc4a7f31c1f4f5c19da5b20367805",
+      "response_sha256": "6758a47ca79c58dd9277aaf839154b9f450f7cf37c280a9ce70309205aabc4ef",
+      "receipt_sha256": "4c50c71ed26f685a677fc98e5db5ff302824f0f97c33a163ae64c5bd4640444d"
+    },
+    {
+      "stage": "pass-1/draft-5/review/call-1/cli",
+      "request_sha256": "a0b46b59b2bd4718ab16a63d09309ef030d4c736e9d43d99f95f9753be21cd72",
+      "response_sha256": "4c21acf491e0aced1b235a41cb6c25a6bd72f28f70610f79e6979e48239c5f6b",
+      "receipt_sha256": "d4504ff9760104db26cfa3064c3c3abc4d89b1eb225124522abb56a9ad02f388"
+    },
+    {
+      "stage": "pass-1/planning/call-1/cli",
+      "request_sha256": "b9c035f275260e5146b86b81959078175d5f1b2a90f0373dd5f2c7cfde2d676f",
+      "response_sha256": "b3e47fb8b8c1588853437d4221faeba18405c7099b544c9cc8f625f4c3a6637e",
+      "receipt_sha256": "523ab20c90f71aadccf0a918b2dc0de619be68779e6cd844833ee08abf015b59"
+    },
+    {
+      "stage": "pass-1/volume/call-1/cli",
+      "request_sha256": "9d9da2c20ce67220332935e781b7df031f130c8e5f7752c7898238a72fffc91a",
+      "response_sha256": "98336b1dea19b8fe69988f30a09846efe6e8a45687276b992205586dde8b3c55",
+      "receipt_sha256": "7c589a701194fbc685b6bc428a6212edcd41b85644da54ad5df04b18c971e359"
+    },
+    {
+      "stage": "pass-2/bridge-1/call-1/cli",
+      "request_sha256": "34abc4e7ca38ec81d23bb4064001404ca91f09153ca9cce70a3609658467702f",
+      "response_sha256": "3c4e900c5a53e70075c932933292c92aa1efa3aa0220bd756eb9853ab9652cd1",
+      "receipt_sha256": "ca874bbe02c054209bd074e849c7021ae59b654aa01a725c404ecf465d8ff87d"
+    },
+    {
+      "stage": "pass-2/draft-1/generation/call-1/cli",
+      "request_sha256": "17bff15a7ed78a0b9f9b8223b9ed5f4a7de5d4180d21ea5ff6c2905b05d05be0",
+      "response_sha256": "c8022e15679069157df4c11db10f1f33630d0c7d52077f4de1948553ae35b781",
+      "receipt_sha256": "8a4e553411de80ed876a016cb767cac5510551481f633c1a2f71a7673d55ca4c"
+    },
+    {
+      "stage": "pass-2/draft-2/generation/call-1/cli",
+      "request_sha256": "90321886eacfb1c6c2654d03038163e1719c39e10afabfa4d6fcbc6f374187ce",
+      "response_sha256": "0896410bee73a878ac1e9d1539d6a295ad32dd89874372f0cedd10a0e8415397",
+      "receipt_sha256": "eb2d236fbfb6f1c39a3639d94b1ccaa31a1c22790073906f808fe85b561ba093"
+    },
+    {
+      "stage": "pass-2/draft-3/generation/call-1/cli",
+      "request_sha256": "a90b6c0b02550992299b670ed2588689f8e16b6736b1e91861bd6866d283f9be",
+      "response_sha256": "bf1b9022365d41764cd5d89d7e1a73347165937a1e158b3703efec84e513ee18",
+      "receipt_sha256": "4d65a6f299fbb55bb1c38052ce82cedc16177cd2571fbfeeed008fbc50e9cbfd"
+    },
+    {
+      "stage": "pass-2/draft-4/generation/call-1/cli",
+      "request_sha256": "7bd2f474088d8174e8e7579c242170a6be96734b2f00b6224b3fb6efa1ddd2e0",
+      "response_sha256": "4a033cfda205fd101ccd643c247a69671351ad26370df946e6f34c0f055b752f",
+      "receipt_sha256": "4ea1f6a3ada3f47258c23550a3b5af51a60b201aa81d0f6cf442ebe96d19f4b1"
+    },
+    {
+      "stage": "pass-2/draft-4/review/call-1/cli",
+      "request_sha256": "73eb18381b1ce3fb26d55b8bb7e8589ff5425eef56dd417600683e2cdefcc576",
+      "response_sha256": "e88afb673ffe11d044827bfb5952a05681bbb8b6e42e477453f4cfda6368cbdb",
+      "receipt_sha256": "146381df6d3aaaee209cc09585ed8b99c419e9006f506a153a788f4df3846dde"
+    },
+    {
+      "stage": "pass-2/draft-5/generation/call-1/cli",
+      "request_sha256": "7ecf9d9d75e2cc3f9d61a6e80c194c69c78c8e8ab05fe07f265d5fff3d55451f",
+      "response_sha256": "6f3b8e28ec485b846d081cea423a7df50559c70d8dd0201979ba334a6cf55dfb",
+      "receipt_sha256": "e87cb8cf3c1b5ef036742d07f9791aa7323f126a12288a2f686c8da0c844899f"
+    },
+    {
+      "stage": "pass-2/draft-6/generation/call-1/cli",
+      "request_sha256": "3f8eaba8062886f5ce0168dafc31121cf99b07f70e4cf6d075fa19437eaebda0",
+      "response_sha256": "840a5b7ef4fa0d682c365397c2a98f5568a4dcbc30f3b95bd526a03e01498838",
+      "receipt_sha256": "c23cadc55b0de6e9fc73bfd739373f106a4c40ea9e0b8d7ae9efdda4904a37b2"
+    },
+    {
+      "stage": "pass-2/draft-6/review/call-1/cli",
+      "request_sha256": "fbf4312f8e46404f19ebae122e464d2ed49777028224e2fa1ee2f4df5cfb1380",
+      "response_sha256": "7416f69b0eac9515b1fee21012e0f25ccbb4e657ca56380d8dbed8704a0226de",
+      "receipt_sha256": "e2d105e7099d33c1b8d298d4cffc644c588d47b4f7e0ebe0dabf7bf295b66814"
+    },
+    {
+      "stage": "pass-2/draft-7/generation/call-1/cli",
+      "request_sha256": "c87f26b88869c92862216dc2a6bdbc0a18be6532cf8a6367d0fe8a3cef647483",
+      "response_sha256": "a253d1de6c3422c10ca2a96d12c4edbb7c53100d355c18bbcc8669bc94a9d433",
+      "receipt_sha256": "dde1735df98c61b951729be14dcdb1a55b8a246e641364287c33778454870294"
+    },
+    {
+      "stage": "pass-2/draft-7/review/call-1/cli",
+      "request_sha256": "8a855f71b68ded0797dda5050ba1c798d4c9c63fdb8035ce5cc5b86c9d169a60",
+      "response_sha256": "1e3b2b106fa54d76d41823ff8c0f8023ed06494b8727add3ce45c6acce685d13",
+      "receipt_sha256": "fcbd9223712b1c9202b624bc47dac07717424adbebbf375eaf459f1b7210cce5"
+    },
+    {
+      "stage": "pass-2/draft-8/generation/call-1/cli",
+      "request_sha256": "48bd4c9259d04a171a24348de65c7381c57db7dedecf46c3440a33673cfa2ee8",
+      "response_sha256": "9de73f0ff152f850751daac209dc65ce728404657c50ac795ee370a9759dc234",
+      "receipt_sha256": "d5d186b364e1b9d813549aa3bb5590ac99964566347adc7a6b55b74c3175b3f2"
+    },
+    {
+      "stage": "pass-2/draft-8/review/call-1/cli",
+      "request_sha256": "1d44d9c2dc29ea340461fb2ae693c7fe789657e4bfb33f55ccef9c0cb8b24114",
+      "response_sha256": "875cb61adeef22c2e7c4eed87fec4853a6ac0a2045c759e4e42204dc538e65b3",
+      "receipt_sha256": "8586fbf6db97e1619bdc82ecf52ccc68c69075f56724b9bc6d8df28cf2884b84"
+    },
+    {
+      "stage": "pass-2/draft-9/generation/call-1/cli",
+      "request_sha256": "c2cb7aa0be9432d3de365cab4599cd786f82197236a97a945a50d5873fd0d085",
+      "response_sha256": "d3a51b2d852991fc46c4f088079bb980bc58e37625cdb8ac5b23d72d9ab159d3",
+      "receipt_sha256": "d19bba6bf2d24f034cd09306e69e6ee437a18825388abe68be6c345fb7b08c35"
+    },
+    {
+      "stage": "pass-2/draft-9/review/call-1/cli",
+      "request_sha256": "99862c34ca0af42b24ec29a42f4a5d7de4f8233217060f994138816e011d54ff",
+      "response_sha256": "bf6e62aebf54005e8076f9eb584b91871daf607905bd72567cbf39fe847193ca",
+      "receipt_sha256": "98187e5ae34a91da68b5d2c0d637e74b7867e0cb1560ec1163c73b1847932eb4"
+    },
+    {
+      "stage": "pass-2/planning/call-1/cli",
+      "request_sha256": "78dee020d071c4ea1fd30b202a32c3baa9ba59f471d3b8d2cf0a6c44720fd778",
+      "response_sha256": "f98f01004387cd4dbd390161b278f9e29f3d2e829751ae48ad62ea20ca1cc56c",
+      "receipt_sha256": "58c293748f882e309cd829363d36c75ec8190f101770ab6b41c36d48a0a493d6"
+    },
+    {
+      "stage": "pass-2/volume/call-1/cli",
+      "request_sha256": "142ca8381e325ce87e4d9c8d82c2740a7dafd00abb4e52b45151d1c97d1ca942",
+      "response_sha256": "d8039648e958aeac6f02426a7b368703e76bd0b833de1eb6557c309e070869bb",
+      "receipt_sha256": "c72be51535e1493852d63c2dba6a1c40595a49294a0185d2b78314bc58f602cf"
+    },
+    {
+      "stage": "search-1/call-1/cli",
+      "request_sha256": "458c4f3a7cf983910f53a7ed1bbaef2ae0b00eabfc6aa6f01e8dc05b0041613b",
+      "response_sha256": "54d2d845f7709c010a5cc89ae75339070ede829e349fae129ac8a2bc152b5dc0",
+      "receipt_sha256": "83c283c20dd9ce74f884df2e3c8913a00ade43b52cb58f16c67f65af9c8d5958"
+    }
+  ],
+  "call_count": 32,
+  "translations": {
+    "index.md": {
+      "korean_sha256": "dd530326322cba87fa7d70aedb501756a281267c5d1a40be8ed8eaf30ae5ed14",
+      "english_sha256": "367d8a3785ca46879f9979dcddb2f7f3eef9b6ef4c0624368ef952e70e476e81",
+      "final_round": 2,
+      "review_sha256": "49b75cc18280f0d3e6c86ac3e318ecc9ec674f6e8ac27ff3dbf56a79cbb75e0d",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "a869c99b13d3170d52ffd28e7f04bdddeec60256c86f23ee9f0455f0dd47cb6d",
+          "response_sha256": "fb96ecb4da719fefc833db11724f58d9ada2d299c3b6442756635f629b5021d7",
+          "receipt_sha256": "739ab8dd981381d3e15a6d5703391c3923e50a831f9af4ed14dc7d72897e3ece"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "a47a18a0bfb9aa3adb4ffb07bdc6ea244bb152257b13a984aaf170cbdb0812d5",
+          "response_sha256": "18e52da0473dcdc6c356a443f91dd983f892427104479abe13fa1c71160b3f58",
+          "receipt_sha256": "7125613d73d98bf5156f4656fb7f9ccae6435bed77c598810f914a385a227d88"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "30fe384bcf931cf1370465bc1e243295c3494c416096f5248c1501b316adbcaa",
+          "response_sha256": "60aec27992b2c4650318c3dfedbfd8816c9da3b87782e2429979c3619adc0327",
+          "receipt_sha256": "75630d0a3f8d1b350f7daf56080da93c1de1cea689b421fceed5bb16023e35ac"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "efdb22e3b5a664444b8b3e26f2fe923e7b7ea0cd2bc5269a5e82d04b2f3c6f84",
+          "response_sha256": "d9862d8371a20a73dc0ee600203baa538e5fb30c7007caf907757fe0399df506",
+          "receipt_sha256": "69b815b6a35c04214e8b91501f197214b929ac70f969cf679e3e032eaa370375"
+        }
+      ]
+    },
+    "chapter-01.md": {
+      "korean_sha256": "151b3cdb2985f3f6a3fdaa12500b8facac4b52dfa64f315f1c2e847a4147f4b3",
+      "english_sha256": "e1e216406a7166f86a3752114b8f4aa9b21c71891538a2b181156619215ba566",
+      "final_round": 2,
+      "review_sha256": "2607c7f353d4f991f30bae80b3b5a12c3b53d366f3236f9f1c8b7593de586098",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "229323c7c53bcdf2a4b1688544703305eb19ed679de6d541e7d0576c5ef2549b",
+          "response_sha256": "a2d76ec8159b8c453dbdbf533a8c1b0f508a722a03c8ab12699641895eae20ad",
+          "receipt_sha256": "499205dbed84ce068ad555ef2e68d78145b591aee7004da9c9d6b0f6d54d4a44"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "155c6cd10c2f32ccef38cbb3f11925f24cd8655507e27b1448a1994319a5258e",
+          "response_sha256": "51a29495ee4db2181c13f174df237dac2f631300ba2a285de6b97a05cc65ce63",
+          "receipt_sha256": "7fc6229acf6c79d12ff4c89c3845b9988a13fbc2354045c9467c560dfc21366d"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "3cc1e63f55249472a916f30b0f6ee53ec9a8d0882fe33ef90eea74bb72d30698",
+          "response_sha256": "076849543c1169d3adaa4af314a766ed815a46d18f6fe603d1750a346876f1ff",
+          "receipt_sha256": "c8de8b95af44a59642d8568666e7575ca1c5d21ad7a388ae6ea7875046d447e6"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "a6e11aa4389e69a0f5bb0854429b1c930303eac50e8f9398766bf2714d3628da",
+          "response_sha256": "9870f83ea31fe48acdaec788ebebd13ba18027f9c14b8c73ce61156153f914b8",
+          "receipt_sha256": "94962ec0e7b2fbd6f1fb8e7b5f8b871da369476a28ad3fe46529bbc76c9f2d7d"
+        }
+      ]
+    },
+    "chapter-02.md": {
+      "korean_sha256": "bd1b47512342ebf485725bd5f6096a063f267a462a778f1d960f04344e4044c8",
+      "english_sha256": "8ee37bdd4e48a746b3ddc294dc7251429ea728b873baa4af72575898acd12cc6",
+      "final_round": 2,
+      "review_sha256": "2c582702a618c8b1f3d4cc41a9061d15209124304e2b024e3a259b58c7eb584a",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "77322aaf051b41e9e0ed4092c3f50eca2a92c473c94004b7d8a8ac55cb941563",
+          "response_sha256": "e182d9373e48dbbf4cfda54f8235bace5e2a6c0b62eda1129928a2e24c58a459",
+          "receipt_sha256": "84e599ce9a0e6e47fbe8cc78f950a22664a5e26ce8596512dcd0037aa02b16fa"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "95fb05e50db4e92ed3b57d48b8289b4c6dbeac4aaf2b73fd6cecc6cf74128150",
+          "response_sha256": "c18e1db33a488c9baed52f6617e47ed58cd7adea6708acb798c89bdfedb41691",
+          "receipt_sha256": "d9c3828378bc3758f4b2aeb97c82c8843e8042d7dbab8b66ff3908af02fb2076"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "3010023ac51a5e1251a510ea82c0459345bfe7169642e1eb59e02aca3ca0f106",
+          "response_sha256": "f385dc0ef4346dc1bf79ac7cada7ecf1bd54e4a699c6def4f2d90b10e624c05c",
+          "receipt_sha256": "2883d506ab90feaf706ab0f03a3621a711bd66c8da0b12802d58d126c88b7034"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "18bd55df1d4c39be763dd92ea3101c9251d0102201ff0780316b86fe3131e55e",
+          "response_sha256": "3b1800cbd1e6bd13f45464cc85281f6d30b832e921d5bbf5592400c24a49aa87",
+          "receipt_sha256": "a40dd6b0b64d3254ee14567ba24e0ca1140d0b58f6580fbb7d08715a0e1839ff"
+        }
+      ]
+    },
+    "chapter-03.md": {
+      "korean_sha256": "840f3169ee4ade22cc179f623b275ac42aac63914e2e98213b2d4402bbc34974",
+      "english_sha256": "0222ac99d39ff28957d650c8efa28f0c27b7959bc1dff51b99dac6674c0cbad5",
+      "final_round": 1,
+      "review_sha256": "b7180a21876d0c1bd4861338d5089acd812a63b5273c5e5292dbfb731fa43b78",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "f08f5472742ced449ccc00c7220c0838f1a8d5b371cae7cc3246e66554114a2e",
+          "response_sha256": "a6fce49b55f62607962de47f26c4dc8c46a317e3cf3b5d86d4e8f8bd4aecf9fb",
+          "receipt_sha256": "5111f159eaa5e33557fc7835c6a68f44abe95d6122c27244861f3443523c1fe8"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "2588dd0ca5f4de5b0c2e7302dc85d60d529eef4835e00e1b31d223adb6025117",
+          "response_sha256": "65c1df78cf167a9a95a14993495ce2f2f7ed9eb7b8b7f55a0064f24630debc83",
+          "receipt_sha256": "ab0dd54ded52c45b451d1eb058bcfadbff55c8d9f5ac56158fa260d0ebd8e2d2"
+        }
+      ]
+    },
+    "chapter-04.md": {
+      "korean_sha256": "6634bac17f9d23a89ec85f5010bf647c18a9a450684010feeb044b4f30eef4c9",
+      "english_sha256": "0132e7902b26991d637891260b7d96e141e28bbfec13a20a4c0ecb61dcd81295",
+      "final_round": 1,
+      "review_sha256": "1db63e3fb18d646ea63899bf392e31032c30eb2d81bd4aa3f46d8c5c228deac8",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "b11e537fb563dabdaeca3392be393b9048a8123b747ea462a59e7edf141c0f87",
+          "response_sha256": "3ead916ff6e2ecf9c24b11a2fdbf967a3e84054a26e64a938da1aa5bfe07b271",
+          "receipt_sha256": "92d48a1683b5d8f72bcbdcdca8376aa64aa160b4c530a4de41f08634a3fc06e5"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "11f448b0f8ee25ad561181a333df78f056db15b0fb2a17410af066e2a08be85d",
+          "response_sha256": "4ee6552eb27f1bbe86944bf3b4289de2d9c5a039a2e1b0e9c47bafec90d85ab9",
+          "receipt_sha256": "925c6e3c59effedeaeb42a4b2a60ee32130ca3bbc7cdd78fd23367c904666a5b"
+        }
+      ]
+    },
+    "chapter-05.md": {
+      "korean_sha256": "5f08de12c8db2c4298f6c4a6376d8a38be3bf95492a21af5e2172b3c11f32679",
+      "english_sha256": "58a52de71452bca0fd1d1a7c26e4619551b170c2e0e677840be44eeb6febd469",
+      "final_round": 2,
+      "review_sha256": "4c897a807b7fc375e6bc46034775b51a44889fce3b8c31140904fbc2376163ff",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "cc2b2a4a395d6d55703f15a61502a65d492184b9db843454cbfa8cdbfd272790",
+          "response_sha256": "81e731cd692b7fded56546cb66e4930b3e1340a93bfe9964cd14e11c69d59638",
+          "receipt_sha256": "733f7e50b1ccfcebca1954a689b9dca9b1b6ca41130cd95e6bdfefc55f6e7152"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "721295e94e7c2d7694ea9d0c6da8da5d3c8a66fcb8fcd747927e244e01ed9c1a",
+          "response_sha256": "f82efbff01bbebc43d2465b3273794078086e503e8057d20b61a3ef2a2695ab3",
+          "receipt_sha256": "934d42be5ec56da7d37c1d2093c30d16fcd24ce3af1f1fcf5b306b3e20d31407"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "a97900e5be805bec0160f03b18c49f1f1a506a28fc32d693289d457ee99f4075",
+          "response_sha256": "ebccda8b415d463d49a12986693e76b80dd8cfd9e707c5776baa30084714ec18",
+          "receipt_sha256": "6f84e350806d4f614b815aa43484f39037905745672fa1dc425bc90109fb2ff8"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "153345a9a411e971f730cf749cb07f7012ba5e3f9b0845c0a0b1ea3a76ad78b5",
+          "response_sha256": "279fe12a68a32bc65d99a089b52fe8a2ed8080942c5e18fc6dfdab0b0ac72c84",
+          "receipt_sha256": "3f57568ee6fd2ddd81be3cf9477bef791dfe560c8ca2bb507f4d9e1cde63e884"
+        }
+      ]
+    },
+    "chapter-06.md": {
+      "korean_sha256": "ad7254112d86c89d0eae24ca5692b62f63987f0c3e3df4064ed7106da231b389",
+      "english_sha256": "570194f6683156459ad0858d8ffba2690d24e44a771a0060cb9244629446e927",
+      "final_round": 2,
+      "review_sha256": "b8407be392b6fa632b66e69345bef548c13fe93709b195880f102e3dd33251fe",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "af267b0177641e4476bd5b1f1773871811175e714fcbca6d3b2909d7381d381a",
+          "response_sha256": "cae3bd4ad89817102a2bf0fb5f7c666cc5068ea825941cfb9a1d13b515b016ea",
+          "receipt_sha256": "1c81541b0b18ac58162810f2e1ae3aeaac1e7fcda113162fde4716b1e59f1260"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "0ec74137d37354a4c7cf0cf429949d05beff32701283d0cbb148df647d060e48",
+          "response_sha256": "b2feb89720d919bb85a8a621d2db06243365862b8fab71a9b70d457d44fb2dc2",
+          "receipt_sha256": "24e4facf796d9f142e8d28a190fe60ee314f4d3f372d7a704576c19abe010983"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "f60d91020db60d78733c1de32722d2fb8c7a8b8e4415e14c811ae4301a1dc1d1",
+          "response_sha256": "e14f149606424bc0a6f9d4c396ca613d80bd3cffe580d37422f8dcb922f00921",
+          "receipt_sha256": "1eaf32689fe42fa1da16daca6b7b48bada91549e199b736b4677f9fc5d5d9228"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "01f4c69a3d049ef127a510b4c3578820eff71bba750854d66b2c1f1ceacace79",
+          "response_sha256": "590abe570a7055ef4e8cf77f4a8094ff8f338e81f6d2b9042a345cb67afa25c6",
+          "receipt_sha256": "b1a86e5aecddb46bccfed4703293b28b2c56d9dc79b5b8fc8a73a2353c14a427"
+        }
+      ]
+    },
+    "chapter-07.md": {
+      "korean_sha256": "7e380b223e6aba7bfe2da30bcabfa983a297f5576577a47cec0fb39288ad7236",
+      "english_sha256": "3181439b598179056ab40ad1ddf23026a4d4d4c454cfeb8065cf5e8e02993cde",
+      "final_round": 2,
+      "review_sha256": "dd5a714f07865db21424180057fe3cbf22dd4605facb27b694e303b582d5597b",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "16342c8fac09e16c7b71a17b5f5fe06e7cc0b160fcc9afce9636950d2c55c98b",
+          "response_sha256": "ba93c3431e4ba1295e0143efbd1309c770f020bb0a535b5849cc720710fd6740",
+          "receipt_sha256": "6130edd6d1bb17324892f9aa2740e68b17e53fa2c52b631fc7550ddf8f780836"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "b62b61ffb889a6da2acde202ad9f99db008fa76de588d250a3d438db7b3fffa0",
+          "response_sha256": "857df81e1e8b0acf7fe9ed0cd169394c778e69bbfd1ab520f9cb6af2ccda6cf1",
+          "receipt_sha256": "eb0df89b80758853fa632c5ec0df44bea8ca1f699ced0a05d464c7400a0275db"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "5ae09b8c8b8b3c36960460e8f0d8455e76b70205cb6a46d16888994df95e3818",
+          "response_sha256": "4660ce6bb90e1a40c2648a2ea2ba971915a3c189e5f41df811a90ce0b0025a6b",
+          "receipt_sha256": "17facfd1e449594965a59f0aa0da9a91c79458abaf040b44f49249ac273752d8"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "55e89130f810fef9d51d3a802a6938bcb29a152923e785137e22c7988db9ca29",
+          "response_sha256": "9e1446b58a47559ca512d0f49e0137392c63b442b589e2a77c6e12351741727d",
+          "receipt_sha256": "b323a34086ce89d6d1d2cc308104829a13f1c5786399d2c11abb5885809101db"
+        }
+      ]
+    },
+    "chapter-08.md": {
+      "korean_sha256": "0f8189600d80ee5b8870d46ffa9fe6cd8dde98926498ad8e475c34e55accf0bc",
+      "english_sha256": "4af59cb43fe0bd7ea3a9921ea2a5ee74d4d2981258fb6400bca5a54434b584b4",
+      "final_round": 2,
+      "review_sha256": "ceedb485a2456abc293a1514e1ec00ac81409cb4145702fe738a186286eba51e",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "f63c72043161439eb35d2f9c982668774750522484cfb88f88a1abb3940853f0",
+          "response_sha256": "c99b7710e5651cb2324ddba099cb2db5bee261d09455f812d22d839d53d11b59",
+          "receipt_sha256": "8a82e98b7b1cd8be5ef310a779a6e19cd62c27cd45168593b1d34fa9d7c284ed"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "45337fe8409c1a1967864abc3daf81c6ae547d2e3111290bd4b1a5384607930f",
+          "response_sha256": "2571d5241be351dd92363e06d0c85e3e4e0723e6b7a1f3ba4e671d8123742fc8",
+          "receipt_sha256": "69d51a425440b25675cfc94f80ca5c609f918d311e6e716de4eff937c06c70b2"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "b3183e58c5104e7470a471ec5582f6694c6c1221d1a1d14d21ca8965deb5538a",
+          "response_sha256": "d7be5425b743000924d81a167ba953d60c237b1a4c9f22c0b0c8d1690e03dff4",
+          "receipt_sha256": "75909e12f7a65df1be74863bdaf6df4e8318b41d3c62f155b0e71c32eab459d6"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "8dd9b662ad5ff0186a896a3ee25726d221ec14908fb3cae2aa9ac5f6ef83d63c",
+          "response_sha256": "dfc2bf26359d9c7cdbc6aa1a773bd54a7b18c9bac93259e2f0c6158de0c6bff7",
+          "receipt_sha256": "3e16d8e0bd569a6391981c442ff7ffaf12b8d7a88ed2278f942dd0896b006c00"
+        }
+      ]
+    },
+    "chapter-09.md": {
+      "korean_sha256": "0731edac6f4172acf27d659c2b03ee84a2b4b70951df0491bc3f7689b3386a08",
+      "english_sha256": "d5400adfd61cab83a7ff0f40e7793162145a70f7e5db15e5fcc7fd5f78df30a9",
+      "final_round": 2,
+      "review_sha256": "e56f8ce9a764ce787ac32ea20325811a84a0d2a5a08e99e1700f456a1e720004",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "b5cab28842619c04c7b06d24cf84dea86c40f587b7ce2cd9b40acdafdd0631d5",
+          "response_sha256": "dae34424165e4ac64901f4b0ad9130c2047cd39c940e55ddff4079e506e4a2b1",
+          "receipt_sha256": "e7d2a15dcd6d4d0dd3aa150a9eb6103908efa9d669c94c3e182449821a561766"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "8f127714652e8fb5cadcf7d116c06ece3483d6f43ea41236087b71933eb4f225",
+          "response_sha256": "a269164ef9731bca8290ba98f91b1f343a488ee8d7dd81d76b679da9cf3f34f3",
+          "receipt_sha256": "e65138c335282efe42c81c46d8c6437bd279b6ae65f6b360e151b60ad4a13a41"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "1f8ac16d02e893944617a50b5ebca185dc6ddfe1d05b7b5d2e8392900d997802",
+          "response_sha256": "e73adcfdd2f374bb8a94c0cdc8f5e3a890a154186ac5b4950883208c34cdb38a",
+          "receipt_sha256": "59c1c08ab9ffe3dbf2d3bcac21e9d6f96b66215c03dae7a55079479fedd5f120"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "794b2419778ee607c6bf629cdb544299658d4538d1265873b4e6fdaf9968bdef",
+          "response_sha256": "67a8a6b739b9fee16cbd29296fed03aa900730ef640cbf43de989fb0f58c169d",
+          "receipt_sha256": "d22aab645e26b51847af47f86f5d6c1fb2bacd47e247163bdb8342252796f8e4"
+        }
+      ]
+    },
+    "chapter-10.md": {
+      "korean_sha256": "6dd0111c2c7f4222d863ed69cfc008a2fc72e4055a7d7a5b1f4a0417a23e0d4e",
+      "english_sha256": "d89df8a7cc7c91528fa78a92172d7e3d9bae6184c81d2cc875898344d8970e85",
+      "final_round": 5,
+      "review_sha256": "da45dbf6af7615dbdb978870f27b29c1ea34ccbe61d9dae7b544921f413d8151",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "5dac2f3307f4b1a274bf4aaa9eeaec09ed7c55ab67b46347d86e69a7c36827ba",
+          "response_sha256": "e1d5fa66e49d0bc7e8525009acdeb30816745bf40b3ebb84e556f498dcba7829",
+          "receipt_sha256": "7ee5da07aae3721779ded571f43c632029331c85c3f84c18d0e039f898fb725c"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "c974eecb3720ecd3db143674fec22187aa8622f9f14323d3eda32d6466779806",
+          "response_sha256": "1326e63dfc0bdc5550f68eef01d784b963feaf30f2de9e0f2067b9ddc0e019f7",
+          "receipt_sha256": "6ca5c91c5512e81993d89372d1da4b7405dfb1e814a433e185c81249a8205fb0"
+        },
+        {
+          "stage": "2/review",
+          "request_sha256": "d2e62b95fd24c65f2031de0957416c5da75f0a688c220f37b818e5a930fd549c",
+          "response_sha256": "6b6b3b87d42f5009dab5cc99608a52336a62c144f40bcb294328b15297db70c2",
+          "receipt_sha256": "7d8b1b24fbcf7075b94366d444bba207f169fd5cab142732771e4a8c01d1b613"
+        },
+        {
+          "stage": "2/translation",
+          "request_sha256": "c14864cc5d3e82a96cba5ed9e0aede1fa0fc956462b08bd63d2e057f9026536d",
+          "response_sha256": "ffb3e50e651ff8b469ad8e05287ddd14c12c2d7283461d56c59ae15b3eba856c",
+          "receipt_sha256": "0e9b083b94cbb2186b6db5aa0c286c1fe5e01d2da3b0e2ae019a160fd905a9f2"
+        },
+        {
+          "stage": "3/review",
+          "request_sha256": "5980744fe3e6091f4a78aca04c841b24465974bfa5475a64658a143b59ff7107",
+          "response_sha256": "573d35361bf627a8fc77ccc0234e738e8d5c1e998effd511f66c7f7e90c7cea4",
+          "receipt_sha256": "911e00abb9ce633a39292a6ddc1366cf0ceea8fc1c506d293970894c54ea550f"
+        },
+        {
+          "stage": "3/translation",
+          "request_sha256": "4c60e11ebb6cf21997a5ab1515ec17db8f70f8079345bc87544ab210598c1868",
+          "response_sha256": "8ff13686a4076fccd2b8969f24d2f446372364178c498fa643ebd33cdcceeb5a",
+          "receipt_sha256": "50996624c17b746a5850b2648150f308b5e8795bd7c2b8f64daac2d6e6678434"
+        },
+        {
+          "stage": "4/review",
+          "request_sha256": "d9fab06fdc11ce5814ce2979cca16349d1badff76c4658798038206612650591",
+          "response_sha256": "7e30b22da3caa0d48c2d3c18a70d92fe970d023e31547f561ab325878f4fc009",
+          "receipt_sha256": "70a0eacce16c4815d4511b2b873209fcc3e1a0ab38f7f8a5cb8dbe1af2f52058"
+        },
+        {
+          "stage": "4/translation",
+          "request_sha256": "e789a2d11eb83be443c7a923b6d57c9cf909b544d752b910facddcd2d763d5ef",
+          "response_sha256": "07d78a05cc360fc74dea8871b9937cf5ff787e5db6fa6992d92528ec0f9371bf",
+          "receipt_sha256": "20a2f99b7984b38b3b6934b910339b9cff3f527f7e050234eaf3e40a68e680da"
+        },
+        {
+          "stage": "5/review",
+          "request_sha256": "89bed58f4c3b99ea1b45179732b54fdca74f054090df19d4a1651116df6adae3",
+          "response_sha256": "b5eda3595c1ac073dc152e68062c401ee7015219e5871410ffb2ab7a2e39ac07",
+          "receipt_sha256": "7da6bddc7dbfd27654da8987d6fe290f6e1f29d3d3b1b0e16a9caaea3b4fc1b6"
+        },
+        {
+          "stage": "5/translation",
+          "request_sha256": "d07eb8841cb386ef08cb598c3cb2d87241e7435445839901b01d578184c65fc2",
+          "response_sha256": "82d865e0824ce6a95a7b560d58ae3d99652abdb536cac4bc032f1825dd79b652",
+          "receipt_sha256": "4d88ef0203cac8f1963e6ef72e71374937f6332d4ac09aa96cd00c328d27800d"
+        }
+      ]
+    },
+    "chapter-11.md": {
+      "korean_sha256": "67d0a25f67a92db637e8ac0593edb031da776ec709d7b99eda43956fa1b7d794",
+      "english_sha256": "aacf7b80f28a9c492141b75dca16a3cf8c24dbdccc303a1c705474c83c8487fd",
+      "final_round": 1,
+      "review_sha256": "911ac2f369c4c1789ff1f56df7acda4ff289e76050b43f96f957d34e8bf9101a",
+      "calls": [
+        {
+          "stage": "1/review",
+          "request_sha256": "73796407abbd706bd215dd333fdbff483e93934fb03c356d124bf40594d626b7",
+          "response_sha256": "b23b1a06c4bb3c7168e28cbfe99056cc41f9bbd148b23c3c9b5644379946ad25",
+          "receipt_sha256": "4ac2e4deb3ca1889b150e336e6cb0069bfb0ebf2959099e4722a081e4958bfec"
+        },
+        {
+          "stage": "1/translation",
+          "request_sha256": "d289e9c6f27f06b1f2411cde6793b2bbad97c0140e8977b9c698036e1e4e33b6",
+          "response_sha256": "059cbd1f7f644e7dc35d6066d5809f1a08b608da99505fb84aefe65668e8faed",
+          "receipt_sha256": "27f1fae251a780136f7f3bb3c9a7b80f5381109920848583a7d9f3b48105bed4"
+        }
+      ]
+    }
+  },
+  "translation_call_count": 48,
+  "limits": [
+    "문자 범위는 UTF-8 원문을 0부터 세며 끝 위치를 제외합니다. remaining은 선택한 파일에서 해당 회차까지 읽지 않은 구간입니다.",
+    "검색 후보 수는 검토 완료 수와 다릅니다. Git 검색은 선택한 경로의 변경 설명에 한정하며 전체 패치를 포함하지 않습니다.",
+    "재배치 위치는 원래 절 식별자와 새 목차의 순번을 대조했습니다. 새 사례는 목차에서 story 한 칸을 차지합니다.",
+    "자동 검토에 사용한 CLI 호출 수는 재시도를 포함합니다. 번역은 검토를 통과한 원고에 연결된 기록만 집계합니다.",
+    "공개 libcamera에 대한 자동 대조 기록이며 사람 승인과 사내 HAL 검증은 포함하지 않습니다."
+  ]
+}
