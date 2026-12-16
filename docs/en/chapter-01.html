@@ -1,42 +1,42 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why is there no request completion notification after the last buffer is filled? · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-01.html"><link rel="alternate" hreflang="en" href="chapter-01.html"></head>
+<title>The Common Camera Interface and Explicit Request Completion · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-01.html"><link rel="alternate" hreflang="en" href="chapter-01.html"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
 <div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-01.html">한국어</a><a lang="en" hreflang="en" href="chapter-01.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html" aria-current="page">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html">Request Completion</a><a href="chapter-07.html">Buffer Reuse</a><a href="chapter-08.html">IPA and Sensor Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
-<main id="main"><p class="breadcrumb">Start Here <span>/</span> Why is there no request completion notification after the last buffer is filled?</p><h1>Why is there no request completion notification after the last buffer is filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html" aria-current="page">Common Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Streams and Routing</a><a href="chapter-04.html">Sensor and RAW Validation</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Device Buffer Preparation</a><a href="chapter-06.html">Request Submission and Completion</a><a href="chapter-07.html">Session Request Reuse</a><a href="chapter-08.html">IPA and Frame Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Platform Buffer Connections</a><a href="chapter-11.html">Platform Completion and Shutdown</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Start Here <span>/</span> The Common Camera Interface and Explicit Request Completion</p><h1>The Common Camera Interface and Explicit Request Completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Buffer completion and request completion are different</a></li>
-<li><a href="#section-2">Explicit completion for metadata and completion order</a></li>
-<li><a href="#section-3">Common responsibilities and handler responsibilities</a></li>
-<li><a href="#section-4">When is an rkisp1 configuration applied?</a></li>
-<li><a href="#section-5">How is request completion determined?</a></li>
+<li><a href="#section-1">Separating Buffer Completion from Request Completion</a></li>
+<li><a href="#section-2">Explicit Completion for Metadata and Completion Order</a></li>
+<li><a href="#section-3">Camera and Pipeline Handler Responsibilities</a></li>
+<li><a href="#section-4">Configuration Validation and Handler Application Conditions</a></li>
+<li><a href="#section-5">From Request Creation to Completion Signal</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Buffer completion and request completion are different</h2>
+</details><article><h2 id="section-1">Separating Buffer Completion from Request Completion</h2>
 <p>During capture, the request completion notification may not arrive immediately after the last buffer is filled.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completion"]
   v2["Handler request completion"]
   v3["Application completion &lt;br/&gt;notification"]
-  v1 --&gt;|"Does not automatically &lt;br/&gt;complete"| v2
-  v2 --&gt;|"Triggers when explicitly &lt;br/&gt;completed"| v3</pre>
-<p>It is easy to expect the request to complete automatically when all buffers are done, but the handler must explicitly complete the request before the common camera interface emits a completion signal. Treating the two completions as the same event cannot explain why the last buffer is done while the request remains incomplete.</p>
-<h2 id="section-2">Explicit completion for metadata and completion order</h2>
-<p>Previously, a request completed automatically when its last buffer finished. As a result, handlers could not delay completion while waiting for all metadata or guarantee that requests completed in queue order.</p>
-<p>To address this, handlers were changed to complete requests explicitly, and methods were added to the base class to help complete buffers and requests. Handlers must still call completeRequest() after finishing any necessary work following the last buffer. This gives them an opportunity to wait for metadata and manage completion order, but each handler must perform the necessary work.</p>
+  v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
+  v2 --&gt;|"Notifies after explicit &lt;br/&gt;completion"| v3</pre>
+<p>It is easy to assume that a request completes automatically when all its buffers are done, but the common camera interface emits a completion signal only when the handler explicitly completes the request. Treating both completions as the same event cannot explain a situation where the last buffer is done but the request is still incomplete.</p>
+<h2 id="section-2">Explicit Completion for Metadata and Completion Order</h2>
+<p>Previously, a request completed automatically when its last buffer finished. Handlers therefore could not defer completion while waiting for all metadata or guarantee that requests completed in queue order.</p>
+<p>To address this, request completion was changed to require explicit handling by the handler, and methods were added to the base class to help complete buffers and requests. Handlers must still call completeRequest() after completing any necessary work following the last buffer. This gives them an opportunity to wait for metadata and manage completion order, but each handler must perform the necessary work.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completion"]
   v2["Previous automatic &lt;br/&gt;completion"]
-  v3["Opportunity to handle &lt;br/&gt;metadata and ordering"]
+  v3["Opportunity to handle &lt;br/&gt;metadata and order"]
   v4["Explicit handler completion"]
   v1 --&gt;|"Completes automatically in &lt;br/&gt;the previous approach"| v2
-  v1 --&gt;|"Allows handling before &lt;br/&gt;explicit completion"| v3
+  v1 --&gt;|"With explicit completion"| v3
   v3 --&gt;|"Completes after necessary &lt;br/&gt;work"| v4</pre>
-<p>Explicit completion does not always mean a delay. When it was introduced, the three existing handlers completed requests as soon as the buffers completed because they did not need more complex processing.</p>
-<h2 id="section-3">Common responsibilities and handler responsibilities</h2>
+<p>Explicit completion does not always mean a delay. When it was introduced, the three existing handlers needed no more complex processing, so they completed requests as soon as their buffers completed.</p>
+<h2 id="section-3">Camera and Pipeline Handler Responsibilities</h2>
 <p>The application uses Camera to manage configurations and requests, while the associated PipelineHandler implements hardware-specific processing.</p>
 <pre class="mermaid">flowchart TB
   v1["Application"]
@@ -47,23 +47,23 @@
   v2 --&gt;|"Holds the handler"| v3
   v3 --&gt;|"Delegates configuration and &lt;br/&gt;device request processing"| v4</pre>
 <p>Camera provides configuration generation and application, request creation and submission, start and stop operations, and completion signals. The handler provides implementation points for configuration generation and application, buffer export, and device request processing. It also handles request registration and common queue processing. This boundary lets applications use the same interface while delegating camera-specific processing to the associated handler.</p>
-<h2 id="section-4">When is an rkisp1 configuration applied?</h2>
-<p>A stream configuration generated by rkisp1 is applied by the handler only when validation returns exactly Valid.</p>
+<h2 id="section-4">Configuration Validation and Handler Application Conditions</h2>
+<p>Even a stream configuration generated by rkisp1 is applied by the handler only when validation returns exactly Valid.</p>
 <pre class="mermaid">flowchart TB
-  v1["Role-based rkisp1 &lt;br/&gt;configuration"]
+  v1["rkisp1 configuration by role"]
   v2["Configuration validation"]
   v3["Valid"]
   v4["Adjusted or Invalid"]
   v5["Handler configuration &lt;br/&gt;application"]
   v6["Configuration review"]
-  v1 --&gt;|"Validates"| v2
-  v2 --&gt;|"Returns Valid if valid"| v3
-  v2 --&gt;|"Returns Adjusted or Invalid"| v4
+  v1 --&gt;|"Validates the configuration"| v2
+  v2 --&gt;|"Returns Valid for a valid &lt;br/&gt;configuration"| v3
+  v2 --&gt;|"Returns Adjusted or Invalid &lt;br/&gt;when the configuration is &lt;br/&gt;adjusted or cannot be made &lt;br/&gt;valid"| v4
   v3 --&gt;|"Applies in an allowed state"| v5
   v4 --&gt;|"Rejects this application &lt;br/&gt;attempt"| v6</pre>
-<p>The rkisp1 handler generates a configuration from paths selected for the requested roles and configures the sensor and pipeline when applying it. When Camera is in a state that allows configuration, a validation result of Adjusted prevents that call from applying the configuration even if the values were changed to feasible ones. The application must decide whether to accept the adjusted values or try others. Invalid means automatic adjustment is not possible. A handler application error or a missing stream association after application also prevents successful configuration.</p>
-<h2 id="section-5">How is request completion determined?</h2>
-<p>Even though the common interface handles request creation and submission, the handler must explicitly complete the request after the last buffer.</p>
+<p>The rkisp1 handler generates a configuration from paths selected for the requested roles and configures the sensor and pipeline when applying it. When Camera is in a state that permits configuration and validation returns Adjusted, the call does not apply the configuration even though the values have been changed to feasible ones. The application must decide whether to accept the adjusted values or try others. Invalid means automatic adjustment is impossible. A handler application error or missing stream association after application also prevents successful configuration.</p>
+<h2 id="section-5">From Request Creation to Completion Signal</h2>
+<p>Even when request creation and submission use the common interface, the handler must explicitly complete the request after the last buffer.</p>
 <pre class="mermaid">flowchart TB
   v1["Request creation and &lt;br/&gt;registration"]
   v2["Request submission checks"]
@@ -76,15 +76,15 @@
   v3 --&gt;|"Handles buffer completion"| v4
   v4 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v5
   v5 --&gt;|"Notifies on completion"| v6</pre>
-<p>Camera creates requests in the Configured or Running state and registers them with the handler, but registration alone does not submit them to the device. On submission, it checks that the camera is Running, the request belongs to the camera, and the request’s buffers and active streams meet the submission requirements. The handler separates common request processing from hardware-specific device request processing. Even after the last buffer completes, the handler must explicitly complete the request, and a completion signal does not always mean capture succeeded. Next, see how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="index.html"><small>Previous</small>How capture requests are processed across cameras ←</a><a class="next" href="chapter-02.html"><small>Next</small>Why can the preference list prevent a handler from being found when a camera is connected? →</a></nav>
+<p>Camera creates requests in the Configured or Running state and registers them with the handler, but registration alone does not submit them to the device. On submission, it checks the Running state, request ownership, buffers, and active streams, among other things. The handler separates common request processing from hardware-specific device request processing. The handler must explicitly complete the request even after the last buffer finishes, and a completion signal does not always indicate a successful capture. Next, see how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="index.html"><small>Previous</small>How capture requests are processed across different cameras ←</a><a class="next" href="chapter-02.html"><small>Next</small>Camera Discovery and Pipeline Handler Matching →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Buffer completion and request completion are different</a></li>
-<li><a href="#section-2">Explicit completion for metadata and completion order</a></li>
-<li><a href="#section-3">Common responsibilities and handler responsibilities</a></li>
-<li><a href="#section-4">When is an rkisp1 configuration applied?</a></li>
-<li><a href="#section-5">How is request completion determined?</a></li>
+<li><a href="#section-1">Separating Buffer Completion from Request Completion</a></li>
+<li><a href="#section-2">Explicit Completion for Metadata and Completion Order</a></li>
+<li><a href="#section-3">Camera and Pipeline Handler Responsibilities</a></li>
+<li><a href="#section-4">Configuration Validation and Handler Application Conditions</a></li>
+<li><a href="#section-5">From Request Creation to Completion Signal</a></li>
 </ul>
 </div>
 </nav></aside></div>

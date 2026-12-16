@@ -1,93 +1,93 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why isn't a completed capture request immediately requeued? · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-07.html"><link rel="alternate" hreflang="en" href="chapter-07.html"></head>
+<title>Capture session completion and request reuse · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-07.html"><link rel="alternate" hreflang="en" href="chapter-07.html"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
 <div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-07.html">한국어</a><a lang="en" hreflang="en" href="chapter-07.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-07.pdf" download="chapter-07.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-07.md" download="chapter-07.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html">Request Completion</a><a href="chapter-07.html" aria-current="page">Buffer Reuse</a><a href="chapter-08.html">IPA and Sensor Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
-<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Why isn't a completed capture request immediately requeued?</p><h1>Why isn't a completed capture request immediately requeued?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Common Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Streams and Routing</a><a href="chapter-04.html">Sensor and RAW Validation</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Device Buffer Preparation</a><a href="chapter-06.html">Request Submission and Completion</a><a href="chapter-07.html" aria-current="page">Session Request Reuse</a><a href="chapter-08.html">IPA and Frame Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Platform Buffer Connections</a><a href="chapter-11.html">Platform Completion and Shutdown</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Capture session completion and request reuse</p><h1>Capture session completion and request reuse</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Why wait for buffers after completion?</a></li>
-<li><a href="#section-2">Why defer the completion callback to the event loop?</a></li>
-<li><a href="#section-3">What happens when the sink releases a request?</a></li>
-<li><a href="#section-4">Capture and submission counts have separate limits</a></li>
-<li><a href="#section-5">Request results and controls are cleared even when buffers are retained</a></li>
+<li><a href="#section-1">Sink buffer retention and waiting for reuse</a></li>
+<li><a href="#section-2">Sink release signal and requeueing paths</a></li>
+<li><a href="#section-3">Capture completion count and queue submission limit</a></li>
+<li><a href="#section-4">Completion callbacks and event loop processing</a></li>
+<li><a href="#section-5">Preserving buffer associations and resetting request state</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Why wait for buffers after completion?</h2>
+</details><article><h2 id="section-1">Sink buffer retention and waiting for reuse</h2>
 <p>A completed capture request is not immediately requeued if the sink is still using its buffers.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
-  v2["Check results"]
-  v3["Sink holds request"]
-  v4["Awaiting reuse"]
-  v1 --&gt;|"Check results if the limit &lt;br/&gt;has not yet been reached"| v2
-  v2 --&gt;|"Sink may hold the request"| v3
-  v3 --&gt;|"Defer while held"| v4</pre>
-<p>Once the buffers are filled and the request completes, you might expect to capture again immediately. But the sink may hold the request even after the session reads the results, so capture completion and buffer availability must be considered separately. If the capture limit has already been reached when processing begins, the session returns before reading the results.</p>
-<h2 id="section-2">Why defer the completion callback to the event loop?</h2>
-<p>Lengthy processing in the completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The design document recommends avoiding prolonged blocking of this thread.</p>
-<pre class="mermaid">flowchart TB
-  v1["Completion callback"]
-  v2["CameraManager thread"]
-  v3["Event loop"]
-  v4["Completed request processing"]
-  v1 --&gt;|"Runs on this thread"| v2
-  v1 --&gt;|"Defers uncancelled requests"| v3
-  v3 --&gt;|"Processes later"| v4</pre>
-<p>The current cam session ignores cancelled requests and defers processing of other completed requests to the event loop. Even with deferred processing, buffers cannot be reused while the sink holds the request; when it releases the request depends on the sink implementation.</p>
-<h2 id="section-3">What happens when the sink releases a request?</h2>
-<p>If the sink indicates that it holds the request, the session waits for a release signal and then attempts to reuse it.</p>
+  v2["Result inspection"]
+  v3["Sink retains request"]
+  v4["Waiting for reuse"]
+  v1 --&gt;|"Inspect if the limit has &lt;br/&gt;not been reached"| v2
+  v2 --&gt;|"Sink may retain the request"| v3
+  v3 --&gt;|"Defer reuse while retained"| v4</pre>
+<p>Once the buffers are filled and the request is complete, it is easy to expect another capture immediately. However, the sink may retain the request even after the session reads the results, so capture completion and buffer availability must be considered separately. If the capture limit has already been reached when processing starts, the session returns before reading the results.</p>
+<h2 id="section-2">Sink release signal and requeueing paths</h2>
+<p>When the sink indicates that it has retained a request, the session waits for a release signal before attempting reuse.</p>
 <pre class="mermaid">flowchart TB
   v1["Completion processing"]
   v2["Sink returns false"]
   v3["Release signal"]
   v4["Reuse attempt"]
-  v5["No sink or sink returns true"]
-  v6["Normal-path reuse attempt"]
-  v1 --&gt;|"Proceeds if the sink holds &lt;br/&gt;the request"| v2
-  v2 --&gt;|"Waits for a later signal"| v3
-  v3 --&gt;|"Triggers release handling"| v4
-  v1 --&gt;|"Proceeds if the sink does &lt;br/&gt;not hold the request"| v5
-  v5 --&gt;|"Proceeds if the capture &lt;br/&gt;limit has not been reached"| v6</pre>
-<p>The session ignores cancelled completed requests and defers processing of the rest to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled. If the sink's processRequest returns false, normal completion processing does not immediately requeue the request. Instead, sinkRelease attempts reuse when the requestProcessed signal connected at startup arrives. If there is no sink or it returns true, and the capture limit has not been reached, the normal path attempts reuse immediately. Check the sink implementation to see when it actually emits the signal.</p>
-<h2 id="section-4">Capture and submission counts have separate limits</h2>
+  v5["No sink or true return"]
+  v6["Normal path reuse attempt"]
+  v1 --&gt;|"Continue if the sink &lt;br/&gt;retains the request"| v2
+  v2 --&gt;|"Wait for the signal"| v3
+  v3 --&gt;|"Trigger release handling"| v4
+  v1 --&gt;|"Continue if the sink does &lt;br/&gt;not retain the request"| v5
+  v5 --&gt;|"Continue if the capture &lt;br/&gt;limit has not been reached"| v6</pre>
+<p>The session ignores cancelled completed requests and defers processing of the others to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled. If the sink's processRequest returns false, normal completion processing does not immediately requeue the request. Instead, sinkRelease attempts reuse when it receives the requestProcessed signal connected at startup. If there is no sink or it returns true, and the capture limit has not been reached, the normal path attempts reuse immediately. Check the sink implementation to determine when it actually emits the signal.</p>
+<h2 id="section-3">Capture completion count and queue submission limit</h2>
 <p>When the capture limit is reached, normal completion processing signals completion and returns. A separate queue limit also applies to submission attempts on the release path.</p>
 <pre class="mermaid">flowchart TB
-  v1["Increment completion count &lt;br/&gt;after sink processing"]
+  v1["Completion count increment &lt;br/&gt;after sink processing"]
   v2["Capture limit reached"]
-  v3["Emit captureDone and return"]
+  v3["captureDone emission and &lt;br/&gt;return"]
   v4["Reuse after sink release"]
   v5["Queue limit check"]
   v6["Camera submission attempt"]
-  v1 --&gt;|"Proceeds when a nonzero &lt;br/&gt;limit is reached"| v2
-  v2 --&gt;|"Signals completion"| v3
-  v4 --&gt;|"Checks before submission"| v5
-  v5 --&gt;|"Allows submission if the &lt;br/&gt;limit is zero or not yet &lt;br/&gt;reached"| v6</pre>
-<p>Even if the sink holds the request, the session increments the completion count after sink processing and result output. When a nonzero capture limit is reached, it emits captureDone and returns from normal completion processing. If the sink later sends a release signal, sinkRelease attempts to reuse and queue the request without checking the completed capture count, but does not submit it to the camera if the queue count has reached or exceeded the limit. If the limit is zero, neither limit check applies. The queue count is incremented before the camera submission call, so it cannot be assumed to count successful submissions.</p>
-<h2 id="section-5">Request results and controls are cleared even when buffers are retained</h2>
-<p>ReuseBuffers resets the request state needed for the next submission while retaining the existing stream-to-buffer associations.</p>
+  v1 --&gt;|"Continue when the nonzero &lt;br/&gt;limit is reached"| v2
+  v2 --&gt;|"Signal completion"| v3
+  v4 --&gt;|"Check before submission"| v5
+  v5 --&gt;|"Allow if the limit is zero &lt;br/&gt;or not yet reached"| v6</pre>
+<p>Even if the sink retains the request, the session increments the completion count after sink processing and result output. When it reaches a nonzero capture limit, it emits captureDone and returns from normal completion processing. If the sink later sends a release signal, sinkRelease attempts reuse and calls the queue function without checking the capture completion count, but does not submit to the camera if the queue count is at or above the limit. Neither limit check applies when the limit is zero. The queue count is incremented before the camera submission call, so it cannot be assumed to count successful submissions.</p>
+<h2 id="section-4">Completion callbacks and event loop processing</h2>
+<p>Lengthy processing in a completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The design documentation recommends avoiding prolonged blocking of this thread.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion callback"]
+  v2["CameraManager thread"]
+  v3["Event loop"]
+  v4["Completed request processing"]
+  v1 --&gt;|"Run on this thread"| v2
+  v1 --&gt;|"Defer non-cancelled requests"| v3
+  v3 --&gt;|"Process later"| v4</pre>
+<p>The current cam session ignores cancelled requests and defers processing of other completed requests to the event loop. Even with deferred processing, buffers cannot be reused while the sink retains the request, and the release timing depends on the sink implementation.</p>
+<h2 id="section-5">Preserving buffer associations and resetting request state</h2>
+<p>ReuseBuffers preserves existing stream-to-buffer associations while resetting request state for the next submission.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
   v2["ReuseBuffers"]
-  v3["Retain buffer associations"]
-  v4["Clear controls and result &lt;br/&gt;metadata"]
+  v3["Preserved buffer &lt;br/&gt;associations"]
+  v4["Reset controls and result &lt;br/&gt;metadata"]
   v5["Fence usage path"]
   v6["Default and buffer &lt;br/&gt;reattachment"]
-  v1 --&gt;|"Resets for reuse"| v2
-  v2 --&gt;|"Retains associations"| v3
-  v2 --&gt;|"Clears previous values"| v4
-  v5 --&gt;|"Consider reattaching with &lt;br/&gt;required fences"| v6</pre>
-<p>Treating the request and buffers as having the same state cannot explain how existing buffers are reused while previous controls and result metadata are cleared. An empty buffer map does not acquire new buffers, and this does not establish whether the buffer's own frame metadata is cleared. The specification says not to use this flag with fences, so consider resetting with Default and reattaching the buffers with the necessary fences. If a buffer still has an earlier fence, retrieve it first. Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. See the next chapter on IPA exchanges for how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/cc00c9690257ca82f311a62af3a7c5d7056cfe3b/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-06.html"><small>Previous</small>In what order do requests complete after submission to the device? ←</a><a class="next" href="chapter-08.html"><small>Next</small>Why look up sensor control history again after the image buffer is ready? →</a></nav>
+  v1 --&gt;|"Reset for reuse"| v2
+  v2 --&gt;|"Preserve associations"| v3
+  v2 --&gt;|"Clear previous values"| v4
+  v5 --&gt;|"Consider reattachment with &lt;br/&gt;required fences"| v6</pre>
+<p>Treating requests and buffers as having the same state cannot explain how existing buffers can be reused while previous controls and result metadata are cleared. An empty buffer map does not gain new buffers, and it is not established here whether the buffers' own frame metadata is cleared. The specification says not to use this flag with fences, so consider resetting with Default and reattaching the buffers with the required fences. If a buffer still has a previous fence, it must first be retrieved. Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. See the IPA exchange in the next chapter for how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-06.html"><small>Previous</small>Common request submission and ordered completion ←</a><a class="next" href="chapter-08.html"><small>Next</small>IPA Frame Processing and Delayed Sensor Controls →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Why wait for buffers after completion?</a></li>
-<li><a href="#section-2">Why defer the completion callback to the event loop?</a></li>
-<li><a href="#section-3">What happens when the sink releases a request?</a></li>
-<li><a href="#section-4">Capture and submission counts have separate limits</a></li>
-<li><a href="#section-5">Request results and controls are cleared even when buffers are retained</a></li>
+<li><a href="#section-1">Sink buffer retention and waiting for reuse</a></li>
+<li><a href="#section-2">Sink release signal and requeueing paths</a></li>
+<li><a href="#section-3">Capture completion count and queue submission limit</a></li>
+<li><a href="#section-4">Completion callbacks and event loop processing</a></li>
+<li><a href="#section-5">Preserving buffer associations and resetting request state</a></li>
 </ul>
 </div>
 </nav></aside></div>

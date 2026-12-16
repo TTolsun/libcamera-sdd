@@ -1,10 +1,10 @@
 <!doctype html>
 <html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>IPA 프레임 처리와 지연 센서 제어</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-08.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-08.md" download="chapter-08.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>이미지 버퍼가 준비됐는데 왜 센서 제어 이력을 다시 조회할까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><h2 id="d1-section-1">버퍼가 준비된 뒤에도 남는 일</h2>
+<main id="main"><section class="full-page" id="doc-1"><h1>IPA 프레임 처리와 지연 센서 제어</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">버퍼 준비 이후의 제어 이력과 메타데이터</h2>
 <p>이미지 버퍼가 준비된 뒤에도 그 프레임에 대응하는 센서 제어값과 결과 메타데이터를 처리할 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;취소되지 않은 RAW 이미지&quot;]
@@ -15,22 +15,7 @@
   v2 --&gt;|&quot;조회한 값을 전달한다&quot;| v3
   v3 --&gt;|&quot;프레임 번호로 연결한다&quot;| v4</pre>
 <p>버퍼가 채워지면 필요한 처리가 모두 끝났다고 예상하기 쉽습니다. 하지만 rkisp1은 취소되지 않은 RAW 이미지 버퍼의 시퀀스로 제어 이력을 조회해 IPA에 전달하고, IPA가 내보낸 메타데이터를 해당 요청에 병합합니다. 버퍼 준비와 요청 완료를 같은 사건으로 볼 수 없는 사례입니다.</p>
-<h2 id="d1-section-2">IPA는 어떻게 준비될까요?</h2>
-<p>관리자는 이름과 버전 범위로 모듈을 찾고 서명 유효성에 따라 프록시를 선택합니다.</p>
-<pre class="mermaid">flowchart TB
-  v1[&quot;이름과 버전&quot;]
-  v2[&quot;일치하는 모듈&quot;]
-  v3[&quot;Threaded 프록시&quot;]
-  v4[&quot;Isolated 프록시&quot;]
-  v5[&quot;생성 실패&quot;]
-  v1 --&gt;|&quot;일치하는 모듈을 찾는다&quot;| v2
-  v1 --&gt;|&quot;모듈이 없으면 반환한다&quot;| v5
-  v2 --&gt;|&quot;서명이 유효하면 생성한다&quot;| v3
-  v2 --&gt;|&quot;서명이 유효하지 않으면 &lt;br/&gt;생성한다&quot;| v4
-  v3 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5
-  v4 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5</pre>
-<p>IPA는 공통 인터페이스와 C 연결 생성 진입점을 제공하고 rkisp1 모듈은 이 진입점에서 자신의 IPA를 만듭니다. rkisp1은 버전 1을 요청하고 센서 제어, 파라미터 완료, 메타데이터 콜백을 연결하며 생성이나 초기화가 실패하면 로드도 실패합니다. 제공된 범위에서는 검색과 서명 검증의 내부 방식, 파이프라인에서 관리자까지의 호출 연결, 각 프록시의 실제 스레드나 프로세스 경계를 확인할 수 없습니다.</p>
-<h2 id="d1-section-3">요청은 RAW 여부에 따라 갈라집니다</h2>
+<h2 id="d1-section-2">RAW와 비 RAW의 파라미터 및 통계 처리</h2>
 <p>파이프라인은 프레임 번호와 요청 제어값을 IPA에 전달한 뒤 RAW 여부에 맞춰 버퍼를 준비합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;요청과 프레임 번호&quot;]
@@ -57,7 +42,7 @@
   v5 --&gt;|&quot;취소되면 표시한다&quot;| v10
   v7 --&gt;|&quot;취소되면 표시한다&quot;| v10</pre>
 <p>IPA는 전달받은 번호의 프레임 컨텍스트를 할당합니다. 비 RAW에서는 파라미터 계산이 끝나면 파라미터 버퍼를 먼저 큐에 넣고 성공한 경우에만 통계와 이미지 버퍼를 큐에 넣습니다. 취소되지 않은 통계 버퍼가 준비되면 파이프라인은 그 시퀀스로 지연 제어 이력을 조회하고 해당 프레임 번호와 통계 버퍼 쿠키를 함께 processStats에 전달합니다. RAW에서는 파라미터 계산 대신 존재하는 이미지 경로 버퍼를 직접 큐에 넣고, 취소되지 않은 버퍼가 준비되면 이미지 시퀀스로 조회한 이력을 프레임 번호 및 식별자 0과 함께 전달합니다. 어느 쪽이든 해당 버퍼가 취소되면 통계 처리를 호출하지 않고 메타데이터 처리가 끝난 것으로 표시합니다.</p>
-<h2 id="d1-section-4">프레임 번호와 시퀀스는 왜 둘 다 필요할까요?</h2>
+<h2 id="d1-section-3">프레임 번호와 버퍼 시퀀스의 역할</h2>
 <p>프레임 번호는 요청과 결과를 연결하고 장치 시퀀스는 센서 제어 이력을 조회합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;프레임 번호&quot;]
@@ -74,7 +59,7 @@
   v6 --&gt;|&quot;비 RAW에서 통계를 제공한다&quot;| v7
   v1 --&gt;|&quot;처리할 프레임을 지정한다&quot;| v7</pre>
 <p>비 RAW 통계 처리에 전달되는 프레임 번호는 버퍼에서 찾은 요청 정보의 번호이며, 현재 프레임 번호를 장치 시퀀스보다 크게 갱신하는 경우에도 이 전달값은 바뀌지 않습니다. IPA는 비 RAW에서 쿠키로 매핑된 통계 버퍼에 접근하고, RAW에서는 통계 포인터를 null로 두므로 식별자 0으로 통계 버퍼를 읽지 않습니다. 프레임 번호와 시퀀스를 하나로 취급하면 둘이 다를 때 결과 연결과 제어 이력 조회를 함께 설명할 수 없습니다.</p>
-<h2 id="d1-section-5">센서 제어와 메타데이터의 경로</h2>
+<h2 id="d1-section-4">센서 제어 큐와 요청 메타데이터</h2>
 <p>IPA가 내보낸 센서 제어값은 지연 큐로 가고 메타데이터는 해당 요청에 병합됩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;IPA 알고리즘 처리&quot;]
@@ -87,7 +72,22 @@
   v1 --&gt;|&quot;센서 제어 뒤 내보낸다&quot;| v4
   v4 --&gt;|&quot;프레임 번호로 찾아 병합한다&quot;| v5</pre>
 <p>IPA는 전달받은 센서 제어값에서 추출한 값을 해당 프레임 컨텍스트에 기록하고 활성 알고리즘을 실행합니다. RAW 설정에서는 RAW를 지원하지 않는 알고리즘이 비활성화됩니다. 파이프라인의 센서 제어 콜백은 프레임 인자를 사용하지 않고 큐 삽입 결과도 확인하지 않으므로 제어값이 반드시 받아들여졌다고 볼 수 없습니다. 두 결과를 같은 즉시 적용 결과로 묶으면 메타데이터가 요청에 연결되는 일과 제어별 지연에 맞춰 센서에 쓰는 일을 설명하기 어렵습니다.</p>
-<h2 id="d1-section-6">VBLANK를 왜 다른 제어값보다 먼저 쓸까요?</h2>
+<h2 id="d1-section-5">지연 제어 이력과 실제 센서 적용</h2>
+<p>지연 제어 이력은 시퀀스에 대응하도록 저장한 값을 돌려주며 센서를 다시 읽지는 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;센서별 제어 지연&quot;]
+  v2[&quot;프레임 시작&quot;]
+  v3[&quot;제어값 쓰기&quot;]
+  v4[&quot;장치 시퀀스&quot;]
+  v5[&quot;저장된 이력&quot;]
+  v6[&quot;실제 센서 적용&quot;]
+  v1 --&gt;|&quot;제어별 쓰기 시점을 정한다&quot;| v3
+  v2 --&gt;|&quot;갱신된 값을 쓰게 한다&quot;| v3
+  v4 --&gt;|&quot;최대 지연을 반영해 조회한다&quot;| v5
+  v5 --&gt;|&quot;일치 여부를 별도로 확인해야 &lt;br/&gt;한다&quot;| v6
+  v3 --&gt;|&quot;쓰기 성공과 센서 지연에 &lt;br/&gt;따라 영향을 준다&quot;| v6</pre>
+<p>카메라 생성 시 센서별 지연으로 지연 제어를 만들고 프레임 시작에 쓰기를 연결합니다. 제어별 지연과 최대 지연의 차이에 따라 갱신된 값을 나눠 쓰며 우선순위가 지정된 VBLANK는 먼저 별도로 씁니다. 조회는 시퀀스에서 최대 지연을 뺀 위치를 사용하되 음수이면 0을 사용합니다. 문서는 충분한 요청 큐 깊이를 적용 조건으로 설명하며 16칸 이력에서 너무 오래된 값을 읽지 않도록 요구합니다. 이벤트 전달과 센서 지연이 모델에 맞고 쓰기가 성공해야 이력이 실제 적용값에 대응한다고 볼 수 있고, IPA가 제어를 내보낼 때의 프레임 번호에도 센서 내부 지연을 고려해야 한다는 TODO가 남아 있습니다.</p>
+<h2 id="d1-section-6">VBLANK 우선 쓰기와 노출 한계</h2>
 <p>VBLANK와 EXPOSURE를 한 번의 VIDIOC_S_EXT_CTRLS 호출로 설정하면 새 EXPOSURE가 거부될 수 있었습니다. 노출 시간 변경으로 VBLANK 한계가 바뀌는 경우 드라이버가 이전 VBLANK를 기준으로 EXPOSURE를 검사할 수 있었기 때문입니다. 같은 호출에서 VBLANK를 먼저 나열해도 이 문제는 해결되지 않았습니다.</p>
 <p>이를 해결하도록 현재 rkisp1은 VBLANK를 우선 쓰기 대상으로 지정합니다. 같은 쓰기 처리에서 두 값이 모두 갱신됐다면 DelayedControls는 VBLANK를 별도 호출로 먼저 쓰고 나머지 제어값을 모아 씁니다. 이 순서 덕분에 드라이버가 새 EXPOSURE를 받기 전에 허용 한계를 갱신할 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
@@ -103,24 +103,68 @@
   v4 --&gt;|&quot;드라이버가 갱신할 수 있음&quot;| v5
   v4 --&gt;|&quot;성공 확인 없이 호출&quot;| v6</pre>
 <p>제어별 지연이 다르면 두 값의 쓰기 시점도 다를 수 있습니다. 현재 코드는 우선 쓰기의 성공이나 한계 갱신을 확인하지 않고 나머지 쓰기를 호출하므로 실제 적용까지 보장하지는 않습니다. DelayedControls는 생성할 때 지정한 제어값만 처리하므로 즉시 적용할 값도 지연 0으로 명시해야 합니다.</p>
-<h2 id="d1-section-7">이력 조회가 실제 적용을 증명할까요?</h2>
-<p>지연 제어 이력은 시퀀스에 대응하도록 저장한 값을 돌려주며 센서를 다시 읽지는 않습니다.</p>
+<h2 id="d1-section-7">IPA 모듈 탐색과 프록시 선택</h2>
+<p>관리자는 이름과 버전 범위로 모듈을 찾고 서명 유효성에 따라 프록시를 선택합니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;센서별 제어 지연&quot;]
-  v2[&quot;프레임 시작&quot;]
-  v3[&quot;제어값 쓰기&quot;]
-  v4[&quot;장치 시퀀스&quot;]
-  v5[&quot;저장된 이력&quot;]
-  v6[&quot;실제 센서 적용&quot;]
-  v1 --&gt;|&quot;제어별 쓰기 시점을 정한다&quot;| v3
-  v2 --&gt;|&quot;갱신된 값을 쓰게 한다&quot;| v3
-  v4 --&gt;|&quot;최대 지연을 반영해 조회한다&quot;| v5
-  v5 --&gt;|&quot;일치 여부를 별도로 확인해야 &lt;br/&gt;한다&quot;| v6
-  v3 --&gt;|&quot;쓰기 성공과 센서 지연에 &lt;br/&gt;따라 영향을 준다&quot;| v6</pre>
-<p>카메라 생성 시 센서별 지연으로 지연 제어를 만들고 프레임 시작에 쓰기를 연결합니다. 제어별 지연과 최대 지연의 차이에 따라 갱신된 값을 나눠 쓰며 우선순위가 지정된 VBLANK는 먼저 별도로 씁니다. 조회는 시퀀스에서 최대 지연을 뺀 위치를 사용하되 음수이면 0을 사용합니다. 문서는 충분한 요청 큐 깊이를 적용 조건으로 설명하며 16칸 이력에서 너무 오래된 값을 읽지 않도록 요구합니다. 이벤트 전달과 센서 지연이 모델에 맞고 쓰기가 성공해야 이력이 실제 적용값에 대응한다고 볼 수 있고, IPA가 제어를 내보낼 때의 프레임 번호에도 센서 내부 지연을 고려해야 한다는 TODO가 남아 있습니다.</p>
-<h2 id="d1-section-8">다음에 확인할 프레임 상태</h2>
-<p>다음 장에서 IPA에 전달된 프레임 상태와 측정값이 자동 노출 처리에 어떻게 쓰이는지 확인하세요.</p>
-<p>실제 센서 적용까지 판단해야 한다면 프레임 시작 이벤트 전달, 센서별 지연, 장치 쓰기 결과와 충분한 요청 큐 깊이를 함께 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/96c0eb338e5e9168147538736b688601c00b87f9"><code>96c0eb338e5e</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+  v1[&quot;이름과 버전&quot;]
+  v2[&quot;일치하는 모듈&quot;]
+  v3[&quot;Threaded 프록시&quot;]
+  v4[&quot;Isolated 프록시&quot;]
+  v5[&quot;생성 실패&quot;]
+  v1 --&gt;|&quot;일치하는 모듈을 찾는다&quot;| v2
+  v1 --&gt;|&quot;모듈이 없으면 반환한다&quot;| v5
+  v2 --&gt;|&quot;서명이 유효하면 생성한다&quot;| v3
+  v2 --&gt;|&quot;서명이 유효하지 않으면 &lt;br/&gt;생성한다&quot;| v4
+  v3 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5
+  v4 --&gt;|&quot;프록시가 유효하지 않으면 &lt;br/&gt;반환한다&quot;| v5</pre>
+<p>IPA는 공통 인터페이스와 C 연결 생성 진입점을 제공하고 rkisp1 모듈은 이 진입점에서 자신의 IPA를 만듭니다. rkisp1은 버전 1을 요청하고 센서 제어, 파라미터 완료, 메타데이터 콜백을 연결하며 생성이나 초기화가 실패하면 로드도 실패합니다. 제공된 범위에서는 검색과 서명 검증의 내부 방식, 파이프라인에서 관리자까지의 호출 연결, 각 프록시의 실제 스레드나 프로세스 경계를 확인할 수 없습니다.</p>
+<h2 id="d1-section-8">IPU3 공유 버퍼의 매핑 수명</h2>
+<p>같은 프레임의 파라미터와 처리 후 통계를 위해 핸들러는 두 종류의 버퍼를 IPA와 공유합니다. 설계 문서는 start 전에 mapBuffers로 전달해 CPU가 접근할 수 있게 매핑하고, 스트리밍 중에는 반복 매핑과 파일 핸들 전달을 피하도록 버퍼 ID를 사용한다고 설명합니다.</p>
+<p>IPU3 핸들러 구현도 두 종류의 버퍼에 ID를 붙여 전달한 뒤 IPA를 시작합니다. 정상 중지 경로에서는 IPA를 멈춘 뒤 unmapBuffers를 요청하고 버퍼를 해제하며, IPA는 요청된 ID가 있으면 매핑 목록에서 지우고 없으면 건너뜁니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;버퍼 공유&quot;]
+  v2[&quot;IPA 시작&quot;]
+  v3[&quot;프레임 처리&quot;]
+  v4[&quot;IPA 중지&quot;]
+  v5[&quot;매핑 해제&quot;]
+  v6[&quot;버퍼 해제&quot;]
+  v1 --&gt;|&quot;매핑한 뒤 시작한다&quot;| v2
+  v2 --&gt;|&quot;ID로 버퍼를 사용한다&quot;| v3
+  v3 --&gt;|&quot;처리를 중지한다&quot;| v4
+  v4 --&gt;|&quot;핸들러가 해제를 요청한다&quot;| v5
+  v5 --&gt;|&quot;핸들러가 버퍼를 해제한다&quot;| v6</pre>
+<p>설계상 ImgU가 프레임을 성공적으로 처리하면 IPA는 processStats로 통계를 받아 처리하고 metadataReady로 메타데이터를 반환합니다. 알고리즘은 매핑 해제 전에 버퍼 접근을 끝내야 합니다. 해제 후에는 보관한 주소로도 접근할 수 없습니다.</p>
+<h2 id="d1-section-9">IPU3 파라미터 구조체와 use 플래그</h2>
+<p>IPU3 알고리즘 개발자가 한 프레임에 새 ISP 설정을 전달하려고 구조체 일부만 바꾸고 use flag를 켰다고 합시다. 재사용된 파라미터 버퍼에는 예상과 달리 초기화되지 않은 값이나 이전 프레임의 값이 남아, flag가 켜진 구조체 전체가 적절한 값이어야 한다는 조건이 깨질 수 있습니다.</p>
+<p>현재 computeParams는 버퍼 전체가 아니라 use 필드만 초기화하고 각 알고리즘의 prepare를 호출합니다. 커널은 use flag가 켜진 구조체만 읽으므로 알고리즘이 수정한 구조체의 flag를 설정하고 그 구조체 전체를 적절하게 초기화해야 합니다. 버퍼 전체를 지우면 이전 내용을 없앨 수 있지만 처리 비용이 들 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;파라미터 버퍼&quot;]
+  v2[&quot;use 초기화&quot;]
+  v3[&quot;알고리즘 prepare&quot;]
+  v4[&quot;구조체와 flag&quot;]
+  v5[&quot;완료 신호&quot;]
+  v6[&quot;ImgU 큐&quot;]
+  v1 --&gt;|&quot;ID를 찾으면 초기화한다&quot;| v2
+  v2 --&gt;|&quot;버퍼와 프레임 상태를 &lt;br/&gt;전달한다&quot;| v3
+  v3 --&gt;|&quot;알고리즘이 초기화하고 &lt;br/&gt;설정한다&quot;| v4
+  v4 --&gt;|&quot;prepare가 끝나면 신호를 낸다&quot;| v5
+  v5 --&gt;|&quot;핸들러가 RAW 프레임과 함께 &lt;br/&gt;큐에 넣는다&quot;| v6</pre>
+<p>같은 프레임의 버퍼 ID를 찾으면 IPA는 prepare가 끝난 뒤 별도 검증 없이 paramsComputed를 내보냅니다. 설계 문서에 따르면 핸들러는 이 버퍼를 RAW 프레임과 함께 ImgU에 큐에 넣습니다. 시험할 때는 안전하게 접근할 수 있는 시점에 켜진 flag와 구조체 전체를 확인하세요. ID가 없으면 오류를 기록하고 완료 신호 없이 반환합니다.</p>
+<h2 id="d1-section-10">IPU3 프레임 컨텍스트와 통계 대응</h2>
+<p>앞에서 준비한 프레임의 통계가 돌아왔을 때 가장 최근 상태만 읽으면 통계가 생성된 프레임에 적용된 상태와 다를 수 있습니다. 설계 문서는 필요한 알고리즘을 위해 프레임별 이력을 확장할 수 있다고 제안하면서, 문서 작성 당시에는 이력 없는 단일 IPAFrameContext를 사용한다고 설명합니다.</p>
+<p>제시된 IPU3 구현은 크기 16으로 컨텍스트 큐를 만들고 computeParams와 processStats에서 각각 프레임 번호로 상태를 조회합니다. FCQueue는 요청 번호와 센서 프레임 번호가 일치하고 단조 증가한다고 가정하며, 핸들러가 진행 중인 요청 수를 큐 크기 이내로 유지해야 합니다. 16은 큐 용량이지 프레임 지연의 보장값이 아닙니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;파라미터 준비&quot;]
+  v2[&quot;통계 처리&quot;]
+  v3[&quot;프레임 컨텍스트&quot;]
+  v4[&quot;완료 메타데이터&quot;]
+  v1 --&gt;|&quot;프레임 번호로 조회한다&quot;| v3
+  v2 --&gt;|&quot;프레임 번호로 조회한다&quot;| v3
+  v2 --&gt;|&quot;완료 프레임의 결과를 &lt;br/&gt;반환한다&quot;| v4</pre>
+<p>같은 프레임의 준비 상태와 통계, 완료 메타데이터를 추적해 확인하세요. 공개 ExposureTime 계약에서 ExposureTimeMode가 Auto일 때 요청한 ExposureTime 값은 무시되고, 메타데이터는 해당 프레임에 사용된 노출 시간을 나타냅니다. 요청보다 처리가 먼저 오면 FCQueue는 컨텍스트를 초기화하고 로그를 남기지만 늦은 요청의 제어값은 적용되지 않습니다. 이 기록에는 실제 반영 시점이나 기기 시험 결과가 없으므로 해당 프레임의 적용값과 메타데이터를 별도로 확인해야 합니다.</p>
+<h2 id="d1-section-11">프레임 상태와 센서 적용 조건</h2>
+<p>실제 센서 적용까지 판단해야 한다면 프레임 시작 이벤트 전달, 센서별 지연, 장치 쓰기 결과와 충분한 요청 큐 깊이를 함께 확인하세요.</p>
+<p>다음 장에서 IPA에 전달된 프레임 상태와 측정값이 자동 노출 처리에 어떻게 쓰이는지 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/96c0eb338e5e9168147538736b688601c00b87f9"><code>96c0eb338e5e</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/ipu3/ipu3.cpp"><code>src/ipa/ipu3/ipu3.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/ipu3/ipu3-ipa-design-guide.rst"><code>src/ipa/ipu3/ipu3-ipa-design-guide.rst</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/pipeline/ipu3/ipu3.cpp"><code>src/libcamera/pipeline/ipu3/ipu3.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/ipu3/ipa_context.h"><code>src/ipa/ipu3/ipa_context.h</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/ipa/libipa/fc_queue.cpp"><code>src/ipa/libipa/fc_queue.cpp</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/control_ids_core.yaml"><code>src/libcamera/control_ids_core.yaml</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

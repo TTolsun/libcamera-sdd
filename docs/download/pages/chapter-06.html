@@ -1,10 +1,10 @@
 <!doctype html>
 <html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>요청은 장치에 제출된 뒤 어떤 순서로 완료될까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>공통 요청의 제출과 순서 보장 완료</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-06.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-06.md" download="chapter-06.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>요청은 장치에 제출된 뒤 어떤 순서로 완료될까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><h2 id="d1-section-1">마지막 버퍼가 끝나도 기다리는 이유</h2>
+<main id="main"><section class="full-page" id="doc-1"><h1>공통 요청의 제출과 순서 보장 완료</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">마지막 버퍼 이후의 요청 완료 대기</h2>
 <p>마지막 버퍼가 끝나도 촬영 요청의 완료 통지는 바로 오지 않을 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;마지막 버퍼 완료&quot;]
@@ -15,7 +15,7 @@
   v2 --&gt;|&quot;제출 순서가 되면 알림&quot;| v4
   v3 --&gt;|&quot;앞선 요청이 끝날 때까지 미룸&quot;| v4</pre>
 <p>버퍼가 모두 끝나면 요청도 곧바로 완료될 것 같지만, 핸들러는 필요한 작업을 마친 뒤 요청 전체를 따로 완료해야 합니다. 그 요청이 완료 처리됐더라도 앞서 제출된 요청이 아직 끝나지 않았다면 애플리케이션 통지는 기다립니다.</p>
-<h2 id="d1-section-2">한 요청에 담기는 것</h2>
+<h2 id="d1-section-2">요청의 제어값과 스트림별 버퍼</h2>
 <p>cam 세션은 한 요청에 프레임의 제어값과 각 스트림의 버퍼를 함께 담습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;cam 요청&quot;]
@@ -26,7 +26,7 @@
   v1 --&gt;|&quot;스트림별로 연결함&quot;| v3
   v1 --&gt;|&quot;조회할 수 있게 함&quot;| v4</pre>
 <p>여러 스트림을 쓰는 사례에서 세션은 스트림별 할당 버퍼 수의 최솟값만큼 요청을 만들고, 각 요청에 같은 인덱스의 스트림별 버퍼를 넣습니다. 할당이나 버퍼 추가에 실패하면 구성을 중단하며, 모든 애플리케이션이 모든 스트림을 넣어야 한다는 뜻은 아닙니다. 카메라 시작에 성공한 뒤 제출하며 스크립트가 있으면 제출 직전에 해당 큐 번호의 제어값을 기존 값에 덮어써 병합합니다. 촬영 횟수 제한에 이미 도달했다면 제출하지 않습니다. 핸들러는 요청의 매개변수가 제공된 버퍼에 캡처되는 프레임에 적용되도록 장치를 설정해야 하지만, 실제 적용 시점은 여기서 확인할 수 없습니다.</p>
-<h2 id="d1-section-3">제출한 요청은 언제 장치에 전달될까요?</h2>
+<h2 id="d1-section-3">요청 준비 상태와 장치 큐 투입</h2>
 <p>대기열 맨 앞 요청이 준비되고 장치 큐에 여유가 있을 때만 핸들러가 그 요청을 장치 큐 함수에 전달합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;대기열 맨 앞 요청&quot;]
@@ -41,7 +41,7 @@
   v4 --&gt;|&quot;취소되지 않았으면 전달함&quot;| v5
   v4 --&gt;|&quot;이미 취소됐으면 전달 없이 &lt;br/&gt;완료함&quot;| v6</pre>
 <p>예를 들어 장치 큐가 최대치에 이르면 다음 요청은 대기열에 남습니다. 큐에 여유가 생겨도 맨 앞 요청이 준비되지 않았다면 뒤 요청이 준비됐더라도 먼저 투입하지 않습니다. 준비 신호나 요청 완료는 대기열 처리를 다시 유발할 수 있지만, 그때도 두 조건을 다시 확인합니다. 장치 큐 함수가 실패하면 요청을 취소하고 완료합니다. 준비 과정과 재처리의 모든 계기는 발췌에서 확인할 수 없습니다.</p>
-<h2 id="d1-section-4">버퍼 완료와 요청 완료의 경계</h2>
+<h2 id="d1-section-4">버퍼 완료 추적과 명시적 요청 완료</h2>
 <p>핸들러는 각 버퍼의 완료를 알리고 추적한 다음, 요청 전체는 별도로 명시해 완료합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;개별 버퍼 완료&quot;]
@@ -55,7 +55,7 @@
   v3 --&gt;|&quot;자동으로 완료하지 않음&quot;| v5
   v4 --&gt;|&quot;작업을 마친 뒤 호출함&quot;| v5</pre>
 <p>completeBuffer는 버퍼 완료 신호를 낸 뒤 추적 상태를 갱신하고 모든 버퍼가 끝났는지를 반환합니다. 마지막 버퍼 완료를 요청 완료와 한 사건으로 묶으면 핸들러가 그 뒤 필요한 작업을 수행할 여지를 설명할 수 없습니다. 핸들러는 completeRequest를 명시적으로 호출하며, 취소된 요청도 완료될 수 있습니다. completeRequest가 반환된 뒤에는 핸들러가 해당 요청에 접근해서는 안 됩니다.</p>
-<h2 id="d1-section-5">완료 통지에서 다음 확인으로</h2>
+<h2 id="d1-section-5">제출 순서에 따른 완료 통지와 결과 출력</h2>
 <p>요청이 완료 처리되어도 앞선 요청이 아직 대기 중이면 통지는 제출 순서를 기다립니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;앞선 요청이 대기 중&quot;]
@@ -65,7 +65,7 @@
   v1 --&gt;|&quot;완료될 때까지 미룸&quot;| v3
   v2 --&gt;|&quot;제출 순서가 되면 이어짐&quot;| v3
   v3 --&gt;|&quot;출력 조건을 충족하면 이어짐&quot;| v4</pre>
-<p>앞 요청이 Pending이면 뒤 요청이 먼저 완료 처리돼도 통지는 보류됩니다. 취소되지 않은 완료 요청에서 cam 세션은 각 버퍼의 시퀀스와 평면별 사용 바이트 수를 출력하고, 옵션이 켜져 있으면 요청 메타데이터도 출력합니다. 취소된 요청이나 촬영 횟수 제한에 이미 도달한 뒤 처리되는 요청은 이 출력 전에 반환됩니다. 완료 통지를 확인했다면 다음 장에서 세션이 결과를 읽은 뒤 요청을 언제 다시 촬영에 쓸 수 있는지 확인해 보세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<p>앞 요청이 Pending이면 뒤 요청이 먼저 완료 처리돼도 통지는 보류됩니다. 취소되지 않은 완료 요청에서 cam 세션은 각 버퍼의 시퀀스와 평면별 사용 바이트 수를 출력하고, 옵션이 켜져 있으면 요청 메타데이터도 출력합니다. 취소된 요청이나 촬영 횟수 제한에 이미 도달한 뒤 처리되는 요청은 이 출력 전에 반환됩니다. 완료 통지를 확인했다면 다음 장에서 세션이 결과를 읽은 뒤 요청을 언제 다시 촬영에 쓸 수 있는지 확인해 보세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

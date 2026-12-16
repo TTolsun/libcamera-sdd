@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유 · libcamera 설계 문서</title><link rel="stylesheet" href="./assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="chapter-10.html"><link rel="alternate" hreflang="en" href="en/chapter-10.html"></head>
+<title>Android와 GStreamer의 요청 버퍼 연결과 펜스 · libcamera 설계 문서</title><link rel="stylesheet" href="./assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="chapter-10.html"><link rel="alternate" hreflang="en" href="en/chapter-10.html"></head>
 <body><a class="skip" href="#main">본문으로 이동</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera 설계 문서</a>
 <div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="chapter-10.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/chapter-10.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-10.pdf" download="chapter-10.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-10.md" download="chapter-10.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="libcamera-설계-문서.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html">설계 개요</a><a href="chapter-01.html">카메라 API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">카메라 탐색</a><a href="chapter-03.html">스트림 구성</a><a href="chapter-04.html">센서와 RAW 형식</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">버퍼 관리</a><a href="chapter-06.html">요청 완료</a><a href="chapter-07.html">버퍼 재사용</a><a href="chapter-08.html">IPA와 센서 제어</a><a href="chapter-09.html">자동·수동 노출</a><a href="chapter-10.html" aria-current="page">Android와 버퍼 펜스</a><a href="chapter-11.html">Android와 GStreamer</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
-<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> 버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유</p><h1>버퍼를 요청에 넣었는데 펜스가 다시 돌아오는 이유</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html">설계 개요</a><a href="chapter-01.html">카메라 공통 API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">카메라 탐색</a><a href="chapter-03.html">스트림과 라우팅</a><a href="chapter-04.html">센서와 RAW 검증</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">장치 버퍼 준비</a><a href="chapter-06.html">요청 제출과 완료</a><a href="chapter-07.html">세션 요청 재사용</a><a href="chapter-08.html">IPA와 프레임 제어</a><a href="chapter-09.html">자동·수동 노출</a><a href="chapter-10.html" aria-current="page">환경별 버퍼 연결</a><a href="chapter-11.html">환경별 완료와 종료</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Android와 GStreamer의 요청 버퍼 연결과 펜스</p><h1>Android와 GStreamer의 요청 버퍼 연결과 펜스</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
 <ul>
-<li><a href="#section-1">버퍼와 펜스는 함께 끝날까요?</a></li>
-<li><a href="#section-2">환경마다 요청을 어떻게 표현할까요?</a></li>
-<li><a href="#section-3">Direct 연결의 조건</a></li>
-<li><a href="#section-4">남은 펜스를 먼저 검사하는 이유</a></li>
-<li><a href="#section-5">남은 펜스는 어디로 갈까요?</a></li>
-<li><a href="#section-6">GStreamer의 분리와 정리</a></li>
-<li><a href="#section-7">다음으로 확인할 일</a></li>
+<li><a href="#section-1">Direct 버퍼 연결과 잔여 펜스 반환</a></li>
+<li><a href="#section-2">Direct 버퍼 수명과 펜스 연결 조건</a></li>
+<li><a href="#section-3">잔여 펜스 검사와 요청 상태 보존</a></li>
+<li><a href="#section-4">Direct 완료 결과의 펜스 반환</a></li>
+<li><a href="#section-5">환경별 요청 기술자와 래퍼</a></li>
+<li><a href="#section-6">GStreamer 버퍼 분리와 참조 해제</a></li>
+<li><a href="#section-7">환경별 요청과 버퍼의 완료 경로</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">버퍼와 펜스는 함께 끝날까요?</h2>
+</details><article><h2 id="section-1">Direct 버퍼 연결과 잔여 펜스 반환</h2>
 <p>Android Direct에서 버퍼를 요청에 연결해도 남은 펜스가 결과와 함께 돌아올 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;Android Direct 버퍼&quot;]
@@ -30,20 +30,7 @@
   v3 --&gt;|&quot;추가 성공 시 이동한다&quot;| v4
   v4 --&gt;|&quot;펜스가 남으면 반환한다&quot;| v5</pre>
 <p>버퍼를 넣으면 관련 자원도 모두 요청이 소유하고 처리할 것이라고 예상하기 쉽습니다. 하지만 공통 요청은 버퍼를 참조하므로 호출자가 완료 콜백까지 버퍼를 유효하게 유지해야 하고, 유효한 펜스가 성공적으로 추가된 뒤에도 펜스가 남으면 결과로 돌아갑니다.</p>
-<h2 id="section-2">환경마다 요청을 어떻게 표현할까요?</h2>
-<p>Android는 요청 기술자를, GStreamer는 패드와 요청 래퍼를 사용해 공통 요청에 연결합니다.</p>
-<pre class="mermaid">flowchart TB
-  v1[&quot;Android 장치 열기&quot;]
-  v2[&quot;요청 기술자&quot;]
-  v3[&quot;공통 요청&quot;]
-  v4[&quot;GStreamer 패드&quot;]
-  v5[&quot;요청 래퍼&quot;]
-  v1 --&gt;|&quot;성공한 장치에서 요청 상태를 &lt;br/&gt;관리한다&quot;| v2
-  v2 --&gt;|&quot;요청을 소유한다&quot;| v3
-  v4 --&gt;|&quot;스트림과 버퍼를 제공한다&quot;| v5
-  v5 --&gt;|&quot;요청을 소유한다&quot;| v3</pre>
-<p>Android HAL 초기화는 관리자를 초기화하며 카메라를 열지 않고, 별도 장치 열기에 성공하면 camera3 장치의 common을 반환합니다. 기술자는 프레임 번호와 스트림별 버퍼 및 결과 상태를 보관합니다. GStreamer에는 항상 있는 src 패드와 요청할 수 있는 src_%u 패드가 있으며, 요청 생성에 실패하면 오류를 반환합니다. Android 요청의 필드를 채우는 과정과 GStreamer 요소의 전체 시작 경로는 여기서 확인되지 않습니다.</p>
-<h2 id="section-3">Direct 연결의 조건</h2>
+<h2 id="section-2">Direct 버퍼 수명과 펜스 연결 조건</h2>
 <p>Android Direct는 기술자가 수명을 관리하는 프레임 버퍼를 스트림과 함께 요청에 추가하고, 추가가 성공하면 유효한 획득 펜스를 버퍼로 옮깁니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;Android 버퍼 핸들&quot;]
@@ -56,7 +43,7 @@
   v4 --&gt;|&quot;추가 성공 시 이동한다&quot;| v2
   v3 --&gt;|&quot;잘못된 스트림이나 중복 등은 &lt;br/&gt;거부한다&quot;| v5</pre>
 <p>공통 요청은 스트림마다 버퍼 하나를 연결하지만 버퍼를 소유하지 않으므로, 요청의 연결과 기술자의 수명 관리를 한 책임으로 취급하면 완료 전 버퍼를 누가 유지하는지 설명할 수 없습니다. 펜스가 유효하지 않으면 추가가 성공해도 버퍼에 설정하지 않습니다. null 스트림, 기존 펜스가 남은 버퍼 또는 중복 스트림은 거부되며, 이 Android 호출부는 반환값을 검사하지 않습니다.</p>
-<h2 id="section-4">남은 펜스를 먼저 검사하는 이유</h2>
+<h2 id="section-3">잔여 펜스 검사와 요청 상태 보존</h2>
 <p>예전에는 펜스가 남은 버퍼를 추가할 때 오류를 반환하고도 버퍼가 사실상 요청에 추가된 상태가 될 수 있었습니다. 그래서 요청 상태를 바꾸기 전에 버퍼에 펜스가 있는지 검사하도록 순서를 바꿨습니다. 아래 그림은 이때 오류와 요청 상태가 어떻게 달라지는지 보여 줍니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;펜스가 남은 버퍼&quot;]
@@ -69,7 +56,7 @@
   v1 --&gt;|&quot;현재는&quot;| v4
   v4 --&gt;|&quot;먼저 검사&quot;| v5</pre>
 <p>현재는 버퍼에 펜스가 남아 있으면 스트림-버퍼 맵에 추가하기 전에 -EEXIST를 반환합니다. 다만 요청은 버퍼 참조만 보관하므로 호출자가 완료 콜백까지 버퍼를 유효하게 유지해야 합니다. 펜스 신호를 기다리다 타임아웃이 나면 애플리케이션은 버퍼를 재사용하기 전에 FrameBuffer::releaseFence()로 남은 펜스를 회수해야 합니다.</p>
-<h2 id="section-5">남은 펜스는 어디로 갈까요?</h2>
+<h2 id="section-4">Direct 완료 결과의 펜스 반환</h2>
 <p>Direct 요청이 완료되면 프레임 버퍼에 남은 펜스는 기술자를 거쳐 결과의 release fence로 전달됩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;프레임 버퍼&quot;]
@@ -80,7 +67,20 @@
   v2 --&gt;|&quot;남은 펜스의 소유권을 넘긴다&quot;| v3
   v1 --&gt;|&quot;펜스가 없으면 복원하지 &lt;br/&gt;않는다&quot;| v4</pre>
 <p>유효한 펜스가 있으면 모든 버퍼의 펜스가 신호된 뒤 요청을 장치에 큐하며, 신호되지 않은 펜스는 타임아웃으로 요청을 실패시킵니다. 완료 경로는 남은 펜스를 회수하고 결과 버퍼의 acquire fence를 -1로 둡니다. 펜스가 남지 않았다면 복원할 것은 없습니다. Internal과 Mapped의 펜스 처리는 이 Direct 사례만으로 판단할 수 없습니다.</p>
-<h2 id="section-6">GStreamer의 분리와 정리</h2>
+<h2 id="section-5">환경별 요청 기술자와 래퍼</h2>
+<p>Android는 요청 기술자를, GStreamer는 패드와 요청 래퍼를 사용해 공통 요청에 연결합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Android 장치 열기&quot;]
+  v2[&quot;요청 기술자&quot;]
+  v3[&quot;공통 요청&quot;]
+  v4[&quot;GStreamer 패드&quot;]
+  v5[&quot;요청 래퍼&quot;]
+  v1 --&gt;|&quot;성공한 장치에서 요청 상태를 &lt;br/&gt;관리한다&quot;| v2
+  v2 --&gt;|&quot;요청을 소유한다&quot;| v3
+  v4 --&gt;|&quot;스트림과 버퍼를 제공한다&quot;| v5
+  v5 --&gt;|&quot;요청을 소유한다&quot;| v3</pre>
+<p>Android HAL 초기화는 관리자를 초기화하며 카메라를 열지 않고, 별도 장치 열기에 성공하면 camera3 장치의 common을 반환합니다. 기술자는 프레임 번호와 스트림별 버퍼 및 결과 상태를 보관합니다. GStreamer에는 항상 있는 src 패드와 요청할 수 있는 src_%u 패드가 있으며, 요청 생성에 실패하면 오류를 반환합니다. Android 요청의 필드를 채우는 과정과 GStreamer 요소의 전체 시작 경로는 여기서 확인되지 않습니다.</p>
+<h2 id="section-6">GStreamer 버퍼 분리와 참조 해제</h2>
 <p>GStreamer는 프레임 버퍼의 cookie로 GstBuffer를 찾아 분리하고, 요청 맵에 남은 참조는 래퍼가 정리합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;패드의 GstBuffer&quot;]
@@ -93,19 +93,19 @@
   v2 --&gt;|&quot;스트림으로 찾아 cookie를 &lt;br/&gt;지우고 반환한다&quot;| v4
   v3 --&gt;|&quot;래퍼 파괴 시 남은 cookie를 &lt;br/&gt;정리한다&quot;| v5</pre>
 <p>패드 풀에서 버퍼를 얻지 못하면 요청을 큐하지 않고 오류를 반환하며, 스트림에 버퍼가 없으면 분리는 nullptr을 반환합니다. 추가가 성공한 경우 분리된 버퍼는 cookie가 지워지고, 남은 버퍼는 래퍼 소멸 시 참조가 해제됩니다. 다만 추가 반환값을 검사하지 않고 cookie를 설정하므로 추가 실패 시의 정리는 확인되지 않습니다. 버퍼의 최초 참조 확보와 분리 이후 전달 및 수명도 확인이 필요합니다.</p>
-<h2 id="section-7">다음으로 확인할 일</h2>
+<h2 id="section-7">환경별 요청과 버퍼의 완료 경로</h2>
 <p>연결된 버퍼의 수명과 펜스를 확인한 뒤에는 각 환경이 완료 요청과 결과를 어떻게 처리하는지 살펴보세요.</p>
-<p>특히 Android의 전체 요청과 내부 버퍼 반환 경로, GStreamer의 분리 이후 버퍼 전달 경로를 확인하면 이 장에서 확인한 연결이 완료 처리까지 어떻게 이어지는지 판단할 수 있습니다.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-09.html"><small>이전</small>자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요? ←</a><a class="next" href="chapter-11.html"><small>다음</small>Android와 GStreamer는 완료된 요청과 결과를 어떻게 처리할까요? →</a></nav>
+<p>특히 Android의 전체 요청과 내부 버퍼 반환 경로, GStreamer의 분리 이후 버퍼 전달 경로를 확인하면 이 장에서 확인한 연결이 완료 처리까지 어떻게 이어지는지 판단할 수 있습니다.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-09.html"><small>이전</small>자동 노출 측정과 수동 전환의 프레임 대응 ←</a><a class="next" href="chapter-11.html"><small>다음</small>환경별 요청 완료와 Android 종료·JPEG 오류 처리 →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
 <ul>
-<li><a href="#section-1">버퍼와 펜스는 함께 끝날까요?</a></li>
-<li><a href="#section-2">환경마다 요청을 어떻게 표현할까요?</a></li>
-<li><a href="#section-3">Direct 연결의 조건</a></li>
-<li><a href="#section-4">남은 펜스를 먼저 검사하는 이유</a></li>
-<li><a href="#section-5">남은 펜스는 어디로 갈까요?</a></li>
-<li><a href="#section-6">GStreamer의 분리와 정리</a></li>
-<li><a href="#section-7">다음으로 확인할 일</a></li>
+<li><a href="#section-1">Direct 버퍼 연결과 잔여 펜스 반환</a></li>
+<li><a href="#section-2">Direct 버퍼 수명과 펜스 연결 조건</a></li>
+<li><a href="#section-3">잔여 펜스 검사와 요청 상태 보존</a></li>
+<li><a href="#section-4">Direct 완료 결과의 펜스 반환</a></li>
+<li><a href="#section-5">환경별 요청 기술자와 래퍼</a></li>
+<li><a href="#section-6">GStreamer 버퍼 분리와 참조 해제</a></li>
+<li><a href="#section-7">환경별 요청과 버퍼의 완료 경로</a></li>
 </ul>
 </div>
 </nav></aside></div>
