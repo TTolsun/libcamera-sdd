@@ -4,24 +4,24 @@ Review copy
 
 ## Waiting for request completion after the last buffer
 
-A capture request completion notification may not arrive immediately after the last buffer completes.
+The application may not receive a request completion notification even after the last buffer completes. Notification timing depends on the handler completing the request and the state of earlier requests.
 
 ```mermaid
 flowchart TB
-  v1["Last buffer completion"]
-  v2["Handler request completion"]
+  v1["Last buffer completes"]
+  v2["Handler completes request"]
   v3["Earlier request still <br/>pending"]
   v4["Application notification"]
-  v1 -->|"Does not automatically <br/>complete"| v2
+  v1 -->|"Does not automatically <br/>complete request"| v2
   v2 -->|"Notifies in submission order"| v4
-  v3 -->|"Defers until the earlier <br/>request completes"| v4
+  v3 -->|"Delays until earlier <br/>requests complete"| v4
 ```
 
-Although a request might seem complete as soon as all its buffers finish, the handler must separately complete the whole request after any necessary work. Even if the request has been completed, application notification waits until earlier submitted requests have finished.
+Even after all buffers complete, the handler must finish any required work and separately complete the entire request. After the request is completed, notification to the application is delayed if an earlier submitted request has not finished.
 
 ## Request controls and per-stream buffers
 
-A cam session includes frame controls and a buffer for each stream in a single request.
+Requests submitted by a cam session contain controls to apply to the frame and buffers for each stream. Result metadata is also available from the request.
 
 ```mermaid
 flowchart TB
@@ -31,14 +31,18 @@ flowchart TB
   v4["Result metadata"]
   v1 -->|"Contains"| v2
   v1 -->|"Associates with each stream"| v3
-  v1 -->|"Makes available for <br/>retrieval"| v4
+  v1 -->|"Makes available for lookup"| v4
 ```
 
-In the multiple-stream case, the session creates as many requests as the smallest number of buffers allocated to any stream, and adds the buffer at the same index from each stream to each request. It aborts configuration if allocation or buffer addition fails; this does not mean every application must include every stream. The session submits requests after the camera starts successfully. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture limit has already been reached. The handler must configure the device so the request parameters apply to the frames captured into the supplied buffers, but the actual time of application cannot be determined here.
+In the multi-stream example, the session creates as many requests as the smallest number of buffers allocated to any stream. Each request contains the buffer at the same index for each stream. If allocation or buffer addition fails, setup stops. This does not mean every application must include every stream in each request.
+
+The session submits requests after successfully starting the camera. If a script is present, it merges the controls for the corresponding queue number immediately before submission, overwriting existing values. It does not submit if the capture count limit has already been reached.
+
+The handler must configure the device so that the request parameters apply to the frames captured into the provided buffers. The actual timing of their application cannot be determined here.
 
 ## Request readiness and device queue submission
 
-The handler passes the request at the front of the pending queue to the device queue function only when the request is ready and the device queue has capacity.
+The handler advances the request at the front of the pending queue only when it is ready and the device queue has capacity.
 
 ```mermaid
 flowchart TB
@@ -47,19 +51,21 @@ flowchart TB
   v3["Device queue full"]
   v4["Ready and queue has capacity"]
   v5["Device queue function"]
-  v6["Cancelled request"]
+  v6["Canceled request"]
   v1 -->|"Waits if not ready"| v2
-  v1 -->|"Waits if the queue is full"| v3
-  v1 -->|"Proceeds when both <br/>conditions are met"| v4
-  v4 -->|"Passes to the function if <br/>not cancelled"| v5
-  v4 -->|"Completes without passing <br/>to the function if already <br/>cancelled"| v6
+  v1 -->|"Waits if queue is full"| v3
+  v1 -->|"Advances when both <br/>conditions are met"| v4
+  v4 -->|"Passes request if not <br/>canceled"| v5
+  v4 -->|"Completes without passing <br/>if already canceled"| v6
 ```
 
-For example, when the device queue reaches capacity, the next request remains in the pending queue. Even when capacity becomes available, a later request is not queued ahead of an unready front request, even if the later request is ready. A readiness signal or request completion can trigger queue processing again, but both conditions are checked again. If the device queue function fails, the request is cancelled and completed. The excerpt does not establish the full readiness process or every trigger for reprocessing.
+When the device queue reaches capacity, the next request remains in the pending queue. Even when capacity becomes available, a ready request behind the front request is not queued first if the front request is not ready.
+
+If a request that meets the conditions is already canceled, it is completed without being passed to the device queue function. If it is passed and the function fails, the request is canceled and completed. A readiness signal or request completion may restart queue processing, but both conditions are checked again. The excerpt does not reveal the full preparation process or every trigger for reprocessing.
 
 ## Buffer completion tracking and explicit request completion
 
-The handler signals and tracks each buffer's completion, then separately and explicitly completes the whole request.
+Buffer completion and request completion are handled separately.
 
 ```mermaid
 flowchart TB
@@ -71,15 +77,17 @@ flowchart TB
   v1 -->|"Updates tracking after <br/>signaling"| v2
   v2 -->|"Checks whether all buffers <br/>are complete"| v3
   v3 -->|"Additional work may remain <br/>if needed"| v4
-  v3 -->|"Does not automatically <br/>complete"| v5
-  v4 -->|"Calls after finishing the <br/>work"| v5
+  v3 -->|"Does not automatically <br/>complete request"| v5
+  v4 -->|"Calls after finishing work"| v5
 ```
 
-completeBuffer signals buffer completion, updates the tracking state, and returns whether all buffers are complete. Treating the last buffer completion and request completion as one event would leave no room to explain the work the handler may need to perform afterward. The handler explicitly calls completeRequest, and cancelled requests can also be completed. The handler must not access the request after completeRequest returns.
+completeBuffer signals buffer completion, updates the tracking state, and returns whether all buffers are complete. Automatically completing the request solely when the last buffer completes would not explain how the handler has room to perform necessary work afterward.
+
+The handler explicitly calls completeRequest and can also complete canceled requests. The request must not be accessed after completeRequest returns.
 
 ## Completion notifications in submission order and result output
 
-Even when a request is completed, its notification waits for submission order if an earlier request is still pending.
+A completed request waits for notification if an earlier submitted request is still pending.
 
 ```mermaid
 flowchart TB
@@ -87,12 +95,14 @@ flowchart TB
   v2["Later request completed"]
   v3["Later request notification"]
   v4["cam result output"]
-  v1 -->|"Defers until the earlier <br/>request completes"| v3
-  v2 -->|"Notifies in submission order"| v3
-  v3 -->|"Outputs when conditions are <br/>met"| v4
+  v1 -->|"Delays notification until <br/>completion"| v3
+  v2 -->|"Proceeds in submission order"| v3
+  v3 -->|"Proceeds if output <br/>conditions are met"| v4
 ```
 
-If an earlier request is Pending, notification is held even if a later request completes first. For a completed request that was not cancelled, the cam session prints each buffer's sequence and the bytes used in each plane; if the option is enabled, it also prints request metadata. Cancelled requests and requests processed after the capture limit has already been reached return before this output. After reviewing completion notifications, see the next chapter for when the session can reuse a request for capture after reading its results.
+While an earlier request is Pending, notification of a later request is held even if the later request completes first. The time a request is completed can therefore differ from the time the application receives its notification.
+
+For completed requests that were not canceled, the cam session prints each buffer's sequence number and bytes used per plane. It also prints request metadata if the option is enabled. Canceled requests and requests processed after the capture count limit has already been reached return before output.
 
 ## Source revision
 

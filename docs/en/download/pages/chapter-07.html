@@ -1,74 +1,78 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Capture session completion and request reuse</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Capture Session Completion and Request Reuse</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-07.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-07.md" download="chapter-07.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Capture session completion and request reuse</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Sink buffer retention and waiting for reuse</h2>
-<p>A completed capture request is not immediately requeued if the sink is still using its buffers.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>Capture Session Completion and Request Reuse</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Sink Buffer Retention and Waiting for Reuse</h2>
+<p>Even a completed capture request cannot be requeued immediately while the sink is using its buffers.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
-  v2["Result inspection"]
-  v3["Sink retains request"]
+  v2["Check results"]
+  v3["Request held by sink"]
   v4["Waiting for reuse"]
-  v1 --&gt;|"Inspect if the limit has &lt;br/&gt;not been reached"| v2
-  v2 --&gt;|"Sink may retain the request"| v3
-  v3 --&gt;|"Defer reuse while retained"| v4</pre>
-<p>Once the buffers are filled and the request is complete, it is easy to expect another capture immediately. However, the sink may retain the request even after the session reads the results, so capture completion and buffer availability must be considered separately. If the capture limit has already been reached when processing starts, the session returns before reading the results.</p>
-<h2 id="d1-section-2">Sink release signal and requeueing paths</h2>
-<p>When the sink indicates that it has retained a request, the session waits for a release signal before attempting reuse.</p>
+  v1 --&gt;|"Check results if the limit &lt;br/&gt;has not yet been reached"| v2
+  v2 --&gt;|"Sink may hold the request"| v3
+  v3 --&gt;|"Defer while held"| v4</pre>
+<p>Request completion does not guarantee that its buffers are available for reuse. After reading the results, the session must still account for whether the sink holds the request. If the capture limit has already been reached when processing starts, it returns before reading the results.</p>
+<h2 id="d1-section-2">Sink Release Signal and Requeueing Paths</h2>
+<p>If the sink holds a request, the session attempts to reuse it after receiving a release signal. The diagram below shows where the release and normal paths diverge depending on whether the sink holds the request.</p>
 <pre class="mermaid">flowchart TB
-  v1["Completion processing"]
+  v1["Completion handling"]
   v2["Sink returns false"]
   v3["Release signal"]
   v4["Reuse attempt"]
-  v5["No sink or true return"]
+  v5["No sink or sink returns true"]
   v6["Normal path reuse attempt"]
-  v1 --&gt;|"Continue if the sink &lt;br/&gt;retains the request"| v2
+  v1 --&gt;|"Continue if the sink holds &lt;br/&gt;the request"| v2
   v2 --&gt;|"Wait for the signal"| v3
-  v3 --&gt;|"Trigger release handling"| v4
-  v1 --&gt;|"Continue if the sink does &lt;br/&gt;not retain the request"| v5
+  v3 --&gt;|"Invoke release handling"| v4
+  v1 --&gt;|"Continue if the sink does &lt;br/&gt;not hold the request"| v5
   v5 --&gt;|"Continue if the capture &lt;br/&gt;limit has not been reached"| v6</pre>
-<p>The session ignores cancelled completed requests and defers processing of the others to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled. If the sink's processRequest returns false, normal completion processing does not immediately requeue the request. Instead, sinkRelease attempts reuse when it receives the requestProcessed signal connected at startup. If there is no sink or it returns true, and the capture limit has not been reached, the normal path attempts reuse immediately. Check the sink implementation to determine when it actually emits the signal.</p>
-<h2 id="d1-section-3">Capture completion count and queue submission limit</h2>
-<p>When the capture limit is reached, normal completion processing signals completion and returns. A separate queue limit also applies to submission attempts on the release path.</p>
+<p>The session ignores cancelled completed requests and defers processing the rest to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled.</p>
+<p>If the sink's processRequest returns false, normal completion handling does not immediately requeue the request. When the requestProcessed signal connected at startup arrives, sinkRelease attempts to reuse it, but the sink implementation must be checked to determine when the signal occurs. If there is no sink or it returns true, the normal path immediately attempts reuse if the capture limit has not been reached.</p>
+<h2 id="d1-section-3">Completed Capture Count and Queue Submission Limit</h2>
+<p>Even after normal completion handling ends because the capture limit was reached, a separate queue limit check applies if the sink releases the request later.</p>
 <pre class="mermaid">flowchart TB
-  v1["Completion count increment &lt;br/&gt;after sink processing"]
+  v1["Increment completion count &lt;br/&gt;after sink processing"]
   v2["Capture limit reached"]
-  v3["captureDone emission and &lt;br/&gt;return"]
+  v3["Emit captureDone and return"]
   v4["Reuse after sink release"]
   v5["Queue limit check"]
   v6["Camera submission attempt"]
-  v1 --&gt;|"Continue when the nonzero &lt;br/&gt;limit is reached"| v2
+  v1 --&gt;|"Continue when a nonzero &lt;br/&gt;limit is reached"| v2
   v2 --&gt;|"Signal completion"| v3
   v4 --&gt;|"Check before submission"| v5
-  v5 --&gt;|"Allow if the limit is zero &lt;br/&gt;or not yet reached"| v6</pre>
-<p>Even if the sink retains the request, the session increments the completion count after sink processing and result output. When it reaches a nonzero capture limit, it emits captureDone and returns from normal completion processing. If the sink later sends a release signal, sinkRelease attempts reuse and calls the queue function without checking the capture completion count, but does not submit to the camera if the queue count is at or above the limit. Neither limit check applies when the limit is zero. The queue count is incremented before the camera submission call, so it cannot be assumed to count successful submissions.</p>
-<h2 id="d1-section-4">Completion callbacks and event loop processing</h2>
-<p>Lengthy processing in a completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The design documentation recommends avoiding prolonged blocking of this thread.</p>
+  v5 --&gt;|"Allow if the limit is 0 or &lt;br/&gt;has not been reached"| v6</pre>
+<p>The session increments the completion count after sink processing and result output, even if the sink holds the request. When a nonzero capture limit is reached, it emits captureDone and returns from normal completion handling.</p>
+<p>When sinkRelease later receives the release signal, it attempts to reuse and queue the request without checking the completed capture count. However, it does not submit the request to the camera if the queue count is at or above the limit. A limit of 0 disables both limit checks. Because the queue count increments before the camera submission call, it cannot be assumed to equal the number of successful submissions.</p>
+<h2 id="d1-section-4">Completion Callback and Event Loop Processing</h2>
+<p>A long-running completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The current cam session defers processing of non-cancelled requests to the event loop.</p>
 <pre class="mermaid">flowchart TB
   v1["Completion callback"]
   v2["CameraManager thread"]
   v3["Event loop"]
-  v4["Completed request processing"]
+  v4["Process completed request"]
   v1 --&gt;|"Run on this thread"| v2
   v1 --&gt;|"Defer non-cancelled requests"| v3
   v3 --&gt;|"Process later"| v4</pre>
-<p>The current cam session ignores cancelled requests and defers processing of other completed requests to the event loop. Even with deferred processing, buffers cannot be reused while the sink retains the request, and the release timing depends on the sink implementation.</p>
-<h2 id="d1-section-5">Preserving buffer associations and resetting request state</h2>
-<p>ReuseBuffers preserves existing stream-to-buffer associations while resetting request state for the next submission.</p>
+<p>The design documentation recommends avoiding prolonged blocking of the CameraManager thread. The current cam session ignores cancelled requests and processes the remaining completed requests later, but deferring processing alone does not make buffers held by the sink available for reuse. The release timing depends on the sink implementation.</p>
+<h2 id="d1-section-5">Preserving Buffer Associations and Resetting Request State</h2>
+<p>Using ReuseBuffers when reusing a request resets its state while preserving existing stream-to-buffer associations.</p>
 <pre class="mermaid">flowchart TB
   v1["Completed request"]
   v2["ReuseBuffers"]
-  v3["Preserved buffer &lt;br/&gt;associations"]
+  v3["Preserve buffer associations"]
   v4["Reset controls and result &lt;br/&gt;metadata"]
-  v5["Fence usage path"]
-  v6["Default and buffer &lt;br/&gt;reattachment"]
+  v5["Fence path"]
+  v6["Default and buffer &lt;br/&gt;reassociation"]
   v1 --&gt;|"Reset for reuse"| v2
   v2 --&gt;|"Preserve associations"| v3
   v2 --&gt;|"Clear previous values"| v4
-  v5 --&gt;|"Consider reattachment with &lt;br/&gt;required fences"| v6</pre>
-<p>Treating requests and buffers as having the same state cannot explain how existing buffers can be reused while previous controls and result metadata are cleared. An empty buffer map does not gain new buffers, and it is not established here whether the buffers' own frame metadata is cleared. The specification says not to use this flag with fences, so consider resetting with Default and reattaching the buffers with the required fences. If a buffer still has a previous fence, it must first be retrieved. Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. See the IPA exchange in the next chapter for how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v5 --&gt;|"Consider reassociating &lt;br/&gt;buffers with required fences"| v6</pre>
+<p>ReuseBuffers clears previous controls and result metadata, but does not create new buffers in an empty buffer map. It is not established here whether it also clears the frame metadata on the buffers themselves.</p>
+<p>The specification says not to use this flag with fences. Consider resetting with Default and reassociating the buffers with the required fences. If a buffer still has a previous fence, reclaim it first.</p>
+<p>Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. The next chapter's discussion of IPA exchange explains how each frame's settings and results are produced.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

@@ -8,56 +8,58 @@
 <main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Request buffer attachment and fences in Android and GStreamer</p><h1>Request buffer attachment and fences in Android and GStreamer</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Direct buffer attachment and return of remaining fences</a></li>
+<li><a href="#section-1">Direct buffer attachment and returning remaining fences</a></li>
 <li><a href="#section-2">Direct buffer lifetime and fence attachment conditions</a></li>
-<li><a href="#section-3">Checking for remaining fences and preserving request state</a></li>
+<li><a href="#section-3">Remaining fence checks and request state preservation</a></li>
 <li><a href="#section-4">Returning fences in Direct completion results</a></li>
 <li><a href="#section-5">Request descriptors and wrappers by environment</a></li>
 <li><a href="#section-6">GStreamer buffer detachment and reference release</a></li>
 <li><a href="#section-7">Request and buffer completion paths by environment</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Direct buffer attachment and return of remaining fences</h2>
-<p>In Android Direct, a fence may remain and be returned with the result after a buffer is attached to a request.</p>
+</details><article><h2 id="section-1">Direct buffer attachment and returning remaining fences</h2>
+<p>In Android Direct, a fence that remains during processing is returned with the completion result, even after its buffer is attached to a request.</p>
 <pre class="mermaid">flowchart TB
   v1["Android Direct buffer"]
   v2["Common request"]
   v3["Valid acquire fence"]
   v4["Frame buffer"]
-  v5["Returned fence in result"]
+  v5["Fence returned in result"]
   v1 --&gt;|"Creates a frame buffer"| v4
-  v2 --&gt;|"References it if addition &lt;br/&gt;succeeds"| v4
-  v3 --&gt;|"Is moved to the buffer if &lt;br/&gt;addition succeeds"| v4
+  v2 --&gt;|"References on successful add"| v4
+  v3 --&gt;|"Moves on successful add"| v4
   v4 --&gt;|"Returns any remaining fence"| v5</pre>
-<p>It is easy to assume that adding a buffer makes the request own and handle all related resources. However, the common request references the buffer, so the caller must keep it valid until the completion callback. Even after a valid fence is successfully added, any remaining fence is returned in the result.</p>
+<p>The common request references the frame buffer without owning it, so the caller must keep the buffer valid until the completion callback. Even if a valid acquire fence is moved when the buffer is successfully added, it is returned in the result if it remains at completion.</p>
 <h2 id="section-2">Direct buffer lifetime and fence attachment conditions</h2>
-<p>Android Direct adds a frame buffer, whose lifetime is managed by the descriptor, to the request with its stream. If the addition succeeds, it moves any valid acquire fence to the buffer.</p>
+<p>Android Direct creates a frame buffer from the buffer handle's dmabuf and adds it to the common request with the stream.</p>
 <pre class="mermaid">flowchart TB
   v1["Android buffer handle"]
   v2["Descriptor#39;s frame buffer"]
   v3["Common request"]
   v4["Valid acquire fence"]
-  v5["Rejected addition"]
-  v1 --&gt;|"Creates a dmabuf-backed &lt;br/&gt;frame buffer from the handle"| v2
-  v3 --&gt;|"References it if addition &lt;br/&gt;succeeds"| v2
-  v4 --&gt;|"Is moved to the buffer if &lt;br/&gt;addition succeeds"| v2
-  v3 --&gt;|"Rejects invalid or &lt;br/&gt;duplicate streams and other &lt;br/&gt;invalid cases"| v5</pre>
-<p>The common request attaches one buffer per stream but does not own it. Treating request attachment and descriptor lifetime management as a single responsibility obscures who keeps the buffer alive until completion. If the fence is invalid, it is not set on the buffer even if the addition succeeds. A null stream, a buffer with an existing fence, or a duplicate stream is rejected, and this Android call site does not check the return value.</p>
-<h2 id="section-3">Checking for remaining fences and preserving request state</h2>
-<p>Previously, adding a buffer with a remaining fence could return an error while leaving the buffer effectively added to the request. The checks were reordered to look for a fence before changing request state. The diagram below shows how the error and request state differ.</p>
+  v5["Add rejected"]
+  v1 --&gt;|"Creates from dmabuf"| v2
+  v3 --&gt;|"References on successful add"| v2
+  v4 --&gt;|"Moves on successful add"| v2
+  v3 --&gt;|"Rejects cases such as &lt;br/&gt;invalid or duplicate streams"| v5</pre>
+<p>The request references one buffer per stream, and the descriptor manages buffer lifetimes. Even if the add succeeds, an invalid acquire fence is not set on the buffer.</p>
+<p>The add is rejected for a null stream, a buffer with an existing fence, or a duplicate stream. This Android call site does not check the add return value.</p>
+<h2 id="section-3">Remaining fence checks and request state preservation</h2>
+<p>Previously, when adding a buffer with a remaining fence failed, the buffer could still remain added to the request.</p>
 <pre class="mermaid">flowchart TB
   v1["Buffer with remaining fence"]
   v2["Previous check order"]
   v3["May be added despite error"]
   v4["Current check order"]
   v5["Error before map insertion"]
-  v1 --&gt;|"Previously uses"| v2
-  v2 --&gt;|"May return an error after &lt;br/&gt;changing state"| v3
+  v1 --&gt;|"Previously used"| v2
+  v2 --&gt;|"Could return error after &lt;br/&gt;state change"| v3
   v1 --&gt;|"Now uses"| v4
   v4 --&gt;|"Checks first"| v5</pre>
-<p>Currently, if a buffer has a remaining fence, the request returns -EEXIST before adding it to the stream-to-buffer map. The request holds only a reference to the buffer, so the caller must keep it valid until the completion callback. If waiting for the fence signal times out, the application must retrieve the remaining fence with FrameBuffer::releaseFence() before reusing the buffer.</p>
+<p>The current code checks for a remaining fence before changing the stream-to-buffer map, so when it returns -EEXIST because a fence remains, the buffer is not added to the map.</p>
+<p>The request only references the buffer, so the caller must keep it valid until the completion callback. If waiting for a fence to signal times out, the application must retrieve the remaining fence with FrameBuffer::releaseFence() before reusing the buffer.</p>
 <h2 id="section-4">Returning fences in Direct completion results</h2>
-<p>When a Direct request completes, any fence remaining on the frame buffer passes through the descriptor to the result as a release fence.</p>
+<p>A fence remaining on a frame buffer is passed as the release fence in the Direct request completion result.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame buffer"]
   v2["Descriptor"]
@@ -65,43 +67,63 @@
   v4["No remaining fence"]
   v1 --&gt;|"Retrieves and restores any &lt;br/&gt;remaining fence"| v2
   v2 --&gt;|"Transfers ownership of the &lt;br/&gt;remaining fence"| v3
-  v1 --&gt;|"Does not restore a fence if &lt;br/&gt;none remains"| v4</pre>
-<p>When valid fences are present, the request is queued to the device after the fences on all buffers have signaled. An unsignaled fence causes the request to fail on timeout. The completion path retrieves any remaining fence and sets the result buffer's acquire fence to -1. If no fence remains, there is nothing to restore. Fence handling for Internal and Mapped cannot be determined from this Direct case alone.</p>
+  v1 --&gt;|"Does not restore a missing &lt;br/&gt;fence"| v4</pre>
+<p>If there are valid fences, the request is queued to the device after all buffer fences signal. If a fence does not signal and the wait times out, the request fails.</p>
+<p>The completion path retrieves any remaining fence, restores it from the descriptor, and transfers ownership to the result buffer. It sets the result buffer's acquire fence to -1 and does not restore a fence if none remains. Fence handling for Internal and Mapped cannot be determined from this Direct example alone.</p>
 <h2 id="section-5">Request descriptors and wrappers by environment</h2>
-<p>Android uses a request descriptor, while GStreamer uses pads and a request wrapper, to connect to the common request.</p>
+<p>The objects that own the common request and manage its surrounding state differ between Android and GStreamer.</p>
 <pre class="mermaid">flowchart TB
-  v1["Android device open"]
+  v1["Open Android device"]
   v2["Request descriptor"]
   v3["Common request"]
   v4["GStreamer pad"]
   v5["Request wrapper"]
-  v1 --&gt;|"Manages request state for &lt;br/&gt;the opened device"| v2
+  v1 --&gt;|"Manages request state for &lt;br/&gt;the successfully opened &lt;br/&gt;device"| v2
   v2 --&gt;|"Owns the request"| v3
   v4 --&gt;|"Provides streams and buffers"| v5
   v5 --&gt;|"Owns the request"| v3</pre>
-<p>Android HAL initialization initializes the manager without opening a camera. A separate successful device open returns the camera3 device's common member. The descriptor stores the frame number, per-stream buffers, and result state. GStreamer has an always-present src pad and a requestable src_%u pad, and returns an error if request creation fails. How Android request fields are populated and the full startup path of the GStreamer element are not established here.</p>
+<p>The Android HAL initializes the manager during initialization but does not open a camera. A separate successful device open returns the camera3 device's common field, and the request descriptor stores the frame number, per-stream buffers, and result state.</p>
+<p>GStreamer has an always-present src pad and requestable src_%u pads, and returns an error if request creation fails. How Android request fields are populated and the full startup path of the GStreamer element are not established here.</p>
 <h2 id="section-6">GStreamer buffer detachment and reference release</h2>
-<p>GStreamer uses the frame buffer's cookie to find and detach the GstBuffer, and the wrapper cleans up references remaining in the request map.</p>
+<p>GStreamer uses the cookie of the frame buffer associated with a stream to find and detach the GstBuffer.</p>
 <pre class="mermaid">flowchart TB
-  v1["Pad#39;s GstBuffer"]
-  v2["Frame buffer cookie"]
+  v1["GStreamer"]
+  v2["Stream"]
   v3["Common request map"]
-  v4["Detached GstBuffer"]
-  v5["Wrapper cleanup of &lt;br/&gt;remaining references"]
-  v1 --&gt;|"Links it by pointer"| v2
-  v3 --&gt;|"Stores the buffer if &lt;br/&gt;addition succeeds"| v2
-  v2 --&gt;|"Finds it by stream, clears &lt;br/&gt;the cookie, and returns it"| v4
-  v3 --&gt;|"Cleans up remaining cookies &lt;br/&gt;when the wrapper is &lt;br/&gt;destroyed"| v5</pre>
-<p>If a buffer cannot be obtained from the pad pool, the code returns an error without queuing the request. If the stream has no buffer, detachment returns nullptr. When addition succeeds, detachment clears the buffer's cookie, and remaining buffers are unreferenced when the wrapper is destroyed. However, the cookie is set without checking the addition return value, so cleanup after a failed addition is not established. The initial acquisition of the buffer reference, and its delivery and lifetime after detachment, also need verification.</p>
+  v4["Frame buffer"]
+  v5["cookie"]
+  v6["GstBuffer"]
+  v7["Detach"]
+  v8["nullptr"]
+  v9["Wrapper"]
+  v10["Pad pool"]
+  v11["Request"]
+  v12["Add"]
+  v1 --&gt;|"Finds and detaches GstBuffer"| v7
+  v7 --&gt;|"Looks up buffer by stream"| v3
+  v2 --&gt;|"Provides the buffer lookup &lt;br/&gt;key"| v3
+  v3 --&gt;|"Finds the buffer associated &lt;br/&gt;with the stream"| v4
+  v4 --&gt;|"Holds cookie"| v5
+  v5 --&gt;|"Uses cookie to find &lt;br/&gt;GstBuffer"| v6
+  v7 --&gt;|"Detaches the GstBuffer found"| v6
+  v7 --&gt;|"Returns nullptr if the &lt;br/&gt;stream has no buffer"| v8
+  v7 --&gt;|"Clears the detached &lt;br/&gt;buffer#39;s cookie after a &lt;br/&gt;successful add"| v5
+  v12 --&gt;|"Stores the buffer on success"| v3
+  v12 --&gt;|"Sets cookie without &lt;br/&gt;checking the return value; &lt;br/&gt;cleanup after add failure &lt;br/&gt;is unconfirmed"| v5
+  v9 --&gt;|"Releases GstBuffer &lt;br/&gt;references linked to &lt;br/&gt;cookies of frame buffers &lt;br/&gt;remaining in the map on &lt;br/&gt;destruction"| v6
+  v10 --&gt;|"Returns an error without &lt;br/&gt;queuing the request if &lt;br/&gt;buffer acquisition fails"| v11
+  v6 --&gt;|"Requires verification of &lt;br/&gt;initial reference &lt;br/&gt;acquisition and &lt;br/&gt;post-detachment handoff and &lt;br/&gt;lifetime"| v7</pre>
+<p>Detachment returns nullptr if the request map has no buffer for the stream. If the buffer was successfully added, detachment clears the frame buffer's cookie and returns the GstBuffer. If an undetached frame buffer remains in the map, the wrapper releases the reference to the GstBuffer associated with its cookie when the wrapper is destroyed.</p>
+<p>If a buffer cannot be obtained from the pad pool, an error is returned without queuing the request. The cookie is set without checking the add return value, so cleanup after an add failure has not been verified. The timing of the initial buffer reference acquisition, and the buffer's handoff and lifetime after detachment, also need verification.</p>
 <h2 id="section-7">Request and buffer completion paths by environment</h2>
-<p>After examining the attached buffers' lifetimes and fences, see how each environment handles completed requests and results.</p>
-<p>In particular, examining Android's full request and internal buffer return paths and GStreamer's buffer delivery path after detachment can show how the connections described in this chapter lead into completion handling.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-09.html"><small>Previous</small>Frame alignment for auto exposure metering and manual transitions ←</a><a class="next" href="chapter-11.html"><small>Next</small>Request completion across environments and Android shutdown and JPEG error handling →</a></nav>
+<p>After checking the attached buffers' lifetimes and fences, examine the completed request and result handling paths in each environment.</p>
+<p>The complete Android request and internal buffer return paths, and the handoff path for buffers detached in GStreamer, need further investigation.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-09.html"><small>Previous</small>Frame alignment for auto exposure metering and manual transitions ←</a><a class="next" href="chapter-11.html"><small>Next</small>Request completion across environments and Android shutdown and JPEG error handling →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Direct buffer attachment and return of remaining fences</a></li>
+<li><a href="#section-1">Direct buffer attachment and returning remaining fences</a></li>
 <li><a href="#section-2">Direct buffer lifetime and fence attachment conditions</a></li>
-<li><a href="#section-3">Checking for remaining fences and preserving request state</a></li>
+<li><a href="#section-3">Remaining fence checks and request state preservation</a></li>
 <li><a href="#section-4">Returning fences in Direct completion results</a></li>
 <li><a href="#section-5">Request descriptors and wrappers by environment</a></li>
 <li><a href="#section-6">GStreamer buffer detachment and reference release</a></li>

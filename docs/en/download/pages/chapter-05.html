@@ -5,33 +5,33 @@
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-05.md" download="chapter-05.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Frame Buffers and Capture Device Import Preparation</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d1-section-1">Separating Frame Memory from Device Preparation</h2>
-<p>Even after cam allocates buffers for capture, the device must prepare separately to accept them.</p>
+<p>Even when cam has frame buffers ready for capture, the capture device may not yet be ready to receive them.</p>
 <pre class="mermaid">flowchart TB
   v1["cam frame buffers"]
   v2["Device import preparation"]
   v3["Capture queue"]
   v1 --&gt;|"Provides buffers later"| v3
   v2 --&gt;|"Prepares to manage incoming &lt;br/&gt;buffers"| v3</pre>
-<p>Allocating buffers may seem to complete device preparation, but cam allocates per-stream buffers and attaches them to requests before starting the camera, while the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these responsibilities as one cannot explain a state where memory is available but the device is not yet ready to accept it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.</p>
+<p>Before starting the camera, cam allocates per-stream buffers and attaches them to requests; the device later prepares to import buffers. This preparation does not allocate frame memory, so the memory may already exist before the device is ready to receive it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.</p>
 <h2 id="d1-section-2">Minimum and User-Defined Stream Buffer Counts</h2>
-<p>Previously, rkisp1 always changed bufferCount to 4 when validating a stream configuration. A larger count specified by the user for allocation with FrameBufferAllocator was not preserved.</p>
-<p>To address this, validation was changed to preserve larger user-specified counts while maintaining a minimum of 4. That change adjusted counts below 4 to 4 and marked the configuration as adjusted. Current active paths prepare for import using each stream's bufferCount.</p>
+<p>In older versions of rkisp1, validation always changed bufferCount to 4, even when a user specified more frame buffers for allocation by FrameBufferAllocator.</p>
+<p>Validation was changed to ensure a minimum of 4 buffers while preserving larger user-specified counts.</p>
 <pre class="mermaid">flowchart TB
   v1["Specified bufferCount"]
-  v2["Previous validation"]
-  v3["Validation after the change"]
+  v2["Old validation"]
+  v3["Changed validation"]
   v4["Set to 4"]
   v5["Preserve larger count"]
   v6["Adjust to minimum of 4"]
-  v1 --&gt;|"Uses previous validation"| v2
+  v1 --&gt;|"Uses old validation"| v2
   v2 --&gt;|"Always overwrites"| v4
-  v1 --&gt;|"Uses validation after the &lt;br/&gt;change"| v3
+  v1 --&gt;|"Uses changed validation"| v3
   v3 --&gt;|"Preserves counts above 4"| v5
   v3 --&gt;|"Marks adjusted if below 4"| v6
-  v3 --&gt;|"Keeps 4 unchanged"| v4</pre>
-<p>A stream's buffer count does not determine the scale of every operation. Currently, cam creates requests based on the smallest number of buffers allocated to any stream.</p>
+  v3 --&gt;|"Preserves a count of 4"| v4</pre>
+<p>The changed validation adjusts values below 4 to 4 and marks the configuration as adjusted, while preserving values of 4 or higher. Each active path now prepares imports using its stream's bufferCount, but cam determines the number of requests to create from the smallest number of buffers allocated to any stream.</p>
 <h2 id="d1-section-3">Passing Buffer Counts to Active Paths</h2>
-<p>When the main path is active, the pipeline passes its stream's bufferCount to the path, which prepares to import the same number of buffers.</p>
+<p>When starting an active main path, the pipeline passes its stream's bufferCount, and the path uses that count to prepare imports. The diagram below shows the conditions under which the main and self paths each pass a count.</p>
 <pre class="mermaid">flowchart TB
   v1["Active main stream"]
   v2["Start main path"]
@@ -45,9 +45,10 @@
   v4 --&gt;|"Skips start"| v5
   v6 --&gt;|"Passes its own bufferCount"| v7
   v7 --&gt;|"Prepares using its own count"| v3</pre>
-<p>The self path also receives its own stream's count only when it exists and is active. Sensor size and RAW format support are separate conditions that narrow configuration candidates earlier; the full process by which the result is applied to the final stream configuration and device is not established here. When using the dewarper, separately provisioned ISP internal main path buffers use the minimum buffer count, so the passed count does not represent every internal buffer count.</p>
-<h2 id="d1-section-4">DMABUF Import and Streaming Start</h2>
-<p>importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache with the same number of entries for index association.</p>
+<p>If the main path is inactive, the start call is skipped. The self path passes its own stream's bufferCount and prepares using that count only if the path exists and is active.</p>
+<p>The count passed does not represent the count of every internal buffer. When using the dewarper, the minimum buffer count is used for the separately allocated ISP internal main path buffers. Sensor size and RAW format support are separate conditions that narrow the configuration candidates earlier; the full process by which the result is applied to the final stream configuration and device is not established here.</p>
+<h2 id="d1-section-4">DMABUF Import and Streaming Startup</h2>
+<p>importBuffers requests the specified count from the driver using DMABUF and, on success, creates a cache of the same size for index mapping.</p>
 <pre class="mermaid">flowchart TB
   v1["Import request"]
   v2["Cache creation"]
@@ -56,13 +57,14 @@
   v5["Running state"]
   v6["Release prepared resources"]
   v1 --&gt;|"Creates cache if the driver &lt;br/&gt;request succeeds"| v2
-  v1 --&gt;|"Returns if a cache exists &lt;br/&gt;or the request fails"| v3
-  v2 --&gt;|"Attempts start after &lt;br/&gt;preparation succeeds"| v4
+  v1 --&gt;|"Returns failure if a cache &lt;br/&gt;exists or the request fails"| v3
+  v2 --&gt;|"Attempts to start after &lt;br/&gt;preparation succeeds"| v4
   v4 --&gt;|"Sets running state if start &lt;br/&gt;succeeds"| v5
   v4 --&gt;|"Releases resources if start &lt;br/&gt;fails"| v6</pre>
-<p>If import fails, streaming is not started; if starting fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, although the comment says -EBUSY. This scope does not establish how the requested count maps to actual driver resources or whether success on this path leads to the entire camera starting.</p>
-<h2 id="d1-section-5">Buffer Queueing and Return Notification</h2>
-<p>When an actual buffer is queued to the capture device, the device can fill it with data and return it.</p>
+<p>If import fails, no attempt is made to start streaming. If start fails after a successful import, the prepared resources are released; the path is set to running only if start succeeds.</p>
+<p>Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, although the comment says -EBUSY. This scope does not establish how the requested count translates to actual driver resources or whether this path's success leads to the entire camera starting.</p>
+<h2 id="d1-section-5">Buffer Queueing and Return Notifications</h2>
+<p>Once import preparation is complete, actual buffers can be queued to the capture device, which can fill and return them.</p>
 <pre class="mermaid">flowchart TB
   v1["Actual buffer"]
   v2["Queue buffer"]
@@ -71,27 +73,29 @@
   v5["Returned buffer"]
   v6["No buffer"]
   v7["bufferReady"]
-  v1 --&gt;|"Provides buffer"| v2
-  v2 --&gt;|"Passes index and file &lt;br/&gt;descriptors if conditions &lt;br/&gt;are met"| v3
+  v1 --&gt;|"Provides a buffer"| v2
+  v2 --&gt;|"Passes index and file &lt;br/&gt;descriptor if conditions &lt;br/&gt;are met"| v3
   v3 --&gt;|"Can return a filled buffer"| v4
   v4 --&gt;|"Can return a buffer"| v5
   v4 --&gt;|"Can return null"| v6
-  v5 --&gt;|"Emits notification"| v7</pre>
-<p>queueBuffer obtains an index from the cache and passes the DMABUF file descriptors, but it cannot queue the buffer if the device is stopping, the cache is absent, or the plane count and contiguity conditions are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that a request has completed.</p>
+  v5 --&gt;|"Emits a notification"| v7</pre>
+<p>queueBuffer obtains an index from the cache and passes the DMABUF file descriptor. It cannot queue the buffer if stopping is in progress, the cache is missing, or the plane count and contiguity conditions are not met.</p>
+<p>When dequeueBuffer returns a buffer, a bufferReady notification is emitted; when it returns null, no notification is emitted. A notification that a buffer was returned does not by itself establish that the entire request is complete.</p>
 <h2 id="d1-section-6">Stopping a Path and Releasing Buffer Management</h2>
-<p>A running path attempts to stop streaming and then releases buffer management resources.</p>
+<p>When stopping a running path, the code attempts to stop streaming and then releases buffer management resources.</p>
 <pre class="mermaid">flowchart TB
   v1["Running path"]
   v2["Stop attempt"]
   v3["Release buffer management"]
   v4["Clear running state"]
-  v5["Path not running"]
+  v5["Non-running path"]
   v6["Return immediately"]
-  v1 --&gt;|"Attempts to stop streaming"| v2
+  v1 --&gt;|"Attempts to stop"| v2
   v2 --&gt;|"Calls release regardless of &lt;br/&gt;success"| v3
-  v3 --&gt;|"Clears running state after &lt;br/&gt;release"| v4
-  v5 --&gt;|"Returns without work on stop"| v6</pre>
-<p>Because resource release is called even if streamOff fails, this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. See the next chapter for the conditions for submitting a request and completing it after buffer completion.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/521177161a76949e85a76ddebe0694db7545ae4f"><code>521177161a76</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v3 --&gt;|"Clears running state after &lt;br/&gt;calling release"| v4
+  v5 --&gt;|"Returns without action on &lt;br/&gt;stop"| v6</pre>
+<p>For a running path, resource release is called even if streamOff fails, and the running state is cleared afterward. This flow alone therefore cannot guarantee that streaming stopped successfully. A path that is not running returns without further action.</p>
+<p>When request completion is reported after the last buffer is filled must be verified separately. The next chapter examines request submission and the conditions for request completion after buffer completion.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/521177161a76949e85a76ddebe0694db7545ae4f"><code>521177161a76</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

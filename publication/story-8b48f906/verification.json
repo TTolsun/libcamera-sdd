@@ -1,0 +1,286 @@
+{
+  "build_id": "d83da6a24b8fcd521bf6d720a10a0a3a487a832660a36da4257665b5d69656ee",
+  "call_count": 112,
+  "calls_sha256": "86f768890b17948cfa6cfb1c8b168491f28459edbc921bc2aa301ea708449596",
+  "camera_writing_sha256": "732c41f9b923631c2684e7bb4e293257c48e45d28195a73db11a1c6886d746a7",
+  "final_review_sha256": "4d7718bfe021f6629e416b8a00df706f467d33fb80b1bc10d69474ccdddb365e",
+  "human_review": "pending",
+  "limits": [
+    "Chapter checks compare rewrites to the previous public edition.",
+    "Visual verdicts count review items, including the illustrated overview.",
+    "Call counts include recorded retries. Translation counts cover reviewed runs only.",
+    "Automated checks only. No human approval, device or internal HAL validation."
+  ],
+  "manuscript_sha256": "ad8f6f45a07b531941b2e6378777c21cd26cc0d1484d379e99a86d1f704125e3",
+  "navigation_sha256": "33a17d20dca02c20fceb32d07138a34cdd2d8529b1fa68c6be0e37eb25305eb8",
+  "pages": {
+    "chapter-01.md": {
+      "copyedit_review_sha256": "ec5e4295a91406eae16447ee71e01aa44b09a8043de8cef20c21ec0755de12d1",
+      "correction_round": 1,
+      "diagrams": 5,
+      "issues": 0,
+      "omitted": 0,
+      "original_sha256": "56b4443d0fb6a79b2436e2508ceb8dba57bb47003f99301851943bb0f29979e2",
+      "pass_number": 2,
+      "pre_edit_sha256": "8c79612d22d1b458072ab4ba56b854f84f24502cb19fe0ba26859b92006a78f5",
+      "review_sha256": "4ad6c4dbf72fff3927087b57f91ed23e536e3df891f373d7462bcae880cc4070",
+      "rewritten_sha256": "d9432419bc237b1a881a1f755394be7f1b0af5e7fed708532fe2a26e2035a189",
+      "shown": 5
+    },
+    "chapter-02.md": {
+      "copyedit_review_sha256": "23cbd8ed0a02736941f5214472a241324ee1eb8ec0b4b2763bbddb634d614d93",
+      "correction_round": 0,
+      "diagrams": 5,
+      "issues": 0,
+      "omitted": 1,
+      "original_sha256": "622f7b35754411e4f127cd55f7a727f388b3a020cfdc7446bd4d3b8f2cc187b0",
+      "pass_number": 1,
+      "pre_edit_sha256": "ecce80ac8235a308c61705ba0b4ad2d6dd4bbc2e0443b7f512db9dd831e8e7fc",
+      "review_sha256": "0315aedf232cae9b6c912f341234122275ca653123c8898f782b76d6d6fb5e3c",
+      "rewritten_sha256": "f3c9f6697c9d10d586f08558900882341b8a6a9d2bada79dd83461610a6c985a",
+      "shown": 5
+    },
+    "chapter-03.md": {
+      "copyedit_review_sha256": "b4d855504a2f5c3bd9cc8da9f4c9a4d5ffe508f4e03a3266a25a7be7248e9742",
+      "correction_round": 0,
+      "diagrams": 7,
+      "issues": 0,
+      "omitted": 2,
+      "original_sha256": "979f1269ca4dadcd71b04b09e322825ff561e5a9497ed83d7105fdd9f452346f",
+      "pass_number": 1,
+      "pre_edit_sha256": "b6f86e0932a80ff918e06d1ca40f47a560beea018eec11655777f619f49b2a25",
+      "review_sha256": "c1ca28c9ad39d87290a2ee4f5dc1a4c8c62d724a0ed511698c2d645db2e434cd",
+      "rewritten_sha256": "e3024fef55ff3c691b0f761dfc3b65e444ca7445f37ac89c3de7fc7dde53b918",
+      "shown": 7
+    },
+    "chapter-04.md": {
+      "correction_round": 0,
+      "diagrams": 6,
+      "issues": 0,
+      "omitted": 2,
+      "original_sha256": "a16d419b1aef25fe26ab77f2b277d1f656d583e0e7b380275a939f5c75fd6c65",
+      "pass_number": 7,
+      "review_sha256": "f256a76492a4c3140d7d8927e8f0ee6947541cef25cdbfb79bf7d667cb31e38e",
+      "rewritten_sha256": "838ac009e4e05f7e504d618565d114097c62b2ff6ed1ef0de37261c8df2767b7",
+      "shown": 6
+    },
+    "chapter-05.md": {
+      "copyedit_review_sha256": "bf2102b27468899e89d68a4dacf4ee5560adc3bcf9fa84061fa6a11d9dce5552",
+      "correction_round": 0,
+      "diagrams": 6,
+      "issues": 0,
+      "omitted": 0,
+      "original_sha256": "aeade7ccb4261517705154ecd2b40b8b68e672a81bbee069e6381815d3ad4c0e",
+      "pass_number": 1,
+      "pre_edit_sha256": "1c765e6226dbb75dfa4153dcddfce89bf6c9be6fa814e66a62990950abe2b970",
+      "review_sha256": "cb9bdbdd5c2be87e51fb00d08b3ea52d1881bdea529e7792126ae8026731e6c6",
+      "rewritten_sha256": "b8a31dd0917bb914d125b96b4a908343c676468613e788f4e200ac904c156bf8",
+      "shown": 6
+    },
+    "chapter-06.md": {
+      "copyedit_review_sha256": "660403c877766105fb461309ef9d7e9ec9617dbb53ed8cfbc6ccaca62075ca17",
+      "correction_round": 0,
+      "diagrams": 5,
+      "issues": 0,
+      "omitted": 0,
+      "original_sha256": "91b3175957549655cb4351e37a336177fa5ad35b36abffba727cda1c9ecd458f",
+      "pass_number": 1,
+      "pre_edit_sha256": "94292df664560764c514ded4bd5b6a927bf84d35eb3ee689d8d48907b60388da",
+      "review_sha256": "faab7c5811402f189dcc456bbe7e22e11ee486e73e2219fd9e9162361cfec0b2",
+      "rewritten_sha256": "1c72342a514e2a3bb5910708bdb248bdea468ca41b4ae7e253d058cfa5eccdd2",
+      "shown": 5
+    },
+    "chapter-07.md": {
+      "copyedit_review_sha256": "8881759d7e47ef2ae808d5ad8ab9a71a0ffef1fe39e6b1e24c16297bbc045577",
+      "correction_round": 0,
+      "diagrams": 5,
+      "issues": 0,
+      "omitted": 0,
+      "original_sha256": "02ed8ae3608858fe280aa763bdb18a03987294ceeb20efd7465254e480050a01",
+      "pass_number": 1,
+      "pre_edit_sha256": "50d7ec7499a9b7bae7821efad6101f65ca6dc9e0874e7989c332269df207c7e7",
+      "review_sha256": "62cad6b2d9ed57ce0f43184c3ce8fbf00a3514da5aff42be0ab8587f7dd0f0ab",
+      "rewritten_sha256": "a2b15171d3c3d4bc605f07fc154787ce5f33a79c50cca42d2194abe75b2ac394",
+      "shown": 5
+    },
+    "chapter-08.md": {
+      "copyedit_review_sha256": "22800d9f2fae5374f657b5186508029ada643039060fbb5504d907a79525e2fa",
+      "correction_round": 0,
+      "diagrams": 10,
+      "issues": 0,
+      "omitted": 1,
+      "original_sha256": "836a8e0a632d5aaed427bee67d4b00ed89001b2556b4a949ee63cadf8a8b51c3",
+      "pass_number": 8,
+      "pre_edit_sha256": "3937353ccc49d33ee05195d88429fb5938297c09253a6bc44e88c1c59c0e6779",
+      "review_sha256": "dbae922bbe4c84108730a92f14b80d7b74179dac7b036653d1ddb2a30cdc5a98",
+      "rewritten_sha256": "7fc7aa9992b5a968f4d618aa3a79372915ab55396e4e982937aa7c96c597ca2a",
+      "shown": 10
+    },
+    "chapter-09.md": {
+      "copyedit_review_sha256": "f8227d17c38f43a4b6755a0686b5e21e1a564391fe987a4cd4669d32b443a6f1",
+      "correction_round": 0,
+      "diagrams": 7,
+      "issues": 0,
+      "omitted": 2,
+      "original_sha256": "9beba3e9c11b7ae6e533e84a0fac468c042d84a2d6a6cfa8c916ed6a9b6bfbd0",
+      "pass_number": 8,
+      "pre_edit_sha256": "163cdad5806e0cf8b46125d927adc8a0fc4ba7a6937ef493215e28208ad97810",
+      "review_sha256": "00b89374379abd6786dae9d87777420d6330c4f1f6959ec7cfe3b6d6a5491967",
+      "rewritten_sha256": "117dfc1eeb4f5029d0ff0252d0b7b7abf2f3b3b5c370c0375515c07af1acc1a6",
+      "shown": 7
+    },
+    "chapter-10.md": {
+      "copyedit_review_sha256": "8eb51a890963e4599609a9f54c4a0c9c3bfd8cf76a7749f7589cb114a346a3c0",
+      "correction_round": 0,
+      "diagrams": 6,
+      "issues": 0,
+      "omitted": 1,
+      "original_sha256": "d7787454e7f411b3ed99933c41aa7bb5c0dc85bc56879256f379c445f0dfc597",
+      "pass_number": 8,
+      "pre_edit_sha256": "6e2322e3ed2da6f12815b0fd9295801c8dc92d99815d683e973e701dfd13f07f",
+      "review_sha256": "19cf891d054e3e2aa86115d7ed81ca9848b3245c4a5e066394037b4bbaaeb7ab",
+      "rewritten_sha256": "6a47613488724e4dad5d85233ab7f27f10522efc89d67a8c2a782dcd0db6551f",
+      "shown": 6
+    },
+    "chapter-11.md": {
+      "copyedit_review_sha256": "8aabeb607fbf0f62d2bd4dcf9593e4897ae41855d59b41865a30bbc2d8203a52",
+      "correction_round": 2,
+      "diagrams": 10,
+      "issues": 0,
+      "omitted": 2,
+      "original_sha256": "f6bf96ab0a59462095be80032d710232f1a9df07225d9e75387441fdad699f10",
+      "pass_number": 1,
+      "pre_edit_sha256": "a3605d77f89cec9153b6f1491e63bd8ee5ab99966f555f667e320bcd4eaa6894",
+      "review_sha256": "95cdaf81cf0eb47df50462b61ea388d871063acc870426b75f56d7a589e92a62",
+      "rewritten_sha256": "1965c6aac8ef655de3a101487debc7b17f584b5ce0ce9aa66ae1afd45953ed36",
+      "shown": 10
+    },
+    "index.md": {
+      "correction_round": 0,
+      "diagrams": 1,
+      "issues": 0,
+      "omitted": 2,
+      "original_sha256": "dd530326322cba87fa7d70aedb501756a281267c5d1a40be8ed8eaf30ae5ed14",
+      "pass_number": 2,
+      "review_sha256": "a810603827a1edccdac0344899b72718a876786bfa8cbc69394878dc782773a3",
+      "rewritten_sha256": "99b560ef14221d2a845975ca28855f8a9d9ce0276169773f0b10cd1f5fded381",
+      "shown": 1
+    }
+  },
+  "parent_build_id": "089a27cda93c42f4cbe7c675f9eefca728a83a57aa19b062f87f1d35162981b2",
+  "profile": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "high",
+    "runner": "codex"
+  },
+  "references_sha256": "75337e107f3401ba9dc61153fe85be828ffb51fcf18cab98adc564cd6d6232a1",
+  "review_passes": 3,
+  "schema": 1,
+  "site_verification": {
+    "broken_links": 0,
+    "html_pages": 278,
+    "manifest_verified": true
+  },
+  "source_commit": "8b48f906ecdd66c3e00b24394856163a17320510",
+  "story_sha256": "d42aa96bea6c8baa6b9b3f0410653949689dd4ac6362ad848ee1ad706f7ae063",
+  "translation_call_count": 54,
+  "translations": {
+    "chapter-01.md": {
+      "call_count": 2,
+      "calls_sha256": "ca46ad8eca4ba003e7288bcccb31b79bf067d1e5a18c75785fb14775419f8787",
+      "english_sha256": "7e0cdad4449176b9468b0f34ae3579c119a384b289018660733f5291b7942b58",
+      "final_round": 1,
+      "korean_sha256": "d9432419bc237b1a881a1f755394be7f1b0af5e7fed708532fe2a26e2035a189",
+      "review_sha256": "32ed8054110a49a99a9bd1b716e4a2662fb0c1390aab29ff8ee0e49a29f476d9"
+    },
+    "chapter-02.md": {
+      "call_count": 2,
+      "calls_sha256": "11df79e64c024fbeff4ac1f91cd9bc0a6a2eae8c4c30b15e2100beb9a8952477",
+      "english_sha256": "e17df0a82cdbe803094c637fe371a8bc5d2e0537cd9717ef6ff9dab8514c0148",
+      "final_round": 1,
+      "korean_sha256": "f3c9f6697c9d10d586f08558900882341b8a6a9d2bada79dd83461610a6c985a",
+      "review_sha256": "d1fa1883d29c2119de0ac0fbbf4a34de334811a1faabfa213a68161310a32257"
+    },
+    "chapter-03.md": {
+      "call_count": 8,
+      "calls_sha256": "973250ef6634a0f22194860005786ed3012b300e0a1bf32e6d4839116ca954d8",
+      "english_sha256": "26d738827a8436f6f445c0a366bb2971568fe36367994328c96b2fce1395489f",
+      "final_round": 4,
+      "korean_sha256": "e3024fef55ff3c691b0f761dfc3b65e444ca7445f37ac89c3de7fc7dde53b918",
+      "review_sha256": "c4e12aec523a9cbf92058c828c2c1f67f3d08942cc5320318adbc9aa18a6795a"
+    },
+    "chapter-04.md": {
+      "call_count": 2,
+      "calls_sha256": "c69ddefa3b1c2e819b0a1b258e51162d28ad906b70c041eb400926e2a813b646",
+      "english_sha256": "d15de49d3859281c11804899ae228f0aa0ce1ab2c81ecc23dbbc07bb3933914a",
+      "final_round": 1,
+      "korean_sha256": "838ac009e4e05f7e504d618565d114097c62b2ff6ed1ef0de37261c8df2767b7",
+      "review_sha256": "d0cc0510b2865bf74efaba7704756822a1b6e5557526ea33c23c1e35d265bbe3"
+    },
+    "chapter-05.md": {
+      "call_count": 8,
+      "calls_sha256": "0415d9a864c5b9b25204ff28d9eeed05a333dbea48ae8d80ab8afeb68164ebcf",
+      "english_sha256": "4e09e8e05e3e6a0d2e91545f1a535134de24d6a620803691024b0fcd29765870",
+      "final_round": 4,
+      "korean_sha256": "b8a31dd0917bb914d125b96b4a908343c676468613e788f4e200ac904c156bf8",
+      "review_sha256": "cbca4f45e05b9b214fc6834e7281a56438c75af73bacb297fb19e8db40478709"
+    },
+    "chapter-06.md": {
+      "call_count": 4,
+      "calls_sha256": "2d59436bbb80f950ff06eaec6525c003728e77fb606379c943b25d0281c65435",
+      "english_sha256": "5650f1919d201c8b3e42236696b873d513883b3b867b166390201be11611c4f1",
+      "final_round": 2,
+      "korean_sha256": "1c72342a514e2a3bb5910708bdb248bdea468ca41b4ae7e253d058cfa5eccdd2",
+      "review_sha256": "2efc5b1c0f2845c2c35f82440d97491a6a60952e6f907f96edfbc777f8ce49f4"
+    },
+    "chapter-07.md": {
+      "call_count": 4,
+      "calls_sha256": "297bac788598da4e22b421d1cb5af9e35b312886cf79557b28f018da4e17c465",
+      "english_sha256": "50f8dedca0f2723fc6aec5f3d46b3599c949826b9b1d8147ab33f1a7df4a0c28",
+      "final_round": 2,
+      "korean_sha256": "a2b15171d3c3d4bc605f07fc154787ce5f33a79c50cca42d2194abe75b2ac394",
+      "review_sha256": "746b8cb219ddb8b3884bb6a01c4f436db9c00eea30dc11f5b2d8ae5d7e9efe90"
+    },
+    "chapter-08.md": {
+      "call_count": 4,
+      "calls_sha256": "0ef661908c4590532b448ff8fa251df58deccae66a2e80cff595dfb4090c77a1",
+      "english_sha256": "3a33df8e9c5f78a145ae9e45ed90732f8f3caf62ff3177331028f9962bee46ba",
+      "final_round": 2,
+      "korean_sha256": "7fc7aa9992b5a968f4d618aa3a79372915ab55396e4e982937aa7c96c597ca2a",
+      "review_sha256": "72ab70666af1b5438069506951c70a89825efd82a6aad1b0e15bb686ff7f232f"
+    },
+    "chapter-09.md": {
+      "call_count": 6,
+      "calls_sha256": "e58222637e647aed5f577c942884168246b3de368ebdb97ed71ea2538e95520a",
+      "english_sha256": "cf3ff14909172ef48b5c9c12b9d486263795be942503ddb76444618e3cdee345",
+      "final_round": 3,
+      "korean_sha256": "117dfc1eeb4f5029d0ff0252d0b7b7abf2f3b3b5c370c0375515c07af1acc1a6",
+      "review_sha256": "9ba0e8866cd7b84f3c9940cfc6304683679a68b26decd86296fdffec0517fa2f"
+    },
+    "chapter-10.md": {
+      "call_count": 4,
+      "calls_sha256": "be8bc49c60540d98d8dafaf02f87ccaee4057e2ad437f978cd17cd780f1ab7c1",
+      "english_sha256": "10ae542786c029c3b44e375a919518ad06dd148b4b3761bebd57b6225f8a7dfc",
+      "final_round": 2,
+      "korean_sha256": "6a47613488724e4dad5d85233ab7f27f10522efc89d67a8c2a782dcd0db6551f",
+      "review_sha256": "07d5fa0bb56cb00c148b1eb3ba6814848dabd51fd55df25b1c28ecde9039fb25"
+    },
+    "chapter-11.md": {
+      "call_count": 6,
+      "calls_sha256": "9d954af61b50d411671e04215941435a230e728ed868f6bf656c62f93f7961e6",
+      "english_sha256": "4a6da8cc0c1f6c0979960a0fb6ef2f4385e13c4fcf3afeebe533f35f0a29ed73",
+      "final_round": 3,
+      "korean_sha256": "1965c6aac8ef655de3a101487debc7b17f584b5ce0ce9aa66ae1afd45953ed36",
+      "review_sha256": "d1091602205153aa0df8202f431f82bc67403e93ff2379353b722f9b772e7ce9"
+    },
+    "index.md": {
+      "call_count": 4,
+      "calls_sha256": "9dbafa6b663c1f8973a7760f11ae6b26208521612be31084c94972d01da01501",
+      "english_sha256": "9ddf42a32b3edfcbf04b7c51ad6650169541240bf0d2b90be02fb39156642bca",
+      "final_round": 2,
+      "korean_sha256": "99b560ef14221d2a845975ca28855f8a9d9ce0276169773f0b10cd1f5fded381",
+      "review_sha256": "b4b6a69cd96c75c6d1a6304e8711c2c5e756989dc6386ba715b1d03493814fc3"
+    }
+  },
+  "volume_issues": 0
+}

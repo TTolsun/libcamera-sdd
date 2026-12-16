@@ -5,17 +5,17 @@
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-01.md" download="chapter-01.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>공통 카메라 인터페이스와 명시적 요청 완료</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><h2 id="d1-section-1">버퍼 완료와 요청 완료의 분리</h2>
-<p>촬영 중 마지막 버퍼가 채워져도 요청 완료 통지는 바로 오지 않을 수 있습니다.</p>
+<p>촬영 중 마지막 버퍼가 채워져도 애플리케이션이 기다리는 요청 완료 통지는 아직 오지 않을 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;마지막 버퍼 완료&quot;]
   v2[&quot;핸들러의 요청 완료 처리&quot;]
   v3[&quot;애플리케이션의 완료 통지&quot;]
   v1 --&gt;|&quot;자동으로 완료시키지 않는다&quot;| v2
   v2 --&gt;|&quot;명시적으로 완료하면 이어진다&quot;| v3</pre>
-<p>버퍼가 모두 끝났으니 요청도 자동으로 끝날 것이라고 예상하기 쉽지만, 핸들러가 요청 완료를 명시해야 공통 카메라 인터페이스가 완료 신호를 냅니다. 두 완료를 같은 사건으로 취급하면 마지막 버퍼는 끝났지만 요청은 아직 완료되지 않은 상황을 설명할 수 없습니다.</p>
+<p>공통 카메라 인터페이스는 버퍼가 모두 끝난 것만으로 요청을 완료하지 않습니다. 핸들러가 요청을 명시적으로 완료해야 애플리케이션에 신호가 전달됩니다.</p>
 <h2 id="d1-section-2">메타데이터와 완료 순서를 위한 명시적 완료</h2>
-<p>예전에는 마지막 버퍼가 끝나면 요청도 자동으로 완료됐습니다. 그래서 핸들러가 모든 메타데이터를 기다리며 완료를 미루거나, 요청을 대기열에 넣은 순서대로 완료한다고 보장할 수 없었습니다.</p>
-<p>이를 해결하려고 핸들러가 요청 완료를 명시적으로 처리하도록 바꾸고, 기반 클래스에 버퍼와 요청 완료를 돕는 메서드를 추가했습니다. 지금도 핸들러는 마지막 버퍼 이후 필요한 작업을 마친 뒤 completeRequest()를 호출해야 하며, 메타데이터 대기와 완료 순서를 다룰 기회는 생겼지만 각 핸들러가 필요한 처리를 맡아야 합니다.</p>
+<p>이전에는 마지막 버퍼가 끝나면 요청도 자동으로 완료됐습니다. 이 방식에서는 핸들러가 모든 메타데이터를 기다리도록 완료를 미루거나 요청을 대기열에 넣은 순서대로 완료하도록 보장할 수 없었습니다.</p>
+<p>이를 해결하기 위해 요청 완료를 핸들러의 명시적 처리로 바꾸고, 기반 클래스에 버퍼와 요청 완료를 돕는 메서드를 추가했습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;마지막 버퍼 완료&quot;]
   v2[&quot;기존 자동 완료&quot;]
@@ -24,9 +24,10 @@
   v1 --&gt;|&quot;기존 방식&quot;| v2
   v1 --&gt;|&quot;명시적 완료 방식&quot;| v3
   v3 --&gt;|&quot;필요한 작업 후 완료&quot;| v4</pre>
-<p>명시적 완료가 항상 지연을 뜻하지는 않습니다. 도입 당시 기존 핸들러 세 개는 더 복잡한 처리가 필요하지 않아 버퍼 완료와 동시에 요청을 완료했습니다.</p>
+<p>핸들러는 마지막 버퍼 이후 필요한 작업을 마치고 completeRequest()를 호출해야 합니다. 이 방식은 메타데이터를 기다리고 완료 순서를 다룰 기회를 제공하지만, 필요한 처리는 각 핸들러가 맡습니다.</p>
+<p>도입 당시 기존 핸들러 세 개는 더 복잡한 처리가 필요하지 않아 버퍼 완료와 동시에 요청을 완료했습니다.</p>
 <h2 id="d1-section-3">Camera와 파이프라인 핸들러의 책임</h2>
-<p>애플리케이션은 Camera로 설정과 요청을 다루고, 연결된 PipelineHandler는 하드웨어별 처리를 구현합니다.</p>
+<p>애플리케이션은 Camera의 공통 인터페이스로 설정과 요청을 다루고, Camera에 연결된 PipelineHandler는 하드웨어별 처리를 구현합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;애플리케이션&quot;]
   v2[&quot;Camera&quot;]
@@ -35,9 +36,10 @@
   v1 --&gt;|&quot;공통 인터페이스를 사용한다&quot;| v2
   v2 --&gt;|&quot;핸들러를 보유한다&quot;| v3
   v3 --&gt;|&quot;설정과 장치 요청 처리를 &lt;br/&gt;맡긴다&quot;| v4</pre>
-<p>Camera는 설정 생성과 적용, 요청 생성과 제출, 시작과 정지 및 완료 신호를 제공합니다. 핸들러에는 설정 생성과 적용, 버퍼 내보내기, 장치 요청 처리의 구현 지점이 있고, 요청 등록과 공통 대기열 처리도 맡습니다. 이 경계가 있어 애플리케이션은 같은 인터페이스를 사용하면서 카메라별 처리를 연결된 핸들러에 맡길 수 있습니다.</p>
+<p>Camera는 설정을 생성하고 적용하며 요청을 생성하고 제출합니다. 시작과 정지, 완료 신호도 제공합니다.</p>
+<p>핸들러에는 설정 생성과 적용, 버퍼 내보내기, 장치 요청 처리를 위한 구현 지점이 있으며 요청 등록과 공통 대기열 처리도 맡습니다. 애플리케이션은 같은 인터페이스를 사용하면서 카메라별 처리를 연결된 핸들러에 맡길 수 있습니다.</p>
 <h2 id="d1-section-4">설정 검증과 핸들러 적용 조건</h2>
-<p>rkisp1이 만든 스트림 설정도 검증 결과가 정확히 Valid일 때만 핸들러에 적용됩니다.</p>
+<p>rkisp1이 만든 스트림 설정은 Camera가 적용 가능한 상태이고 검증 결과가 정확히 Valid여야 핸들러에 적용됩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;역할별 rkisp1 설정&quot;]
   v2[&quot;설정 검증&quot;]
@@ -50,9 +52,10 @@
   v2 --&gt;|&quot;조정되거나 불가능하면 &lt;br/&gt;판정한다&quot;| v4
   v3 --&gt;|&quot;허용 상태에서 적용한다&quot;| v5
   v4 --&gt;|&quot;이번 적용을 거부한다&quot;| v6</pre>
-<p>rkisp1 핸들러는 요청된 역할에 맞춰 선택한 경로에서 설정을 생성하고, 적용할 때 센서와 파이프라인을 설정합니다. Camera가 설정을 적용할 수 있는 상태에서 검증 결과가 Adjusted이면 값이 가능한 쪽으로 바뀌어도 그 호출은 적용하지 않으므로, 애플리케이션은 조정된 값을 받아들일지 다른 값을 시도할지 판단해야 합니다. Invalid는 자동 조정이 불가능하다는 뜻이며, 핸들러 적용 오류나 적용 후 스트림 연결 누락도 정상 적용으로 이어지지 않습니다.</p>
+<p>rkisp1 핸들러는 요청된 역할에 맞춰 선택한 경로에서 설정을 생성하고, 적용할 때 센서와 파이프라인을 설정합니다. Adjusted는 값이 가능한 쪽으로 바뀌었다는 뜻이지만 해당 호출에서는 적용하지 않으므로, 애플리케이션이 조정된 값을 받아들일지 다른 값을 시도할지 판단해야 합니다.</p>
+<p>Invalid는 자동 조정이 불가능하다는 뜻입니다. 핸들러에서 적용 오류가 나거나 적용 후 스트림 연결이 누락된 경우에도 정상 적용으로 이어지지 않습니다.</p>
 <h2 id="d1-section-5">요청 생성부터 완료 신호까지</h2>
-<p>요청 생성과 제출을 공통 인터페이스로 다뤄도, 마지막 버퍼 뒤의 요청 완료는 핸들러가 명시해야 합니다.</p>
+<p>Camera에서 요청을 만드는 것과 장치에 제출하는 것은 별개의 일입니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;요청 생성과 등록&quot;]
   v2[&quot;요청 제출 검사&quot;]
@@ -65,7 +68,8 @@
   v3 --&gt;|&quot;버퍼 완료를 처리한다&quot;| v4
   v4 --&gt;|&quot;자동으로 요청을 완료하지 &lt;br/&gt;않는다&quot;| v5
   v5 --&gt;|&quot;완료 시 알린다&quot;| v6</pre>
-<p>Camera는 Configured 또는 Running 상태에서 요청을 만들고 핸들러에 등록하지만, 등록 자체가 장치 제출은 아닙니다. 제출할 때는 Running 상태와 요청 소속, 버퍼와 활성 스트림 등을 검사하며, 핸들러는 공통 요청 처리와 하드웨어별 장치 요청 처리를 나눕니다. 마지막 버퍼가 완료된 뒤에도 핸들러의 명시적 요청 완료가 필요하고, 완료 신호가 항상 정상 촬영을 뜻하는 것은 아닙니다. 이어서 연결된 장치에 어떤 핸들러를 선택하는지 확인해 보세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<p>Camera는 Configured 또는 Running 상태에서 요청을 만들어 핸들러에 등록합니다. 제출할 때는 Running 상태인지와 요청의 소속, 버퍼와 활성 스트림 등을 검사하며, 핸들러는 공통 요청 처리와 하드웨어별 장치 요청 처리를 나누어 맡습니다.</p>
+<p>완료 신호가 항상 정상 촬영을 뜻하지는 않습니다. 요청별 완료 절차는 요청 제출과 완료에서, 연결된 장치에 사용할 핸들러의 선택은 카메라 탐색과 파이프라인 핸들러 매칭에서 확인할 수 있습니다.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

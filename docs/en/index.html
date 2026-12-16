@@ -14,24 +14,24 @@
 <li><a href="#section-4">Questions for further investigation</a></li>
 </ul>
 </div>
-</details><article><p>When the last buffer is filled in the session that started capture but request completion is not immediately reported, how is the camera selected, and how do frame settings and results flow through the system?</p>
+</details><article><p>Even after the last buffer in a capture session is filled, buffer completion alone does not mean the entire request is complete. The pipeline handler must explicitly complete the request, and request completion notifications are delivered in submission order.</p>
 <h2 id="section-1">Contents</h2>
 <ol>
 <li><a href="chapter-01.html">The Common Camera Interface and Explicit Request Completion</a></li>
-<li><a href="chapter-02.html">Camera Discovery and Pipeline Handler Matching</a></li>
-<li><a href="chapter-03.html">Capture session stream configuration and multi-camera routing</a></li>
+<li><a href="chapter-02.html">Camera discovery and pipeline handler matching</a></li>
+<li><a href="chapter-03.html">Capture Session Stream Configuration and Multi-Camera Routing</a></li>
 <li><a href="chapter-04.html">Validating RAW formats and sizes for sensors and paths</a></li>
 <li><a href="chapter-05.html">Frame Buffers and Capture Device Import Preparation</a></li>
 <li><a href="chapter-06.html">Common request submission and ordered completion</a></li>
-<li><a href="chapter-07.html">Capture session completion and request reuse</a></li>
+<li><a href="chapter-07.html">Capture Session Completion and Request Reuse</a></li>
 <li><a href="chapter-08.html">IPA Frame Processing and Delayed Sensor Controls</a></li>
 <li><a href="chapter-09.html">Frame alignment for auto exposure metering and manual transitions</a></li>
 <li><a href="chapter-10.html">Request buffer attachment and fences in Android and GStreamer</a></li>
 <li><a href="chapter-11.html">Request completion across environments and Android shutdown and JPEG error handling</a></li>
 </ol>
 <h2 id="section-2">Architecture overview</h2>
-<p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and requests, while IPA algorithms process statistics to produce controls and metadata.</p>
-<p>The arrows show verified relationships. Use the numbers to find their conditions in the table. The diagram alone does not establish execution order.</p>
+<p>Different camera hardware and operating environments connect through common camera and request interfaces. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
+<p>The diagram below shows relationships among components, from camera management to environment-specific integrations. The numbered table describes the conditions and behavior of each relationship, but the arrows alone do not indicate execution order.</p>
 <pre class="mermaid">flowchart TB
   v1["Camera management"]
   v2["Pipeline"]
@@ -39,7 +39,7 @@
   v4["Common request"]
   v5["Devices and paths"]
   v6["IPA and algorithms"]
-  v7["Platform integration"]
+  v7["Environment integrations"]
   v1 --&gt;|"Relationship 1"| v2
   v3 --&gt;|"Relationship 2"| v2
   v2 --&gt;|"Relationship 3"| v4
@@ -60,44 +60,44 @@
 <tr>
 <td data-label="Number">1</td>
 <td data-label="Relationship">Camera management to pipeline</td>
-<td data-label="Conditions">When a preferred pipeline list is specified, found names are tried in list order and names not found are skipped.</td>
-<td data-label="Behavior">The manager creates handlers using registered factories and delegates matching against enumerated devices to them.</td>
+<td data-label="Conditions">When a preferred pipeline list is specified, names that are found are tried in list order and names that are not found are skipped.</td>
+<td data-label="Behavior">The manager creates handlers from registered factories and delegates matching against enumerated devices to them.</td>
 </tr>
 <tr>
 <td data-label="Number">2</td>
 <td data-label="Relationship">Capture session to pipeline</td>
 <td data-label="Conditions">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
-<td data-label="Behavior">The session generates and applies configurations from stream roles, while the pipeline implements camera-specific configuration and buffer provision for active streams.</td>
+<td data-label="Behavior">The session generates and applies configurations from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams.</td>
 </tr>
 <tr>
 <td data-label="Number">3</td>
 <td data-label="Relationship">Pipeline to common request</td>
 <td data-label="Conditions">The handler must explicitly complete the request even after the last buffer completes, and the request must not be accessed after the completion function returns.</td>
-<td data-label="Behavior">The handler reports buffer and request completion separately and delivers request completion notifications in submission order.</td>
+<td data-label="Behavior">The handler signals buffer completion and request completion separately, and delivers request completion notifications in submission order.</td>
 </tr>
 <tr>
 <td data-label="Number">4</td>
 <td data-label="Relationship">Capture session to common request</td>
-<td data-label="Conditions">If a sink holds a request, the session requeues it after release. When the capture count limit is reached, normal completion handling does not requeue it.</td>
-<td data-label="Behavior">The session reads buffer metadata from completed requests and retains buffers when reusing requests.</td>
+<td data-label="Conditions">If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it.</td>
+<td data-label="Behavior">The session reads buffer metadata from completed requests and retains the buffers when reusing requests.</td>
 </tr>
 <tr>
 <td data-label="Number">5</td>
 <td data-label="Relationship">Pipeline to devices and paths</td>
-<td data-label="Conditions">Applies when the enabled path is being started.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes the stream buffer count to the active path, which uses it to prepare V4L2 buffer import.</td>
+<td data-label="Conditions">Applies when the path is enabled and started.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the stream buffer count to the active path, which uses it to prepare for V4L2 buffer import.</td>
 </tr>
 <tr>
 <td data-label="Number">6</td>
 <td data-label="Relationship">Pipeline to IPA and algorithms</td>
-<td data-label="Conditions">Non-RAW requests trigger parameter calculation. When a non-cancelled RAW buffer is ready, delayed control values looked up by buffer sequence are passed for statistics processing.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes frame numbers and request controls to the IPA, puts sensor controls returned by the IPA into delayed controls, and merges metadata into the corresponding request.</td>
+<td data-label="Conditions">Non-RAW requests trigger parameter computation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed to statistics processing.</td>
+<td data-label="Behavior">The rkisp1 pipeline passes the frame number and request controls to the IPA, puts sensor controls returned by the IPA into delayed controls, and merges metadata into the corresponding request.</td>
 </tr>
 <tr>
 <td data-label="Number">7</td>
-<td data-label="Relationship">Platform integration to common request</td>
-<td data-label="Conditions">Applies when adding a buffer succeeds; invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
-<td data-label="Behavior">An Android Direct stream attaches the frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
+<td data-label="Relationship">Environment integrations to common request</td>
+<td data-label="Conditions">Applies when adding a buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
+<td data-label="Behavior">An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
 </tr>
 </tbody>
 </table></div>
@@ -112,27 +112,27 @@
 <tbody>
 <tr>
 <td>Camera management</td>
-<td>Enumerates devices, creates pipeline handlers using registered factories, and attempts matching. Retries matching when a device is added.</td>
+<td>Enumerates devices, creates pipeline handlers from registered factories, and attempts matching. Retries matching when a device is added.</td>
 </tr>
 <tr>
 <td>Pipeline</td>
-<td>Implements hardware-specific stream configuration and request handling, and distinguishes buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
+<td>Implements hardware-specific stream configuration and request processing, and distinguishes buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
 </tr>
 <tr>
 <td>Capture session</td>
-<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, it defers requeueing until the request is released.</td>
+<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released.</td>
 </tr>
 <tr>
 <td>Devices and paths</td>
-<td>Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare buffer import.</td>
+<td>Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare for buffer import.</td>
 </tr>
 <tr>
 <td>IPA and algorithms</td>
-<td>The IPA manager finds modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common auto-exposure processing.</td>
+<td>The IPA manager discovers modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common auto-exposure processing.</td>
 </tr>
 <tr>
-<td>Platform integration</td>
-<td>Connects Android and GStreamer requests and buffers to common requests and manages platform-specific completion handling. Android Direct streams pass fences to buffers and return remaining fences with results.</td>
+<td>Environment integrations</td>
+<td>Connect Android and GStreamer requests and buffers to common requests and manage environment-specific completion handling. Android Direct streams pass fences to buffers and return remaining fences with results.</td>
 </tr>
 <tr>
 <td>Common request</td>
@@ -151,15 +151,15 @@
 <tbody>
 <tr>
 <td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are the controls applied to the physical sensor?</td>
-<td>Calls passing a statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and the implementation that applies the controls to the sensor are not sufficiently clear. A TODO also remains to account for sensor delay in the frame number used to emit controls.</td>
+<td>Calls passing a statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and actual sensor application are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls.</td>
 </tr>
 <tr>
-<td>How do Android and GStreamer manage ownership of requests and buffers through completion, and how do they return them?</td>
-<td>The association of Android Direct buffers and fences and the return of results are confirmed, but overall request ownership and internal buffer return remain unclear. For GStreamer, the path from acquiring the initial buffer reference to passing the completed buffer to a pad also needs verification.</td>
+<td>How do Android and GStreamer manage request and buffer ownership through completion and return them?</td>
+<td>The attachment of Android Direct buffers and fences and the return of results have been confirmed, but overall request ownership and internal buffer return remain unclear. In GStreamer, the connection from acquiring the initial buffer reference through delivering the completed buffer to a pad also needs verification.</td>
 </tr>
 <tr>
 <td>How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device?</td>
-<td>Adding RAW size candidates and selecting a sensor format are confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
+<td>Adding RAW size candidates and selecting the sensor format have been confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
 </tr>
 </tbody>
 </table></div></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="next" href="chapter-01.html"><small>Next</small>The Common Camera Interface and Explicit Request Completion →</a></nav>
