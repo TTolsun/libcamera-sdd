@@ -12,12 +12,12 @@
 <li><a href="../../chapter-03.html">Why try Raw when you expected a preview?</a></li>
 <li><a href="../../chapter-04.html">Why is a RAW request validated at a different size?</a></li>
 <li><a href="../../chapter-05.html">Why does the device still need preparation when capture buffers already exist?</a></li>
-<li><a href="../../chapter-06.html">Why hasn’t the capture completion notification arrived after the last buffer finished?</a></li>
+<li><a href="../../chapter-06.html">In what order do requests complete after submission to the device?</a></li>
 <li><a href="../../chapter-07.html">Why isn't a completed capture request immediately requeued?</a></li>
-<li><a href="../../chapter-08.html">Why look up sensor control history after the image buffer is ready?</a></li>
-<li><a href="../../chapter-09.html">Do frames without histograms still undergo auto exposure processing?</a></li>
+<li><a href="../../chapter-08.html">Why look up sensor control history again after the image buffer is ready?</a></li>
+<li><a href="../../chapter-09.html">Why does brightness flicker when switching from auto exposure to manual?</a></li>
 <li><a href="../../chapter-10.html">Why a fence can return after a buffer is added to a request</a></li>
-<li><a href="../../chapter-11.html">Why hasn't the completion notification arrived after the last buffer was filled?</a></li>
+<li><a href="../../chapter-11.html">How do Android and GStreamer handle completed requests and results?</a></li>
 </ol>
 <h2 id="d1-section-2">Architecture overview</h2>
 <p>Common camera and request interfaces support capture across different camera hardware and environments. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>

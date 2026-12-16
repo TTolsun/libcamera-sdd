@@ -1,20 +1,20 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why hasn't the completion notification arrived after the last buffer was filled?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>How do Android and GStreamer handle completed requests and results?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-11.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-11.md" download="chapter-11.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Why hasn't the completion notification arrived after the last buffer was filled?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Completed requests still wait their turn</h2>
-<p>The request completion notification may not arrive immediately after the last buffer is filled.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>How do Android and GStreamer handle completed requests and results?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Completed requests wait their turn</h2>
+<p>Request completion may not be signaled immediately, even after the last buffer is filled.</p>
 <pre class="mermaid">flowchart TB
   v1["Last buffer completed"]
   v2["Explicit request completion"]
   v3["Earlier request pending"]
   v4["Completion notification"]
   v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
-  v2 --&gt;|"Notifies when the request#39;s &lt;br/&gt;turn in submission order &lt;br/&gt;arrives"| v4
-  v3 --&gt;|"Delays later requests#39; &lt;br/&gt;notifications while pending"| v4</pre>
-<p>Even when all buffers are complete, the handler must explicitly complete the request. A completed request waits for notification if an earlier submitted request is still pending. When its turn arrives, Camera emits a completion signal. Canceled requests can also trigger a notification, so the signal alone does not establish that capture succeeded or that environment-specific post-processing is complete.</p>
+  v2 --&gt;|"Notifies when its &lt;br/&gt;submission-order turn &lt;br/&gt;arrives"| v4
+  v3 --&gt;|"Delays later request &lt;br/&gt;notifications while pending"| v4</pre>
+<p>All buffers may be finished, but the handler must explicitly mark the request complete. A completed request waits for notification if an earlier submitted request is still pending; Camera emits the completion signal when its turn arrives. Canceled requests can also be signaled, so the signal alone does not establish successful capture or completion of environment-specific post-processing.</p>
 <h2 id="d1-section-2">Android stores settings and results separately</h2>
 <p>The Android request descriptor stores input settings and result metadata in separate fields.</p>
 <pre class="mermaid">flowchart TB
@@ -28,18 +28,18 @@
   v1 --&gt;|"Stores in a separate unique &lt;br/&gt;pointer"| v3
   v2 --&gt;|"Provides metadata operations"| v4
   v3 --&gt;|"Provides metadata operations"| v4
-  v4 --&gt;|"Updates an existing tag for &lt;br/&gt;a single arithmetic or enum &lt;br/&gt;value"| v5
-  v4 --&gt;|"Adds a missing tag for a &lt;br/&gt;single arithmetic or enum &lt;br/&gt;value"| v6</pre>
-<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Add and update overloads exist for arrays and containers, but the same automatic branching has not been confirmed. Separate fields alone do not reveal how tags are transformed or results are generated and delivered.</p>
+  v4 --&gt;|"Updates if the single &lt;br/&gt;arithmetic or enum value#39;s &lt;br/&gt;tag exists"| v5
+  v4 --&gt;|"Adds if the single &lt;br/&gt;arithmetic or enum value#39;s &lt;br/&gt;tag is missing"| v6</pre>
+<p>Treating settings and results as one state makes it hard to tell whether a value for the same tag is an input or a result. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry. Arrays and containers have add and update overloads, but the same automatic branching has not been confirmed. Separate fields alone do not reveal tag conversion or how results are generated and delivered.</p>
 <h2 id="d1-section-3">Scope of protection for pending post-processing</h2>
-<p>Android tracks streams needing post-processing in a map and specifies mutex protection for that map.</p>
+<p>Android tracks streams needing post-processing in a map and designates a mutex to protect it.</p>
 <pre class="mermaid">flowchart TB
   v1["Pending post-processing map"]
   v2["Streams needing &lt;br/&gt;post-processing"]
   v3["streamsProcessMutex#95;"]
   v1 --&gt;|"Tracks"| v2
   v3 --&gt;|"Is designated to protect"| v1</pre>
-<p>Result metadata represents result information, while the pending map represents streams requiring post-processing. The same protection annotation is not applied to settings, result metadata, or completion state. The declaration alone does not establish whether the lock is actually acquired or the order of post-processing.</p>
+<p>Result metadata represents result information, while the pending map represents streams needing post-processing. The same protection is not designated for settings, result metadata, or completion state. The declaration alone does not establish actual lock acquisition or post-processing order.</p>
 <h2 id="d1-section-4">How does GStreamer hand off completed requests?</h2>
 <p>GStreamer queues completed requests that match and have not been canceled, then resumes the streaming task.</p>
 <pre class="mermaid">flowchart TB
@@ -48,37 +48,37 @@
   v3["Match check after unlock"]
   v4["Matched and not canceled"]
   v5["Mismatch or cancellation"]
-  v6["Completion queue insertion"]
+  v6["Insert into completion queue"]
   v7["Unlock"]
-  v8["Task resume"]
+  v8["Resume task"]
   v1 --&gt;|"Reads metadata and removes &lt;br/&gt;the wrapper under lock#95;"| v2
-  v2 --&gt;|"Checks after releasing the &lt;br/&gt;lock"| v3
+  v2 --&gt;|"Unlocks, then checks"| v3
   v3 --&gt;|"Proceeds if matched and not &lt;br/&gt;canceled"| v4
   v3 --&gt;|"Does not enqueue if &lt;br/&gt;mismatched or canceled"| v5
-  v4 --&gt;|"Inserts in a separate lock#95; &lt;br/&gt;critical section"| v6
-  v6 --&gt;|"Releases the lock after &lt;br/&gt;insertion"| v7
+  v4 --&gt;|"Inserts under a separate &lt;br/&gt;lock#95; acquisition"| v6
+  v6 --&gt;|"Unlocks after insertion"| v7
   v7 --&gt;|"Calls gst#95;task#95;resume after &lt;br/&gt;unlocking"| v8</pre>
-<p>When submitting a request, camera submission and wrapper insertion occur in the same lock_ critical section. The callback reads metadata and removes the front wrapper under the lock, then releases the lock and checks whether the requests match. Submission-order notifications in the common path support matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee a match when submission fails or other submitters are present.</p>
+<p>When submitting a request, camera submission and wrapper insertion occur under the same lock_ acquisition. The callback reads metadata and removes the front wrapper under the lock, then unlocks and checks whether the requests match. Submission-order notification on the common path supports matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee correct matching after submission failure or when other submitters are present.</p>
 <h2 id="d1-section-5">What the empty-queue return value means</h2>
 <p>Even if processRequest returns -ENOBUFS, it may have processed one request during that call.</p>
 <pre class="mermaid">flowchart TB
-  v1["Completion queue check"]
+  v1["Check completion queue"]
   v2["Queue initially empty"]
-  v3["One request dequeued"]
-  v4["Pad processing outside lock"]
+  v3["Remove one request"]
+  v4["Process pads outside lock"]
   v5["Immediate -ENOBUFS"]
   v6["-ENOBUFS after processing"]
   v7["Other return value"]
   v1 --&gt;|"Detects an initially empty &lt;br/&gt;queue"| v2
-  v2 --&gt;|"Returns without pad &lt;br/&gt;processing"| v5
-  v1 --&gt;|"Dequeues a request under &lt;br/&gt;lock#95; if one exists"| v3
-  v3 --&gt;|"Releases the lock and &lt;br/&gt;processes the request"| v4
-  v4 --&gt;|"Returns if the queue is &lt;br/&gt;empty immediately after &lt;br/&gt;dequeue and no other error &lt;br/&gt;occurs"| v6
+  v2 --&gt;|"Returns without processing &lt;br/&gt;pads"| v5
+  v1 --&gt;|"Removes a request under &lt;br/&gt;lock#95; if available"| v3
+  v3 --&gt;|"Unlocks and processes"| v4
+  v4 --&gt;|"Returns if the queue was &lt;br/&gt;empty immediately after &lt;br/&gt;removal and no other error &lt;br/&gt;occurred"| v6
   v4 --&gt;|"Returns according to &lt;br/&gt;conditions if requests &lt;br/&gt;remain or processing fails"| v7</pre>
-<p>If the queue is initially empty, the function returns -ENOBUFS immediately. If it dequeues the last request, it returns the same value after per-pad processing even if no other error occurs. If requests remain after dequeue and processing succeeds, it can return 0; buffer acquisition or copy failures can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
+<p>If the queue is initially empty, the function immediately returns -ENOBUFS. If it removes the last request, it returns the same value after processing each pad, even when no other error occurs. It can return 0 if requests remain after removal and processing succeeds; buffer acquisition or copy failure can lead to -EPIPE. Pad processing occurs outside the lock, in keeping with the rule against holding lock_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock_.</p>
 <h2 id="d1-section-6">What to check after notification</h2>
 <p>After receiving a completion signal, check the request status and any remaining processing in the relevant environment separately.</p>
-<p>The exact notification timing, completion call conditions for each handler, and actual Android post-processing order are not established within this scope. Check the handler's completion call conditions and the Android post-processing implementation. For GStreamer, check whether a callback occurs on submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<p>The exact notification timing, the conditions for each handler's completion call, and Android's actual post-processing order are not established within this scope. Inspect the handler's completion-call conditions and Android's post-processing implementation. For GStreamer, check whether a callback occurs after submission failure, whether it is synchronous, which threads are involved, and whether other submitters exist.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

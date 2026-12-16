@@ -21,12 +21,12 @@ If a session has started capture and the last buffer is filled but request compl
 3. [Why try Raw when you expected a preview?](https://ttolsun.github.io/libcamera-sdd/en/chapter-03.html)
 4. [Why is a RAW request validated at a different size?](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html)
 5. [Why does the device still need preparation when capture buffers already exist?](https://ttolsun.github.io/libcamera-sdd/en/chapter-05.html)
-6. [Why hasn’t the capture completion notification arrived after the last buffer finished?](https://ttolsun.github.io/libcamera-sdd/en/chapter-06.html)
+6. [In what order do requests complete after submission to the device?](https://ttolsun.github.io/libcamera-sdd/en/chapter-06.html)
 7. [Why isn't a completed capture request immediately requeued?](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html)
-8. [Why look up sensor control history after the image buffer is ready?](https://ttolsun.github.io/libcamera-sdd/en/chapter-08.html)
-9. [Do frames without histograms still undergo auto exposure processing?](https://ttolsun.github.io/libcamera-sdd/en/chapter-09.html)
+8. [Why look up sensor control history again after the image buffer is ready?](https://ttolsun.github.io/libcamera-sdd/en/chapter-08.html)
+9. [Why does brightness flicker when switching from auto exposure to manual?](https://ttolsun.github.io/libcamera-sdd/en/chapter-09.html)
 10. [Why a fence can return after a buffer is added to a request](https://ttolsun.github.io/libcamera-sdd/en/chapter-10.html)
-11. [Why hasn't the completion notification arrived after the last buffer was filled?](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html)
+11. [How do Android and GStreamer handle completed requests and results?](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html)
 
 ## Architecture overview
 
