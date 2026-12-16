@@ -1,29 +1,31 @@
-# Camera Discovery and Pipeline Handler Matching
+# Camera discovery and pipeline handler matching
 
 Review copy
 
-## Factory Attempts with a Preference List
+## Factory selection by preference list
 
-Even if a camera is connected, the manager does not try factories outside the preference list when it cannot find the corresponding factory in the list.
+A connected camera may not appear if its factory is not found in the preference list. Knowing which factories the manager tries when a list exists helps identify where discovery stopped.
 
 ```mermaid
 flowchart TB
   v1["Device enumeration succeeds"]
-  v2["Preference list present"]
+  v2["Preference list exists"]
   v3["Try found factories only"]
   v4["No preference list"]
   v5["Try all factories"]
-  v1 -->|"Follow the list if present"| v2
+  v1 -->|"Follow this path if a list <br/>exists"| v2
   v2 -->|"Limit attempts to list order"| v3
-  v1 -->|"Proceed without a list"| v4
+  v1 -->|"Follow this path if no list <br/>exists"| v4
   v4 -->|"Select all registered <br/>factories"| v5
 ```
 
-You might expect all handlers to check a connected device, but when a list is present, the manager looks up names in order, tries only known factories, and skips unknown names. It does not fall back to all factories if the list is empty or none of the names are found. If it cannot create an enumerator or device enumeration fails, this initialization path exits before matching.
+After successful device enumeration, if a preference list exists, the manager looks up names in list order, tries only known factories, and skips unknown names. It does not fall back to all factories if the list is empty or no names are found. It tries all registered factories only when there is no preference list.
 
-## Factory Names and Handler Creation
+If the enumerator cannot be created or device enumeration fails, initialization ends without reaching matching.
 
-A factory connects a selectable name to a concrete handler type to create.
+## Factory names and handler creation
+
+The manager delegates creation of a specific handler to the factory corresponding to a name found in the preference list.
 
 ```mermaid
 flowchart TB
@@ -36,11 +38,11 @@ flowchart TB
   v3 -->|"Create"| v4
 ```
 
-rkisp1 uses a registration macro to connect its name and handler type, and the manager delegates creation to the factory it finds. If the manager had to know device requirements directly, the component responsible for selection would also need to know the requirements for each new hardware device. At this boundary, the handler can check its own requirements. The process for adding factories to the list and the internals of name lookup are not shown here.
+rkisp1 uses a registration macro to associate a name with a handler type. Instead of the manager knowing device requirements for each hardware platform, the created handler can check its own requirements. This excerpt does not show how factories are added to the list or how name lookup works internally.
 
-## rkisp1 Device Matching and Camera Registration
+## rkisp1 device matching and camera registration
 
-When the manager passes the enumerator, the rkisp1 handler checks its device requirements and requests camera registration.
+The created rkisp1 handler uses the enumerator passed by the manager to check device requirements and request camera registration. The diagram distinguishes the handler's match success conditions from the manager's conditions for adding a camera to its list.
 
 ```mermaid
 flowchart TB
@@ -55,18 +57,20 @@ flowchart TB
   v4 -->|"Add if the manager does not <br/>reject a duplicate ID"| v5
 ```
 
-rkisp1 obtains the required media devices, checks the hardware revision and performs the required initialization, then returns a successful match if it creates at least one camera from the connected sensors. Matching fails if it cannot obtain a required device, initialization fails, or camera creation fails for every sensor. The manager adds cameras without duplicate IDs to its list and emits cameraAdded, but this excerpt does not show the internal path by which registration requests reach the manager or how failures propagate.
+rkisp1 returns a successful match if it obtains the required media device, checks the hardware revision and completes the required initialization, and successfully creates at least one camera from the connected sensors. Matching fails if it cannot obtain the required device, initialization fails, or camera creation fails for every sensor.
 
-## Repeated Matching per Factory and Device Addition
+The manager adds cameras without duplicate IDs to its list and emits cameraAdded. This excerpt does not show the internal path by which registration requests reach the manager or how failures propagate.
 
-After a successful match, the manager creates a new handler from the same factory and tries again. On failure, it stops repeating for that factory.
+## Repeated matching per factory and device addition
+
+Each time a selected factory matches successfully, the manager creates a new handler and tries again.
 
 ```mermaid
 flowchart TB
   v1["Selected factory"]
   v2["New handler match"]
   v3["Retry same factory"]
-  v4["End factory attempts"]
+  v4["Stop using factory"]
   v5["Device added signal"]
   v1 -->|"Create a handler and try <br/>matching"| v2
   v2 -->|"Continue on success"| v3
@@ -75,13 +79,15 @@ flowchart TB
   v5 -->|"Restart matching after <br/>successful initialization"| v1
 ```
 
-For example, if the manager finds rkisp1 in the preference list and the first match succeeds, it tries a new instance from the same factory. If the first match fails, it makes no further attempts with that factory. When a device is added after successful initialization, the manager invokes the same matching process again. This loop alone does not establish how devices are prevented from being selected again or guarantee that every handler’s matching process will terminate. Without a list, the per-factory loop is the same, but it tries all registered factories.
+For example, if rkisp1 is found in the preference list and the first match succeeds, the manager tries a new instance from the same factory. If the first match fails, it makes no further attempts with that factory.
 
-## Camera and Handler Reference Lifetimes
+When a device is added after successful initialization, the manager invokes the same matching process again. This loop alone does not guarantee how devices avoid being selected again or that every handler has a termination condition. Without a preference list, the per-factory loop is the same, but it tries all registered factories.
 
-Previously, the manager's pipes\_ vector held references to handlers, so a handler could remain until manager cleanup even after its cameras disappeared. One reported case records that after a UVC camera was unbound while the manager was running, its driver directory remained until the manager was stopped.
+## Camera and handler reference lifetimes
 
-The pipes\_ vector was removed instead of changing the manager to release its references when cameras disconnect. The documented rationale was that cameras were already registered directly with the manager and each held a strong reference to its handler. The diagram compares the reference relationships before and after the change.
+A historical record notes that unbinding a UVC camera while the manager was running left the driver directory in place until the manager stopped. At the time, the manager's pipes\_ vector referenced handlers, so a handler could remain until manager cleanup even after its camera disappeared.
+
+The pipes\_ vector was removed instead of changing the manager to release its reference when a camera disconnects. The documented rationale was that cameras were already registered directly with the manager and held strong references to their respective handlers.
 
 ```mermaid
 flowchart TB
@@ -93,19 +99,19 @@ flowchart TB
   v6["Handler after change"]
   v1 -->|"Register camera"| v2
   v1 -->|"Reference through pipes#95;"| v3
-  v2 -->|"Hold a strong reference"| v3
+  v2 -->|"Hold strong reference"| v3
   v1 -->|"Remove pipes#95;"| v4
   v4 -->|"Register camera"| v5
-  v5 -->|"Hold a strong reference"| v6
+  v5 -->|"Hold strong reference"| v6
 ```
 
-The current matching function holds each handler it creates in a local shared pointer, and cameras are registered separately with the manager. Historical records say the handler can also be destroyed when its last camera is destroyed, but the provided current source alone does not confirm whether the driver directory is removed after a UVC unbind.
+The current matching function holds each created handler in a local shared pointer, and cameras are registered separately with the manager. According to the historical record, a handler can also be destroyed when its last camera is destroyed. The provided current source alone does not establish whether the driver directory is removed after a UVC unbind.
 
-## Factory Selection and Camera Registration Conditions
+## Factory selection and camera registration conditions
 
-If the camera you want is not visible, first check whether its factory name is in the preference list.
+If the camera you want does not appear, first check whether its factory name is in the preference list.
 
-If rkisp1 is being tried, also check the required devices, initialization, and conditions for creating cameras from sensors. The next chapter covers which streams can be requested and prepared from a registered Camera.
+If rkisp1 is being tried, also check whether it obtained the required device, initialization succeeded, and a camera was created from a sensor. The next chapter covers stream requests and preparation for a registered Camera.
 
 ## Source revision
 

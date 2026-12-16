@@ -5,28 +5,29 @@
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-01.md" download="chapter-01.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>The Common Camera Interface and Explicit Request Completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <article><h2 id="d1-section-1">Separating Buffer Completion from Request Completion</h2>
-<p>During capture, the request completion notification may not arrive immediately after the last buffer is filled.</p>
+<p>During capture, the final buffer may be filled before the application receives the request completion notification it is waiting for.</p>
 <pre class="mermaid">flowchart TB
-  v1["Last buffer completion"]
+  v1["Final buffer completion"]
   v2["Handler request completion"]
   v3["Application completion &lt;br/&gt;notification"]
   v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
   v2 --&gt;|"Notifies after explicit &lt;br/&gt;completion"| v3</pre>
-<p>It is easy to assume that a request completes automatically when all its buffers are done, but the common camera interface emits a completion signal only when the handler explicitly completes the request. Treating both completions as the same event cannot explain a situation where the last buffer is done but the request is still incomplete.</p>
-<h2 id="d1-section-2">Explicit Completion for Metadata and Completion Order</h2>
-<p>Previously, a request completed automatically when its last buffer finished. Handlers therefore could not defer completion while waiting for all metadata or guarantee that requests completed in queue order.</p>
-<p>To address this, request completion was changed to require explicit handling by the handler, and methods were added to the base class to help complete buffers and requests. Handlers must still call completeRequest() after completing any necessary work following the last buffer. This gives them an opportunity to wait for metadata and manage completion order, but each handler must perform the necessary work.</p>
+<p>The common camera interface does not complete a request merely because all its buffers are complete. The handler must explicitly complete the request before the application receives a signal.</p>
+<h2 id="d1-section-2">Explicit Completion for Metadata and Completion Ordering</h2>
+<p>Previously, a request completed automatically when its final buffer completed. With this approach, a handler could not delay completion to wait for all metadata or ensure that requests completed in the order they were queued.</p>
+<p>To address this, request completion became an explicit handler operation, and methods were added to the base class to help complete buffers and requests.</p>
 <pre class="mermaid">flowchart TB
-  v1["Last buffer completion"]
+  v1["Final buffer completion"]
   v2["Previous automatic &lt;br/&gt;completion"]
-  v3["Opportunity to handle &lt;br/&gt;metadata and order"]
+  v3["Opportunity to handle &lt;br/&gt;metadata and ordering"]
   v4["Explicit handler completion"]
   v1 --&gt;|"Completes automatically in &lt;br/&gt;the previous approach"| v2
-  v1 --&gt;|"With explicit completion"| v3
-  v3 --&gt;|"Completes after necessary &lt;br/&gt;work"| v4</pre>
-<p>Explicit completion does not always mean a delay. When it was introduced, the three existing handlers needed no more complex processing, so they completed requests as soon as their buffers completed.</p>
+  v1 --&gt;|"Allows processing before &lt;br/&gt;explicit completion"| v3
+  v3 --&gt;|"Completes after required &lt;br/&gt;work"| v4</pre>
+<p>The handler must finish any required work after the final buffer and call completeRequest(). This gives it an opportunity to wait for metadata and manage completion order, but each handler is responsible for the necessary processing.</p>
+<p>At introduction, the three existing handlers completed requests when their buffers completed because they did not need more complex processing.</p>
 <h2 id="d1-section-3">Camera and Pipeline Handler Responsibilities</h2>
-<p>The application uses Camera to manage configurations and requests, while the associated PipelineHandler implements hardware-specific processing.</p>
+<p>Applications manage configurations and requests through the common Camera interface, while the PipelineHandler associated with the Camera implements hardware-specific processing.</p>
 <pre class="mermaid">flowchart TB
   v1["Application"]
   v2["Camera"]
@@ -35,9 +36,10 @@
   v1 --&gt;|"Uses the common interface"| v2
   v2 --&gt;|"Holds the handler"| v3
   v3 --&gt;|"Delegates configuration and &lt;br/&gt;device request processing"| v4</pre>
-<p>Camera provides configuration generation and application, request creation and submission, start and stop operations, and completion signals. The handler provides implementation points for configuration generation and application, buffer export, and device request processing. It also handles request registration and common queue processing. This boundary lets applications use the same interface while delegating camera-specific processing to the associated handler.</p>
+<p>Camera generates and applies configurations and creates and submits requests. It also provides start and stop operations and completion signals.</p>
+<p>The handler provides implementation points for generating and applying configurations, exporting buffers, and processing device requests. It also handles request registration and common queue processing. Applications can use the same interface while delegating camera-specific processing to the associated handler.</p>
 <h2 id="d1-section-4">Configuration Validation and Handler Application Conditions</h2>
-<p>Even a stream configuration generated by rkisp1 is applied by the handler only when validation returns exactly Valid.</p>
+<p>A stream configuration created by rkisp1 is applied by the handler only if Camera is in a state that permits configuration and validation returns exactly Valid.</p>
 <pre class="mermaid">flowchart TB
   v1["rkisp1 configuration by role"]
   v2["Configuration validation"]
@@ -46,26 +48,28 @@
   v5["Handler configuration &lt;br/&gt;application"]
   v6["Configuration review"]
   v1 --&gt;|"Validates the configuration"| v2
-  v2 --&gt;|"Returns Valid for a valid &lt;br/&gt;configuration"| v3
-  v2 --&gt;|"Returns Adjusted or Invalid &lt;br/&gt;when the configuration is &lt;br/&gt;adjusted or cannot be made &lt;br/&gt;valid"| v4
+  v2 --&gt;|"Returns Valid if valid"| v3
+  v2 --&gt;|"Returns Adjusted or Invalid"| v4
   v3 --&gt;|"Applies in an allowed state"| v5
   v4 --&gt;|"Rejects this application &lt;br/&gt;attempt"| v6</pre>
-<p>The rkisp1 handler generates a configuration from paths selected for the requested roles and configures the sensor and pipeline when applying it. When Camera is in a state that permits configuration and validation returns Adjusted, the call does not apply the configuration even though the values have been changed to feasible ones. The application must decide whether to accept the adjusted values or try others. Invalid means automatic adjustment is impossible. A handler application error or missing stream association after application also prevents successful configuration.</p>
+<p>The rkisp1 handler generates a configuration on a path selected for the requested roles and configures the sensor and pipeline when applying it. Adjusted means values were changed to supported ones, but they are not applied by that call. The application must decide whether to accept the adjusted values or try others.</p>
+<p>Invalid means automatic adjustment is not possible. Configuration also fails if the handler reports an application error or stream associations are missing after application.</p>
 <h2 id="d1-section-5">From Request Creation to Completion Signal</h2>
-<p>Even when request creation and submission use the common interface, the handler must explicitly complete the request after the last buffer.</p>
+<p>Creating a request in Camera and submitting it to the device are separate operations.</p>
 <pre class="mermaid">flowchart TB
   v1["Request creation and &lt;br/&gt;registration"]
   v2["Request submission checks"]
   v3["Handler request processing"]
-  v4["Last buffer completion"]
+  v4["Final buffer completion"]
   v5["Explicit request completion"]
   v6["Completion signal"]
   v1 --&gt;|"Checks on submission"| v2
   v2 --&gt;|"Processes valid requests"| v3
   v3 --&gt;|"Handles buffer completion"| v4
   v4 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v5
-  v5 --&gt;|"Notifies on completion"| v6</pre>
-<p>Camera creates requests in the Configured or Running state and registers them with the handler, but registration alone does not submit them to the device. On submission, it checks the Running state, request ownership, buffers, and active streams, among other things. The handler separates common request processing from hardware-specific device request processing. The handler must explicitly complete the request even after the last buffer finishes, and a completion signal does not always indicate a successful capture. Next, see how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v5 --&gt;|"Signals on completion"| v6</pre>
+<p>Camera creates requests in the Configured or Running state and registers them with the handler. On submission, it checks that the camera is Running, verifies request ownership, and checks buffers and active streams. The handler separates common request processing from hardware-specific device request processing.</p>
+<p>A completion signal does not always mean capture succeeded. See Request Submission and Completion for the per-request completion procedure, and Camera Discovery and Pipeline Handler Matching for how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

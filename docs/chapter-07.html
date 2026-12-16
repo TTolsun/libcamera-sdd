@@ -16,7 +16,7 @@
 </ul>
 </div>
 </details><article><h2 id="section-1">싱크의 버퍼 보유와 재사용 대기</h2>
-<p>촬영이 끝난 요청도 싱크가 버퍼를 사용 중이면 바로 다시 큐에 들어가지 않습니다.</p>
+<p>촬영이 완료된 요청이라도 싱크가 버퍼를 사용 중이면 바로 다시 큐에 넣을 수 없습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;완료된 요청&quot;]
   v2[&quot;결과 확인&quot;]
@@ -25,9 +25,9 @@
   v1 --&gt;|&quot;제한에 아직 도달하지 &lt;br/&gt;않았으면 확인한다&quot;| v2
   v2 --&gt;|&quot;싱크가 보유할 수 있다&quot;| v3
   v3 --&gt;|&quot;보유하는 동안 미룬다&quot;| v4</pre>
-<p>버퍼가 채워지고 요청이 완료됐으니 곧바로 다시 촬영할 수 있다고 예상하기 쉽습니다. 하지만 세션이 결과를 읽은 뒤에도 싱크가 요청을 보유할 수 있으므로, 촬영 완료와 버퍼를 다시 쓸 수 있는 시점을 따로 판단해야 합니다. 처리 시작 시 이미 촬영 제한에 도달했다면 결과를 읽기 전에 돌아갑니다.</p>
+<p>요청 완료는 버퍼가 다시 사용 가능하다는 뜻까지 보장하지 않습니다. 세션은 결과를 읽은 뒤에도 싱크의 보유 여부를 고려해야 하며, 처리 시작 시 이미 촬영 제한에 도달했다면 결과를 읽기 전에 돌아갑니다.</p>
 <h2 id="section-2">싱크 해제 신호와 재큐잉 경로</h2>
-<p>싱크가 요청을 보유했다고 알리면 세션은 해제 신호를 기다렸다가 재사용을 시도합니다.</p>
+<p>싱크가 요청을 보유하면 세션은 해제 신호를 받은 뒤 재사용을 시도합니다. 아래 그림에서 보유 여부에 따라 해제 경로와 일반 경로가 갈라지는 지점을 볼 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;완료 처리&quot;]
   v2[&quot;싱크가 false 반환&quot;]
@@ -40,9 +40,10 @@
   v3 --&gt;|&quot;해제 처리에 연결된다&quot;| v4
   v1 --&gt;|&quot;보유하지 않으면 이어진다&quot;| v5
   v5 --&gt;|&quot;촬영 제한에 도달하지 않으면 &lt;br/&gt;이어진다&quot;| v6</pre>
-<p>세션은 취소된 완료 요청을 무시하고 나머지 처리를 이벤트 루프에 미룹니다. 처리할 때 첫 버퍼의 타임스탬프로 FPS를 계산하고 각 버퍼의 시퀀스와 평면별 사용 바이트를 읽으며, 옵션이 켜져 있으면 요청 메타데이터도 출력합니다. 싱크의 processRequest가 false를 반환하면 일반 완료 처리에서 즉시 재큐잉하지 않고, 시작 시 연결된 requestProcessed 신호가 오면 sinkRelease에서 재사용을 시도합니다. 싱크가 없거나 true를 반환하고 촬영 제한에도 도달하지 않았다면 일반 경로에서 바로 시도하지만, 실제 싱크가 언제 신호를 내는지는 해당 구현을 확인해야 합니다.</p>
+<p>세션은 취소된 완료 요청을 무시하고 나머지 처리를 이벤트 루프로 미룹니다. 처리할 때 첫 버퍼의 타임스탬프로 FPS를 계산하고 각 버퍼의 시퀀스와 평면별 사용 바이트를 읽으며, 옵션이 켜져 있으면 요청 메타데이터도 출력합니다.</p>
+<p>싱크의 processRequest가 false를 반환하면 일반 완료 처리에서 즉시 재큐잉하지 않습니다. 시작할 때 연결한 requestProcessed 신호가 오면 sinkRelease에서 재사용을 시도하지만, 신호가 언제 발생하는지는 싱크 구현을 확인해야 합니다. 싱크가 없거나 true를 반환한 경우에는 촬영 제한에 도달하지 않았을 때 일반 경로에서 바로 재사용을 시도합니다.</p>
 <h2 id="section-3">촬영 완료 횟수와 큐 제출 제한</h2>
-<p>촬영 제한에 도달하면 일반 완료 처리는 완료를 알리고 돌아가며, 해제 경로의 제출 시도에도 별도의 큐 제한이 적용됩니다.</p>
+<p>촬영 제한에 도달해 일반 완료 처리가 끝나더라도, 나중에 싱크가 요청을 해제하면 별도의 큐 제한 검사를 거칩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;싱크 처리 후 완료 횟수 증가&quot;]
   v2[&quot;촬영 제한 도달&quot;]
@@ -54,9 +55,10 @@
   v2 --&gt;|&quot;완료를 알린다&quot;| v3
   v4 --&gt;|&quot;제출 전에 검사한다&quot;| v5
   v5 --&gt;|&quot;제한이 0이거나 아직 &lt;br/&gt;미달이면 허용한다&quot;| v6</pre>
-<p>같은 요청을 싱크가 보유했더라도 세션은 싱크 처리와 결과 출력 후 완료 횟수를 늘립니다. 0이 아닌 촬영 제한에 도달하면 captureDone을 발생시키고 일반 완료 처리에서 돌아갑니다. 나중에 싱크가 해제 신호를 보내면 sinkRelease는 촬영 완료 횟수를 검사하지 않고 재사용과 큐 호출을 시도하지만, 큐 횟수가 제한 이상이면 카메라에 제출하지 않습니다. 제한이 0이면 두 제한 검사는 적용되지 않으며, 큐 횟수는 카메라 제출 호출 전에 증가하므로 성공한 제출 횟수로 단정할 수 없습니다.</p>
+<p>세션은 싱크가 요청을 보유한 경우에도 싱크 처리와 결과 출력 후 완료 횟수를 늘립니다. 0이 아닌 촬영 제한에 도달하면 captureDone을 발생시키고 일반 완료 처리에서 돌아갑니다.</p>
+<p>이후 해제 신호를 받은 sinkRelease는 촬영 완료 횟수를 검사하지 않고 재사용과 큐 호출을 시도합니다. 다만 큐 횟수가 제한 이상이면 카메라에 제출하지 않습니다. 제한이 0이면 두 제한 검사를 적용하지 않으며, 큐 횟수는 카메라 제출 호출 전에 증가하므로 성공한 제출 횟수와 같다고 단정할 수 없습니다.</p>
 <h2 id="section-4">완료 콜백과 이벤트 루프 처리</h2>
-<p>완료 콜백에서 처리를 오래 수행하면 CameraManager 스레드가 막혀 카메라 파이프라인의 내부 처리와 실시간 성능에 영향을 줄 수 있습니다. 설계 문서는 이 스레드를 오래 막지 않도록 권고합니다.</p>
+<p>완료 콜백을 오래 실행하면 CameraManager 스레드가 막혀 카메라 파이프라인의 내부 처리와 실시간 성능에 영향을 줄 수 있습니다. 현재 cam 세션은 취소되지 않은 요청의 처리를 이벤트 루프로 미룹니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;완료 콜백&quot;]
   v2[&quot;CameraManager 스레드&quot;]
@@ -65,9 +67,9 @@
   v1 --&gt;|&quot;이 스레드에서 실행&quot;| v2
   v1 --&gt;|&quot;취소되지 않은 요청을 미룸&quot;| v3
   v3 --&gt;|&quot;나중에 처리&quot;| v4</pre>
-<p>현재 cam 세션은 취소된 요청을 무시하고 나머지 완료 요청의 처리를 이벤트 루프로 미룹니다. 다만 처리를 미뤄도 싱크가 요청을 보유하는 동안에는 버퍼를 재사용할 수 없으며, 해제 시점은 싱크 구현에 달려 있습니다.</p>
+<p>설계 문서는 CameraManager 스레드를 오래 막지 않도록 권고합니다. 현재 cam 세션은 취소된 요청을 무시하고 나머지 완료 요청을 나중에 처리하지만, 처리를 미룬 것만으로 싱크가 보유한 버퍼를 재사용할 수는 없습니다. 해제 시점은 싱크 구현에 달려 있습니다.</p>
 <h2 id="section-5">버퍼 연결 유지와 요청 상태 초기화</h2>
-<p>ReuseBuffers는 기존 스트림과 버퍼의 연결을 유지하면서 다음 제출에 필요한 요청 상태를 초기화합니다.</p>
+<p>요청을 재사용할 때 ReuseBuffers를 쓰면 기존 스트림과 버퍼의 연결은 유지하면서 요청 상태를 초기화합니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;완료된 요청&quot;]
   v2[&quot;ReuseBuffers&quot;]
@@ -79,7 +81,9 @@
   v2 --&gt;|&quot;연결을 유지한다&quot;| v3
   v2 --&gt;|&quot;이전 값을 비운다&quot;| v4
   v5 --&gt;|&quot;필요한 펜스와 함께 재연결을 &lt;br/&gt;검토한다&quot;| v6</pre>
-<p>요청과 버퍼를 같은 상태로 취급하면 기존 버퍼를 다시 쓰면서도 이전 제어값과 결과 메타데이터는 비우는 동작을 설명할 수 없습니다. 빈 버퍼 맵에 새 버퍼가 생기는 것은 아니며, 버퍼 자체의 프레임 메타데이터가 지워지는지도 여기서는 확인되지 않습니다. 펜스를 사용한다면 이 플래그를 쓰지 않도록 명세되어 있으므로 Default로 초기화하고 버퍼와 필요한 펜스를 다시 연결하는 방법을 검토하세요. 이때 버퍼에 이전 펜스가 남아 있으면 먼저 회수해야 합니다. 다음 제출에서 필요한 제어값은 다시 준비해야 하며, 세션에 스크립트가 있고 큐 제한을 넘지 않았다면 현재 큐 횟수에 해당하는 값을 병합합니다. 다음 장의 IPA 교환을 읽으며 각 프레임의 설정과 결과가 어떻게 만들어지는지 확인하세요.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-06.html"><small>이전</small>공통 요청의 제출과 순서 보장 완료 ←</a><a class="next" href="chapter-08.html"><small>다음</small>IPA 프레임 처리와 지연 센서 제어 →</a></nav>
+<p>ReuseBuffers는 이전 제어값과 결과 메타데이터를 비우지만 빈 버퍼 맵에 새 버퍼를 만들지는 않습니다. 버퍼 자체의 프레임 메타데이터도 지워지는지는 여기서 확인되지 않습니다.</p>
+<p>펜스를 사용한다면 이 플래그를 쓰지 않도록 명세되어 있습니다. Default로 초기화한 뒤 버퍼와 필요한 펜스를 다시 연결하는 방법을 검토하고, 버퍼에 이전 펜스가 남아 있다면 먼저 회수해야 합니다.</p>
+<p>다음 제출에 필요한 제어값은 다시 준비해야 합니다. 세션에 스크립트가 있고 큐 제한을 넘지 않았다면 현재 큐 횟수에 해당하는 값을 병합합니다. 각 프레임의 설정과 결과가 만들어지는 과정은 다음 장의 IPA 교환에서 확인할 수 있습니다.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-06.html"><small>이전</small>공통 요청의 제출과 순서 보장 완료 ←</a><a class="next" href="chapter-08.html"><small>다음</small>IPA 프레임 처리와 지연 센서 제어 →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
 <ul>

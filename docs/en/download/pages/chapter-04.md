@@ -2,96 +2,80 @@
 
 Review copy
 
-## Requested RAW size and sensor-returned size
+## Requested RAW size and sensor returned size
 
-You might expect a requested RAW size to remain unchanged, but the stream size can change if the sensor returns a different size. The available information does not establish which size the sensor will choose.
+Even when a RAW size is requested, the stream size may change if the sensor returns a different size. The provided material does not establish which size the sensor will choose, so the returned size must be checked.
 
 ## Explicit sensor configuration and returned size validation
 
-RAW path validation uses the size returned by the sensor as both the minimum and maximum stream size.
+RAW path validation uses the size returned by the sensor as both the minimum and maximum stream size. The diagram shows how the returned size is handled with and without an explicit sensor configuration.
 
 ```mermaid
 flowchart TB
   v1["RAW request"]
   v2["No explicit configuration"]
   v3["Explicit configuration"]
-  v4["Query with constrained <br/>request"]
+  v4["Query with bounded request"]
   v5["Query with explicit output <br/>size"]
-  v6["Returned size without <br/>configuration"]
-  v7["Returned size with <br/>configuration"]
-  v8["Constrain to returned size"]
+  v6["Size returned without <br/>configuration"]
+  v7["Size returned with <br/>configuration"]
+  v8["Bound to returned size"]
   v9["Invalid"]
-  v1 -->|"Branch if no configuration <br/>exists"| v2
-  v1 -->|"Branch if a configuration <br/>exists"| v3
-  v2 -->|"Query using the selected <br/>code"| v4
-  v3 -->|"Query using the selected <br/>code"| v5
+  v1 -->|"Branch if no configuration"| v2
+  v1 -->|"Branch if configured"| v3
+  v2 -->|"Query using selected code"| v4
+  v3 -->|"Query using selected code"| v5
   v4 -->|"Sensor returns size"| v6
   v5 -->|"Sensor returns size"| v7
   v6 -->|"Use as minimum and maximum"| v8
   v7 -->|"Use if it matches the <br/>explicit output size"| v8
-  v7 -->|"Return Invalid if it <br/>differs from the explicit <br/>output size"| v9
+  v7 -->|"Return if it differs from <br/>the explicit output size"| v9
 ```
 
-Without an explicit configuration, the query uses the constrained stream request size, so the stream can be adjusted to the returned size even if it differs from the original request. With an explicit configuration, the query uses the specified output size and returns Invalid if the result differs. Both cases use the sensor-returned size as the basis, but a mismatch with an explicit output size is handled separately.
+Without an explicit configuration, the sensor is queried using the selected code and the bounded stream request size. The stream can be adjusted to the returned size even if it differs from the original request.
 
-## Media topology and sensor capabilities
-
-The media device enumerates entities and links, while the sensor provides sizes and formats by code and a control interface.
-
-```mermaid
-flowchart TB
-  v1["Media device"]
-  v2["Entities and links"]
-  v3["Sensor factory"]
-  v4["Sensor"]
-  v5["Formats and controls"]
-  v1 -->|"Enumerates"| v2
-  v3 -->|"Accepts an entity for <br/>creation"| v2
-  v3 -->|"Requests creation"| v4
-  v4 -->|"References an entity"| v2
-  v4 -->|"Provides"| v5
-```
-
-The sensor factory can accept a media entity and request sensor creation. Conflating link discovery with querying sensor capabilities can lead to the mistaken assumption that a link alone reveals supported sizes. The confirmed declarations do not establish the actual topology or sensor selection order.
+With an explicit configuration, the sensor is queried using the selected code and specified output size. If the sensor returns a different size, validation returns Invalid without adjusting the stream.
 
 ## RAW candidates based on sensor sizes and path limits
 
-If the sensor resolution filter completes normally, each sensor size for a matching code whose width and height do not exceed the path's respective maximum width and height becomes a fixed-size RAW candidate.
+RAW candidates are determined by both sensor supported sizes and path size limits. The diagram shows the criteria for fixed size candidates and the default RAW format, and when the size list can be empty.
 
 ```mermaid
 flowchart TB
   v1["Video format enumeration"]
   v2["Known mappings and path <br/>limits"]
-  v3["Defaults for empty <br/>enumeration"]
-  v4["Sensor sizes by code"]
-  v5["Fixed-size RAW candidates"]
+  v3["Empty enumeration defaults"]
+  v4["Sizes by sensor code"]
+  v5["Fixed size RAW candidates"]
   v6["Default RAW format"]
-  v7["No sizes remain after <br/>filtering"]
-  v8["Normal result not guaranteed"]
+  v7["No sizes after filtering"]
+  v8["Successful result not <br/>guaranteed"]
   v1 -->|"Collect known mappings if <br/>results exist"| v2
-  v1 -->|"Use defaults if results are <br/>empty"| v3
+  v1 -->|"Use if enumeration is empty"| v3
   v3 -->|"Provide formats and limits"| v2
   v2 -->|"Provide matching RAW <br/>formats and maximum size"| v5
   v4 -->|"Add matching sizes within <br/>limits"| v5
-  v2 -->|"Select by matching format <br/>bit count"| v6
+  v2 -->|"Select by bit count of <br/>matching formats"| v6
   v4 -->|"Provide matching bus codes"| v6
-  v4 -->|"Leave empty if sizes for <br/>all codes are filtered out"| v7
+  v4 -->|"Leave empty if sizes are <br/>filtered out for all codes"| v7
   v7 -->|"Access the last element of <br/>the empty list"| v8
 ```
 
-The path enumerates video formats without specifying a sensor bus code and uses predetermined formats and resolution limits if the result is empty. It selects the matching format with the highest bit count as the default RAW format, but does not check whether any sizes within the limits were added for that code. If filtering leaves no sizes for any code, it accesses the last element of an empty list, so neither normal candidate generation nor an error return is guaranteed. No external condition preventing this was identified.
+The path enumerates video formats without specifying a sensor bus code. If enumeration returns results, it collects known mappings; otherwise, it uses predetermined formats and resolution limits. If sensor resolution filtering completes successfully, each size for a matching code becomes a fixed size RAW candidate when its width and height are each within the path maximum.
+
+The default RAW format is the matching format with the highest bit count, but the code does not check whether a size within the limits was added for that code. If filtering leaves no sizes for any code, it accesses the last element of an empty list, so neither successful candidate generation nor an error return is guaranteed. No external condition preventing this was identified.
 
 ## Fallback resizer limits for older kernels
 
-A change that removed fixed limits and relied solely on driver queries was reverted after causing an assertion failure on older kernels. According to the record at the time, rkisp1 drivers before Linux 6.4 had no ioctl to query limits dynamically. With the limits remaining at zero, if the sensor size list was empty, the back() call in the next query failed.
+A change once removed the fixed limits and relied solely on driver queries, but it was reverted after assertion failures on older kernels. According to the record at the time, rkisp1 drivers before Linux 6.4 had no ioctl to query limits dynamically. The limits remained zero, and if the sensor size list was empty, a back() call in the next query failed.
 
-To address this, fixed resizer limits were restored as a fallback while retaining driver queries. Currently, if format enumeration returns no results, the code uses a fixed format list and retains the size limits supplied to the constructor.
+The fix retained driver queries and restored fixed resizer limits as a fallback. Currently, an empty format enumeration triggers use of a fixed format list while preserving the size limits supplied to the constructor.
 
-The record at the time explained that removing the fixed values was premature because Linux 6.1 would be supported through December 2027. The current code still has a TODO to remove the fixed formats and sizes when long-term support for kernels before 6.4 ends.
+The record at the time explained that removing the fixed values was premature because Linux 6.1 was supported through December 2027. The current code retains a TODO to remove the fixed formats and sizes when long term support for kernels before 6.4 ends.
 
-## Fallback conditions for unsupported RAW formats
+## Conditions for replacing unsupported RAW formats
 
-Depending on the conditions, an unsupported RAW request may be replaced with another RAW format or NV12.
+Unsupported RAW formats are replaced or rejected depending on the explicit sensor configuration and available formats. The diagram compares the conditions for switching to another RAW format or NV12.
 
 ```mermaid
 flowchart TB
@@ -105,49 +89,79 @@ flowchart TB
   v8["Replacement RAW format"]
   v9["NV12"]
   v10["Invalid"]
-  v1 -->|"Branch if no configuration <br/>exists"| v2
-  v1 -->|"Branch if a configuration <br/>exists"| v3
+  v1 -->|"Branch if no configuration"| v2
+  v1 -->|"Branch if configured"| v3
   v2 -->|"Branch if supported RAW <br/>exists"| v4
   v2 -->|"Branch if no supported RAW <br/>exists"| v5
   v4 -->|"May substitute a suitable <br/>format"| v8
   v5 -->|"May switch to NV12"| v9
-  v3 -->|"Branch if a matching valid <br/>format exists"| v6
-  v3 -->|"Branch if no matching valid <br/>format exists"| v7
+  v3 -->|"Branch if a valid matching <br/>format exists"| v6
+  v3 -->|"Branch if no valid matching <br/>format exists"| v7
   v6 -->|"May substitute"| v8
   v7 -->|"Return Invalid"| v10
 ```
 
-Path validation checks the RAW codes supported by the sensor and, if an explicit sensor configuration exists, its bit depth. If it cannot find a valid RAW format matching the explicit configuration, it returns Invalid. Even if a format is substituted, it must still pass the subsequent size check and V4L2 test.
+Path validation checks the RAW codes supported by the sensor. Without an explicit configuration, it may substitute a suitable RAW format if a supported one exists, or switch to NV12 if none exists.
+
+With an explicit configuration, validation must find a valid RAW format matching the specified bit depth; otherwise, it returns Invalid. Even after a format substitution, the configuration must pass the subsequent size check and V4L2 test.
 
 ## Path selection and sensor format query
 
-Overall validation first tries available paths without adjustment, then permits adjustment if needed.
+Overall validation first tries available paths without adjustments, then retries with adjustments allowed if necessary. The diagram shows how the selected path's validation size is used to query the sensor format.
 
 ```mermaid
 flowchart TB
   v1["Path validation"]
-  v2["First attempt without <br/>adjustment"]
-  v3["Retry with adjustment"]
+  v2["First attempt without <br/>adjustments"]
+  v3["Retry with adjustments <br/>allowed"]
   v4["Selected path configuration"]
   v5["Accumulated validation size"]
   v6["Sensor format query"]
   v7["Sensor resolution fallback"]
   v8["Invalid"]
   v1 -->|"Try first"| v2
-  v2 -->|"Retry if needed"| v3
+  v2 -->|"Retry if necessary"| v3
   v2 -->|"Select if conditions are met"| v4
   v3 -->|"Select if conditions are met"| v4
-  v3 -->|"Return Invalid if all paths <br/>fail"| v8
-  v4 -->|"Accumulate validation sizes"| v5
-  v5 -->|"Use the code list and main <br/>path maximum size together"| v6
-  v6 -->|"Use fallback if the <br/>returned size is null"| v7
+  v3 -->|"Return if all paths fail"| v8
+  v4 -->|"Accumulate validation size"| v5
+  v5 -->|"Use with code list and main <br/>path maximum size"| v6
+  v6 -->|"Substitute if returned size <br/>is null"| v7
 ```
 
-When using the dewarper, the first attempt does not reject a path solely because it is Adjusted; it checks the dewarper output and buffer conditions. After copying successful configurations and connecting streams, validation accumulates the path validation sizes and queries the sensor format. The complete chain that ultimately applies the stored sensor format and validated stream configurations to the remaining devices has not been confirmed.
+When using the dewarper, the first attempt does not reject a path solely because it is Adjusted; it also checks the dewarper output and buffer conditions. If all paths fail on the retry with adjustments allowed, validation returns Invalid.
 
-## Comparing V4L2 format tests and actual application
+After copying the successful configuration and connecting the stream, validation accumulates the path validation size. It queries the sensor format using that size, the code list, and the main path's maximum size, substituting the sensor resolution if the returned size is null. The complete chain by which the stored sensor format and validated stream configuration are ultimately applied to the remaining devices was not established.
 
-A V4L2 test does not change device settings, and the returned size and format must also be checked after actual application.
+## Media topology and sensor capabilities
+
+To determine supported sensor sizes, distinguish media device link queries from sensor capability queries. The diagram shows how the sensor factory and sensor relate through a media entity.
+
+```mermaid
+flowchart TB
+  v1["Media device"]
+  v2["Media entity"]
+  v3["Link"]
+  v4["Sensor factory"]
+  v5["Sensor"]
+  v6["Sizes and formats by code"]
+  v7["Control interface"]
+  v1 -->|"Queries"| v2
+  v1 -->|"Queries"| v3
+  v4 -->|"May receive for sensor <br/>creation"| v2
+  v4 -->|"May request creation"| v5
+  v5 -->|"References"| v2
+  v5 -->|"Provides"| v6
+  v5 -->|"Provides"| v7
+```
+
+The media device queries entities and links. The sensor factory may receive a media entity and request sensor creation; the sensor references that entity and provides sizes and formats by code and a control interface.
+
+A link alone therefore does not reveal the sensor's supported sizes. The declarations examined also do not establish the actual topology or sensor selection order.
+
+## V4L2 format test and application
+
+A V4L2 test does not change the device configuration, so the values returned after actual application must also be checked. The diagram compares what the test and application check and which errors they return.
 
 ```mermaid
 flowchart TB
@@ -155,24 +169,26 @@ flowchart TB
   v2["V4L2 test"]
   v3["Store first plane <br/>information"]
   v4["Test failure"]
-  v5["Application succeeded"]
-  v6["Application failed"]
+  v5["Application succeeds"]
+  v6["Application fails"]
   v7["Size and fourcc match"]
-  v8["Size or fourcc mismatch"]
-  v9["Configuration succeeded"]
+  v8["Size or fourcc differs"]
+  v9["Configuration succeeds"]
   v10["-EINVAL"]
-  v1 -->|"Request a test"| v2
+  v1 -->|"Request test"| v2
   v2 -->|"Store stride and frameSize <br/>on success"| v3
   v2 -->|"Return Invalid on failure"| v4
-  v1 -->|"Request actual application <br/>and succeed"| v5
-  v1 -->|"Return an error if <br/>application fails"| v6
+  v1 -->|"Request application and <br/>succeed"| v5
+  v1 -->|"Return error if application <br/>fails"| v6
   v5 -->|"Branch if returned size and <br/>fourcc match"| v7
   v5 -->|"Branch if returned size or <br/>fourcc differs"| v8
   v7 -->|"Complete configuration"| v9
-  v8 -->|"Return an error"| v10
+  v8 -->|"Return error"| v10
 ```
 
-Even if the test returns a different size or fourcc, path validation stores the first plane's stride and size without copying the returned size or fourcc to the stream configuration or comparing them. If the returned size or fourcc differs after actual application succeeds, it returns -EINVAL, but it does not compare every plane property. When checking a requested RAW size, inspect the returned size and fourcc, and see the next chapter for how the active path's buffer count is passed to device preparation.
+If the test fails, validation returns Invalid. If it succeeds, validation stores the first plane's stride and frameSize, but does not copy or compare a different returned size or fourcc with the stream configuration.
+
+If actual application fails, it returns the corresponding error. Even if application succeeds, it returns -EINVAL if the returned size or fourcc differs from the request, but it does not compare every plane attribute. The next chapter explains how the active path's buffer count is passed to device preparation.
 
 ## Source revision
 
