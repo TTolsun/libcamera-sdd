@@ -4,7 +4,7 @@ Review copy
 
 ## Separating Frame Memory from Device Preparation
 
-Even after cam allocates buffers for capture, the device must prepare separately to accept them.
+Even when cam has frame buffers ready for capture, the capture device may not yet be ready to receive them.
 
 ```mermaid
 flowchart TB
@@ -15,35 +15,35 @@ flowchart TB
   v2 -->|"Prepares to manage incoming <br/>buffers"| v3
 ```
 
-Allocating buffers may seem to complete device preparation, but cam allocates per-stream buffers and attaches them to requests before starting the camera, while the device prepares for import later. Import preparation itself does not allocate frame memory. Treating these responsibilities as one cannot explain a state where memory is available but the device is not yet ready to accept it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.
+Before starting the camera, cam allocates per-stream buffers and attaches them to requests; the device later prepares to import buffers. This preparation does not allocate frame memory, so the memory may already exist before the device is ready to receive it. Some applications provide buffers externally, so cam's allocation order does not apply in every case.
 
 ## Minimum and User-Defined Stream Buffer Counts
 
-Previously, rkisp1 always changed bufferCount to 4 when validating a stream configuration. A larger count specified by the user for allocation with FrameBufferAllocator was not preserved.
+In older versions of rkisp1, validation always changed bufferCount to 4, even when a user specified more frame buffers for allocation by FrameBufferAllocator.
 
-To address this, validation was changed to preserve larger user-specified counts while maintaining a minimum of 4. That change adjusted counts below 4 to 4 and marked the configuration as adjusted. Current active paths prepare for import using each stream's bufferCount.
+Validation was changed to ensure a minimum of 4 buffers while preserving larger user-specified counts.
 
 ```mermaid
 flowchart TB
   v1["Specified bufferCount"]
-  v2["Previous validation"]
-  v3["Validation after the change"]
+  v2["Old validation"]
+  v3["Changed validation"]
   v4["Set to 4"]
   v5["Preserve larger count"]
   v6["Adjust to minimum of 4"]
-  v1 -->|"Uses previous validation"| v2
+  v1 -->|"Uses old validation"| v2
   v2 -->|"Always overwrites"| v4
-  v1 -->|"Uses validation after the <br/>change"| v3
+  v1 -->|"Uses changed validation"| v3
   v3 -->|"Preserves counts above 4"| v5
   v3 -->|"Marks adjusted if below 4"| v6
-  v3 -->|"Keeps 4 unchanged"| v4
+  v3 -->|"Preserves a count of 4"| v4
 ```
 
-A stream's buffer count does not determine the scale of every operation. Currently, cam creates requests based on the smallest number of buffers allocated to any stream.
+The changed validation adjusts values below 4 to 4 and marks the configuration as adjusted, while preserving values of 4 or higher. Each active path now prepares imports using its stream's bufferCount, but cam determines the number of requests to create from the smallest number of buffers allocated to any stream.
 
 ## Passing Buffer Counts to Active Paths
 
-When the main path is active, the pipeline passes its stream's bufferCount to the path, which prepares to import the same number of buffers.
+When starting an active main path, the pipeline passes its stream's bufferCount, and the path uses that count to prepare imports. The diagram below shows the conditions under which the main and self paths each pass a count.
 
 ```mermaid
 flowchart TB
@@ -61,11 +61,13 @@ flowchart TB
   v7 -->|"Prepares using its own count"| v3
 ```
 
-The self path also receives its own stream's count only when it exists and is active. Sensor size and RAW format support are separate conditions that narrow configuration candidates earlier; the full process by which the result is applied to the final stream configuration and device is not established here. When using the dewarper, separately provisioned ISP internal main path buffers use the minimum buffer count, so the passed count does not represent every internal buffer count.
+If the main path is inactive, the start call is skipped. The self path passes its own stream's bufferCount and prepares using that count only if the path exists and is active.
 
-## DMABUF Import and Streaming Start
+The count passed does not represent the count of every internal buffer. When using the dewarper, the minimum buffer count is used for the separately allocated ISP internal main path buffers. Sensor size and RAW format support are separate conditions that narrow the configuration candidates earlier; the full process by which the result is applied to the final stream configuration and device is not established here.
 
-importBuffers requests the supplied count from the driver using DMABUF and, on success, creates a cache with the same number of entries for index association.
+## DMABUF Import and Streaming Startup
+
+importBuffers requests the specified count from the driver using DMABUF and, on success, creates a cache of the same size for index mapping.
 
 ```mermaid
 flowchart TB
@@ -76,17 +78,19 @@ flowchart TB
   v5["Running state"]
   v6["Release prepared resources"]
   v1 -->|"Creates cache if the driver <br/>request succeeds"| v2
-  v1 -->|"Returns if a cache exists <br/>or the request fails"| v3
-  v2 -->|"Attempts start after <br/>preparation succeeds"| v4
+  v1 -->|"Returns failure if a cache <br/>exists or the request fails"| v3
+  v2 -->|"Attempts to start after <br/>preparation succeeds"| v4
   v4 -->|"Sets running state if start <br/>succeeds"| v5
   v4 -->|"Releases resources if start <br/>fails"| v6
 ```
 
-If import fails, streaming is not started; if starting fails, the prepared resources are released. Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, although the comment says -EBUSY. This scope does not establish how the requested count maps to actual driver resources or whether success on this path leads to the entire camera starting.
+If import fails, no attempt is made to start streaming. If start fails after a successful import, the prepared resources are released; the path is set to running only if start succeeds.
 
-## Buffer Queueing and Return Notification
+Starting an already running path returns -EBUSY. When a cache already exists, the import implementation returns -EINVAL, although the comment says -EBUSY. This scope does not establish how the requested count translates to actual driver resources or whether this path's success leads to the entire camera starting.
 
-When an actual buffer is queued to the capture device, the device can fill it with data and return it.
+## Buffer Queueing and Return Notifications
+
+Once import preparation is complete, actual buffers can be queued to the capture device, which can fill and return them.
 
 ```mermaid
 flowchart TB
@@ -97,19 +101,21 @@ flowchart TB
   v5["Returned buffer"]
   v6["No buffer"]
   v7["bufferReady"]
-  v1 -->|"Provides buffer"| v2
-  v2 -->|"Passes index and file <br/>descriptors if conditions <br/>are met"| v3
+  v1 -->|"Provides a buffer"| v2
+  v2 -->|"Passes index and file <br/>descriptor if conditions <br/>are met"| v3
   v3 -->|"Can return a filled buffer"| v4
   v4 -->|"Can return a buffer"| v5
   v4 -->|"Can return null"| v6
-  v5 -->|"Emits notification"| v7
+  v5 -->|"Emits a notification"| v7
 ```
 
-queueBuffer obtains an index from the cache and passes the DMABUF file descriptors, but it cannot queue the buffer if the device is stopping, the cache is absent, or the plane count and contiguity conditions are not met. If dequeueBuffer returns null, bufferReady is not emitted. A buffer notification alone does not establish that a request has completed.
+queueBuffer obtains an index from the cache and passes the DMABUF file descriptor. It cannot queue the buffer if stopping is in progress, the cache is missing, or the plane count and contiguity conditions are not met.
+
+When dequeueBuffer returns a buffer, a bufferReady notification is emitted; when it returns null, no notification is emitted. A notification that a buffer was returned does not by itself establish that the entire request is complete.
 
 ## Stopping a Path and Releasing Buffer Management
 
-A running path attempts to stop streaming and then releases buffer management resources.
+When stopping a running path, the code attempts to stop streaming and then releases buffer management resources.
 
 ```mermaid
 flowchart TB
@@ -117,15 +123,17 @@ flowchart TB
   v2["Stop attempt"]
   v3["Release buffer management"]
   v4["Clear running state"]
-  v5["Path not running"]
+  v5["Non-running path"]
   v6["Return immediately"]
-  v1 -->|"Attempts to stop streaming"| v2
+  v1 -->|"Attempts to stop"| v2
   v2 -->|"Calls release regardless of <br/>success"| v3
-  v3 -->|"Clears running state after <br/>release"| v4
-  v5 -->|"Returns without work on stop"| v6
+  v3 -->|"Clears running state after <br/>calling release"| v4
+  v5 -->|"Returns without action on <br/>stop"| v6
 ```
 
-Because resource release is called even if streamOff fails, this flow alone cannot guarantee that streaming stopped successfully. When request completion is reported after the last buffer is filled is a separate question. See the next chapter for the conditions for submitting a request and completing it after buffer completion.
+For a running path, resource release is called even if streamOff fails, and the running state is cleared afterward. This flow alone therefore cannot guarantee that streaming stopped successfully. A path that is not running returns without further action.
+
+When request completion is reported after the last buffer is filled must be verified separately. The next chapter examines request submission and the conditions for request completion after buffer completion.
 
 ## Source revision
 
