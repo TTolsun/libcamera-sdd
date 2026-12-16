@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요?](https://ttolsun.github.io/libcamera-sdd/chapter-09.html) · [목차와 원고를 다시 구성한 과정](publication/replan-cc00c969/README.md)
+
 - [소프트웨어 설계서 · 개요와 11장](https://ttolsun.github.io/libcamera-sdd/) · [English](https://ttolsun.github.io/libcamera-sdd/en/) · [전체 PDF](docs/download/full.pdf) · [Markdown](docs/download/full.md) · [설계 배경과 검토 범위](publication/origins-cc00c969/README.md) · [기존 원고 검토](publication/edited-cc00c969/README.md)
 
 - [이전 11장 검증본](docs/validation/book-cc00c969/book.md) · [이전 검토 기록](publication/book-cc00c969/README.md) · `cc00c969` 기준

@@ -1,34 +1,34 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why look up sensor control history after the image buffer is ready? · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-08.html"><link rel="alternate" hreflang="en" href="chapter-08.html"></head>
+<title>Why look up sensor control history again after the image buffer is ready? · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-08.html"><link rel="alternate" hreflang="en" href="chapter-08.html"></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
 <div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-08.html">한국어</a><a lang="en" hreflang="en" href="chapter-08.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-08.pdf" download="chapter-08.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-08.md" download="chapter-08.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html">Request Completion</a><a href="chapter-07.html">Buffer Reuse</a><a href="chapter-08.html" aria-current="page">IPA and Sensor Controls</a><a href="chapter-09.html">Auto Exposure Design</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
-<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Why look up sensor control history after the image buffer is ready?</p><h1>Why look up sensor control history after the image buffer is ready?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html">Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Stream Configuration</a><a href="chapter-04.html">Sensors and RAW Formats</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Buffer Management</a><a href="chapter-06.html">Request Completion</a><a href="chapter-07.html">Buffer Reuse</a><a href="chapter-08.html" aria-current="page">IPA and Sensor Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Android and Buffer Fences</a><a href="chapter-11.html">Android and GStreamer</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">ForDeveloper <span>/</span> Why look up sensor control history again after the image buffer is ready?</p><h1>Why look up sensor control history again after the image buffer is ready?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Work remains after the buffer is ready</a></li>
+<li><a href="#section-1">Work remaining after the buffer is ready</a></li>
 <li><a href="#section-2">How is the IPA prepared?</a></li>
-<li><a href="#section-3">Requests follow different paths for RAW and non-RAW</a></li>
+<li><a href="#section-3">Requests take different paths for RAW and non-RAW</a></li>
 <li><a href="#section-4">Why are both frame number and sequence needed?</a></li>
 <li><a href="#section-5">Sensor control and metadata paths</a></li>
-<li><a href="#section-6">Does a history lookup prove actual application?</a></li>
-<li><a href="#section-7">Why write VBLANK before other controls?</a></li>
+<li><a href="#section-6">Why write VBLANK before other controls?</a></li>
+<li><a href="#section-7">Does a history lookup prove what was applied?</a></li>
 <li><a href="#section-8">Frame state to examine next</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Work remains after the buffer is ready</h2>
-<p>Even after the image buffer is ready, the sensor control values and result metadata for that frame can still be processed.</p>
+</details><article><h2 id="section-1">Work remaining after the buffer is ready</h2>
+<p>Even after the image buffer is ready, the sensor controls and result metadata for that frame may still need processing.</p>
 <pre class="mermaid">flowchart TB
-  v1["Non-cancelled RAW image"]
+  v1["Uncancelled RAW image"]
   v2["Sensor control history"]
   v3["IPA processing"]
   v4["Request metadata"]
   v1 --&gt;|"Looks up by sequence"| v2
-  v2 --&gt;|"Passes the retrieved values"| v3
+  v2 --&gt;|"Passes retrieved values"| v3
   v3 --&gt;|"Links by frame number"| v4</pre>
-<p>It is easy to assume that all processing is complete once a buffer is filled. However, rkisp1 looks up control history using the sequence of a non-cancelled RAW image buffer, passes it to the IPA, and merges the metadata emitted by the IPA into the corresponding request. Buffer readiness and request completion are distinct events.</p>
+<p>It is easy to assume that all necessary processing is complete once a buffer is filled. But rkisp1 uses the sequence of an uncancelled RAW image buffer to look up control history and pass it to the IPA, then merges the metadata emitted by the IPA into the corresponding request. This shows why buffer readiness and request completion are distinct events.</p>
 <h2 id="section-2">How is the IPA prepared?</h2>
 <p>The manager finds a module by name and version range and selects a proxy based on signature validity.</p>
 <pre class="mermaid">flowchart TB
@@ -43,8 +43,8 @@
   v2 --&gt;|"Creates if the signature is &lt;br/&gt;invalid"| v4
   v3 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5
   v4 --&gt;|"Returns if the proxy is &lt;br/&gt;invalid"| v5</pre>
-<p>The IPA provides a common interface and a creation entry point with C linkage, and the rkisp1 module creates its IPA at that entry point. rkisp1 requests version 1, connects sensor control, parameter completion and metadata callbacks, and fails to load if creation or initialization fails. The supplied scope does not reveal the internals of module discovery or signature verification, the call path from the pipeline to the manager, or the actual thread or process boundaries of each proxy.</p>
-<h2 id="section-3">Requests follow different paths for RAW and non-RAW</h2>
+<p>The IPA provides a common interface and a creation entry point with C linkage, where the rkisp1 module creates its IPA. rkisp1 requests version 1 and connects sensor control, parameter completion and metadata callbacks. Loading fails if creation or initialization fails. The provided scope does not establish how module discovery or signature verification works internally, how calls connect the pipeline to the manager, or the actual thread or process boundaries of each proxy.</p>
+<h2 id="section-3">Requests take different paths for RAW and non-RAW</h2>
 <p>The pipeline passes the frame number and request controls to the IPA, then prepares buffers according to whether the request is RAW.</p>
 <pre class="mermaid">flowchart TB
   v1["Request and frame number"]
@@ -56,23 +56,23 @@
   v7["Ready RAW image"]
   v8["Sensor control history"]
   v9["IPA statistics processing"]
-  v10["Metadata processing complete"]
-  v1 --&gt;|"Passes controls and &lt;br/&gt;allocates"| v2
+  v10["Metadata processing marked &lt;br/&gt;complete"]
+  v1 --&gt;|"Passes controls and &lt;br/&gt;allocates context"| v2
   v1 --&gt;|"Requests calculation with a &lt;br/&gt;buffer cookie for non-RAW"| v3
-  v3 --&gt;|"Queues after calculation if &lt;br/&gt;parameter queuing succeeds"| v4
-  v4 --&gt;|"Statistics buffer becomes &lt;br/&gt;ready"| v5
+  v3 --&gt;|"Queues after calculation if &lt;br/&gt;parameter queueing succeeds"| v4
+  v4 --&gt;|"The statistics buffer &lt;br/&gt;becomes ready"| v5
   v1 --&gt;|"Directly queues image path &lt;br/&gt;buffers for RAW"| v6
-  v6 --&gt;|"Image buffer becomes ready"| v7
-  v5 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
-  v7 --&gt;|"Looks up by sequence if not &lt;br/&gt;cancelled"| v8
+  v6 --&gt;|"The image buffer becomes &lt;br/&gt;ready"| v7
+  v5 --&gt;|"Looks up by sequence if &lt;br/&gt;uncancelled"| v8
+  v7 --&gt;|"Looks up by sequence if &lt;br/&gt;uncancelled"| v8
   v8 --&gt;|"Passes retrieved values &lt;br/&gt;with the frame number"| v9
-  v5 --&gt;|"Passes the statistics &lt;br/&gt;cookie if not cancelled"| v9
-  v7 --&gt;|"Passes identifier 0 if not &lt;br/&gt;cancelled"| v9
+  v5 --&gt;|"Passes the statistics &lt;br/&gt;cookie if uncancelled"| v9
+  v7 --&gt;|"Passes identifier 0 if &lt;br/&gt;uncancelled"| v9
   v5 --&gt;|"Marks complete if cancelled"| v10
   v7 --&gt;|"Marks complete if cancelled"| v10</pre>
-<p>The IPA allocates a frame context for the supplied number. For non-RAW, once parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline looks up delayed control history using its sequence and passes it to processStats along with the corresponding frame number and statistics buffer cookie. For RAW, it directly queues existing image path buffers instead of calculating parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.</p>
+<p>The IPA allocates a frame context for the supplied frame number. For non-RAW requests, after parameter calculation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When an uncancelled statistics buffer is ready, the pipeline uses its sequence to look up delayed control history and passes it to processStats with the corresponding frame number and statistics buffer cookie. For RAW requests, it queues available image path buffers directly instead of calculating parameters. When an uncancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.</p>
 <h2 id="section-4">Why are both frame number and sequence needed?</h2>
-<p>The frame number links requests to results, while the device sequence is used to look up sensor control history.</p>
+<p>The frame number links requests and results, while the device sequence is used to look up sensor control history.</p>
 <pre class="mermaid">flowchart TB
   v1["Frame number"]
   v2["Request and IPA context"]
@@ -82,14 +82,14 @@
   v6["Mapped statistics buffer"]
   v7["IPA statistics processing"]
   v1 --&gt;|"Links requests and results"| v2
-  v3 --&gt;|"Looks up history for a &lt;br/&gt;non-cancelled buffer"| v4
+  v3 --&gt;|"Looks up history for an &lt;br/&gt;uncancelled buffer"| v4
   v5 --&gt;|"Identifies the buffer for &lt;br/&gt;non-RAW"| v6
-  v4 --&gt;|"Passes the retrieved values"| v7
+  v4 --&gt;|"Passes retrieved values"| v7
   v6 --&gt;|"Provides statistics for &lt;br/&gt;non-RAW"| v7
   v1 --&gt;|"Specifies the frame to &lt;br/&gt;process"| v7</pre>
-<p>The frame number passed to non-RAW statistics processing comes from the request information found for the buffer. This value does not change even if the current frame number is updated to a value greater than the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it sets the statistics pointer to null, so it does not read a statistics buffer using identifier 0. Treating frame number and sequence as the same cannot explain both result association and control history lookup when the two differ.</p>
+<p>The frame number passed for non-RAW statistics processing comes from the request information found for the buffer. This value remains unchanged even if the current frame number is updated to exceed the device sequence. For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, it leaves the statistics pointer null, so it does not read a statistics buffer using identifier 0. Treating the frame number and sequence as one value cannot explain both result association and control history lookup when they differ.</p>
 <h2 id="section-5">Sensor control and metadata paths</h2>
-<p>Sensor controls emitted by the IPA go to a delayed queue, and metadata is merged into the corresponding request.</p>
+<p>Sensor controls emitted by the IPA go to a delayed control queue, while metadata is merged into the corresponding request.</p>
 <pre class="mermaid">flowchart TB
   v1["IPA algorithm processing"]
   v2["Sensor controls"]
@@ -97,11 +97,27 @@
   v4["Result metadata"]
   v5["Corresponding request"]
   v1 --&gt;|"Emits first after processing"| v2
-  v2 --&gt;|"Pipeline queues the controls"| v3
+  v2 --&gt;|"Pipeline enqueues controls"| v3
   v1 --&gt;|"Emits after sensor controls"| v4
-  v4 --&gt;|"Finds the request by frame &lt;br/&gt;number and merges"| v5</pre>
-<p>The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted. Treating both outputs as immediately applied makes it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.</p>
-<h2 id="section-6">Does a history lookup prove actual application?</h2>
+  v4 --&gt;|"Finds by frame number and &lt;br/&gt;merges"| v5</pre>
+<p>The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In a RAW configuration, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls are not necessarily accepted. Treating both outputs as immediately applied makes it difficult to explain how metadata is linked to a request and how controls are written to the sensor according to their individual delays.</p>
+<h2 id="section-6">Why write VBLANK before other controls?</h2>
+<p>Setting VBLANK and EXPOSURE in a single VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When a change in exposure time changed the VBLANK limits, the driver could validate EXPOSURE against the previous VBLANK. Listing VBLANK first in the same call did not fix the problem.</p>
+<p>To address this, current rkisp1 marks VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This order allows the driver to update the permitted limits before receiving the new EXPOSURE.</p>
+<pre class="mermaid">flowchart TB
+  v1["Both values updated"]
+  v2["Previous batch write"]
+  v3["Validation against previous &lt;br/&gt;limits"]
+  v4["Priority VBLANK write"]
+  v5["Limits can update"]
+  v6["Write remaining values"]
+  v1 --&gt;|"Uses the previous approach"| v2
+  v2 --&gt;|"May reject EXPOSURE"| v3
+  v1 --&gt;|"Writes first if both update &lt;br/&gt;in the same operation"| v4
+  v4 --&gt;|"Allows the driver to update &lt;br/&gt;limits"| v5
+  v4 --&gt;|"Calls without checking &lt;br/&gt;success"| v6</pre>
+<p>If control delays differ, the two values may be written at different times. The current code calls the remaining write without checking whether the priority write succeeded or the limits were updated, so it does not guarantee that the values are actually applied. DelayedControls handles only controls specified at creation, so even values to be applied immediately must be specified with a delay of 0.</p>
+<h2 id="section-7">Does a history lookup prove what was applied?</h2>
 <p>Delayed control history returns values stored for a sequence; it does not read the sensor again.</p>
 <pre class="mermaid">flowchart TB
   v1["Sensor-specific control &lt;br/&gt;delays"]
@@ -113,38 +129,22 @@
   v1 --&gt;|"Determines write timing for &lt;br/&gt;each control"| v3
   v2 --&gt;|"Triggers writes of updated &lt;br/&gt;values"| v3
   v4 --&gt;|"Looks up using the maximum &lt;br/&gt;delay"| v5
-  v5 --&gt;|"Requires a separate match &lt;br/&gt;check"| v6
+  v5 --&gt;|"Requires a separate check &lt;br/&gt;for a match"| v6
   v3 --&gt;|"Affects application &lt;br/&gt;depending on write success &lt;br/&gt;and sensor delay"| v6</pre>
-<p>When the camera is created, delayed controls are created with sensor-specific delays, and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay; prioritized VBLANK is written separately first. The lookup uses the sequence minus the maximum delay, or 0 if the result is negative. The documentation describes sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-slot history. The history can be considered representative of values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number when the IPA emits controls.</p>
-<h2 id="section-7">Why write VBLANK before other controls?</h2>
-<p>Setting VBLANK and EXPOSURE in a single VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When a change in exposure time altered the VBLANK limits, the driver could validate EXPOSURE against the old VBLANK. Listing VBLANK first in the same call did not resolve the problem.</p>
-<p>To address this, the current rkisp1 implementation designates VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This order allows the driver to update the permitted limits before receiving the new EXPOSURE.</p>
-<pre class="mermaid">flowchart TB
-  v1["Both values updated"]
-  v2["Previous batch write"]
-  v3["Validation against old &lt;br/&gt;limits"]
-  v4["Priority VBLANK write"]
-  v5["Limits can update"]
-  v6["Write remaining values"]
-  v1 --&gt;|"Uses the previous approach"| v2
-  v2 --&gt;|"May reject EXPOSURE"| v3
-  v1 --&gt;|"Writes when updated in the &lt;br/&gt;same operation"| v4
-  v4 --&gt;|"Allows the driver to update &lt;br/&gt;limits"| v5
-  v4 --&gt;|"Calls without checking &lt;br/&gt;success"| v6</pre>
-<p>If control delays differ, the two values may be written at different times. The current code calls the remaining writes without checking whether the priority write succeeded or the limits were updated, so it does not guarantee actual application. DelayedControls handles only controls specified at construction, so values intended for immediate application must also be specified with delay 0.</p>
+<p>When a camera is created, delayed controls are initialized with sensor-specific delays, and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay, with priority VBLANK written separately first. Lookup uses the sequence minus the maximum delay, or 0 if the result is negative. The documentation specifies sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old in the 16-entry history. The history can correspond to values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO remains to account for internal sensor delay in the frame number when the IPA emits controls.</p>
 <h2 id="section-8">Frame state to examine next</h2>
-<p>In the next chapter, see how the frame state and measurements passed to the IPA are used for automatic exposure processing.</p>
-<p>To determine what was actually applied to the sensor, also check frame start event delivery, sensor-specific delays, device write results and sufficient request queue depth.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/96c0eb338e5e9168147538736b688601c00b87f9"><code>96c0eb338e5e</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-07.html"><small>Previous</small>Why isn't a completed capture request immediately requeued? ←</a><a class="next" href="chapter-09.html"><small>Next</small>Do frames without histograms still undergo auto exposure processing? →</a></nav>
+<p>In the next chapter, see how frame state and measurements passed to the IPA are used for automatic exposure processing.</p>
+<p>To assess what was actually applied to the sensor, check frame start event delivery, sensor-specific delays, device write results and sufficient request queue depth together.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>cc00c9690257ca82f311a62af3a7c5d7056cfe3b</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/96c0eb338e5e9168147538736b688601c00b87f9"><code>96c0eb338e5e</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-07.html"><small>Previous</small>Why isn't a completed capture request immediately requeued? ←</a><a class="next" href="chapter-09.html"><small>Next</small>Why does brightness flicker when switching from auto exposure to manual? →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Work remains after the buffer is ready</a></li>
+<li><a href="#section-1">Work remaining after the buffer is ready</a></li>
 <li><a href="#section-2">How is the IPA prepared?</a></li>
-<li><a href="#section-3">Requests follow different paths for RAW and non-RAW</a></li>
+<li><a href="#section-3">Requests take different paths for RAW and non-RAW</a></li>
 <li><a href="#section-4">Why are both frame number and sequence needed?</a></li>
 <li><a href="#section-5">Sensor control and metadata paths</a></li>
-<li><a href="#section-6">Does a history lookup prove actual application?</a></li>
-<li><a href="#section-7">Why write VBLANK before other controls?</a></li>
+<li><a href="#section-6">Why write VBLANK before other controls?</a></li>
+<li><a href="#section-7">Does a history lookup prove what was applied?</a></li>
 <li><a href="#section-8">Frame state to examine next</a></li>
 </ul>
 </div>
