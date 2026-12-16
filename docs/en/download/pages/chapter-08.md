@@ -4,7 +4,7 @@ Review copy
 
 ## Control History and Metadata After Buffer Readiness
 
-Even after an image buffer is ready, the sensor controls and result metadata for that frame can still be processed.
+An image buffer being ready does not mean all processing required by the request is complete. For a non-cancelled RAW image, the sensor control history must still be looked up and linked to the result metadata. The diagram shows where the buffer sequence and frame number are used.
 
 ```mermaid
 flowchart TB
@@ -17,17 +17,17 @@ flowchart TB
   v3 -->|"Links by frame number"| v4
 ```
 
-It is easy to assume that all processing is complete once a buffer is filled. However, rkisp1 uses the sequence of a non-cancelled RAW image buffer to look up control history, passes it to the IPA, and merges the metadata emitted by the IPA into the corresponding request. This shows why buffer readiness and request completion are distinct events.
+rkisp1 looks up control history using the sequence of a non-cancelled RAW image buffer and passes it to the IPA. The metadata emitted by the IPA is merged into the corresponding request, so buffer readiness and request completion must be distinguished.
 
 ## Parameter and Statistics Processing for RAW and Non-RAW
 
-The pipeline passes the frame number and request controls to the IPA, then prepares buffers according to whether the frame is RAW.
+The pipeline handles parameter and statistics buffers differently for RAW and non-RAW frames.
 
 ```mermaid
 flowchart TB
   v1["Request and frame number"]
   v2["IPA frame context"]
-  v3["Non-RAW parameter <br/>computation"]
+  v3["Non-RAW parameter <br/>calculation"]
   v4["Non-RAW statistics buffer <br/>queue"]
   v5["Ready non-RAW statistics"]
   v6["RAW image buffer queue"]
@@ -36,11 +36,11 @@ flowchart TB
   v9["IPA statistics processing"]
   v10["Metadata processing complete"]
   v1 -->|"Passes controls and <br/>allocates context"| v2
-  v1 -->|"Requests computation with <br/>buffer cookie for non-RAW"| v3
-  v3 -->|"Queues after computation if <br/>parameter queueing succeeds"| v4
-  v4 -->|"Makes statistics buffer <br/>ready"| v5
+  v1 -->|"Requests calculation with <br/>buffer cookie for non-RAW"| v3
+  v3 -->|"Queues after calculation if <br/>parameter queuing succeeds"| v4
+  v4 -->|"Statistics buffer becomes <br/>ready"| v5
   v1 -->|"Queues image path buffers <br/>directly for RAW"| v6
-  v6 -->|"Makes image buffer ready"| v7
+  v6 -->|"Image buffer becomes ready"| v7
   v5 -->|"Looks up by sequence if not <br/>cancelled"| v8
   v7 -->|"Looks up by sequence if not <br/>cancelled"| v8
   v8 -->|"Passes retrieved values <br/>with frame number"| v9
@@ -50,11 +50,15 @@ flowchart TB
   v7 -->|"Marks complete if cancelled"| v10
 ```
 
-The IPA allocates a frame context for the supplied number. For non-RAW frames, once parameter computation finishes, the pipeline queues the parameter buffer first and queues the statistics and image buffers only if that succeeds. When a non-cancelled statistics buffer is ready, the pipeline uses its sequence to look up delayed control history and passes it to processStats with the corresponding frame number and statistics buffer cookie. For RAW frames, it queues the available image path buffers directly instead of computing parameters. When a non-cancelled buffer is ready, it passes the history retrieved using the image sequence along with the frame number and identifier 0. In either case, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.
+When the pipeline passes the frame number and request controls, the IPA allocates a frame context for that number. For non-RAW, it requests parameter calculation with a buffer cookie and queues the statistics and image buffers only if the parameter buffer is queued successfully after calculation.
+
+When a non-cancelled statistics buffer is ready, the pipeline looks up delayed control history by buffer sequence and passes it to processStats with the frame number and statistics buffer cookie. For RAW, it queues the available image path buffers directly without parameter calculation. When a non-cancelled image is ready, it passes the history looked up by its sequence along with the frame number and identifier 0.
+
+On either path, if the relevant buffer is cancelled, the pipeline marks metadata processing complete without calling statistics processing.
 
 ## Roles of Frame Numbers and Buffer Sequences
 
-The frame number links requests to results, while the device sequence is used to look up sensor control history.
+Treating frame numbers and buffer sequences as the same value during statistics processing can link requests to the wrong history.
 
 ```mermaid
 flowchart TB
@@ -66,18 +70,20 @@ flowchart TB
   v6["Mapped statistics buffer"]
   v7["IPA statistics processing"]
   v1 -->|"Links request and result"| v2
-  v3 -->|"Looks up history for <br/>non-cancelled buffer"| v4
+  v3 -->|"Looks up history for a <br/>non-cancelled buffer"| v4
   v5 -->|"Identifies buffer for <br/>non-RAW"| v6
   v4 -->|"Passes retrieved values"| v7
   v6 -->|"Provides statistics for <br/>non-RAW"| v7
-  v1 -->|"Selects frame to process"| v7
+  v1 -->|"Specifies frame to process"| v7
 ```
 
-The frame number passed for non-RAW statistics processing is the number in the request information found from the buffer. This value does not change even if the current frame number is updated to a value greater than the device sequence. For non-RAW frames, the IPA accesses the statistics buffer mapped by the cookie. For RAW frames, it sets the statistics pointer to null and does not read a statistics buffer using identifier 0. Treating frame numbers and sequences as the same cannot explain both result association and control history lookup when the two differ.
+The frame number passed for non-RAW statistics processing comes from the request information found for the buffer. Updating the current frame number to exceed the device sequence does not change the number passed, and control history is looked up by buffer sequence.
+
+For non-RAW, the IPA accesses the statistics buffer mapped by the cookie. For RAW, the statistics pointer is null, so it does not read a statistics buffer using identifier 0.
 
 ## Sensor Control Queue and Request Metadata
 
-Sensor controls emitted by the IPA go to the delayed control queue, and metadata is merged into the corresponding request.
+Sensor controls and metadata emitted by the IPA take different paths. The diagram shows the order in which controls reach the queue and how metadata is linked to a request.
 
 ```mermaid
 flowchart TB
@@ -92,55 +98,65 @@ flowchart TB
   v4 -->|"Finds request by frame <br/>number and merges metadata"| v5
 ```
 
-The IPA records values extracted from the supplied sensor controls in the corresponding frame context and runs the active algorithms. In RAW configurations, algorithms that do not support RAW are disabled. The pipeline's sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls are not necessarily accepted. Treating both outputs as immediately applied results makes it difficult to explain how metadata is linked to a request and controls are written to the sensor according to their individual delays.
+The IPA records values extracted from the received sensor controls in the corresponding frame context, then runs the active algorithms. In a RAW configuration, it disables algorithms that do not support RAW.
 
-## Delayed Control History and Actual Sensor Application
+After processing, the IPA emits sensor controls first and metadata second. The pipeline finds the request by frame number and merges the metadata, but the sensor control callback neither uses the frame argument nor checks the queue insertion result, so the controls cannot be assumed to have been accepted.
 
-Delayed control history returns values stored against a sequence; it does not reread the sensor.
+## Priority VBLANK Writes and Exposure Limits
+
+Setting VBLANK and EXPOSURE in one VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. The driver could check EXPOSURE against the old VBLANK even when a change in exposure time changed the VBLANK limit. Listing VBLANK first in the same call did not solve the problem.
+
+rkisp1 currently designates VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together.
 
 ```mermaid
 flowchart TB
-  v1["Per-sensor control delays"]
+  v1["Both values updated"]
+  v2["Previous batch write"]
+  v3["Check against old VBLANK"]
+  v4["Possible EXPOSURE rejection"]
+  v5["Priority VBLANK write"]
+  v6["Possible limit update"]
+  v7["Write remaining values"]
+  v1 -->|"Uses previous approach"| v2
+  v2 -->|"Driver may check"| v3
+  v3 -->|"Check may reject EXPOSURE"| v4
+  v1 -->|"Writes first if both values <br/>update in the same operation"| v5
+  v5 -->|"Driver may update limit"| v6
+  v5 -->|"Calls without confirming <br/>priority write success or <br/>limit update"| v7
+```
+
+This order gives the driver a chance to update the allowed limit before receiving the new EXPOSURE. However, the code calls the remaining write without checking whether the priority write succeeded or the limit was updated, and differing control delays can cause the two values to be written at different times.
+
+DelayedControls handles only controls specified at creation. Values to be applied immediately must also be specified with a delay of 0.
+
+## Delayed Control History and Actual Sensor Application
+
+Finding a value in delayed control history does not establish that the sensor applied it; that must be checked separately.
+
+```mermaid
+flowchart TB
+  v1["Sensor-specific control <br/>delays"]
   v2["Frame start"]
-  v3["Control writes"]
+  v3["Control write"]
   v4["Device sequence"]
   v5["Stored history"]
   v6["Actual sensor application"]
   v1 -->|"Determines write timing per <br/>control"| v3
   v2 -->|"Triggers writes of updated <br/>values"| v3
   v4 -->|"Looks up using maximum delay"| v5
-  v5 -->|"Requires separate <br/>verification of <br/>correspondence"| v6
-  v3 -->|"Affects application <br/>depending on write success <br/>and sensor delay"| v6
+  v5 -->|"Requires a separate match <br/>check"| v6
+  v3 -->|"Affects application <br/>according to write success <br/>and sensor delay"| v6
 ```
 
-When the camera is created, delayed controls are configured with sensor-specific delays and writes are connected to frame start. Updated values are written at different times according to the difference between each control's delay and the maximum delay, with priority VBLANK written separately first. Lookups use the sequence minus the maximum delay, or 0 if the result is negative. The documentation describes sufficient request queue depth as a condition for application and requires avoiding reads of values that are too old for the 16-slot history. The history can correspond to the values actually applied only if event delivery and sensor delays match the model and writes succeed. A TODO also remains to account for internal sensor delay in the frame number used when the IPA emits controls.
+When creating the camera, the pipeline creates delayed controls using sensor-specific delays and connects writes to frame start. It writes updated values separately according to the difference between each control's delay and the maximum delay, writing priority VBLANK first in a separate call.
 
-## Priority VBLANK Writes and Exposure Limits
+History lookup uses the sequence minus the maximum delay, or 0 if the result is negative. Because the sensor is not read back, stored history can be considered to match applied values only if event delivery and sensor delays match the model and the writes succeed.
 
-Setting VBLANK and EXPOSURE in one VIDIOC_S_EXT_CTRLS call could cause the new EXPOSURE to be rejected. When an exposure time change altered the VBLANK limits, the driver could validate EXPOSURE against the previous VBLANK. Listing VBLANK first in the same call did not solve the problem.
+The documentation describes sufficient request queue depth as a condition for application and requires avoiding reads of overly old values from the 16-entry history. A TODO remains to account for internal sensor delay in the frame number used when the IPA emits controls.
 
-To address this, current rkisp1 marks VBLANK for priority writing. If both values are updated in the same write operation, DelayedControls writes VBLANK first in a separate call, then writes the remaining controls together. This ordering allows the driver to update the permitted limits before receiving the new EXPOSURE.
+## IPA Module Lookup and Proxy Selection
 
-```mermaid
-flowchart TB
-  v1["Both values updated"]
-  v2["Previous batch write"]
-  v3["Validation against old <br/>limits"]
-  v4["Priority VBLANK write"]
-  v5["Limits can be updated"]
-  v6["Write remaining values"]
-  v1 -->|"Uses previous approach"| v2
-  v2 -->|"May reject EXPOSURE"| v3
-  v1 -->|"Handles updates in same <br/>write operation"| v4
-  v4 -->|"Allows driver to update <br/>limits"| v5
-  v4 -->|"Calls without checking <br/>success"| v6
-```
-
-If control delays differ, the two values may also be written at different times. The current code calls the remaining write without checking whether the priority write succeeded or the limits were updated, so it does not guarantee actual application. DelayedControls handles only controls specified at creation, so even values intended for immediate application must be specified with delay 0.
-
-## IPA Module Discovery and Proxy Selection
-
-The manager finds a module by name and version range and selects a proxy based on signature validity.
+The IPA manager finds a module matching the name and version range, then selects a proxy based on signature validity.
 
 ```mermaid
 flowchart TB
@@ -157,13 +173,17 @@ flowchart TB
   v4 -->|"Returns failure if proxy is <br/>invalid"| v5
 ```
 
-The IPA provides a common interface and a C linkage creation entry point, and the rkisp1 module creates its IPA at that entry point. rkisp1 requests version 1, connects sensor control, parameter completion, and metadata callbacks, and fails to load if creation or initialization fails. The supplied material does not establish the internals of discovery or signature verification, the call chain from the pipeline to the manager, or the actual thread or process boundaries of each proxy.
+A valid signature produces a Threaded proxy; an invalid signature produces an Isolated proxy. Creation fails if no module matches or the created proxy is invalid.
 
-## Mapping Lifetime of IPU3 Shared Buffers
+The IPA provides a common interface and a C-linkage creation entry point, through which the rkisp1 module creates its IPA. rkisp1 requests version 1 and connects callbacks for sensor controls, parameter completion, and metadata. Loading fails if creation or initialization fails.
 
-The handler shares two types of buffers with the IPA for parameters and post-processing statistics for the same frame. The design document explains that they are passed through mapBuffers before start and mapped for CPU access, and that buffer IDs avoid repeated mapping and file handle transfers during streaming.
+The supplied material does not establish the internals of module lookup or signature verification, the call path from the pipeline to the manager, or the actual thread or process boundaries of each proxy.
 
-The IPU3 handler implementation also assigns IDs to both buffer types and passes them before starting the IPA. On the normal stop path, it stops the IPA, requests unmapBuffers, and releases the buffers. The IPA removes requested IDs from its mapping list if present and skips them otherwise.
+## IPU3 Shared Buffer Mapping Lifetime
+
+The IPU3 handler shares two types of buffers with the IPA: parameters and post-processing statistics for the same frame. The design document explains that mapBuffers passes and maps buffers for CPU access before start, and that buffer IDs avoid repeated mapping and file handle transfers during streaming.
+
+In the implementation, the handler also assigns IDs to both buffer types and passes them before starting the IPA. On a normal stop, it stops the IPA, then releases the mappings and buffers in order.
 
 ```mermaid
 flowchart TB
@@ -180,13 +200,17 @@ flowchart TB
   v5 -->|"Handler releases buffers"| v6
 ```
 
-By design, when ImgU successfully processes a frame, the IPA receives and processes statistics through processStats and returns metadata through metadataReady. Algorithms must finish accessing buffers before unmapping. After unmapping, they cannot access them even through retained addresses.
+When the handler requests unmapBuffers, the IPA removes each requested ID from the mapping list if present and skips it otherwise. The handler then releases the buffers, so algorithms must finish accessing them before unmapping and cannot use retained addresses afterward.
+
+By design, when ImgU successfully processes a frame, the IPA receives and processes statistics through processStats and returns metadata through metadataReady.
 
 ## IPU3 Parameter Structures and use Flags
 
-Suppose an IPU3 algorithm developer changes only part of a structure and enables its use flag to pass new ISP settings for a frame. Contrary to expectations, a reused parameter buffer may retain uninitialized values or values from a previous frame, violating the requirement that the entire structure with the enabled flag contain appropriate values.
+In a reused parameter buffer, changing only part of a structure and enabling its use flag can leave uninitialized values or values from a previous frame. The entire enabled structure must contain appropriate values.
 
-The current computeParams initializes only the use field, not the entire buffer, and calls each algorithm's prepare. Because the kernel reads only structures whose use flag is enabled, an algorithm must set the flag for each structure it modifies and properly initialize the entire structure. Clearing the entire buffer can remove previous contents but may incur processing cost.
+Currently, computeParams initializes only the use field, not the entire buffer, before calling each algorithm's prepare. The kernel reads only structures whose use flags are enabled, so each algorithm must properly initialize the entire structure it modifies and set the corresponding flag.
+
+Clearing the entire buffer could remove previous contents, but may incur processing cost.
 
 ```mermaid
 flowchart TB
@@ -199,17 +223,21 @@ flowchart TB
   v1 -->|"Initializes use when ID is <br/>found"| v2
   v2 -->|"Passes buffer and frame <br/>state"| v3
   v3 -->|"Algorithm initializes <br/>structure and sets flag"| v4
-  v4 -->|"Signals when prepare <br/>finishes"| v5
+  v4 -->|"Signals when prepare <br/>completes"| v5
   v5 -->|"Handler queues with RAW <br/>frame"| v6
 ```
 
-If it finds the buffer ID for the same frame, the IPA emits paramsComputed after prepare finishes without further validation. According to the design document, the handler queues this buffer to ImgU with the RAW frame. During testing, check the enabled flags and entire structures when it is safe to access them. If the ID is missing, the IPA logs an error and returns without a completion signal.
+If the IPA finds the buffer ID for the same frame, it emits paramsComputed after prepare completes without separate validation. According to the design document, the handler queues this buffer to ImgU with the RAW frame. During testing, check the enabled flags and entire structures when it is safe to access them.
 
-## IPU3 Frame Contexts and Statistics Matching
+If the ID is missing, the IPA logs an error and returns without a completion signal.
 
-When statistics for a previously prepared frame return, reading only the latest state may yield a state different from the one applied to the frame that generated the statistics. The design document suggests extending per-frame history for algorithms that need it, while stating that a single IPAFrameContext without history was used when the document was written.
+## IPU3 Frame Contexts and Statistics Alignment
 
-The presented IPU3 implementation creates a context queue of size 16 and looks up state by frame number in both computeParams and processStats. FCQueue assumes request numbers and sensor frame numbers match and increase monotonically, and the handler must keep the number of in-flight requests within the queue size. The value 16 is the queue capacity, not a guaranteed frame delay.
+When statistics return, reading only the latest state may yield a state different from the one applied to the frame that produced them. The design document suggests extending per-frame history for algorithms that need it and says that, at the time of writing, a single IPAFrameContext without history was used.
+
+The presented IPU3 implementation creates a context queue of size 16 and looks up state by frame number in both computeParams and processStats.
+
+FCQueue assumes request numbers and sensor frame numbers match and increase monotonically. The handler must keep the number of in-flight requests within the queue size; 16 is the queue capacity, not a guaranteed frame delay.
 
 ```mermaid
 flowchart TB
@@ -222,13 +250,15 @@ flowchart TB
   v2 -->|"Returns results for <br/>completed frame"| v4
 ```
 
-Trace and verify the preparation state, statistics, and completion metadata for the same frame. Under the public ExposureTime contract, when ExposureTimeMode is Auto, the requested ExposureTime value is ignored and metadata reports the exposure time used for that frame. If processing arrives before the request, FCQueue initializes the context and logs the event, but the late request's controls are not applied. This record contains no actual application timing or device test results, so the applied values and metadata for the frame must be verified separately.
+Track and check preparation state, statistics, and completion metadata together for the same frame. Under the public ExposureTime contract, a requested ExposureTime is ignored when ExposureTimeMode is Auto, and metadata reports the exposure time used for that frame.
+
+If processing arrives before the request, FCQueue initializes the context and logs the event, but controls from the late request are not applied. This record does not include actual application timing or device test results, so the applied values and metadata for that frame must be checked separately.
 
 ## Frame State and Sensor Application Conditions
 
-To assess actual sensor application, check frame start event delivery, sensor-specific delays, device write results, and sufficient request queue depth together.
+To determine whether controls were actually applied by the sensor, check frame-start event delivery, sensor-specific delays, device write results, and sufficient request queue depth together.
 
-In the next chapter, see how frame state and measurements passed to the IPA are used in automatic exposure processing.
+In the following discussion of frame alignment for automatic exposure measurement and the switch to manual mode, examine how the frame state passed to the IPA and the measurements are used.
 
 ## Source revision
 
