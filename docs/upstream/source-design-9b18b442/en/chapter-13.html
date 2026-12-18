@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why is the request still incomplete after the buffers return? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-13.html"><link rel="alternate" hreflang="en" href="chapter-13.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-13.html">한국어</a><a lang="en" hreflang="en" href="chapter-13.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-13.pdf" download="chapter-13.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-13.md" download="chapter-13.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">From Camera Device to Frame Result</a><a href="chapter-04.html">The connection succeeded, but do the color spaces match?</a><a href="chapter-05.html">Why are there still no buffers after preparing the capture device?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">Why is no camera created after a device is found?</a><a href="chapter-02.html">Why requesting two streams can leave one stream or cause configuration to fail</a><a href="chapter-03.html">Why can negotiation fail after a configuration is adjusted?</a><a href="chapter-09.html">Why isn&#x27;t an external camera reported as soon as it&#x27;s detected?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why isn&#x27;t the request queued again as soon as capture finishes?</a><a href="chapter-07.html">Why a buffer cannot be added to a new request after completion when a fence remains</a><a href="chapter-08.html">Why are pending requests canceled after the device stops?</a><a href="chapter-10.html">Why isn&#x27;t my capture request in the camera queue yet?</a><a href="chapter-11.html">Why don&#x27;t I get a proxy for a module with a valid signature?</a><a href="chapter-12.html">Why not look up controls by request sequence when statistics arrive?</a><a href="chapter-13.html" aria-current="page">Why is the request still incomplete after the buffers return?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why is the request still incomplete after the buffers return?</p><h1>Why is the request still incomplete after the buffers return?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">What is the request waiting for?</a></li>
+<li><a href="#section-2">When are immediate controls merged?</a></li>
+<li><a href="#section-3">How does IPA handle controls and metadata?</a></li>
+<li><a href="#section-4">What checks remain after the last buffer?</a></li>
+<li><a href="#section-5">Does a timeout wait for the same conditions?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">What is the request waiting for?</h2>
+<p>Even after all buffers return, the request remains incomplete if the IPA completion state is not ready.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request buffers"]
+  v2["Buffer completion"]
+  v3["IPA completion state"]
+  v4["Request completion"]
+  v1 --&gt;|"Waits for completion"| v2
+  v2 --&gt;|"Allows completion when no &lt;br/&gt;buffers are pending"| v4
+  v3 --&gt;|"Allows completion when ready"| v4</pre>
+<p>For example, the request might seem ready to finish as soon as its last buffer returns, but the normal completion path also checks the state that waits for metadata. Merging controls into the processing list does not replace either condition.</p>
+<h2 id="section-2">When are immediate controls merged?</h2>
+<p>Immediate controls are merged into the processing list when the request sequence number of the item at the front of the queue is less than or equal to the delayed context.</p>
+<pre class="mermaid">flowchart TB
+  v1["Front request controls"]
+  v2["Control classification"]
+  v3["Delayed control list"]
+  v4["Immediate control queue"]
+  v5["Front sequence check"]
+  v6["Merge and removal"]
+  v7["Retained in queue"]
+  v1 --&gt;|"Classifies controls"| v2
+  v2 --&gt;|"Adds delayed controls"| v3
+  v2 --&gt;|"Adds remaining controls"| v4
+  v4 --&gt;|"Checks the front item"| v5
+  v5 --&gt;|"Merges if the sequence &lt;br/&gt;number is at or below the &lt;br/&gt;delayed context"| v6
+  v5 --&gt;|"Stops if the sequence &lt;br/&gt;number is greater"| v7
+  v6 --&gt;|"Checks the next front item"| v5</pre>
+<p>If the request sequence number is 10 and the delayed context is 9, the item remains in the queue; if the delayed context is 10, it is eligible for merging. The merge overwrites existing values and leaves the original request list untouched. If the front item is not yet eligible, later items are not inspected, so this does not establish a sorting guarantee for the entire queue.</p>
+<h2 id="section-3">How does IPA handle controls and metadata?</h2>
+<p>IPA applies the request controls it receives and reports metadata according to where statistics are processed.</p>
+<pre class="mermaid">flowchart TB
+  v1["IPA prepare entry"]
+  v2["Request control application"]
+  v3["Statistics location check"]
+  v4["Inline statistics processing"]
+  v5["Inline metadata report"]
+  v6["Prepare complete signal"]
+  v7["Separate statistics entry"]
+  v8["Statistics processing &lt;br/&gt;condition check"]
+  v9["Statistics buffer check"]
+  v10["Early return"]
+  v11["Non-inline metadata report"]
+  v12["Statistics complete signal"]
+  v1 --&gt;|"Applies controls"| v2
+  v2 --&gt;|"Checks the location"| v3
+  v3 --&gt;|"Calls processing if inline"| v4
+  v4 --&gt;|"Reports when the call &lt;br/&gt;returns"| v5
+  v5 --&gt;|"Emits the signal"| v6
+  v3 --&gt;|"Finishes preparation if &lt;br/&gt;non-inline"| v6
+  v7 --&gt;|"Checks the condition"| v8
+  v8 --&gt;|"Checks the buffer if &lt;br/&gt;processing is needed"| v9
+  v9 --&gt;|"Returns if no buffer is &lt;br/&gt;available"| v10
+  v9 --&gt;|"Processes and reports if a &lt;br/&gt;buffer is available"| v11
+  v8 --&gt;|"Reports if processing is &lt;br/&gt;unnecessary"| v11
+  v11 --&gt;|"Emits the signal"| v12</pre>
+<p>If current or delayed request controls are present, the condition for skipping algorithm processing is not met. Even if an internal call returns early because inline statistics processing cannot find a buffer, the prepare caller continues and reports metadata. The provided scope does not show a call passing the earlier processing list as an IPA argument or a connection that turns the report into a completion state.</p>
+<h2 id="section-4">What checks remain after the last buffer?</h2>
+<p>The normal completion check first verifies that no buffers are pending, then checks the IPA completion state.</p>
+<pre class="mermaid">flowchart TB
+  v1["Stream buffer arrival"]
+  v2["Front request match check"]
+  v3["Request buffer completion"]
+  v4["Return to stream"]
+  v5["Completion check entry"]
+  v6["Pending buffer check"]
+  v7["IPA state check"]
+  v8["Request completion and Idle"]
+  v9["Still waiting"]
+  v10["Pipeline retry"]
+  v1 --&gt;|"Checks for a match"| v2
+  v2 --&gt;|"Completes the buffer if it &lt;br/&gt;matches"| v3
+  v2 --&gt;|"Returns the buffer if it &lt;br/&gt;does not match"| v4
+  v5 --&gt;|"Checks pending buffers first"| v6
+  v6 --&gt;|"Returns if buffers remain"| v9
+  v6 --&gt;|"Checks the state if no &lt;br/&gt;buffers remain"| v7
+  v7 --&gt;|"Returns if IPA is incomplete"| v9
+  v7 --&gt;|"Completes the request if &lt;br/&gt;IPA is complete"| v8
+  v8 --&gt;|"Retries during state &lt;br/&gt;handling"| v10
+  v9 --&gt;|"Retries during IPA &lt;br/&gt;completion state handling"| v10</pre>
+<p>If the buffer matches the one assigned to the corresponding stream of the front request, it is completed as a request buffer; otherwise, it is returned to the stream. Within a request, each buffer must be completed exactly once. During IPA completion state handling, the pipeline is retried even if the completion check returns because buffers are pending. The diagram does not claim that buffer arrival directly invokes the completion check.</p>
+<h2 id="section-5">Does a timeout wait for the same conditions?</h2>
+<p>Timeout cleanup cancels and returns buffers attached to remaining requests without waiting for the normal completion conditions.</p>
+<pre class="mermaid">flowchart TB
+  v1["Camera timeout"]
+  v2["Device stop"]
+  v3["Remaining request check"]
+  v4["Buffer attachment check"]
+  v5["Attached buffer &lt;br/&gt;cancellation and completion"]
+  v6["Request completion and &lt;br/&gt;removal"]
+  v1 --&gt;|"Stops the device"| v2
+  v2 --&gt;|"Checks remaining requests"| v3
+  v3 --&gt;|"Checks buffers"| v4
+  v4 --&gt;|"Cancels attached buffers"| v5
+  v5 --&gt;|"Completes the request after &lt;br/&gt;buffer cleanup"| v6
+  v4 --&gt;|"Completes the request if no &lt;br/&gt;buffers are attached"| v6
+  v6 --&gt;|"Checks the next request"| v3</pre>
+<p>Buffers already detached from a request are not completed again. Next, inspect the call in the actual product path that passes processing controls to IPA and the callback that turns metadata reports into a completion state.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-12.html"><small>Previous</small>Why not look up controls by request sequence when statistics arrive? ←</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">What is the request waiting for?</a></li>
+<li><a href="#section-2">When are immediate controls merged?</a></li>
+<li><a href="#section-3">How does IPA handle controls and metadata?</a></li>
+<li><a href="#section-4">What checks remain after the last buffer?</a></li>
+<li><a href="#section-5">Does a timeout wait for the same conditions?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

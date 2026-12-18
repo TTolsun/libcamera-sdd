@@ -1,0 +1,150 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>두 스트림을 요청했는데 하나만 남거나 적용이 실패하는 이유</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-02.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-02.md" download="chapter-02.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>두 스트림을 요청했는데 하나만 남거나 적용이 실패하는 이유</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">두 스트림 요청은 왜 그대로 적용되지 않을까요?</h2>
+<p>두 스트림과 10비트 센서 설정을 요청해도 경로가 하나면 스트림 하나만 남고, 나중에 센서 적용이 실패할 수도 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;두 스트림 요청&quot;]
+  v2[&quot;빈 목록 검사&quot;]
+  v3[&quot;센서 설정 유무 검사&quot;]
+  v4[&quot;설정 유효성과 비트 깊이 검사&quot;]
+  v5[&quot;Invalid 반환&quot;]
+  v6[&quot;경로 수에 맞춘 조정&quot;]
+  v7[&quot;후속 적용과 링크 초기화&quot;]
+  v8[&quot;적용할 설정 유무 검사&quot;]
+  v9[&quot;형식 직접 적용&quot;]
+  v10[&quot;명시적 설정 적용&quot;]
+  v11[&quot;CameraSensorRaw 지원 검사&quot;]
+  v12[&quot;적용 오류 반환&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;비어 있으면 반환한다&quot;| v5
+  v2 --&gt;|&quot;비어 있지 않으면 진행한다&quot;| v3
+  v3 --&gt;|&quot;설정이 있으면 검사한다&quot;| v4
+  v3 --&gt;|&quot;설정이 없으면 진행한다&quot;| v6
+  v4 --&gt;|&quot;유효하지 않거나 비트 깊이가 &lt;br/&gt;허용되지 않으면 반환한다&quot;| v5
+  v4 --&gt;|&quot;두 검사를 통과하면 진행한다&quot;| v6
+  v6 --&gt;|&quot;검증을 통과한 뒤 별도로 &lt;br/&gt;적용할 수 있다&quot;| v7
+  v7 --&gt;|&quot;링크 초기화가 성공하면 &lt;br/&gt;검사한다&quot;| v8
+  v8 --&gt;|&quot;설정이 없으면 호출한다&quot;| v9
+  v8 --&gt;|&quot;설정이 있으면 호출한다&quot;| v10
+  v10 --&gt;|&quot;센서가 CameraSensorRaw이면 &lt;br/&gt;검사한다&quot;| v11
+  v11 --&gt;|&quot;비트 깊이나 출력 크기가 &lt;br/&gt;지원되지 않으면 반환한다&quot;| v12</pre>
+<p>빈 스트림 구성은 Invalid입니다. 명시적 센서 설정이 있으면 기본 유효성과 8·10·12비트 제한을 모두 통과해야 수량 제한으로 진행하며, 초과 스트림을 자르면 이 단계의 상태는 Adjusted가 됩니다. 예를 들어 첫 스트림이 처리 영상이고 유효한 10비트 설정을 요청했다면 경로가 하나인 RkISP1은 두 번째 스트림을 자릅니다. 이후 별도의 적용에서 센서가 CameraSensorRaw이고 해당 비트 깊이의 코드나 정확한 출력 크기를 지원하지 않으면 실패할 수 있습니다.</p>
+<h2 id="d1-section-2">경로가 둘이면 두 스트림이 유지될까요?</h2>
+<p>경로가 둘이면 수량 제한만으로 두 스트림을 줄이지 않지만, 첫 스트림의 종류와 경로 적합성이 여전히 중요합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;수량 제한 통과&quot;]
+  v2[&quot;첫 스트림 종류 검사&quot;]
+  v3[&quot;RAW 하나 유지&quot;]
+  v4[&quot;남은 RAW 제거&quot;]
+  v5[&quot;남은 스트림 수 검사&quot;]
+  v6[&quot;첫 스트림의 양쪽 경로 &lt;br/&gt;적합성 검사&quot;]
+  v7[&quot;두 번째부터 평가&quot;]
+  v8[&quot;기존 순서로 평가&quot;]
+  v1 --&gt;|&quot;이어진다&quot;| v2
+  v2 --&gt;|&quot;첫 스트림이 RAW면 줄인다&quot;| v3
+  v2 --&gt;|&quot;첫 스트림이 처리 영상이면 &lt;br/&gt;제거한다&quot;| v4
+  v4 --&gt;|&quot;이어진다&quot;| v5
+  v5 --&gt;|&quot;둘이 남으면 검사한다&quot;| v6
+  v6 --&gt;|&quot;양쪽 모두 변경 없이 &lt;br/&gt;유효하면 순서를 바꾼다&quot;| v7
+  v6 --&gt;|&quot;어느 한쪽이라도 변경되거나 &lt;br/&gt;유효하지 않으면 순서를 &lt;br/&gt;유지한다&quot;| v8</pre>
+<p>첫 스트림이 RAW이면 하나만 남고, 처리 영상이면 남은 RAW 항목을 제거합니다. 처리 영상 둘이 남고 첫 스트림이 양쪽 경로 모두에서 변경 없이 유효하면 두 번째 스트림부터 평가합니다. 경로 검사에는 설정 복사본을 쓰며, 제공된 부분만으로 최종 경로 배정이나 검증 결과까지 단정할 수는 없습니다.</p>
+<h2 id="d1-section-3">검증 뒤 센서에서는 무엇을 다시 확인할까요?</h2>
+<p>센서가 CameraSensorRaw라면 명시적 설정을 적용할 때 지원하는 비트 깊이와 정확한 출력 크기를 다시 확인합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;RkISP1 링크 초기화&quot;]
+  v2[&quot;센서 설정 유무 검사&quot;]
+  v3[&quot;명시적 설정 적용&quot;]
+  v4[&quot;형식 직접 적용&quot;]
+  v5[&quot;센서 반환값 검사&quot;]
+  v6[&quot;내부 파이프라인 구성&quot;]
+  v7[&quot;오류 반환&quot;]
+  v1 --&gt;|&quot;성공하면 진행한다&quot;| v2
+  v1 --&gt;|&quot;실패하면 반환한다&quot;| v7
+  v2 --&gt;|&quot;설정이 있으면 호출한다&quot;| v3
+  v2 --&gt;|&quot;설정이 없으면 호출한다&quot;| v4
+  v3 --&gt;|&quot;결과를 전달한다&quot;| v5
+  v4 --&gt;|&quot;결과를 전달한다&quot;| v5
+  v5 --&gt;|&quot;음수가 아니면 진행한다&quot;| v6
+  v5 --&gt;|&quot;음수면 반환한다&quot;| v7</pre>
+<p>CameraSensorRaw는 설정의 유효성을 검사하고 일치하는 비트 깊이의 코드와 정확한 출력 크기를 찾은 뒤 형식을 적용합니다. 지원하는 코드와 크기가 있어도 형식 적용 자체는 실패할 수 있으며, 성공하고 출력 포인터가 있으면 실제 적용된 형식을 돌려줍니다. 현재 크기 선택은 출력 크기만 고려합니다. 경로 적합성과 센서 지원을 하나의 검사로 취급하면 경로는 맞지만 센서에 해당 크기가 없는 사례를 설명할 수 없습니다. 다른 센서 구현의 적용 조건은 해당 구현을 확인해야 합니다.</p>
+<h2 id="d1-section-4">다른 파이프라인도 같은 순서로 적용할까요?</h2>
+<p>Raspberry Pi 구성은 별도로 시작하며 센서를 적용하기 전에 버퍼와 외부 스트림 상태를 정리합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Raspberry Pi 구성 시작&quot;]
+  v2[&quot;버퍼와 플래그 정리&quot;]
+  v3[&quot;센서 설정 유무 검사&quot;]
+  v4[&quot;명시적 설정 적용&quot;]
+  v5[&quot;형식 직접 적용&quot;]
+  v6[&quot;센서 반환값 검사&quot;]
+  v7[&quot;플랫폼 구성과 결과 검사&quot;]
+  v8[&quot;IPA 구성&quot;]
+  v9[&quot;오류 반환&quot;]
+  v1 --&gt;|&quot;정리한다&quot;| v2
+  v2 --&gt;|&quot;이어진다&quot;| v3
+  v3 --&gt;|&quot;설정이 있으면 호출한다&quot;| v4
+  v3 --&gt;|&quot;설정이 없으면 호출한다&quot;| v5
+  v4 --&gt;|&quot;반환값을 전달한다&quot;| v6
+  v5 --&gt;|&quot;반환값을 전달한다&quot;| v6
+  v6 --&gt;|&quot;0이면 진행한다&quot;| v7
+  v6 --&gt;|&quot;0이 아니면 반환한다&quot;| v9
+  v7 --&gt;|&quot;성공하면 진행한다&quot;| v8
+  v7 --&gt;|&quot;실패하면 반환한다&quot;| v9</pre>
+<p>센서 적용이 실패해도 앞선 버퍼 해제와 플래그 초기화는 이미 실행된 상태입니다. 센서 적용과 플랫폼 구성이 모두 성공해야 IPA 구성이 이어지며, 이 구현은 센서 호출의 0이 아닌 반환값을 검사합니다. RkISP1은 해당 호출에서 음수만 오류로 판단합니다. 실제 장치에서 결과를 예측하려면 해당 센서 구현과 요청한 비트 깊이 및 출력 크기의 지원 여부를 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

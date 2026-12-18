@@ -1,0 +1,138 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why are pending requests canceled after the device stops?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-08.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-08.md" download="chapter-08.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why are pending requests canceled after the device stops?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">What finishes first during a stop?</h2>
+<p>Pending requests are separated before the device stops and canceled from the front of the queue after the device stop call returns.</p>
+<pre class="mermaid">flowchart TB
+  v1["Earlier request in device &lt;br/&gt;queue"]
+  v2["Separated pending requests"]
+  v3["Device stop returns"]
+  v4["Pending request cancellation"]
+  v5["Ordered return"]
+  v1 --&gt;|"Takes precedence in return &lt;br/&gt;order"| v5
+  v2 --&gt;|"Are canceled from the front"| v4
+  v3 --&gt;|"Starts after stop returns"| v4
+  v4 --&gt;|"Requests completion"| v5</pre>
+<p>For example, if an earlier request is in the device queue and the next request is waiting to be ready, the stop moves the latter to a separate queue so completion handling during the stop cannot send it back to the device. Pending requests are canceled only after the device stop call returns. If the earlier request is still pending, the completed later request also waits to be returned. The device-specific stop implementation cannot be determined here.</p>
+<h2 id="d1-section-2">Why do canceled requests need sequence numbers?</h2>
+<p>The stop path briefly adds canceled requests to the device queue and assigns them sequence numbers before passing them to completion handling.</p>
+<pre class="mermaid">flowchart TB
+  v1["Separated request"]
+  v2["Cancellation flag"]
+  v3["Queue insertion and &lt;br/&gt;sequence assignment"]
+  v4["Cancellation check"]
+  v5["Completion handling"]
+  v6["Device queueing"]
+  v1 --&gt;|"Cancels"| v2
+  v2 --&gt;|"Passes on"| v3
+  v3 --&gt;|"Checks cancellation"| v4
+  v4 --&gt;|"Completes if canceled"| v5
+  v4 --&gt;|"Passes on if not canceled"| v6</pre>
+<p>The request in this example is already canceled, so it goes to completion handling without being sent to the device. For a request that is not canceled, the pipeline attempts to queue it to the device and cancels it if the call fails. Completion handling returns requests in order and asserts that no buffers remain incomplete, so treating responsibility for completing buffers and request completion as a single step cannot explain that condition. The pipeline must not access the request after the completion function returns.</p>
+<h2 id="d1-section-3">When does the next request normally reach the device?</h2>
+<p>Normally, the pipeline checks the device queue limit and whether the front request is ready, then removes and processes it. When processing returns, it immediately checks the next pending request.</p>
+<pre class="mermaid">flowchart TB
+  v1["Pending request received"]
+  v2["Request preparation"]
+  v3["Cancellation on preparation &lt;br/&gt;failure"]
+  v4["Ready signal"]
+  v5["Pending queue check"]
+  v6["Device queue limit check"]
+  v7["Front request readiness &lt;br/&gt;check"]
+  v8["Removal from pending queue"]
+  v9["Request processing"]
+  v10["Request completion handling"]
+  v11["Loop exit"]
+  v1 --&gt;|"Starts preparation"| v2
+  v2 --&gt;|"Specifies cancellation on &lt;br/&gt;failure"| v3
+  v2 --&gt;|"May signal readiness"| v4
+  v4 --&gt;|"Retries processing"| v5
+  v5 --&gt;|"Stops if no requests are &lt;br/&gt;pending"| v11
+  v5 --&gt;|"Checks limit if requests &lt;br/&gt;are pending"| v6
+  v6 --&gt;|"Stops if equal to limit"| v11
+  v6 --&gt;|"Checks readiness if not &lt;br/&gt;equal to limit"| v7
+  v7 --&gt;|"Stops if not ready"| v11
+  v7 --&gt;|"Removes if ready"| v8
+  v8 --&gt;|"Processes request"| v9
+  v9 --&gt;|"Repeats when processing &lt;br/&gt;returns"| v5
+  v9 --&gt;|"May invoke completion &lt;br/&gt;handling"| v10
+  v10 --&gt;|"Retries processing"| v5</pre>
+<p>After placing a request in the pending queue, the pipeline starts preparation using a 300 ms value. The documentation states that the request is canceled if preparation fails. If the front request is not ready, processing does not advance even if a later request is ready. A ready request is removed from the queue first to account for reentrancy. Completion handling may reenter during request processing, and once processing returns, the loop checks the next request without waiting for completion. Requests moved aside during a stop follow the cancellation completion path directly instead of this checking path.</p>
+<h2 id="d1-section-4">What does Android mark as an error?</h2>
+<p>In the Android completion path, if the request itself fails, the request and all output buffers in its descriptor are marked as errors.</p>
+<pre class="mermaid">flowchart TB
+  v1["Android completion callback"]
+  v2["Request status check"]
+  v3["Whole request error"]
+  v4["Descriptor completion call"]
+  v5["Successful request &lt;br/&gt;post-processing"]
+  v6["Individual buffer error"]
+  v7["Request received during &lt;br/&gt;flush"]
+  v8["Validation and preparation"]
+  v9["Flush state check"]
+  v1 --&gt;|"Checks status"| v2
+  v2 --&gt;|"Reports an error if not &lt;br/&gt;complete"| v3
+  v3 --&gt;|"Calls completion handling"| v4
+  v2 --&gt;|"Processes if complete"| v5
+  v5 --&gt;|"Marks on missing source or &lt;br/&gt;sync failure"| v6
+  v7 --&gt;|"Validates and prepares first"| v8
+  v8 --&gt;|"Checks state on success"| v9
+  v9 --&gt;|"Reports an error if flushing"| v3</pre>
+<p>If fence handling fails for a Direct buffer and a fence remains, the completion callback restores the original acquire fence and marks the buffer successful. If the request is not in the successful completion state, it then reports a request error and marks all buffers as errors. After successful completion, a missing source buffer or failed synchronization post-processing marks only the affected buffer as an error. If metadata generation fails, it reports a result error and continues with empty metadata. In a separate submission path, a request that passes validation and preparation immediately triggers full error handling if a flush is in progress. If the pipeline is stopped and restart fails, the path returns that error. This excerpt alone cannot establish the connection between pipeline stop and the Android callback or the actual buffer return timing. Check the device stop implementation, the completion connection, and the buffer return path.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

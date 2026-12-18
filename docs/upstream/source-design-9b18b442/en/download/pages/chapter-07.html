@@ -1,0 +1,135 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a buffer cannot be added to a new request after completion when a fence remains</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-07.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-07.md" download="chapter-07.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why a buffer cannot be added to a new request after completion when a fence remains</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Why is a completed buffer rejected?</h2>
+<p>If a fence remains on a buffer after a fence wait fails, the buffer cannot be added to a new request.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer after wait failure"]
+  v2["Remaining fence check"]
+  v3["Registration rejected"]
+  v4["Caller retrieves fence"]
+  v5["Registration retry"]
+  v1 --&gt;|"Check during registration"| v2
+  v2 --&gt;|"Reject if a fence remains"| v3
+  v3 --&gt;|"Retrieve before reuse"| v4
+  v4 --&gt;|"Retry after retrieval"| v5</pre>
+<p>It is easy to expect that a completed buffer can be reused immediately, but a buffer with an unsignaled fence is rejected. When the caller retrieves the fence, ownership passes to the caller. A retry must also pass stream validity and duplicate checks to succeed.</p>
+<h2 id="d1-section-2">What is transferred during registration?</h2>
+<p>On successful registration, the request adds the buffer to the set awaiting completion and transfers ownership of a valid new fence to the buffer.</p>
+<pre class="mermaid">flowchart TB
+  v1["Registration attempt"]
+  v2["Stream check"]
+  v3["Existing fence check"]
+  v4["Duplicate stream check"]
+  v5["Error return"]
+  v6["Buffer registration"]
+  v7["New fence check"]
+  v8["Fence ownership transfer"]
+  v9["Success without fence &lt;br/&gt;transfer"]
+  v1 --&gt;|"Check the stream"| v2
+  v2 --&gt;|"Return if null"| v5
+  v2 --&gt;|"Check if valid"| v3
+  v3 --&gt;|"Return if a fence exists"| v5
+  v3 --&gt;|"Check if no fence exists"| v4
+  v4 --&gt;|"Return if duplicate"| v5
+  v4 --&gt;|"Register if not duplicate"| v6
+  v6 --&gt;|"Check the new fence"| v7
+  v7 --&gt;|"Transfer if present and &lt;br/&gt;valid"| v8
+  v7 --&gt;|"Do not transfer ownership &lt;br/&gt;if absent or invalid"| v9</pre>
+<p>A null stream returns -EINVAL; a remaining fence or duplicate stream returns -EEXIST. On failure, ownership of the supplied new fence remains with the caller. Even on success, ownership is not transferred if the new fence is absent or invalid. The caller must keep the buffer valid until the request completion callback.</p>
+<h2 id="d1-section-3">What changes when a fence signals or times out?</h2>
+<p>Processing a signal removes its fence and notification, but the caller must retrieve any fences left after a timeout.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request preparation"]
+  v2["Per-fence notification setup"]
+  v3["Notification check"]
+  v4["Immediately ready"]
+  v5["Asynchronous wait"]
+  v6["Fence signal handling"]
+  v7["Remaining notification check"]
+  v8["Ready on final signal"]
+  v9["Timeout handling"]
+  v10["Ready after cancellation"]
+  v1 --&gt;|"Inspect pending buffers"| v2
+  v2 --&gt;|"Check notifications"| v3
+  v3 --&gt;|"Notify immediately if none &lt;br/&gt;exist"| v4
+  v3 --&gt;|"Wait if any exist"| v5
+  v5 --&gt;|"Handle the signal"| v6
+  v6 --&gt;|"Remove the fence and &lt;br/&gt;notification"| v7
+  v7 --&gt;|"Keep waiting if any remain"| v5
+  v7 --&gt;|"Remove the timer and notify &lt;br/&gt;if none remain"| v8
+  v5 --&gt;|"Handle timer expiry"| v9
+  v9 --&gt;|"Clear notifications and &lt;br/&gt;cancel"| v10</pre>
+<p>If there are no fences during preparation, readiness is reported immediately. If fences exist, the request waits for notifications and starts a timer only when the timeout is nonzero. The final signal also removes the timer. On timeout, the request clears the remaining notifications, cancels the request, and reports readiness.</p>
+<h2 id="d1-section-4">Is a buffer complete when its fence is gone?</h2>
+<p>Processing a fence signal alone cannot determine whether a buffer is complete.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer awaiting completion"]
+  v2["Fence notification set"]
+  v3["Signal handling"]
+  v4["Notification removal"]
+  v5["Buffer completion check"]
+  v6["Request completion callback"]
+  v1 --&gt;|"Create a notification if a &lt;br/&gt;fence exists"| v2
+  v2 --&gt;|"Handle when activated"| v3
+  v3 --&gt;|"Remove the corresponding &lt;br/&gt;entry"| v4
+  v1 --&gt;|"Wait separately for &lt;br/&gt;completion"| v5
+  v1 --&gt;|"Caller retains buffer until &lt;br/&gt;callback"| v6</pre>
+<p>Treating the two waits as one cannot explain how a buffer without a fence can still be awaiting completion. The tests check cancellation and retrieval of an unsignaled fence and the absence of fences on a signaled request, but they do not provide execution results. When implementing reuse, handle retrieved fences appropriately and check the return values from registration and queuing directly.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

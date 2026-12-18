@@ -1,0 +1,121 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why not look up controls by request sequence when statistics arrive?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-12.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-12.md" download="chapter-12.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why not look up controls by request sequence when statistics arrive?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Which sequence number corresponds to the statistics?</h2>
+<p>It is easy to expect the request sequence number to match, but the sequence number of the frame referenced by the statistics must be checked separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request sequence"]
+  v2["Queue order"]
+  v3["Statistics buffer sequence"]
+  v4["Delayed control lookup"]
+  v1 --&gt;|"tracks"| v2
+  v2 --&gt;|"does not guarantee a match &lt;br/&gt;with"| v3
+  v3 --&gt;|"provides the lookup key for"| v4</pre>
+<p>For example, if the request and statistics buffer sequence numbers differ, the expectation that controls are looked up by request sequence number is incorrect. The request sequence number indicates the order in which requests were queued and is not guaranteed to match the image sequence number.</p>
+<h2 id="d1-section-2">What is passed when a statistics buffer arrives?</h2>
+<p>rkisp1 uses the metadata sequence number of a normal statistics buffer to look up delayed controls and passes them to the IPA.</p>
+<pre class="mermaid">flowchart TB
+  v1["Statistics buffer arrival"]
+  v2["Frame information check"]
+  v3["Return if information &lt;br/&gt;missing"]
+  v4["Cancellation check"]
+  v5["Handle cancellation and &lt;br/&gt;attempt completion"]
+  v6["Buffer sequence lookup"]
+  v7["IPA statistics processing"]
+  v1 --&gt;|"checks"| v2
+  v2 --&gt;|"returns if absent"| v3
+  v2 --&gt;|"checks if present"| v4
+  v4 --&gt;|"handles if cancelled"| v5
+  v4 --&gt;|"looks up if not cancelled"| v6
+  v6 --&gt;|"passes the lookup result to"| v7</pre>
+<p>If frame information cannot be found, the function returns immediately. For a cancelled statistics buffer, it marks metadata processing complete and attempts to complete the request. On the normal path, it passes the frame information identifier and statistics buffer cookie along with the lookup result. On the raw image path, it separately looks up the image sequence number and passes 0 in place of the cookie.</p>
+<h2 id="d1-section-3">When do lookup and request completion occur?</h2>
+<p>Applying controls at frame start, looking them up after statistics arrive, and completing the request are separate responsibilities.</p>
+<pre class="mermaid">flowchart TB
+  v1["ISP frame start"]
+  v2["Delayed control apply call"]
+  v3["Normal statistics buffer &lt;br/&gt;processing"]
+  v4["Control lookup and IPA &lt;br/&gt;delivery"]
+  v5["Request completion check"]
+  v6["Return if conditions unmet"]
+  v7["Request completion"]
+  v1 --&gt;|"calls on signal"| v2
+  v2 --&gt;|"does not establish whether &lt;br/&gt;values are written"| v4
+  v3 --&gt;|"looks up and passes controls"| v4
+  v4 --&gt;|"does not establish a path &lt;br/&gt;to completion"| v5
+  v5 --&gt;|"returns if conditions are &lt;br/&gt;unmet"| v6
+  v5 --&gt;|"completes if conditions are &lt;br/&gt;met"| v7</pre>
+<p>The frame start signal is connected to the apply function, but the provided code alone cannot confirm that application succeeds. Request completion checks for outstanding buffers and metadata and, for non-raw requests, also waits for the parameter buffer to be returned. Treating lookup and completion as one event would miss cases where the request must still wait. The caller must keep the buffer valid until the completion callback.</p>
+<h2 id="d1-section-4">Do fewer requests guarantee that controls are applied?</h2>
+<p>The provided scope does not establish whether the history contains 16 entries or how many requests can be retained while still guaranteeing application.</p>
+<pre class="mermaid">flowchart TB
+  v1["Current RPi request"]
+  v2["Delayed control list"]
+  v3["Immediate control queue"]
+  v4["delayContext check"]
+  v5["Merge due controls"]
+  v6["Retain controls not yet due"]
+  v1 --&gt;|"contains delayed controls"| v2
+  v1 --&gt;|"queues remaining controls"| v3
+  v3 --&gt;|"checks the front entry"| v4
+  v4 --&gt;|"merges if due"| v5
+  v4 --&gt;|"retains if not yet due"| v6
+  v5 --&gt;|"merges into the list"| v2</pre>
+<p>A separate RPi path splits delayed and immediate controls, then merges back only immediate controls that have reached delayContext. This does not prove the size of the rkisp1 history or guarantee that controls are applied. Next, inspect the DelayedControls declaration and implementation directly to determine the relationship between storage capacity, sequence number conversion, overwrite conditions, and request count limits.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

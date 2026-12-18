@@ -1,0 +1,155 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>촬영 요청을 넣었는데 왜 아직 카메라 큐에 없을까요?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-10.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-10.md" download="chapter-10.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>촬영 요청을 넣었는데 왜 아직 카메라 큐에 없을까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">요청을 보관하면 바로 촬영할까요?</h2>
+<p>버퍼 제출이 성공해도 카메라가 아직 실행 중이 아니면 요청은 대기할 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Android 디스크립터&quot;]
+  v2[&quot;Android 요청 정보&quot;]
+  v3[&quot;V4L2 버퍼 제출&quot;]
+  v4[&quot;V4L2 대기 목록&quot;]
+  v1 --&gt;|&quot;보관한다&quot;| v2
+  v3 --&gt;|&quot;실행 전 성공 시 추가한다&quot;| v4</pre>
+<p>실행 전에 버퍼를 제출한 개발자는 성공 반환을 보고 카메라 큐에 들어갔다고 예상할 수 있지만, V4L2 구현은 요청을 대기 목록에 둡니다. Android 쪽에는 요청 정보를 담는 별도 디스크립터 선언이 있으며, 제공된 자료는 두 경로 사이의 직접 호출을 보여 주지 않습니다.</p>
+<h2 id="d1-section-2">Android 디스크립터는 무엇을 담을까요?</h2>
+<p>디스크립터는 요청의 버퍼와 메타데이터를 담고 후처리 대상을 따로 추적하도록 선언합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청 디스크립터&quot;]
+  v2[&quot;스트림 버퍼&quot;]
+  v3[&quot;펜스와 버퍼 참조&quot;]
+  v4[&quot;후처리 대상 맵&quot;]
+  v5[&quot;후처리 뮤텍스&quot;]
+  v1 --&gt;|&quot;담는다&quot;| v2
+  v2 --&gt;|&quot;가진다&quot;| v3
+  v1 --&gt;|&quot;가진다&quot;| v4
+  v5 --&gt;|&quot;보호하도록 선언된다&quot;| v4</pre>
+<p>스트림 버퍼에는 펜스와 버퍼 핸들 포인터, 소유하는 프레임 버퍼와 후처리 대상 등이 있고, 완료 여부는 별도 플래그로 표현됩니다. 후처리 대상의 추적과 요청 완료를 하나의 상태로 묶으면 어느 스트림에 후처리가 남았는지 따로 표현하기 어렵습니다. 선언만으로 펜스를 기다리거나 버퍼를 반환하는 시점까지는 알 수 없습니다.</p>
+<h2 id="d1-section-3">실행 전 버퍼 제출은 어디까지 진행될까요?</h2>
+<p>유효한 인덱스에 버퍼를 추가한 뒤 실행 상태가 꺼져 있으면 요청 포인터가 대기 목록에 들어갑니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;qbuf 진입&quot;]
+  v2[&quot;요청 풀 인덱스 검사&quot;]
+  v3[&quot;EINVAL 반환&quot;]
+  v4[&quot;버퍼 추가&quot;]
+  v5[&quot;ENOMEM 반환&quot;]
+  v6[&quot;실행 상태 검사&quot;]
+  v7[&quot;대기 목록 추가&quot;]
+  v8[&quot;제어값 병합&quot;]
+  v9[&quot;카메라 큐 등록&quot;]
+  v10[&quot;큐 오류 반환&quot;]
+  v11[&quot;성공 반환&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;범위 밖이면 반환한다&quot;| v3
+  v2 --&gt;|&quot;유효하면 진행한다&quot;| v4
+  v4 --&gt;|&quot;실패하면 반환한다&quot;| v5
+  v4 --&gt;|&quot;성공하면 검사한다&quot;| v6
+  v6 --&gt;|&quot;실행 전이면 추가한다&quot;| v7
+  v7 --&gt;|&quot;추가 후 반환한다&quot;| v11
+  v6 --&gt;|&quot;실행 중이면 병합한다&quot;| v8
+  v8 --&gt;|&quot;병합 후 시도한다&quot;| v9
+  v9 --&gt;|&quot;실패하면 반환한다&quot;| v10
+  v9 --&gt;|&quot;성공하면 반환한다&quot;| v11</pre>
+<p>요청 풀은 요청을 소유하고 대기 목록은 그 포인터를 보관합니다. 실행 중이라는 조건만 바꾸면 제어값을 요청에 병합하고 곧바로 큐 등록을 시도하며, 실패한 EACCES는 EBUSY로 바뀝니다. 인덱스 검사는 요청 풀 기준이고 할당 버퍼 배열의 크기는 이 지점에서 따로 검사하지 않습니다.</p>
+<h2 id="d1-section-4">대기 요청은 시작할 때 모두 전달될까요?</h2>
+<p>처음 시작에 성공하면 대기 요청을 차례로 전달하지만, 중간에 실패하면 목록이 그대로 남습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;streamOn 진입&quot;]
+  v2[&quot;실행 상태 검사&quot;]
+  v3[&quot;이미 실행 중 반환&quot;]
+  v4[&quot;카메라 시작&quot;]
+  v5[&quot;시작 오류 반환&quot;]
+  v6[&quot;제어값 정리와 실행 표시&quot;]
+  v7[&quot;대기 요청 큐 등록&quot;]
+  v8[&quot;큐 오류 반환&quot;]
+  v9[&quot;대기 목록 비우기&quot;]
+  v10[&quot;시작 성공 반환&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;실행 중이면 반환한다&quot;| v3
+  v2 --&gt;|&quot;실행 전이면 시작한다&quot;| v4
+  v4 --&gt;|&quot;실패하면 반환한다&quot;| v5
+  v4 --&gt;|&quot;성공하면 변경한다&quot;| v6
+  v6 --&gt;|&quot;대기 요청마다 시도한다&quot;| v7
+  v7 --&gt;|&quot;하나라도 실패하면 반환한다&quot;| v8
+  v7 --&gt;|&quot;모두 성공하면 비운다&quot;| v9
+  v9 --&gt;|&quot;비운 뒤 반환한다&quot;| v10</pre>
+<p>대기 요청 전달 중 오류가 나면 앞선 요청은 이미 큐에 들어갔을 수 있지만 실행 표시는 참이고 목록은 비워지지 않습니다. 이 상태에서 다시 시작을 호출해도 실행 중 검사에서 바로 반환하므로 남은 목록을 그 호출이 재시도하지 않습니다. 실행 중 중지 경로는 목록을 먼저 비우지만 중지 실패 시 실행 표시는 그대로입니다.</p>
+<h2 id="d1-section-5">완료된 요청과 버퍼는 누가 정리할까요?</h2>
+<p>취소되지 않은 완료에서는 콜백이 메타데이터를 기록하고 요청을 재사용하지만, 버퍼 해제는 별도 경로입니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;완료 콜백&quot;]
+  v2[&quot;취소 상태 검사&quot;]
+  v3[&quot;취소 요청 반환&quot;]
+  v4[&quot;완료 메타데이터 저장&quot;]
+  v5[&quot;이벤트 통지 시도&quot;]
+  v6[&quot;요청 재사용과 가용 알림&quot;]
+  v7[&quot;완료 목록 조회&quot;]
+  v8[&quot;복사 후 목록 비우기&quot;]
+  v9[&quot;freeBuffers 호출&quot;]
+  v10[&quot;대기 목록과 풀 정리&quot;]
+  v11[&quot;할당자 버퍼 해제 요청&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;취소되었으면 반환한다&quot;| v3
+  v2 --&gt;|&quot;취소되지 않았으면 저장한다&quot;| v4
+  v4 --&gt;|&quot;저장 후 시도한다&quot;| v5
+  v5 --&gt;|&quot;성공 여부와 관계없이 &lt;br/&gt;진행한다&quot;| v6
+  v7 --&gt;|&quot;복사하고 비운다&quot;| v8
+  v9 --&gt;|&quot;정리한다&quot;| v10
+  v10 --&gt;|&quot;정리 후 요청한다&quot;| v11</pre>
+<p>이벤트 통지가 실패해도 콜백은 오류를 기록하고 재사용과 가용 개수 증가를 계속하며, 취소된 요청은 그 처리를 건너뜁니다. 완료 목록 조회는 메타데이터만 복사해 비우고, 별도의 버퍼 해제 경로는 요청 풀을 비운 뒤 할당자에 해제를 요청합니다. 다음으로 호출자와 할당자 계약에서 버퍼 수의 관계와 실패 후 복구 절차를 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
