@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a request complete if frame generation fails? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-12.html"><link rel="alternate" hreflang="en" href="chapter-12.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-12.html">한국어</a><a lang="en" hreflang="en" href="chapter-12.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-12.pdf" download="chapter-12.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-12.md" download="chapter-12.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html" aria-current="page">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Can a request complete if frame generation fails?</p><h1>Can a request complete if frame generation fails?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Can a failed frame still complete a request?</a></li>
+<li><a href="#section-2">When is a virtual request processed?</a></li>
+<li><a href="#section-3">Does generation failure change the completion condition?</a></li>
+<li><a href="#section-4">What happens when a UVC buffer is missing or ready?</a></li>
+<li><a href="#section-5">When does the completion call notify the application?</a></li>
+<li><a href="#section-6">What can the test verify?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Can a failed frame still complete a request?</h2>
+<p>A buffer whose frame generation failed still emits a completion signal, which can lead to request completion.</p>
+<pre class="mermaid">flowchart TB
+  v1["Frame generation result"]
+  v2["Error buffer"]
+  v3["Successful buffer"]
+  v4["Buffer completion signal"]
+  v5["All buffers complete check"]
+  v6["Request completion"]
+  v7["Incomplete buffer under &lt;br/&gt;common contract"]
+  v8["Submission queue head check"]
+  v9["Pending head"]
+  v10["Non-Pending head"]
+  v11["No incomplete buffers check"]
+  v12["Request notification"]
+  v1 --&gt;|"Mark as error if nonzero"| v2
+  v1 --&gt;|"Keep as successful if zero"| v3
+  v2 --&gt;|"Emit completion signal"| v4
+  v3 --&gt;|"Emit completion signal"| v4
+  v4 --&gt;|"Check completion"| v5
+  v5 --&gt;|"Proceed if all are complete"| v6
+  v5 --&gt;|"Skip the completion call if &lt;br/&gt;any buffers remain &lt;br/&gt;incomplete under the common &lt;br/&gt;contract"| v7
+  v6 --&gt;|"Check after completing the &lt;br/&gt;request"| v8
+  v8 --&gt;|"Stop notifications if &lt;br/&gt;Pending"| v9
+  v8 --&gt;|"Select if not Pending"| v10
+  v10 --&gt;|"Verify that no buffers &lt;br/&gt;remain incomplete"| v11
+  v11 --&gt;|"Remove and notify after &lt;br/&gt;verification"| v12</pre>
+<p>Although a generation failure might seem to prevent request completion, the virtual camera marks the buffer as an error and still emits a completion signal. Treating buffer and request completion as one operation cannot explain why request completion is handled separately after the error buffer is reported. The current virtual implementation supports only one stream, and the incomplete buffer branch in the diagram represents a general condition of the common completion contract. Even after a request is marked complete, notifications stop if the head of the submission queue is Pending; otherwise, an ASSERT verifies that the head has no incomplete buffers.</p>
+<h2 id="section-2">When is a virtual request processed?</h2>
+<p>Virtual queue registration records a target time, schedules processing, and returns without waiting for completion.</p>
+<pre class="mermaid">flowchart TB
+  v1["Common queue"]
+  v2["Limit and readiness check"]
+  v3["Device queue registration"]
+  v4["Target time recording"]
+  v5["Processing scheduling"]
+  v6["Target time wait"]
+  v7["Buffer pair copy"]
+  v8["Frame processing"]
+  v9["Registration deferred"]
+  v1 --&gt;|"Check the head"| v2
+  v2 --&gt;|"Stop if the limit is &lt;br/&gt;reached or the head is not &lt;br/&gt;ready"| v9
+  v2 --&gt;|"Remove and pass on the head &lt;br/&gt;if possible"| v3
+  v3 --&gt;|"Record in the virtual &lt;br/&gt;implementation"| v4
+  v4 --&gt;|"Schedule through the queue"| v5
+  v5 --&gt;|"Wait in the scheduled task"| v6
+  v6 --&gt;|"Copy after waiting"| v7
+  v7 --&gt;|"Process the copied pairs"| v8</pre>
+<p>The common path removes the ready head from the queue before placing it in the device queue to handle reentrancy. The virtual implementation records the later of the current time and the previous target plus the frame period as SensorTimestamp, records FrameDuration, and then schedules work. The work waits until the target time, then copies the stream configuration and buffer pointer pairs. It avoids continuing to traverse the original buffer map because the application may already manage the request when the last buffer signal returns.</p>
+<h2 id="section-3">Does generation failure change the completion condition?</h2>
+<p>The virtual callback decides whether to call completeRequest based on the return value of completeBuffer, not the generation result.</p>
+<pre class="mermaid">flowchart TB
+  v1["Image conversion"]
+  v2["Generation result check"]
+  v3["FrameError marking"]
+  v4["Buffer completion signal"]
+  v5["completeBuffer call"]
+  v6["All buffers complete check"]
+  v7["completeRequest call"]
+  v8["Completion call skipped &lt;br/&gt;under common contract"]
+  v1 --&gt;|"Pass the return value"| v2
+  v2 --&gt;|"Mark as error if nonzero"| v3
+  v2 --&gt;|"Emit the signal if zero"| v4
+  v3 --&gt;|"Emit the signal even on &lt;br/&gt;error"| v4
+  v4 --&gt;|"Call from the callback"| v5
+  v5 --&gt;|"Return the tracking result"| v6
+  v6 --&gt;|"Call if true"| v7
+  v6 --&gt;|"Skip if false"| v8</pre>
+<p>The image generator returns -1 for unsupported formats and passes through conversion errors for supported formats. Virtual processing marks a nonzero result as FrameError but still emits a completion signal. Common completion handling first reports the buffer to the application, then returns whether all buffers are complete. If the return value is true, the virtual callback calls completeRequest; if false, it does not. Because the current virtual implementation supports only one stream, the false branch with other buffers remaining represents a general condition of the common contract.</p>
+<h2 id="section-4">What happens when a UVC buffer is missing or ready?</h2>
+<p>UVC passes registration errors to common cancellation and does not check the completion return value in the buffer-ready callback.</p>
+<pre class="mermaid">flowchart TB
+  v1["UVC queue entry"]
+  v2["Stream buffer check"]
+  v3["Missing buffer error"]
+  v4["Control processing"]
+  v5["Control result check"]
+  v6["Device buffer registration"]
+  v7["Registration result check"]
+  v8["Registration success"]
+  v9["Common cancellation"]
+  v10["UVC buffer-ready callback"]
+  v11["Timestamp recording and &lt;br/&gt;buffer completion"]
+  v12["Request completion call"]
+  v1 --&gt;|"Find the buffer"| v2
+  v2 --&gt;|"Return an error if missing"| v3
+  v3 --&gt;|"Cancel in the common caller"| v9
+  v2 --&gt;|"Process controls if present"| v4
+  v4 --&gt;|"Pass the result"| v5
+  v5 --&gt;|"Return the error and cancel &lt;br/&gt;if negative"| v9
+  v5 --&gt;|"Register if nonnegative"| v6
+  v6 --&gt;|"Pass the result"| v7
+  v7 --&gt;|"Return the error and cancel &lt;br/&gt;if negative"| v9
+  v7 --&gt;|"Return 0 if nonnegative"| v8
+  v8 --&gt;|"Invoke the callback when &lt;br/&gt;the buffer-ready signal &lt;br/&gt;arrives"| v10
+  v10 --&gt;|"Record the buffer timestamp &lt;br/&gt;and complete the buffer"| v11
+  v11 --&gt;|"Call without checking the &lt;br/&gt;return value"| v12
+  v9 --&gt;|"Call after cancellation"| v12</pre>
+<p>If the target stream buffer is missing, UVC returns -ENOENT. If control processing or device buffer registration returns a negative value, it returns that error. The common caller cancels and completes the request for any nonzero device registration result. Return values from individual control conversions are not checked, and the UVC caller does not treat a positive control-setting return value as an error. When the separate ready callback arrives, it copies the buffer timestamp to SensorTimestamp and unconditionally calls completeRequest after completeBuffer.</p>
+<h2 id="section-5">When does the completion call notify the application?</h2>
+<p>After marking the request complete, completeRequest sends notifications according to the state of the head of the submission-order queue.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request completion call"]
+  v2["Request completion"]
+  v3["Queue head check"]
+  v4["Pending head"]
+  v5["Non-Pending head"]
+  v6["No incomplete buffers ASSERT"]
+  v7["Queue removal and &lt;br/&gt;notification"]
+  v8["Pending request reprocessing"]
+  v1 --&gt;|"Complete the request"| v2
+  v2 --&gt;|"Check the head"| v3
+  v3 --&gt;|"Stop returning requests if &lt;br/&gt;Pending"| v4
+  v3 --&gt;|"Select if not Pending"| v5
+  v5 --&gt;|"Verify buffer state"| v6
+  v6 --&gt;|"Return the request after &lt;br/&gt;verification"| v7
+  v7 --&gt;|"Check the next head"| v3
+  v4 --&gt;|"Reprocess pending requests"| v8
+  v3 --&gt;|"Reprocess when the queue is &lt;br/&gt;empty"| v8</pre>
+<p>If the head is Pending, the code stops returning requests. Otherwise, it uses ASSERT to verify that the head has no incomplete buffers, then removes it from the queue and notifies the application. Thus, even if a later request is marked complete first, it may not be reported immediately while an earlier request is Pending. Incomplete buffers must not be treated as a normal separate waiting condition. The handler must not access the request after the call returns, and the common code then retries registration of pending requests.</p>
+<h2 id="section-6">What can the test verify?</h2>
+<p>The provided test checks successful counts and reuse for a single stream, but does not show execution results for either failure path.</p>
+<p>The test counts successful buffers and completed requests in vimc, and reuses requests with their buffers. The target is twice the number of allocated buffers; the test passes if it receives at least that many and the two counts match. The expected value printed in the failure log is twice the actual threshold. Next, run the test in the relevant environment and reproduce virtual generation failure and UVC registration error separately to check the completion signals and request states.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-11.html"><small>Previous</small>Why is there no completion notification when a later request finishes first? ←</a><a class="next" href="chapter-13.html"><small>Next</small>Can a request pass validation after configuration fails? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Can a failed frame still complete a request?</a></li>
+<li><a href="#section-2">When is a virtual request processed?</a></li>
+<li><a href="#section-3">Does generation failure change the completion condition?</a></li>
+<li><a href="#section-4">What happens when a UVC buffer is missing or ready?</a></li>
+<li><a href="#section-5">When does the completion call notify the application?</a></li>
+<li><a href="#section-6">What can the test verify?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

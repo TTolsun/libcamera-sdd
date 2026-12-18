@@ -1,0 +1,167 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why hasn't request 10's control been applied to frame 9 yet?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-18.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-18.md" download="chapter-18.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why hasn't request 10's control been applied to frame 9 yet?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Why wait after sending a control?</h2>
+<p>Once preceding entries have been processed and request 10's immediate control is reached, it waits if the delay threshold is 9 and is merged if the threshold is 10 or higher.</p>
+<pre class="mermaid">flowchart TB
+  v1["Immediate control queue"]
+  v2["Front entry sequence check"]
+  v3["Merge and remove eligible &lt;br/&gt;entry"]
+  v4["Retain entry above threshold"]
+  v5["Stop checking later entries"]
+  v1 --&gt;|"Check the front entry first"| v2
+  v2 --&gt;|"Process if its sequence is &lt;br/&gt;at or below the threshold"| v3
+  v3 --&gt;|"Check again if entries &lt;br/&gt;remain"| v2
+  v2 --&gt;|"Retain it if its sequence &lt;br/&gt;exceeds the threshold"| v4
+  v4 --&gt;|"Do not check later entries"| v5</pre>
+<p>Delayed controls are copied to a separate processing list, while immediate controls remain in the queue. If the front entry's sequence is at or below the threshold, it is merged into the list and removed from the queue. If the same control already exists, the later merged value overwrites it. An entry above the threshold stops the scan, so it may not reach request 10. The original request list remains unchanged, and when the conditions for preparation are met, VC4 passes the processing list as an argument to IPA preparation.</p>
+<h2 id="d1-section-2">Do controls cause algorithm processing to be skipped?</h2>
+<p>Algorithm processing is not skipped if the current processing list contains controls or delayed metadata indicates request controls.</p>
+<pre class="mermaid">flowchart TB
+  v1["IPA preparation"]
+  v2["Current and delayed control &lt;br/&gt;check"]
+  v3["Continue processing"]
+  v4["Remaining skip conditions"]
+  v5["Merge previous metadata"]
+  v1 --&gt;|"Check control state"| v2
+  v2 --&gt;|"Continue processing if &lt;br/&gt;either contains controls"| v3
+  v2 --&gt;|"Check remaining conditions &lt;br/&gt;if neither contains controls"| v4
+  v4 --&gt;|"Merge if all conditions are &lt;br/&gt;met"| v5
+  v4 --&gt;|"Continue processing if any &lt;br/&gt;condition is not met"| v3</pre>
+<p>Even if neither contains controls, processing is skipped only if there is a previous execution time, the initial period with an invalid frame count has passed, the elapsed time is less than 90 percent of the minimum frame duration, and HDR has not changed. In that case, previous metadata is copied and merged, and statistics algorithm processing is deferred, but AGC preparation is still called.</p>
+<h2 id="d1-section-3">Does preparation stop if the statistics buffer is missing?</h2>
+<p>If inline statistics cannot find a buffer to process, only the internal statistics call returns early; the preparation caller continues.</p>
+<pre class="mermaid">flowchart TB
+  v1["Inline IPA preparation"]
+  v2["Statistics processing check"]
+  v3["Statistics buffer lookup"]
+  v4["Return on lookup failure"]
+  v5["Process buffer on lookup &lt;br/&gt;success"]
+  v6["Current AGC state check"]
+  v7["AGC processing and delayed &lt;br/&gt;control signal"]
+  v8["Statistics complete signal"]
+  v9["Resume preparation"]
+  v10["Inline metadata report"]
+  v11["Preparation complete signal"]
+  v1 --&gt;|"Check in the statistics call"| v2
+  v2 --&gt;|"Look up the buffer if &lt;br/&gt;processing is needed"| v3
+  v3 --&gt;|"Return if no buffer is found"| v4
+  v3 --&gt;|"Process the buffer if found"| v5
+  v5 --&gt;|"Check after processing"| v6
+  v2 --&gt;|"Check AGC state if &lt;br/&gt;processing is not needed"| v6
+  v6 --&gt;|"Run if state is present"| v7
+  v7 --&gt;|"Then emit the signal"| v8
+  v6 --&gt;|"Emit the signal even if &lt;br/&gt;state is absent"| v8
+  v4 --&gt;|"Return to the caller"| v9
+  v8 --&gt;|"Return to the caller"| v9
+  v9 --&gt;|"Report after conditional &lt;br/&gt;preparation"| v10
+  v10 --&gt;|"Then emit the signal"| v11</pre>
+<p>If processing is needed but the lookup fails, subsequent AGC processing and the statistics complete signal are skipped. On the non-inline path, metadata reporting in that function is also skipped. If the lookup succeeds or processing is unnecessary, AGC processing and the delayed control signal run only when the current metadata contains agc.status; the statistics complete signal is emitted even without it. After an early return, the inline caller continues conditional preparation and separate metadata reporting. The report signal's callback merges metadata into the front request in progress, while a separate statistics complete callback sets the IPA completion state. The supplied excerpts do not establish that inline statistics and VC4 are used together.</p>
+<h2 id="d1-section-4">Does the request finish when a buffer returns?</h2>
+<p>The request buffer is completed only if it matches the corresponding stream buffer of the front request. Request completion is checked and invoked separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Returned stream buffer"]
+  v2["Front request buffer &lt;br/&gt;comparison"]
+  v3["Request buffer completion"]
+  v4["Return to stream for reuse"]
+  v5["Enter IPA complete state"]
+  v6["Pending buffer check"]
+  v7["IPA state check"]
+  v8["Explicit request completion"]
+  v9["Pipeline retry"]
+  v10["Idle state check"]
+  v1 --&gt;|"Compare buffers"| v2
+  v2 --&gt;|"Complete if they match"| v3
+  v2 --&gt;|"Return for reuse if they &lt;br/&gt;differ or no request exists"| v4
+  v5 --&gt;|"Invoke the completion check"| v6
+  v6 --&gt;|"Check IPA state if no &lt;br/&gt;buffers are pending"| v7
+  v7 --&gt;|"Complete the request if IPA &lt;br/&gt;is complete"| v8
+  v6 --&gt;|"Retry after the check"| v9
+  v8 --&gt;|"Switch to Idle, then retry"| v9
+  v9 --&gt;|"Check before starting"| v10
+  v3 --&gt;|"Update the pending buffer &lt;br/&gt;state"| v6</pre>
+<p>Buffer completion notifies the application and updates internal tracking, but does not automatically complete the request merely because it is the last buffer. The normal check looks for pending buffers first, then checks IPA completion. Even when waiting for a buffer in the IPA complete state, the retry function is called, but the pipeline does not start because the state is not yet Idle. Without the complete internal tracking implementation, exactly-once completion cannot be established for every path.</p>
+<h2 id="d1-section-5">What is returned on timeout?</h2>
+<p>A timeout cleans up remaining requests and still-attached buffers instead of waiting for the normal completion conditions.</p>
+<pre class="mermaid">flowchart TB
+  v1["Timeout"]
+  v2["Enter error state and stop &lt;br/&gt;streams"]
+  v3["Remaining request check"]
+  v4["Buffer attachment check"]
+  v5["Cancel and complete &lt;br/&gt;attached buffer"]
+  v6["Skip detached buffer"]
+  v7["Buffer checks complete"]
+  v8["Explicit request completion"]
+  v1 --&gt;|"Enter error state and stop &lt;br/&gt;streams"| v2
+  v2 --&gt;|"Start cleanup"| v3
+  v3 --&gt;|"Check if the request has &lt;br/&gt;buffers to inspect"| v4
+  v3 --&gt;|"Proceed if no buffers &lt;br/&gt;remain to inspect"| v7
+  v4 --&gt;|"Process if attached"| v5
+  v4 --&gt;|"Skip if detached"| v6
+  v5 --&gt;|"Check the next buffer if &lt;br/&gt;any remain"| v4
+  v6 --&gt;|"Check the next buffer if &lt;br/&gt;any remain"| v4
+  v5 --&gt;|"Proceed after checking all &lt;br/&gt;buffers"| v7
+  v6 --&gt;|"Proceed after checking all &lt;br/&gt;buffers"| v7
+  v7 --&gt;|"Complete the request"| v8
+  v8 --&gt;|"Check the next request if &lt;br/&gt;one remains"| v3</pre>
+<p>After entering the error state and stopping the platform and streams, the code examines each request's buffers. It cancels and completes only buffers that still have a request pointer, so already detached buffers are not completed again during cleanup. After checking all buffers, it explicitly completes the request without waiting for IPA completion.</p>
+<h2 id="d1-section-6">What has been verified?</h2>
+<p>The supplied capture test compares the counts of successful buffers and requests, but does not verify this RPi exception path.</p>
+<p>The test reuses one buffer per request on a single vimc stream and checks that the number of successful buffers equals the number of completed requests. No execution results were provided. Next, check control sequence boundaries, missing statistics buffers, and signals emitted on timeout on the actual target platform.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

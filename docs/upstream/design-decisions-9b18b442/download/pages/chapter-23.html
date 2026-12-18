@@ -1,0 +1,147 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>파이프라인을 껐는데 샘플의 메모리는 언제 사라질까?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-23.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-23.md" download="chapter-23.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>파이프라인을 껐는데 샘플의 메모리는 언제 사라질까?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">NULL을 요청하면 샘플도 바로 사라질까?</h2>
+<p>파이프라인에 NULL을 요청하면 샘플도 바로 사라질 것 같지만, 이 시험은 샘플을 얻은 경우 요청 뒤에도 샘플을 보유합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;연결과 시작 성공&quot;]
+  v2[&quot;최대 5초 대기&quot;]
+  v3[&quot;샘플 획득&quot;]
+  v4[&quot;샘플 보유와 NULL 요청&quot;]
+  v5[&quot;성공 반환&quot;]
+  v6[&quot;샘플 없음&quot;]
+  v7[&quot;NULL 요청&quot;]
+  v8[&quot;실패 반환&quot;]
+  v9[&quot;cleanup 실행&quot;]
+  v1 --&gt;|&quot;성공하면 기다린다&quot;| v2
+  v2 --&gt;|&quot;얻으면 분기한다&quot;| v3
+  v3 --&gt;|&quot;보유한 채 요청한다&quot;| v4
+  v4 --&gt;|&quot;요청 후 반환한다&quot;| v5
+  v2 --&gt;|&quot;못 얻으면 분기한다&quot;| v6
+  v6 --&gt;|&quot;요청한다&quot;| v7
+  v7 --&gt;|&quot;요청 후 반환한다&quot;| v8
+  v5 --&gt;|&quot;이후 실행되면 샘플을 &lt;br/&gt;해제한다&quot;| v9
+  v8 --&gt;|&quot;이후 실행되면 포인터를 &lt;br/&gt;정리한다&quot;| v9</pre>
+<p>연결과 시작에 성공한 뒤 최대 5초 안에 샘플을 얻으면 이를 보유한 채 NULL을 요청하고 성공을 반환하며, 얻지 못하면 NULL을 요청하고 실패를 반환합니다. 두 경우 모두 상태 설정의 반환값을 검사하지 않고, cleanup이 실행되면 샘플 포인터와 appsink를 차례로 정리합니다. 연결이나 시작에 실패하면 이 대기와 NULL 요청에 도달하지 않습니다. 시험 주석은 NULL 전환이 소스 자원을 동기적으로 해제한다고 설명하고, 별도로 제시된 소스 작업 종료 처리는 카메라와 요청, 패드의 풀과 스트림, 소스의 할당자 참조를 정리합니다. 다만 발췌에서 NULL 요청부터 그 종료 처리까지의 실제 호출 경로와 샘플 내부 버퍼의 소유 관계는 확인할 수 없습니다.</p>
+<h2 id="d1-section-2">버퍼를 돌려주면 모든 평면도 돌아갈까?</h2>
+<p>GstBuffer 객체의 재사용과 프레임 평면의 반환은 서로 다른 책임이므로, 버퍼 객체가 돌아왔다는 사실만으로 모든 평면이 반환됐다고 판단할 수 없습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;버퍼 풀&quot;]
+  v2[&quot;GstBuffer&quot;]
+  v3[&quot;평면 메모리&quot;]
+  v4[&quot;공통 래퍼&quot;]
+  v5[&quot;할당자 풀&quot;]
+  v6[&quot;할당자 참조&quot;]
+  v1 --&gt;|&quot;객체를 보관한다&quot;| v2
+  v2 --&gt;|&quot;준비할 때 담는다&quot;| v3
+  v3 --&gt;|&quot;각자 같은 래퍼를 가리킨다&quot;| v4
+  v5 --&gt;|&quot;반환된 래퍼를 보관한다&quot;| v4
+  v3 --&gt;|&quot;준비할 때 각각 유지한다&quot;| v6</pre>
+<p>할당자는 프레임의 평면마다 메모리를 만들고 각 메모리의 qdata에 같은 래퍼를 기록합니다. 평면들은 같은 dmabuf를 공유할 수도 있고 다른 메모리 영역에 있을 수도 있습니다. 준비할 때는 평면마다 래퍼의 미반환 수를 늘리고 메모리를 버퍼에 붙이며 할당자 참조를 하나씩 늘립니다. 버퍼 풀의 reset은 메모리를 제거하고 버퍼 객체만 풀링하므로 두 책임을 하나로 보면 아직 반환되지 않은 평면을 설명할 수 없습니다. 버퍼 큐가 비면 오류를 반환하고, 버퍼를 꺼낸 뒤 스트림 풀이나 래퍼가 없어 준비에 실패하면 그 버퍼를 큐에 돌려놓고 오류를 반환합니다. 이 관계만으로 시험에서 보유한 샘플이 내부 버퍼를 어떤 참조로 유지하는지나 샘플 해제 직후 각 평면이 언제 반환되는지는 확정할 수 없습니다.</p>
+<h2 id="d1-section-3">평면을 다른 순서로 놓으면 무엇이 달라질까?</h2>
+<p>각 평면이 한 번씩 정상 콜백에 도달하고 마지막 조회가 성공한다면, 반환 순서와 관계없이 마지막 평면에서만 래퍼가 할당자 풀에 돌아갑니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;평면 dispose 콜백&quot;]
+  v2[&quot;미반환 수 감소&quot;]
+  v3[&quot;평면이 남음&quot;]
+  v4[&quot;마지막 평면&quot;]
+  v5[&quot;스트림 풀 조회&quot;]
+  v6[&quot;풀 발견&quot;]
+  v7[&quot;래퍼 큐 복귀&quot;]
+  v8[&quot;풀 없음&quot;]
+  v9[&quot;TRUE 조기 반환&quot;]
+  v10[&quot;할당자 참조 해제&quot;]
+  v11[&quot;FALSE 반환&quot;]
+  v1 --&gt;|&quot;잠금 아래 참조 복구 후 &lt;br/&gt;줄인다&quot;| v2
+  v2 --&gt;|&quot;남으면 분기한다&quot;| v3
+  v2 --&gt;|&quot;없으면 분기한다&quot;| v4
+  v4 --&gt;|&quot;조회한다&quot;| v5
+  v5 --&gt;|&quot;찾으면 분기한다&quot;| v6
+  v6 --&gt;|&quot;넣는다&quot;| v7
+  v5 --&gt;|&quot;못 찾으면 분기한다&quot;| v8
+  v8 --&gt;|&quot;즉시 반환한다&quot;| v9
+  v3 --&gt;|&quot;풀에 넣지 않고 진행한다&quot;| v10
+  v7 --&gt;|&quot;진행한다&quot;| v10
+  v10 --&gt;|&quot;해제 후 반환한다&quot;| v11</pre>
+<p>콜백은 잠금 아래 메모리 참조를 복구하고 미반환 수를 줄입니다. 아직 남은 평면이 있으면 래퍼를 큐에 넣지 않고, 마지막 평면에서 풀을 찾으면 래퍼를 큐에 넣습니다. 두 정상 경로는 해당 평면의 할당자 참조를 놓고 FALSE를 반환해 메모리를 유지합니다. 마지막 평면에서 풀을 찾지 못하면 TRUE로 조기 반환하므로 큐 복귀와 뒤따르는 할당자 참조 해제를 건너뜁니다. 이 예외 이후 메모리와 래퍼의 최종 상태는 발췌만으로 확인할 수 없습니다.</p>
+<h2 id="d1-section-4">래퍼와 할당자는 언제 정리될까?</h2>
+<p>할당자 풀 정리가 실행되면 큐에 있는 래퍼를 삭제하고, 할당자 finalize가 실행되면 프레임 버퍼 할당자와 카메라 관리자 참조를 차례로 삭제합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;할당자 dispose&quot;]
+  v2[&quot;할당자 풀 정리&quot;]
+  v3[&quot;큐에 있는 래퍼&quot;]
+  v4[&quot;미반환 수 경고 검사&quot;]
+  v5[&quot;래퍼 삭제&quot;]
+  v6[&quot;평면 메모리 참조 해제&quot;]
+  v7[&quot;할당자 finalize&quot;]
+  v8[&quot;프레임 버퍼 할당자 삭제&quot;]
+  v9[&quot;관리자 공유 참조 삭제&quot;]
+  v1 --&gt;|&quot;풀이 있으면 해제한다&quot;| v2
+  v2 --&gt;|&quot;큐에서 꺼낸다&quot;| v3
+  v3 --&gt;|&quot;미반환 수를 검사한다&quot;| v4
+  v4 --&gt;|&quot;경고 여부와 무관하게 &lt;br/&gt;삭제한다&quot;| v5
+  v5 --&gt;|&quot;dispose를 지우고 할당자 &lt;br/&gt;참조를 복구한 뒤 해제한다&quot;| v6
+  v1 --&gt;|&quot;수명 종료 시 별도로 실행된다&quot;| v7
+  v7 --&gt;|&quot;먼저 삭제한다&quot;| v8
+  v8 --&gt;|&quot;이어서 삭제한다&quot;| v9</pre>
+<p>풀 정리는 큐에서 꺼낸 래퍼의 미반환 수가 0인지 경고로 검사하지만, 경고가 삭제를 막지는 않습니다. 래퍼 소멸자는 각 메모리의 dispose를 지우고 할당자 참조를 복구한 뒤 메모리 참조를 해제합니다. 이 동작은 해당 정리 함수가 실행되고 래퍼가 큐에 포함된 경우에 확인되며, 마지막 평면에서 풀을 찾지 못한 경로의 회수 완료 시점은 알 수 없습니다.</p>
+<h2 id="d1-section-5">시험에서 어디까지 확인할 수 있을까?</h2>
+<p>이 시험은 샘플을 늦게 해제하는 경로를 구성하지만 평면 순서와 참조 수를 직접 검사하지 않습니다.</p>
+<p>주석은 cleanup 중 사용 후 해제로 충돌하는 경우를 포착한다고 설명하지만, 제공된 자료에는 실제 실행 결과나 탐지 도구 설정이 없습니다. 다음으로 NULL 요청에서 소스 종료까지의 GStreamer 호출 경로와 샘플의 버퍼 소유 관계를 확인하고, 시험 실행 기록과 도구 설정을 살펴보세요. 서로 다른 평면 반환 순서와 마지막 풀 조회 실패도 별도로 재현해 남은 참조와 회수 결과를 확인해야 합니다.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

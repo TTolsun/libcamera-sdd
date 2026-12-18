@@ -1,0 +1,87 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>libcamera design from device discovery to capture completion</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>libcamera design from device discovery to capture completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><p>Examines conditional behavior and failure boundaries across the common interface, provider-specific implementations, callers, and tests.</p>
+<h2 id="d1-section-1">Contents</h2>
+<ol>
+<li><a href="../../chapter-01.html">Can the search find another device when the first is in use?</a></li>
+<li><a href="../../chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a></li>
+<li><a href="../../chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></li>
+<li><a href="../../chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a></li>
+<li><a href="../../chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a></li>
+<li><a href="../../chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a></li>
+<li><a href="../../chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a></li>
+<li><a href="../../chapter-08.html">Why can't you immediately determine the valid frame range after changing the format and size?</a></li>
+<li><a href="../../chapter-09.html">Why can't I queue a buffer I've prepared?</a></li>
+<li><a href="../../chapter-10.html">Why doesn't the request wait on the new fence even though it was passed in?</a></li>
+<li><a href="../../chapter-11.html">Why is there no completion notification when a later request finishes first?</a></li>
+<li><a href="../../chapter-12.html">Can a request complete if frame generation fails?</a></li>
+<li><a href="../../chapter-13.html">Can a request pass validation after configuration fails?</a></li>
+<li><a href="../../chapter-14.html">Why can restarting succeed after a failed start?</a></li>
+<li><a href="../../chapter-15.html">Requesting version 1 may return no IPA proxy</a></li>
+<li><a href="../../chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a></li>
+<li><a href="../../chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a></li>
+<li><a href="../../chapter-18.html">Why hasn't request 10's control been applied to frame 9 yet?</a></li>
+<li><a href="../../chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a></li>
+<li><a href="../../chapter-20.html">Why isn't the same request queued again after capture completes?</a></li>
+<li><a href="../../chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a></li>
+<li><a href="../../chapter-22.html">After stopping, have the JPEG request's result and buffers all been returned?</a></li>
+<li><a href="../../chapter-23.html">When is a sample's memory freed after the pipeline is shut down?</a></li>
+</ol></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

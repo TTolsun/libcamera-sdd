@@ -1,0 +1,157 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why can't I queue a buffer I've prepared?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-09.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-09.md" download="chapter-09.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why can't I queue a buffer I've prepared?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Why can't a prepared buffer be used immediately?</h2>
+<p>Even if you already have a buffer, you cannot queue it until the device's buffer management is ready.</p>
+<pre class="mermaid">flowchart TB
+  v1["Application"]
+  v2["External buffer"]
+  v3["Allocator-created buffer"]
+  v4["Device import preparation"]
+  v5["Queue submission"]
+  v6["Device buffer allocation"]
+  v1 --&gt;|"Provides"| v2
+  v1 --&gt;|"Owns and manages the &lt;br/&gt;lifetime of"| v3
+  v1 --&gt;|"Can prepare separately"| v4
+  v2 --&gt;|"Can submit"| v5
+  v3 --&gt;|"Can submit"| v5
+  v4 --&gt;|"Prepares device buffer &lt;br/&gt;management"| v5
+  v6 --&gt;|"Allocates buffers and &lt;br/&gt;prepares device buffer &lt;br/&gt;management"| v5</pre>
+<p>For example, if an application obtains an external buffer and prepares an import, the device does not allocate new frame memory; it receives the actual buffer when it is queued. When an allocator is used, the application owns the buffers and must prevent their deletion by not freeing the stream's buffers or destroying the allocator until queued requests complete. Another path has the device allocate buffers and prepare buffer management itself, so combining buffer acquisition and lifetime responsibility with import preparation obscures this distinction.</p>
+<h2 id="d1-section-2">What changes if you start with a different count?</h2>
+<p>If the path is not running and no cache exists, it requests an import with the supplied count. This path start function has no branch based on 4.</p>
+<pre class="mermaid">flowchart TB
+  v1["Start path"]
+  v2["Running state check"]
+  v3["Import cache check"]
+  v4["DMABUF request"]
+  v5["Requested-count cache"]
+  v6["Start stream"]
+  v7["Running state"]
+  v8["Release after start failure"]
+  v9["Return error"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if running"| v9
+  v2 --&gt;|"Otherwise checks"| v3
+  v3 --&gt;|"Returns if cached"| v9
+  v3 --&gt;|"Requests if absent"| v4
+  v4 --&gt;|"Returns on failure"| v9
+  v4 --&gt;|"Creates on success"| v5
+  v5 --&gt;|"Then starts"| v6
+  v6 --&gt;|"Sets on success"| v7
+  v6 --&gt;|"Attempts release on failure"| v8
+  v8 --&gt;|"Returns the original error"| v9</pre>
+<p>Thus, if the conditions are met and you pass 3 or 5 directly to this function, it requests the respective count. How the upper-level configuration determines the count is outside the provided scope. If the path is already running, it returns -EBUSY. Even if it is not running, an existing cache makes the device implementation return -EINVAL, whereas the documentation specifies -EBUSY. If the driver provides fewer buffers, it requests again with a count of 0 and returns -ENOMEM; the memory type remains DMABUF even after a request failure. If stream start fails after a successful import, it attempts release but does not check the result and returns the original error. The cache for a successful import is created using the requested count, and the return value alone does not reveal the actual number obtained.</p>
+<h2 id="d1-section-3">What happens to the index if the planes are invalid?</h2>
+<p>If plane validation or the queue request fails after an index is obtained from the cache, the index is returned to the cache.</p>
+<pre class="mermaid">flowchart TB
+  v1["Queue request"]
+  v2["Stopping state check"]
+  v3["Cache existence check"]
+  v4["Index lookup"]
+  v5["Plane check"]
+  v6["Driver queue"]
+  v7["Return index"]
+  v8["Pending list and &lt;br/&gt;notification"]
+  v9["Return error"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if stopping"| v9
+  v2 --&gt;|"Otherwise checks"| v3
+  v3 --&gt;|"Logs an error if absent"| v9
+  v3 --&gt;|"Looks up if present"| v4
+  v4 --&gt;|"Returns if lookup fails"| v9
+  v4 --&gt;|"Checks on success"| v5
+  v5 --&gt;|"Returns index if validation &lt;br/&gt;fails"| v7
+  v5 --&gt;|"Requests if validation &lt;br/&gt;passes"| v6
+  v6 --&gt;|"Returns index on failure"| v7
+  v7 --&gt;|"Returns an error"| v9
+  v6 --&gt;|"Records on success"| v8</pre>
+<p>It returns -EINVAL if there are fewer planes than the device format requires, or if there are more planes and they are not contiguous. When combining output planes, a gap before the last plane also causes failure, but this contiguity branch is skipped when the counts match. For DMABUF, it passes the required per-plane fd values or the first fd, depending on the device API, and enables notifications when the first pending buffer is successfully queued with QBUF. If the cache is absent, the code has a -ENOENT return after a Fatal log, but whether execution actually reaches that return depends on the logging behavior.</p>
+<h2 id="d1-section-4">When do completion and stop return buffers?</h2>
+<p>Normal completion returns a known index and sends a notification; a successful stop cancels and notifies any pending buffers.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion event"]
+  v2["Dequeue result check"]
+  v3["Return completed index"]
+  v4["Completion notification"]
+  v5["Stop path"]
+  v6["Path running check"]
+  v7["Device stop request"]
+  v8["Stop result"]
+  v9["Cancel and notify pending &lt;br/&gt;buffers"]
+  v10["Release buffer management"]
+  v11["Path stopped"]
+  v12["Early return"]
+  v1 --&gt;|"Dequeues and checks"| v2
+  v2 --&gt;|"Returns if null"| v12
+  v2 --&gt;|"Returns index if buffer is &lt;br/&gt;known"| v3
+  v3 --&gt;|"Notifies buffer completion"| v4
+  v5 --&gt;|"Checks"| v6
+  v6 --&gt;|"Returns if not running"| v12
+  v6 --&gt;|"Requests if running"| v7
+  v7 --&gt;|"Checks the result"| v8
+  v8 --&gt;|"Cancels pending buffers &lt;br/&gt;after a successful ioctl"| v9
+  v9 --&gt;|"Then attempts release"| v10
+  v8 --&gt;|"Attempts release if no &lt;br/&gt;buffers are pending after &lt;br/&gt;success, or if stop fails &lt;br/&gt;or does nothing"| v10
+  v10 --&gt;|"Then sets"| v11</pre>
+<p>A dequeue failure or unexpected index produces no completion notification, but plane count or bytes used errors for a known capture buffer can be reported with an error status. After a successful stop ioctl, the stopping state check blocks attempts to requeue buffers from cancellation callbacks. Even if no buffers are pending, the path attempts release after device stop processing finishes. The path attempts release and marks itself stopped even if the ioctl fails, so this does not establish that the device stopped successfully. If the count 0 release request fails, the cache has already been deleted.</p>
+<h2 id="d1-section-5">What should you check next?</h2>
+<p>In practice, check both the count selected by the upper-level caller and the driver's results for requests and releases.</p>
+<p>The supplied tests are written to check allocation of 8 buffers, stream start and stop, and cache behavior for 8 buffers, but no execution results are provided. In particular, the test that checks whether the cache is empty obtains several indices first and returns them later. Next, check the count configured by the upper-level path in use and the request and release results on the actual device.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

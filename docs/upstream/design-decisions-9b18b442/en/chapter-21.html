@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the request complete if two streams write to the same file and one plane write fails? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-21.html"><link rel="alternate" hreflang="en" href="chapter-21.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-21.html">한국어</a><a lang="en" hreflang="en" href="chapter-21.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-21.pdf" download="chapter-21.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-21.md" download="chapter-21.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html" aria-current="page">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Does the request complete if two streams write to the same file and one plane write fails?</p><h1>Does the request complete if two streams write to the same file and one plane write fails?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Why does the request remain complete if a file write fails?</a></li>
+<li><a href="#section-2">How is the filename determined for matching names?</a></li>
+<li><a href="#section-3">What changes if the substitution character is omitted?</a></li>
+<li><a href="#section-4">How far does processing continue after a plane write fails?</a></li>
+<li><a href="#section-5">When is the request reused?</a></li>
+<li><a href="#section-6">Where do output preparation and format-specific inputs diverge?</a></li>
+<li><a href="#section-7">Who checks for setup failures?</a></li>
+<li><a href="#section-8">What should be checked in the separate mapping implementation?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Why does the request remain complete if a file write fails?</h2>
+<p>Even if a plane write fails, the status of the already completed request does not change, and the file sink returns synchronous completion.</p>
+<pre class="mermaid">flowchart TB
+  v1["Camera completion &lt;br/&gt;notification"]
+  v2["Cancellation check"]
+  v3["Event loop processing"]
+  v4["Existing capture limit check"]
+  v5["File output attempt"]
+  v6["Write error"]
+  v7["Synchronous completion &lt;br/&gt;return"]
+  v1 --&gt;|"Passes notification"| v2
+  v2 --&gt;|"Schedules if not cancelled"| v3
+  v3 --&gt;|"Checks limit"| v4
+  v4 --&gt;|"Attempts output if below &lt;br/&gt;limit"| v5
+  v5 --&gt;|"Logs failure"| v6
+  v6 --&gt;|"Returns regardless of &lt;br/&gt;output result"| v7
+  v5 --&gt;|"Returns on success too"| v7</pre>
+<p>If two streams with the same name and sequence write to the same file and one plane write fails, the request might appear to fail too. But the camera reports completion first, and the event loop checks the existing capture limit before outputting a request that was not cancelled. A write error is logged and stops the plane loop for that buffer, but it does not change the request status or propagate failure to the later reuse decision. Successful file output and synchronous sink completion are separate outcomes.</p>
+<h2 id="section-2">How is the filename determined for matching names?</h2>
+<p>Only the first # is replaced by the stream name and buffer sequence, so matching names and sequences collide.</p>
+<pre class="mermaid">flowchart TB
+  v1["First #35; in pattern"]
+  v2["Name and sequence"]
+  v3["Remaining #35; characters"]
+  v4["Binary file"]
+  v5["Truncate on open"]
+  v1 --&gt;|"Replaces"| v2
+  v1 --&gt;|"Leaves unchanged"| v3
+  v2 --&gt;|"Creates filename"| v4
+  v3 --&gt;|"Remains in filename"| v4
+  v4 --&gt;|"Applies on open"| v5</pre>
+<p>For example, if two buffers have the same name and sequence 7, the pattern out-## produces out-name-000007# for both. In the binary path, a later successful open of the same file truncates its existing contents. Different sequences produce different filenames, and names generated directly by the session include the stream index.</p>
+<h2 id="section-3">What changes if the substitution character is omitted?</h2>
+<p>If a binary pattern has no substitution character, each output appends to the same file.</p>
+<pre class="mermaid">flowchart TB
+  v1["Pattern without &lt;br/&gt;substitution character"]
+  v2["Same file"]
+  v3["Open in append mode"]
+  v4["Plane write"]
+  v1 --&gt;|"Specifies"| v2
+  v2 --&gt;|"Opens in append mode"| v3
+  v3 --&gt;|"Attempts write on success"| v4</pre>
+<p>In this case, the stream name and sequence do not appear in the filename. Even in append mode, a failed write can leave partial data. This opening rule does not apply to DNG or PPM.</p>
+<h2 id="section-4">How far does processing continue after a plane write fails?</h2>
+<p>The remaining planes of the current buffer are skipped and the file is closed, but output for the next stream is still attempted.</p>
+<pre class="mermaid">flowchart TB
+  v1["Plane size comparison"]
+  v2["Limited length"]
+  v3["Single write"]
+  v4["Expected length"]
+  v5["Next plane"]
+  v6["Error or short write"]
+  v7["File close"]
+  v8["Next stream"]
+  v1 --&gt;|"Selects smaller value"| v2
+  v2 --&gt;|"Requests write"| v3
+  v3 --&gt;|"Returns matching length"| v4
+  v4 --&gt;|"Continues if planes remain"| v5
+  v5 --&gt;|"Compares sizes"| v1
+  v4 --&gt;|"Closes after last plane"| v7
+  v3 --&gt;|"Fails or returns a shorter &lt;br/&gt;length"| v6
+  v6 --&gt;|"Stops loop and closes file"| v7
+  v7 --&gt;|"Outputs next stream if &lt;br/&gt;present"| v8</pre>
+<p>For each plane, the code writes the smaller of bytesused and the mapping size once, logging a warning if bytesused exceeds the mapping size. A negative return or short write stops the loop without retry or rollback, so previously written data may remain. The mapping size used in the comparison is converted to unsigned int. If opening the file fails, plane writes never begin.</p>
+<h2 id="section-5">When is the request reused?</h2>
+<p>After the file sink completes synchronous processing, the session reuses the request and attempts to queue it if the capture limit has not been reached.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion notification"]
+  v2["Cancellation check"]
+  v3["Event loop processing"]
+  v4["Existing limit check"]
+  v5["Sink processing"]
+  v6["New limit check"]
+  v7["Request reuse"]
+  v8["Queue limit check"]
+  v9["Completion signal"]
+  v10["Sink completion callback"]
+  v11["Return before output"]
+  v1 --&gt;|"Receives notification"| v2
+  v2 --&gt;|"Schedules if not cancelled"| v3
+  v2 --&gt;|"Returns if cancelled"| v11
+  v3 --&gt;|"Checks limit"| v4
+  v4 --&gt;|"Returns if already reached"| v11
+  v4 --&gt;|"Processes if below limit"| v5
+  v5 --&gt;|"Checks after receiving &lt;br/&gt;processing result"| v6
+  v6 --&gt;|"Signals if limit reached"| v9
+  v6 --&gt;|"Reuses if below limit and &lt;br/&gt;synchronously complete"| v7
+  v5 --&gt;|"Signals when asynchronous &lt;br/&gt;sink completes"| v10
+  v10 --&gt;|"Reuses regardless of limit"| v7
+  v7 --&gt;|"Requests queueing"| v8</pre>
+<p>Cancelled requests and requests for which the limit was already reached before processing return before output. A file write failure does not change the sink's true return, but if this processing reaches the limit, the session signals completion and returns immediately. If another sink returns false, the request is not immediately reused; that sink's completion callback may reuse the request and attempt to queue it regardless of whether the limit has been reached. On either path, a separate queue limit check can prevent actual queueing, and the caller does not check the queue function's return value. The common contract states that an asynchronous sink must release requests synchronously when stopped.</p>
+<h2 id="section-6">Where do output preparation and format-specific inputs diverge?</h2>
+<p>After adding a buffer, the session requests a read-only mapping, and the file sink passes format-specific inputs to the writer.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer addition"]
+  v2["Mapping request"]
+  v3["Read-only Image"]
+  v4["Format selection"]
+  v5["DNG inputs"]
+  v6["PPM inputs"]
+  v7["Binary inputs"]
+  v1 --&gt;|"Requests mapping on success"| v2
+  v2 --&gt;|"Creates and stores Image"| v3
+  v3 --&gt;|"Uses for output"| v4
+  v4 --&gt;|"Passes inputs for DNG"| v5
+  v4 --&gt;|"Passes inputs for PPM"| v6
+  v4 --&gt;|"Passes inputs for other &lt;br/&gt;formats"| v7</pre>
+<p>The DNG writer receives the camera, stream configuration, request metadata, buffer, and first plane pointer. The PPM writer receives the stream configuration and first plane span. Negative results from both writers are logged but not propagated to the request result. Mapping creation is checked only by asserting that it is not null and does not return a recoverable error; if adding the buffer fails, mapping is not attempted.</p>
+<h2 id="section-7">Who checks for setup failures?</h2>
+<p>The session checks for failure to set a nonempty file pattern and for a negative result from sink configuration.</p>
+<pre class="mermaid">flowchart TB
+  v1["File option check"]
+  v2["Pattern setup"]
+  v3["Setup result check"]
+  v4["Sink configuration"]
+  v5["Configuration result check"]
+  v1 --&gt;|"Sets pattern if nonempty"| v2
+  v2 --&gt;|"Returns result"| v3
+  v3 --&gt;|"Configures on success"| v4
+  v4 --&gt;|"Returns result"| v5
+  v1 --&gt;|"Configures with defaults if &lt;br/&gt;empty"| v4</pre>
+<p>Setting a DNG pattern without TIFF support returns an error and stops session startup. The file sink passes through a negative result from common configuration, but the provided common configuration implementation returns 0.</p>
+<h2 id="section-8">What should be checked in the separate mapping implementation?</h2>
+<p>The provided separate mapping implementation checks plane ranges and releases successful mappings on destruction.</p>
+<pre class="mermaid">flowchart TB
+  v1["Plane range check"]
+  v2["Shared mapping"]
+  v3["Mapping failure error"]
+  v4["Successful mapping"]
+  v5["Release on destruction"]
+  v1 --&gt;|"Attempts if range is valid"| v2
+  v2 --&gt;|"Logs failure"| v3
+  v2 --&gt;|"Stores on success"| v4
+  v4 --&gt;|"Destructor releases mapping"| v5</pre>
+<p>An out-of-range plane takes the Fatal logging path, and an mmap failure records a negative error. The source does not say whether this implementation is called during the Image creation described earlier, so no connection is assumed. Next, inspect Image creation and data access to determine the actual contracts for mapping failure and plane size.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-20.html"><small>Previous</small>Why isn't the same request queued again after capture completes? ←</a><a class="next" href="chapter-22.html"><small>Next</small>After stopping, have the JPEG request's result and buffers all been returned? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Why does the request remain complete if a file write fails?</a></li>
+<li><a href="#section-2">How is the filename determined for matching names?</a></li>
+<li><a href="#section-3">What changes if the substitution character is omitted?</a></li>
+<li><a href="#section-4">How far does processing continue after a plane write fails?</a></li>
+<li><a href="#section-5">When is the request reused?</a></li>
+<li><a href="#section-6">Where do output preparation and format-specific inputs diverge?</a></li>
+<li><a href="#section-7">Who checks for setup failures?</a></li>
+<li><a href="#section-8">What should be checked in the separate mapping implementation?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

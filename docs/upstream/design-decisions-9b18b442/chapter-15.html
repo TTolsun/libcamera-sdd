@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버전 1을 요청했는데 IPA 프록시가 없을 수 있습니다 · 설계서</title><link rel="stylesheet" href="./assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="chapter-15.html"><link rel="alternate" hreflang="en" href="en/chapter-15.html"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>설계서</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="chapter-15.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/chapter-15.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-15.pdf" download="chapter-15.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-15.md" download="chapter-15.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="Camera-design.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-8779a905898386e47543f08a" open><summary>시작하기</summary><a href="index.html">libcamera 장치 발견부터 촬영 종료까지의 설계</a><a href="chapter-01.html">첫 장치가 사용 중인데도 다음 장치를 찾을 수 있을까?</a><a href="chapter-03.html">카메라가 나타났는데 왜 열기나 버퍼 요청은 실패할까요?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">센서 하나가 성공했는데 카메라는 왜 목록에 없을까?</a><a href="chapter-04.html">뷰파인더를 요청했는데 Raw가 나오거나 두 스트림이 사라지는 이유</a><a href="chapter-05.html">RAW와 처리 영상을 함께 요청했는데 왜 하나가 사라질까요?</a><a href="chapter-07.html">경로를 찾았는데 중간 패드에서 설정이 실패하는 이유</a><a href="chapter-08.html">형식과 크기를 바꿨는데 왜 유효한 프레임 범위를 바로 알 수 없을까?</a><a href="chapter-15.html" aria-current="page">버전 1을 요청했는데 IPA 프록시가 없을 수 있습니다</a><a href="chapter-16.html">요청은 7번인데 통계는 9번이면 어떤 센서 값을 쓸까요?</a><a href="chapter-17.html">완료된 노출값을 복사했는데 왜 수동 프레임의 값이 달라질까요?</a><a href="chapter-18.html">요청 10의 제어는 왜 프레임 9에서 아직 적용되지 않을까요?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">조정된 caps가 수락돼도 재시작 뒤 요청이 거절될 수 있는 이유</a><a href="chapter-09.html">버퍼를 준비했는데 왜 큐에 넣지 못할까요?</a><a href="chapter-10.html">새 펜스를 넘겼는데 요청은 왜 그 신호를 기다리지 않을까요?</a><a href="chapter-11.html">뒤 요청이 먼저 끝났는데 왜 완료 통지는 오지 않을까?</a><a href="chapter-12.html">프레임 생성에 실패했는데 요청은 완료될 수 있을까?</a><a href="chapter-13.html">설정에 실패했는데 요청 검사는 통과할 수 있을까요?</a><a href="chapter-14.html">시작이 실패했는데 다시 시작하면 왜 성공할까요?</a><a href="chapter-19.html">버퍼를 모두 얻었는데도 요청에 빠진 버퍼가 있을 수 있을까?</a><a href="chapter-20.html">촬영은 끝났는데 왜 같은 요청이 다시 큐에 들어가지 않을까요?</a><a href="chapter-21.html">두 스트림이 같은 파일에 쓰고 한 플레인이 실패해도 요청은 완료될까?</a><a href="chapter-22.html">중단이 끝났는데 JPEG 요청의 결과와 버퍼도 모두 돌아왔을까?</a><a href="chapter-23.html">파이프라인을 껐는데 샘플의 메모리는 언제 사라질까?</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">설계서 <span>/</span> 버전 1을 요청했는데 IPA 프록시가 없을 수 있습니다</p><h1>버전 1을 요청했는데 IPA 프록시가 없을 수 있습니다</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#section-1">프록시 요청이 실패하면 무엇이 보일까요?</a></li>
+<li><a href="#section-2">관리자는 어떤 후보를 고를까요?</a></li>
+<li><a href="#section-3">서명이 달라지면 무엇이 선택될까요?</a></li>
+<li><a href="#section-4">프록시와 모듈의 수명은 어떻게 다를까요?</a></li>
+<li><a href="#section-5">유효한 프록시는 이미 실행 중일까요?</a></li>
+<li><a href="#section-6">설정 파일과 워커는 어디에서 찾을까요?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">프록시 요청이 실패하면 무엇이 보일까요?</h2>
+<p>버전 1을 요청해도 프록시를 얻지 못하면 카메라 초기화는 일찍 끝납니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;버전 1 요청&quot;]
+  v2[&quot;프록시 없음&quot;]
+  v3[&quot;없음 오류 반환&quot;]
+  v4[&quot;프록시 획득&quot;]
+  v5[&quot;센서 정보와 초기화&quot;]
+  v1 --&gt;|&quot;실패하면 분기한다&quot;| v2
+  v2 --&gt;|&quot;반환한다&quot;| v3
+  v1 --&gt;|&quot;성공하면 분기한다&quot;| v4
+  v4 --&gt;|&quot;이어 진행한다&quot;| v5</pre>
+<p>호출자는 양 끝이 1인 범위로 요청하고 결과가 없으면 -ENOENT를 돌려줍니다. 결과가 있어도 센서 정보 조회나 후속 초기화는 별도로 실패할 수 있습니다. 이 호출을 관리자에게 연결하는 중간 구현과 모듈 이름은 자료에 없으므로 다음 분기는 관리자의 독립된 진입점에서 확인합니다.</p>
+<h2 id="section-2">관리자는 어떤 후보를 고를까요?</h2>
+<p>관리자는 정확히 일치하는 이름과 범위 안의 파이프라인 버전을 가진 첫 후보를 고릅니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;관리자 조회 요청&quot;]
+  v2[&quot;정보가 유효한 후보&quot;]
+  v3[&quot;이름과 버전 검사&quot;]
+  v4[&quot;일치 후보&quot;]
+  v5[&quot;조회 실패&quot;]
+  v6[&quot;서명 검사&quot;]
+  v1 --&gt;|&quot;조건을 전달한다&quot;| v3
+  v2 --&gt;|&quot;후보를 제공한다&quot;| v3
+  v3 --&gt;|&quot;처음 일치하면 선택한다&quot;| v4
+  v3 --&gt;|&quot;일치가 없으면 반환한다&quot;| v5
+  v4 --&gt;|&quot;검사를 진행한다&quot;| v6</pre>
+<p>최소와 최대 버전은 모두 포함하므로 1부터 1까지의 요청은 파이프라인 버전 1만 허용합니다. 모듈 정보 형식의 API 버전은 별도로 검사하며 서명 파일이 없어도 모듈 정보는 유효할 수 있습니다. 여러 후보 중 최신 버전을 고르는 코드는 없고 목록에서 처음 일치한 후보를 사용합니다.</p>
+<h2 id="section-3">서명이 달라지면 무엇이 선택될까요?</h2>
+<p>관리자는 서명 검사 결과가 참이면 Threaded를, 거짓이면 Isolated를 생성합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;선택된 모듈&quot;]
+  v2[&quot;서명 검사&quot;]
+  v3[&quot;Threaded 생성&quot;]
+  v4[&quot;Isolated 생성&quot;]
+  v5[&quot;프록시 유효성 검사&quot;]
+  v6[&quot;프록시 반환&quot;]
+  v7[&quot;오류 기록과 null&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;참이면 선택한다&quot;| v3
+  v2 --&gt;|&quot;거짓이면 선택한다&quot;| v4
+  v3 --&gt;|&quot;생성 후 검사한다&quot;| v5
+  v4 --&gt;|&quot;생성 후 검사한다&quot;| v5
+  v5 --&gt;|&quot;유효하면 반환한다&quot;| v6
+  v5 --&gt;|&quot;유효하지 않으면 반환한다&quot;| v7</pre>
+<p>강제 격리, 파일 열기나 매핑 실패, 공개키 기능이 없는 빌드에서도 검사 결과는 거짓입니다. 생성한 프록시가 유효하지 않으면 오류를 기록하고 지역 소유자가 프록시를 파괴하며 다른 종류로 재시도하지 않습니다. 격리 프로세스와 IPC는 문서에 설명되어 있지만 구체 생성 구현이 없어 이 발췌만으로 실제 실행을 확인할 수 없습니다.</p>
+<h2 id="section-4">프록시와 모듈의 수명은 어떻게 다를까요?</h2>
+<p>성공한 프록시는 호출자가 소유하지만 모듈은 관리자가 소유합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;관리자&quot;]
+  v2[&quot;모듈&quot;]
+  v3[&quot;프록시&quot;]
+  v4[&quot;호출자&quot;]
+  v5[&quot;공통 인터페이스&quot;]
+  v1 --&gt;|&quot;소유한다&quot;| v2
+  v3 --&gt;|&quot;포인터로 참조한다&quot;| v2
+  v1 --&gt;|&quot;프록시 소유권을 넘긴다&quot;| v4
+  v4 --&gt;|&quot;소유한다&quot;| v3
+  v3 --&gt;|&quot;상속한다&quot;| v5</pre>
+<p>프록시의 raw 포인터는 모듈 수명을 연장하지 않으므로 실제 파괴 순서를 확인해야 합니다. 공통 기반에는 가상 소멸자가 있습니다. 별도의 모듈 생성 경로에서 C 진입점은 인터페이스 포인터를 반환하고, 모듈이 유효하지 않거나 로드되지 않았으면 생성 함수가 null을 돌려주지만 이 경로가 관리자에서 직접 호출된다고 연결할 근거는 없습니다.</p>
+<h2 id="section-5">유효한 프록시는 이미 실행 중일까요?</h2>
+<p>유효성과 실행 상태는 별개이며 생성 직후 기반 필드는 유효하지 않음과 중지 상태입니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;기반 생성&quot;]
+  v2[&quot;유효성 플래그&quot;]
+  v3[&quot;운영 상태&quot;]
+  v4[&quot;구체 구현&quot;]
+  v1 --&gt;|&quot;거짓으로 초기화한다&quot;| v2
+  v1 --&gt;|&quot;중지로 초기화한다&quot;| v3
+  v4 --&gt;|&quot;성공 시 설정해야 한다&quot;| v2
+  v4 --&gt;|&quot;전이 구현을 확인해야 한다&quot;| v3</pre>
+<p>주석에 따르면 중지 중에는 새 작업을 받지 않으면서 기존 이벤트를 완료할 수 있고 실행 중에는 비동기 작업을 큐에 넣을 수 있습니다. 제공된 범위에는 구체 프록시의 플래그 설정, 상태 전이와 콜백 구현이 없어 다른 조합이 실제로 가능한지나 상태 검사가 어떻게 강제되는지는 알 수 없습니다.</p>
+<h2 id="section-6">설정 파일과 워커는 어디에서 찾을까요?</h2>
+<p>튜닝 파일과 워커 실행 파일은 서로 다른 경로와 검사 규칙으로 찾습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;설정 파일 요청&quot;]
+  v2[&quot;모듈별 환경 변수 확인&quot;]
+  v3[&quot;환경 변수 값 반환&quot;]
+  v4[&quot;설정 경로 검색&quot;]
+  v5[&quot;소스 경로 존재 확인&quot;]
+  v6[&quot;소스 경로 검색&quot;]
+  v7[&quot;설치 경로 검색&quot;]
+  v8[&quot;대체 이름 확인&quot;]
+  v9[&quot;대체 이름으로 전체 검색&quot;]
+  v10[&quot;빈 문자열 반환&quot;]
+  v11[&quot;찾은 경로 반환&quot;]
+  v1 --&gt;|&quot;확인한다&quot;| v2
+  v2 --&gt;|&quot;값이 비어 있지 않으면 &lt;br/&gt;반환한다&quot;| v3
+  v2 --&gt;|&quot;값이 없거나 비어 있으면 &lt;br/&gt;검색한다&quot;| v4
+  v4 --&gt;|&quot;정규 파일을 찾으면 반환한다&quot;| v11
+  v4 --&gt;|&quot;찾지 못하면 확인한다&quot;| v5
+  v5 --&gt;|&quot;소스 경로가 있으면 검색한다&quot;| v6
+  v5 --&gt;|&quot;소스 경로가 없으면 검색한다&quot;| v7
+  v6 --&gt;|&quot;정규 파일을 찾으면 반환한다&quot;| v11
+  v7 --&gt;|&quot;정규 파일을 찾으면 반환한다&quot;| v11
+  v6 --&gt;|&quot;찾지 못하면 확인한다&quot;| v8
+  v7 --&gt;|&quot;찾지 못하면 확인한다&quot;| v8
+  v8 --&gt;|&quot;대체 이름이 비어 있지 &lt;br/&gt;않으면 다시 검색한다&quot;| v9
+  v8 --&gt;|&quot;대체 이름이 비어 있으면 &lt;br/&gt;반환한다&quot;| v10
+  v9 --&gt;|&quot;찾으면 반환한다&quot;| v11
+  v9 --&gt;|&quot;찾지 못하면 반환한다&quot;| v10</pre>
+<p>튜닝 파일은 모듈별 환경 변수 값이 비어 있지 않으면 정규 파일인지 확인하지 않고 반환합니다. 그 값이 없고 요청한 이름도 찾지 못하면 대체 이름이 비어 있지 않을 때만 전체 검색을 반복하며, 소스 경로가 있으면 설치 설정 경로는 검색하지 않습니다. 워커는 설정 실행 경로 다음에 빌드 경로가 있으면 그곳을, 없으면 설치 경로를 검사하고 실행 권한을 요구합니다. 경로를 찾았다는 사실만으로 프로세스 실행이나 IPC 연결을 확인할 수는 없습니다. rkisp1이 요청하는 센서 이름 파일과 대체 파일의 실제 선택을 알려면 해당 환경의 경로를 확인하세요. 제공된 VIMC 테스트는 정보 불일치를 출력해도 실패로 바꾸지 않으므로 실제 선택 동작의 검증으로 해석할 수 없습니다.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-14.html"><small>이전</small>시작이 실패했는데 다시 시작하면 왜 성공할까요? ←</a><a class="next" href="chapter-16.html"><small>다음</small>요청은 7번인데 통계는 9번이면 어떤 센서 값을 쓸까요? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#section-1">프록시 요청이 실패하면 무엇이 보일까요?</a></li>
+<li><a href="#section-2">관리자는 어떤 후보를 고를까요?</a></li>
+<li><a href="#section-3">서명이 달라지면 무엇이 선택될까요?</a></li>
+<li><a href="#section-4">프록시와 모듈의 수명은 어떻게 다를까요?</a></li>
+<li><a href="#section-5">유효한 프록시는 이미 실행 중일까요?</a></li>
+<li><a href="#section-6">설정 파일과 워커는 어디에서 찾을까요?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "storageRoot": "../"}</script><script defer src="./assets/site.js?v=2ca517c4bf"></script><script defer src="./assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

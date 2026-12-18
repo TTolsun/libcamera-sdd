@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why a viewfinder request can produce Raw or two streams can disappear · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-04.html"><link rel="alternate" hreflang="en" href="chapter-04.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-04.html">한국어</a><a lang="en" hreflang="en" href="chapter-04.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-04.pdf" download="chapter-04.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-04.md" download="chapter-04.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html" aria-current="page">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why a viewfinder request can produce Raw or two streams can disappear</p><h1>Why a viewfinder request can produce Raw or two streams can disappear</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Why can a viewfinder candidate contain Raw?</a></li>
+<li><a href="#section-2">When are two roles rejected in rkisp1?</a></li>
+<li><a href="#section-3">Is an accepted configuration applied immediately?</a></li>
+<li><a href="#section-4">How are stream counts and formats determined for two cameras?</a></li>
+<li><a href="#section-5">Why consider input routing and output configuration separately?</a></li>
+<li><a href="#section-6">Does queueing buffers mean both cameras will complete?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Why can a viewfinder candidate contain Raw?</h2>
+<p>In a session where roles are omitted, ISI can put a Raw configuration in the first candidate even when a viewfinder is expected.</p>
+<pre class="mermaid">flowchart TB
+  v1["Session without stream &lt;br/&gt;options"]
+  v2["Viewfinder candidate in &lt;br/&gt;current order"]
+  v3["Raw candidate if reordered"]
+  v4["ISI candidate generation &lt;br/&gt;and validation"]
+  v5["First candidate existence &lt;br/&gt;and count check"]
+  v6["Next candidate generation &lt;br/&gt;and validation"]
+  v7["Next candidate existence &lt;br/&gt;and count check"]
+  v8["Selected configuration"]
+  v9["Option application and &lt;br/&gt;validation"]
+  v10["Exit on failure"]
+  v1 --&gt;|"Try first in the current &lt;br/&gt;order"| v2
+  v1 --&gt;|"Try first if reordered"| v3
+  v2 --&gt;|"Generate and validate in ISI"| v4
+  v3 --&gt;|"Generate and validate in ISI"| v4
+  v4 --&gt;|"Pass the result without &lt;br/&gt;checking validation status"| v5
+  v5 --&gt;|"Select if the candidate &lt;br/&gt;exists and has one entry"| v8
+  v5 --&gt;|"Try the next role if the &lt;br/&gt;candidate is absent or the &lt;br/&gt;count differs"| v6
+  v6 --&gt;|"Check whether the generated &lt;br/&gt;result exists and count its &lt;br/&gt;entries"| v7
+  v7 --&gt;|"Select if the candidate &lt;br/&gt;exists and has one entry"| v8
+  v7 --&gt;|"Exit if the candidate is &lt;br/&gt;absent or the count differs"| v10
+  v8 --&gt;|"Apply options and validate"| v9
+  v9 --&gt;|"Exit if application fails &lt;br/&gt;or validation is rejected"| v10</pre>
+<p>If there are no stream option entries and ISI fails to generate a processed format for the viewfinder but succeeds in generating Raw, the session selects the first candidate with the correct entry count and does not try a separate Raw candidate. ISI validates the candidate before returning it but does not check the status; if validation changes the entry count, the session's count check may yield a different result. If the candidate order is changed to try Raw first, the session selects the Raw candidate when it exists and has one entry, and tries the viewfinder if it is absent or has a different count. It exits if neither candidate meets the conditions. If stream option entries exist and only their roles are omitted, each entry has the viewfinder role, so this fallback is not used. After selection, the session exits if applying options fails or validation returns Invalid. It accepts Adjusted in normal mode but exits under strict-formats, without retrying another candidate.</p>
+<h2 id="section-2">When are two roles rejected in rkisp1?</h2>
+<p>Without a self path, a request for two roles fails the limit check before the main path is assigned.</p>
+<pre class="mermaid">flowchart TB
+  v1["Role request"]
+  v2["Path count limit check"]
+  v3["Limit exceeded"]
+  v4["Role processing and default &lt;br/&gt;path"]
+  v5["Raw failure with multiple &lt;br/&gt;roles"]
+  v6["Post-generation validation"]
+  v7["Empty and sensor &lt;br/&gt;configuration checks"]
+  v8["Validation failure"]
+  v9["Entry count and Raw &lt;br/&gt;adjustment"]
+  v10["Per-path validation"]
+  v1 --&gt;|"Check the limit"| v2
+  v2 --&gt;|"Reject if the limit is &lt;br/&gt;exceeded"| v3
+  v2 --&gt;|"Process roles if within the &lt;br/&gt;limit"| v4
+  v4 --&gt;|"Reject Raw when processing &lt;br/&gt;multiple roles"| v5
+  v4 --&gt;|"Validate after generating &lt;br/&gt;all configurations"| v6
+  v6 --&gt;|"Check before reducing &lt;br/&gt;entries"| v7
+  v7 --&gt;|"Return if the configuration &lt;br/&gt;is empty or the sensor &lt;br/&gt;request is invalid"| v8
+  v7 --&gt;|"Adjust entries if the &lt;br/&gt;checks pass"| v9
+  v9 --&gt;|"Find paths for remaining &lt;br/&gt;entries"| v10
+  v10 --&gt;|"Return if all paths reject &lt;br/&gt;the entries"| v8</pre>
+<p>With a self path, the limit is two, but multiple roles including Raw fail when Raw is processed. If Raw comes later, default configurations for earlier roles may already have been generated. Default generation prefers the main path and does not check the return value of the final validation. Validation rejects an empty configuration and checks that the requested sensor configuration is valid and its bit depth is 8, 10, or 12 before reducing entries. If the first format is Raw, it keeps only one entry; otherwise, it removes Raw entries. It then tries main and self in that order without allowing adjustments, and if those fail, tries them again in the same order with adjustments allowed. When using a dewarper, however, internal path adjustments may be allowed even on the first attempt. If the first of two entries fits both paths, it evaluates the second entry first; if all paths reject an entry, the result is Invalid.</p>
+<h2 id="section-3">Is an accepted configuration applied immediately?</h2>
+<p>The camera clears Stream associations and revalidates the configuration just before applying it, so an earlier validation acceptance does not guarantee success.</p>
+<pre class="mermaid">flowchart TB
+  v1["Session validation passed"]
+  v2["Camera state check"]
+  v3["Association reset and &lt;br/&gt;revalidation"]
+  v4["Validation failure"]
+  v5["Handler configuration"]
+  v6["Handler error"]
+  v7["Stream check"]
+  v8["Active configuration"]
+  v1 --&gt;|"Request application"| v2
+  v2 --&gt;|"Proceed if the state permits"| v3
+  v2 --&gt;|"Return if the state is wrong"| v4
+  v3 --&gt;|"Return if the result is not &lt;br/&gt;Valid"| v4
+  v3 --&gt;|"Call the handler if Valid"| v5
+  v5 --&gt;|"Return the error unchanged"| v6
+  v5 --&gt;|"Check on success"| v7
+  v7 --&gt;|"Return if a Stream is &lt;br/&gt;missing"| v4
+  v7 --&gt;|"Register if all Streams are &lt;br/&gt;present"| v8</pre>
+<p>If revalidation returns Adjusted or Invalid, the camera returns EINVAL; if the handler fails, its return value is passed through unchanged. Even if the handler succeeds, a missing Stream clears the active list and returns EINVAL. State or connection errors can occur before revalidation.</p>
+<h2 id="section-4">How are stream counts and formats determined for two cameras?</h2>
+<p>ISI divides the number of pipes by the number of discovered sensors to set a per-camera stream limit, and also limits width when two or more streams remain.</p>
+<pre class="mermaid">flowchart TB
+  v1["Discovered sensors and pipes"]
+  v2["Per-camera share"]
+  v3["Role count check"]
+  v4["Generation request failure"]
+  v5["Existing configuration &lt;br/&gt;entry count check"]
+  v6["Excess entry reduction"]
+  v7["Remaining entry count check"]
+  v8["Multi-stream width limit"]
+  v9["First entry format check"]
+  v10["Input format and entry &lt;br/&gt;validation"]
+  v11["Sensor size selection"]
+  v12["Validation result"]
+  v1 --&gt;|"Divide using integer &lt;br/&gt;division"| v2
+  v2 --&gt;|"Use as the role limit"| v3
+  v3 --&gt;|"Reject if the role count &lt;br/&gt;exceeds the limit"| v4
+  v3 --&gt;|"Validate the generated &lt;br/&gt;configuration if within the &lt;br/&gt;limit"| v5
+  v2 --&gt;|"Apply the limit to existing &lt;br/&gt;configurations too"| v5
+  v5 --&gt;|"Reduce entries if they &lt;br/&gt;exceed the limit"| v6
+  v5 --&gt;|"Check the count if it does &lt;br/&gt;not exceed the limit"| v7
+  v6 --&gt;|"Check the count after &lt;br/&gt;reduction"| v7
+  v7 --&gt;|"Limit width if two or more &lt;br/&gt;remain"| v8
+  v7 --&gt;|"Use sensor resolution as &lt;br/&gt;the limit if one remains"| v9
+  v8 --&gt;|"Check the first format &lt;br/&gt;after limiting width"| v9
+  v9 --&gt;|"Validate according to Raw &lt;br/&gt;or processed format"| v10
+  v10 --&gt;|"Return Invalid if no &lt;br/&gt;compatible input exists"| v12
+  v10 --&gt;|"Select a size if format &lt;br/&gt;validation succeeds"| v11
+  v11 --&gt;|"Return Invalid if selection &lt;br/&gt;fails; otherwise return the &lt;br/&gt;validation status"| v12</pre>
+<p>With 5 pipes and 2 sensors, the per-camera limit is 2, with one pipe left over; with 8 pipes and 2 sensors, the per-camera limit is 4. With a limit of 2, a generation request for 3 roles fails, but 3 existing entries are reduced to 2 and yield Adjusted only if the remaining checks also pass. With two entries remaining, the maximum width is the smaller of the sensor width and 2048; if no suitable sensor size fits within that limit, the result is Invalid. This multi-stream width limit does not apply when only one entry remains. If the first entry is Raw, all entries are set to the same Raw format and size. If it is a processed format, ISI finds a compatible input and then adjusts Raw or unsupported entries to YUYV. If no compatible input is found, it returns Invalid before adjustment.</p>
+<h2 id="section-5">Why consider input routing and output configuration separately?</h2>
+<p>ISI sets a shared input format on all of a camera's pipes and applies individual output settings only to active streams.</p>
+<pre class="mermaid">flowchart TB
+  v1["Sensor inputs and assigned &lt;br/&gt;outputs"]
+  v2["Per-camera route entries"]
+  v3["Link reset during &lt;br/&gt;configuration"]
+  v4["Sensor format propagation"]
+  v5["All pipe input pads"]
+  v6["Active streams and pipe &lt;br/&gt;selection"]
+  v7["Input pad compose"]
+  v8["Pipe source pad"]
+  v9["Corresponding capture device"]
+  v10["Error return"]
+  v1 --&gt;|"Create active entries in &lt;br/&gt;match"| v2
+  v2 --&gt;|"Reset links during separate &lt;br/&gt;configuration"| v3
+  v3 --&gt;|"Set and propagate the &lt;br/&gt;sensor format on success"| v4
+  v3 --&gt;|"Return on failure"| v10
+  v4 --&gt;|"Configure all input pads on &lt;br/&gt;success"| v5
+  v4 --&gt;|"Return on failure"| v10
+  v5 --&gt;|"Select a pipe for each &lt;br/&gt;active stream on success"| v6
+  v5 --&gt;|"Return on failure"| v10
+  v6 --&gt;|"Set compose to match the &lt;br/&gt;size"| v7
+  v7 --&gt;|"Set the output format on &lt;br/&gt;success"| v8
+  v7 --&gt;|"Return on failure"| v10
+  v8 --&gt;|"Set the capture format on &lt;br/&gt;success"| v9
+  v8 --&gt;|"Return on failure"| v10
+  v9 --&gt;|"Return if configuration &lt;br/&gt;fails"| v10</pre>
+<p>match creates active route entries from each sensor input to its assigned output. A separate configuration step resets links, propagates the sensor format, and configures every pipe input pad for that camera. A comment explains that output links are immutable, so unused pipes are also part of the media pipeline and their input pads are needed for link validation during streaming. For each active stream, ISI configures the corresponding pipe's input compose, source pad format, and capture device format in sequence, returning on an error at any step. Treating input and output as one setting cannot explain why an unused pipe's input is configured while its output is not. The provided implementation does not establish when routes are actually applied during initial acquisition.</p>
+<h2 id="section-6">Does queueing buffers mean both cameras will complete?</h2>
+<p>Successful queueing does not mean completion, and the supplied material contains no test observing both cameras complete concurrently.</p>
+<pre class="mermaid">flowchart TB
+  v1["Active configuration"]
+  v2["Buffer export check"]
+  v3["Actual allocation per stream"]
+  v4["Minimum number of requests"]
+  v5["Camera start"]
+  v6["Limit check"]
+  v7["Queue request check"]
+  v8["Asynchronous pipeline &lt;br/&gt;handoff"]
+  v9["Buffer completion callback"]
+  v10["Request completion"]
+  v11["Event loop processing"]
+  v1 --&gt;|"Check state and ownership"| v2
+  v2 --&gt;|"Export if checks pass"| v3
+  v3 --&gt;|"Create requests up to the &lt;br/&gt;minimum count"| v4
+  v4 --&gt;|"Attach buffers and start"| v5
+  v5 --&gt;|"Check requests on success"| v6
+  v6 --&gt;|"Forward if below the limit"| v7
+  v7 --&gt;|"Queue if checks pass"| v8
+  v8 --&gt;|"Receive a callback on &lt;br/&gt;completion"| v9
+  v9 --&gt;|"Complete when all buffers &lt;br/&gt;are deemed complete"| v10
+  v10 --&gt;|"Defer processing if not &lt;br/&gt;cancelled"| v11</pre>
+<p>The session allocates buffers for each stream, creates as many requests as the smallest actual allocation count, and attaches one buffer from each stream to each request. Camera checks that it is Configured and that the stream belongs to it and is active before forwarding buffer export; it checks the running state, request, and buffers when queueing a request. When the limit is reached, the session returns success without queueing the request, and it does not immediately requeue a completed request held by the sink. In deployment, check the allocator's rules for duplicate and external buffer lifetimes and the application of shared routing, then start both cameras together and directly verify completion of new requests and each buffer.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-03.html"><small>Previous</small>Why can opening a camera or requesting buffers fail after it appears? ←</a><a class="next" href="chapter-05.html"><small>Next</small>Why does one stream disappear when I request RAW and processed images together? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Why can a viewfinder candidate contain Raw?</a></li>
+<li><a href="#section-2">When are two roles rejected in rkisp1?</a></li>
+<li><a href="#section-3">Is an accepted configuration applied immediately?</a></li>
+<li><a href="#section-4">How are stream counts and formats determined for two cameras?</a></li>
+<li><a href="#section-5">Why consider input routing and output configuration separately?</a></li>
+<li><a href="#section-6">Does queueing buffers mean both cameras will complete?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

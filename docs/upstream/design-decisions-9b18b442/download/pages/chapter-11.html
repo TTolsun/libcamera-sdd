@@ -1,0 +1,166 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뒤 요청이 먼저 끝났는데 왜 완료 통지는 오지 않을까?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-11.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-11.md" download="chapter-11.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>뒤 요청이 먼저 끝났는데 왜 완료 통지는 오지 않을까?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">완료와 통지는 언제 달라질까?</h2>
+<p>장치에 넘긴 뒤 요청이 먼저 끝나도 앞 요청이 Pending이면 뒤 요청의 완료 통지는 기다립니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;장치에 넘긴 앞 요청&quot;]
+  v2[&quot;장치에 넘긴 뒤 요청&quot;]
+  v3[&quot;뒤 요청 완료&quot;]
+  v4[&quot;목록 앞 상태 검사&quot;]
+  v5[&quot;완료된 요청 통지&quot;]
+  v6[&quot;첫 Pending에서 중지&quot;]
+  v1 --&gt;|&quot;목록 앞에서 검사한다&quot;| v4
+  v2 --&gt;|&quot;먼저 끝날 수 있다&quot;| v3
+  v3 --&gt;|&quot;완료 후 검사한다&quot;| v4
+  v4 --&gt;|&quot;Pending이 아니면 꺼내 &lt;br/&gt;통지한다&quot;| v5
+  v5 --&gt;|&quot;다음 앞을 검사한다&quot;| v4
+  v4 --&gt;|&quot;Pending이면 중지한다&quot;| v6</pre>
+<p>앞 요청도 완료되면 목록 앞에서부터 Pending이 아닌 요청을 차례로 통지하고, 다시 Pending인 요청을 만나면 멈춥니다. 준비 대기열과 완료 목록의 책임을 하나로 보면 장치 처리의 완료 순서가 달라도 통지는 순서대로 이루어지는 상황을 설명할 수 없습니다.</p>
+<h2 id="d1-section-2">요청을 받기 전에 무엇을 검사할까?</h2>
+<p>설정은 유효한 상태와 완전히 유효한 설정을 통과해야 적용되고, 제출에는 실행 중인 카메라와 유효한 요청이 필요합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;설정 상태 검사&quot;]
+  v2[&quot;설정 검증&quot;]
+  v3[&quot;핸들러 적용&quot;]
+  v4[&quot;스트림 연결 확인&quot;]
+  v5[&quot;제출 상태와 요청 검사&quot;]
+  v6[&quot;요청 제출&quot;]
+  v1 --&gt;|&quot;허용 시 진행한다&quot;| v2
+  v2 --&gt;|&quot;Valid일 때 진행한다&quot;| v3
+  v3 --&gt;|&quot;성공 시 확인한다&quot;| v4
+  v4 --&gt;|&quot;연결 후 검사한다&quot;| v5
+  v5 --&gt;|&quot;검사 통과 시 허용한다&quot;| v6</pre>
+<p>설정 검증이 Adjusted나 Invalid를 반환하면 적용하지 않으며, 핸들러 오류도 그대로 반환합니다. 성공 후 스트림 연결이 빠지면 활성 목록을 비우고 오류를 반환합니다. 제출 시에는 카메라 소속, Pending 상태와 제어 목록도 검사하고 버퍼가 없는 요청을 거부하도록 문서화되어 있습니다. 버퍼는 완료 콜백까지 유효해야 하며 타임아웃으로 남은 펜스는 재사용 전에 회수해야 합니다.</p>
+<h2 id="d1-section-3">cam은 언제 제출을 건너뛸까?</h2>
+<p>촬영 제한이 0이 아니고 제출 횟수에 도달한 경우에만 cam은 이 제한 때문에 제출을 건너뜁니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청 준비&quot;]
+  v2[&quot;제출 제한 검사&quot;]
+  v3[&quot;제한 도달 반환&quot;]
+  v4[&quot;스크립트 유무 검사&quot;]
+  v5[&quot;제어값 병합&quot;]
+  v6[&quot;제출 횟수 증가&quot;]
+  v7[&quot;Camera 제출&quot;]
+  v1 --&gt;|&quot;이어진다&quot;| v2
+  v2 --&gt;|&quot;0이 아닌 제한에 도달하면 &lt;br/&gt;반환한다&quot;| v3
+  v2 --&gt;|&quot;그 밖에는 검사한다&quot;| v4
+  v4 --&gt;|&quot;있으면 병합한다&quot;| v5
+  v4 --&gt;|&quot;없으면 증가한다&quot;| v6
+  v5 --&gt;|&quot;병합 후 증가한다&quot;| v6
+  v6 --&gt;|&quot;증가 후 제출한다&quot;| v7</pre>
+<p>cam은 각 요청에 스트림별 같은 인덱스의 버퍼를 붙이며 요청 생성이나 버퍼 추가 실패를 반환합니다. 스크립트가 있으면 제출 직전 같은 횟수의 제어값을 덮어쓰도록 병합하고, 없어도 횟수를 늘려 제출합니다. 횟수는 제출 결과를 받기 전에 늘어납니다. 핸들러는 해당 제어값이 요청 버퍼의 프레임에 적용되도록 장치를 설정해야 하지만 구체적 적용 구현은 여기서 확인되지 않습니다.</p>
+<h2 id="d1-section-4">맨 앞 요청의 준비가 늦으면?</h2>
+<p>대기열 맨 앞 요청이 준비되지 않았거나 장치 한도에 도달하면 뒤 요청이 준비됐어도 대기열 처리가 멈춥니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청 대기열 등록&quot;]
+  v2[&quot;펜스 검사&quot;]
+  v3[&quot;즉시 준비 신호&quot;]
+  v4[&quot;펜스 대기&quot;]
+  v5[&quot;타임아웃 취소&quot;]
+  v6[&quot;비동기 준비 신호&quot;]
+  v7[&quot;대기열 재처리&quot;]
+  v8[&quot;장치 한도 검사&quot;]
+  v9[&quot;맨 앞 준비 검사&quot;]
+  v10[&quot;처리 중단&quot;]
+  v11[&quot;준비된 요청 꺼내기&quot;]
+  v12[&quot;장치 제출 경로&quot;]
+  v1 --&gt;|&quot;준비를 시작한다&quot;| v2
+  v2 --&gt;|&quot;펜스가 없으면 신호한다&quot;| v3
+  v2 --&gt;|&quot;펜스가 있으면 기다린다&quot;| v4
+  v4 --&gt;|&quot;타임아웃이면 취소한다&quot;| v5
+  v4 --&gt;|&quot;모두 신호되면 준비를 알린다&quot;| v6
+  v5 --&gt;|&quot;취소 후 준비를 알린다&quot;| v6
+  v3 --&gt;|&quot;호출한다&quot;| v7
+  v6 --&gt;|&quot;호출한다&quot;| v7
+  v7 --&gt;|&quot;먼저 검사한다&quot;| v8
+  v8 --&gt;|&quot;목록 크기가 최대치와 같으면 &lt;br/&gt;중단한다&quot;| v10
+  v8 --&gt;|&quot;최대치와 다르면 검사한다&quot;| v9
+  v9 --&gt;|&quot;준비되지 않았으면 중단한다&quot;| v10
+  v9 --&gt;|&quot;준비됐으면 꺼낸다&quot;| v11
+  v11 --&gt;|&quot;꺼낸 뒤 처리한다&quot;| v12
+  v12 --&gt;|&quot;대기 요청이 남으면 다시 &lt;br/&gt;검사한다&quot;| v8</pre>
+<p>핸들러는 요청을 대기열에 넣고 300ms 준비를 시작합니다. 펜스가 모두 신호되면 준비 신호를 보내고, 타임아웃이면 요청을 취소한 뒤 신호를 보냅니다. 준비 신호와 요청 완료는 재처리를 부르며, 준비된 맨 앞 요청은 대기열에서 먼저 꺼내 장치 제출 경로로 넘깁니다. 따라서 앞 요청이 아직 준비 대기열의 맨 앞에 있는 동안에는 뒤 요청이 그 요청을 건너뛰어 장치에 제출되지 않습니다.</p>
+<h2 id="d1-section-5">장치 제출이 실패하면 어떤 신호가 먼저 올까?</h2>
+<p>장치 제출이 실패하면 남은 각 버퍼를 취소하고 버퍼 완료 신호를 보낸 뒤 요청을 완료하지만, 앞 요청이 Pending이면 요청 완료 통지는 기다립니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;장치 제출 전 등록&quot;]
+  v2[&quot;취소 여부 검사&quot;]
+  v3[&quot;장치 제출&quot;]
+  v4[&quot;제출 실패&quot;]
+  v5[&quot;남은 버퍼 취소와 신호&quot;]
+  v6[&quot;명시적 요청 완료&quot;]
+  v7[&quot;완료 목록 앞 검사&quot;]
+  v8[&quot;순서대로 통지&quot;]
+  v9[&quot;첫 Pending에서 중지&quot;]
+  v1 --&gt;|&quot;등록 후 검사한다&quot;| v2
+  v2 --&gt;|&quot;이미 취소됐으면 완료한다&quot;| v6
+  v2 --&gt;|&quot;취소되지 않았으면 제출한다&quot;| v3
+  v3 --&gt;|&quot;0이 아니면 실패한다&quot;| v4
+  v4 --&gt;|&quot;남은 버퍼를 취소한다&quot;| v5
+  v5 --&gt;|&quot;신호 후 완료한다&quot;| v6
+  v6 --&gt;|&quot;목록을 검사한다&quot;| v7
+  v7 --&gt;|&quot;Pending이 아니면 꺼내 알린다&quot;| v8
+  v8 --&gt;|&quot;다음 앞을 검사한다&quot;| v7
+  v7 --&gt;|&quot;Pending이면 멈춘다&quot;| v9</pre>
+<p>이미 취소된 요청은 장치에 제출하지 않고 완료합니다. 일반 버퍼 완료는 신호를 보낸 뒤 추적을 갱신하고 마지막 버퍼인지 반환하지만 요청을 자동 완료하지 않으므로, 핸들러는 필요한 작업 후 명시적으로 완료해야 합니다. 요청 상태는 내부 취소 플래그로 정합니다. 취소된 버퍼의 완료가 플래그를 설정할 수 있고, 요청 취소 경로도 남은 버퍼가 없어도 플래그를 설정합니다. 완료 호출이 반환된 뒤 핸들러는 그 요청에 접근해서는 안 됩니다.</p>
+<h2 id="d1-section-6">애플리케이션에서 무엇을 확인할까?</h2>
+<p>cam은 취소된 요청은 처리하지 않고 그 외 요청의 처리는 이벤트 루프로 미룹니다.</p>
+<p>처리 시 촬영 제한에 이미 도달했다면 추가 처리도 건너뜁니다. 단일 스트림 테스트는 정상 완료 요청과 성공 버퍼를 세어 수가 같은지 확인하도록 작성됐지만 실행 결과는 제공되지 않았습니다. 다음에는 사용 중인 핸들러의 메타데이터 작성과 cam의 생략된 출력 처리를 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
