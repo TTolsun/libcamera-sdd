@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [요청 재사용, 카메라 발견과 제거, Android 장치 열기](https://ttolsun.github.io/libcamera-sdd/upstream/camera-conditions-9b18b442/) · [근거와 자동 검토 범위](publication/camera-conditions-9b18b442.json) · 9b18b442 기준 보충 자료
+
 - [정지 중 취소한 요청이 왜 다시 큐에 들어갈까요?](https://ttolsun.github.io/libcamera-sdd/upstream/stop-9b18b442/) · [근거와 검토 범위](publication/stop-9b18b442.json) · 9b18b442 기준 보충 자료
 
 - [설계 개념별 목차](https://ttolsun.github.io/libcamera-sdd/) · [다중 카메라 라우팅](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-6) · [Android 정지와 버퍼 수명](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-1) · [추가 탐색과 전권 검토 기록](publication/concept-8b48f906/README.md)
