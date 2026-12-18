@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통계가 도착했는데 왜 요청 순번으로 제어값을 찾지 않을까요? · 설계서</title><link rel="stylesheet" href="./assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="chapter-12.html"><link rel="alternate" hreflang="en" href="en/chapter-12.html"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>설계서</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="chapter-12.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/chapter-12.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-12.pdf" download="chapter-12.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-12.md" download="chapter-12.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="Camera-design.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-8779a905898386e47543f08a" open><summary>시작하기</summary><a href="index.html">카메라 장치부터 프레임 결과까지</a><a href="chapter-04.html">연결에 성공했는데 색 공간도 같을까요?</a><a href="chapter-05.html">캡처 장치를 준비했는데 왜 아직 버퍼가 없을까요?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">장치를 찾았는데 왜 카메라가 생기지 않을까요?</a><a href="chapter-02.html">두 스트림을 요청했는데 하나만 남거나 적용이 실패하는 이유</a><a href="chapter-03.html">설정이 조정됐는데도 왜 협상이 실패할까요?</a><a href="chapter-09.html">외부 카메라를 발견했는데 왜 바로 알림이 오지 않을까요?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">촬영이 끝났는데 왜 요청을 바로 다시 넣지 않을까요?</a><a href="chapter-07.html">요청이 끝났는데 버퍼를 다시 넣을 수 없는 이유</a><a href="chapter-08.html">장치를 멈췄는데 대기 요청은 왜 장치 중단 뒤에 취소될까요?</a><a href="chapter-10.html">촬영 요청을 넣었는데 왜 아직 카메라 큐에 없을까요?</a><a href="chapter-11.html">서명이 유효한 모듈인데 왜 프록시를 받지 못할까요?</a><a href="chapter-12.html" aria-current="page">통계가 도착했는데 왜 요청 순번으로 제어값을 찾지 않을까요?</a><a href="chapter-13.html">버퍼가 돌아왔는데 왜 요청은 아직 끝나지 않을까요?</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">설계서 <span>/</span> 통계가 도착했는데 왜 요청 순번으로 제어값을 찾지 않을까요?</p><h1>통계가 도착했는데 왜 요청 순번으로 제어값을 찾지 않을까요?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#section-1">통계에 대응하는 순번은 무엇일까요?</a></li>
+<li><a href="#section-2">통계 버퍼가 도착하면 무엇을 전달할까요?</a></li>
+<li><a href="#section-3">조회와 요청 완료는 언제 일어날까요?</a></li>
+<li><a href="#section-4">요청 수가 적으면 적용이 보장될까요?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">통계에 대응하는 순번은 무엇일까요?</h2>
+<p>요청 순번이 같을 것이라 예상하기 쉽지만, 통계가 가리키는 프레임의 순번은 별도로 확인해야 합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청 순번&quot;]
+  v2[&quot;큐에 들어간 순서&quot;]
+  v3[&quot;통계 버퍼 순번&quot;]
+  v4[&quot;지연 제어 조회&quot;]
+  v1 --&gt;|&quot;추적한다&quot;| v2
+  v2 --&gt;|&quot;일치를 보장하지 않는다&quot;| v3
+  v3 --&gt;|&quot;조회 키를 제공한다&quot;| v4</pre>
+<p>예를 들어 요청과 통계 버퍼의 순번이 다르면 요청 순번으로 찾으리라는 예상은 맞지 않습니다. 요청 순번은 요청을 큐에 넣은 순서를 나타내며 이미지 순번과 일치한다고 보장되지 않습니다.</p>
+<h2 id="section-2">통계 버퍼가 도착하면 무엇을 전달할까요?</h2>
+<p>rkisp1은 정상 통계 버퍼의 메타데이터 순번으로 지연 제어를 조회해 IPA에 전달합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;통계 버퍼 도착&quot;]
+  v2[&quot;프레임 정보 확인&quot;]
+  v3[&quot;정보 없음 반환&quot;]
+  v4[&quot;취소 상태 확인&quot;]
+  v5[&quot;취소 처리와 완료 시도&quot;]
+  v6[&quot;버퍼 순번 조회&quot;]
+  v7[&quot;IPA 통계 처리&quot;]
+  v1 --&gt;|&quot;확인한다&quot;| v2
+  v2 --&gt;|&quot;없으면 반환한다&quot;| v3
+  v2 --&gt;|&quot;있으면 확인한다&quot;| v4
+  v4 --&gt;|&quot;취소되면 처리한다&quot;| v5
+  v4 --&gt;|&quot;취소되지 않으면 조회한다&quot;| v6
+  v6 --&gt;|&quot;조회 결과를 전달한다&quot;| v7</pre>
+<p>프레임 정보를 찾지 못하면 바로 반환하고, 취소된 통계 버퍼는 메타데이터 처리 완료로 표시한 뒤 요청 완료를 시도합니다. 정상 경로에서는 조회 결과와 함께 프레임 정보의 식별자와 통계 버퍼 cookie를 전달하며, raw 이미지 경로에서는 별도로 이미지 순번을 조회하고 cookie 자리에 0을 전달합니다.</p>
+<h2 id="section-3">조회와 요청 완료는 언제 일어날까요?</h2>
+<p>프레임 시작의 제어 적용과 통계 도착 후의 조회, 요청 완료는 서로 다른 책임입니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;ISP 프레임 시작&quot;]
+  v2[&quot;지연 제어 적용 호출&quot;]
+  v3[&quot;통계 버퍼 정상 처리&quot;]
+  v4[&quot;제어 조회와 IPA 전달&quot;]
+  v5[&quot;요청 완료 조건 검사&quot;]
+  v6[&quot;조건 미충족 반환&quot;]
+  v7[&quot;요청 완료&quot;]
+  v1 --&gt;|&quot;신호로 호출한다&quot;| v2
+  v2 --&gt;|&quot;값을 기록하는지는 확인되지 &lt;br/&gt;않는다&quot;| v4
+  v3 --&gt;|&quot;조회해 전달한다&quot;| v4
+  v4 --&gt;|&quot;완료로 이어지는 경로는 &lt;br/&gt;확인되지 않는다&quot;| v5
+  v5 --&gt;|&quot;조건이 부족하면 반환한다&quot;| v6
+  v5 --&gt;|&quot;조건을 충족하면 완료한다&quot;| v7</pre>
+<p>프레임 시작 신호는 적용 함수를 호출하도록 연결되어 있지만, 제공된 코드만으로 적용 성공을 확인할 수는 없습니다. 요청 완료 시에는 미완료 버퍼와 메타데이터를 확인하고 raw가 아니면 파라미터 버퍼 반환도 기다리므로, 조회와 완료를 하나로 취급하면 아직 기다려야 하는 경우를 설명할 수 없습니다. 호출자는 완료 콜백까지 버퍼를 유효하게 유지해야 합니다.</p>
+<h2 id="section-4">요청 수가 적으면 적용이 보장될까요?</h2>
+<p>제공된 범위만으로는 이력이 16개인지, 유지되는 요청 수가 얼마일 때 적용이 보장되는지 판단할 수 없습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;RPi 현재 요청&quot;]
+  v2[&quot;지연 제어 목록&quot;]
+  v3[&quot;즉시 제어 큐&quot;]
+  v4[&quot;delayContext 확인&quot;]
+  v5[&quot;기한 도래 제어 병합&quot;]
+  v6[&quot;미도래 제어 유지&quot;]
+  v1 --&gt;|&quot;지연 제어를 담는다&quot;| v2
+  v1 --&gt;|&quot;나머지 제어를 넣는다&quot;| v3
+  v3 --&gt;|&quot;앞 항목을 검사한다&quot;| v4
+  v4 --&gt;|&quot;기한이 됐으면 병합한다&quot;| v5
+  v4 --&gt;|&quot;기한 전이면 유지한다&quot;| v6
+  v5 --&gt;|&quot;목록에 합친다&quot;| v2</pre>
+<p>별도 RPi 경로에서는 지연 제어와 즉시 제어를 나누고, delayContext에 도달한 즉시 제어만 다시 합칩니다. 이는 rkisp1 이력의 크기나 적용 보장을 증명하지 않습니다. 다음으로 DelayedControls의 선언과 구현에서 저장 용량, 순번 변환, 덮어쓰기 조건과 요청 수 제한의 관계를 직접 확인하세요.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-11.html"><small>이전</small>서명이 유효한 모듈인데 왜 프록시를 받지 못할까요? ←</a><a class="next" href="chapter-13.html"><small>다음</small>버퍼가 돌아왔는데 왜 요청은 아직 끝나지 않을까요? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#section-1">통계에 대응하는 순번은 무엇일까요?</a></li>
+<li><a href="#section-2">통계 버퍼가 도착하면 무엇을 전달할까요?</a></li>
+<li><a href="#section-3">조회와 요청 완료는 언제 일어날까요?</a></li>
+<li><a href="#section-4">요청 수가 적으면 적용이 보장될까요?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "storageRoot": "../"}</script><script defer src="./assets/site.js?v=2ca517c4bf"></script><script defer src="./assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

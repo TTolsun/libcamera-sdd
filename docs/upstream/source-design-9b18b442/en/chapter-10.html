@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why isn't my capture request in the camera queue yet? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-10.html"><link rel="alternate" hreflang="en" href="chapter-10.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-10.html">한국어</a><a lang="en" hreflang="en" href="chapter-10.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-10.pdf" download="chapter-10.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-10.md" download="chapter-10.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">From Camera Device to Frame Result</a><a href="chapter-04.html">The connection succeeded, but do the color spaces match?</a><a href="chapter-05.html">Why are there still no buffers after preparing the capture device?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">Why is no camera created after a device is found?</a><a href="chapter-02.html">Why requesting two streams can leave one stream or cause configuration to fail</a><a href="chapter-03.html">Why can negotiation fail after a configuration is adjusted?</a><a href="chapter-09.html">Why isn&#x27;t an external camera reported as soon as it&#x27;s detected?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why isn&#x27;t the request queued again as soon as capture finishes?</a><a href="chapter-07.html">Why a buffer cannot be added to a new request after completion when a fence remains</a><a href="chapter-08.html">Why are pending requests canceled after the device stops?</a><a href="chapter-10.html" aria-current="page">Why isn&#x27;t my capture request in the camera queue yet?</a><a href="chapter-11.html">Why don&#x27;t I get a proxy for a module with a valid signature?</a><a href="chapter-12.html">Why not look up controls by request sequence when statistics arrive?</a><a href="chapter-13.html">Why is the request still incomplete after the buffers return?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why isn't my capture request in the camera queue yet?</p><h1>Why isn't my capture request in the camera queue yet?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Does storing a request trigger capture immediately?</a></li>
+<li><a href="#section-2">What does the Android descriptor contain?</a></li>
+<li><a href="#section-3">How far does buffer submission proceed before startup?</a></li>
+<li><a href="#section-4">Are all pending requests submitted at startup?</a></li>
+<li><a href="#section-5">Who cleans up completed requests and buffers?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Does storing a request trigger capture immediately?</h2>
+<p>A request can wait even after buffer submission succeeds if the camera is not yet running.</p>
+<pre class="mermaid">flowchart TB
+  v1["Android descriptor"]
+  v2["Android request information"]
+  v3["V4L2 buffer submission"]
+  v4["V4L2 pending list"]
+  v1 --&gt;|"stores"| v2
+  v3 --&gt;|"adds on success before &lt;br/&gt;startup"| v4</pre>
+<p>A developer who submits a buffer before startup may expect a successful return to mean it entered the camera queue, but the V4L2 implementation puts the request on a pending list. Android has a separate descriptor declaration for request information, and the supplied material does not show a direct call between the two paths.</p>
+<h2 id="section-2">What does the Android descriptor contain?</h2>
+<p>The descriptor is declared to hold a request's buffers and metadata and track post-processing targets separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request descriptor"]
+  v2["Stream buffer"]
+  v3["Fence and buffer references"]
+  v4["Post-processing target map"]
+  v5["Post-processing mutex"]
+  v1 --&gt;|"contains"| v2
+  v2 --&gt;|"has"| v3
+  v1 --&gt;|"has"| v4
+  v5 --&gt;|"is declared to protect"| v4</pre>
+<p>A stream buffer includes fences, a buffer handle pointer, an owned frame buffer and post-processing targets. A separate flag indicates completion. Combining post-processing tracking and request completion into one state would make it difficult to represent which streams still need post-processing. The declarations alone do not reveal when fences are waited on or buffers are returned.</p>
+<h2 id="section-3">How far does buffer submission proceed before startup?</h2>
+<p>After a buffer is added at a valid index, the request pointer goes on the pending list if the camera is not running.</p>
+<pre class="mermaid">flowchart TB
+  v1["qbuf entry"]
+  v2["Request pool index check"]
+  v3["Return EINVAL"]
+  v4["Add buffer"]
+  v5["Return ENOMEM"]
+  v6["Running state check"]
+  v7["Add to pending list"]
+  v8["Merge controls"]
+  v9["Queue to camera"]
+  v10["Return queue error"]
+  v11["Return success"]
+  v1 --&gt;|"checks"| v2
+  v2 --&gt;|"returns if out of range"| v3
+  v2 --&gt;|"proceeds if valid"| v4
+  v4 --&gt;|"returns on failure"| v5
+  v4 --&gt;|"checks on success"| v6
+  v6 --&gt;|"adds if not running"| v7
+  v7 --&gt;|"returns after adding"| v11
+  v6 --&gt;|"merges if running"| v8
+  v8 --&gt;|"attempts after merging"| v9
+  v9 --&gt;|"returns on failure"| v10
+  v9 --&gt;|"returns on success"| v11</pre>
+<p>The request pool owns the requests, and the pending list holds their pointers. If the camera is running instead, the implementation merges controls into the request and immediately attempts to queue it, translating an EACCES failure to EBUSY. The index is checked against the request pool; the allocated buffer array size is not separately checked at this point.</p>
+<h2 id="section-4">Are all pending requests submitted at startup?</h2>
+<p>When the initial start succeeds, pending requests are submitted in order, but the list remains intact if submission fails partway through.</p>
+<pre class="mermaid">flowchart TB
+  v1["streamOn entry"]
+  v2["Running state check"]
+  v3["Return already running"]
+  v4["Start camera"]
+  v5["Return start error"]
+  v6["Clear controls and mark &lt;br/&gt;running"]
+  v7["Queue pending requests"]
+  v8["Return queue error"]
+  v9["Clear pending list"]
+  v10["Return start success"]
+  v1 --&gt;|"checks"| v2
+  v2 --&gt;|"returns if running"| v3
+  v2 --&gt;|"starts if not running"| v4
+  v4 --&gt;|"returns on failure"| v5
+  v4 --&gt;|"updates on success"| v6
+  v6 --&gt;|"attempts for each pending &lt;br/&gt;request"| v7
+  v7 --&gt;|"returns if any fail"| v8
+  v7 --&gt;|"clears if all succeed"| v9
+  v9 --&gt;|"returns after clearing"| v10</pre>
+<p>If submitting a pending request fails, earlier requests may already be queued, but the running flag remains true and the list is not cleared. Calling start again in this state returns immediately at the running check, so that call does not retry the remaining list. The stop path while running clears the list first, but leaves the running flag unchanged if stopping fails.</p>
+<h2 id="section-5">Who cleans up completed requests and buffers?</h2>
+<p>For a completion that was not canceled, the callback records metadata and reuses the request; buffers are freed through a separate path.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion callback"]
+  v2["Cancellation check"]
+  v3["Return for canceled request"]
+  v4["Save completion metadata"]
+  v5["Attempt event notification"]
+  v6["Reuse request and notify &lt;br/&gt;availability"]
+  v7["Query completed list"]
+  v8["Copy and clear list"]
+  v9["Call freeBuffers"]
+  v10["Clear pending list and pool"]
+  v11["Request allocator buffer &lt;br/&gt;release"]
+  v1 --&gt;|"checks"| v2
+  v2 --&gt;|"returns if canceled"| v3
+  v2 --&gt;|"saves if not canceled"| v4
+  v4 --&gt;|"attempts after saving"| v5
+  v5 --&gt;|"proceeds regardless of &lt;br/&gt;success"| v6
+  v7 --&gt;|"copies and clears"| v8
+  v9 --&gt;|"clears"| v10
+  v10 --&gt;|"requests release after &lt;br/&gt;clearing"| v11</pre>
+<p>Even if event notification fails, the callback logs the error and continues to reuse the request and increment the available count. Canceled requests skip that processing. Querying the completed list copies only metadata and clears the list; a separate buffer release path clears the request pool and then asks the allocator to free the buffers. Next, check the caller and allocator contracts for how the buffer counts relate to one another and what recovery procedure applies after a failure.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-09.html"><small>Previous</small>Why isn't an external camera reported as soon as it's detected? ←</a><a class="next" href="chapter-11.html"><small>Next</small>Why don't I get a proxy for a module with a valid signature? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Does storing a request trigger capture immediately?</a></li>
+<li><a href="#section-2">What does the Android descriptor contain?</a></li>
+<li><a href="#section-3">How far does buffer submission proceed before startup?</a></li>
+<li><a href="#section-4">Are all pending requests submitted at startup?</a></li>
+<li><a href="#section-5">Who cleans up completed requests and buffers?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why are there still no buffers after preparing the capture device? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-05.html"><link rel="alternate" hreflang="en" href="chapter-05.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-05.html">한국어</a><a lang="en" hreflang="en" href="chapter-05.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-05.pdf" download="chapter-05.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-05.md" download="chapter-05.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">From Camera Device to Frame Result</a><a href="chapter-04.html">The connection succeeded, but do the color spaces match?</a><a href="chapter-05.html" aria-current="page">Why are there still no buffers after preparing the capture device?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">Why is no camera created after a device is found?</a><a href="chapter-02.html">Why requesting two streams can leave one stream or cause configuration to fail</a><a href="chapter-03.html">Why can negotiation fail after a configuration is adjusted?</a><a href="chapter-09.html">Why isn&#x27;t an external camera reported as soon as it&#x27;s detected?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why isn&#x27;t the request queued again as soon as capture finishes?</a><a href="chapter-07.html">Why a buffer cannot be added to a new request after completion when a fence remains</a><a href="chapter-08.html">Why are pending requests canceled after the device stops?</a><a href="chapter-10.html">Why isn&#x27;t my capture request in the camera queue yet?</a><a href="chapter-11.html">Why don&#x27;t I get a proxy for a module with a valid signature?</a><a href="chapter-12.html">Why not look up controls by request sequence when statistics arrive?</a><a href="chapter-13.html">Why is the request still incomplete after the buffers return?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why are there still no buffers after preparing the capture device?</p><h1>Why are there still no buffers after preparing the capture device?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">What must be supplied after preparation?</a></li>
+<li><a href="#section-2">Which notification should we wait for?</a></li>
+<li><a href="#section-3">How is the requested count used?</a></li>
+<li><a href="#section-4">What should you check after supplying buffers?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">What must be supplied after preparation?</h2>
+<p>Even after import preparation succeeds, the caller must supply the actual frame buffers later.</p>
+<pre class="mermaid">flowchart TB
+  v1["Capture device"]
+  v2["Notification setup"]
+  v3["Disabled notification"]
+  v4["Import preparation"]
+  v5["Driver buffer management"]
+  v6["Caller#39;s frame buffers"]
+  v7["Buffer queue"]
+  v1 --&gt;|"Prepares separately"| v2
+  v2 --&gt;|"Creates"| v3
+  v1 --&gt;|"Prepares separately"| v4
+  v4 --&gt;|"Requests"| v5
+  v1 --&gt;|"Receives"| v7
+  v6 --&gt;|"Caller supplies"| v7</pre>
+<p>A request to prepare buffers might seem to allocate memory, but import preparation only requests driver buffer management. After it succeeds, the caller can supply external or previously exported buffers. Combining notification setup and import preparation makes it difficult to explain how a notification can exist before actual buffers are supplied. The provided implementation does not show either entry point calling the other or establish the caller's execution order.</p>
+<h2 id="section-2">Which notification should we wait for?</h2>
+<p>Capture sets up a read notification, and output sets up a write notification; both are initially disabled.</p>
+<pre class="mermaid">flowchart TB
+  v1["Default open"]
+  v2["Capability and support &lt;br/&gt;checks"]
+  v3["Device direction selection"]
+  v4["Open with handle"]
+  v5["Duplication and support &lt;br/&gt;check"]
+  v6["Specified direction &lt;br/&gt;selection"]
+  v7["Read notification"]
+  v8["Write notification"]
+  v9["Disabled connection"]
+  v10["Format initialization"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Selects on success"| v3
+  v4 --&gt;|"Checks"| v5
+  v5 --&gt;|"Selects on success"| v6
+  v3 --&gt;|"Selects for capture"| v7
+  v3 --&gt;|"Selects for output"| v8
+  v6 --&gt;|"Selects for capture"| v7
+  v6 --&gt;|"Selects for output"| v8
+  v7 --&gt;|"Connects"| v9
+  v8 --&gt;|"Connects"| v9
+  v9 --&gt;|"Initializes"| v10</pre>
+<p>The default open selects a direction from the device capabilities and also handles metadata types. Opening with an existing handle duplicates it and uses the video direction specified by the caller; the code shown does not accept metadata types. A failed check or format initialization returns an error; if format initialization fails, the notification has already been created.</p>
+<h2 id="section-3">How is the requested count used?</h2>
+<p>Import preparation uses the requested count for the driver request and, on success, to create the cache.</p>
+<pre class="mermaid">flowchart TB
+  v1["Import request"]
+  v2["Existing cache check"]
+  v3["Duplicate error"]
+  v4["DMA-BUF type setup"]
+  v5["Driver buffer request"]
+  v6["Request error return"]
+  v7["Requested count cache"]
+  v8["Preparation success"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if cache exists"| v3
+  v2 --&gt;|"Sets if no cache exists"| v4
+  v4 --&gt;|"Requests"| v5
+  v5 --&gt;|"Returns on failure"| v6
+  v5 --&gt;|"Creates on success"| v7
+  v7 --&gt;|"Completes"| v8</pre>
+<p>If a cache already exists, the implementation returns -EINVAL. This differs from the comment's description of -EBUSY, so check the implementation when interpreting the return value. If the driver request fails, no cache is created, but the memory type has already changed to DMA-BUF. The provided code does not show how many buffers the driver actually allocated.</p>
+<h2 id="section-4">What should you check after supplying buffers?</h2>
+<p>Queue requests are rejected while streaming is being stopped, and the cache and frame buffers must also meet the required conditions.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer use"]
+  v2["Stopping state check"]
+  v3["Queue cache check"]
+  v4["Index acquisition"]
+  v5["Plane count check"]
+  v6["Continuity check"]
+  v7["Queue follow-up"]
+  v8["Error return"]
+  v9["Fatal log"]
+  v10["Release cache check"]
+  v11["Cache removal"]
+  v12["Release result"]
+  v1 --&gt;|"Checks on queue request"| v2
+  v2 --&gt;|"Rejects if Stopping"| v8
+  v2 --&gt;|"Checks otherwise"| v3
+  v3 --&gt;|"Logs Fatal if no cache &lt;br/&gt;exists, followed by a &lt;br/&gt;return statement for -ENOENT"| v9
+  v3 --&gt;|"Obtains an index if cache &lt;br/&gt;exists"| v4
+  v4 --&gt;|"Returns if acquisition fails"| v8
+  v4 --&gt;|"Checks after acquisition"| v5
+  v5 --&gt;|"Returns the index and fails &lt;br/&gt;if fewer than required"| v8
+  v5 --&gt;|"Continues if equal to the &lt;br/&gt;required count"| v7
+  v5 --&gt;|"Checks if more than required"| v6
+  v6 --&gt;|"Returns the index and fails &lt;br/&gt;if not contiguous"| v8
+  v6 --&gt;|"Continues if contiguous"| v7
+  v1 --&gt;|"Checks on release request"| v10
+  v10 --&gt;|"Returns 0 if no cache exists"| v12
+  v10 --&gt;|"Removes cache if present"| v11
+  v11 --&gt;|"Requests a count of 0 and &lt;br/&gt;returns success or failure"| v12</pre>
+<p>Stopping is the state while streaming is being stopped. In other states, a missing cache triggers a Fatal log. The code has a return statement for -ENOENT after the log, but it is unclear whether execution actually reaches it. After an index is acquired, fewer planes than required cause failure; if there are more, only contiguous buffers pass this check. Failure at this check returns the acquired index. On release, if there is no cache, the function returns 0 without a driver request. If a cache exists, it is removed before requesting a count of 0, so it is already gone even if the request fails. Check the release result and do not queue again after release. Then examine the additional implementation for notification activation and the normal queue completion path.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-04.html"><small>Previous</small>The connection succeeded, but do the color spaces match? ←</a><a class="next" href="chapter-06.html"><small>Next</small>Why isn't the request queued again as soon as capture finishes? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">What must be supplied after preparation?</a></li>
+<li><a href="#section-2">Which notification should we wait for?</a></li>
+<li><a href="#section-3">How is the requested count used?</a></li>
+<li><a href="#section-4">What should you check after supplying buffers?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

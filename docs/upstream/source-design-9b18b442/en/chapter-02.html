@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why requesting two streams can leave one stream or cause configuration to fail · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-02.html"><link rel="alternate" hreflang="en" href="chapter-02.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-02.html">한국어</a><a lang="en" hreflang="en" href="chapter-02.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-02.pdf" download="chapter-02.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-02.md" download="chapter-02.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">From Camera Device to Frame Result</a><a href="chapter-04.html">The connection succeeded, but do the color spaces match?</a><a href="chapter-05.html">Why are there still no buffers after preparing the capture device?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">Why is no camera created after a device is found?</a><a href="chapter-02.html" aria-current="page">Why requesting two streams can leave one stream or cause configuration to fail</a><a href="chapter-03.html">Why can negotiation fail after a configuration is adjusted?</a><a href="chapter-09.html">Why isn&#x27;t an external camera reported as soon as it&#x27;s detected?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why isn&#x27;t the request queued again as soon as capture finishes?</a><a href="chapter-07.html">Why a buffer cannot be added to a new request after completion when a fence remains</a><a href="chapter-08.html">Why are pending requests canceled after the device stops?</a><a href="chapter-10.html">Why isn&#x27;t my capture request in the camera queue yet?</a><a href="chapter-11.html">Why don&#x27;t I get a proxy for a module with a valid signature?</a><a href="chapter-12.html">Why not look up controls by request sequence when statistics arrive?</a><a href="chapter-13.html">Why is the request still incomplete after the buffers return?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why requesting two streams can leave one stream or cause configuration to fail</p><h1>Why requesting two streams can leave one stream or cause configuration to fail</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Why isn't a two-stream request applied as requested?</a></li>
+<li><a href="#section-2">Do two paths preserve both streams?</a></li>
+<li><a href="#section-3">What does the sensor check again after validation?</a></li>
+<li><a href="#section-4">Do other pipelines apply configuration in the same order?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Why isn't a two-stream request applied as requested?</h2>
+<p>Even if you request two streams and a 10-bit sensor configuration, only one stream remains when there is one path, and sensor configuration may fail later.</p>
+<pre class="mermaid">flowchart TB
+  v1["Two-stream request"]
+  v2["Empty list check"]
+  v3["Sensor configuration &lt;br/&gt;presence check"]
+  v4["Configuration validity and &lt;br/&gt;bit depth check"]
+  v5["Return Invalid"]
+  v6["Adjustment to path count"]
+  v7["Subsequent configuration &lt;br/&gt;and link initialization"]
+  v8["Configuration presence check"]
+  v9["Direct format application"]
+  v10["Explicit configuration &lt;br/&gt;application"]
+  v11["CameraSensorRaw support &lt;br/&gt;check"]
+  v12["Return configuration error"]
+  v1 --&gt;|"Check"| v2
+  v2 --&gt;|"Return if empty"| v5
+  v2 --&gt;|"Proceed if not empty"| v3
+  v3 --&gt;|"Check if a configuration &lt;br/&gt;exists"| v4
+  v3 --&gt;|"Proceed if no configuration &lt;br/&gt;exists"| v6
+  v4 --&gt;|"Return if invalid or the &lt;br/&gt;bit depth is not allowed"| v5
+  v4 --&gt;|"Proceed if both checks pass"| v6
+  v6 --&gt;|"Can be applied separately &lt;br/&gt;after validation passes"| v7
+  v7 --&gt;|"If link initialization &lt;br/&gt;succeeds, check for a &lt;br/&gt;configuration"| v8
+  v8 --&gt;|"Call if no configuration &lt;br/&gt;exists"| v9
+  v8 --&gt;|"Call if a configuration &lt;br/&gt;exists"| v10
+  v10 --&gt;|"If the sensor is &lt;br/&gt;CameraSensorRaw, check &lt;br/&gt;support"| v11
+  v11 --&gt;|"Return if the bit depth or &lt;br/&gt;output size is unsupported"| v12</pre>
+<p>An empty stream configuration is Invalid. If an explicit sensor configuration is present, it must pass both basic validity checks and the 8, 10, or 12-bit restriction before proceeding to the stream count limit. Trimming excess streams sets the status at this stage to Adjusted. For example, if the first stream is a processed image stream and a valid 10-bit configuration is requested, RkISP1 with one path trims the second stream. During a separate application step later, configuration may fail if the sensor is CameraSensorRaw and does not support a code for that bit depth or the exact output size.</p>
+<h2 id="section-2">Do two paths preserve both streams?</h2>
+<p>With two paths, the count limit alone does not reduce two streams, but the first stream's type and path compatibility still matter.</p>
+<pre class="mermaid">flowchart TB
+  v1["Stream count limit passed"]
+  v2["First stream type check"]
+  v3["Keep one RAW stream"]
+  v4["Remove remaining RAW streams"]
+  v5["Remaining stream count check"]
+  v6["First stream compatibility &lt;br/&gt;check on both paths"]
+  v7["Evaluate the second stream &lt;br/&gt;first"]
+  v8["Evaluate in original order"]
+  v1 --&gt;|"Proceed"| v2
+  v2 --&gt;|"Reduce to one if the first &lt;br/&gt;stream is RAW"| v3
+  v2 --&gt;|"Remove remaining RAW &lt;br/&gt;streams if the first stream &lt;br/&gt;is a processed image stream"| v4
+  v4 --&gt;|"Proceed"| v5
+  v5 --&gt;|"Check if two remain"| v6
+  v6 --&gt;|"Change the order if valid &lt;br/&gt;on both without changes"| v7
+  v6 --&gt;|"Keep the order if either &lt;br/&gt;requires changes or is &lt;br/&gt;invalid"| v8</pre>
+<p>If the first stream is RAW, only one stream remains. If it is a processed image stream, the remaining RAW entries are removed. If two processed image streams remain and the first is valid on both paths without changes, evaluation starts with the second stream. Path checks use copies of the configuration, and the supplied excerpt alone does not establish the final path assignment or validation result.</p>
+<h2 id="section-3">What does the sensor check again after validation?</h2>
+<p>If the sensor is CameraSensorRaw, it rechecks the supported bit depth and exact output size when applying an explicit configuration.</p>
+<pre class="mermaid">flowchart TB
+  v1["RkISP1 link initialization"]
+  v2["Sensor configuration &lt;br/&gt;presence check"]
+  v3["Explicit configuration &lt;br/&gt;application"]
+  v4["Direct format application"]
+  v5["Sensor return value check"]
+  v6["Internal pipeline &lt;br/&gt;configuration"]
+  v7["Return error"]
+  v1 --&gt;|"Proceed on success"| v2
+  v1 --&gt;|"Return on failure"| v7
+  v2 --&gt;|"Call if a configuration &lt;br/&gt;exists"| v3
+  v2 --&gt;|"Call if no configuration &lt;br/&gt;exists"| v4
+  v3 --&gt;|"Pass the result"| v5
+  v4 --&gt;|"Pass the result"| v5
+  v5 --&gt;|"Proceed if nonnegative"| v6
+  v5 --&gt;|"Return if negative"| v7</pre>
+<p>CameraSensorRaw validates the configuration, finds a code with the matching bit depth and an exact output size, and then applies the format. Applying the format itself can fail even if a supported code and size exist. On success, if an output pointer is provided, it returns the format actually applied. Size selection currently considers only the output size. Treating path compatibility and sensor support as one check cannot explain cases where a path is compatible but the sensor lacks the requested size. Check other sensor implementations for their configuration requirements.</p>
+<h2 id="section-4">Do other pipelines apply configuration in the same order?</h2>
+<p>Raspberry Pi configuration starts separately and cleans up buffers and external stream state before configuring the sensor.</p>
+<pre class="mermaid">flowchart TB
+  v1["Raspberry Pi configuration &lt;br/&gt;start"]
+  v2["Buffer and flag cleanup"]
+  v3["Sensor configuration &lt;br/&gt;presence check"]
+  v4["Explicit configuration &lt;br/&gt;application"]
+  v5["Direct format application"]
+  v6["Sensor return value check"]
+  v7["Platform configuration and &lt;br/&gt;result check"]
+  v8["IPA configuration"]
+  v9["Return error"]
+  v1 --&gt;|"Clean up"| v2
+  v2 --&gt;|"Proceed"| v3
+  v3 --&gt;|"Call if a configuration &lt;br/&gt;exists"| v4
+  v3 --&gt;|"Call if no configuration &lt;br/&gt;exists"| v5
+  v4 --&gt;|"Pass the return value"| v6
+  v5 --&gt;|"Pass the return value"| v6
+  v6 --&gt;|"Proceed if zero"| v7
+  v6 --&gt;|"Return if nonzero"| v9
+  v7 --&gt;|"Proceed on success"| v8
+  v7 --&gt;|"Return on failure"| v9</pre>
+<p>Even if sensor configuration fails, buffer release and flag initialization have already run. IPA configuration proceeds only if both sensor configuration and platform configuration succeed, and this implementation checks for a nonzero return value from the sensor call. RkISP1 treats only negative values from that call as errors. To predict the result on an actual device, check the sensor implementation and whether it supports the requested bit depth and output size.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-01.html"><small>Previous</small>Why is no camera created after a device is found? ←</a><a class="next" href="chapter-03.html"><small>Next</small>Why can negotiation fail after a configuration is adjusted? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Why isn't a two-stream request applied as requested?</a></li>
+<li><a href="#section-2">Do two paths preserve both streams?</a></li>
+<li><a href="#section-3">What does the sensor check again after validation?</a></li>
+<li><a href="#section-4">Do other pipelines apply configuration in the same order?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

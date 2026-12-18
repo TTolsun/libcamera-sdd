@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why are pending requests canceled after the device stops? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-08.html"><link rel="alternate" hreflang="en" href="chapter-08.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-08.html">한국어</a><a lang="en" hreflang="en" href="chapter-08.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-08.pdf" download="chapter-08.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-08.md" download="chapter-08.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">From Camera Device to Frame Result</a><a href="chapter-04.html">The connection succeeded, but do the color spaces match?</a><a href="chapter-05.html">Why are there still no buffers after preparing the capture device?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-01.html">Why is no camera created after a device is found?</a><a href="chapter-02.html">Why requesting two streams can leave one stream or cause configuration to fail</a><a href="chapter-03.html">Why can negotiation fail after a configuration is adjusted?</a><a href="chapter-09.html">Why isn&#x27;t an external camera reported as soon as it&#x27;s detected?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why isn&#x27;t the request queued again as soon as capture finishes?</a><a href="chapter-07.html">Why a buffer cannot be added to a new request after completion when a fence remains</a><a href="chapter-08.html" aria-current="page">Why are pending requests canceled after the device stops?</a><a href="chapter-10.html">Why isn&#x27;t my capture request in the camera queue yet?</a><a href="chapter-11.html">Why don&#x27;t I get a proxy for a module with a valid signature?</a><a href="chapter-12.html">Why not look up controls by request sequence when statistics arrive?</a><a href="chapter-13.html">Why is the request still incomplete after the buffers return?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why are pending requests canceled after the device stops?</p><h1>Why are pending requests canceled after the device stops?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">What finishes first during a stop?</a></li>
+<li><a href="#section-2">Why do canceled requests need sequence numbers?</a></li>
+<li><a href="#section-3">When does the next request normally reach the device?</a></li>
+<li><a href="#section-4">What does Android mark as an error?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">What finishes first during a stop?</h2>
+<p>Pending requests are separated before the device stops and canceled from the front of the queue after the device stop call returns.</p>
+<pre class="mermaid">flowchart TB
+  v1["Earlier request in device &lt;br/&gt;queue"]
+  v2["Separated pending requests"]
+  v3["Device stop returns"]
+  v4["Pending request cancellation"]
+  v5["Ordered return"]
+  v1 --&gt;|"Takes precedence in return &lt;br/&gt;order"| v5
+  v2 --&gt;|"Are canceled from the front"| v4
+  v3 --&gt;|"Starts after stop returns"| v4
+  v4 --&gt;|"Requests completion"| v5</pre>
+<p>For example, if an earlier request is in the device queue and the next request is waiting to be ready, the stop moves the latter to a separate queue so completion handling during the stop cannot send it back to the device. Pending requests are canceled only after the device stop call returns. If the earlier request is still pending, the completed later request also waits to be returned. The device-specific stop implementation cannot be determined here.</p>
+<h2 id="section-2">Why do canceled requests need sequence numbers?</h2>
+<p>The stop path briefly adds canceled requests to the device queue and assigns them sequence numbers before passing them to completion handling.</p>
+<pre class="mermaid">flowchart TB
+  v1["Separated request"]
+  v2["Cancellation flag"]
+  v3["Queue insertion and &lt;br/&gt;sequence assignment"]
+  v4["Cancellation check"]
+  v5["Completion handling"]
+  v6["Device queueing"]
+  v1 --&gt;|"Cancels"| v2
+  v2 --&gt;|"Passes on"| v3
+  v3 --&gt;|"Checks cancellation"| v4
+  v4 --&gt;|"Completes if canceled"| v5
+  v4 --&gt;|"Passes on if not canceled"| v6</pre>
+<p>The request in this example is already canceled, so it goes to completion handling without being sent to the device. For a request that is not canceled, the pipeline attempts to queue it to the device and cancels it if the call fails. Completion handling returns requests in order and asserts that no buffers remain incomplete, so treating responsibility for completing buffers and request completion as a single step cannot explain that condition. The pipeline must not access the request after the completion function returns.</p>
+<h2 id="section-3">When does the next request normally reach the device?</h2>
+<p>Normally, the pipeline checks the device queue limit and whether the front request is ready, then removes and processes it. When processing returns, it immediately checks the next pending request.</p>
+<pre class="mermaid">flowchart TB
+  v1["Pending request received"]
+  v2["Request preparation"]
+  v3["Cancellation on preparation &lt;br/&gt;failure"]
+  v4["Ready signal"]
+  v5["Pending queue check"]
+  v6["Device queue limit check"]
+  v7["Front request readiness &lt;br/&gt;check"]
+  v8["Removal from pending queue"]
+  v9["Request processing"]
+  v10["Request completion handling"]
+  v11["Loop exit"]
+  v1 --&gt;|"Starts preparation"| v2
+  v2 --&gt;|"Specifies cancellation on &lt;br/&gt;failure"| v3
+  v2 --&gt;|"May signal readiness"| v4
+  v4 --&gt;|"Retries processing"| v5
+  v5 --&gt;|"Stops if no requests are &lt;br/&gt;pending"| v11
+  v5 --&gt;|"Checks limit if requests &lt;br/&gt;are pending"| v6
+  v6 --&gt;|"Stops if equal to limit"| v11
+  v6 --&gt;|"Checks readiness if not &lt;br/&gt;equal to limit"| v7
+  v7 --&gt;|"Stops if not ready"| v11
+  v7 --&gt;|"Removes if ready"| v8
+  v8 --&gt;|"Processes request"| v9
+  v9 --&gt;|"Repeats when processing &lt;br/&gt;returns"| v5
+  v9 --&gt;|"May invoke completion &lt;br/&gt;handling"| v10
+  v10 --&gt;|"Retries processing"| v5</pre>
+<p>After placing a request in the pending queue, the pipeline starts preparation using a 300 ms value. The documentation states that the request is canceled if preparation fails. If the front request is not ready, processing does not advance even if a later request is ready. A ready request is removed from the queue first to account for reentrancy. Completion handling may reenter during request processing, and once processing returns, the loop checks the next request without waiting for completion. Requests moved aside during a stop follow the cancellation completion path directly instead of this checking path.</p>
+<h2 id="section-4">What does Android mark as an error?</h2>
+<p>In the Android completion path, if the request itself fails, the request and all output buffers in its descriptor are marked as errors.</p>
+<pre class="mermaid">flowchart TB
+  v1["Android completion callback"]
+  v2["Request status check"]
+  v3["Whole request error"]
+  v4["Descriptor completion call"]
+  v5["Successful request &lt;br/&gt;post-processing"]
+  v6["Individual buffer error"]
+  v7["Request received during &lt;br/&gt;flush"]
+  v8["Validation and preparation"]
+  v9["Flush state check"]
+  v1 --&gt;|"Checks status"| v2
+  v2 --&gt;|"Reports an error if not &lt;br/&gt;complete"| v3
+  v3 --&gt;|"Calls completion handling"| v4
+  v2 --&gt;|"Processes if complete"| v5
+  v5 --&gt;|"Marks on missing source or &lt;br/&gt;sync failure"| v6
+  v7 --&gt;|"Validates and prepares first"| v8
+  v8 --&gt;|"Checks state on success"| v9
+  v9 --&gt;|"Reports an error if flushing"| v3</pre>
+<p>If fence handling fails for a Direct buffer and a fence remains, the completion callback restores the original acquire fence and marks the buffer successful. If the request is not in the successful completion state, it then reports a request error and marks all buffers as errors. After successful completion, a missing source buffer or failed synchronization post-processing marks only the affected buffer as an error. If metadata generation fails, it reports a result error and continues with empty metadata. In a separate submission path, a request that passes validation and preparation immediately triggers full error handling if a flush is in progress. If the pipeline is stopped and restart fails, the path returns that error. This excerpt alone cannot establish the connection between pipeline stop and the Android callback or the actual buffer return timing. Check the device stop implementation, the completion connection, and the buffer return path.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-07.html"><small>Previous</small>Why a buffer cannot be added to a new request after completion when a fence remains ←</a><a class="next" href="chapter-09.html"><small>Next</small>Why isn't an external camera reported as soon as it's detected? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">What finishes first during a stop?</a></li>
+<li><a href="#section-2">Why do canceled requests need sequence numbers?</a></li>
+<li><a href="#section-3">When does the next request normally reach the device?</a></li>
+<li><a href="#section-4">What does Android mark as an error?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>
