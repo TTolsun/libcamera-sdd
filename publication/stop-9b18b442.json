@@ -1,0 +1,62 @@
+{
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "inputs": {
+    "answer": "27cc773141c169824ca5e8f8d72b071d6445b67e338f2b1a4eb1befede7839ca",
+    "evidence": "bd717f93fc46e23cd77283bf3e163f5eac5a3084d7531e8317f883f798f941b2"
+  },
+  "build_id": "1d12beec4e4e3330c2b9f9614b7bb75831e438c6af691164b5eca8f4bc3b0984",
+  "human_review": "pending",
+  "generator": "f80bf423bca886b49cface67a26b3f4e92ba5e50",
+  "scope": "Stop and completion of waiting requests, one Korean supplement only. The main book remains pinned to 8b48f906.",
+  "windows": [
+    "src/libcamera/camera.cpp#L1445-L1469",
+    "src/libcamera/camera.cpp#L1481-L1489",
+    "src/libcamera/pipeline_handler.cpp#L367-L399",
+    "src/libcamera/pipeline_handler.cpp#L483-L502",
+    "src/libcamera/pipeline_handler.cpp#L584-L604"
+  ],
+  "unverified": [
+    "device-specific stop",
+    "buffer return timing",
+    "receiver execution",
+    "internal HAL"
+  ],
+  "visual": "One reading path derived from the same four steps as the article. No separate runtime trace.",
+  "independent_review": {
+    "pass": true,
+    "issues": [],
+    "reason": "원고의 조건, 주체, 호출 및 신호 경로와 단계별 설명 순서가 제공된 코드에 부합하며, 발췌만으로 확정할 수 없는 사항도 구분했습니다."
+  },
+  "calls": [
+    {
+      "tag": "write",
+      "model": "gpt-6.1-terra",
+      "request_sha256": "3e840a5d2975cfeee0e6eb8d10599c503cb438b1060b384ae539f66bd8c7f8e7",
+      "response_sha256": "01af6ac4337dd6a6db5b3b301707f49022a2f8e5da303018dc91d94963177610",
+      "runner": "codex",
+      "effort": "high",
+      "usage": {
+        "input_tokens": 15748,
+        "cached_input_tokens": 7936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 855,
+        "reasoning_output_tokens": 73
+      }
+    },
+    {
+      "tag": "review",
+      "model": "gpt-6.1-terra",
+      "request_sha256": "1c12c4278bdd7011c026573f9e408437ad8317353abba794c14c8c9ca919bb75",
+      "response_sha256": "c80900cd3382c8cb3576bbf2a8a41ea2a7893f191e4817603a9b85982da5447d",
+      "runner": "codex",
+      "effort": "high",
+      "usage": {
+        "input_tokens": 11529,
+        "cached_input_tokens": 7936,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 128,
+        "reasoning_output_tokens": 65
+      }
+    }
+  ]
+}

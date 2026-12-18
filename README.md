@@ -1,5 +1,7 @@
 # libcamera SDD
 
+- [정지 중 취소한 요청이 왜 다시 큐에 들어갈까요?](https://ttolsun.github.io/libcamera-sdd/upstream/stop-9b18b442/) · [근거와 검토 범위](publication/stop-9b18b442.json) · 9b18b442 기준 보충 자료
+
 - [설계 개념별 목차](https://ttolsun.github.io/libcamera-sdd/) · [다중 카메라 라우팅](https://ttolsun.github.io/libcamera-sdd/chapter-03.html#section-6) · [Android 정지와 버퍼 수명](https://ttolsun.github.io/libcamera-sdd/chapter-11.html#section-1) · [추가 탐색과 전권 검토 기록](publication/concept-8b48f906/README.md)
 
 - [자동 노출에서 수동으로 전환할 때 왜 밝기가 깜박일까요?](https://ttolsun.github.io/libcamera-sdd/chapter-09.html) · [목차와 원고를 다시 구성한 과정](publication/replan-cc00c969/README.md)
