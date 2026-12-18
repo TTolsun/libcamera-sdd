@@ -1,5 +1,13 @@
 # libcamera SDD
 
+## 한 번의 촬영 요청이 장치를 거쳐 돌아오는 과정
+
+센서가 요청한 크기를 받아들이지 않으면 어디서 설정을 조정할까요? 버퍼에 펜스가 남아 있거나 장치를 중단할 때는 누가 요청을 마무리할까요? [한국어 13장](https://ttolsun.github.io/libcamera-sdd/upstream/source-design-9b18b442/)과 [English edition](https://ttolsun.github.io/libcamera-sdd/upstream/source-design-9b18b442/en/)에서 설정 검증, 큐 처리와 취소, 프레임 제어를 따라갑니다. 두 언어 모두 페이지별·전권 PDF와 Markdown을 제공합니다.
+
+공개 소스 9b18b442를 빌드 없이 읽은 별도 판입니다. [장별 소스 구간과 자동 검토 기록](publication/source-design-9b18b442.json)에 미확인 범위를 남겼습니다. 실제 장치 실행과 사람 검토는 진행하지 않았습니다.
+
+## 기존 본편과 보충 자료
+
 - [요청 재사용, 카메라 발견과 제거, Android 장치 열기](https://ttolsun.github.io/libcamera-sdd/upstream/camera-conditions-9b18b442/) · [근거와 자동 검토 범위](publication/camera-conditions-9b18b442.json) · 9b18b442 기준 보충 자료
 
 - [정지 중 취소한 요청이 왜 다시 큐에 들어갈까요?](https://ttolsun.github.io/libcamera-sdd/upstream/stop-9b18b442/) · [근거와 검토 범위](publication/stop-9b18b442.json) · 9b18b442 기준 보충 자료
