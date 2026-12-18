@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why can't I queue a buffer I've prepared? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-09.html"><link rel="alternate" hreflang="en" href="chapter-09.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-09.html">한국어</a><a lang="en" hreflang="en" href="chapter-09.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-09.pdf" download="chapter-09.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-09.md" download="chapter-09.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html" aria-current="page">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why can't I queue a buffer I've prepared?</p><h1>Why can't I queue a buffer I've prepared?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Why can't a prepared buffer be used immediately?</a></li>
+<li><a href="#section-2">What changes if you start with a different count?</a></li>
+<li><a href="#section-3">What happens to the index if the planes are invalid?</a></li>
+<li><a href="#section-4">When do completion and stop return buffers?</a></li>
+<li><a href="#section-5">What should you check next?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Why can't a prepared buffer be used immediately?</h2>
+<p>Even if you already have a buffer, you cannot queue it until the device's buffer management is ready.</p>
+<pre class="mermaid">flowchart TB
+  v1["Application"]
+  v2["External buffer"]
+  v3["Allocator-created buffer"]
+  v4["Device import preparation"]
+  v5["Queue submission"]
+  v6["Device buffer allocation"]
+  v1 --&gt;|"Provides"| v2
+  v1 --&gt;|"Owns and manages the &lt;br/&gt;lifetime of"| v3
+  v1 --&gt;|"Can prepare separately"| v4
+  v2 --&gt;|"Can submit"| v5
+  v3 --&gt;|"Can submit"| v5
+  v4 --&gt;|"Prepares device buffer &lt;br/&gt;management"| v5
+  v6 --&gt;|"Allocates buffers and &lt;br/&gt;prepares device buffer &lt;br/&gt;management"| v5</pre>
+<p>For example, if an application obtains an external buffer and prepares an import, the device does not allocate new frame memory; it receives the actual buffer when it is queued. When an allocator is used, the application owns the buffers and must prevent their deletion by not freeing the stream's buffers or destroying the allocator until queued requests complete. Another path has the device allocate buffers and prepare buffer management itself, so combining buffer acquisition and lifetime responsibility with import preparation obscures this distinction.</p>
+<h2 id="section-2">What changes if you start with a different count?</h2>
+<p>If the path is not running and no cache exists, it requests an import with the supplied count. This path start function has no branch based on 4.</p>
+<pre class="mermaid">flowchart TB
+  v1["Start path"]
+  v2["Running state check"]
+  v3["Import cache check"]
+  v4["DMABUF request"]
+  v5["Requested-count cache"]
+  v6["Start stream"]
+  v7["Running state"]
+  v8["Release after start failure"]
+  v9["Return error"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if running"| v9
+  v2 --&gt;|"Otherwise checks"| v3
+  v3 --&gt;|"Returns if cached"| v9
+  v3 --&gt;|"Requests if absent"| v4
+  v4 --&gt;|"Returns on failure"| v9
+  v4 --&gt;|"Creates on success"| v5
+  v5 --&gt;|"Then starts"| v6
+  v6 --&gt;|"Sets on success"| v7
+  v6 --&gt;|"Attempts release on failure"| v8
+  v8 --&gt;|"Returns the original error"| v9</pre>
+<p>Thus, if the conditions are met and you pass 3 or 5 directly to this function, it requests the respective count. How the upper-level configuration determines the count is outside the provided scope. If the path is already running, it returns -EBUSY. Even if it is not running, an existing cache makes the device implementation return -EINVAL, whereas the documentation specifies -EBUSY. If the driver provides fewer buffers, it requests again with a count of 0 and returns -ENOMEM; the memory type remains DMABUF even after a request failure. If stream start fails after a successful import, it attempts release but does not check the result and returns the original error. The cache for a successful import is created using the requested count, and the return value alone does not reveal the actual number obtained.</p>
+<h2 id="section-3">What happens to the index if the planes are invalid?</h2>
+<p>If plane validation or the queue request fails after an index is obtained from the cache, the index is returned to the cache.</p>
+<pre class="mermaid">flowchart TB
+  v1["Queue request"]
+  v2["Stopping state check"]
+  v3["Cache existence check"]
+  v4["Index lookup"]
+  v5["Plane check"]
+  v6["Driver queue"]
+  v7["Return index"]
+  v8["Pending list and &lt;br/&gt;notification"]
+  v9["Return error"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if stopping"| v9
+  v2 --&gt;|"Otherwise checks"| v3
+  v3 --&gt;|"Logs an error if absent"| v9
+  v3 --&gt;|"Looks up if present"| v4
+  v4 --&gt;|"Returns if lookup fails"| v9
+  v4 --&gt;|"Checks on success"| v5
+  v5 --&gt;|"Returns index if validation &lt;br/&gt;fails"| v7
+  v5 --&gt;|"Requests if validation &lt;br/&gt;passes"| v6
+  v6 --&gt;|"Returns index on failure"| v7
+  v7 --&gt;|"Returns an error"| v9
+  v6 --&gt;|"Records on success"| v8</pre>
+<p>It returns -EINVAL if there are fewer planes than the device format requires, or if there are more planes and they are not contiguous. When combining output planes, a gap before the last plane also causes failure, but this contiguity branch is skipped when the counts match. For DMABUF, it passes the required per-plane fd values or the first fd, depending on the device API, and enables notifications when the first pending buffer is successfully queued with QBUF. If the cache is absent, the code has a -ENOENT return after a Fatal log, but whether execution actually reaches that return depends on the logging behavior.</p>
+<h2 id="section-4">When do completion and stop return buffers?</h2>
+<p>Normal completion returns a known index and sends a notification; a successful stop cancels and notifies any pending buffers.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completion event"]
+  v2["Dequeue result check"]
+  v3["Return completed index"]
+  v4["Completion notification"]
+  v5["Stop path"]
+  v6["Path running check"]
+  v7["Device stop request"]
+  v8["Stop result"]
+  v9["Cancel and notify pending &lt;br/&gt;buffers"]
+  v10["Release buffer management"]
+  v11["Path stopped"]
+  v12["Early return"]
+  v1 --&gt;|"Dequeues and checks"| v2
+  v2 --&gt;|"Returns if null"| v12
+  v2 --&gt;|"Returns index if buffer is &lt;br/&gt;known"| v3
+  v3 --&gt;|"Notifies buffer completion"| v4
+  v5 --&gt;|"Checks"| v6
+  v6 --&gt;|"Returns if not running"| v12
+  v6 --&gt;|"Requests if running"| v7
+  v7 --&gt;|"Checks the result"| v8
+  v8 --&gt;|"Cancels pending buffers &lt;br/&gt;after a successful ioctl"| v9
+  v9 --&gt;|"Then attempts release"| v10
+  v8 --&gt;|"Attempts release if no &lt;br/&gt;buffers are pending after &lt;br/&gt;success, or if stop fails &lt;br/&gt;or does nothing"| v10
+  v10 --&gt;|"Then sets"| v11</pre>
+<p>A dequeue failure or unexpected index produces no completion notification, but plane count or bytes used errors for a known capture buffer can be reported with an error status. After a successful stop ioctl, the stopping state check blocks attempts to requeue buffers from cancellation callbacks. Even if no buffers are pending, the path attempts release after device stop processing finishes. The path attempts release and marks itself stopped even if the ioctl fails, so this does not establish that the device stopped successfully. If the count 0 release request fails, the cache has already been deleted.</p>
+<h2 id="section-5">What should you check next?</h2>
+<p>In practice, check both the count selected by the upper-level caller and the driver's results for requests and releases.</p>
+<p>The supplied tests are written to check allocation of 8 buffers, stream start and stop, and cache behavior for 8 buffers, but no execution results are provided. In particular, the test that checks whether the cache is empty obtains several indices first and returns them later. Next, check the count configured by the upper-level path in use and the request and release results on the actual device.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-08.html"><small>Previous</small>Why can't you immediately determine the valid frame range after changing the format and size? ←</a><a class="next" href="chapter-10.html"><small>Next</small>Why doesn't the request wait on the new fence even though it was passed in? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Why can't a prepared buffer be used immediately?</a></li>
+<li><a href="#section-2">What changes if you start with a different count?</a></li>
+<li><a href="#section-3">What happens to the index if the planes are invalid?</a></li>
+<li><a href="#section-4">When do completion and stop return buffers?</a></li>
+<li><a href="#section-5">What should you check next?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

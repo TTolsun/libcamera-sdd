@@ -1,0 +1,218 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After stopping, have the JPEG request's result and buffers all been returned?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-22.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-22.md" download="chapter-22.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>After stopping, have the JPEG request's result and buffers all been returned?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">What does stopping complete?</h2>
+<p>Stopping a JPEG request waiting for preparation may seem to return its result and buffers immediately, but post-processing and result delivery may still be pending.</p>
+<pre class="mermaid">flowchart TB
+  v1["Android flush state check"]
+  v2["Return without changes"]
+  v3["Flushing state"]
+  v4["Camera state and access &lt;br/&gt;check"]
+  v5["Early camera return"]
+  v6["Detach pending requests"]
+  v7["Device stop"]
+  v8["Cancel and complete &lt;br/&gt;detached requests"]
+  v9["Stopped state"]
+  v10["Separate shutdown cleanup"]
+  v1 --&gt;|"Return if not Running"| v2
+  v1 --&gt;|"Change state if Running"| v3
+  v3 --&gt;|"Request camera stop"| v4
+  v4 --&gt;|"Return if not running or &lt;br/&gt;access fails"| v5
+  v4 --&gt;|"Detach if running and &lt;br/&gt;access is allowed"| v6
+  v6 --&gt;|"Then stop the device"| v7
+  v7 --&gt;|"Cancel and complete after &lt;br/&gt;it returns"| v8
+  v8 --&gt;|"Change state after camera &lt;br/&gt;stop returns"| v9
+  v5 --&gt;|"Change state after camera &lt;br/&gt;stop returns"| v9
+  v9 --&gt;|"Handle cleanup in separate &lt;br/&gt;shutdown"| v10</pre>
+<p>If the state is not Running, flush returns immediately without changing it. Otherwise, it changes the state to Flushing, calls camera stop, and changes the state to Stopped regardless of the return value. On the normal path, when the camera is running and access is allowed, it first detaches pending requests so they cannot be resubmitted if completion handling reenters during device stop. After device stop returns, it cancels and completes the detached requests. The pipeline stop contract requires all pending requests to be canceled and completed with an error, and the code asserts that both the device and pending queues are empty after device stop and pending request cancellation. Requests already in the device may complete during device stop, but device-specific implementations have not been verified, and this contract does not imply that Android post-processing or result delivery has finished. Pipeline stop is not called if the camera is not running or the access check fails. The flush path shown does not call stream flush; a separate shutdown cleans up descriptors and streams without checking the camera stop return value.</p>
+<h2 id="d1-section-2">What changes depending on whether the 300ms timeout or stop happens first?</h2>
+<p>If the preparation timeout occurs before a normal stop, cancellation of waiting buffers starts first. If normal stop detaches pending requests first, cancellation and completion occur after device stop returns.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request preparation"]
+  v2["Fence wait"]
+  v3["Normal fence signal"]
+  v4["Preparation timeout"]
+  v5["Normal stop detaches &lt;br/&gt;pending requests"]
+  v6["Prepared signal"]
+  v7["Submission turn check"]
+  v8["Canceled request completion"]
+  v9["Normal request submission"]
+  v1 --&gt;|"Wait if there are fences to &lt;br/&gt;wait for"| v2
+  v1 --&gt;|"Signal immediately if there &lt;br/&gt;are no fences to wait for"| v6
+  v2 --&gt;|"Reclaim the signaled fence &lt;br/&gt;and remove its notifier"| v3
+  v3 --&gt;|"Continue waiting if fences &lt;br/&gt;remain"| v2
+  v3 --&gt;|"Disarm the timer and signal &lt;br/&gt;if this is the last fence"| v6
+  v2 --&gt;|"Cancel buffers and clean up &lt;br/&gt;if timeout occurs first"| v4
+  v4 --&gt;|"Signal prepared after &lt;br/&gt;cancellation"| v6
+  v2 --&gt;|"Normal stop may detach &lt;br/&gt;pending requests first"| v5
+  v5 --&gt;|"Cancel and complete after &lt;br/&gt;device stop returns"| v8
+  v6 --&gt;|"Check the submission turn &lt;br/&gt;in the pending queue"| v7
+  v7 --&gt;|"Assign a sequence number &lt;br/&gt;and complete if the request &lt;br/&gt;is canceled"| v8
+  v7 --&gt;|"Submit if the request is &lt;br/&gt;not canceled"| v9</pre>
+<p>Request preparation waits on acquire fences for Direct buffers. If the 300ms timeout occurs first, it removes notifiers for unsignaled fences, cancels each waiting buffer and signals buffer completion, then marks the request canceled, cleans up the wait list, notifiers, and timer, and signals prepared. The order among buffers is unspecified. On a normal signal, it reclaims the fence with releaseFence and removes its notifier; for the last fence, it disarms the timer and signals prepared. A prepared request still waits if the device queue is at its limit or the front request is not prepared. When a canceled request reaches its turn, it leaves the pending queue, temporarily enters the device queue, receives a sequence number, and completes without device submission; its completion signal may wait for earlier unfinished requests. A normal submission failure also cancels and completes the request, and buffer completion alone does not automatically complete it. Separately, a valid destination fence for an Internal or Mapped output is waited on when post-processing starts for a successful request. Each wait call has a 300ms limit, but retries for interrupted system calls and similar conditions mean the total can exceed 300ms; failure produces a synchronous post-processing error. A remaining Direct fence may be restored to buffer.fence in the Android completion callback and passed as a release fence during result delivery, but the full ownership path from timeout to restoration cannot be verified without the implementation of releaseFence.</p>
+<h2 id="d1-section-3">How do cancellation and post-processing failure differ?</h2>
+<p>A canceled request is reported as a whole-request error; if post-processing fails after a successful capture, the affected output buffer and descriptor are reported as errors.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request completion callback"]
+  v2["Direct fence check"]
+  v3["Request status check"]
+  v4["Whole-request error &lt;br/&gt;completion"]
+  v5["Successful request source &lt;br/&gt;check"]
+  v6["Destination fence check"]
+  v7["Start post-processing"]
+  v8["Buffer error cleanup"]
+  v9["Ordered result delivery"]
+  v1 --&gt;|"Check for a remaining fence"| v2
+  v2 --&gt;|"Restore the fence if &lt;br/&gt;present, then check the &lt;br/&gt;request"| v3
+  v3 --&gt;|"Complete all buffers with &lt;br/&gt;errors if the request fails"| v4
+  v4 --&gt;|"Wait for earlier results, &lt;br/&gt;then deliver"| v9
+  v3 --&gt;|"Check the source if the &lt;br/&gt;request succeeds"| v5
+  v5 --&gt;|"Mark the buffer as an error &lt;br/&gt;if the source is missing"| v8
+  v5 --&gt;|"Check the destination fence &lt;br/&gt;if the source exists"| v6
+  v6 --&gt;|"Proceed if no valid fence &lt;br/&gt;exists or the wait succeeds"| v7
+  v6 --&gt;|"Clean up with a synchronous &lt;br/&gt;error if the fence wait &lt;br/&gt;fails"| v8
+  v7 --&gt;|"Clean up with an error if &lt;br/&gt;post-processing fails to &lt;br/&gt;start or complete"| v8
+  v7 --&gt;|"Wait for delivery if &lt;br/&gt;post-processing succeeds &lt;br/&gt;and no entries remain"| v9
+  v8 --&gt;|"Wait for delivery if no &lt;br/&gt;entries remain"| v9</pre>
+<p>The completion callback restores any remaining Direct buffer fence to buffer.fence before checking the request status. If the request fails, it reports ERROR_REQUEST, marks all buffers as errors, and completes the descriptor without waiting for the post-processing pending map. For a successful request, if the source is missing or post-processing fails to start, it reports ERROR_BUFFER and marks the affected buffer and descriptor as errors. A valid destination fence for an Internal or Mapped output is waited on separately at the start of post-processing; a successful wait releases it, while failure returns a synchronous error. No internal buffer return call is visible in the missing-source branch, but on synchronous processing failure the pending entry is removed and any internal buffer is returned. Starting post-processing and manipulating the pending map use streamsProcessMutex_, but asynchronous completion sets status and returns the internal buffer before taking the lock. When the last pending entry is removed, the descriptor completes and the result waits for earlier results. Result delivery passes any remaining buffer.fence to the framework as a release fence. The implementation of releaseFence is not provided, so the fence's full ownership path from timeout to restoration cannot be verified.</p>
+<h2 id="d1-section-4">What do results and settings reflect?</h2>
+<p>Result metadata combines some request settings with fixed values and capture metadata.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request preparation"]
+  v2["Flush state check"]
+  v3["Whole-request error"]
+  v4["Stopped state check"]
+  v5["Restart check"]
+  v6["Restart error return"]
+  v7["Descriptor queue and camera &lt;br/&gt;submission"]
+  v8["Possible submission &lt;br/&gt;rejection"]
+  v9["Ordered results"]
+  v1 --&gt;|"Check after preparation &lt;br/&gt;succeeds"| v2
+  v2 --&gt;|"Complete with an error if &lt;br/&gt;flushing"| v3
+  v3 --&gt;|"Wait for earlier results"| v9
+  v2 --&gt;|"Check if not flushing"| v4
+  v4 --&gt;|"Restart if stopped"| v5
+  v5 --&gt;|"Return an error if restart &lt;br/&gt;fails"| v6
+  v5 --&gt;|"Queue and submit if restart &lt;br/&gt;succeeds"| v7
+  v4 --&gt;|"Queue and submit if not &lt;br/&gt;stopped"| v7
+  v7 --&gt;|"Do not check the return &lt;br/&gt;value even if submission is &lt;br/&gt;rejected"| v8
+  v7 --&gt;|"Wait for earlier results &lt;br/&gt;when the descriptor &lt;br/&gt;completes"| v9
+  v8 --&gt;|"Delivery is uncertain &lt;br/&gt;because the descriptor may &lt;br/&gt;not complete"| v9</pre>
+<p>When settings are supplied, the last settings are updated, and the result includes some request settings, capture values, and fixed values. If metadata creation returns null, it reports ERROR_RESULT and continues buffer processing with an empty pack. An existing but invalid object does not take the ERROR_RESULT branch triggered by this null check. Only requests that pass validation and the preceding buffer and control preparation are completed with a whole-request error during flush; failure to restart after stopping returns an error. During normal submission, the descriptor is queued and the camera submission return value is not checked, so a rejected submission may leave the descriptor incomplete.</p>
+<h2 id="d1-section-5">Does insufficient JPEG space guarantee a buffer error?</h2>
+<p>The provided encoder alone does not establish that insufficient output space is reported as an Android buffer error.</p>
+<pre class="mermaid">flowchart TB
+  v1["Output plane"]
+  v2["JPEG compression"]
+  v3["Insufficient space"]
+  v4["Reallocation possible"]
+  v5["Successful compression"]
+  v6["Output size return"]
+  v7["Post-processing error &lt;br/&gt;detection"]
+  v1 --&gt;|"Pass the plane"| v2
+  v2 --&gt;|"Space may run out"| v3
+  v3 --&gt;|"Reallocation may occur"| v4
+  v4 --&gt;|"Compression may complete &lt;br/&gt;successfully"| v5
+  v2 --&gt;|"Compression may complete &lt;br/&gt;successfully"| v5
+  v5 --&gt;|"Return the size"| v6
+  v6 --&gt;|"Error detection has not &lt;br/&gt;been verified"| v7</pre>
+<p>The encoder passes the entire first plane and documents the risk of reallocation when space runs out rather than preventing it. Preservation of blob space, the lifetime of reallocated memory, integer conversion of the returned size, and the post-processor's error detection have not been verified. The buffer error path described earlier applies only if the post-processor actually reports an error status.</p>
+<h2 id="d1-section-6">Do other submitters follow the same order?</h2>
+<p>GStreamer uses a separate wrapper queue, and this excerpt alone does not guarantee safety on submission failure or synchronous callbacks.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request submission and &lt;br/&gt;wrapper storage"]
+  v2["Completion callback"]
+  v3["Pop submitted wrapper"]
+  v4["Match and cancellation check"]
+  v5["Completion queue insertion"]
+  v6["Task resume"]
+  v7["Completion queue remaining &lt;br/&gt;check"]
+  v8["Request processing"]
+  v9["Processing result"]
+  v1 --&gt;|"May receive a completion &lt;br/&gt;callback"| v2
+  v2 --&gt;|"Pop under lock without &lt;br/&gt;checking for an empty queue"| v3
+  v3 --&gt;|"Check after releasing the &lt;br/&gt;lock"| v4
+  v4 --&gt;|"Enqueue if the request &lt;br/&gt;matches and is not canceled"| v5
+  v5 --&gt;|"Resume the task"| v6
+  v5 --&gt;|"Check in the processing &lt;br/&gt;function"| v7
+  v7 --&gt;|"Process if a request exists"| v8
+  v7 --&gt;|"Return ENOBUFS if initially &lt;br/&gt;empty"| v9
+  v8 --&gt;|"Return the processing result"| v9
+  v8 --&gt;|"May resume if requests &lt;br/&gt;remain and processing &lt;br/&gt;succeeds"| v6</pre>
+<p>Submission occurs under a lock, but its return value is not checked, so a failure may leave only the wrapper behind. The completion callback pops the front wrapper from the submission queue without checking whether it is empty, releases the lock, and checks for a matching request and cancellation. If the request does not match or was canceled, it skips insertion into the completion queue and task resumption. The processing function may return ENOBUFS if the completion queue is initially empty or after processing the last request when no other error occurred; failure to acquire or copy a buffer returns EPIPE. Safety involving synchronous callbacks, requests from other submitters, and the overall lock order requires separate verification.</p>
+<h2 id="d1-section-7">What should be checked before shutdown?</h2>
+<p>Even though code waits for the worker to exit, it does not establish that buffers and descriptors outlive all post-processing.</p>
+<pre class="mermaid">flowchart TB
+  v1["Separate stream flush"]
+  v2["Pending work error &lt;br/&gt;notification"]
+  v3["Android shutdown"]
+  v4["Descriptor cleanup"]
+  v5["Stream destructor body"]
+  v6["Allocated buffer cleanup"]
+  v7["Allocator cleanup"]
+  v8["Worker exit wait"]
+  v1 --&gt;|"Request asynchronous &lt;br/&gt;notification if a &lt;br/&gt;post-processor exists"| v2
+  v3 --&gt;|"Clean up after camera stop"| v4
+  v4 --&gt;|"Then delete streams"| v5
+  v5 --&gt;|"Clean up buffers first"| v6
+  v6 --&gt;|"Then release the allocator"| v7
+  v7 --&gt;|"Wait in the worker &lt;br/&gt;destructor after the &lt;br/&gt;destructor body"| v8
+  v1 --&gt;|"Distinguish from separate &lt;br/&gt;shutdown"| v3</pre>
+<p>When a post-processor exists, stream flush requests asynchronous notification of error completion for pending work. The worker destructor waits for exit but does not necessarily process the queue. Android shutdown deletes descriptors before streams without checking the camera stop return value, and the stream destructor body deletes allocated buffers before releasing the allocator. A virtual camera test is written to submit one buffer with the VideoRecording configuration, delete the allocator after stopping, and check return values for each state, but no execution results or canceled buffer status are provided. Verify device-specific stopping, post-processing callback lifetimes, and JPEG output boundaries directly.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

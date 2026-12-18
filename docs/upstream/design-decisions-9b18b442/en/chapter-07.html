@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why configuration fails at an intermediate pad after finding a path · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-07.html"><link rel="alternate" hreflang="en" href="chapter-07.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-07.html">한국어</a><a lang="en" hreflang="en" href="chapter-07.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-07.pdf" download="chapter-07.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-07.md" download="chapter-07.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html" aria-current="page">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why configuration fails at an intermediate pad after finding a path</p><h1>Why configuration fails at an intermediate pad after finding a path</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Does finding a path complete configuration?</a></li>
+<li><a href="#section-2">Which source pads become candidates?</a></li>
+<li><a href="#section-3">Who enables the selected links, and how are failures handled?</a></li>
+<li><a href="#section-4">What happens if an intermediate sink's format differs?</a></li>
+<li><a href="#section-5">What should you check after an error?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Does finding a path complete configuration?</h2>
+<p>Even after finding a path from the sensor to the crossbar switch, you must configure the intermediate links and pad formats separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Sensor"]
+  v2["Path search"]
+  v3["Selected path"]
+  v4["Link activation"]
+  v5["Pad format configuration"]
+  v1 --&gt;|"Provides the starting point"| v2
+  v2 --&gt;|"Records the path if found"| v3
+  v3 --&gt;|"Uses it in separate &lt;br/&gt;configuration"| v4
+  v4 --&gt;|"Proceeds through sensor &lt;br/&gt;configuration after success"| v5</pre>
+<p>The search records a path without checking whether its links are currently active. Treating search and activation as a single responsibility cannot explain finding a path with inactive links and then failing to activate them.</p>
+<h2 id="section-2">Which source pads become candidates?</h2>
+<p>If active routes connected to an intermediate entity's entry sink have valid source pads, only those pads become candidates.</p>
+<pre class="mermaid">flowchart TB
+  v1["Intermediate sink reached"]
+  v2["Active route lookup"]
+  v3["Valid results found"]
+  v4["Matching source pads"]
+  v5["Empty result"]
+  v6["All source pads"]
+  v7["Downstream link search"]
+  v1 --&gt;|"Queries active routes"| v2
+  v2 --&gt;|"Checks the results"| v3
+  v3 --&gt;|"Restricts candidates if &lt;br/&gt;found"| v4
+  v2 --&gt;|"Checks for an empty result"| v5
+  v5 --&gt;|"Selects all if empty"| v6
+  v4 --&gt;|"Searches for connections"| v7
+  v6 --&gt;|"Searches for connections"| v7</pre>
+<p>The search treats the result as empty and examines all source pads not only when there are no active routes, but also when it cannot open the device or read routes, or when a route's source pad is invalid. The starting point has no entry sink, so it uses the same fallback. The search returns an error if it cannot find the target.</p>
+<h2 id="section-3">Who enables the selected links, and how are failures handled?</h2>
+<p>The ISI configuration caller requests activation of the path's links, skipping those already enabled and enabling the rest.</p>
+<pre class="mermaid">flowchart TB
+  v1["Path links"]
+  v2["Active state check"]
+  v3["Already active"]
+  v4["Inactive link"]
+  v5["Activation request"]
+  v6["Next link"]
+  v7["Return error"]
+  v1 --&gt;|"Checks the state"| v2
+  v2 --&gt;|"Branches if active"| v3
+  v3 --&gt;|"Proceeds without a request"| v6
+  v2 --&gt;|"Branches if inactive"| v4
+  v4 --&gt;|"Requests activation"| v5
+  v5 --&gt;|"Proceeds on success"| v6
+  v5 --&gt;|"Returns a negative error"| v7</pre>
+<p>If the request fails, the link object returns the error without updating its flags, and the loop does not undo links enabled earlier. The provided scope does not show whether cleanup occurs elsewhere afterward.</p>
+<h2 id="section-4">What happens if an intermediate sink's format differs?</h2>
+<p>Even if sink configuration succeeds, a returned code or size that differs from the preceding source causes an error. A difference in color space alone passes this comparison.</p>
+<pre class="mermaid">flowchart TB
+  v1["Source format"]
+  v2["Sink format request"]
+  v3["Configuration result check"]
+  v4["Return configuration error"]
+  v5["Code and size comparison"]
+  v6["Mismatch error"]
+  v7["Next link after match"]
+  v8["Read intermediate source"]
+  v1 --&gt;|"Copies the format and &lt;br/&gt;requests it"| v2
+  v2 --&gt;|"Checks the result"| v3
+  v3 --&gt;|"Returns a negative result"| v4
+  v3 --&gt;|"Compares on success"| v5
+  v5 --&gt;|"Returns an error on mismatch"| v6
+  v5 --&gt;|"Proceeds on match"| v7
+  v7 --&gt;|"Reads the next source"| v8</pre>
+<p>After the sensor, the code rereads each intermediate entity's source pad format, so it does not assume that the preceding sink format is identical to the next source format. On success, the configuration accessor updates its argument with the format returned by the driver. However, the provided material lacks the relevant overload declaration and body, so it cannot confirm whether a pad-number call is converted to stream 0 and the active format.</p>
+<h2 id="section-5">What should you check after an error?</h2>
+<p>The visible error paths do not restore previously configured links and formats, so check the actual device state before retrying.</p>
+<p>In particular, if sink configuration succeeds but the subsequent code or size comparison fails, no action to undo that configuration is visible. The provided VIMC test checks link flags and adjusted sizes, but it does not verify the state after this failure or differences in color space. Check whether recovery occurs on your device and in higher-level error handling.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-06.html"><small>Previous</small>Why requests can be rejected after a restart even when adjusted caps are accepted ←</a><a class="next" href="chapter-08.html"><small>Next</small>Why can't you immediately determine the valid frame range after changing the format and size? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Does finding a path complete configuration?</a></li>
+<li><a href="#section-2">Which source pads become candidates?</a></li>
+<li><a href="#section-3">Who enables the selected links, and how are failures handled?</a></li>
+<li><a href="#section-4">What happens if an intermediate sink's format differs?</a></li>
+<li><a href="#section-5">What should you check after an error?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

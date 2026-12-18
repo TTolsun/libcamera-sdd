@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why doesn't the request wait on the new fence even though it was passed in? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-10.html"><link rel="alternate" hreflang="en" href="chapter-10.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-10.html">한국어</a><a lang="en" hreflang="en" href="chapter-10.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-10.pdf" download="chapter-10.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-10.md" download="chapter-10.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html" aria-current="page">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why doesn't the request wait on the new fence even though it was passed in?</p><h1>Why doesn't the request wait on the new fence even though it was passed in?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">What does the request wait for if registration is rejected?</a></li>
+<li><a href="#section-2">When does ownership of the new fence transfer?</a></li>
+<li><a href="#section-3">Does capture finish when the fence signals?</a></li>
+<li><a href="#section-4">What happens if no signal arrives?</a></li>
+<li><a href="#section-5">What should you check before reusing a buffer?</a></li>
+<li><a href="#section-6">Does a passing test verify both paths?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">What does the request wait for if registration is rejected?</h2>
+<p>Even if a new fence is passed in, the request does not wait on it if registration is rejected.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer registration attempt"]
+  v2["Null stream check"]
+  v3["Remaining fence check"]
+  v4["Duplicate stream check"]
+  v5["Registration succeeded"]
+  v6["Registration rejected"]
+  v1 --&gt;|"Begin checking"| v2
+  v2 --&gt;|"Reject if null"| v6
+  v2 --&gt;|"Continue checking if &lt;br/&gt;non-null"| v3
+  v3 --&gt;|"Reject if a fence remains"| v6
+  v3 --&gt;|"Continue checking if no &lt;br/&gt;fence remains"| v4
+  v4 --&gt;|"Reject if duplicate"| v6
+  v4 --&gt;|"Register if not duplicate"| v5</pre>
+<p>If the stream is null, registration returns -EINVAL before checking for an existing fence or a duplicate stream. Otherwise, it first checks for a remaining fence on the buffer, then checks for a duplicate stream if no fence remains. Either condition returns -EEXIST. On rejection, the buffer map and completion waiting set remain unchanged, and the new fence is not moved. Whether preparation waits on an existing fence depends on whether the buffer is in this request's completion waiting set. If the checks pass, registration returns 0 and adds the buffer to the map and completion waiting set. If the same buffer is already in the set, a new element is not guaranteed. The caller must keep the registered buffer valid until the request completion callback.</p>
+<h2 id="section-2">When does ownership of the new fence transfer?</h2>
+<p>Even after successful registration, the buffer takes ownership of the new fence only if it exists and is valid.</p>
+<pre class="mermaid">flowchart TB
+  v1["Successful registration"]
+  v2["New fence check"]
+  v3["Buffer owns fence"]
+  v4["No move"]
+  v1 --&gt;|"Check the fence"| v2
+  v2 --&gt;|"Move if present and valid"| v3
+  v2 --&gt;|"Do not move if invalid or &lt;br/&gt;absent"| v4</pre>
+<p>An invalid fence object is not moved, and an absent fence provides no object to move. The new fence is not moved on failure either, but a temporary object may reach the end of its lifetime after the call. The documentation says the request is applied to the hardware after all valid fences have signaled, and the library releases completed fences.</p>
+<h2 id="section-3">Does capture finish when the fence signals?</h2>
+<p>When the last awaited fence signals, request preparation is complete, but that does not mean the buffer is complete.</p>
+<pre class="mermaid">flowchart TB
+  v1["Start preparation"]
+  v2["Pending buffer check"]
+  v3["Fence notifier check"]
+  v4["Immediate ready signal"]
+  v5["Wait for fence notification"]
+  v6["Handle fence signal"]
+  v7["Remaining notifier check"]
+  v8["Ready after last signal"]
+  v9["Wait for buffer completion"]
+  v1 --&gt;|"Find fences"| v2
+  v2 --&gt;|"Create a notifier for each &lt;br/&gt;fence"| v3
+  v3 --&gt;|"Signal immediately if no &lt;br/&gt;notifiers exist"| v4
+  v3 --&gt;|"Wait if notifiers exist"| v5
+  v5 --&gt;|"Handle the notification"| v6
+  v6 --&gt;|"Remove the fence and &lt;br/&gt;notifier"| v7
+  v7 --&gt;|"Wait if notifiers remain"| v5
+  v7 --&gt;|"Remove the timer and signal &lt;br/&gt;if none remain"| v8
+  v8 --&gt;|"Distinguish readiness from &lt;br/&gt;buffer completion"| v9
+  v4 --&gt;|"Distinguish readiness from &lt;br/&gt;buffer completion"| v9</pre>
+<p>Even if a buffer whose new fence registration was rejected has an existing fence, preparation waits on that fence only if the buffer is already in this request's completion waiting set. If the buffer is not in the set, preparation does not wait on its existing fence. Preparation checks buffers in the set for fences and creates notifiers. If there are no notifiers, it marks the request ready and signals immediately. When a fence notification arrives, it removes the corresponding fence and notifier, then returns if other notifiers remain. When the last notifier is removed, it removes the timer, marks the request ready, and signals. This does not clear the completion waiting set, so treating readiness and buffer completion as the same state cannot account for a ready request whose buffer has not yet completed.</p>
+<h2 id="section-4">What happens if no signal arrives?</h2>
+<p>A timeout of 0 waits without a timer. When a configured timeout expires, the request cancels the remaining buffers and signals readiness.</p>
+<pre class="mermaid">flowchart TB
+  v1["Wait for fence notification"]
+  v2["Timeout check"]
+  v3["Wait without timer"]
+  v4["Start timer"]
+  v5["Expiration callback"]
+  v6["Assert notifiers remain"]
+  v7["Remove notifiers"]
+  v8["Cancel request"]
+  v9["Ready signal"]
+  v10["Unsignaled fences remain on &lt;br/&gt;buffers"]
+  v11["Caller retrieves fences"]
+  v1 --&gt;|"Check the timeout"| v2
+  v2 --&gt;|"Wait if 0"| v3
+  v2 --&gt;|"Start timer if nonzero"| v4
+  v4 --&gt;|"Call on expiration"| v5
+  v5 --&gt;|"Assert notifiers remain"| v6
+  v6 --&gt;|"Remove notifiers"| v7
+  v7 --&gt;|"Cancel the request"| v8
+  v8 --&gt;|"Mark ready and signal"| v9
+  v8 --&gt;|"Leave fences in place"| v10
+  v10 --&gt;|"Caller retrieves fences &lt;br/&gt;separately"| v11</pre>
+<p>Cancellation marks pending buffers canceled and signals completion for each, then clears the waiting set and timer. It leaves unsignaled fences on the buffers. The caller must retrieve those fences separately with releaseFence. A ready signal also occurs when preparation fails, and the cancellation function itself does not set the request's final status. Fences that have already signaled and been removed cannot be retrieved.</p>
+<h2 id="section-5">What should you check before reusing a buffer?</h2>
+<p>The caller must retrieve remaining fences with releaseFence, handle them appropriately, and then register the buffer again.</p>
+<pre class="mermaid">flowchart TB
+  v1["Canceled buffer"]
+  v2["Retrieve remaining fence"]
+  v3["Default request reuse"]
+  v4["Buffer reregistration check"]
+  v5["Registration succeeded"]
+  v6["Registration failed"]
+  v7["Camera queueing"]
+  v1 --&gt;|"Caller retrieves the fence"| v2
+  v2 --&gt;|"Handle the fence, then reset"| v3
+  v3 --&gt;|"Register again"| v4
+  v4 --&gt;|"Return success if checks &lt;br/&gt;pass"| v5
+  v4 --&gt;|"Return failure if another &lt;br/&gt;condition fails"| v6
+  v5 --&gt;|"May request queueing &lt;br/&gt;afterward"| v7</pre>
+<p>The caller is responsible for handling the retrieved fence and its file descriptor. Retrieval alone does not guarantee completion of external work. Default reuse clears the existing buffer map, but reregistration still checks the stream and remaining fences, returning 0 on success or a negative error on failure. Follow the documented condition not to use ReuseBuffers when using fences. The provided implementation alone does not establish the return conditions for camera queueing. A separate cam wrapper returns 0 without actually queueing when the capture limit is reached.</p>
+<h2 id="section-6">Does a passing test verify both paths?</h2>
+<p>The provided test is written to verify the cancellation and signaling paths, but the excerpt alone cannot confirm that it passed or that both paths executed.</p>
+<pre class="mermaid">flowchart TB
+  v1["Start test"]
+  v2["Verify unsignaled request"]
+  v3["Verify signaled request"]
+  v4["Check final result"]
+  v1 --&gt;|"Expect cancellation and &lt;br/&gt;fence retrieval"| v2
+  v1 --&gt;|"Expect a signal at 10ms and &lt;br/&gt;normal completion"| v3
+  v2 --&gt;|"Reflect verification &lt;br/&gt;failures"| v4
+  v3 --&gt;|"Reflect failures from &lt;br/&gt;checks that ran"| v4</pre>
+<p>The test uses at least two buffers and two eventfds. It is configured to check cancellation status and retrieval of the same valid FD for the unsignaled request, and normal completion and absence of a fence for the signaled request. However, the final return does not check a minimum completion count, and the callback does not check the return values of reregistration or requeueing. Therefore, a passing test does not prove that the signaled request was verified. When checking directly, record completion of both requests and each return value.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-09.html"><small>Previous</small>Why can't I queue a buffer I've prepared? ←</a><a class="next" href="chapter-11.html"><small>Next</small>Why is there no completion notification when a later request finishes first? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">What does the request wait for if registration is rejected?</a></li>
+<li><a href="#section-2">When does ownership of the new fence transfer?</a></li>
+<li><a href="#section-3">Does capture finish when the fence signals?</a></li>
+<li><a href="#section-4">What happens if no signal arrives?</a></li>
+<li><a href="#section-5">What should you check before reusing a buffer?</a></li>
+<li><a href="#section-6">Does a passing test verify both paths?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

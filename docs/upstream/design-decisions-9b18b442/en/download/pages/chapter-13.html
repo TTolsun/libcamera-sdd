@@ -1,0 +1,189 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a request pass validation after configuration fails?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-13.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-13.md" download="chapter-13.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Can a request pass validation after configuration fails?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">What does the state after failure prove?</h2>
+<p>If a new stream entry and the previous configuration both remain after configuration fails, a subsequent request may pass the existence check.</p>
+<pre class="mermaid">flowchart TB
+  v1["Configuration attempt"]
+  v2["Existing streams cleared"]
+  v3["Resulting state"]
+  v4["New entry and previous &lt;br/&gt;configuration"]
+  v5["Empty list"]
+  v6["Existence check passed"]
+  v7["Request rejected"]
+  v1 --&gt;|"Clears streams while &lt;br/&gt;stopping"| v2
+  v2 --&gt;|"May leave different states"| v3
+  v3 --&gt;|"Assume both remain"| v4
+  v3 --&gt;|"May leave the list empty"| v5
+  v4 --&gt;|"Passes if both exist"| v6
+  v5 --&gt;|"Rejects at the existence &lt;br/&gt;check"| v7</pre>
+<p>A configuration failure might seem certain to cause request rejection, but this check only looks for a stream list and a configuration. A configuration attempt first clears the existing stream list, and the stop handling shown does not clear the previous configuration. However, the provided code does not establish an actual path that leaves both a new entry and the previous configuration after failure, so passing the check is a conditional inference.</p>
+<h2 id="d1-section-2">What does Android check first?</h2>
+<p>Android checks the request, the output buffer array, the stream list and configuration, and then each buffer. If validation fails, processCaptureRequest returns -EINVAL.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request check"]
+  v2["Output buffer check"]
+  v3["List and configuration check"]
+  v4["Handle and count check"]
+  v5["Stream membership check"]
+  v6["Descriptor creation"]
+  v7["Return -EINVAL"]
+  v1 --&gt;|"Checks output buffers if &lt;br/&gt;the request is not null"| v2
+  v1 --&gt;|"Returns if the request is &lt;br/&gt;null"| v7
+  v2 --&gt;|"Checks the list and &lt;br/&gt;configuration if the count &lt;br/&gt;is greater than 0 and the &lt;br/&gt;array exists"| v3
+  v2 --&gt;|"Returns if the count is 0 &lt;br/&gt;or the array is missing"| v7
+  v3 --&gt;|"Checks handles and counts &lt;br/&gt;if the list and &lt;br/&gt;configuration exist"| v4
+  v3 --&gt;|"Returns if the list is &lt;br/&gt;empty or the configuration &lt;br/&gt;is missing"| v7
+  v4 --&gt;|"Checks stream membership if &lt;br/&gt;the handle and counts are &lt;br/&gt;valid"| v5
+  v4 --&gt;|"Returns if the handle or &lt;br/&gt;counts are invalid"| v7
+  v5 --&gt;|"Creates the descriptor if &lt;br/&gt;all buffers belong to &lt;br/&gt;listed streams"| v6
+  v5 --&gt;|"Returns if a stream is &lt;br/&gt;missing or does not belong"| v7</pre>
+<p>Each buffer must have a buffer pointer and a handle, and the file descriptor count may range from 0 to 1024. The integer count is also checked, but its exact bounds cannot be determined from the excerpt. Even if the stream pointer is not null, priv must match the address of an element in the current list. After validation, cloning request settings into the descriptor is separate from camera configuration; the excerpt does not establish whether previous settings are retained incrementally.</p>
+<h2 id="d1-section-3">Does passing validation always lead to capture?</h2>
+<p>No. Depending on control processing and device state, the code returns an error, completes the request with an error, or attempts to start.</p>
+<pre class="mermaid">flowchart TB
+  v1["Control processing"]
+  v2["Return control error"]
+  v3["State check"]
+  v4["Complete with error during &lt;br/&gt;flush"]
+  v5["Return success"]
+  v6["Attempt start while stopped"]
+  v7["Other states"]
+  v1 --&gt;|"Returns on failure"| v2
+  v1 --&gt;|"Checks state on success"| v3
+  v3 --&gt;|"Handles the request during &lt;br/&gt;flush"| v4
+  v4 --&gt;|"Returns after completion"| v5
+  v3 --&gt;|"Attempts to start if stopped"| v6
+  v3 --&gt;|"Branches for other states"| v7</pre>
+<p>During a flush, the code marks the request and all buffers as errors, completes them, and returns 0 to the caller. When stopped, it clears the previous settings history and attempts to start, but the excerpt does not show the subsequent return or queueing. Meanwhile, flush returns immediately if the camera is not running; if it is running, flush changes the state to stopped without checking the camera stop result.</p>
+<h2 id="d1-section-4">Does another V4L2 file become the owner immediately?</h2>
+<p>Opening a subsequent file and becoming the proxy owner are separate steps; ownership and the result of applying a format must also be checked separately.</p>
+<pre class="mermaid">flowchart TB
+  v1["Open subsequent file"]
+  v2["File registration"]
+  v3["Initially no owner"]
+  v4["Ownership acquisition rules"]
+  v5["Restrictions on other files"]
+  v6["QUERYBUF exception"]
+  v7["Format validation"]
+  v8["Format application"]
+  v9["Application error"]
+  v1 --&gt;|"Increments the reference &lt;br/&gt;count and registers the file"| v2
+  v2 --&gt;|"Does not assign an owner &lt;br/&gt;through registration alone"| v3
+  v3 --&gt;|"Comment describes &lt;br/&gt;acquisition conditions"| v4
+  v4 --&gt;|"Comment restricts non-owner &lt;br/&gt;files"| v5
+  v5 --&gt;|"Comment makes queries an &lt;br/&gt;exception"| v6
+  v4 --&gt;|"Distinguishes ownership &lt;br/&gt;from validation"| v7
+  v7 --&gt;|"Distinguishes validation &lt;br/&gt;from application"| v8
+  v8 --&gt;|"Returns an error on failure"| v9</pre>
+<p>According to the comment, there is initially no owner; the first file to call REQBUFS with a positive count or S_FMT becomes the owner. Other files are restricted from buffer operations other than QUERYBUF, as well as from setting the format and starting or stopping the stream. The excerpt does not establish the actual acquisition, per-operation checks, retry, or recovery paths after failure. Separate format validation does not apply the configuration. Camera format application rejects an Invalid configuration with -EINVAL and attempts to apply an Adjusted configuration, passing through the negative error unchanged if camera_-&gt;configure fails.</p>
+<h2 id="d1-section-5">How do ownership and actual stream state differ?</h2>
+<p>Check a file's operation permissions separately from the camera's start and queue state.</p>
+<pre class="mermaid">flowchart TB
+  v1["Add buffer"]
+  v2["Running state check"]
+  v3["Pending request"]
+  v4["Immediate queueing"]
+  v5["Start state check"]
+  v6["Camera start"]
+  v7["Queue pending requests"]
+  v8["Return error"]
+  v9["Completion callback"]
+  v10["Return on canceled request"]
+  v11["Save completion and reuse"]
+  v12["Return 0 without requeueing"]
+  v1 --&gt;|"Checks state on success"| v2
+  v1 --&gt;|"Returns ENOMEM on failure"| v8
+  v2 --&gt;|"Stores the request if not &lt;br/&gt;running"| v3
+  v2 --&gt;|"Attempts to queue if running"| v4
+  v3 --&gt;|"Checks state when start is &lt;br/&gt;called"| v5
+  v5 --&gt;|"Attempts to start if not &lt;br/&gt;running"| v6
+  v5 --&gt;|"Returns without requeueing &lt;br/&gt;pending requests if already &lt;br/&gt;running"| v12
+  v6 --&gt;|"Attempts to queue after a &lt;br/&gt;successful start"| v7
+  v6 --&gt;|"Returns on failure"| v8
+  v7 --&gt;|"Returns if queueing fails"| v8
+  v4 --&gt;|"Returns if queueing fails"| v8
+  v4 --&gt;|"Receives a callback on &lt;br/&gt;completion"| v9
+  v7 --&gt;|"Receives a callback on &lt;br/&gt;completion"| v9
+  v9 --&gt;|"Returns if canceled"| v10
+  v9 --&gt;|"Processes the request if &lt;br/&gt;not canceled"| v11</pre>
+<p>If queueing a pending request fails after a successful start, the running state is already set and the code does not reach the point where it clears the pending list. Calling start again returns 0 because the camera is already running, but does not requeue the requests left pending. EACCES from start, queue, or stop is converted to EBUSY, and a failed stop also leaves the running state set. A canceled completion callback does not save metadata or reuse the request as a normal completion does.</p>
+<h2 id="d1-section-6">What error does the caller see, and what should it check?</h2>
+<p>The proxy ioctl converts an internal negative error into errno and a return value of -1, so distinguish these from the internal return value.</p>
+<pre class="mermaid">flowchart TB
+  v1["Convert ioctl request number"]
+  v2["Write argument check"]
+  v3["Support check"]
+  v4["Read argument check"]
+  v5["Handler execution"]
+  v6["Negative error"]
+  v7["Set errno and return -1"]
+  v8["Nonnegative result"]
+  v1 --&gt;|"Checks after narrowing"| v2
+  v2 --&gt;|"Checks support if &lt;br/&gt;validation passes"| v3
+  v3 --&gt;|"Checks the read argument if &lt;br/&gt;supported"| v4
+  v4 --&gt;|"Runs the handler if &lt;br/&gt;validation passes"| v5
+  v2 --&gt;|"Sets errno to EFAULT and &lt;br/&gt;returns -1 if the write &lt;br/&gt;argument is missing"| v7
+  v3 --&gt;|"Sets errno to ENOTTY and &lt;br/&gt;returns -1 if unsupported"| v7
+  v4 --&gt;|"Sets errno to EFAULT and &lt;br/&gt;returns -1 if the read &lt;br/&gt;argument is missing"| v7
+  v5 --&gt;|"May return a negative value"| v6
+  v6 --&gt;|"Converts to a positive error"| v7
+  v5 --&gt;|"Passes through nonnegative &lt;br/&gt;results"| v8</pre>
+<p>For example, if EACCES is converted internally to EBUSY, the proxy sets errno to EBUSY and returns -1. The state machine test checks return values by state using a vimc sensor and a VideoRecording configuration, but the provided material contains no execution results and does not test Android reconfiguration failure or V4L2 ownership across multiple files. Next, inspect the format setting and ownership checks in the path you use and compare the actual return values.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

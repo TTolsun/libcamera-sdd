@@ -1,5 +1,13 @@
 # libcamera SDD
 
+## 카메라가 요청을 거절하면 어떤 상태가 남을까요?
+
+[한국어 23장](https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/) · [English edition](https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/en/) · [한국어 PDF](https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/download/full.pdf) · [English Markdown](https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/en/download/full.md)
+
+장치 검색부터 버퍼 반환까지 조건 하나를 바꾸면 어떤 결과가 달라지는지 살펴봅니다. 공개 설계서 세 판에서 이전 질문을 모아 컴파일러의 헤더 의존성을 참고해 현재 소스를 대조했습니다. 양쪽 언어에서 장별·전권 PDF와 Markdown을 제공합니다.
+
+기준 소스는 9b18b442입니다. [장별 조사 범위와 자동 검토 결과](publication/design-decisions-9b18b442.json)를 함께 공개합니다. 실제 장치 시험과 사람 검토는 진행하지 않았습니다.
+
 ## 한 번의 촬영 요청이 장치를 거쳐 돌아오는 과정
 
 센서가 요청한 크기를 받아들이지 않으면 어디서 설정을 조정할까요? 버퍼에 펜스가 남아 있거나 장치를 중단할 때는 누가 요청을 마무리할까요? [한국어 13장](https://ttolsun.github.io/libcamera-sdd/upstream/source-design-9b18b442/)과 [English edition](https://ttolsun.github.io/libcamera-sdd/upstream/source-design-9b18b442/en/)에서 설정 검증, 큐 처리와 취소, 프레임 제어를 따라갑니다. 두 언어 모두 페이지별·전권 PDF와 Markdown을 제공합니다.

@@ -1,0 +1,2376 @@
+{
+  "chapters": {
+    "chapter-01": {
+      "title": "# 첫 장치가 사용 중인데도 다음 장치를 찾을 수 있을까?",
+      "sha256": "a74c2d4d290ceeb0bfac92102d10efc157a5d0782ef6413d455bcb542d2c8dc8",
+      "ranges": {
+        "test/media_device/media_device_acquire.cpp": [
+          [
+            0,
+            532
+          ]
+        ],
+        "include/libcamera/internal/device_enumerator.h": [
+          [
+            0,
+            1163
+          ]
+        ],
+        "include/libcamera/internal/pipeline_handler.h": [
+          [
+            0,
+            4469
+          ]
+        ],
+        "src/libcamera/device_enumerator.cpp": [
+          [
+            368,
+            6764
+          ],
+          [
+            7755,
+            11299
+          ]
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            0,
+            9946
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            18452,
+            21543
+          ],
+          [
+            30014,
+            36864
+          ]
+        ]
+      },
+      "source_hashes": {
+        "test/media_device/media_device_acquire.cpp": "650d580edd80c2e77f88be374e39c433cc1174145d2d4c80693f15932802b9b8",
+        "include/libcamera/internal/device_enumerator.h": "b0e40a6105dc735df0f0d17883919f65386989761ff55c94cd358da315fa292b",
+        "include/libcamera/internal/pipeline_handler.h": "cbbeb62f73ed3fbc5142eb24190b44f8084c47920ae92a29069c334f9f1b83f8",
+        "src/libcamera/device_enumerator.cpp": "f4dc2056016fcbcf485169bb9d09db6cb6633c9d656674219fffff6fe25f2b8c",
+        "src/libcamera/pipeline_handler.cpp": "a6876ea14959bc433f221f370804b03ec2966d137209a1925b841cbc5e90112d",
+        "src/libcamera/camera.cpp": "4f5a740200b1962fa5cd466323e451ab9869bce463eb0dc47c4fb3b53dead685"
+      },
+      "task": "사용 중인 첫 일치 장치 뒤에 사용 가능한 후보가 있고 정규식에 노드 없는 엔티티도 일치한다면 검색 결과와 후속 획득·해제는 어떻게 달라지는가?",
+      "reason": "독자는 사용 중인 장치를 건너뛰는 검색, 정규식 일치 순서에 따른 예외, 별도 획득과 해제 책임을 모두 설명했다. 원고와 그림도 제시된 구현 및 테스트와 부합한다.",
+      "witnesses": {
+        "src/libcamera/camera.cpp": "compiler"
+      },
+      "sections": 4,
+      "diagrams": 4,
+      "path": "chapter-01/1"
+    },
+    "chapter-02": {
+      "title": "# 센서 하나가 성공했는데 카메라는 왜 목록에 없을까?",
+      "sha256": "d934b814958e977b9f30fa5891c565c64b74c7e4944fab6754f30b112ab90cec",
+      "ranges": {
+        "test/hotplug-cameras.cpp": [
+          [
+            0,
+            2971
+          ]
+        ],
+        "test/pipeline/duplicate_camera_id.cpp": [
+          [
+            0,
+            3902
+          ]
+        ],
+        "include/libcamera/internal/pipeline_handler.h": [
+          [
+            0,
+            4469
+          ]
+        ],
+        "src/libcamera/device_enumerator.cpp": [
+          [
+            0,
+            4222
+          ],
+          [
+            9361,
+            11299
+          ]
+        ],
+        "src/libcamera/camera_manager.cpp": [
+          [
+            0,
+            973
+          ],
+          [
+            973,
+            3023
+          ],
+          [
+            3023,
+            3856
+          ],
+          [
+            3856,
+            5747
+          ],
+          [
+            5747,
+            7066
+          ],
+          [
+            7066,
+            9279
+          ],
+          [
+            9279,
+            11775
+          ]
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            0,
+            87
+          ],
+          [
+            2168,
+            2255
+          ],
+          [
+            2596,
+            2683
+          ],
+          [
+            4307,
+            4394
+          ],
+          [
+            4394,
+            5780
+          ],
+          [
+            5780,
+            8014
+          ],
+          [
+            8173,
+            10407
+          ],
+          [
+            13467,
+            15701
+          ],
+          [
+            20409,
+            22643
+          ],
+          [
+            22643,
+            24025
+          ],
+          [
+            24025,
+            24470
+          ],
+          [
+            25128,
+            25573
+          ],
+          [
+            26383,
+            26913
+          ],
+          [
+            28762,
+            29207
+          ],
+          [
+            29207,
+            30597
+          ],
+          [
+            32004,
+            34004
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          [
+            1230,
+            2643
+          ],
+          [
+            5212,
+            6324
+          ],
+          [
+            19258,
+            19975
+          ],
+          [
+            20768,
+            21501
+          ],
+          [
+            38334,
+            39058
+          ],
+          [
+            40367,
+            41084
+          ],
+          [
+            42292,
+            43016
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            0,
+            1596
+          ],
+          [
+            19433,
+            21029
+          ],
+          [
+            23954,
+            25550
+          ],
+          [
+            28778,
+            30374
+          ],
+          [
+            31157,
+            32753
+          ],
+          [
+            41414,
+            43010
+          ],
+          [
+            47376,
+            48972
+          ]
+        ]
+      },
+      "source_hashes": {
+        "test/hotplug-cameras.cpp": "2d5042cb5eb7f6282784e33a8d131e84dcc06f91b22b74a214b6a169221de05a",
+        "test/pipeline/duplicate_camera_id.cpp": "8a6a99a6e6dec283bbbc61e3014c28b5b339a286f518f661dcc9bb7844a357ca",
+        "include/libcamera/internal/pipeline_handler.h": "cbbeb62f73ed3fbc5142eb24190b44f8084c47920ae92a29069c334f9f1b83f8",
+        "src/libcamera/device_enumerator.cpp": "05c14d212a661860cf0b173f24553ce22515b7bc539675cf841f91aad3e1cb4c",
+        "src/libcamera/camera_manager.cpp": "db6dd5df4a1327e2fdb91664cd5bf59bf90a3351f7a145674780fc232ba573c5",
+        "src/libcamera/pipeline_handler.cpp": "66e1f7d862bee55415119254f888f576b244354fb45eef017822f53777cb2eb2",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "47f205ee8aebc71460eeec8cf0dea00d94a1181413268afa4c9bd88719dbc42f",
+        "src/libcamera/camera.cpp": "4c52240831e0be0fdf67b16944ac080ab3066ac1dc16e9f01932b20c3b59d8da"
+      },
+      "task": "선호 팩토리 목록과 필수 장치 상태를 바꾸고 일부 센서의 생성만 실패시키면 관리자 반복 매칭, 카메라 등록과 핸들러 수명은 어떻게 달라지는가?",
+      "reason": "독자는 팩토리 선택, 장치 검색·획득, 센서별 0 반환의 집계, 중복 등록 거절과 핸들러 수명의 관계를 소스와 일치하게 설명했다. 생략된 리비전·경로 분기의 결과와 재획득 여부도 단정하지 않았다.",
+      "witnesses": {},
+      "sections": 5,
+      "diagrams": 5,
+      "path": "recheck-4-complete/chapter-02/1"
+    },
+    "chapter-03": {
+      "title": "# 카메라가 나타났는데 왜 열기나 버퍼 요청은 실패할까요?",
+      "sha256": "489c96da13885207931847fec06d5f1a3347868e8df5e65d027048f0c0216fbd",
+      "ranges": {
+        "src/v4l2/v4l2_camera_file.cpp": [
+          [
+            0,
+            1081
+          ]
+        ],
+        "test/hotplug-cameras.cpp": [
+          [
+            0,
+            2971
+          ]
+        ],
+        "src/v4l2/v4l2_compat.cpp": [
+          [
+            0,
+            4302
+          ]
+        ],
+        "src/android/camera_hal_config.cpp": [
+          [
+            0,
+            4868
+          ]
+        ],
+        "src/v4l2/v4l2_camera.cpp": [
+          [
+            0,
+            6509
+          ]
+        ],
+        "src/android/camera_hal_manager.cpp": [
+          [
+            0,
+            7734
+          ]
+        ],
+        "src/v4l2/v4l2_camera_proxy.cpp": [
+          [
+            0,
+            2603
+          ],
+          [
+            2603,
+            4466
+          ],
+          [
+            9657,
+            12224
+          ],
+          [
+            12418,
+            14281
+          ],
+          [
+            17499,
+            19362
+          ],
+          [
+            19362,
+            25291
+          ]
+        ],
+        "src/android/camera_hal_manager.h": [
+          [
+            0,
+            1600
+          ]
+        ],
+        "src/android/camera_device.cpp": [
+          [
+            0,
+            3644
+          ],
+          [
+            10058,
+            13702
+          ],
+          [
+            24603,
+            28247
+          ],
+          [
+            32011,
+            35655
+          ],
+          [
+            47991,
+            51635
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/v4l2/v4l2_camera_file.cpp": "631ef5557986801de5fd2dcd16f0d7e65e806742d08d266b4a631a73cd37a20c",
+        "test/hotplug-cameras.cpp": "2d5042cb5eb7f6282784e33a8d131e84dcc06f91b22b74a214b6a169221de05a",
+        "src/v4l2/v4l2_compat.cpp": "a2c87c56391a3c5e26d6254be3475c69b17f9227e21916b418b8d54b40923996",
+        "src/android/camera_hal_config.cpp": "903f7ce0ed6c414cdc77e020e5e543513427e33903612266f19047f1289ce0d7",
+        "src/v4l2/v4l2_camera.cpp": "628f7bac6e80c51f3c297a1e7f6c515a0d9aab8bf62134c0e385cb2a8534fce5",
+        "src/android/camera_hal_manager.cpp": "3a045e8031e8b30ebaf04d96964fa1b969a51897b2927edb0e48b2854cd0b5c0",
+        "src/v4l2/v4l2_camera_proxy.cpp": "e8c7f2ccbd899063cbdfcf3ba8d26df4dd5aa9656ee2facfbbd8af189158eb86",
+        "src/android/camera_hal_manager.h": "0c7667309752f2400c7a1ac42639f5756d3860b16bb02f7d192f7d2616a58985",
+        "src/android/camera_device.cpp": "65a6430af8c48c8755c1cf819098a86f8d76ae37d1b250dd621c704ed0e9bc98"
+      },
+      "task": "외부 카메라가 콜백 등록 전후에 추가·제거되고 두 V4L2 파일이 서로 다른 우선순위로 버퍼를 요청하면 알림과 소유권 검사 결과는 어떻게 달라지는가?",
+      "reason": "독자는 외부 카메라의 콜백 등록 전후 알림과 제거 시 예외를 설명했다. REQBUFS의 유형·메모리, 우선순위, 소유자 검사 순서와 개수 0의 해제 조건도 구현과 일치하며, 발췌에서 확인할 수 없는 실제 획득 결과는 유보했다. 원고와 그림에서도 판단을 바꿀 오류나 근거 없는 단정은 발견되지 않았다.",
+      "witnesses": {},
+      "sections": 6,
+      "diagrams": 5,
+      "path": "chapter-03/4"
+    },
+    "chapter-04": {
+      "title": "# 뷰파인더를 요청했는데 Raw가 나오거나 두 스트림이 사라지는 이유",
+      "sha256": "767a94f079ba3df379a7254ef66fa1218e7fd553ec6373d4f7dd4a6dfd2a7c9d",
+      "ranges": {
+        "src/apps/cam/camera_session.cpp": [
+          [
+            581,
+            4656
+          ],
+          [
+            7002,
+            13705
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          [
+            15038,
+            26931
+          ]
+        ],
+        "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": [
+          [
+            8962,
+            27819
+          ],
+          [
+            28642,
+            33030
+          ]
+        ],
+        "src/apps/common/stream_options.cpp": [
+          [
+            733,
+            3113
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            22633,
+            24101
+          ],
+          [
+            27096,
+            29286
+          ],
+          [
+            32182,
+            34010
+          ],
+          [
+            37274,
+            42607
+          ],
+          [
+            44347,
+            48635
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/apps/cam/camera_session.cpp": "9bea1239a39d25f953d66e8ebd9adc79c64296242fb0b75aa3b3069144f1816a",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "7c9b6a7d1541234de00152edcb018aa0b852d94f1bf489ac8a50348cee03934f",
+        "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": "1365283753360685cffc79be53fa76ba0b64d913b9a130e1199900a3e7ee2075",
+        "src/apps/common/stream_options.cpp": "90456b07a3eb81559711e10caf353d97d7ae877fb9322300b4d1f0512576c682",
+        "src/libcamera/camera.cpp": "34aa718c561e80005d3f7d6891ddab9f46d2bfd08d881e1fb7edd043c88f3bd2"
+      },
+      "task": "역할을 생략한 세션에서 RAW와 뷰파인더 후보를 바꾸고 두 카메라에 여러 스트림을 요청하면 후보 선택, 검증과 입력·출력 라우팅은 어떻게 결정되는가?",
+      "reason": "독자는 후보의 존재·개수에 따른 선택과 재시도 조건, ISI의 스트림 상한과 형식·너비 검증, 전체 입력 패드와 활성 스트림별 출력 설정을 설명했다. 원고와 그림의 관련 주장도 제공된 구현과 부합하며, 라우트의 실제 적용 시점은 확인되지 않는다고 한정했다.",
+      "witnesses": {},
+      "sections": 6,
+      "diagrams": 6,
+      "path": "chapter-04/correction/1"
+    },
+    "chapter-05": {
+      "title": "# RAW와 처리 영상을 함께 요청했는데 왜 하나가 사라질까요?",
+      "sha256": "414c1bf261efaf9244388ad647370353df045c1cd6ff58f313ff1a35395fa21d",
+      "ranges": {
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": [
+          [
+            2869,
+            8974
+          ],
+          [
+            9825,
+            10646
+          ],
+          [
+            15428,
+            19598
+          ],
+          [
+            28796,
+            30229
+          ],
+          [
+            36670,
+            37766
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          [
+            14437,
+            20992
+          ],
+          [
+            23992,
+            29923
+          ],
+          [
+            36575,
+            37995
+          ],
+          [
+            38663,
+            40695
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+          [
+            0,
+            14356
+          ]
+        ],
+        "src/libcamera/sensor/camera_sensor_raw.cpp": [
+          [
+            9732,
+            12721
+          ],
+          [
+            21319,
+            26208
+          ]
+        ],
+        "src/libcamera/sensor/camera_sensor_legacy.cpp": [
+          [
+            19875,
+            24757
+          ]
+        ],
+        "test/camera-sensor.cpp": [
+          [
+            0,
+            2989
+          ]
+        ],
+        "src/libcamera/v4l2_subdevice.cpp": [
+          [
+            34839,
+            36281
+          ],
+          [
+            39186,
+            40111
+          ],
+          [
+            53634,
+            55437
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": "700e8732debbdbc1df508c0156bbe2fe3f1cbb0ccdd7a92a65e82157d2e7cd66",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "f7a44263a809552aa74244090b5f73b6808924b7065835aafba79a6f28d6254e",
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": "4c48c6c8a7681d18ee82fecff53a59fa0639a10bff82d74e9903cff145af986a",
+        "src/libcamera/sensor/camera_sensor_raw.cpp": "72f431741ac33058161c72f5d3b323703613385ac8a754d6a40a20b7718ac314",
+        "src/libcamera/sensor/camera_sensor_legacy.cpp": "63270cc5ae227a17b0180b247e4138c41a6c830f5d042a4e55072de9c1139de5",
+        "test/camera-sensor.cpp": "57ae3003f88c18c3a82233e39f3d861a987b1a2a50cbfba1566136ee8be00b6e",
+        "src/libcamera/v4l2_subdevice.cpp": "792d1a14c6e60bdd5b6c125a32a31fd081316b4df18935ba1538159931bba86c"
+      },
+      "task": "명시적 센서 설정의 비트 깊이와 출력 크기를 바꾸고 RAW와 처리 영상 스트림을 혼합하면 RkISP1과 Raspberry Pi는 검증과 센서 적용 실패를 어떻게 처리하는가?",
+      "reason": "독자는 RkISP1의 스트림 제거 순서와 경로 재시험, 명시 설정의 깊이·크기 조건, Raspberry Pi의 후보 검증과 두 플랫폼의 실제 센서 적용 실패를 소스에 맞게 설명했다. 원고와 그림도 판단에 필요한 조건과 예외를 담고 있다.",
+      "witnesses": {
+        "src/libcamera/v4l2_subdevice.cpp": "compiler"
+      },
+      "sections": 7,
+      "diagrams": 7,
+      "path": "chapter-05/complete-review/2"
+    },
+    "chapter-06": {
+      "title": "# 조정된 caps가 수락돼도 재시작 뒤 요청이 거절될 수 있는 이유",
+      "sha256": "ddbd68e1cb0141aa66baf2c8ca1ee606d5067c1390f4eb5d3495370dbb3840d5",
+      "ranges": {
+        "src/gstreamer/gstlibcamerasrc.cpp": [
+          [
+            4673,
+            7034
+          ],
+          [
+            11765,
+            14117
+          ],
+          [
+            15680,
+            28278
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            15193,
+            17058
+          ],
+          [
+            27096,
+            29286
+          ],
+          [
+            37274,
+            41921
+          ],
+          [
+            44347,
+            48635
+          ]
+        ],
+        "test/camera/camera_reconfigure.cpp": [
+          [
+            0,
+            5674
+          ]
+        ],
+        "test/gstreamer/gstreamer_multi_stream_test.cpp": [
+          [
+            0,
+            2525
+          ]
+        ],
+        "src/gstreamer/gstlibcamera-utils.cpp": [
+          [
+            12008,
+            16824
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/gstreamer/gstlibcamerasrc.cpp": "b5863c49a9de92febf2f0c29320473937af438de60b0edbd06641aa7e4e177da",
+        "src/libcamera/camera.cpp": "b45ad85e0e99d9d12522063768a21a40fb1dcbaa5e2de45f194f15ad78fd37ba",
+        "test/camera/camera_reconfigure.cpp": "3259c23599194c348a6a6a3680e2a7205796e26093828b9de82238d242167a68",
+        "test/gstreamer/gstreamer_multi_stream_test.cpp": "a363d329afbc2353077a85180ef29f0224985b4f57ddb74d8df67fd78bf16721",
+        "src/gstreamer/gstlibcamera-utils.cpp": "fd35cdc3f5beaed774b8113b6ee1b5e68cd0ee2a955d635be40b6c451e9afb08"
+      },
+      "task": "첫 검증 결과를 Adjusted로 바꾸고 실행 중 상대 패드가 다른 caps를 제시하면 재검증, 정지, 재협상과 시작 실패는 각각 어떻게 이어지는가?",
+      "reason": "독자는 Adjusted 설정의 재검증 조건, 재협상을 유발하는 패드 응답, 정지와 재협상 실패 후의 실행 흐름, 시작 실패와 큐잉 반환값 미검사의 관계를 답했다. 원고와 그림도 관련 조건과 예외를 소스에 맞게 설명한다.",
+      "witnesses": {
+        "include/libcamera/internal/camera.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 5,
+      "path": "chapter-06/reinvestigation/1"
+    },
+    "chapter-07": {
+      "title": "# 경로를 찾았는데 중간 패드에서 설정이 실패하는 이유",
+      "sha256": "e7fb656f48e674539447084c651cae439917880b5de8a6b2ee1ed68815cec046",
+      "ranges": {
+        "include/libcamera/internal/media_pipeline.h": [
+          [
+            0,
+            779
+          ]
+        ],
+        "test/v4l2_subdevice/test_formats.cpp": [
+          [
+            0,
+            1715
+          ]
+        ],
+        "test/media_device/media_device_link_test.cpp": [
+          [
+            0,
+            5680
+          ]
+        ],
+        "src/libcamera/media_pipeline.cpp": [
+          [
+            0,
+            1536
+          ],
+          [
+            1536,
+            2570
+          ],
+          [
+            2570,
+            6389
+          ],
+          [
+            6389,
+            6816
+          ],
+          [
+            6816,
+            8409
+          ],
+          [
+            8409,
+            8942
+          ]
+        ],
+        "src/libcamera/media_object.cpp": [
+          [
+            705,
+            7662
+          ]
+        ],
+        "src/libcamera/v4l2_subdevice.cpp": [
+          [
+            39448,
+            46404
+          ]
+        ],
+        "src/libcamera/pipeline/simple/simple.cpp": [
+          [
+            13350,
+            15711
+          ],
+          [
+            46998,
+            51591
+          ]
+        ],
+        "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": [
+          [
+            0,
+            4938
+          ],
+          [
+            16240,
+            19487
+          ],
+          [
+            22986,
+            28438
+          ],
+          [
+            29856,
+            34644
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/internal/media_pipeline.h": "7b05616c15bb518785c1fad944ab9cd1692487adb04621df907adeebf8a3652f",
+        "test/v4l2_subdevice/test_formats.cpp": "f85dbff898da72f7397910c35d1093c919cfcb40056892515892b4beb6a1a493",
+        "test/media_device/media_device_link_test.cpp": "ce2844a6e41eb59f8ef76a3a0e7daa73f21ccca7dc455897ac088a6c4b48464e",
+        "src/libcamera/media_pipeline.cpp": "d54a09c3cf6c2963b33cde6464ee96afc066f6c4d61d11a71453062f2a5f2951",
+        "src/libcamera/media_object.cpp": "f84d0184f77bd47b263f4949b67d9c406d1fbda08ba72edf5c8dda062a75d769",
+        "src/libcamera/v4l2_subdevice.cpp": "b87767d17a069f2fee04fbf57f7ea726bd5fc3c4a8b80484bc828df342df295d",
+        "src/libcamera/pipeline/simple/simple.cpp": "b039c1398fafaa6b9a7127e48640bb27b5cb4e085479fb7a380be12a8e286c99",
+        "src/libcamera/pipeline/imx8-isi/imx8-isi.cpp": "5dd39baaf4a4bb0121fe2fcaec49e5292d56e090cb26dc7712d0f7180b4c7485"
+      },
+      "task": "활성 라우트의 소스 패드 유무를 바꾸고 중간 링크의 싱크 형식 또는 색 공간만 다르게 하면 경로 선택, 적용 실패와 기존 설정의 잔존 범위는 어떻게 달라지는가?",
+      "reason": "독자는 활성 라우트 결과에 따른 후보 선택과 빈 결과의 예외, 링크 활성화 실패, 코드·크기 불일치와 색 공간 차이의 처리, 되돌리지 않는 설정 범위를 답했다. 원고와 그림도 제공된 구현과 부합하며 상위 복구 여부는 확인 범위 밖으로 한정했다.",
+      "witnesses": {},
+      "sections": 5,
+      "diagrams": 4,
+      "path": "chapter-07/2"
+    },
+    "chapter-08": {
+      "title": "# 형식과 크기를 바꿨는데 왜 유효한 프레임 범위를 바로 알 수 없을까?",
+      "sha256": "267703c3d47fb57422541145b63a4d5fc9e9b0f503d4915db8ea82b99d823b9f",
+      "ranges": {
+        "src/libcamera/framebuffer.cpp": [
+          [
+            0,
+            12891
+          ]
+        ],
+        "include/libcamera/stream.h": [
+          [
+            0,
+            1709
+          ]
+        ],
+        "include/libcamera/framebuffer.h": [
+          [
+            0,
+            1444
+          ]
+        ],
+        "src/libcamera/framebuffer_allocator.cpp": [
+          [
+            0,
+            5038
+          ]
+        ],
+        "test/camera/buffer_import.cpp": [
+          [
+            0,
+            4046
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ],
+        "src/apps/cam/camera_session.cpp": [
+          [
+            581,
+            4656
+          ],
+          [
+            7002,
+            13823
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/framebuffer.cpp": "adc754bc43b235aaefc450c6b2c2ba6cf8fbfe5d32ebc1025e2bcdf765d8ba78",
+        "include/libcamera/stream.h": "584dc93c4826bb0c7ae27ca47260521d329c660b55efda92577d467dc2216345",
+        "include/libcamera/framebuffer.h": "d343a4211841c413e32997a71e8c190430a215fd81cc2ff9a09ee372c97d265e",
+        "src/libcamera/framebuffer_allocator.cpp": "8b667f3e11e1e13aa7fd4a75826b209be840f22f079d0307130eae53389e17ac",
+        "test/camera/buffer_import.cpp": "c19f99e0f769684fce1e0c49bc05951a8ff1a23f75be3d7a8af5f2355f749058",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7",
+        "src/apps/cam/camera_session.cpp": "df91b8167d0bd588775e3ac0105ab16143c7500eb3bf26c517869ee0dabb5577"
+      },
+      "task": "스트림의 픽셀 형식과 크기를 바꾸고 플레인 오프셋 또는 완료 상태가 달라지면 할당된 저장 범위와 유효한 프레임 메타데이터는 어떻게 판단하는가?",
+      "reason": "독자는 플레인별 저장 범위와 연속성 검사 조건·조기 중단의 한계, 완료 상태별 유효 필드와 메타데이터 수명을 소스에 맞게 판단했다. bytesused의 의미와 형식별 차이도 설명했으며, 제시된 소스에서 확인할 수 없는 부등식과 검사 여부는 단정하지 않았다.",
+      "witnesses": {
+        "include/libcamera/framebuffer_allocator.h": "compiler"
+      },
+      "sections": 5,
+      "diagrams": 5,
+      "path": "chapter-08/complete-review/1"
+    },
+    "chapter-09": {
+      "title": "# 버퍼를 준비했는데 왜 큐에 넣지 못할까요?",
+      "sha256": "d2012094aff072e6181647bd8ced6e4d13a0eb1d5ec7806f44a18bcb9cd76861",
+      "ranges": {
+        "test/v4l2_videodevice/request_buffers.cpp": [
+          [
+            0,
+            531
+          ]
+        ],
+        "test/v4l2_videodevice/stream_on_off.cpp": [
+          [
+            0,
+            653
+          ]
+        ],
+        "include/libcamera/framebuffer_allocator.h": [
+          [
+            0,
+            801
+          ]
+        ],
+        "src/libcamera/framebuffer_allocator.cpp": [
+          [
+            0,
+            5038
+          ]
+        ],
+        "test/v4l2_videodevice/buffer_cache.cpp": [
+          [
+            0,
+            5571
+          ]
+        ],
+        "include/libcamera/internal/v4l2_videodevice.h": [
+          [
+            0,
+            7413
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": [
+          [
+            8177,
+            16173
+          ]
+        ],
+        "src/libcamera/v4l2_videodevice.cpp": [
+          [
+            0,
+            3337
+          ],
+          [
+            8361,
+            11698
+          ],
+          [
+            15610,
+            18947
+          ],
+          [
+            18947,
+            19772
+          ],
+          [
+            21581,
+            22406
+          ],
+          [
+            23942,
+            24760
+          ],
+          [
+            24760,
+            25870
+          ],
+          [
+            32108,
+            33218
+          ],
+          [
+            39087,
+            40197
+          ],
+          [
+            40197,
+            41114
+          ],
+          [
+            42484,
+            43301
+          ],
+          [
+            46944,
+            49069
+          ],
+          [
+            49210,
+            50025
+          ],
+          [
+            50025,
+            64670
+          ],
+          [
+            64670,
+            65495
+          ]
+        ]
+      },
+      "source_hashes": {
+        "test/v4l2_videodevice/request_buffers.cpp": "6380669e896702d9f21203867730f559e516e0ec300b1976508bcddea5d464c3",
+        "test/v4l2_videodevice/stream_on_off.cpp": "9db21ea3cb4008192a018d0bdfe6428103990f6400fe6ddc61b7440e1936afcf",
+        "include/libcamera/framebuffer_allocator.h": "9ae5c47485d2092a2ede802ff4b17320b998b661460bc0ad82a750071506d37e",
+        "src/libcamera/framebuffer_allocator.cpp": "8b667f3e11e1e13aa7fd4a75826b209be840f22f079d0307130eae53389e17ac",
+        "test/v4l2_videodevice/buffer_cache.cpp": "99ab660d6db91ff0e9a38e085283dea9eca679400ec4d423b9e77487930961f0",
+        "include/libcamera/internal/v4l2_videodevice.h": "376a5fc327b111a579bb1986d77569d04f3a971473c288ed4a8b84bf5eaf04ee",
+        "src/libcamera/pipeline/rkisp1/rkisp1_path.cpp": "d96f9e59ace3a78cae867f1c89faa950ef7ae890a861e96b9b918bca6524ad95",
+        "src/libcamera/v4l2_videodevice.cpp": "d8bb340b7bb504a99418b8f8cacd776f3319f647bc9aea0be39035bc3e60a5fb"
+      },
+      "task": "버퍼 수를 4 미만과 초과로 바꾸고 기존 캐시 또는 잘못된 플레인이 있는 상태에서 임포트와 큐를 시도하면 RkISP1 경로와 V4L2 장치의 상태 및 자원 회수는 어떻게 달라지는가?",
+      "reason": "독자는 3·5개 요청에 4 기준 분기가 없다는 점과 기존 캐시, 부족한 버퍼, 잘못된 플레인, 시작·중지 실패 시의 상태와 회수 조건을 설명했다. 원고와 그림도 제공된 구현 및 시험 범위와 부합한다.",
+      "witnesses": {
+        "include/libcamera/framebuffer_allocator.h": "compiler"
+      },
+      "sections": 5,
+      "diagrams": 4,
+      "path": "chapter-09/4"
+    },
+    "chapter-10": {
+      "title": "# 새 펜스를 넘겼는데 요청은 왜 그 신호를 기다리지 않을까요?",
+      "sha256": "329dc70f694ec959a8f88281f53fa7253cea9af54312f3a3e9519aa54ade3536",
+      "ranges": {
+        "include/libcamera/internal/request.h": [
+          [
+            0,
+            1408
+          ]
+        ],
+        "include/libcamera/framebuffer.h": [
+          [
+            0,
+            1444
+          ]
+        ],
+        "src/py/libcamera/py_helpers.cpp": [
+          [
+            0,
+            2616
+          ]
+        ],
+        "src/libcamera/fence.cpp": [
+          [
+            0,
+            3804
+          ]
+        ],
+        "test/fence.cpp": [
+          [
+            0,
+            2629
+          ],
+          [
+            2629,
+            9311
+          ]
+        ],
+        "src/libcamera/framebuffer.cpp": [
+          [
+            3034,
+            7431
+          ],
+          [
+            11326,
+            13606
+          ]
+        ],
+        "src/apps/cam/camera_session.cpp": [
+          [
+            7140,
+            13823
+          ]
+        ],
+        "src/libcamera/request.cpp": [
+          [
+            0,
+            1297
+          ],
+          [
+            1297,
+            2915
+          ],
+          [
+            2915,
+            3323
+          ],
+          [
+            3323,
+            4574
+          ],
+          [
+            4574,
+            8283
+          ],
+          [
+            8283,
+            9574
+          ],
+          [
+            9574,
+            10190
+          ],
+          [
+            10190,
+            11439
+          ],
+          [
+            11439,
+            13296
+          ],
+          [
+            13296,
+            14558
+          ],
+          [
+            14558,
+            17831
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/internal/request.h": "61f5293525a568eb9243ff8e93d4104e98f655b4237d08cf483987b2e77cd3e3",
+        "include/libcamera/framebuffer.h": "d343a4211841c413e32997a71e8c190430a215fd81cc2ff9a09ee372c97d265e",
+        "src/py/libcamera/py_helpers.cpp": "58459722ddbcff06e05c7a7940fd25b443b3f4c63bdaa283b532581cc1c0ad63",
+        "src/libcamera/fence.cpp": "de155c1c4309af74c6f0d546cbb20df4fb4729cea191121491b8d6555a579690",
+        "test/fence.cpp": "1574e0365a4e716a7fd249cf8ceadc7aaccc3aeba44ff3c7b47edd56a56c3c56",
+        "src/libcamera/framebuffer.cpp": "ea085685e45e586994086081f1b4cc8a0d5d909e59d53886a6fb940b9a361834",
+        "src/apps/cam/camera_session.cpp": "25735df237e1ff28f645b2c7a193b82ad352cc3baf2375be6c5f7aced835ef17",
+        "src/libcamera/request.cpp": "0460b634f8a43be96d244eb9ac4928ba9ad934def6b80124931af499ec98869b"
+      },
+      "task": "중복 스트림이나 기존 펜스가 있는 버퍼에 새 펜스를 등록하고 신호 또는 타임아웃을 발생시키면 등록 반환값, 소유권과 요청 준비 상태는 어떻게 달라지는가?",
+      "reason": "독자는 널 스트림의 우선 검사, 기존 펜스와 중복 스트림의 -EEXIST 반환, 거절 시 새 펜스의 소유권과 대기 집합의 불변을 답했다. 기존 펜스의 대기 조건과 마지막 신호 및 타임아웃 후 준비 상태도 구현과 일치하며, 원고와 그림에서 과제 판단을 방해하는 오류나 근거 없는 단정은 확인되지 않았다.",
+      "witnesses": {
+        "include/libcamera/framebuffer.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 6,
+      "path": "chapter-10/5"
+    },
+    "chapter-11": {
+      "title": "# 뒤 요청이 먼저 끝났는데 왜 완료 통지는 오지 않을까?",
+      "sha256": "e5e7c6b6529211b370fccfe416c7379408bfc33df297c5b68f61db19d2cac4e9",
+      "ranges": {
+        "include/libcamera/request.h": [
+          [
+            0,
+            1553
+          ]
+        ],
+        "include/libcamera/camera.h": [
+          [
+            0,
+            3714
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ],
+        "test/camera/statemachine.cpp": [
+          [
+            0,
+            4434
+          ]
+        ],
+        "src/apps/cam/camera_session.cpp": [
+          [
+            6417,
+            8848
+          ],
+          [
+            9186,
+            12377
+          ]
+        ],
+        "src/libcamera/request.cpp": [
+          [
+            0,
+            51
+          ],
+          [
+            1105,
+            1156
+          ],
+          [
+            2193,
+            2244
+          ],
+          [
+            2244,
+            4813
+          ],
+          [
+            4813,
+            7743
+          ],
+          [
+            7743,
+            9308
+          ],
+          [
+            9308,
+            11439
+          ],
+          [
+            11990,
+            16092
+          ],
+          [
+            16092,
+            17575
+          ]
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            0,
+            2749
+          ],
+          [
+            6509,
+            9258
+          ],
+          [
+            12102,
+            14851
+          ],
+          [
+            14851,
+            17690
+          ],
+          [
+            17690,
+            18765
+          ],
+          [
+            18765,
+            21546
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            38831,
+            41379
+          ],
+          [
+            43442,
+            45280
+          ],
+          [
+            47739,
+            48972
+          ]
+        ],
+        "src/apps/cam/camera_session.h": [
+          [
+            0,
+            1926
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/request.h": "7a6e5454e6ea69f4a90e9459656e1cbd8dae0ff1253989be7be49392912ac863",
+        "include/libcamera/camera.h": "184684461615ed440e3c68ea5851451d0efc51c6fcaef49e9b12b6fea21b9895",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7",
+        "test/camera/statemachine.cpp": "761d40d97594d9bb456914a79dae1adabe3f3e5f1bca42fe82901cc5773c3e54",
+        "src/apps/cam/camera_session.cpp": "37e7ff024c14b3b6d7a2a592b216544712c058384498893f038ae27abfb421e9",
+        "src/libcamera/request.cpp": "6892d3e7da9b433629d1a359886ca8cde9d0394f3f0054f7a5b05949dfa40ad7",
+        "src/libcamera/pipeline_handler.cpp": "7cb8f62e7938e5edb0e803eb67dde5e639fb261362a67f01d731a245bf3a9ba4",
+        "src/libcamera/camera.cpp": "54f4dacfd6b27b2fdde28e92582393c1e7165dbd5cd6639935615af26e863d3d",
+        "src/apps/cam/camera_session.h": "2c26b00eb42f3881bae779445d60a0f4b71640ed859f7d035c484cb9dc1e53c1"
+      },
+      "task": "맨 앞 요청의 준비가 지연된 상태에서 뒤 요청이 먼저 끝나거나 장치 큐가 실패하면 제출 제한, 버퍼 완료와 애플리케이션 통지 순서는 어떻게 달라지는가?",
+      "reason": "독자는 준비 대기열의 선두 차단과 장치 한도를 구분하고, 이미 제출된 뒤의 완료 순서, 제출 실패 시 버퍼 신호와 요청 통지의 순서, cam의 제출 제한과 처리 조건을 답했다. 원고와 그림도 제시된 소스의 해당 흐름과 부합한다.",
+      "witnesses": {
+        "include/libcamera/request.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 5,
+      "path": "chapter-11/5"
+    },
+    "chapter-12": {
+      "title": "# 프레임 생성에 실패했는데 요청은 완료될 수 있을까?",
+      "sha256": "4a415ef7acbfa7b324e55b08b10d98f44735cb5df2c0c1967ea68a188857005d",
+      "ranges": {
+        "include/libcamera/request.h": [
+          [
+            0,
+            1553
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ],
+        "src/libcamera/pipeline/virtual/image_frame_generator.cpp": [
+          [
+            0,
+            6670
+          ]
+        ],
+        "src/libcamera/pipeline/virtual/virtual.cpp": [
+          [
+            0,
+            647
+          ],
+          [
+            647,
+            3905
+          ],
+          [
+            3905,
+            9471
+          ],
+          [
+            9471,
+            14201
+          ]
+        ],
+        "src/libcamera/pipeline/uvcvideo/uvcvideo.cpp": [
+          [
+            1186,
+            3516
+          ],
+          [
+            3516,
+            4158
+          ],
+          [
+            6311,
+            6953
+          ],
+          [
+            8892,
+            9534
+          ],
+          [
+            9534,
+            13917
+          ],
+          [
+            13917,
+            21311
+          ],
+          [
+            21311,
+            22583
+          ]
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            0,
+            3108
+          ],
+          [
+            6480,
+            9588
+          ],
+          [
+            11924,
+            15032
+          ],
+          [
+            15032,
+            23027
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/request.h": "7a6e5454e6ea69f4a90e9459656e1cbd8dae0ff1253989be7be49392912ac863",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7",
+        "src/libcamera/pipeline/virtual/image_frame_generator.cpp": "c5b6a75f1313d37891e95b236c10a02143e2fab972ac415adda4d891fe06863d",
+        "src/libcamera/pipeline/virtual/virtual.cpp": "e3cebd541a5eccd2b783eacdc3e20af1d5354cf3f5df00ad4d97ac1c8bb4c0b2",
+        "src/libcamera/pipeline/uvcvideo/uvcvideo.cpp": "fc77c35ece1c2b8d6326a604b3fca43df8138de9fd1914a6f3b3a7e8e17a5d41",
+        "src/libcamera/pipeline_handler.cpp": "9d7f471c842cc0d6532eb5ef7f812fb14d23088734721ae1717694f72b3b3205"
+      },
+      "task": "가상 프레임 생성이 실패하거나 UVC에서 스트림 버퍼가 없을 때 공통 completeBuffer 반환값과 각 구현의 명시적 요청 완료는 어떤 순서로 연결되는가?",
+      "reason": "독자는 가상 구현의 오류 표시·버퍼 완료 신호·completeBuffer 반환값에 따른 조건부 요청 완료와 UVC의 버퍼 없음 취소 경로 및 별도 준비 콜백의 무조건적 완료 호출을 정확히 구분했습니다. 원고와 그림도 제공된 소스의 핵심 조건에 부합합니다.",
+      "witnesses": {},
+      "sections": 6,
+      "diagrams": 5,
+      "path": "chapter-12/3"
+    },
+    "chapter-13": {
+      "title": "# 설정에 실패했는데 요청 검사는 통과할 수 있을까요?",
+      "sha256": "70287c6149674aaccd4c8abe54e45968cd8fde5211913f18c3199e2ce3f40d52",
+      "ranges": {
+        "src/android/camera_ops.cpp": [
+          [
+            0,
+            2433
+          ]
+        ],
+        "src/v4l2/v4l2_compat.cpp": [
+          [
+            0,
+            4302
+          ]
+        ],
+        "test/camera/statemachine.cpp": [
+          [
+            0,
+            4434
+          ]
+        ],
+        "src/v4l2/v4l2_camera.cpp": [
+          [
+            0,
+            6207
+          ]
+        ],
+        "src/android/camera_request.cpp": [
+          [
+            3807,
+            10015
+          ]
+        ],
+        "src/v4l2/v4l2_camera_proxy.cpp": [
+          [
+            78,
+            1710
+          ],
+          [
+            20255,
+            24828
+          ]
+        ],
+        "src/android/camera_device.cpp": [
+          [
+            11391,
+            12622
+          ],
+          [
+            14204,
+            15446
+          ],
+          [
+            25145,
+            26387
+          ],
+          [
+            26634,
+            27881
+          ],
+          [
+            31731,
+            32962
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/android/camera_ops.cpp": "cd5b1eec36de52877f0eabc98d97a37907700f89b946e2a4dbbc575bc7c72c34",
+        "src/v4l2/v4l2_compat.cpp": "a2c87c56391a3c5e26d6254be3475c69b17f9227e21916b418b8d54b40923996",
+        "test/camera/statemachine.cpp": "761d40d97594d9bb456914a79dae1adabe3f3e5f1bca42fe82901cc5773c3e54",
+        "src/v4l2/v4l2_camera.cpp": "b7c181c617d281b581d6906e3da825f5f20baaf4b6eb240cd8796caf833184f2",
+        "src/android/camera_request.cpp": "c7035f2c431ce4745668a199122cf6379c052497e172d2343ef2b4c42d9d5662",
+        "src/v4l2/v4l2_camera_proxy.cpp": "970aa2d319457b6ac8ca802b1b04b8b05650651b35c0d643df86bbda0968ed78",
+        "src/android/camera_device.cpp": "8b2ac70080d4780047eafb20731381b19707a91f528d0422db605df7de894891"
+      },
+      "task": "재설정 실패 후 이전 스트림 항목이 남은 상태에서 Android 요청을 제출하고 별도 V4L2 파일이 형식 설정과 스트림 시작을 시도하면 유효성 검사, 소유권과 오류 변환은 어떻게 달라지는가?",
+      "reason": "독자는 기존 목록이 설정 시도 초기에 지워진다는 점과 실패 후 잔존 상태가 확인되지 않았다는 한계를 구분했다. 목록과 구성의 존재뿐 아니라 버퍼의 현재 스트림 소속이 필요하다는 조건을 답했고, V4L2 소유권 주석과 확인되지 않은 구현, 형식 적용 및 오류 변환도 구분했다. 원고와 그림의 핵심 설명은 제공된 발췌와 부합한다.",
+      "witnesses": {},
+      "sections": 6,
+      "diagrams": 6,
+      "path": "revisions/chapter-13/3"
+    },
+    "chapter-14": {
+      "title": "# 시작이 실패했는데 다시 시작하면 왜 성공할까요?",
+      "sha256": "3cfad2bb7be2669c83fa05a4619d9916bf80355afd30ec98c6899bacf70a4299",
+      "ranges": {
+        "src/v4l2/v4l2_camera.h": [
+          [
+            0,
+            2467
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ],
+        "src/v4l2/v4l2_camera.cpp": [
+          [
+            0,
+            6509
+          ]
+        ],
+        "src/libcamera/request.cpp": [
+          [
+            1832,
+            4779
+          ],
+          [
+            7389,
+            12180
+          ]
+        ],
+        "src/v4l2/v4l2_camera_proxy.cpp": [
+          [
+            17549,
+            25291
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            41230,
+            48972
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/v4l2/v4l2_camera.h": "556acd24d40c4cfcf10340ca5c8adfb060715cb854201a75fcaee62017db37a9",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7",
+        "src/v4l2/v4l2_camera.cpp": "628f7bac6e80c51f3c297a1e7f6c515a0d9aab8bf62134c0e385cb2a8534fce5",
+        "src/libcamera/request.cpp": "b010dcc471792ab2693de510c4fc6486c45731d3a4a7e28d6e6529eb4e3fc77b",
+        "src/v4l2/v4l2_camera_proxy.cpp": "22441d5bbeb2d2a51654bf697faf9b4cfa31acf1642747b3eb5f5330b7e0ace5",
+        "src/libcamera/camera.cpp": "eb42910f34a1ef351c7963464ba0e096e088ba174695bac9a14517b4b6da3458"
+      },
+      "task": "실행 전 보관된 요청을 시작 중 일부만 큐에 넣는 데 성공하거나 중지와 완료 이벤트 통지가 실패하면 요청 풀, 대기 목록과 사용 가능 버퍼 수는 어떻게 변하는가?",
+      "reason": "독자는 부분 큐 등록 실패와 중지 실패에서 풀·대기 목록·가용 개수의 직접 변화를 설명하고, 별도 완료 콜백의 영향과 취소된 완료의 예외도 구분했다. 원고와 그림도 해당 분기 및 재사용 동작에 부합한다.",
+      "witnesses": {},
+      "sections": 5,
+      "diagrams": 5,
+      "path": "chapter-14/3"
+    },
+    "chapter-15": {
+      "title": "# 버전 1을 요청했는데 IPA 프록시가 없을 수 있습니다",
+      "sha256": "ea61e3ca4307be39504cedfd7afe55f4d4446c26cc3cf5ab585dc9152ff0bd73",
+      "ranges": {
+        "include/libcamera/ipa/ipa_interface.h": [
+          [
+            0,
+            439
+          ]
+        ],
+        "include/libcamera/internal/ipa_proxy.h": [
+          [
+            0,
+            928
+          ]
+        ],
+        "test/ipa/ipa_module_test.cpp": [
+          [
+            0,
+            1521
+          ]
+        ],
+        "include/libcamera/internal/ipa_manager.h": [
+          [
+            0,
+            1741
+          ]
+        ],
+        "src/libcamera/ipa_proxy.cpp": [
+          [
+            910,
+            8752
+          ]
+        ],
+        "src/libcamera/ipa_manager.cpp": [
+          [
+            0,
+            2343
+          ],
+          [
+            2937,
+            6145
+          ],
+          [
+            7218,
+            9502
+          ]
+        ],
+        "src/libcamera/ipa_module.cpp": [
+          [
+            4482,
+            10895
+          ],
+          [
+            11192,
+            12620
+          ]
+        ],
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          [
+            9340,
+            12385
+          ],
+          [
+            37778,
+            40172
+          ],
+          [
+            40518,
+            42912
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/ipa/ipa_interface.h": "4f826821d3a543063b6956a2c268102bef927656741d918055b0ab93d954cc75",
+        "include/libcamera/internal/ipa_proxy.h": "d237886e06268e722ef6d2af9c13f6c38dda237fa37abef171997f5f2652d31e",
+        "test/ipa/ipa_module_test.cpp": "3c3c63fa322c364f74c1bda39a9e7d83125b2550b21412ac4e461dbfada6bb4b",
+        "include/libcamera/internal/ipa_manager.h": "352cf7fd32f2dcb3dd1cd9f889e67780497d6febca76544e8a0dd03dc3974909",
+        "src/libcamera/ipa_proxy.cpp": "b11d3481449eeae85adc766b22511a7961718b51cd3523040fee65085932f248",
+        "src/libcamera/ipa_manager.cpp": "fa5caa9753a29146b5ddb09052cf20da82931c1b1a016b293b94517ae503d06d",
+        "src/libcamera/ipa_module.cpp": "a284d336c8007669cd5208c293f6ff583244f9909aa3582000e0bae2178c83e0",
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "208ba850e9966cca69cd6316684e80d825f695ab8ef619efb3b7275c4adc2345"
+      },
+      "task": "모듈 이름과 버전 범위, 서명 유효성 및 생성된 프록시의 유효성을 각각 바꾸면 조회, 실행 방식 선택, 실패 반환과 자원 수명은 어떻게 달라지는가?",
+      "reason": "독자는 이름과 버전 범위에 따른 첫 후보 선택, 서명 검사에 따른 프록시 종류, 유효성 검사 실패 시 반환과 파괴, 성공 시 소유권과 모듈 수명 관계를 답했습니다. 관리자 구현과 호출자 소스도 이 판단을 뒷받침하며, 원고와 그림에서 판단을 바꿀 오류는 발견되지 않았습니다.",
+      "witnesses": {
+        "include/libcamera/internal/ipa_manager.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 6,
+      "path": "chapter-15/2"
+    },
+    "chapter-16": {
+      "title": "# 요청은 7번인데 통계는 9번이면 어떤 센서 값을 쓸까요?",
+      "sha256": "3498da782bc49e00876d1360cfb5713d2b9140c4fccaf81609c88c0f62486ca2",
+      "ranges": {
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": [
+          [
+            7146,
+            8669
+          ],
+          [
+            9362,
+            11542
+          ],
+          [
+            12451,
+            14437
+          ],
+          [
+            32786,
+            33557
+          ],
+          [
+            35849,
+            36575
+          ],
+          [
+            42824,
+            46979
+          ]
+        ],
+        "src/libcamera/delayed_controls.cpp": [
+          [
+            0,
+            8431
+          ]
+        ],
+        "include/libcamera/internal/delayed_controls.h": [
+          [
+            0,
+            1766
+          ]
+        ],
+        "src/ipa/rkisp1/rkisp1.cpp": [
+          [
+            859,
+            6614
+          ],
+          [
+            7206,
+            10308
+          ]
+        ],
+        "src/ipa/ipu3/ipu3.cpp": [
+          [
+            0,
+            5961
+          ],
+          [
+            8612,
+            9548
+          ],
+          [
+            12742,
+            18312
+          ]
+        ],
+        "include/linux/upstream/linux/intel-ipu3.h": [
+          [
+            89022,
+            92021
+          ]
+        ],
+        "test/delayed_controls.cpp": [
+          [
+            0,
+            7630
+          ]
+        ],
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": [
+          [
+            26723,
+            27398
+          ],
+          [
+            38767,
+            40054
+          ],
+          [
+            43051,
+            43842
+          ],
+          [
+            47060,
+            49013
+          ]
+        ],
+        "src/libcamera/pipeline/rpi/common/delayed_controls.cpp": [
+          [
+            2570,
+            3673
+          ],
+          [
+            4703,
+            9048
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/pipeline/rkisp1/rkisp1.cpp": "5a9c4ec9f49569077865f7fc81c28863cd8fe0a49cdd664aa4b6e620a4be50f0",
+        "src/libcamera/delayed_controls.cpp": "bded4a1fb020bafe848aaee80706cad2aa8061215d0bd36cdf7ae7660f8e0e17",
+        "include/libcamera/internal/delayed_controls.h": "64aa732f8917eab6bf4bbe3200253af8211de7a04abcee8b064a124110ae4cfa",
+        "src/ipa/rkisp1/rkisp1.cpp": "8f214c3aaac4213e75042ce82e36de45079d34999b441a63d88bffdf7f101268",
+        "src/ipa/ipu3/ipu3.cpp": "ef955687c7761043a0384a4347847212c487376f60433e89723af2f4fc4b650e",
+        "include/linux/upstream/linux/intel-ipu3.h": "723acec0137b665a51c341fba1aef939622f5dea985de8a849dc6f04b0cf214d",
+        "test/delayed_controls.cpp": "1057df2d0370418815fbe420204f303d4b075db197768d1510822485d958625b",
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": "4f225c8890b4439f1935be7ee122743115db430a03f02a169e6fe5fc183ba9e0",
+        "src/libcamera/pipeline/rpi/common/delayed_controls.cpp": "aa9bd833682774ebf4469935ae7d2075d5247798d92a160b7ca21b5c568f73d6"
+      },
+      "task": "요청 순번과 통계 버퍼 순번이 다르고 RAW 여부와 제어 지연을 바꾸면 RkISP1과 RPi는 프레임 상태, 실제 센서 제어 조회 및 완료 조건을 어떻게 연결하는가?",
+      "reason": "독자는 요청 프레임과 버퍼 순번의 역할, RAW 분기, 지연 제어 조회와 쓰기의 차이, 취소 및 완료 조건을 설명했습니다. RPi의 직접 조회 호출과 일반 완료 조건은 발췌에서 확인되지 않는다고 구분했고, 실제 센서 적용도 단정하지 않았습니다. 원고와 그림에서 판단을 바꿀 만한 오류나 누락은 확인되지 않습니다.",
+      "witnesses": {
+        "include/libcamera/internal/delayed_controls.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 6,
+      "path": "chapter-16/correction/2"
+    },
+    "chapter-17": {
+      "title": "# 완료된 노출값을 복사했는데 왜 수동 프레임의 값이 달라질까요?",
+      "sha256": "81babc9692e42ca3909a90723a9f75c2904c61d438efc8772b787de647f92180",
+      "ranges": {
+        "src/ipa/mali-c55/algorithms/agc.cpp": [
+          [
+            733,
+            7722
+          ]
+        ],
+        "src/ipa/libipa/agc.cpp": [
+          [
+            640,
+            9602
+          ],
+          [
+            10498,
+            32250
+          ]
+        ],
+        "src/ipa/ipu3/algorithms/agc.cpp": [
+          [
+            2882,
+            7071
+          ]
+        ],
+        "src/ipa/mali-c55/mali-c55.cpp": [
+          [
+            5476,
+            7107
+          ]
+        ],
+        "src/ipa/rkisp1/algorithms/agc.cpp": [
+          [
+            591,
+            13320
+          ]
+        ],
+        "src/ipa/libipa/camera_sensor_helper.cpp": [
+          [
+            3278,
+            8022
+          ]
+        ],
+        "test/delayed_controls.cpp": [
+          [
+            5970,
+            7630
+          ]
+        ],
+        "src/ipa/rpi/controller/rpi/agc.cpp": [
+          [
+            1503,
+            2122
+          ],
+          [
+            4359,
+            4953
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/ipa/mali-c55/algorithms/agc.cpp": "5ca18d9fa594b2f5e8a6a903f7241235c92d6558c5f5219acc0ed631516a1cc2",
+        "src/ipa/libipa/agc.cpp": "2af1c88136a48c84b2faedafcbe9096a73d17c92cad3e152ba86922102f29354",
+        "src/ipa/ipu3/algorithms/agc.cpp": "36997a4b01d4de40d982b0556a0f1ceb4184a7133e433abbc18772977936fb38",
+        "src/ipa/mali-c55/mali-c55.cpp": "50dd4b99ed8d28e888e41aa7fa0020ec2568b65ad136d6fca3cee0e3f6aa9f61",
+        "src/ipa/rkisp1/algorithms/agc.cpp": "866f54a50b9962903efa670e3e0e1da53a91b0d3d43efe5e2f26c73238d93a36",
+        "src/ipa/libipa/camera_sensor_helper.cpp": "4280a55aedbd5a5f16b66d2d4b260a1b0058884985ef304df5d17553239837c6",
+        "test/delayed_controls.cpp": "3b19b6f0a49d5bd58363ccd11054b6832628d450447548f37997c3800f361a5d",
+        "src/ipa/rpi/controller/rpi/agc.cpp": "70f4cd44a021b62ae5e124997e80a818b69c32053b884ff9d2b4af2404ad91a1"
+      },
+      "task": "통계 유효성, 측광 모드와 자동·수동 전환 시 수동값의 유무를 바꾸면 IPU3, Mali-C55, RkISP1 및 RPi의 공통 AGC 입력과 프레임별 결과는 어떻게 달라지는가?",
+      "reason": "독자는 플랫폼별 통계 입력과 예외, 측광 모드 조회, 자동·수동 전환에서 값의 유무와 처리 시점에 따른 프레임별 차이를 설명했다. 공통 구현은 빈 입력에서도 프레임 길이와 완료 메타데이터를 처리하며, 전환 시 생략된 값은 준비 단계에서 자동 상태로부터 복사한다. 원고와 그림에서도 판단에 영향을 주는 오류나 근거 없는 단정은 확인되지 않았다.",
+      "witnesses": {},
+      "sections": 7,
+      "diagrams": 7,
+      "path": "chapter-17/correction/2"
+    },
+    "chapter-18": {
+      "title": "# 요청 10의 제어는 왜 프레임 9에서 아직 적용되지 않을까요?",
+      "sha256": "bb4ef8db9c2add04c018dc447e174df36a304c20ed5448500d6046670cb3564d",
+      "ranges": {
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": [
+          [
+            22330,
+            23797
+          ],
+          [
+            26723,
+            27398
+          ],
+          [
+            37766,
+            40054
+          ],
+          [
+            42466,
+            46330
+          ],
+          [
+            47060,
+            49013
+          ]
+        ],
+        "src/libcamera/pipeline/rpi/vc4/vc4.cpp": [
+          [
+            11499,
+            12960
+          ],
+          [
+            23361,
+            27251
+          ],
+          [
+            28210,
+            29888
+          ]
+        ],
+        "src/ipa/rpi/common/ipa_base.cpp": [
+          [
+            14045,
+            19690
+          ],
+          [
+            48708,
+            54460
+          ]
+        ],
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            17391,
+            21803
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/pipeline/rpi/common/pipeline_base.cpp": "5546c42c82eb4c938df915d81a0bb410a22e9b1e4ed378b39835907ea00c6f6a",
+        "src/libcamera/pipeline/rpi/vc4/vc4.cpp": "acefacce7880a209c62d0524346419ebb5d45ec7833115718a38a7146b5a04c7",
+        "src/ipa/rpi/common/ipa_base.cpp": "bf17f3f2bec8928d57276a9512acd04d155890fb0a84d735ef5ae196be2645ef",
+        "src/libcamera/pipeline_handler.cpp": "f029351e93738f2fea73c96c958cffcf39439859847afb82ad10850064c6ce59",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7"
+      },
+      "task": "즉시 제어의 요청 순번이 delayContext보다 앞서거나 같고 IPA 통계 버퍼가 누락되거나 타임아웃이 발생하면 제어 병합, 버퍼 반환과 요청 완료는 어떻게 달라지는가?",
+      "reason": "독자는 기준 이하인 즉시 제어의 병합·제거와 앞 항목에 의한 차단, 통계 버퍼 누락 시 완료 신호 생략, 일반 요청 완료의 두 조건, 타임아웃 시 연결된 버퍼와 요청의 정리를 구분했다. 원고와 그림도 제공된 소스의 조건과 예외에 부합한다.",
+      "witnesses": {
+        "include/libcamera/internal/pipeline_handler.h": "compiler"
+      },
+      "sections": 6,
+      "diagrams": 5,
+      "path": "chapter-18/reinvestigation/3"
+    },
+    "chapter-19": {
+      "title": "# 버퍼를 모두 얻었는데도 요청에 빠진 버퍼가 있을 수 있을까?",
+      "sha256": "fa3fa7ce00c9ee42607349b42659f0cd05aca166ee5e4d3796c8aa01f8904fa2",
+      "ranges": {
+        "src/libcamera/request.cpp": [
+          [
+            2665,
+            3217
+          ],
+          [
+            6219,
+            9909
+          ],
+          [
+            13914,
+            15163
+          ]
+        ],
+        "src/gstreamer/gstlibcamerasrc.cpp": [
+          [
+            1446,
+            7034
+          ],
+          [
+            8889,
+            14117
+          ],
+          [
+            19931,
+            25918
+          ],
+          [
+            32408,
+            34153
+          ],
+          [
+            35019,
+            37304
+          ]
+        ],
+        "src/android/camera_device.cpp": [
+          [
+            7896,
+            11922
+          ],
+          [
+            20723,
+            23163
+          ],
+          [
+            27229,
+            41693
+          ]
+        ],
+        "src/android/camera_stream.cpp": [
+          [
+            2078,
+            8266
+          ]
+        ],
+        "src/android/camera_request.cpp": [
+          [
+            6869,
+            10015
+          ]
+        ],
+        "src/gstreamer/gstlibcamerapool.cpp": [
+          [
+            892,
+            1754
+          ],
+          [
+            4211,
+            4472
+          ]
+        ],
+        "test/gstreamer/gstreamer_multi_stream_test.cpp": [
+          [
+            0,
+            2525
+          ]
+        ],
+        "test/gstreamer/gstreamer_test.cpp": [
+          [
+            664,
+            3704
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/request.cpp": "6cd119ce9a58158d8f887b11fc86a39422609e12059c6aad4e2c411fa0e278de",
+        "src/gstreamer/gstlibcamerasrc.cpp": "17dd7ca8b2ee308514644f4460c8d5da8426e0c9803b6e4b8e700b0b4b420830",
+        "src/android/camera_device.cpp": "2c0cd34438708ef9a08d2b0d319985ca1f293d6b8875dfb1240a91d194d0bf57",
+        "src/android/camera_stream.cpp": "fcfd3a334fa274afebd47a67198e87e04cf858cd7b36efd664364b67b2add60b",
+        "src/android/camera_request.cpp": "fc58df812683e578c52cca3803d4c20d9ab83880d81bc931408f05bf67d89332",
+        "src/gstreamer/gstlibcamerapool.cpp": "8d00d90a0b7f9eadaf74bf507df01cd9a45783542bbcfb955d0c9433a0cde315",
+        "test/gstreamer/gstreamer_multi_stream_test.cpp": "a363d329afbc2353077a85180ef29f0224985b4f57ddb74d8df67fd78bf16721",
+        "test/gstreamer/gstreamer_test.cpp": "4c53d3cbd4203cb0a8d7df56708f697bf27a1ecb877f5d171ccc2b3a2248fd8a"
+      },
+      "task": "Android Direct 버퍼에 펜스가 남거나 GStreamer의 한 패드에서 버퍼 획득 또는 addBuffer가 실패하면 요청별 버퍼 소유권과 완료 후 전달은 어떻게 달라지는가?",
+      "reason": "독자는 Direct 펜스의 신호·시간 초과 후 처리와 결과 상태를 구분했고, GStreamer의 획득 실패와 등록 실패에 따른 맵·cookie·제출 및 전달 차이도 설명했다. 원고와 그림도 제공된 구현과 부합하며, 확인되지 않은 후속 정리는 단정하지 않았다.",
+      "witnesses": {},
+      "sections": 5,
+      "diagrams": 4,
+      "path": "chapter-19/correction/2"
+    },
+    "chapter-20": {
+      "title": "# 촬영은 끝났는데 왜 같은 요청이 다시 큐에 들어가지 않을까요?",
+      "sha256": "08630c74c5f356716ee82975907e61a49156dd695c35575e3f5a288f830b281c",
+      "ranges": {
+        "src/apps/cam/frame_sink.cpp": [
+          [
+            0,
+            1921
+          ]
+        ],
+        "test/camera/capture.cpp": [
+          [
+            0,
+            3799
+          ]
+        ],
+        "test/fence.cpp": [
+          [
+            2904,
+            6897
+          ],
+          [
+            7251,
+            9311
+          ]
+        ],
+        "src/libcamera/framebuffer.cpp": [
+          [
+            3242,
+            7223
+          ],
+          [
+            11534,
+            13606
+          ]
+        ],
+        "src/apps/cam/camera_session.cpp": [
+          [
+            6752,
+            9248
+          ],
+          [
+            9521,
+            12042
+          ],
+          [
+            12790,
+            13823
+          ]
+        ],
+        "src/apps/cam/capture_script.cpp": [
+          [
+            0,
+            3306
+          ],
+          [
+            4974,
+            7719
+          ]
+        ],
+        "src/libcamera/request.cpp": [
+          [
+            1023,
+            3355
+          ],
+          [
+            8443,
+            9443
+          ],
+          [
+            9577,
+            11377
+          ],
+          [
+            11499,
+            12413
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/apps/cam/frame_sink.cpp": "8917727aa2c408b071fa6c2de32155ba2f0892151da2e7e002866f7c7680bbb3",
+        "test/camera/capture.cpp": "65613d2c619a7114bd55d4bc13d378e4b9f14b4413b65b69e79a5511b40c3ab7",
+        "test/fence.cpp": "14a1e0d5ab8a1bf7cfa48dd788625e6799f5fad88bfe490d617b1208b80d4c17",
+        "src/libcamera/framebuffer.cpp": "4d8f9c7a86ed65991a8e5921525cfe63e0e84254742c92513fb6f983e9c24f28",
+        "src/apps/cam/camera_session.cpp": "bee48e470434d2dfabd284a72ad924cde86977c5337d9045a530e033e438af48",
+        "src/apps/cam/capture_script.cpp": "68c2cf10d7f94d3b4bb463f3ed2084319abc03bcef2abe9711452f6f93fef3b0",
+        "src/libcamera/request.cpp": "a376649d617fb14743468d5b9532a499920469f39f39d832118775bf7038aad4"
+      },
+      "task": "싱크가 요청을 보유하는지와 촬영·큐 제한, 펜스 유무를 바꾸면 완료 결과 소비, 해제 신호, 제어값 초기화와 재제출은 어떻게 달라지는가?",
+      "reason": "독자는 취소와 촬영 제한에 따른 소비 분기, 싱크 보유와 해제, 재설정 후 큐 제한 및 제어값 병합 순서를 구현과 일치하게 설명했다. 펜스 사용 시 기본 재설정과 실패한 펜스 회수도 소스와 부합하며, 원고와 그림에서 판단에 영향을 주는 오류나 누락은 발견되지 않았다.",
+      "witnesses": {},
+      "sections": 5,
+      "diagrams": 4,
+      "path": "chapter-20/3"
+    },
+    "chapter-21": {
+      "title": "# 두 스트림이 같은 파일에 쓰고 한 플레인이 실패해도 요청은 완료될까?",
+      "sha256": "e7e076d3f12def31bf6740c803186ef5ce26756c55c24ab13e4d0e4cee5268ef",
+      "ranges": {
+        "include/libcamera/framebuffer.h": [
+          [
+            0,
+            1444
+          ]
+        ],
+        "src/apps/cam/frame_sink.cpp": [
+          [
+            0,
+            1921
+          ]
+        ],
+        "src/apps/common/ppm_writer.cpp": [
+          [
+            0,
+            2799
+          ]
+        ],
+        "src/apps/cam/file_sink.cpp": [
+          [
+            0,
+            4326
+          ]
+        ],
+        "src/libcamera/mapped_framebuffer.cpp": [
+          [
+            0,
+            6462
+          ]
+        ],
+        "src/apps/cam/camera_session.cpp": [
+          [
+            4299,
+            13823
+          ]
+        ],
+        "src/apps/common/dng_writer.cpp": [
+          [
+            13560,
+            16766
+          ],
+          [
+            18532,
+            21727
+          ],
+          [
+            21942,
+            25058
+          ]
+        ]
+      },
+      "source_hashes": {
+        "include/libcamera/framebuffer.h": "d343a4211841c413e32997a71e8c190430a215fd81cc2ff9a09ee372c97d265e",
+        "src/apps/cam/frame_sink.cpp": "8917727aa2c408b071fa6c2de32155ba2f0892151da2e7e002866f7c7680bbb3",
+        "src/apps/common/ppm_writer.cpp": "5b710593d8f301c0aa43b917a7eb57dbc602c3e612075a2f0c7736d10b49bbff",
+        "src/apps/cam/file_sink.cpp": "ad2b1617ce34b7db3559ebd000e25ba80ac4e9e6e6f3398b00ef756ab369ec38",
+        "src/libcamera/mapped_framebuffer.cpp": "797a7b9ea9f3e647b847edd560cedb9b41a1c60b41353b85b677f1f068cbbdd6",
+        "src/apps/cam/camera_session.cpp": "5c8170ce9f33b75a71730c62259460e96089ae409ec04a92c2ca1961ceea0af6",
+        "src/apps/common/dng_writer.cpp": "d9a578e9ea3ecb5ac214b22d7b32476cd94c7ebb0d746aa8350a05e9acaf09a1"
+      },
+      "task": "여러 스트림에 같은 이름과 여러 개의 #이 포함된 패턴을 사용하고 한 플레인의 쓰기가 실패하면 파일명, 기록 방식과 싱크 반환 결과는 어떻게 달라지는가?",
+      "reason": "독자는 첫 # 치환과 파일명 충돌, 바이너리 파일의 잘라 쓰기·추가 조건, 플레인 쓰기 실패 후의 처리 및 싱크의 true 반환을 소스에 맞게 설명했다. 요청 재사용과 촬영·큐 한도 예외도 제시했으며, 원고와 그림에서 판단을 바꿀 오류는 확인되지 않았다.",
+      "witnesses": {},
+      "sections": 8,
+      "diagrams": 8,
+      "path": "recheck-6-resolution/chapter-21/2"
+    },
+    "chapter-22": {
+      "title": "# 중단이 끝났는데 JPEG 요청의 결과와 버퍼도 모두 돌아왔을까?",
+      "sha256": "9d5e7cfc602d13a4a3139676e524486741e12bf76555fcfc6975c070c62a8695",
+      "ranges": {
+        "src/libcamera/pipeline_handler.cpp": [
+          [
+            11698,
+            14669
+          ],
+          [
+            16454,
+            21803
+          ]
+        ],
+        "src/libcamera/camera.cpp": [
+          [
+            35049,
+            35765
+          ],
+          [
+            44347,
+            48972
+          ]
+        ],
+        "src/android/camera_device.cpp": [
+          [
+            11922,
+            12529
+          ],
+          [
+            20723,
+            22488
+          ],
+          [
+            23163,
+            41693
+          ],
+          [
+            42531,
+            51635
+          ]
+        ],
+        "src/gstreamer/gstlibcamerasrc.cpp": [
+          [
+            4673,
+            7034
+          ],
+          [
+            8889,
+            11765
+          ],
+          [
+            19931,
+            25918
+          ]
+        ],
+        "src/android/jpeg/encoder_libjpeg.cpp": [
+          [
+            1536,
+            2138
+          ],
+          [
+            5115,
+            6716
+          ]
+        ],
+        "src/android/camera_stream.cpp": [
+          [
+            1446,
+            8408
+          ]
+        ],
+        "src/android/camera_buffer.h": [
+          [
+            0,
+            2307
+          ]
+        ],
+        "test/camera/statemachine.cpp": [
+          [
+            0,
+            4434
+          ]
+        ],
+        "src/libcamera/request.cpp": [
+          [
+            2110,
+            8605
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/libcamera/pipeline_handler.cpp": "2b9a475ec0c35699f737eab068ec6d40547c4a88cd32a6627b4a8637a7a8f60a",
+        "src/libcamera/camera.cpp": "56b4108a6853da93e0056e886c07edf679c6ea7387f33aa6c9e15a5b667993fe",
+        "src/android/camera_device.cpp": "2e6e8c61732b7c476c2e7c8031428bb11324f205b7b07d219ee4d1625350a58c",
+        "src/gstreamer/gstlibcamerasrc.cpp": "bab7869a0367672ff49d7c94db1d3fa59daaaa24925ea1449c71c476a6d5983d",
+        "src/android/jpeg/encoder_libjpeg.cpp": "3698a5ac5d8ee4295388b75b731ac090880083e8b782eb0e0ed797b5faf52de9",
+        "src/android/camera_stream.cpp": "4a9ebf8ca6b9db6da68adfe8412fdcc175192995b9a3801b8f5bef6dd3c21313",
+        "src/android/camera_buffer.h": "86171940dd482ddfa25b20862ee30a041cf2bceca83f3ad2316410f55263c89f",
+        "test/camera/statemachine.cpp": "761d40d97594d9bb456914a79dae1adabe3f3e5f1bca42fe82901cc5773c3e54",
+        "src/libcamera/request.cpp": "f5298c958241941676f38348fe704027970f709729b0f38d38f9654ff6435096"
+      },
+      "task": "준비 대기 요청이 남은 상태에서 중단하거나 Android 후처리와 JPEG 출력 용량이 실패하면 취소 순서, 버퍼 오류, 결과 전달과 종료 시 자원 수명은 어떻게 달라지는가?",
+      "reason": "독자는 중단과 준비 타임아웃의 취소 순서, 요청 오류와 후처리 버퍼 오류, 순서별 결과 전달, JPEG 용량 부족의 불확실성 및 종료 시 자원 수명 한계를 구분했다. 원고와 그림에서도 판단에 영향을 주는 오류나 근거 없는 단정은 확인되지 않았다.",
+      "witnesses": {},
+      "sections": 7,
+      "diagrams": 7,
+      "path": "recheck-3-complete/chapter-22/3"
+    },
+    "chapter-23": {
+      "title": "# 파이프라인을 껐는데 샘플의 메모리는 언제 사라질까?",
+      "sha256": "27a5dcf4aa9e625429df4b6fb6d6e77cf92324ec79c050946febb34728e611a4",
+      "ranges": {
+        "src/gstreamer/gstlibcameraallocator.h": [
+          [
+            0,
+            1004
+          ]
+        ],
+        "include/libcamera/framebuffer.h": [
+          [
+            0,
+            1444
+          ]
+        ],
+        "test/gstreamer/gstreamer_memory_lifetime_test.cpp": [
+          [
+            0,
+            2067
+          ]
+        ],
+        "src/gstreamer/gstlibcamerapool.cpp": [
+          [
+            0,
+            4472
+          ]
+        ],
+        "src/gstreamer/gstlibcameraallocator.cpp": [
+          [
+            0,
+            7219
+          ]
+        ],
+        "src/libcamera/framebuffer.cpp": [
+          [
+            643,
+            6019
+          ],
+          [
+            8388,
+            12903
+          ]
+        ],
+        "src/gstreamer/gstlibcamerasrc.cpp": [
+          [
+            0,
+            3479
+          ],
+          [
+            20159,
+            23355
+          ],
+          [
+            26233,
+            29452
+          ]
+        ]
+      },
+      "source_hashes": {
+        "src/gstreamer/gstlibcameraallocator.h": "00524931fe4f7acf38f694602d20c74e3702a8e40a58788816358bd7c75e01d4",
+        "include/libcamera/framebuffer.h": "d343a4211841c413e32997a71e8c190430a215fd81cc2ff9a09ee372c97d265e",
+        "test/gstreamer/gstreamer_memory_lifetime_test.cpp": "5ae601ddc6cd6b3af5215665dccc8fc5b3c5887ebc745b3e8ad271ab1f6fd0e3",
+        "src/gstreamer/gstlibcamerapool.cpp": "77a10573c81e30ab1b9877b7674fd95394316937de6222bdf12e855efe43c4d6",
+        "src/gstreamer/gstlibcameraallocator.cpp": "3c75f6725cf89410bc6164adcab405f9cabacffe6d8f39af0801211c3e4399c3",
+        "src/libcamera/framebuffer.cpp": "b888a42a04814c549bd9f096c20e53078530c1e2cad631b25ec1d82fa5cef205",
+        "src/gstreamer/gstlibcamerasrc.cpp": "adc08c2342e0a530efd877a670f62a722b236d494c917ab9940f13b92bdf82b3"
+      },
+      "task": "파이프라인을 NULL로 전환한 뒤 샘플을 계속 보유하고 다중 평면을 서로 다른 순서로 반환하거나 마지막 반환 때 풀을 찾지 못하면 래퍼와 할당자는 언제 회수되는가?",
+      "reason": "독자는 평면 반환 순서와 무관하게 마지막 평면에서 풀 조회에 성공해야 래퍼가 큐에 복귀한다는 조건, 조회 실패 시 조기 반환으로 할당자 참조 해제를 건너뛰는 예외, 큐 정리와 finalize의 조건을 답했다. 원고와 그림도 이를 설명하며 NULL 요청이나 샘플 해제 직후의 회수 시점을 단정하지 않는다.",
+      "witnesses": {
+        "src/libcamera/framebuffer.cpp": "compiler"
+      },
+      "sections": 5,
+      "diagrams": 4,
+      "path": "recheck-5-complete/chapter-23/1"
+    }
+  },
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "human_review": "pending",
+  "limitations": [
+    "chapter-23: NULL 요청에서 소스 종료까지의 호출 경로, 샘플의 버퍼 소유 관계와 최종 메모리 회수 시점은 외부 GStreamer 구현과 추가 증거가 필요하다. 본문은 이 범위를 명시적으로 한정한다.",
+    "chapter-21: 이전 검토에서 지적한 완료 통지와 파일 출력의 순서, 쓰기 실패가 요청 상태와 재사용 판단에 미치는 영향은 최신 본문에 반영됐다.",
+    "chapter-22: Android 중단 이후 후처리·기술자·버퍼의 수명과 JPEG 공간 부족의 오류 전파는 추가 구현과 실행 증거가 필요하다.",
+    "chapter-02: 중복 등록 이후 핸들러의 삭제 시점과 같은 장치의 재획득 여부는 실행 결과가 없어 확정할 수 없다.",
+    "chapter-19: 등록 실패 후 요청 맵 밖에 남은 버퍼 참조의 회수와 제출 실패 후 정리는 추가 증거가 필요하다.",
+    "펜스와 요청 완료 순서, 구성 재검증, 큐 제한과 재사용은 여러 장에서 반복된다. 서로 다른 구현의 경로와 각 장에 명시된 예외를 구분해야 한다."
+  ],
+  "checks": {
+    "html_pages": 98,
+    "broken_links": 0,
+    "manifest_verified": true
+  },
+  "build_id": "370ae10c8b7214fe8c4f1bb91bdbf7b53832555e291388cc9882f1810b92de14",
+  "trial": "assist",
+  "prior_chapters": 34,
+  "usage": {
+    "translation": {
+      "calls": 88,
+      "input": 1492794,
+      "cached": 419328,
+      "output": 90280,
+      "total": 1583074
+    },
+    "other": {
+      "calls": 35,
+      "input": 917074,
+      "cached": 255232,
+      "output": 33028,
+      "total": 950102
+    },
+    "revisions": {
+      "calls": 12,
+      "input": 251705,
+      "cached": 95744,
+      "output": 10517,
+      "total": 262222
+    },
+    "navigation": {
+      "calls": 1,
+      "input": 11568,
+      "cached": 0,
+      "output": 346,
+      "total": 11914
+    },
+    "continuity": {
+      "calls": 6,
+      "input": 218343,
+      "cached": 24192,
+      "output": 3051,
+      "total": 221394
+    },
+    "chapter": {
+      "calls": 271,
+      "input": 5756219,
+      "cached": 1849344,
+      "output": 326359,
+      "total": 6082578
+    },
+    "retry": {
+      "calls": 162,
+      "input": 4062065,
+      "cached": 1172608,
+      "output": 186320,
+      "total": 4248385
+    },
+    "total": {
+      "calls": 580,
+      "input": 12815911,
+      "cached": 3824512,
+      "output": 665039,
+      "total": 13480950
+    },
+    "route": {
+      "calls": 1,
+      "input": 30849,
+      "cached": 8064,
+      "output": 5743,
+      "total": 36592
+    },
+    "memory": {
+      "calls": 4,
+      "input": 75294,
+      "output": 9395,
+      "total": 84689
+    }
+  },
+  "generator_workflow": "Phased decision trial with independent CLI rechecks, before final ZIP packaging",
+  "source_only": false
+}

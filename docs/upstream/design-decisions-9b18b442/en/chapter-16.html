@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which sensor values are used when the request is 7 but the statistics are 9? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-16.html"><link rel="alternate" hreflang="en" href="chapter-16.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-16.html">한국어</a><a lang="en" hreflang="en" href="chapter-16.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-16.pdf" download="chapter-16.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-16.md" download="chapter-16.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html" aria-current="page">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Which sensor values are used when the request is 7 but the statistics are 9?</p><h1>Which sensor values are used when the request is 7 but the statistics are 9?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">Why are there two numbers for the same capture?</a></li>
+<li><a href="#section-2">What changes with RAW?</a></li>
+<li><a href="#section-3">Does cancellation complete the request immediately?</a></li>
+<li><a href="#section-4">What is read when the delay exceeds the sequence number?</a></li>
+<li><a href="#section-5">How does RPi align the same controls?</a></li>
+<li><a href="#section-6">What should be checked in other IPAs?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">Why are there two numbers for the same capture?</h2>
+<p>Even if the request is 7, when a non-cancelled statistics buffer has sequence number 9, the code uses frame 7's state and looks up control history using 9.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request frame 7"]
+  v2["Frame state"]
+  v3["Returned statistics buffer"]
+  v4["Statistics sequence 9"]
+  v5["Control history lookup"]
+  v6["Next request number check"]
+  v7["Next number 10"]
+  v1 --&gt;|"Identifies"| v2
+  v2 --&gt;|"Connects"| v3
+  v3 --&gt;|"Provides the sequence &lt;br/&gt;number if not cancelled"| v4
+  v4 --&gt;|"Uses for lookup"| v5
+  v4 --&gt;|"Compares with the next &lt;br/&gt;number"| v6
+  v6 --&gt;|"Updates if the next number &lt;br/&gt;is 9 or less"| v7</pre>
+<p>Treating the two numbers as one cannot explain how the code retains frame 7's state while looking up control history for sequence 9. Statistics follow this path if they are not cancelled, even if they have another error status. If frame_ for the next request is 9 or less, it is updated to 10; if it is already greater than 9, it is left unchanged. No guarantee was found that the image buffer sequence matches the statistics sequence.</p>
+<h2 id="section-2">What changes with RAW?</h2>
+<p>Non-RAW processing waits for statistics after computing parameters, while RAW processing looks up control history using a non-cancelled image.</p>
+<pre class="mermaid">flowchart TB
+  v1["Request creation"]
+  v2["Non-RAW buffer check"]
+  v3["Parameter calculation"]
+  v4["Parameter queue check"]
+  v5["Statistics and image queue"]
+  v6["RAW image queue"]
+  v7["Non-cancelled statistics"]
+  v8["Non-cancelled RAW image"]
+  v9["IPA frame processing"]
+  v1 --&gt;|"Checks for non-RAW"| v2
+  v2 --&gt;|"Requests calculation if &lt;br/&gt;parameter and statistics &lt;br/&gt;buffers are available"| v3
+  v3 --&gt;|"Attempts to queue in the &lt;br/&gt;completion callback"| v4
+  v4 --&gt;|"Proceeds on success"| v5
+  v5 --&gt;|"Returns statistics without &lt;br/&gt;cancellation"| v7
+  v7 --&gt;|"Passes the frame number and &lt;br/&gt;statistics cookie"| v9
+  v1 --&gt;|"Proceeds for RAW"| v6
+  v6 --&gt;|"Returns the image without &lt;br/&gt;cancellation"| v8
+  v8 --&gt;|"Passes the frame number and &lt;br/&gt;identifier 0"| v9</pre>
+<p>For non-RAW, request creation fails if parameter or statistics buffers are unavailable. If the parameter calculation completion callback cannot find the frame information or parameter queueing fails, it does not reach the statistics and image queue stage; it does not check the return values of subsequent queue calls. Non-cancelled statistics pass controls looked up by statistics sequence and the statistics cookie, while a non-cancelled RAW image uses the image sequence for lookup and passes identifier 0; the IPA statistics pointer is null. Error statuses other than cancellation also follow this path. Algorithms that do not support RAW are disabled, and even if the IPA sends metadata after issuing sensor controls, that does not mean queueing or actual application succeeded.</p>
+<h2 id="section-3">Does cancellation complete the request immediately?</h2>
+<p>The cancellation path also attempts completion, but the request completes only when all completion conditions are met.</p>
+<pre class="mermaid">flowchart TB
+  v1["Cancelled statistics"]
+  v2["Statistics metadata complete"]
+  v3["Image return"]
+  v4["Image status check"]
+  v5["RAW metadata complete"]
+  v6["Dewarper usage check"]
+  v7["Image buffer completion"]
+  v8["Dewarper queue check"]
+  v9["Main output buffer &lt;br/&gt;cancellation and completion"]
+  v10["Request completion check"]
+  v11["Request completion"]
+  v12["Wait for dewarper return"]
+  v1 --&gt;|"Marks complete"| v2
+  v2 --&gt;|"Attempts completion"| v10
+  v3 --&gt;|"Checks status"| v4
+  v4 --&gt;|"Marks complete if RAW is &lt;br/&gt;cancelled"| v5
+  v5 --&gt;|"Checks whether the dewarper &lt;br/&gt;is in use"| v6
+  v4 --&gt;|"Checks dewarper usage if &lt;br/&gt;not cancelled or if &lt;br/&gt;cancelled non-RAW"| v6
+  v6 --&gt;|"Completes if the dewarper &lt;br/&gt;is not in use"| v7
+  v7 --&gt;|"Attempts completion"| v10
+  v6 --&gt;|"Proceeds if the dewarper is &lt;br/&gt;in use and the image is &lt;br/&gt;cancelled"| v9
+  v6 --&gt;|"Attempts to queue if the &lt;br/&gt;dewarper is in use and the &lt;br/&gt;image is not cancelled"| v8
+  v8 --&gt;|"Proceeds if queueing fails"| v9
+  v8 --&gt;|"Waits for return if &lt;br/&gt;queueing succeeds"| v12
+  v12 --&gt;|"Attempts completion in the &lt;br/&gt;return callback"| v10
+  v9 --&gt;|"Attempts completion"| v10
+  v10 --&gt;|"Completes when all &lt;br/&gt;conditions are met"| v11</pre>
+<p>For cancelled statistics, the code marks metadata processing complete and attempts request completion without looking up control history or processing statistics in the IPA. A cancelled RAW image also marks metadata processing complete, but a cancelled non-RAW image does not. If the dewarper is not used, the code completes the image buffer and attempts request completion. If the dewarper is used and the image is cancelled or queueing fails, it cancels and completes the request's main output buffer and attempts request completion without waiting for a return. Non-cancelled images include those with other error statuses; if dewarper queueing succeeds, the code waits for the return. Completion waits if request buffers remain incomplete, metadata remains unprocessed, or non-RAW parameters have not yet returned. If the callback cannot find frame information for the buffer, it returns without attempting completion.</p>
+<h2 id="section-4">What is read when the delay exceeds the sequence number?</h2>
+<p>For lookup, the code subtracts the maximum delay from the buffer sequence number, converts the result to int, and compares it with 0; writes use a separate index.</p>
+<pre class="mermaid">flowchart TB
+  v1["Common delayed controls"]
+  v2["Buffer sequence number"]
+  v3["Lookup index comparison"]
+  v4["History lookup"]
+  v5["writeCount"]
+  v6["Delay difference subtraction"]
+  v7["Write index comparison"]
+  v8["Write entry check"]
+  v9["Separate priority write"]
+  v10["Batch write of remaining &lt;br/&gt;controls"]
+  v11["Exclude from write"]
+  v1 --&gt;|"Uses for lookup"| v2
+  v2 --&gt;|"Subtracts the maximum delay &lt;br/&gt;as unsigned, converts to &lt;br/&gt;int, and compares with 0"| v3
+  v3 --&gt;|"Selects an index"| v4
+  v1 --&gt;|"Uses for writing"| v5
+  v5 --&gt;|"Subtracts the difference &lt;br/&gt;between maximum delay and &lt;br/&gt;control delay"| v6
+  v6 --&gt;|"Converts to int and &lt;br/&gt;compares with 0"| v7
+  v7 --&gt;|"Checks updated on the &lt;br/&gt;selected entry"| v8
+  v8 --&gt;|"Writes if updated and &lt;br/&gt;priority"| v9
+  v8 --&gt;|"Collects if updated and &lt;br/&gt;non-priority"| v10
+  v8 --&gt;|"Excludes if not updated"| v11</pre>
+<p>Subtracting a maximum delay of 2 from sequence 1 first wraps the unsigned value; on implementations where conversion to int produces a negative value, the code reads history entry 0. For writes, it separately compares the result of subtracting the difference between the maximum delay and each control's delay from writeCount. Controls that take effect immediately can also be registered with delay 0 and handled together. Updated priority controls are written separately first, and the rest are written as a batch. Giving VBLANK priority is used to avoid rejecting an EXPOSURE valid in the new range because of the old range, but it is not enforced on every device. The code clears the updated flag without checking write results, so successful application must be verified separately. Each control has 16 history slots, old values can be overwritten, and there is no request count limit check. The test code compares expected history for vivid delays 0, 1, and 2, one initial-value slot, and 15 prior requests, but it does not show execution results or actual sensor application.</p>
+<h2 id="section-5">How does RPi align the same controls?</h2>
+<p>RPi merges stored immediate controls into the current delivery list when they become due according to delayContext.</p>
+<pre class="mermaid">flowchart TB
+  v1["RPi pipeline"]
+  v2["Request controls"]
+  v3["Delayed controls"]
+  v4["Stored immediate controls"]
+  v5["delayContext check"]
+  v6["Controls to deliver"]
+  v7["RPi delayed controls"]
+  v8["History lookup"]
+  v9["Control list and cookie"]
+  v10["Incomplete request cleanup"]
+  v11["Cancel and complete &lt;br/&gt;unreturned buffers"]
+  v12["Request completion"]
+  v1 --&gt;|"Classifies"| v2
+  v2 --&gt;|"Identifies controls to delay"| v3
+  v2 --&gt;|"Stores the rest with their &lt;br/&gt;sequence number"| v4
+  v3 --&gt;|"Adds to the current list"| v6
+  v4 --&gt;|"Checks when due"| v5
+  v5 --&gt;|"Merges with overwrite when &lt;br/&gt;due"| v6
+  v1 --&gt;|"Applies at frame start"| v7
+  v7 --&gt;|"Provides lookup"| v8
+  v8 --&gt;|"Returns values at the same &lt;br/&gt;index"| v9
+  v1 --&gt;|"Provides a cleanup path"| v10
+  v10 --&gt;|"Processes remaining buffers &lt;br/&gt;if any"| v11
+  v11 --&gt;|"Completes after processing"| v12
+  v10 --&gt;|"Completes even if no &lt;br/&gt;buffers remain"| v12</pre>
+<p>Controls to be delayed go into the current delivery list, and the rest are stored with the request sequence number. When a stored sequence number is less than or equal to delayContext, the immediate controls are merged with overwrite. Front-end frame start is connected to delayed control application, and push failures are logged, but the provided pipeline excerpt does not establish a path that directly calls the history lookup. The lookup function itself returns a control list and a cookie from the same index. If immediate sensor controls contain both VBLANK and EXPOSURE, the code writes VBLANK separately first, then writes the entire list; if only one is present, it does not perform the preliminary write. Neither write is checked for success here. The excerpt alone does not establish request completion conditions in the normal processing path, but cleanup of incomplete requests cancels and completes unreturned buffers before completing the request.</p>
+<h2 id="section-6">What should be checked in other IPAs?</h2>
+<p>IPU3 buffer handling and RkISP1 IPA loading must each be checked within their respective implementations.</p>
+<pre class="mermaid">flowchart TB
+  v1["IPU3 parameter buffer ID"]
+  v2["Mapping check"]
+  v3["Return for missing ID"]
+  v4["Initialize use flags"]
+  v5["Algorithm preparation"]
+  v1 --&gt;|"Checks"| v2
+  v2 --&gt;|"Returns if missing"| v3
+  v2 --&gt;|"Initializes if present"| v4
+  v4 --&gt;|"Prepares"| v5</pre>
+<p>When IPU3 receives an unmapped parameter or statistics buffer ID, the corresponding function returns without signaling completion. For a parameter buffer, it initializes the entire use structure, then lets algorithms set the flags they need. RkISP1 requests IPA version 1 and propagates creation or initialization failures. To verify actual sensor application, check device write results and the frame-start connection. To determine when buffers are returned, also check the caller's buffer lifetime contract.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-15.html"><small>Previous</small>Requesting version 1 may return no IPA proxy ←</a><a class="next" href="chapter-17.html"><small>Next</small>Why does the manual frame value differ after copying a completed exposure value? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">Why are there two numbers for the same capture?</a></li>
+<li><a href="#section-2">What changes with RAW?</a></li>
+<li><a href="#section-3">Does cancellation complete the request immediately?</a></li>
+<li><a href="#section-4">What is read when the delay exceeds the sequence number?</a></li>
+<li><a href="#section-5">How does RPi align the same controls?</a></li>
+<li><a href="#section-6">What should be checked in other IPAs?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why isn't the same request queued again after capture completes? · Design book</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-20.html"><link rel="alternate" hreflang="en" href="chapter-20.html"></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Design book</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-20.html">한국어</a><a lang="en" hreflang="en" href="chapter-20.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-20.pdf" download="chapter-20.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-20.md" download="chapter-20.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="Camera-design.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-design.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-d00eca1bae6742803906ab42" open><summary>Getting Started</summary><a href="index.html">libcamera design from device discovery to capture completion</a><a href="chapter-01.html">Can the search find another device when the first is in use?</a><a href="chapter-03.html">Why can opening a camera or requesting buffers fail after it appears?</a></details><details class="nav-group" data-nav-id="group-f7243d74e7a22f5c40053585" open><summary>ForVendor</summary><a href="chapter-02.html">Why is the camera missing from the list when one sensor succeeds?</a><a href="chapter-04.html">Why a viewfinder request can produce Raw or two streams can disappear</a><a href="chapter-05.html">Why does one stream disappear when I request RAW and processed images together?</a><a href="chapter-07.html">Why configuration fails at an intermediate pad after finding a path</a><a href="chapter-08.html">Why can&#x27;t you immediately determine the valid frame range after changing the format and size?</a><a href="chapter-15.html">Requesting version 1 may return no IPA proxy</a><a href="chapter-16.html">Which sensor values are used when the request is 7 but the statistics are 9?</a><a href="chapter-17.html">Why does the manual frame value differ after copying a completed exposure value?</a><a href="chapter-18.html">Why hasn&#x27;t request 10&#x27;s control been applied to frame 9 yet?</a></details><details class="nav-group" data-nav-id="group-c8cde9851382b5aace9ac4e0" open><summary>ForDeveloper</summary><a href="chapter-06.html">Why requests can be rejected after a restart even when adjusted caps are accepted</a><a href="chapter-09.html">Why can&#x27;t I queue a buffer I&#x27;ve prepared?</a><a href="chapter-10.html">Why doesn&#x27;t the request wait on the new fence even though it was passed in?</a><a href="chapter-11.html">Why is there no completion notification when a later request finishes first?</a><a href="chapter-12.html">Can a request complete if frame generation fails?</a><a href="chapter-13.html">Can a request pass validation after configuration fails?</a><a href="chapter-14.html">Why can restarting succeed after a failed start?</a><a href="chapter-19.html">Can a request be missing a buffer even after all buffers are acquired?</a><a href="chapter-20.html" aria-current="page">Why isn&#x27;t the same request queued again after capture completes?</a><a href="chapter-21.html">Does the request complete if two streams write to the same file and one plane write fails?</a><a href="chapter-22.html">After stopping, have the JPEG request&#x27;s result and buffers all been returned?</a><a href="chapter-23.html">When is a sample&#x27;s memory freed after the pipeline is shut down?</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">Design book <span>/</span> Why isn't the same request queued again after capture completes?</p><h1>Why isn't the same request queued again after capture completes?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<details class="mobile-toc"><summary>On this page</summary><div class="toc">
+<ul>
+<li><a href="#section-1">When do completion and reuse diverge?</a></li>
+<li><a href="#section-2">What happens when the sink holds a request?</a></li>
+<li><a href="#section-3">Why isn't a reused request submitted?</a></li>
+<li><a href="#section-4">What must change when using fences?</a></li>
+<li><a href="#section-5">What should you check next?</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">When do completion and reuse diverge?</h2>
+<p>After capture completes, results may be consumed and the request resubmitted at different times.</p>
+<pre class="mermaid">flowchart TB
+  v1["Allocator"]
+  v2["Request and stream map"]
+  v3["Buffer completion"]
+  v4["Completion callback"]
+  v5["Event loop"]
+  v6["Cancelled request"]
+  v1 --&gt;|"Provides buffers"| v2
+  v2 --&gt;|"Tracks pending buffers"| v3
+  v3 --&gt;|"Allows request completion &lt;br/&gt;after all buffers complete"| v4
+  v4 --&gt;|"Defers processing unless &lt;br/&gt;cancelled"| v5
+  v4 --&gt;|"Returns if cancelled"| v6</pre>
+<p>The session allocator owns the buffers, and the request points to a buffer for each stream. As each buffer completes, it leaves the pending set and its link to the request is cleared, but the request's map remains. Treating request completion and result consumption as one step cannot account for cancelled requests or requests whose processing is deferred to the event loop.</p>
+<h2 id="section-2">What happens when the sink holds a request?</h2>
+<p>If the sink chooses asynchronous processing, the session counts the completion but does not immediately reuse the request.</p>
+<pre class="mermaid">flowchart TB
+  v1["Event loop entry"]
+  v2["Capture limit check"]
+  v3["Early return"]
+  v4["Result and sink processing"]
+  v5["Completion count increment"]
+  v6["Completion signal"]
+  v7["Normal reuse"]
+  v8["Processing completion and &lt;br/&gt;release callback"]
+  v9["Queue limit check"]
+  v10["stop during processing"]
+  v11["Synchronous request release"]
+  v1 --&gt;|"Enters"| v2
+  v2 --&gt;|"Returns if a nonzero limit &lt;br/&gt;is already reached"| v3
+  v2 --&gt;|"Consumes results if there &lt;br/&gt;is no limit or it has not &lt;br/&gt;been reached"| v4
+  v4 --&gt;|"Increments after output"| v5
+  v5 --&gt;|"Signals and returns if this &lt;br/&gt;completion reaches a &lt;br/&gt;nonzero limit"| v6
+  v5 --&gt;|"Reuses if there is no limit &lt;br/&gt;or it has not been reached, &lt;br/&gt;and the sink is absent or &lt;br/&gt;returns true"| v7
+  v4 --&gt;|"Signals and calls the &lt;br/&gt;callback when processing of &lt;br/&gt;a request held after &lt;br/&gt;returning false finishes"| v8
+  v8 --&gt;|"Resets and checks the &lt;br/&gt;request"| v9
+  v7 --&gt;|"Resets and checks the &lt;br/&gt;request"| v9
+  v4 --&gt;|"stop may be called while &lt;br/&gt;the request is held after &lt;br/&gt;returning false, before &lt;br/&gt;processing completes"| v10
+  v10 --&gt;|"Requires the sink to &lt;br/&gt;release the request &lt;br/&gt;synchronously"| v11</pre>
+<p>The sink receives the entire request. For synchronous processing, it must return true and not access the request afterward. For asynchronous processing, it returns false, temporarily holds the request, and emits requestProcessed when processing finishes. If stop is called first, it must release the request synchronously. After calling the sink, the session prints information and optional metadata and increments the count. If this completion reaches the limit, it emits the completion signal and returns before normal reuse, regardless of whether the sink holds the request. A later release callback does not recheck the completion count, but it does pass through a separate queue limit check.</p>
+<h2 id="section-3">Why isn't a reused request submitted?</h2>
+<p>Even after the request is reset, the camera queue call is skipped if the queue count limit has been reached.</p>
+<pre class="mermaid">flowchart TB
+  v1["Normal reuse or reuse after &lt;br/&gt;release"]
+  v2["Reset retaining buffers"]
+  v3["Queue limit check"]
+  v4["Skipped submission"]
+  v5["Script control merge"]
+  v6["Queue count increment"]
+  v7["Camera queue call"]
+  v1 --&gt;|"Resets the request"| v2
+  v2 --&gt;|"Calls the queue function"| v3
+  v3 --&gt;|"Returns 0 if a nonzero &lt;br/&gt;limit is reached"| v4
+  v3 --&gt;|"Optionally merges controls &lt;br/&gt;if there is no limit or it &lt;br/&gt;has not been reached"| v5
+  v5 --&gt;|"Increments after merging"| v6
+  v6 --&gt;|"Submits and returns the &lt;br/&gt;result"| v7</pre>
+<p>A reset that retains buffers reconnects the buffers to the request through its map and adds the buffers to the pending set, and clears input controls and request result metadata. If the limit is 0 or has not been reached, it merges controls for the current queue count with overwrite if a script exists, then increments the count and submits the request. The count remains incremented even if submission fails, neither reuse path checks the return value, and the 0 returned when the limit is reached does not mean a submission occurred.</p>
+<h2 id="section-4">What must change when using fences?</h2>
+<p>For buffers that use fences, perform a default reset instead of a reset that retains buffers, then register the buffers and any required fences again.</p>
+<pre class="mermaid">flowchart TB
+  v1["Completed request"]
+  v2["Saved streams and buffers"]
+  v3["Default reset"]
+  v4["Existing fence check"]
+  v5["Fence retrieval"]
+  v6["Buffer registration"]
+  v7["Next submission"]
+  v1 --&gt;|"Saves streams and buffers"| v2
+  v2 --&gt;|"Clears the map"| v3
+  v3 --&gt;|"Checks before registration"| v4
+  v4 --&gt;|"Retrieves a fence left &lt;br/&gt;after fence processing &lt;br/&gt;failed"| v5
+  v5 --&gt;|"Registers the buffer with &lt;br/&gt;any required fence"| v6
+  v4 --&gt;|"Registers the buffer if no &lt;br/&gt;fence remains"| v6
+  v6 --&gt;|"Submits the request"| v7</pre>
+<p>A fence prevents hardware from using a buffer until it signals successfully, and a reset that retains buffers does not reuse fences. A default reset clears the request map, so the application must first save the streams and buffers. If a fence remains on a buffer because fence processing failed, the application must retrieve it before registering the buffer again. The test checks cancellation and retrieval of an expired fence and does not requeue that request. In other completion cases, it checks that the fence has already been released before requeuing.</p>
+<h2 id="section-5">What should you check next?</h2>
+<p>Passing a single-stream capture test does not guarantee the entire reuse path.</p>
+<p>The capture test checks that the number of successful buffers equals the number of completed requests and that the completion count is at least twice the number of allocated buffers, but it does not verify successful requeuing. Actual sink write failures and release timing, as well as fence timeouts and binding constraints, are outside the provided implementation, so check the relevant implementations and tests next.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="chapter-19.html"><small>Previous</small>Can a request be missing a buffer even after all buffers are acquired? ←</a><a class="next" href="chapter-21.html"><small>Next</small>Does the request complete if two streams write to the same file and one plane write fails? →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
+<aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
+<ul>
+<li><a href="#section-1">When do completion and reuse diverge?</a></li>
+<li><a href="#section-2">What happens when the sink holds a request?</a></li>
+<li><a href="#section-3">Why isn't a reused request submitted?</a></li>
+<li><a href="#section-4">What must change when using fences?</a></li>
+<li><a href="#section-5">What should you check next?</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../../"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why can't you immediately determine the valid frame range after changing the format and size?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-08.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-08.md" download="chapter-08.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Why can't you immediately determine the valid frame range after changing the format and size?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">Is the configured size the valid data size?</h2>
+<p>Even after changing the capture size, you cannot determine the size of valid frame data from the storage size alone.</p>
+<pre class="mermaid">flowchart TB
+  v1["Stream configuration"]
+  v2["Plane descriptors"]
+  v3["Completion status"]
+  v4["Frame metadata"]
+  v1 --&gt;|"Check the configured &lt;br/&gt;buffer#39;s storage"| v2
+  v2 --&gt;|"Distinguish storage &lt;br/&gt;capacity from usage"| v4
+  v3 --&gt;|"Determine field validity"| v4</pre>
+<p>The configuration includes the pixel format and size, but you must check the actual buffer's plane descriptors separately. Treating storage capacity and bytes used per frame as the same cannot explain why compressed data usage varies between frames or why uncompressed data can be smaller than the buffer.</p>
+<h2 id="d1-section-2">How does a configured stream get buffers?</h2>
+<p>When the camera is configured and stopped, allocating an active stream lets you inspect the list of successfully allocated buffers.</p>
+<pre class="mermaid">flowchart TB
+  v1["Active stream"]
+  v2["Allocation entry check"]
+  v3["Duplicate error"]
+  v4["Camera export"]
+  v5["Failed entry removal"]
+  v6["Buffer list"]
+  v1 --&gt;|"Request allocation"| v2
+  v2 --&gt;|"Return an error if an entry &lt;br/&gt;already exists"| v3
+  v2 --&gt;|"Request export for a new &lt;br/&gt;entry"| v4
+  v4 --&gt;|"Remove the entry if the &lt;br/&gt;result is negative"| v5
+  v4 --&gt;|"Provide buffers on success"| v6</pre>
+<p>The example session aborts if configuration validation reports an invalid configuration or an adjusted configuration with the strict option enabled. At startup, it allocates buffers for each stream and creates as many requests as the smallest buffer count. The allocator is optional, and external buffers may also be used. Applications must not delete buffers used by queued requests that have not yet completed. Allocator buffers become invalid when the corresponding stream is freed or the allocator is destroyed.</p>
+<h2 id="d1-section-3">How do you check plane storage ranges and contiguity?</h2>
+<p>Check each plane's fd, offset, and length in the buffer's planes, and compare both offsets and dmabufs to determine contiguity.</p>
+<pre class="mermaid">flowchart TB
+  v1["Plane selection"]
+  v2["Invalid offset check"]
+  v3["Assertion failure"]
+  v4["Expected offset comparison"]
+  v5["dmabuf comparison"]
+  v6["Noncontiguous; stop &lt;br/&gt;traversal"]
+  v7["Next plane"]
+  v8["Contiguous result"]
+  v1 --&gt;|"Check the offset"| v2
+  v2 --&gt;|"Fail the assertion if the &lt;br/&gt;offset is invalid"| v3
+  v2 --&gt;|"Compare if the offset is &lt;br/&gt;valid"| v4
+  v4 --&gt;|"Stop and skip later checks &lt;br/&gt;if the first offset is not &lt;br/&gt;0 or a later offset differs &lt;br/&gt;from the sum of preceding &lt;br/&gt;lengths"| v6
+  v4 --&gt;|"Compare dmabufs if the &lt;br/&gt;offset matches"| v5
+  v5 --&gt;|"Stop and skip later checks &lt;br/&gt;if the dmabuf differs"| v6
+  v5 --&gt;|"Continue if the dmabuf &lt;br/&gt;matches and planes remain"| v7
+  v7 --&gt;|"Check the next offset"| v2
+  v5 --&gt;|"Mark contiguous if the &lt;br/&gt;dmabuf matches and this is &lt;br/&gt;the last plane"| v8</pre>
+<p>The offset is the position from the start of the dmabuf and must be set to an actual value instead of the default invalid value. For example, if the first offset is 0 and its length is 100, the next offset must be 100 and use the same dmabuf for the planes to be considered contiguous. An offset of 120 is noncontiguous even with the same dmabuf. Different fds are treated as the same dmabuf if their inodes match. The constructor asserts that visited planes have valid offsets, but stops when it finds a discontinuity, so it does not guarantee that later planes are checked. It also does not verify that all planes are nonoverlapping. Plane regions must not overlap, but noncontiguous layouts are allowed.</p>
+<h2 id="d1-section-4">What can you read for each completion status?</h2>
+<p>After completion, you must assess the validity of frame data and metadata separately based on the status.</p>
+<pre class="mermaid">flowchart TB
+  v1["Buffer completion"]
+  v2["Status check"]
+  v3["Success: data and all &lt;br/&gt;fields valid"]
+  v4["Error: data invalid, some &lt;br/&gt;fields valid"]
+  v5["Cancelled: only status valid"]
+  v6["Startup: metadata valid"]
+  v7["Reuse or deletion"]
+  v1 --&gt;|"Check the status"| v2
+  v2 --&gt;|"Identify FrameSuccess"| v3
+  v2 --&gt;|"For FrameError, treat &lt;br/&gt;sequence and timestamp as &lt;br/&gt;valid; other fields may be &lt;br/&gt;invalid"| v4
+  v2 --&gt;|"Identify FrameCancelled"| v5
+  v2 --&gt;|"For FrameStartup, treat &lt;br/&gt;other metadata as valid, &lt;br/&gt;but consuming the image is &lt;br/&gt;not recommended"| v6
+  v3 --&gt;|"End the validity period of &lt;br/&gt;dynamic information"| v7
+  v4 --&gt;|"End the validity period of &lt;br/&gt;dynamic information"| v7
+  v5 --&gt;|"End the validity period of &lt;br/&gt;dynamic information"| v7
+  v6 --&gt;|"End the validity period of &lt;br/&gt;dynamic information"| v7</pre>
+<p>With FrameSuccess, the frame data and all metadata are valid. With FrameError, the frame data is invalid; sequence and timestamp are valid, but other fields, including bytesused, may be invalid. With FrameCancelled, the data is invalid and only status is valid. With FrameStartup, capture succeeds and the other metadata is valid, but consuming the image is not recommended because of image quality. Dynamic metadata remains valid from buffer completion until the buffer is reused in a new request or deleted. A valid bytesused includes line padding. It may vary between frames for compressed formats and is constant for uncompressed formats, but may be smaller than the buffer size. This excerpt alone does not establish an inequality between bytesused and length for each plane or whether one is checked.</p>
+<h2 id="d1-section-5">What do the tests and reuse paths check?</h2>
+<p>The completion count tests do not validate plane ranges or metadata by status. The reuse path has separate checks for processing and queue limits.</p>
+<pre class="mermaid">flowchart TB
+  v1["Pre-processing limit check"]
+  v2["Return without processing &lt;br/&gt;or signaling"]
+  v3["Sink processing and &lt;br/&gt;completion count increment"]
+  v4["Post-processing limit check"]
+  v5["Completion signal and return"]
+  v6["Sink retention check"]
+  v7["Immediate reuse"]
+  v8["Reuse in sinkRelease"]
+  v9["Queue limit check"]
+  v10["Return 0 without queueing"]
+  v11["Camera queue call"]
+  v1 --&gt;|"Return if the limit is &lt;br/&gt;nonzero and the completion &lt;br/&gt;count is at least the limit"| v2
+  v1 --&gt;|"Process if the limit is 0 &lt;br/&gt;or has not been reached"| v3
+  v3 --&gt;|"Increment the completion &lt;br/&gt;count, then check the limit"| v4
+  v4 --&gt;|"Signal completion and &lt;br/&gt;return if the nonzero limit &lt;br/&gt;has been reached"| v5
+  v4 --&gt;|"Check sink retention if the &lt;br/&gt;limit is 0 or has not been &lt;br/&gt;reached"| v6
+  v6 --&gt;|"Reuse immediately if the &lt;br/&gt;sink does not retain the &lt;br/&gt;request"| v7
+  v6 --&gt;|"Reuse retained requests in &lt;br/&gt;sinkRelease"| v8
+  v7 --&gt;|"Check before queueing"| v9
+  v8 --&gt;|"Check before queueing"| v9
+  v9 --&gt;|"Return if the limit is &lt;br/&gt;nonzero and the queue count &lt;br/&gt;is at least the limit"| v10
+  v9 --&gt;|"Call the camera queue if &lt;br/&gt;the limit is 0 or the queue &lt;br/&gt;count is below the limit"| v11</pre>
+<p>The two tests count successful buffers and completed requests and reuse completed requests. The target is twice the actual allocated buffer count in the capture test and twice the configured buffer count in the import test. Reaching the target exactly does not by itself exit the loop. No actual execution results are provided, and the requeue return value is not checked. A separate cam session immediately ignores cancelled completed requests and defers the remaining processing to the event loop. If the processing limit is nonzero and has already been reached, it returns without processing or signaling completion. If the limit is reached after processing, it signals completion and returns regardless of whether the sink retains the request. Otherwise, it immediately reuses requests not retained by the sink and reuses retained requests in sinkRelease. If the queue limit is nonzero and the queue count has reached it, the session returns 0 without calling the camera queue. cam prints metadata without checking individual buffer statuses, so on the next capture, check the completion status first, then inspect each plane's descriptor together with its valid bytesused.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

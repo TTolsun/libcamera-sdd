@@ -1,0 +1,130 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can the search find another device when the first is in use?</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-01.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-01.md" download="chapter-01.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Can the search find another device when the first is in use?</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<article><h2 id="d1-section-1">What happens after the first device is found to be in use?</h2>
+<p>Even if the first device is in use, the search continues to check available candidates that follow.</p>
+<pre class="mermaid">flowchart TB
+  v1["First candidate"]
+  v2["Usage check"]
+  v3["Next candidate"]
+  v4["Condition check"]
+  v5["Search result"]
+  v6["Candidates exhausted"]
+  v1 --&gt;|"Check"| v2
+  v2 --&gt;|"Skip if in use"| v3
+  v2 --&gt;|"Check if available"| v4
+  v3 --&gt;|"Check usage"| v2
+  v3 --&gt;|"Stop if none remain"| v6
+  v4 --&gt;|"Return if matched"| v5
+  v4 --&gt;|"Continue if unmatched"| v3</pre>
+<p>You might expect the search to fail if the first likely match is busy, but it checks usage first and also examines later candidates. If all later candidates are in use or fail the conditions, the result is nullptr. Finding a candidate alone does not complete acquisition.</p>
+<h2 id="d1-section-2">How is a candidate's graph evaluated?</h2>
+<p>The driver must match exactly, and each specified entity condition must have a usable node.</p>
+<pre class="mermaid">flowchart TB
+  v1["Candidate device"]
+  v2["Driver check"]
+  v3["Exact name check"]
+  v4["Regex check"]
+  v5["Conditions passed"]
+  v6["Conditions failed"]
+  v1 --&gt;|"Check"| v2
+  v2 --&gt;|"Proceed if matched"| v3
+  v2 --&gt;|"Reject if different"| v6
+  v3 --&gt;|"Proceed if all found"| v4
+  v3 --&gt;|"Reject if any are missing"| v6
+  v4 --&gt;|"Accept if all pass"| v5
+  v4 --&gt;|"Reject if any fail"| v6</pre>
+<p>For each exact name condition, the search looks for at least one entity with that name and a nonempty node. Regex matching uses partial matches. Matches without nodes are skipped until a valid match is found; any subsequent entity whose name matches causes failure, even if its node is empty. If there are no entity conditions, it checks only the driver.</p>
+<h2 id="d1-section-3">Can a found candidate be used immediately?</h2>
+<p>No. A separate acquisition must succeed after the search before the handler retains the device.</p>
+<pre class="mermaid">flowchart TB
+  v1["Search call"]
+  v2["Search result check"]
+  v3["Acquisition attempt"]
+  v4["Device retained"]
+  v5["Failure returned"]
+  v6["Handler destruction"]
+  v7["Device release"]
+  v1 --&gt;|"Pass the result"| v2
+  v2 --&gt;|"Attempt if a candidate &lt;br/&gt;exists"| v3
+  v2 --&gt;|"Return if no candidate &lt;br/&gt;exists"| v5
+  v3 --&gt;|"Retain on success"| v4
+  v3 --&gt;|"Return on failure"| v5
+  v4 --&gt;|"Retain until destruction"| v6
+  v6 --&gt;|"Release"| v7</pre>
+<p>If acquisition fails, for example because the state changed after the search, this helper does not search for later candidates again in the same call. A caller that searches directly is responsible for acquisition and release, while a device obtained through the helper is released when the handler is destroyed. The provided test expects the first acquisition of one device to succeed, a duplicate acquisition to fail, and reacquisition after release to succeed; it does not show results for multiple candidates.</p>
+<h2 id="d1-section-4">How do subsequent pipeline matching and camera access connect?</h2>
+<p>A handler can pass the enumerator and conditions to the search, while camera access goes through a separate state check and locking.</p>
+<pre class="mermaid">flowchart TB
+  v1["Handler match entry"]
+  v2["Acquisition helper"]
+  v3["Enumerator search"]
+  v4["Camera acquisition entry"]
+  v5["Camera state check"]
+  v6["Handler locking and &lt;br/&gt;acquisition"]
+  v7["Camera release"]
+  v8["Final unlock"]
+  v1 --&gt;|"May use in implementation"| v2
+  v2 --&gt;|"Pass conditions"| v3
+  v4 --&gt;|"Check state"| v5
+  v5 --&gt;|"Call synchronously if &lt;br/&gt;allowed"| v6
+  v6 --&gt;|"Release after success"| v7
+  v7 --&gt;|"Unlock on last release"| v8</pre>
+<p>The documentation says matching is attempted again with a new handler instance after a successful match, but the provided scope contains neither the implementation of that call nor a concrete handler's use of the helper. Access fails if the camera state does not allow it or if locking or camera-specific acquisition fails. Unlocking when the last camera is released is distinct from releasing the media device itself. When modifying an actual pipeline, check the handler's failure cleanup and paths for subsequent calls.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

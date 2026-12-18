@@ -1,0 +1,160 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>버퍼를 모두 얻었는데도 요청에 빠진 버퍼가 있을 수 있을까?</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-19.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-19.md" download="chapter-19.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>버퍼를 모두 얻었는데도 요청에 빠진 버퍼가 있을 수 있을까?</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><h2 id="d1-section-1">두 패드의 버퍼는 언제 요청에 들어갈까?</h2>
+<p>두 패드에서 버퍼를 모두 얻어도 등록이 실패하면 요청에 그 버퍼가 들어가지 않을 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;패드 풀 획득&quot;]
+  v2[&quot;획득 실패&quot;]
+  v3[&quot;등록 검사&quot;]
+  v4[&quot;등록 성공&quot;]
+  v5[&quot;등록 실패&quot;]
+  v6[&quot;제출 시도&quot;]
+  v1 --&gt;|&quot;실패하면 조기 반환한다&quot;| v2
+  v1 --&gt;|&quot;성공하면 검사한다&quot;| v3
+  v3 --&gt;|&quot;통과하면 등록한다&quot;| v4
+  v3 --&gt;|&quot;거부하면 등록하지 않는다&quot;| v5
+  v4 --&gt;|&quot;남은 패드가 있으면 획득한다&quot;| v1
+  v5 --&gt;|&quot;남은 패드가 있으면 획득한다&quot;| v1
+  v4 --&gt;|&quot;모든 패드의 획득이 끝났으면 &lt;br/&gt;진행한다&quot;| v6
+  v5 --&gt;|&quot;모든 패드의 획득이 끝났으면 &lt;br/&gt;진행한다&quot;| v6</pre>
+<p>두 번째 패드의 풀 획득이 실패하면 래퍼를 소멸하고 제출하지 않습니다. 소멸자는 요청 맵에 등록된 버퍼만 정리하므로, 앞선 버퍼가 이미 등록에 실패했다면 그 참조의 후속 정리는 확인되지 않습니다. 반면 획득에 성공해도 스트림이 null이거나 버퍼에 펜스가 남았거나 스트림이 중복되면 등록이 거부됩니다. 획득과 등록을 같은 성공으로 취급하면 이 차이를 설명할 수 없습니다. 호출자는 등록과 제출의 반환값을 검사하지 않으므로 모든 획득 후 제출을 시도하고 0을 반환해도 카메라의 수락이나 완료를 뜻하지는 않습니다.</p>
+<h2 id="d1-section-2">등록에 실패한 버퍼는 누가 정리할까?</h2>
+<p>래퍼의 분리와 소멸자 정리는 요청 맵에 등록된 버퍼를 대상으로 합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;새 버퍼 등록 시도&quot;]
+  v2[&quot;기존 맵 등록 버퍼&quot;]
+  v3[&quot;거부된 새 버퍼&quot;]
+  v4[&quot;새 버퍼 cookie&quot;]
+  v5[&quot;스트림별 분리&quot;]
+  v6[&quot;분리된 버퍼 cookie&quot;]
+  v7[&quot;래퍼 소멸&quot;]
+  v8[&quot;미분리 cookie&quot;]
+  v1 --&gt;|&quot;중복이면 기존 항목을 &lt;br/&gt;유지한다&quot;| v2
+  v1 --&gt;|&quot;중복이면 새 버퍼를 거부한다&quot;| v3
+  v3 --&gt;|&quot;거부 후에도 설정한다&quot;| v4
+  v2 --&gt;|&quot;해당 스트림으로 찾을 수 있다&quot;| v5
+  v5 --&gt;|&quot;찾은 버퍼의 cookie를 읽고 &lt;br/&gt;지운다&quot;| v6
+  v2 --&gt;|&quot;분리되지 않으면 정리 대상이 &lt;br/&gt;된다&quot;| v7
+  v7 --&gt;|&quot;남은 참조를 해제하고 지운다&quot;| v8</pre>
+<p>분리는 해당 스트림이 맵에 없으면 null을 반환하지만, 중복 스트림으로 새 버퍼가 거부됐다면 앞서 등록된 버퍼의 cookie를 읽고 지울 수 있습니다. 새 버퍼에도 등록 성패와 관계없이 cookie가 설정되므로 그 참조는 맵 밖에 남을 수 있으며, 래퍼 소멸자의 순회 밖에서 어떻게 회수되는지는 제공된 범위에서 확인되지 않습니다. 완료 처리 호출자는 분리 결과를 검사하지 않고 사용하므로 누락된 버퍼의 정상 전달도 가정할 수 없습니다.</p>
+<h2 id="d1-section-3">Direct 펜스가 남으면 어떻게 될까?</h2>
+<p>모든 대기 버퍼를 검사한 뒤 남은 펜스 알림이 없어야 요청 준비가 즉시 끝나며, 펜스를 돌려받는 것과 촬영 성공은 별개입니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;대기 버퍼 순회&quot;]
+  v2[&quot;버퍼별 펜스 검사&quot;]
+  v3[&quot;펜스 알림 생성&quot;]
+  v4[&quot;순회 완료와 알림 검사&quot;]
+  v5[&quot;준비 완료 알림&quot;]
+  v6[&quot;시간 제한 검사&quot;]
+  v7[&quot;펜스 신호 대기&quot;]
+  v8[&quot;신호 펜스 회수&quot;]
+  v9[&quot;시간 초과 취소&quot;]
+  v10[&quot;Direct 완료 콜백&quot;]
+  v11[&quot;요청 상태 검사&quot;]
+  v12[&quot;결과 전달&quot;]
+  v1 --&gt;|&quot;대기 버퍼가 있으면 검사한다&quot;| v2
+  v1 --&gt;|&quot;대기 버퍼가 없으면 확인한다&quot;| v4
+  v2 --&gt;|&quot;펜스가 있으면 생성한다&quot;| v3
+  v2 --&gt;|&quot;펜스가 없고 다음 버퍼가 &lt;br/&gt;있으면 검사한다&quot;| v2
+  v3 --&gt;|&quot;다음 버퍼가 있으면 검사한다&quot;| v2
+  v2 --&gt;|&quot;펜스가 없고 마지막 버퍼면 &lt;br/&gt;확인한다&quot;| v4
+  v3 --&gt;|&quot;마지막 버퍼면 확인한다&quot;| v4
+  v4 --&gt;|&quot;알림이 없으면 즉시 알린다&quot;| v5
+  v4 --&gt;|&quot;알림이 남으면 검사한다&quot;| v6
+  v6 --&gt;|&quot;0이 아니면 타이머를 만들고 &lt;br/&gt;기다린다&quot;| v7
+  v6 --&gt;|&quot;0이면 타이머 없이 기다린다&quot;| v7
+  v7 --&gt;|&quot;펜스가 신호되면 회수해 &lt;br/&gt;닫는다&quot;| v8
+  v8 --&gt;|&quot;다른 알림이 남으면 기다린다&quot;| v7
+  v8 --&gt;|&quot;알림이 모두 없어지면 알린다&quot;| v5
+  v7 --&gt;|&quot;타이머가 만료되면 취소한다&quot;| v9
+  v9 --&gt;|&quot;알림을 지우고 알린다&quot;| v5
+  v5 --&gt;|&quot;이후 완료 콜백이 오면 잔여 &lt;br/&gt;펜스를 복원한다&quot;| v10
+  v10 --&gt;|&quot;복원 후 검사한다&quot;| v11
+  v11 --&gt;|&quot;완료가 아니면 오류를 알리고 &lt;br/&gt;모든 버퍼를 오류 상태로 &lt;br/&gt;완료한다&quot;| v12
+  v11 --&gt;|&quot;완료면 필요한 후처리를 거쳐 &lt;br/&gt;전달한다&quot;| v12</pre>
+<p>Android는 dmabuf로 만든 Direct 프레임 버퍼를 요청 기술자에 보관하고, 등록이 성공했을 때 유효한 획득 펜스만 버퍼로 옮깁니다. 등록 반환값은 검사하지 않으며 실패 시 전달한 펜스의 후속 처리는 제공된 범위에서 확인되지 않습니다. 한 버퍼에 펜스가 없어도 다른 버퍼의 알림이 남으면 기다립니다. 신호된 펜스는 회수해 닫지만 시간 초과로 취소할 때는 남은 펜스를 회수하지 않습니다. 이후 Direct 완료 콜백은 잔여 펜스를 회수해 기술자에 복원하고 요청 상태를 검사합니다. 상태가 RequestComplete가 아니면 오류를 알리고 모든 버퍼를 오류 상태로 완료합니다. 결과 전송은 기술자가 가진 펜스의 소유권을 release fence로 넘기고 acquire fence를 -1로 설정하므로, 펜스가 반환돼도 버퍼 처리가 성공했다는 뜻은 아닙니다. 이미 신호된 펜스는 복원할 것이 없을 수 있습니다. 잔여 펜스가 있는 버퍼는 재등록 전에 회수해야 하며, 펜스를 사용할 때는 버퍼 재사용 플래그를 쓰지 않아야 합니다.</p>
+<h2 id="d1-section-4">후처리와 완료 전달은 무엇이 다를까?</h2>
+<p>Android 후처리는 목적지 준비가 성공해야 작업자에 들어가고, GStreamer 취소는 완료 콜백에서 끝납니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Android 후처리 진입&quot;]
+  v2[&quot;목적지 펜스 검사&quot;]
+  v3[&quot;펜스 대기&quot;]
+  v4[&quot;목적지 버퍼 준비&quot;]
+  v5[&quot;작업자 큐&quot;]
+  v6[&quot;동기 오류&quot;]
+  v7[&quot;GStreamer 완료 콜백&quot;]
+  v8[&quot;취소 래퍼 정리&quot;]
+  v9[&quot;완료 큐 처리&quot;]
+  v10[&quot;복사 또는 전달 오류&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;유효하면 대기한다&quot;| v3
+  v2 --&gt;|&quot;없으면 준비한다&quot;| v4
+  v3 --&gt;|&quot;성공하면 준비한다&quot;| v4
+  v3 --&gt;|&quot;실패하면 반환한다&quot;| v6
+  v4 --&gt;|&quot;성공하면 큐잉한다&quot;| v5
+  v4 --&gt;|&quot;실패하면 반환한다&quot;| v6
+  v7 --&gt;|&quot;취소면 정리하고 종료한다&quot;| v8
+  v7 --&gt;|&quot;취소가 아니면 이동한다&quot;| v9
+  v9 --&gt;|&quot;복사 등 실패 시 반환한다&quot;| v10</pre>
+<p>Internal과 Mapped는 유효한 목적지 펜스를 기다리고, 펜스가 없으면 바로 목적지 버퍼를 준비합니다. 대기나 준비가 실패하면 큐잉하지 않으며 성공한 작업은 별도 스레드에서 처리합니다. Android는 필요한 처리가 끝난 기술자를 큐 순서대로 결과 콜백에 전달합니다. GStreamer는 취소 시 래퍼를 정리하고 콜백을 끝내며, 별도의 완료 처리에서 복사용 버퍼 획득이나 복사가 실패하면 -EPIPE로 태스크를 멈춥니다.</p>
+<h2 id="d1-section-5">어디까지 확인된 동작일까?</h2>
+<p>두 스트림 테스트가 통과하려면 패드 연결과 파이프라인 시작 요청이 실패하지 않고, 이어지는 2초 동안 오류나 EOS가 없어야 합니다.</p>
+<p>테스트는 기본 패드와 요청 패드를 각각 queue와 fakesink에 연결하고 PLAYING 상태 전환을 요청합니다. 이 요청이 즉시 실패를 반환하지 않아야 하며, 두 스트림을 지원하는 카메라가 없으면 테스트를 건너뜁니다. 제공된 자료에는 테스트 실행 결과나 버퍼 개수 검증, 등록 실패와 펜스 실패 주입 결과가 없습니다. 다음으로 등록 실패와 제출 실패 시 맵 밖 버퍼와 대기열이 실제로 어떻게 정리되는지 관련 구현과 실패 주입 테스트에서 확인하세요.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
