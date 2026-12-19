@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스트림 후보 선택과 파이프라인별 스트림 제한 · libcamera SDD</title><link rel="stylesheet" href="./assets/reading.css?v=4ffb99e45f"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD</a>
+<div class="header-actions"><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-8779a905898386e47543f08a" open><summary>시작하기</summary><a href="index.html">처음 읽는 분께</a></details><details class="nav-group" data-nav-id="group-46d4b006a65d828f157a07eb" open><summary>For Vendor</summary><a href="chapter-01.html">장치 검색과 획득</a><a href="chapter-02.html">팩토리와 핸들러 수명</a><a href="chapter-03.html">외부 카메라와 버퍼 소유권</a></details><details class="nav-group" data-nav-id="group-e61d29fa6bc5aa761c835357" open><summary>For Developer</summary><a href="chapter-04.html" aria-current="page">스트림 후보와 제한</a><a href="chapter-05.html">센서와 스트림 구성</a><a href="chapter-06.html">GStreamer 재협상</a><a href="chapter-07.html">링크와 형식 협상</a><a href="chapter-08.html">스트림과 플레인 범위</a><a href="chapter-09.html">버퍼 임포트와 자원 회수</a><a href="chapter-10.html">펜스 등록과 소유권</a><a href="chapter-11.html">요청 대기열과 완료 순서</a><a href="chapter-12.html">버퍼 완료와 요청 완료</a><a href="chapter-13.html">재설정 실패와 V4L2 소유권</a><a href="chapter-14.html">V4L2 요청 풀과 대기 목록</a><a href="chapter-15.html">IPA 모듈과 프록시</a><a href="chapter-16.html">프레임 번호와 센서 제어 이력</a><a href="chapter-17.html">공통 AGC 입력과 프레임별 결과</a><a href="chapter-18.html">지연 제어와 요청 완료</a><a href="chapter-20.html">요청 재사용과 싱크 해제</a><a href="chapter-21.html">파일 싱크와 출력 이름</a><a href="chapter-22.html">중단 시 요청 취소와 결과 전달</a><a href="chapter-23.html">프레임 메모리와 할당자 수명</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">For Developer <span>/</span> 스트림 후보 선택과 파이프라인별 스트림 제한</p><h1>스트림 후보 선택과 파이프라인별 스트림 제한</h1><p><a href="index.html">한국어 미리보기 · 22장</a> · <a href="ko-22.zip">원고 다운로드</a> · <a href="https://ttolsun.github.io/libcamera-sdd/">기존 한영판</a></p><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#section-1">역할 생략 시 후보 선택</a></li>
+<li><a href="#section-2">사전 검증과 재검증의 차이</a></li>
+<li><a href="#section-3">rkisp1의 경로 상한과 Raw 혼합</a></li>
+<li><a href="#section-4">imx8-isi의 카메라별 파이프 구간과 폭 2048 경계</a></li>
+<li><a href="#section-5">버퍼 할당과 요청의 경계</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">역할 생략 시 후보 선택</h2>
+<p>역할을 생략해도 해상도 같은 스트림 옵션을 하나라도 주면 Raw 후보로 넘어가지 않는다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;역할 입력 확인&quot;]
+  v2[&quot;명시 역할만 시도&quot;]
+  v3[&quot;뷰파인더 후보 시도&quot;]
+  v4[&quot;Raw 후보 시도&quot;]
+  v5[&quot;후보 수락&quot;]
+  v6[&quot;옵션 적용&quot;]
+  v7[&quot;세션 생성 실패&quot;]
+  v1 --&gt;|&quot;스트림 옵션이 있으면&quot;| v2
+  v1 --&gt;|&quot;옵션이 없으면&quot;| v3
+  v3 --&gt;|&quot;설정이 있고 항목 수가 맞으면&quot;| v5
+  v3 --&gt;|&quot;아니면 다음 후보로&quot;| v4
+  v4 --&gt;|&quot;설정이 있고 항목 수가 맞으면&quot;| v5
+  v4 --&gt;|&quot;둘 다 실패하면&quot;| v7
+  v2 --&gt;|&quot;성공하면&quot;| v5
+  v5 --&gt;|&quot;넘겨 준다&quot;| v6</pre>
+<p>스트림 옵션이 전혀 없을 때만 cam은 Viewfinder 후보를 먼저, Raw 후보를 나중에 시험한다. 수락 조건은 설정이 존재하고 항목 수가 역할 수와 같은 것뿐이라서, 이 시점에는 validate 결과를 보지 않는다. Viewfinder 후보가 수락되면 Raw는 시험하지 않는다. 옵션을 주면 role 키가 없어도 항목마다 Viewfinder가 채워져 후보가 고정되므로 이 폴백이 일어나지 않는다. 후보 순서는 코드에 고정되어 있으니 순서를 바꾸려면 코드를 수정해야 한다. 옵션 적용 단계에서 값 개수와 설정 항목 수가 다르면 updateConfiguration이 -EINVAL을 돌려주고, 세션 생성자는 실패 메시지를 출력한 채 반환한다. 이때 설정이 채워지지 않은 세션이 남고, 호출자가 그 상태를 어떻게 처리하는지는 발췌에 없어서 확인하지 못했다.</p>
+<h2 id="section-2">사전 검증과 재검증의 차이</h2>
+<p>cam의 사전 검증을 통과한 설정도 Camera::configure가 다시 Valid로 확인하지 못하면 거절한다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;사전 검증&quot;]
+  v2[&quot;Valid&quot;]
+  v3[&quot;Adjusted&quot;]
+  v4[&quot;Invalid&quot;]
+  v5[&quot;생성 중단&quot;]
+  v6[&quot;설정 확정&quot;]
+  v7[&quot;재검증&quot;]
+  v8[&quot;핸들러 설정&quot;]
+  v9[&quot;스트림 확인&quot;]
+  v10[&quot;구성 완료&quot;]
+  v11[&quot;오류 반환&quot;]
+  v1 --&gt;|&quot;판정한다&quot;| v2
+  v1 --&gt;|&quot;판정한다&quot;| v3
+  v1 --&gt;|&quot;판정한다&quot;| v4
+  v3 --&gt;|&quot;strict-formats가 있으면&quot;| v5
+  v3 --&gt;|&quot;strict-formats가 없으면&quot;| v6
+  v2 --&gt;|&quot;통과시킨다&quot;| v6
+  v4 --&gt;|&quot;중단한다&quot;| v5
+  v6 --&gt;|&quot;start가 configure를 호출하면&quot;| v7
+  v7 --&gt;|&quot;Valid이면&quot;| v8
+  v8 --&gt;|&quot;성공하면&quot;| v9
+  v9 --&gt;|&quot;Stream이 모두 있으면&quot;| v10
+  v7 --&gt;|&quot;Valid가 아니면 EINVAL&quot;| v11</pre>
+<p>사전 검증에서 Adjusted가 나오면 strict-formats가 없을 때만 조정된 설정을 확정한다. Invalid이거나 strict에 걸리면 생성자가 설정을 비운 채 반환한다. Camera::configure는 Stream 연결을 지우고 validate를 다시 호출하므로, 사전 검증이 설정을 고쳐 쓴 뒤라 재검증이 Valid를 줄 것이라는 해석은 추론이다. 핸들러 설정이 실패하면 그 값을 그대로 돌려주고, 성공했는데 Stream이 비어 있으면 Fatal 로그와 -EINVAL로 끝난다. 이 경우 Configured 상태가 되지 않는다. 그림에서 핸들러 실패와 Stream 누락의 오류 반환 화살표는 생략했다.</p>
+<h2 id="section-3">rkisp1의 경로 상한과 Raw 혼합</h2>
+<p>rkisp1은 스트림 수를 경로 수로 먼저 자른 뒤에 Raw를 정리하므로 항목 순서가 결과를 바꾼다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;요청 항목&quot;]
+  v2[&quot;경로 상한 절단&quot;]
+  v3[&quot;첫 스트림 판정&quot;]
+  v4[&quot;Raw 단독&quot;]
+  v5[&quot;Raw 제거&quot;]
+  v6[&quot;평가 순서&quot;]
+  v7[&quot;메인 원본&quot;]
+  v8[&quot;self 원본&quot;]
+  v9[&quot;메인 조정&quot;]
+  v10[&quot;self 조정&quot;]
+  v11[&quot;Invalid&quot;]
+  v1 --&gt;|&quot;상한 초과분을 자른다&quot;| v2
+  v2 --&gt;|&quot;넘겨 준다&quot;| v3
+  v3 --&gt;|&quot;첫 스트림이 Raw이면&quot;| v4
+  v3 --&gt;|&quot;Raw가 아니면&quot;| v5
+  v4 --&gt;|&quot;정한다&quot;| v6
+  v5 --&gt;|&quot;정한다&quot;| v6
+  v6 --&gt;|&quot;스트림마다 먼저&quot;| v7
+  v7 --&gt;|&quot;맞지 않으면&quot;| v8
+  v8 --&gt;|&quot;맞지 않으면&quot;| v9
+  v9 --&gt;|&quot;맞지 않으면&quot;| v10
+  v10 --&gt;|&quot;모두 거절되면&quot;| v11</pre>
+<p>경로가 하나면 상한은 1이고 self 경로가 있으면 2다. 역할에서 설정을 만드는 경로에서는 상한을 넘는 요청이나 Raw 혼합이 생성 단계에서 거절되어 Adjusted까지 가지 않는다. 설정에 항목을 직접 넣었을 때만 validate가 절단하고 Adjusted가 된다. 이때 YUV, Raw, YUV는 상한 2로 먼저 잘려 YUV, Raw가 되고 이어서 Raw가 지워져 YUV 하나가 남는다. 항목이 둘이고 첫 스트림이 어느 경로에도 맞으면 둘째를 먼저 평가해 첫 스트림이 남은 경로로 갈 수 있게 한다. 디워퍼가 있으면 Valid 판정이 크기 조정 여부까지 보므로 이 그림만으로 결과를 예측할 수 없다. self 경로가 없는 장치는 확인하지 못했다.</p>
+<h2 id="section-4">imx8-isi의 카메라별 파이프 구간과 폭 2048 경계</h2>
+<p>imx8-isi는 match에서 카메라마다 파이프 구간과 ACTIVE 라우트를 정하고, validate에서 다중 스트림일 때 폭을 2048로 제한한다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;파이프 열거&quot;]
+  v2[&quot;카메라당 상한&quot;]
+  v3[&quot;카메라별 파이프 구간&quot;]
+  v4[&quot;ACTIVE 라우트&quot;]
+  v5[&quot;항목 절단&quot;]
+  v6[&quot;폭 상한 판정&quot;]
+  v7[&quot;형식과 크기 정리&quot;]
+  v8[&quot;센서 크기 탐색&quot;]
+  v9[&quot;Invalid&quot;]
+  v10[&quot;입력 패드 전체 설정&quot;]
+  v11[&quot;활성 출력 설정&quot;]
+  v12[&quot;활성 스트림만 시작&quot;]
+  v1 --&gt;|&quot;파이프 수를 카메라 수로 &lt;br/&gt;나누면&quot;| v2
+  v2 --&gt;|&quot;상한 크기로 구간을 나눈다&quot;| v3
+  v3 --&gt;|&quot;센서 싱크에서 라우트를 &lt;br/&gt;만든다&quot;| v4
+  v2 --&gt;|&quot;validate가 초과 항목을 &lt;br/&gt;자른다&quot;| v5
+  v5 --&gt;|&quot;둘 이상이면 2048로 낮춘다&quot;| v6
+  v6 --&gt;|&quot;넘겨 준다&quot;| v7
+  v7 --&gt;|&quot;크기를 고른다&quot;| v8
+  v8 --&gt;|&quot;맞는 크기가 없으면&quot;| v9
+  v8 --&gt;|&quot;선택되면 configure가&quot;| v10
+  v4 --&gt;|&quot;구간 전체가 경로에 들어 &lt;br/&gt;있으므로&quot;| v10
+  v10 --&gt;|&quot;이어서 스트림마다&quot;| v11
+  v11 --&gt;|&quot;start가 이 스트림만&quot;| v12</pre>
+<p>파이프 5개와 카메라 2개이면 카메라당 상한은 2, 파이프 8개와 카메라 2개이면 4다. 카메라가 파이프보다 많으면 match가 false를 돌려준다. match는 카메라마다 xbarSourceOffset_을 등록된 카메라 순번 곱하기 스트림 수로 정해서 서로 겹치지 않는 파이프 구간을 준다. 순번은 등록에 성공한 카메라만 센다. 그리고 센서가 연결된 crossbar 싱크 패드에서 xbarFirstSource 더하기 오프셋 더하기 i번째 소스 패드로 가는 ACTIVE 라우트를 구간 전체에 대해 routing_에 추가한다. 5개와 2개라면 구간이 0과 1, 2와 3이 되어 마지막 파이프는 어느 카메라에도 배정되지 않는데, 스트림 수가 상한과 같다는 가정은 ISICameraData 생성자가 발췌에 없어서 확인하지 못했다. 이 라우트는 스트림을 실제로 쓰는지와 무관하게 만들어지고, crossbar 출력 쪽 링크는 바꿀 수 없다는 코드 주석이 있다. 그래서 configure는 사용하지 않는 파이프의 입력 패드에도 같은 형식을 설정해 링크 검증 실패를 피한다. 출력 쪽에서는 configure가 설정에 포함된 스트림마다 pipeFromStream으로 파이프를 찾아 compose 영역, 소스 패드 코드, 캡처 형식을 설정하고 활성 스트림 목록에 넣는다. start는 이 목록의 스트림만 버퍼를 가져오고 streamOn을 호출한다. pipeFromStream이 스트림에서 파이프 번호를 계산하는 pipeIndex 본문은 발췌에 없다. validate에서 스트림 수가 하나면 폭 2048 제한이 없고, 둘 이상이면 폭 2048은 그대로 두고 2049부터 2048로 줄이며 Adjusted가 된다. 첫 스트림이 Raw이면 나머지는 모두 같은 Raw 형식과 크기로 바뀌고, Raw가 아니면 Raw나 지원 밖 형식이 YUYV로 바뀐다. 센서가 2048보다 넓은 크기만 지원하면 Invalid다. 요청 3개의 Adjusted는 직접 만든 설정에서만 나온다. routing_을 crossbar에 실제로 적용하는 장치 획득과 ActiveFormat 처리는 발췌에 없어서 연결하지 않았다. 두 카메라가 같은 핸들러를 쓰므로 acquire 제한 문서와 맞닿는다는 점은 추론이다.</p>
+<h2 id="section-5">버퍼 할당과 요청의 경계</h2>
+<p>요청 수는 가장 적게 할당된 스트림의 버퍼 수로 정해지고, 큐에 넣는 호출의 성공은 완료를 뜻하지 않는다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Configured 확인&quot;]
+  v2[&quot;소속과 활성 확인&quot;]
+  v3[&quot;버퍼 내보내기&quot;]
+  v4[&quot;최소 버퍼 수&quot;]
+  v5[&quot;요청 생성&quot;]
+  v6[&quot;Running 확인&quot;]
+  v7[&quot;큐 검사&quot;]
+  v8[&quot;완료 콜백&quot;]
+  v9[&quot;이벤트 루프 처리&quot;]
+  v10[&quot;재큐&quot;]
+  v1 --&gt;|&quot;통과하면&quot;| v2
+  v2 --&gt;|&quot;핸들러에 위임한다&quot;| v3
+  v3 --&gt;|&quot;스트림별 개수를 모으면&quot;| v4
+  v4 --&gt;|&quot;그 수만큼 만든다&quot;| v5
+  v5 --&gt;|&quot;start 뒤 queueRequest가&quot;| v6
+  v6 --&gt;|&quot;상태가 맞으면 검사한다&quot;| v7
+  v7 --&gt;|&quot;비동기로 처리된 뒤&quot;| v8
+  v8 --&gt;|&quot;취소가 아니면 넘긴다&quot;| v9
+  v9 --&gt;|&quot;한도 전이고 sink가 안 붙들면&quot;| v10</pre>
+<p>버퍼 내보내기는 Configured 상태에서만 열리고, 카메라 소속이 아니거나 활성이 아닌 스트림은 -EINVAL이다. cam은 스트림 하나라도 할당에 실패하면 원래 오류 코드를 버리고 -ENOMEM을 반환한다. 스트림별 개수가 다르면 큰 쪽의 남는 버퍼는 요청에 쓰이지 않고, 할당 수가 bufferCount와 같다는 연결은 할당기 구현이 없어 추론이다. queueRequest는 Running 상태, 요청 소속, 요청 상태, 컨트롤 목록, 버퍼 존재, 활성 스트림 소속을 순서대로 보고 통과하면 0을 돌려주므로 완료 여부는 알 수 없다. 두 카메라 동시 시작 후 요청과 버퍼가 모두 완료되는지는 확인되지 않았으니, 두 세션을 구동하는 코드와 테스트를 먼저 확인해야 한다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-03.html"><small>이전</small>외부 카메라 알림과 파일별 버퍼 소유권 ←</a><a class="next" href="chapter-05.html"><small>다음</small>센서 설정과 스트림 구성이 파이프라인마다 갈리는 지점 →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#section-1">역할 생략 시 후보 선택</a></li>
+<li><a href="#section-2">사전 검증과 재검증의 차이</a></li>
+<li><a href="#section-3">rkisp1의 경로 상한과 Raw 혼합</a></li>
+<li><a href="#section-4">imx8-isi의 카메라별 파이프 구간과 폭 2048 경계</a></li>
+<li><a href="#section-5">버퍼 할당과 요청의 경계</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs"}</script><script defer src="./assets/site.js?v=4ffb99e45f"></script><script defer src="./assets/reader-tools.js?v=4ffb99e45f"></script></body></html>
