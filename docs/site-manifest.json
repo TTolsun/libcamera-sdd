@@ -7,6 +7,11 @@
       "manuscript": "ad8f6f45a07b531941b2e6378777c21cd26cc0d1484d379e99a86d1f704125e3",
       "concepts": "2ee35256bb0f161bdbe1ef25e31228fec3357d533e69cb9123d1e59f0f020135",
       "stories": "d42aa96bea6c8baa6b9b3f0410653949689dd4ac6362ad848ee1ad706f7ae063"
+    },
+    "edition_navigation": {
+      "base": "eee451fa31c4b2fd67dcdf05f5e9518624c5e91a",
+      "preview": "ccbc25df5bd429c25034070dce198dfab05927d0ff938dd4c2e2c1d25b5524e4",
+      "renderer": "c695648676cbbf76d2a20177cbfe94bce2a0b5a22a6a3a9104a7b156ea6536a6"
     }
   },
   "source_commit": "8b48f906ecdd66c3e00b24394856163a17320510",
@@ -229,7 +234,7 @@
     "en/framebuffer-allocator.html": "0d96492ddf2139ebec0e2fc7ed97f53618aa09e8c7397b3dcbbafaba1a4b5e94",
     "en/glossary.html": "7f354d0e9f0915d4c0d3129cc01270d4c6ad06a8fc910db91aab38ba1c79bacf",
     "en/implementation.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
-    "en/index.html": "a36edfee961fae1c354d9a4e6fb3537388485bb597c24726e3d758a13c80b9fd",
+    "en/index.html": "03791c6309b32c34653884a919cdd06cdf7c6e52afe44666f0e0591a2aea29f2",
     "en/ipa-algorithms.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
     "en/ipa-module-validation.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
     "en/ipa.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
@@ -296,7 +301,7 @@
     "framebuffer-allocator.html": "0d96492ddf2139ebec0e2fc7ed97f53618aa09e8c7397b3dcbbafaba1a4b5e94",
     "glossary.html": "2febd2792972a5e7eeb6bf90fb488dede1038cdab0c01887bfd49989e7eb8e0a",
     "implementation.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
-    "index.html": "3a6a083976961749e02300004bb857e2e7e3428f01f4190538945a5fccafd40b",
+    "index.html": "ae3645ffeb01126ad67204ce3b9c00829aad2020a23598d3a4a656645945db71",
     "ipa-algorithms.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
     "ipa-module-validation.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
     "ipa.html": "68488b60c239db7dbfb4e65cf7ae567f0eef88e6b8e229c434d4ab710d3986ad",
@@ -358,5 +363,5 @@
     "vendor-integration.html": "715b656b2dfe9e92019b7fd95a543c1b4354189119ed001f77c648c6e034a437",
     "vendor-overview.html": "715b656b2dfe9e92019b7fd95a543c1b4354189119ed001f77c648c6e034a437"
   },
-  "build_id": "d83da6a24b8fcd521bf6d720a10a0a3a487a832660a36da4257665b5d69656ee"
+  "build_id": "a6d90a01a7790320f18d2a4b8002f6e3422d3d2b86d8507af59fdf2ecd89f825"
 }

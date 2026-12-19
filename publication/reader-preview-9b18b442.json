@@ -1,0 +1,106 @@
+{
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "generator": "cead46100087eed85c5f5f87671ef031aa4004b9",
+  "build_id": "ccbc25df5bd429c25034070dce198dfab05927d0ff938dd4c2e2c1d25b5524e4",
+  "checks": {
+    "html_pages": 23,
+    "broken_links": 0,
+    "manifest_verified": true
+  },
+  "human_review": "pending",
+  "cross_chapter_review": "in progress",
+  "withheld": [
+    "chapter-19"
+  ],
+  "language": "ko",
+  "chapters": {
+    "chapter-01": {
+      "sha256": "3076216833ee20c661042d905fba8b95501e6b339ed477691d429235894972c7",
+      "diagrams": 6
+    },
+    "chapter-02": {
+      "sha256": "559355cb19d763c14bcf69f6582eda4980a37d252cd4cf17f5f35fa31317e7a9",
+      "diagrams": 6
+    },
+    "chapter-03": {
+      "sha256": "79b9c56e543524afa98cfdd2ed4e40f3d325b2a18ae293446fcd745e0559d5a5",
+      "diagrams": 7
+    },
+    "chapter-04": {
+      "sha256": "dc38a1cc7d1b2f44171893cd5e3ed36e2e5373e91e3c9ff1dd9680c3d6e69459",
+      "diagrams": 5
+    },
+    "chapter-05": {
+      "sha256": "85f46085804614d5af6f08c84ebe7a1300609142fd982e228295816111f08cb2",
+      "diagrams": 6
+    },
+    "chapter-06": {
+      "sha256": "36cc2a849fcc7702377437577cb98707678f860b235ae3874c9f6d990b02eda7",
+      "diagrams": 5
+    },
+    "chapter-07": {
+      "sha256": "e44604825509ef75dfc4b761ca4d3d45e1121c3d819c18bb806f9a3314abac17",
+      "diagrams": 5
+    },
+    "chapter-08": {
+      "sha256": "81fb7b85ce47328ddf78ae7d282e654e2c572bd6f91b6760201af6eefc10767f",
+      "diagrams": 4
+    },
+    "chapter-10": {
+      "sha256": "774f3c1d0c32f529377431856b0872788d7f78bda1cb186825a1f4f91d3a97bd",
+      "diagrams": 5
+    },
+    "chapter-11": {
+      "sha256": "d1b9a5e3bd4660e699db92f7109264d75f88dff4811c7bed617a2bdb203c7abd",
+      "diagrams": 7
+    },
+    "chapter-12": {
+      "sha256": "92e50fd5dc664d3a0105dbcc4e2e2d33d34ab59e8d90250196c13c88a15a4227",
+      "diagrams": 5
+    },
+    "chapter-14": {
+      "sha256": "f1af2d4009da9ae809557f9f2228fab831cca5691750cd0e73d804b0957c2992",
+      "diagrams": 5
+    },
+    "chapter-09": {
+      "sha256": "fbd2a2f295432560a7000fd2858924e1f92ab53f744a3980df8664a72da8ae72",
+      "diagrams": 5
+    },
+    "chapter-13": {
+      "sha256": "a65fc023225062ef17128e5fbe8aef401b6a7c7c2e58b312c3fa57ad01306bd9",
+      "diagrams": 5
+    },
+    "chapter-15": {
+      "sha256": "138b20256363091e0548dd2a710bed9409272d921f65ad78168c53830d2153f4",
+      "diagrams": 6
+    },
+    "chapter-17": {
+      "sha256": "0f8fc8de38b26caab935e034b95cfa523c98ed64f503c8d05009a69ff76c7a2f",
+      "diagrams": 7
+    },
+    "chapter-18": {
+      "sha256": "017f957c23bb8b8f1cd8a69428d6b7cfcf954205e9a9337e0d11b8688a72c568",
+      "diagrams": 6
+    },
+    "chapter-16": {
+      "sha256": "4aa7e76f83ff4746516ed9a101aedb5434d2f91a68588965ca8d56b0d523a294",
+      "diagrams": 7
+    },
+    "chapter-20": {
+      "sha256": "a58e2f73d20ac3481d1df79ce12c93669f9c8fafec95eaa2622dc883d8f08f80",
+      "diagrams": 6
+    },
+    "chapter-21": {
+      "sha256": "b488f104afb25ba84e1e17e19490b31586f670e37ada3e63467d8d29349fbda5",
+      "diagrams": 6
+    },
+    "chapter-22": {
+      "sha256": "6a474d762fd09379dbe5430b84a94e34eefbab3e03c6cb74781618270da531b4",
+      "diagrams": 6
+    },
+    "chapter-23": {
+      "sha256": "0e1c74d74d6bce86bd7d4951b32787344d551fa2b383760ff05e66bf7729a1f9",
+      "diagrams": 5
+    }
+  }
+}
