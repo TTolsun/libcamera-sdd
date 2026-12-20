@@ -1,110 +1,116 @@
 <!doctype html>
 <html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Android와 GStreamer의 요청 버퍼 연결과 펜스</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>펜스 등록의 반환값과 소유권 이동</title><link rel="stylesheet" href="../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-10.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-10.md" download="chapter-10.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Android와 GStreamer의 요청 버퍼 연결과 펜스</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><h2 id="d1-section-1">Direct 버퍼 연결과 잔여 펜스 반환</h2>
-<p>Android Direct에서 버퍼를 요청에 연결해도 펜스가 처리 중에 남으면 완료 결과와 함께 돌아옵니다.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>펜스 등록의 반환값과 소유권 이동</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
+<article><h2 id="d1-section-1">등록 성공과 펜스 소유권의 갈림길</h2>
+<p>펜스를 넘기고 0을 돌려받았더라도, 그 펜스가 버퍼로 옮겨졌다고 단정할 수는 없습니다. 유효한 펜스일 때만 버퍼가 펜스를 가져갑니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;Android Direct 버퍼&quot;]
-  v2[&quot;공통 요청&quot;]
-  v3[&quot;유효한 획득 펜스&quot;]
-  v4[&quot;프레임 버퍼&quot;]
-  v5[&quot;결과의 반환 펜스&quot;]
-  v1 --&gt;|&quot;프레임 버퍼로 만든다&quot;| v4
-  v2 --&gt;|&quot;추가 성공 시 참조한다&quot;| v4
-  v3 --&gt;|&quot;추가 성공 시 이동한다&quot;| v4
-  v4 --&gt;|&quot;펜스가 남으면 반환한다&quot;| v5</pre>
-<p>공통 요청은 프레임 버퍼를 소유하지 않고 참조하므로 호출자가 완료 콜백까지 버퍼를 유효하게 유지해야 합니다. 유효한 획득 펜스를 버퍼 추가에 성공하면서 옮겼더라도 완료 시 펜스가 남아 있으면 결과로 반환됩니다.</p>
-<h2 id="d1-section-2">Direct 버퍼 수명과 펜스 연결 조건</h2>
-<p>Android Direct는 버퍼 핸들의 dmabuf로 프레임 버퍼를 만들고 스트림과 함께 공통 요청에 추가합니다.</p>
+  v1[&quot;추가 호출&quot;]
+  v2[&quot;스트림 검사&quot;]
+  v3[&quot;남은 펜스 검사&quot;]
+  v4[&quot;중복 스트림 검사&quot;]
+  v5[&quot;거절 후 펜스는 호출자 보유&quot;]
+  v6[&quot;등록 성공 0 반환&quot;]
+  v7[&quot;유효 펜스 버퍼로 이동&quot;]
+  v8[&quot;무효 또는 부재 펜스 호출자 &lt;br/&gt;보유&quot;]
+  v1 --&gt;|&quot;먼저 확인한다&quot;| v2
+  v2 --&gt;|&quot;널이면 EINVAL로 거절한다&quot;| v5
+  v2 --&gt;|&quot;통과하면 넘어간다&quot;| v3
+  v3 --&gt;|&quot;펜스가 남았으면 EEXIST로 &lt;br/&gt;거절한다&quot;| v5
+  v3 --&gt;|&quot;통과하면 넘어간다&quot;| v4
+  v4 --&gt;|&quot;중복이면 EEXIST로 거절한다&quot;| v5
+  v4 --&gt;|&quot;통과하면 등록한다&quot;| v6
+  v6 --&gt;|&quot;유효하면 옮긴다&quot;| v7
+  v6 --&gt;|&quot;아니면 옮기지 않는다&quot;| v8</pre>
+<p>이 호출은 스트림이 널인지, 버퍼가 이전 펜스를 아직 갖고 있는지, 같은 스트림에 이미 버퍼가 있는지를 이 순서로 검사합니다. 하나라도 걸리면 요청의 버퍼 맵과 대기 집합은 그대로이고 펜스도 호출자에게 남습니다. 모두 통과하면 버퍼가 요청에 연결되고 대기 집합에 들어가며 0이 돌아옵니다. 이때 펜스가 유효해야 버퍼로 옮겨지고, 널이거나 유효하지 않은 펜스는 0이 돌아와도 호출자에게 남아서 이후 대기 준비에서 감시되지 않습니다. 문서는 -EINVAL을 스트림이 유효하지 않은 경우로 설명하지만 코드는 널 포인터만 거릅니다. 요청은 버퍼 포인터만 저장하므로, 호출자는 요청 완료 콜백이 불릴 때까지 버퍼를 살려 두어야 합니다. 요청 안에 대기 중인 버퍼가 남아 있을 때 버퍼를 먼저 해제하면 취소와 소멸 처리가 그 포인터를 따라가는 문제가 생깁니다.</p>
+<h2 id="d1-section-2">대기 준비의 시작과 타임아웃 값</h2>
+<p>대기 준비는 펜스가 있는 버퍼가 하나도 없으면 바로 끝나고, 있으면 신호를 기다립니다. 타임아웃이 0이면 만료되지 않습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;Android 버퍼 핸들&quot;]
-  v2[&quot;기술자의 프레임 버퍼&quot;]
-  v3[&quot;공통 요청&quot;]
-  v4[&quot;유효한 획득 펜스&quot;]
-  v5[&quot;추가 거부&quot;]
-  v1 --&gt;|&quot;dmabuf로 만든다&quot;| v2
-  v3 --&gt;|&quot;추가 성공 시 참조한다&quot;| v2
-  v4 --&gt;|&quot;추가 성공 시 이동한다&quot;| v2
-  v3 --&gt;|&quot;잘못된 스트림이나 중복 등은 &lt;br/&gt;거부한다&quot;| v5</pre>
-<p>요청은 스트림마다 버퍼 하나를 참조하고 기술자는 버퍼의 수명을 관리합니다. 추가에 성공해도 획득 펜스가 유효하지 않으면 버퍼에 설정하지 않습니다.</p>
-<p>null 스트림, 기존 펜스가 남은 버퍼, 중복 스트림은 추가가 거부됩니다. 이 Android 호출부는 추가 반환값을 검사하지 않습니다.</p>
-<h2 id="d1-section-3">잔여 펜스 검사와 요청 상태 보존</h2>
-<p>펜스가 남은 버퍼를 추가할 때 오류가 나더라도 예전에는 버퍼가 요청에 추가된 상태로 남을 수 있었습니다.</p>
+  v1[&quot;대기 준비 시작&quot;]
+  v2[&quot;펜스 있는 버퍼마다 감시자 &lt;br/&gt;생성&quot;]
+  v3[&quot;감시자 없음&quot;]
+  v4[&quot;즉시 준비 완료 알림&quot;]
+  v5[&quot;타임아웃 0&quot;]
+  v6[&quot;타이머 없이 신호만 대기&quot;]
+  v7[&quot;타임아웃 지정&quot;]
+  v8[&quot;타이머 시작&quot;]
+  v1 --&gt;|&quot;대기 버퍼를 훑으며 만든다&quot;| v2
+  v2 --&gt;|&quot;하나도 없으면 도달한다&quot;| v3
+  v3 --&gt;|&quot;곧바로 보낸다&quot;| v4
+  v2 --&gt;|&quot;감시자가 있고 값이 0이면 &lt;br/&gt;갈라진다&quot;| v5
+  v5 --&gt;|&quot;타이머를 만들지 않는다&quot;| v6
+  v2 --&gt;|&quot;감시자가 있고 값이 있으면 &lt;br/&gt;갈라진다&quot;| v7
+  v7 --&gt;|&quot;타이머를 켠다&quot;| v8</pre>
+<p>준비 호출은 대기 집합의 버퍼 가운데 펜스가 있는 것에만 읽기 감시자를 만듭니다. 감시자가 하나도 없으면 타임아웃 값은 쓰이지 않고 준비됨 플래그를 켠 뒤 준비 완료 신호가 바로 나갑니다. 감시자가 있고 타임아웃이 0이 아니면 타이머가 시작됩니다. 타임아웃이 0이면 타이머가 없으므로 펜스가 신호되지 않는 한 요청은 계속 대기하고, 이 호출은 촬영 완료를 기다리지도 않습니다. 호출자가 실제로 넘기는 타임아웃 값은 발췌에 없으므로 파이프라인 핸들러에서 직접 확인해야 합니다.</p>
+<h2 id="d1-section-3">펜스 신호와 타임아웃이 갈라놓는 결과</h2>
+<p>펜스가 신호되면 펜스만 닫히고 요청은 취소되지 않습니다. 타임아웃이 나면 대기 중인 모든 버퍼가 취소 알림을 받습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;펜스가 남은 버퍼&quot;]
-  v2[&quot;예전 검사 순서&quot;]
-  v3[&quot;오류를 반환해도 추가될 수 &lt;br/&gt;있음&quot;]
-  v4[&quot;현재 검사 순서&quot;]
-  v5[&quot;맵에 추가하기 전에 오류 반환&quot;]
-  v1 --&gt;|&quot;예전에는&quot;| v2
-  v2 --&gt;|&quot;상태 변경 후 오류 가능&quot;| v3
-  v1 --&gt;|&quot;현재는&quot;| v4
-  v4 --&gt;|&quot;먼저 검사&quot;| v5</pre>
-<p>현재는 스트림-버퍼 맵을 변경하기 전에 잔여 펜스를 검사하므로, 펜스가 남아 -EEXIST를 반환하면 버퍼는 맵에 추가되지 않습니다.</p>
-<p>요청은 버퍼를 참조만 하므로 호출자는 완료 콜백까지 버퍼를 유효하게 유지해야 합니다. 펜스 신호를 기다리다 타임아웃이 나면 애플리케이션은 버퍼를 재사용하기 전에 FrameBuffer::releaseFence()로 남은 펜스를 회수해야 합니다.</p>
-<h2 id="d1-section-4">Direct 완료 결과의 펜스 반환</h2>
-<p>Direct 요청의 완료 결과에는 프레임 버퍼에 남은 펜스가 release fence로 전달됩니다.</p>
+  v1[&quot;펜스 신호 도착&quot;]
+  v2[&quot;펜스 닫고 감시자 제거&quot;]
+  v3[&quot;다른 감시자 남음&quot;]
+  v4[&quot;감시자 모두 소진&quot;]
+  v5[&quot;타이머 해제와 준비 완료 알림&quot;]
+  v6[&quot;타이머 만료&quot;]
+  v7[&quot;모든 대기 버퍼 취소와 완료 &lt;br/&gt;알림&quot;]
+  v8[&quot;취소 후 준비 완료 알림&quot;]
+  v9[&quot;미신호 펜스는 버퍼에 잔류&quot;]
+  v1 --&gt;|&quot;처리한다&quot;| v2
+  v2 --&gt;|&quot;감시자가 있으면 이어 간다&quot;| v3
+  v2 --&gt;|&quot;감시자가 없으면 이어 간다&quot;| v4
+  v4 --&gt;|&quot;마지막 신호라 마무리한다&quot;| v5
+  v6 --&gt;|&quot;감시자를 비우고 취소한다&quot;| v7
+  v7 --&gt;|&quot;이어서 보낸다&quot;| v8
+  v7 --&gt;|&quot;신호되지 않은 펜스를 남긴다&quot;| v9</pre>
+<p>신호가 도착하면 라이브러리가 펜스를 해제해 닫고 감시자를 지웁니다. 감시자가 남아 있으면 그대로 기다리고 타이머도 유지됩니다. 마지막 신호일 때만 타이머를 지우고 준비 완료 신호를 냅니다. 타이머가 만료되면 감시자를 모두 지운 뒤 대기 집합의 버퍼를 전부 취소 상태로 알립니다. 펜스가 없는 버퍼와 이미 신호된 버퍼도 대기 집합에 있으면 같이 취소됩니다. 그 뒤 준비 완료 신호가 나가고, 신호되지 않은 펜스는 버퍼에 남습니다. 펜스 신호는 대기 집합을 줄이지 않으므로 신호가 곧 버퍼 완료는 아닙니다. 버퍼 완료만 대기 집합에서 버퍼를 지우며, 요청 완료 함수는 대기 집합이 빈 상태에서만 상태를 확정합니다. 취소 자체는 요청 상태를 바꾸지 않으므로, 취소된 요청의 상태가 어디서 확정되는지는 발췌 밖에서 확인해야 합니다.</p>
+<h2 id="d1-section-4">만료 뒤 펜스 회수와 재등록</h2>
+<p>만료된 요청의 신호되지 않은 펜스는 라이브러리가 닫지 않으므로, 애플리케이션이 직접 회수해야 합니다. 회수하지 않으면 같은 버퍼를 다시 추가할 수 없습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;프레임 버퍼&quot;]
-  v2[&quot;기술자&quot;]
-  v3[&quot;결과 버퍼&quot;]
-  v4[&quot;남은 펜스 없음&quot;]
-  v1 --&gt;|&quot;펜스가 남으면 회수해 &lt;br/&gt;복원한다&quot;| v2
-  v2 --&gt;|&quot;남은 펜스의 소유권을 넘긴다&quot;| v3
-  v1 --&gt;|&quot;펜스가 없으면 복원하지 &lt;br/&gt;않는다&quot;| v4</pre>
-<p>유효한 펜스가 있으면 모든 버퍼의 펜스가 신호된 뒤 요청을 장치에 큐합니다. 펜스가 신호되지 않아 타임아웃이 나면 요청은 실패합니다.</p>
-<p>완료 경로는 남은 펜스를 회수해 기술자에서 복원하고 그 소유권을 결과 버퍼에 넘깁니다. 결과 버퍼의 acquire fence는 -1로 두며, 남은 펜스가 없으면 복원하지 않습니다. Internal과 Mapped의 펜스 처리는 이 Direct 사례만으로 판단할 수 없습니다.</p>
-<h2 id="d1-section-5">환경별 요청 기술자와 래퍼</h2>
-<p>공통 요청을 소유하고 주변 상태를 관리하는 객체는 Android와 GStreamer에서 다릅니다.</p>
+  v1[&quot;만료된 요청의 버퍼&quot;]
+  v2[&quot;펜스 해제 호출&quot;]
+  v3[&quot;호출자가 펜스 보유&quot;]
+  v4[&quot;같은 호출 반복&quot;]
+  v5[&quot;널 반환&quot;]
+  v6[&quot;펜스 회수 후 다시 추가&quot;]
+  v7[&quot;재등록 성공 0&quot;]
+  v8[&quot;회수 없이 다시 추가&quot;]
+  v9[&quot;EEXIST로 거절&quot;]
+  v10[&quot;버퍼 재사용 플래그로 재사용&quot;]
+  v11[&quot;펜스를 건드리지 않음&quot;]
+  v1 --&gt;|&quot;회수하려고 호출한다&quot;| v2
+  v2 --&gt;|&quot;소유권을 넘긴다&quot;| v3
+  v3 --&gt;|&quot;한 번 더 부르면 확인한다&quot;| v4
+  v4 --&gt;|&quot;널을 돌려준다&quot;| v5
+  v3 --&gt;|&quot;다시 추가 요청한다&quot;| v6
+  v6 --&gt;|&quot;검사를 통과해 성공한다&quot;| v7
+  v1 --&gt;|&quot;회수하지 않은 채 요청한다&quot;| v8
+  v8 --&gt;|&quot;남은 펜스를 보고 거절한다&quot;| v9
+  v1 --&gt;|&quot;플래그와 함께 재사용한다&quot;| v10
+  v10 --&gt;|&quot;남은 펜스를 그대로 둔다&quot;| v11</pre>
+<p>애플리케이션이 버퍼의 펜스 해제를 호출하면 펜스 소유권이 호출자에게 넘어오고, 필요하면 펜스에서 UniqueFD를 꺼내 닫을 수 있습니다. 같은 호출을 한 번 더 부르면 널이 돌아옵니다. 회수한 뒤 다시 추가하면 검사를 통과해 0이 돌아오고, 회수하지 않으면 -EEXIST로 거절됩니다. 재사용 함수는 버퍼의 펜스를 해제하거나 확인하지 않습니다. 버퍼 재사용 플래그를 쓰면 추가 호출의 검사를 거치지 않으므로, 남은 펜스를 다음 대기 준비가 다시 감시할 수 있다고 코드에서 추론됩니다. 문서가 펜스를 쓸 때 이 플래그를 쓰지 말라고 안내하는 것과 맞닿는 부분이지만 실행으로 확인하지는 못했습니다. 큐잉 호출의 반환값은 이 발췌에 없으므로 파이프라인 핸들러의 큐잉 코드를 따로 읽어야 합니다.</p>
+<h2 id="d1-section-5">테스트가 확인하는 범위</h2>
+<p>테스트는 만료 경로의 펜스 회수를 직접 확인하지만, 신호된 펜스를 닫는 경로는 확인하지 않는 것으로 읽힙니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;Android 장치 열기&quot;]
-  v2[&quot;요청 기술자&quot;]
-  v3[&quot;공통 요청&quot;]
-  v4[&quot;GStreamer 패드&quot;]
-  v5[&quot;요청 래퍼&quot;]
-  v1 --&gt;|&quot;성공한 장치에서 요청 상태를 &lt;br/&gt;관리한다&quot;| v2
-  v2 --&gt;|&quot;요청을 소유한다&quot;| v3
-  v4 --&gt;|&quot;스트림과 버퍼를 제공한다&quot;| v5
-  v5 --&gt;|&quot;요청을 소유한다&quot;| v3</pre>
-<p>Android HAL은 초기화할 때 관리자를 초기화하지만 카메라는 열지 않습니다. 별도로 장치를 여는 데 성공하면 camera3 장치의 common을 반환하고, 요청 기술자는 프레임 번호와 스트림별 버퍼, 결과 상태를 보관합니다.</p>
-<p>GStreamer에는 항상 존재하는 src 패드와 요청할 수 있는 src_%u 패드가 있으며, 요청 생성에 실패하면 오류를 반환합니다. Android 요청의 필드를 채우는 과정과 GStreamer 요소의 전체 시작 경로는 여기서 확인되지 않습니다.</p>
-<h2 id="d1-section-6">GStreamer 버퍼 분리와 참조 해제</h2>
-<p>GStreamer는 스트림에 연결된 프레임 버퍼의 cookie로 GstBuffer를 찾아 분리합니다.</p>
-<pre class="mermaid">flowchart TB
-  v1[&quot;GStreamer&quot;]
-  v2[&quot;스트림&quot;]
-  v3[&quot;공통 요청 맵&quot;]
-  v4[&quot;프레임 버퍼&quot;]
-  v5[&quot;cookie&quot;]
-  v6[&quot;GstBuffer&quot;]
-  v7[&quot;분리&quot;]
-  v8[&quot;nullptr&quot;]
-  v9[&quot;래퍼&quot;]
-  v10[&quot;패드 풀&quot;]
-  v11[&quot;요청&quot;]
-  v12[&quot;추가&quot;]
-  v1 --&gt;|&quot;GstBuffer를 찾아 분리&quot;| v7
-  v7 --&gt;|&quot;스트림으로 버퍼 검색&quot;| v3
-  v2 --&gt;|&quot;버퍼 검색 기준&quot;| v3
-  v3 --&gt;|&quot;스트림에 연결된 버퍼를 찾음&quot;| v4
-  v4 --&gt;|&quot;cookie 보유&quot;| v5
-  v5 --&gt;|&quot;GstBuffer를 찾는 데 사용&quot;| v6
-  v7 --&gt;|&quot;찾은 GstBuffer를 분리&quot;| v6
-  v7 --&gt;|&quot;스트림에 버퍼가 없으면 반환&quot;| v8
-  v7 --&gt;|&quot;추가 성공 시 분리된 버퍼의 &lt;br/&gt;cookie를 지움&quot;| v5
-  v12 --&gt;|&quot;성공 시 버퍼를 보관&quot;| v3
-  v12 --&gt;|&quot;반환값을 검사하지 않고 &lt;br/&gt;설정하며 추가 실패 시 &lt;br/&gt;정리는 확인되지 않음&quot;| v5
-  v9 --&gt;|&quot;소멸 시 맵에 남은 프레임 &lt;br/&gt;버퍼의 cookie에 연결된 &lt;br/&gt;GstBuffer 참조를 해제&quot;| v6
-  v10 --&gt;|&quot;버퍼 획득 실패 시 요청을 &lt;br/&gt;큐하지 않고 오류 반환&quot;| v11
-  v6 --&gt;|&quot;최초 참조 확보와 분리 이후 &lt;br/&gt;전달 및 수명은 확인 필요&quot;| v7</pre>
-<p>요청 맵에 해당 스트림의 버퍼가 없으면 분리는 nullptr을 반환합니다. 버퍼 추가에 성공한 경우 분리할 때 프레임 버퍼의 cookie를 지우고 GstBuffer를 반환합니다. 분리하지 않은 프레임 버퍼가 맵에 남으면 래퍼가 소멸할 때 그 cookie에 연결된 GstBuffer의 참조를 해제합니다.</p>
-<p>패드 풀에서 버퍼를 얻지 못하면 요청을 큐하지 않고 오류를 반환합니다. 추가 반환값을 검사하지 않고 cookie를 설정하므로 추가 실패 시의 정리는 확인되지 않았습니다. 버퍼의 최초 참조 확보 시점과 분리 이후 전달 및 수명도 확인해야 합니다.</p>
-<h2 id="d1-section-7">환경별 요청과 버퍼의 완료 경로</h2>
-<p>연결된 버퍼의 수명과 펜스를 확인한 뒤에는 각 환경의 완료 요청과 결과 처리 경로를 살펴보세요.</p>
-<p>Android의 전체 요청과 내부 버퍼 반환 경로, GStreamer에서 분리된 버퍼의 전달 경로는 추가로 확인해야 합니다.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/32cc6717d26820f55d2e8315ac2300d3a630417c"><code>32cc6717d268</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+  v1[&quot;만료 시나리오&quot;]
+  v2[&quot;취소 상태 확인&quot;]
+  v3[&quot;펜스 유효성과 fd 번호 확인&quot;]
+  v4[&quot;만료 요청 재큐잉 안 함&quot;]
+  v5[&quot;신호 시나리오&quot;]
+  v6[&quot;완료 횟수 증가&quot;]
+  v7[&quot;만료 번호면 조기 반환&quot;]
+  v8[&quot;펜스 부착 분기 도달 불가&quot;]
+  v9[&quot;타이머가 두 번째 eventfd에 &lt;br/&gt;쓰기&quot;]
+  v10[&quot;펜스 미부착 상태&quot;]
+  v1 --&gt;|&quot;먼저 검증한다&quot;| v2
+  v2 --&gt;|&quot;이어서 검증한다&quot;| v3
+  v3 --&gt;|&quot;끝난 뒤 처리한다&quot;| v4
+  v5 --&gt;|&quot;완료 때마다 센다&quot;| v6
+  v6 --&gt;|&quot;값이 같으면 분기한다&quot;| v7
+  v7 --&gt;|&quot;재큐잉 전에 끝나 가로막는다&quot;| v8
+  v5 --&gt;|&quot;별도로 시작한다&quot;| v9
+  v9 --&gt;|&quot;쓰기만 일어나게 한다&quot;| v10</pre>
+<p>만료 시나리오는 펜스가 있는 요청을 추가하고 반환값 0을 확인한 뒤, 완료된 요청이 취소 상태인지, 버퍼에서 펜스를 해제하면 유효하고 파일 디스크립터 번호가 처음과 같은지 확인합니다. 신호 시나리오에서 펜스를 붙이는 조건은 완료 횟수가 신호 요청 번호에서 버퍼 수를 뺀 값과 같을 때입니다. 상수 정의에 따라 이 값은 만료 요청 번호와 같고, 그 번호의 완료는 재큐잉 함수를 부르기 전에 조기 반환됩니다. 그래서 두 번째 eventfd는 펜스로 옮겨지지 않은 채 타이머가 쓰기만 하는 것으로 읽힙니다. 이 결론은 발췌한 코드를 읽은 해석입니다. 이 환경에서는 테스트를 실행하지 않았으므로 통과 여부는 확인하지 못했습니다. 재사용 뒤의 추가와 큐잉 반환값은 테스트가 검사하지 않으니, 재등록 실패 경로는 테스트 밖의 규칙입니다. 다음 확인 작업으로 펜스 테스트를 vimc 장치가 있는 환경에서 실행하고, 신호 시나리오에서 펜스 부착 분기에 도달하는지 로그나 중단점으로 확인하세요.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

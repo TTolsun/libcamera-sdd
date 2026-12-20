@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>libcamera 한눈에 보기 · libcamera SDD</title><link rel="stylesheet" href="reader/assets/reading.css?v=4ffb99e45f"></head>
+<title>libcamera 한눈에 보기 · libcamera SDD</title><link rel="stylesheet" href="./assets/reading.css?v=4ffb99e45f"><link rel="alternate" hreflang="ko" href="index.html"><link rel="alternate" hreflang="en" href="en/index.html"><style>.language-selector summary{list-style:none}.language-selector summary::-webkit-details-marker{display:none}</style></head>
 <body><a class="skip" href="#main">본문으로 이동</a>
 <header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD</a>
-<div class="header-actions"><a href="https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/en/">English edition</a> <a href="reader/drafts.zip">ZIP</a> <button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-8779a905898386e47543f08a" open><summary>시작하기</summary><a href="index.html" aria-current="page">처음 읽는 분께</a></details><details class="nav-group" data-nav-id="group-46d4b006a65d828f157a07eb" open><summary>For Vendor</summary><a href="reader/chapter-01.html">장치 검색과 획득</a><a href="reader/chapter-02.html">팩토리와 핸들러 수명</a><a href="reader/chapter-03.html">외부 카메라와 버퍼 소유권</a></details><details class="nav-group" data-nav-id="group-e61d29fa6bc5aa761c835357" open><summary>For Developer</summary><a href="reader/chapter-04.html">스트림 후보와 제한</a><a href="reader/chapter-05.html">센서와 스트림 구성</a><a href="reader/chapter-06.html">GStreamer 재협상</a><a href="reader/chapter-07.html">링크와 형식 협상</a><a href="reader/chapter-08.html">스트림과 플레인 범위</a><a href="reader/chapter-09.html">버퍼 임포트와 자원 회수</a><a href="reader/chapter-10.html">펜스 등록과 소유권</a><a href="reader/chapter-11.html">요청 대기열과 완료 순서</a><a href="reader/chapter-12.html">버퍼 완료와 요청 완료</a><a href="reader/chapter-13.html">재설정 실패와 V4L2 소유권</a><a href="reader/chapter-14.html">V4L2 요청 풀과 대기 목록</a><a href="reader/chapter-15.html">IPA 모듈과 프록시</a><a href="reader/chapter-16.html">프레임 번호와 센서 제어 이력</a><a href="reader/chapter-17.html">공통 AGC 입력과 프레임별 결과</a><a href="reader/chapter-18.html">지연 제어와 요청 완료</a><a href="reader/chapter-19.html">요청별 버퍼 소유권</a><a href="reader/chapter-20.html">요청 재사용과 싱크 해제</a><a href="reader/chapter-21.html">파일 싱크와 출력 이름</a><a href="reader/chapter-22.html">중단 시 요청 취소와 결과 전달</a><a href="reader/chapter-23.html">프레임 메모리와 할당자 수명</a></details><details class="nav-group" data-nav-id="group-ba118bf7fc9c1aedc1edb28a" open><summary>English</summary><a href="reader/en-04.html">Stream candidate selection and per-pipeline stream limit</a><a href="reader/en-11.html">Request queue and completion order boundary</a><a href="reader/en-19.html">Per-request buffer ownership and post-completion delivery boundary</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
-<main id="main"><p class="breadcrumb">시작하기 <span>/</span> libcamera 한눈에 보기</p><h1>libcamera 한눈에 보기</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="index.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/index.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/index.pdf" download="index.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/index.md" download="index.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="libcamera-SDD.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-SDD.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><a href="manuscripts.zip" download="libcamera-sdd.zip" style="display:block;padding:.35rem .65rem">한영 원고 전체 (.zip)</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html" aria-current="page">처음 읽는 분께</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>For Vendor</summary><a href="chapter-01.html">장치 검색과 획득</a><a href="chapter-02.html">팩토리와 핸들러 수명</a><a href="chapter-03.html">외부 카메라와 버퍼 소유권</a></details><details class="nav-group" data-nav-id="group-ef260e9aa3c673af240d17a2" open><summary>For Developer</summary><a href="chapter-04.html">스트림 후보와 제한</a><a href="chapter-05.html">센서와 스트림 구성</a><a href="chapter-06.html">GStreamer 재협상</a><a href="chapter-07.html">링크와 형식 협상</a><a href="chapter-08.html">스트림과 플레인 범위</a><a href="chapter-09.html">버퍼 임포트와 자원 회수</a><a href="chapter-10.html">펜스 등록과 소유권</a><a href="chapter-11.html">요청 대기열과 완료 순서</a><a href="chapter-12.html">버퍼 완료와 요청 완료</a><a href="chapter-13.html">재설정 실패와 V4L2 소유권</a><a href="chapter-14.html">V4L2 요청 풀과 대기 목록</a><a href="chapter-15.html">IPA 모듈과 프록시</a><a href="chapter-16.html">프레임 번호와 센서 제어 이력</a><a href="chapter-17.html">공통 AGC 입력과 프레임별 결과</a><a href="chapter-18.html">지연 제어와 요청 완료</a><a href="chapter-19.html">요청별 버퍼 소유권</a><a href="chapter-20.html">요청 재사용과 싱크 해제</a><a href="chapter-21.html">파일 싱크와 출력 이름</a><a href="chapter-22.html">중단 시 요청 취소와 결과 전달</a><a href="chapter-23.html">프레임 메모리와 할당자 수명</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">시작하기 <span>/</span> libcamera 한눈에 보기</p><h1>libcamera 한눈에 보기</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
 <details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
 <ul>
 <li><a href="#section-1">전체 아키텍처</a></li>
@@ -33,7 +33,7 @@
   V --&gt; K[&quot;Linux 커널 드라이버&lt;br/&gt;센서 · ISP · 캡처 장치&quot;]</pre>
 <p><strong>앱과 공통 API.</strong> CameraManager는 사용 가능한 카메라 목록을 제공한다. 앱이 하나를 선택한 뒤에는 Camera가 구성과 촬영의 창구가 된다. GStreamer 앱은 파이프라인에 libcamerasrc를 넣어 이 API에 접근한다.</p>
 <p><strong>장치별 구현.</strong> PipelineHandler는 지원하는 장치를 찾아 카메라를 등록한다. 구성 단계에서는 어떤 출력들이 함께 가능한지 판단하고 장치에 설정을 적용한다. IPA를 쓰는 파이프라인에서는 통계를 바탕으로 노출 같은 제어값을 정하는 일을 알고리즘 모듈과 나눈다.</p>
-<p><strong>커널과의 경계.</strong> Media Controller로 어떤 장치들이 연결되는지 파악하고 링크를 관리한다. V4L2 인터페이스로 영상 형식 등을 설정한다. 링크가 열려 있어도 양쪽에서 기대하는 형식이 어긋날 수 있다. <a href="reader/chapter-07.html">형식 전파</a>에서 두 조건을 따로 확인하는 이유를 볼 수 있다.</p>
+<p><strong>커널과의 경계.</strong> Media Controller로 어떤 장치들이 연결되는지 파악하고 링크를 관리한다. V4L2 인터페이스로 영상 형식 등을 설정한다. 링크가 열려 있어도 양쪽에서 기대하는 형식이 어긋날 수 있다. <a href="chapter-07.html">형식 전파</a>에서 두 조건을 따로 확인하는 이유를 볼 수 있다.</p>
 <h2 id="section-2">핵심 동작 흐름</h2>
 <p>앱이 미리보기를 요청하면 먼저 원하는 출력이 가능한지 확인한다. 검증 과정에서 크기나 형식이 바뀌었다면 앱이 조정된 값을 수용할지 결정한다. 설정을 적용하는 단계에서도 오류가 생길 수 있다.</p>
 <pre class="mermaid">flowchart TB
@@ -60,17 +60,17 @@
 <tr>
 <td data-label="검토 항목">장치 지원</td>
 <td data-label="확인할 결과">대상 보드에서 카메라가 등록되고 앱이 열 수 있는가</td>
-<td data-label="관련 장"><a href="reader/chapter-01.html">장치 검색</a> · <a href="reader/chapter-02.html">등록과 수명</a></td>
+<td data-label="관련 장"><a href="chapter-01.html">장치 검색</a> · <a href="chapter-02.html">등록과 수명</a></td>
 </tr>
 <tr>
 <td data-label="검토 항목">동시 출력</td>
 <td data-label="확인할 결과">두 스트림을 요청했을 때 개수와 크기, 픽셀 형식이 제품 요구와 맞는가</td>
-<td data-label="관련 장"><a href="reader/chapter-04.html">스트림 제한</a> · <a href="reader/chapter-05.html">센서 설정</a></td>
+<td data-label="관련 장"><a href="chapter-04.html">스트림 제한</a> · <a href="chapter-05.html">센서 설정</a></td>
 </tr>
 <tr>
 <td data-label="검토 항목">앱 연동</td>
 <td data-label="확인할 결과">GStreamer에서 실행 중 출력 조건을 바꿔도 원하는 영상이 계속 전달되는가</td>
-<td data-label="관련 장"><a href="reader/chapter-06.html">재협상</a> · <a href="reader/chapter-07.html">링크와 형식</a></td>
+<td data-label="관련 장"><a href="chapter-06.html">재협상</a> · <a href="chapter-07.html">링크와 형식</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -78,10 +78,10 @@
 <h2 id="section-4">신입 개발자의 첫 실행</h2>
 <p>앱에서 미리보기 크기를 1920 × 1080으로 요청했다고 가정하자. 디버거에서 처음 살펴볼 값은 요청 직후의 크기와 검증을 마친 뒤의 크기다.</p>
 <ol>
-<li>CameraManager를 시작하고 카메라 목록을 확인한다. 목록이 비어 있으면 <a href="reader/chapter-01.html">장치 검색과 획득</a>과 <a href="reader/chapter-02.html">팩토리와 핸들러 수명</a>에서 장치가 선택되고 등록되는 조건을 찾는다. 연결을 해제했다가 다시 꽂는 경우는 <a href="reader/chapter-03.html">외부 카메라와 버퍼 소유권</a>으로 이어진다.</li>
-<li>카메라를 획득하고 Viewfinder 역할로 기본 구성을 만든다. 원하는 크기를 적은 뒤 validate()를 호출한다. <a href="reader/chapter-04.html">스트림 후보와 제한</a>에서 스트림 후보가 어떻게 좁혀지는지 살펴본다.</li>
-<li>결과가 Adjusted라면 바뀐 값을 다시 읽는다. 예를 들어 1280 × 720으로 조정됐다면 앱이 그 크기를 허용하는지 결정해야 한다. Invalid라면 요청 조합을 바꾼다. <a href="reader/chapter-05.html">센서와 스트림 구성</a>에서 실제 장치 설정과 비교해 보자.</li>
-<li>수용할 수 있는 구성이면 configure()의 반환값을 확인한다. 실패하면 <a href="reader/chapter-07.html">링크와 형식 협상</a>에서 링크와 형식을 따로 추적한다. GStreamer가 실행 중 조건을 다시 제안했다면 <a href="reader/chapter-06.html">GStreamer 재협상</a>이 출발점이다.</li>
+<li>CameraManager를 시작하고 카메라 목록을 확인한다. 목록이 비어 있으면 <a href="chapter-01.html">장치 검색과 획득</a>과 <a href="chapter-02.html">팩토리와 핸들러 수명</a>에서 장치가 선택되고 등록되는 조건을 찾는다. 연결을 해제했다가 다시 꽂는 경우는 <a href="chapter-03.html">외부 카메라와 버퍼 소유권</a>으로 이어진다.</li>
+<li>카메라를 획득하고 Viewfinder 역할로 기본 구성을 만든다. 원하는 크기를 적은 뒤 validate()를 호출한다. <a href="chapter-04.html">스트림 후보와 제한</a>에서 스트림 후보가 어떻게 좁혀지는지 살펴본다.</li>
+<li>결과가 Adjusted라면 바뀐 값을 다시 읽는다. 예를 들어 1280 × 720으로 조정됐다면 앱이 그 크기를 허용하는지 결정해야 한다. Invalid라면 요청 조합을 바꾼다. <a href="chapter-05.html">센서와 스트림 구성</a>에서 실제 장치 설정과 비교해 보자.</li>
+<li>수용할 수 있는 구성이면 configure()의 반환값을 확인한다. 실패하면 <a href="chapter-07.html">링크와 형식 협상</a>에서 링크와 형식을 따로 추적한다. GStreamer가 실행 중 조건을 다시 제안했다면 <a href="chapter-06.html">GStreamer 재협상</a>이 출발점이다.</li>
 </ol>
 <h3 id="section-5">코드 진입점</h3>
 <p>같은 ‘획득’이라는 말도 누가 호출하느냐에 따라 대상이 다르다. 장치를 찾는 중에 핸들러가 MediaDevice를 확보하는 일과, 앱이 이미 등록된 Camera의 사용권을 얻는 일은 서로 다른 단계다.</p>
@@ -97,29 +97,28 @@
 <tr>
 <td data-label="관찰한 현상">카메라가 목록에 없다</td>
 <td data-label="처음 열 파일과 함수">src/libcamera/camera_manager.cpp · CameraManager::start</td>
-<td data-label="다음에 확인할 내용"><a href="reader/chapter-02.html">팩토리와 등록</a>에서 시작해 <a href="reader/chapter-01.html">장치 검색</a>으로 거슬러 간다.</td>
+<td data-label="다음에 확인할 내용"><a href="chapter-02.html">팩토리와 등록</a>에서 시작해 <a href="chapter-01.html">장치 검색</a>으로 거슬러 간다.</td>
 </tr>
 <tr>
 <td data-label="관찰한 현상">목록에는 있지만 열리지 않는다</td>
 <td data-label="처음 열 파일과 함수">src/libcamera/camera.cpp · Camera::acquire</td>
-<td data-label="다음에 확인할 내용">앱의 획득 결과와 <a href="reader/chapter-01.html">장치 획득</a>의 실패를 구분한다.</td>
+<td data-label="다음에 확인할 내용">앱의 획득 결과와 <a href="chapter-01.html">장치 획득</a>의 실패를 구분한다.</td>
 </tr>
 <tr>
 <td data-label="관찰한 현상">출력 크기가 바뀐다</td>
 <td data-label="처음 열 파일과 함수">src/libcamera/camera.cpp · Camera::generateConfiguration, Camera::configure</td>
-<td data-label="다음에 확인할 내용"><a href="reader/chapter-04.html">스트림 후보</a>와 <a href="reader/chapter-05.html">센서 설정</a>을 비교한다.</td>
+<td data-label="다음에 확인할 내용"><a href="chapter-04.html">스트림 후보</a>와 <a href="chapter-05.html">센서 설정</a>을 비교한다.</td>
 </tr>
 <tr>
 <td data-label="관찰한 현상">실행 중 해상도 변경이 거절된다</td>
 <td data-label="처음 열 파일과 함수">src/gstreamer/gstlibcamerasrc.cpp · libcamerasrc</td>
-<td data-label="다음에 확인할 내용"><a href="reader/chapter-06.html">GStreamer 재협상</a>에서 허용 여부를 묻는 단계와 변경을 적용하는 단계를 구분한다.</td>
+<td data-label="다음에 확인할 내용"><a href="chapter-06.html">GStreamer 재협상</a>에서 허용 여부를 묻는 단계와 변경을 적용하는 단계를 구분한다.</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="section-6">이 판의 범위</h2>
-<p>이 설계서는 소스 9b18b4427c28을 기준으로 장치 검색부터 촬영 종료까지 23장을 다룬다. 여러 출력을 함께 쓸 때는 <a href="reader/chapter-04.html">스트림 후보와 제한</a>, 요청이 밀릴 때는 <a href="reader/chapter-11.html">대기열과 완료 순서</a>, 버퍼를 돌려받지 못할 때는 <a href="reader/chapter-19.html">요청별 소유권</a>에서 시작하면 된다.</p>
-<p><a href="reader/drafts.zip">원고 내려받기</a> · <a href="https://ttolsun.github.io/libcamera-sdd/previous.html">기존 한영 설계서</a> · <a href="https://ttolsun.github.io/libcamera-sdd/upstream/design-decisions-9b18b442/en/">English edition</a></p>
-<p>읽기 안내의 근거는 소스 9b18b4427c28의 Documentation/libcamera_architecture.rst와 Documentation/guides/application-developer.rst다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="next" href="reader/chapter-01.html"><small>다음</small>장치 검색과 획득의 분기 →</a></nav>
+<p>이 설계서는 소스 9b18b4427c28을 기준으로 장치 검색부터 촬영 종료까지 23장을 다룬다. 여러 출력을 함께 쓸 때는 <a href="chapter-04.html">스트림 후보와 제한</a>, 요청이 밀릴 때는 <a href="chapter-11.html">대기열과 완료 순서</a>, 버퍼를 돌려받지 못할 때는 <a href="chapter-19.html">요청별 소유권</a>에서 시작하면 된다.</p>
+<p>읽기 안내의 근거는 소스 9b18b4427c28의 Documentation/libcamera_architecture.rst와 Documentation/guides/application-developer.rst다.</p><p class="edition-note">한국어 전 23장 중 6장과 입문을 영어로도 읽을 수 있습니다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="next" href="chapter-01.html"><small>다음</small>장치 검색과 획득의 분기 →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
 <ul>
@@ -136,4 +135,4 @@
 </nav></aside></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
 <dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
-<script id="site-config" type="application/json">{"root": "./reader/", "mermaid": "assets/mermaid/mermaid.esm.min.mjs"}</script><script defer src="reader/assets/site.js?v=4ffb99e45f"></script><script defer src="reader/assets/reader-tools.js?v=4ffb99e45f"></script></body></html>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "storageRoot": "./"}</script><script defer src="./assets/site.js?v=4ffb99e45f"></script><script defer src="./assets/reader-tools.js?v=4ffb99e45f"></script></body></html>

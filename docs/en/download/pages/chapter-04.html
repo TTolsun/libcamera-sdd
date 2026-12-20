@@ -1,149 +1,118 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Validating RAW formats and sizes for sensors and paths</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Stream candidate selection and per-pipeline stream limit</title><link rel="stylesheet" href="../../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-04.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-04.md" download="chapter-04.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>Validating RAW formats and sizes for sensors and paths</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><h2 id="d1-section-1">Requested RAW size and sensor returned size</h2>
-<p>Even when a RAW size is requested, the stream size may change if the sensor returns a different size. The provided material does not establish which size the sensor will choose, so the returned size must be checked.</p>
-<h2 id="d1-section-2">Explicit sensor configuration and returned size validation</h2>
-<p>RAW path validation uses the size returned by the sensor as both the minimum and maximum stream size. The diagram shows how the returned size is handled with and without an explicit sensor configuration.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>Stream candidate selection and per-pipeline stream limit</h1><div class="page-state"><span class="review-state">Current edition · Human review pending</span></div>
+<article><h2 id="d1-section-1">Role candidate selection and trial order</h2>
+<p>If the role is omitted and there are no stream options, cam tries the Viewfinder candidate first. If it is accepted, Raw is not tried. If there is at least one option, the candidate list is fixed to one candidate, and the Raw fallback disappears.</p>
 <pre class="mermaid">flowchart TB
-  v1["RAW request"]
-  v2["No explicit configuration"]
-  v3["Explicit configuration"]
-  v4["Query with bounded request"]
-  v5["Query with explicit output &lt;br/&gt;size"]
-  v6["Size returned without &lt;br/&gt;configuration"]
-  v7["Size returned with &lt;br/&gt;configuration"]
-  v8["Bound to returned size"]
-  v9["Invalid"]
-  v1 --&gt;|"Branch if no configuration"| v2
-  v1 --&gt;|"Branch if configured"| v3
-  v2 --&gt;|"Query using selected code"| v4
-  v3 --&gt;|"Query using selected code"| v5
-  v4 --&gt;|"Sensor returns size"| v6
-  v5 --&gt;|"Sensor returns size"| v7
-  v6 --&gt;|"Use as minimum and maximum"| v8
-  v7 --&gt;|"Use if it matches the &lt;br/&gt;explicit output size"| v8
-  v7 --&gt;|"Return if it differs from &lt;br/&gt;the explicit output size"| v9</pre>
-<p>Without an explicit configuration, the sensor is queried using the selected code and the bounded stream request size. The stream can be adjusted to the returned size even if it differs from the original request.</p>
-<p>With an explicit configuration, the sensor is queried using the selected code and specified output size. If the sensor returns a different size, validation returns Invalid without adjusting the stream.</p>
-<h2 id="d1-section-3">RAW candidates based on sensor sizes and path limits</h2>
-<p>RAW candidates are determined by both sensor supported sizes and path size limits. The diagram shows the criteria for fixed size candidates and the default RAW format, and when the size list can be empty.</p>
+  v1["No stream options"]
+  v2["Stream options present"]
+  v3["Try Viewfinder candidate"]
+  v4["Try Raw candidate"]
+  v5["Accept candidate"]
+  v6["Return after failure message"]
+  v1 --&gt;|"try first"| v3
+  v3 --&gt;|"non-null, count matches"| v5
+  v3 --&gt;|"acceptance not met"| v4
+  v4 --&gt;|"non-null, count matches"| v5
+  v4 --&gt;|"Raw also not met"| v6
+  v2 --&gt;|"whole list is one candidate"| v5
+  v2 --&gt;|"that candidate not met"| v6</pre>
+<p>With no options, the candidate list holds a one-entry Viewfinder list and a one-entry Raw list, in that order. Since each candidate has only one role, this path requests only a single stream.</p>
+<p>A candidate is accepted immediately if its setting is not null and its item count equals the number of candidate roles. This condition does not include the validate result. If Viewfinder meets the condition, Raw is not tried. If you change the order, Raw is accepted first. However, changing the order only changes the role of the single stream and does not affect the format of multiple streams.</p>
+<p>Multiple streams are possible only when stream options exist and the candidate list is fixed to one candidate. In that case, each item's role is read, and items without a role key are filled with Viewfinder. Even with several items, the whole list is one candidate. Specifying only the resolution does not add a Raw fallback. If that candidate does not meet the condition, it is not reduced to a single stream and retried.</p>
+<p>An unknown role name becomes an error during option parsing, so it never reaches this filling path. If all candidates fail, the constructor prints the default stream configuration failure message and returns. I did not confirm how the caller handles a session without configuration.</p>
+<p>This section covers only candidate acceptance. Pre-validation after acceptance and the effect of strict-formats are explained in sections 2 and 4. Customers or new engineers who need Raw should not expect Raw to be selected without options. They must specify role raw directly.</p>
+<h2 id="d1-section-2">Pre-validation and re-validation in the configure call</h2>
+<p>cam pre-validation accepts Adjusted only when strict-formats is absent. However, the configure call that applies the settings calls validate again internally. If the result is not Valid, it returns -EINVAL even for Adjusted.</p>
 <pre class="mermaid">flowchart TB
-  v1["Video format enumeration"]
-  v2["Known mappings and path &lt;br/&gt;limits"]
-  v3["Empty enumeration defaults"]
-  v4["Sizes by sensor code"]
-  v5["Fixed size RAW candidates"]
-  v6["Default RAW format"]
-  v7["No sizes after filtering"]
-  v8["Successful result not &lt;br/&gt;guaranteed"]
-  v1 --&gt;|"Collect known mappings if &lt;br/&gt;results exist"| v2
-  v1 --&gt;|"Use if enumeration is empty"| v3
-  v3 --&gt;|"Provide formats and limits"| v2
-  v2 --&gt;|"Provide matching RAW &lt;br/&gt;formats and maximum size"| v5
-  v4 --&gt;|"Add matching sizes within &lt;br/&gt;limits"| v5
-  v2 --&gt;|"Select by bit count of &lt;br/&gt;matching formats"| v6
-  v4 --&gt;|"Provide matching bus codes"| v6
-  v4 --&gt;|"Leave empty if sizes are &lt;br/&gt;filtered out for all codes"| v7
-  v7 --&gt;|"Access the last element of &lt;br/&gt;the empty list"| v8</pre>
-<p>The path enumerates video formats without specifying a sensor bus code. If enumeration returns results, it collects known mappings; otherwise, it uses predetermined formats and resolution limits. If sensor resolution filtering completes successfully, each size for a matching code becomes a fixed size RAW candidate when its width and height are each within the path maximum.</p>
-<p>The default RAW format is the matching format with the highest bit count, but the code does not check whether a size within the limits was added for that code. If filtering leaves no sizes for any code, it accesses the last element of an empty list, so neither successful candidate generation nor an error return is guaranteed. No external condition preventing this was identified.</p>
-<h2 id="d1-section-4">Fallback resizer limits for older kernels</h2>
-<p>A change once removed the fixed limits and relied solely on driver queries, but it was reverted after assertion failures on older kernels. According to the record at the time, rkisp1 drivers before Linux 6.4 had no ioctl to query limits dynamically. The limits remained zero, and if the sensor size list was empty, a back() call in the next query failed.</p>
-<p>The fix retained driver queries and restored fixed resizer limits as a fallback. Currently, an empty format enumeration triggers use of a fixed format list while preserving the size limits supplied to the constructor.</p>
-<p>The record at the time explained that removing the fixed values was premature because Linux 6.1 was supported through December 2027. The current code retains a TODO to remove the fixed formats and sizes when long term support for kernels before 6.4 ends.</p>
-<h2 id="d1-section-5">Conditions for replacing unsupported RAW formats</h2>
-<p>Unsupported RAW formats are replaced or rejected depending on the explicit sensor configuration and available formats. The diagram compares the conditions for switching to another RAW format or NV12.</p>
+  v1["Pre-validation"]
+  v2["Settings confirmed"]
+  v3["Constructor returns"]
+  v4["Re-validate in configure &lt;br/&gt;call"]
+  v5["Return -EINVAL"]
+  v6["Handler configure"]
+  v7["Switch to Configured"]
+  v1 --&gt;|"Valid or adjustment allowed"| v2
+  v1 --&gt;|"Invalid or strict"| v3
+  v2 --&gt;|"configure call"| v4
+  v4 --&gt;|"if not Valid"| v5
+  v4 --&gt;|"if Valid"| v6
+  v6 --&gt;|"all Streams connected"| v7</pre>
+<p>Pre-validation decides in the cam session constructor whether to confirm the settings. Valid proceeds as is. Adjusted prints a message and returns if strict-formats is present; if it is absent, it prints only an adjustment message and proceeds. Invalid prints a message and returns, and on return the session's settings remain empty.</p>
+<p>However, if the handler's generateConfiguration already adjusted the settings with validate at the end, cam pre-validation can report Valid. In that case, strict-formats may not necessarily detect that adjustment.</p>
+<p>A separate configure call applies the settings to the camera. This call opens only in the Acquired or Configured state, and if the access check fails, it returns that error as is. If the check passes, it clears all Stream connections, calls validate again, and returns -EINVAL if the result is not Valid. This re-validation has no strict branch, so Adjusted also yields the same error.</p>
+<p>Because validate fixes settings in place, I infer that settings already fixed by pre-validation usually become Valid at re-validation, but I did not confirm this for every handler. If re-validation passes, handler configure is called and failure values are passed through as is. The switch to Configured occurs only after all checks. If you consider adopting this, run a request that yields Adjusted with strict-formats present and absent to compare.</p>
+<h2 id="d1-section-3">rkisp1 path limit and Raw mixing</h2>
+<p>In rkisp1, if the item count exceeds the path count, validate truncates the items and marks the result Adjusted. After that, the handling of the remaining items depends on whether the first stream is Raw.</p>
 <pre class="mermaid">flowchart TB
-  v1["Unsupported RAW request"]
-  v2["No explicit configuration"]
-  v3["Explicit configuration"]
-  v4["Supported RAW format &lt;br/&gt;available"]
-  v5["No supported RAW format"]
-  v6["Valid RAW matching bit depth"]
-  v7["No valid RAW matching bit &lt;br/&gt;depth"]
-  v8["Replacement RAW format"]
-  v9["NV12"]
-  v10["Invalid"]
-  v1 --&gt;|"Branch if no configuration"| v2
-  v1 --&gt;|"Branch if configured"| v3
-  v2 --&gt;|"Branch if supported RAW &lt;br/&gt;exists"| v4
-  v2 --&gt;|"Branch if no supported RAW &lt;br/&gt;exists"| v5
-  v4 --&gt;|"May substitute a suitable &lt;br/&gt;format"| v8
-  v5 --&gt;|"May switch to NV12"| v9
-  v3 --&gt;|"Branch if a valid matching &lt;br/&gt;format exists"| v6
-  v3 --&gt;|"Branch if no valid matching &lt;br/&gt;format exists"| v7
-  v6 --&gt;|"May substitute"| v8
-  v7 --&gt;|"Return Invalid"| v10</pre>
-<p>Path validation checks the RAW codes supported by the sensor. Without an explicit configuration, it may substitute a suitable RAW format if a supported one exists, or switch to NV12 if none exists.</p>
-<p>With an explicit configuration, validation must find a valid RAW format matching the specified bit depth; otherwise, it returns Invalid. Even after a format substitution, the configuration must pass the subsequent size check and V4L2 test.</p>
-<h2 id="d1-section-6">Path selection and sensor format query</h2>
-<p>Overall validation first tries available paths without adjustments, then retries with adjustments allowed if necessary. The diagram shows how the selected path's validation size is used to query the sensor format.</p>
+  v1["Item count exceeds path &lt;br/&gt;count"]
+  v2["Truncate to path count, &lt;br/&gt;Adjusted"]
+  v3["Determine first stream type"]
+  v4["Keep only one Raw, Adjusted"]
+  v5["Delete Raw items, Adjusted"]
+  v6["Try path"]
+  v1 --&gt;|"truncate if exceeded"| v2
+  v1 --&gt;|"within limit"| v3
+  v2 --&gt;|"after truncation"| v3
+  v3 --&gt;|"first Raw, two or more"| v4
+  v3 --&gt;|"first not Raw, Raw present"| v5
+  v3 --&gt;|"proceed without state change"| v6
+  v4 --&gt;|"try path with remaining &lt;br/&gt;items"| v6
+  v5 --&gt;|"try path with remaining &lt;br/&gt;items"| v6</pre>
+<p>The path limit is 2 if a self path exists, otherwise 1. If the application adds items and exceeds the limit, validate truncates to the path count and marks the result Adjusted. Truncation happens first, so if YUV, YUV, Raw is requested with path count 2, Raw disappears through truncation.</p>
+<p>After truncation, the type of the first stream is the fork. If the first stream is Raw and there are two or more items, only one is kept and the state becomes Adjusted. If there is only one item, this step does not change the state. Color space validation may have already set the state to Adjusted before this step, so keeping the state means leaving that value as is.</p>
+<p>If the first stream is not Raw, Raw items are removed. The state becomes Adjusted only when items are actually removed; otherwise the state stays the same. Therefore, Raw followed by YUV and YUV followed by Raw give different results.</p>
+<p>Customers or new engineers who want to use Raw together must first decide whether Raw goes before or after the other items in the request. The path that returns nullptr when the role list exceeds the limit, bufferCount handling, and path evaluation order are outside this section's scope. The rest of the adjustment attempt and the final Invalid condition could not be confirmed because the excerpt was cut off.</p>
+<h2 id="d1-section-4">imx8-isi pipe distribution and output combination</h2>
+<p>In imx8-isi, the allowed output combinations are determined by validate, which checks the first stream's actual pixel format and the width limit for multiple streams. They are not determined by the number of pipes and cameras. The generation step does not check that result.</p>
 <pre class="mermaid">flowchart TB
-  v1["Path validation"]
-  v2["First attempt without &lt;br/&gt;adjustments"]
-  v3["Retry with adjustments &lt;br/&gt;allowed"]
-  v4["Selected path configuration"]
-  v5["Accumulated validation size"]
-  v6["Sensor format query"]
-  v7["Sensor resolution fallback"]
-  v8["Invalid"]
-  v1 --&gt;|"Try first"| v2
-  v2 --&gt;|"Retry if necessary"| v3
-  v2 --&gt;|"Select if conditions are met"| v4
-  v3 --&gt;|"Select if conditions are met"| v4
-  v3 --&gt;|"Return if all paths fail"| v8
-  v4 --&gt;|"Accumulate validation size"| v5
-  v5 --&gt;|"Use with code list and main &lt;br/&gt;path maximum size"| v6
-  v6 --&gt;|"Substitute if returned size &lt;br/&gt;is null"| v7</pre>
-<p>When using the dewarper, the first attempt does not reject a path solely because it is Adjusted; it also checks the dewarper output and buffer conditions. If all paths fail on the retry with adjustments allowed, validation returns Invalid.</p>
-<p>After copying the successful configuration and connecting the stream, validation accumulates the path validation size. It queries the sensor format using that size, the code list, and the main path's maximum size, substituting the sensor resolution if the returned size is null. The complete chain by which the stored sensor format and validated stream configuration are ultimately applied to the remaining devices was not established.</p>
-<h2 id="d1-section-7">Media topology and sensor capabilities</h2>
-<p>To determine supported sensor sizes, distinguish media device link queries from sensor capability queries. The diagram shows how the sensor factory and sensor relate through a media entity.</p>
+  v1["Width limit and first &lt;br/&gt;format check"]
+  v2["All streams to first RAW &lt;br/&gt;format and size"]
+  v3["RAW or unsupported to YUYV"]
+  v4["Select sensor format and &lt;br/&gt;size"]
+  v5["Invalid"]
+  v6["First stream RAW path"]
+  v7["First stream non-RAW path"]
+  v1 --&gt;|"first format is RAW"| v6
+  v1 --&gt;|"first format not RAW"| v7
+  v6 --&gt;|"RAW code present"| v2
+  v7 --&gt;|"YUV code present"| v3
+  v2 --&gt;|"validation continues after &lt;br/&gt;adjustment"| v4
+  v3 --&gt;|"validation continues after &lt;br/&gt;adjustment"| v4
+  v6 --&gt;|"RAW code absent"| v5
+  v7 --&gt;|"YUV code absent"| v5
+  v4 --&gt;|"no matching sensor size"| v5</pre>
+<p>match returns false if there is no sensor, the pipe is not found, or there are more cameras than pipes. If it passes, it passes the quotient of pipe count divided by sensor count to the ISICameraData constructor. The constructor sets the stream count to the smaller of that quotient and the constant 3. With 8 pipes and 2 cameras, 3 pipes are used per camera and two pipes go unused. With 5 pipes and 2 cameras, 2 pipes are used per camera and one pipe goes unused.</p>
+<p>If a role list requests 3 items, the count check rejects it with nullptr for 5 pipes and 2 cameras, and passes it for 8 pipes and 2 cameras. If you add items directly so that the limit is exceeded, validate truncates them by size and marks the result Adjusted.</p>
+<p>If you assign 3 streams each to two cameras, the first camera uses pipes 0 to 2 and the second uses pipes 3 to 5. match sets the start position xbarSourceOffset_ by multiplying the number of cameras already registered by the streams per camera. The input pad connected to the sensor is xbarSinkIndex. The output pad is found by adding the start position and the stream index to xbarFirstSource.</p>
+<p>When a request is submitted, queueRequestDevice finds the pipe with pipeFromStream and hands the buffer to the capture node. On completion, there is no need to search pipes in the reverse direction. The handler that receives the bufferReady signal from the capture node finds the request from the buffer, and when the last buffer finishes, it reports request completion.</p>
+<p>On the first device acquisition, when the use count is 0, the shares for all cameras are applied at once. The configure call sets the same format on all pipe input pads of this camera, but sets output only on the streams present in the settings.</p>
+<p>The combination is determined by the actual format of the first stream, not by the role name. If the first format is RAW, only the first stream is limited to the maximum resolution, and then all streams are matched to that format and size. If it is not RAW, each stream whose format is RAW or is missing from the conversion table is changed to YUYV, and its size is limited. If the first stream is not RAW and the sensor outputs only Bayer, there is no YUV code, so the result is Invalid. Therefore, the second stream of a Viewfinder followed by Raw becomes YUYV only when the first stream was built with a YUV setting. If the sensor outputs only Bayer and the first stream becomes Raw, the second stream also follows that Raw format and size.</p>
+<p>Finishing format adjustment does not end validation. After the sensor media bus code is chosen from the first stream's format, the first sensor size that is at least the largest stream size and within the width limit is selected. If no matching size exists, the result is Invalid. The line with this failure condition is cut off in the excerpt, so I relied only on the message and the return. With two or more streams, the sensor resolution width lowered to 2048 or less becomes the maximum resolution used for size limits and sensor size selection. With one stream, this limit does not apply.</p>
+<p>The generation step calls validate but does not check the result, so an Invalid setting may be returned. In that case, an adjustment already applied may not be reported again as Adjusted in cam pre-validation, so strict-formats may not necessarily detect it. The actual formats supported by the sensor and conversion table, and whether the stream width actually drops, could not be confirmed because the body is absent. The compatibility test uses at most 2 roles, so it does not guarantee a 3-request case or the width 2048 boundary. Before adoption, request the needed combinations on the target board, including the actual format of the first stream and the width 2048 boundary.</p>
+<h2 id="d1-section-5">Distinguishing request count and buffer policy</h2>
+<p>When the queue count reaches the limit, cam skips only additional queuing, and requests already in the queue continue to complete. captureDone is emitted once, only for the request where the completion count first reaches the limit.</p>
 <pre class="mermaid">flowchart TB
-  v1["Media device"]
-  v2["Media entity"]
-  v3["Link"]
-  v4["Sensor factory"]
-  v5["Sensor"]
-  v6["Sizes and formats by code"]
-  v7["Control interface"]
-  v1 --&gt;|"Queries"| v2
-  v1 --&gt;|"Queries"| v3
-  v4 --&gt;|"May receive for sensor &lt;br/&gt;creation"| v2
-  v4 --&gt;|"May request creation"| v5
-  v5 --&gt;|"References"| v2
-  v5 --&gt;|"Provides"| v6
-  v5 --&gt;|"Provides"| v7</pre>
-<p>The media device queries entities and links. The sensor factory may receive a media entity and request sensor creation; the sensor references that entity and provides sizes and formats by code and a control interface.</p>
-<p>A link alone therefore does not reveal the sensor's supported sizes. The declarations examined also do not establish the actual topology or sensor selection order.</p>
-<h2 id="d1-section-8">V4L2 format test and application</h2>
-<p>A V4L2 test does not change the device configuration, so the values returned after actual application must also be checked. The diagram compares what the test and application check and which errors they return.</p>
-<pre class="mermaid">flowchart TB
-  v1["Path configuration"]
-  v2["V4L2 test"]
-  v3["Store first plane &lt;br/&gt;information"]
-  v4["Test failure"]
-  v5["Application succeeds"]
-  v6["Application fails"]
-  v7["Size and fourcc match"]
-  v8["Size or fourcc differs"]
-  v9["Configuration succeeds"]
-  v10["-EINVAL"]
-  v1 --&gt;|"Request test"| v2
-  v2 --&gt;|"Store stride and frameSize &lt;br/&gt;on success"| v3
-  v2 --&gt;|"Return Invalid on failure"| v4
-  v1 --&gt;|"Request application and &lt;br/&gt;succeed"| v5
-  v1 --&gt;|"Return error if application &lt;br/&gt;fails"| v6
-  v5 --&gt;|"Branch if returned size and &lt;br/&gt;fourcc match"| v7
-  v5 --&gt;|"Branch if returned size or &lt;br/&gt;fourcc differs"| v8
-  v7 --&gt;|"Complete configuration"| v9
-  v8 --&gt;|"Return error"| v10</pre>
-<p>If the test fails, validation returns Invalid. If it succeeds, validation stores the first plane's stride and frameSize, but does not copy or compare a different returned size or fourcc with the stream configuration.</p>
-<p>If actual application fails, it returns the corresponding error. Even if application succeeds, it returns -EINVAL if the returned size or fourcc differs from the request, but it does not compare every plane attribute. The next chapter explains how the active path's buffer count is passed to device preparation.</p></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/6e24360d3fc91cbeecb4f5cf432cd194bc098618"><code>6e24360d3fc9</code></a> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/4c30ed47f656d67b619470b9091ebf6661b8a778"><code>4c30ed47f656</code></a></p><p>Automated checks only. Human review pending.</p></section></section></main>
+  v1["Request completion callback"]
+  v2["Ignore cancelled request"]
+  v3["processRequest"]
+  v4["Emit captureDone"]
+  v5["Call queueRequest"]
+  v6["Skip extra queuing"]
+  v7["End arrivals after limit"]
+  v1 --&gt;|"cancelled state"| v2
+  v1 --&gt;|"other states"| v3
+  v3 --&gt;|"completion count reaches &lt;br/&gt;limit"| v4
+  v3 --&gt;|"below limit, no sink held"| v5
+  v3 --&gt;|"already at or above limit"| v7
+  v5 --&gt;|"queue count at or above &lt;br/&gt;limit"| v6</pre>
+<p>If the queue count is at or above the limit, queueRequest queues nothing and returns 0, but it does not end the capture. Therefore, if the limit is less than nbuffers, some requests are not queued, and this is not treated as an error. If the count is below the limit, it is incremented before the handler call result is checked.</p>
+<p>Completion is delivered through a callback, not through the return value of the queue call. Cancelled requests and requests that return after the limit is reached are not requeued, and the return value of the requeue is not checked. captureDone is emitted only for the request where the completion count first reaches the limit, and requests that arrive afterward return silently at the start of processRequest. If a sink holds a request, cam does not requeue it; sinkRelease requeues it when the sink returns it.</p>
+<p>cam uses the minimum allocated count across streams as nbuffers, creates that many requests, and puts the buffer at the same index from each stream into each request. When request creation returns nullptr because of a state check failure, cam reports only ENOMEM. The buffer count of 4 in rkisp1 and the queue limit of 4 are different configuration values. How the base class applies the limit, and whether the allocated count follows bufferCount, could not be confirmed because the body is absent.</p>
+<p>imx8-isi stops at the first queue failure, and no code is visible that returns buffers already queued. lc-compliance uses at most 2 roles per camera, and the reconfiguration test compares only fd counts, so simultaneous completion of two cameras is not guaranteed for either. On the target board, start two sessions at the same time and directly confirm that each session completes as many requests as its request count.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

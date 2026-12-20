@@ -1,112 +1,133 @@
-# The Common Camera Interface and Explicit Request Completion
+# Device search and acquisition branching
 
-Review copy
+Current edition · Human review pending
 
-## Separating Buffer Completion from Request Completion
+## Search that skips devices in use
 
-During capture, the final buffer may be filled before the application receives the request completion notification it is waiting for.
-
-```mermaid
-flowchart TB
-  v1["Final buffer completion"]
-  v2["Handler request completion"]
-  v3["Application completion <br/>notification"]
-  v1 -->|"Does not automatically <br/>complete the request"| v2
-  v2 -->|"Notifies after explicit <br/>completion"| v3
-```
-
-The common camera interface does not complete a request merely because all its buffers are complete. The handler must explicitly complete the request before the application receives a signal.
-
-## Explicit Completion for Metadata and Completion Ordering
-
-Previously, a request completed automatically when its final buffer completed. With this approach, a handler could not delay completion to wait for all metadata or ensure that requests completed in the order they were queued.
-
-To address this, request completion became an explicit handler operation, and methods were added to the base class to help complete buffers and requests.
+Even if two devices meet the same condition, the first device is not checked at all when it is in use. The result then depends on whether a usable candidate behind it passes the condition.
 
 ```mermaid
 flowchart TB
-  v1["Final buffer completion"]
-  v2["Previous automatic <br/>completion"]
-  v3["Opportunity to handle <br/>metadata and ordering"]
-  v4["Explicit handler completion"]
-  v1 -->|"Completes automatically in <br/>the previous approach"| v2
-  v1 -->|"Allows processing before <br/>explicit completion"| v3
-  v3 -->|"Completes after required <br/>work"| v4
+  v1["Iterate device list"]
+  v2["Check in-use status"]
+  v3["Skip"]
+  v4["Check conditions"]
+  v5["Return first match"]
+  v6["List exhausted nullptr"]
+  v1 -->|"Check each device"| v2
+  v2 -->|"Skip if in use"| v3
+  v3 -->|"Move to next device"| v1
+  v2 -->|"Send if not in use"| v4
+  v4 -->|"Return on match"| v5
+  v4 -->|"Go to next on mismatch"| v1
+  v1 -->|"Return when reaching end"| v6
 ```
 
-The handler must finish any required work after the final buffer and call completeRequest(). This gives it an opportunity to wait for metadata and manage completion order, but each handler is responsible for the necessary processing.
+Search walks the device list in order, skips in-use devices without a match check, and returns the first matching device. It does not acquire the device at this point. So if a candidate follows the first in-use device, that candidate's match decides the result. If that candidate also fails, the search checks the next candidate or ends with nullptr. This inference is limited to the search code in the excerpt. The implementation that determines in-use status must be verified separately.
 
-At introduction, the three existing handlers completed requests when their buffers completed because they did not need more complex processing.
+## Check order and empty entity conditions
 
-## Camera and Pipeline Handler Responsibilities
-
-Applications manage configurations and requests through the common Camera interface, while the PipelineHandler associated with the Camera implements hardware-specific processing.
+Match checks run in this order: driver name, exact entity name, then regex. If there are no entity conditions, only the driver name is checked.
 
 ```mermaid
 flowchart TB
-  v1["Application"]
-  v2["Camera"]
-  v3["Associated handler"]
-  v4["Hardware-specific <br/>implementation"]
-  v1 -->|"Uses the common interface"| v2
-  v2 -->|"Holds the handler"| v3
-  v3 -->|"Delegates configuration and <br/>device request processing"| v4
+  v1["Compare driver"]
+  v2["Check exact name"]
+  v3["Check regex"]
+  v4["Device matches"]
+  v5["Device does not match"]
+  v1 -->|"Reject if names differ"| v5
+  v1 -->|"Pass if same"| v2
+  v2 -->|"Reject if no match with node"| v5
+  v2 -->|"Pass if all conditions met"| v3
+  v3 -->|"Reject if there is no valid <br/>match or the match is <br/>duplicated"| v5
+  v3 -->|"Pass if all conditions met"| v4
 ```
 
-Camera generates and applies configurations and creates and submits requests. It also provides start and stop operations and completion signals.
+For the exact-name condition, an entity whose device node is empty is skipped even if its name matches. The condition is satisfied when another entity with the same name has a node. Only when all name conditions are satisfied does the check move to the regex. If there are no entity conditions at all, both loops are empty, so a matching driver name alone is a match. However, search filters out devices in use before this step.
 
-The handler provides implementation points for generating and applying configurations, exporting buffers, and processing device requests. It also handles request registration and common queue processing. Applications can use the same interface while delegating camera-specific processing to the associated handler.
+## Position of a match without a node in regex
 
-## Configuration Validation and Handler Application Conditions
-
-A stream configuration created by rkisp1 is applied by the handler only if Camera is in a state that permits configuration and validation returns exactly Valid.
+If a regex match without a node comes first, it is skipped and a later valid match passes. But if an entity with a matching name appears after a valid match, it is a mismatch even if it has no node.
 
 ```mermaid
 flowchart TB
-  v1["rkisp1 configuration by role"]
-  v2["Configuration validation"]
-  v3["Valid"]
-  v4["Adjusted or Invalid"]
-  v5["Handler configuration <br/>application"]
-  v6["Configuration review"]
-  v1 -->|"Validates the configuration"| v2
-  v2 -->|"Returns Valid if valid"| v3
-  v2 -->|"Returns Adjusted or Invalid"| v4
-  v3 -->|"Applies in an allowed state"| v5
-  v4 -->|"Rejects this application <br/>attempt"| v6
+  v1["Check entity name"]
+  v2["Duplicate match, mismatch"]
+  v3["Skip match without node"]
+  v4["Record valid match"]
+  v5["Confirm end of loop"]
+  v6["Device matches"]
+  v7["Device does not match"]
+  v1 -->|"Reject when name matches <br/>and record exists"| v2
+  v1 -->|"Skip when name matches, no <br/>record exists, and node is <br/>empty"| v3
+  v1 -->|"Record when name matches, <br/>no record exists, and node <br/>exists"| v4
+  v3 -->|"Move to next entity"| v1
+  v4 -->|"Move to next entity"| v1
+  v1 -->|"Pass after all entities are <br/>checked"| v5
+  v5 -->|"Pass if a record exists"| v6
+  v5 -->|"Reject if no record exists"| v7
 ```
 
-The rkisp1 handler generates a configuration on a path selected for the requested roles and configures the sensor and pipeline when applying it. Adjusted means values were changed to supported ones, but they are not applied by that call. The application must decide whether to accept the adjusted values or try others.
+For example, if entities partly matching the name come as no-node then with-node, the device matches. If the order is with-node then no-node, the duplicate check runs before the node check on the second entity, logs an error, and the device does not match. Having only a match without a node also makes the device a mismatch, and two valid matches also make it a mismatch. The exact-name condition has no such duplicate check, so the rules of the two conditions differ. This result is one reason search moves on to the next candidate.
 
-Invalid means automatic adjustment is not possible. Configuration also fails if the handler reports an application error or stream associations are missing after application.
+## nullptr, acquisition failure, and release
 
-## From Request Creation to Completion Signal
-
-Creating a request in Camera and submitting it to the device are separate operations.
+Whether search returns nullptr or acquisition fails, the caller gets the same nullptr. A device acquired successfully is released not by the caller but when the handler is destroyed.
 
 ```mermaid
 flowchart TB
-  v1["Request creation and <br/>registration"]
-  v2["Request submission checks"]
-  v3["Handler request processing"]
-  v4["Final buffer completion"]
-  v5["Explicit request completion"]
-  v6["Completion signal"]
-  v1 -->|"Checks on submission"| v2
-  v2 -->|"Processes valid requests"| v3
-  v3 -->|"Handles buffer completion"| v4
-  v4 -->|"Does not automatically <br/>complete the request"| v5
-  v5 -->|"Signals on completion"| v6
+  v1["Call search"]
+  v2["No match nullptr"]
+  v3["Attempt acquisition"]
+  v4["Acquisition fails nullptr"]
+  v5["Store then return"]
+  v6["Release on handler <br/>destruction"]
+  v1 -->|"Return if no match"| v2
+  v1 -->|"Pass if matching device <br/>received"| v3
+  v3 -->|"Return if false"| v4
+  v3 -->|"Pass if true"| v5
+  v5 -->|"Call release on destruction"| v6
 ```
 
-Camera creates requests in the Configured or Running state and registers them with the handler. On submission, it checks that the camera is Running, verifies request ownership, and checks buffers and active streams. The handler separates common request processing from hardware-specific device request processing.
+On acquisition failure, the code returns nullptr right away without searching for another candidate. When the caller receives nullptr, the return value does not show whether there was no match or acquisition failed. Failure handling and cleanup are left to the caller's match implementation. A successfully acquired device goes into the handler's list, and the document states that the caller does not release it directly. A device that the caller acquires directly after calling only search is not in this list, so the caller must release it. Cleanup on a failure path where only some devices were acquired is not confirmed from the excerpt.
 
-A completion signal does not always mean capture succeeded. See Request Submission and Completion for the per-request completion procedure, and Camera Discovery and Pipeline Handler Matching for how a handler is selected for a connected device.
+## Connecting the handler interface to search implementation
 
-## Source revision
+The handler knows the enumerator and condition classes only through pointers and references. The actual search connects through the search call inside acquireMediaDevice.
 
-`8b48f906ecdd66c3e00b24394856163a17320510`
+```mermaid
+flowchart TB
+  v1["Camera manager"]
+  v2["Handler match"]
+  v3["acquireMediaDevice"]
+  v4["DeviceEnumerator::search"]
+  v5["DeviceMatch::match"]
+  v6["MediaDevice::acquire"]
+  v1 -->|"Call passing enumerator"| v2
+  v2 -->|"Can call with condition"| v3
+  v3 -->|"Pass condition"| v4
+  v4 -->|"Call for each available <br/>device"| v5
+  v3 -->|"Call when matching device <br/>received"| v6
+```
 
-**Design records** · [`b2c06cf40975`](https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50)
+The header declares forward declarations of the two classes, a pure virtual match, and acquireMediaDevice, and the implementation file calls search. According to the document, when there are several instances of the same pipeline, match is called again for each instance to find remaining devices. However, the iteration code in the camera manager and the match implementations in derived handlers are not in the excerpt, so this call linkage remains a documentation description and must be verified in the actual code.
 
-Automated checks only. Human review pending.
+## Test coverage and the camera acquisition boundary
+
+The test only checks the acquire and release state of MediaDevice. Search's in-use skipping and camera acquisition are outside this test.
+
+```mermaid
+flowchart TB
+  v1["First acquire succeeds"]
+  v2["Acquire fails before release"]
+  v3["release"]
+  v4["Acquire succeeds again"]
+  v5["Final release"]
+  v1 -->|"Then attempt"| v2
+  v2 -->|"Call after failure"| v3
+  v3 -->|"Then attempt"| v4
+  v4 -->|"Call last"| v5
+```
+
+This sequence only shows that a device acquired once cannot be acquired again before release, and can be acquired again after release. Search results, regex rules, and release on handler destruction are not in the test setup. Camera::acquire locks the device held through PipelineHandler::acquire in a separate layer, and returns -EBUSY on failure. Next, open the busy, acquire, and lock implementations in MediaDevice and check whether these states are the same.

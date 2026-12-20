@@ -1,97 +1,127 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Common Camera Interface and Explicit Request Completion · libcamera Design Document</title><link rel="stylesheet" href="../assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="../chapter-01.html"><link rel="alternate" hreflang="en" href="chapter-01.html"></head>
+<title>Device search and acquisition branching · libcamera SDD</title><link rel="stylesheet" href="../assets/reading.css?v=4ffb99e45f"><link rel="alternate" hreflang="ko" href="../chapter-01.html"><link rel="alternate" hreflang="en" href="chapter-01.html"><style>.language-selector summary{list-style:none}.language-selector summary::-webkit-details-marker{display:none}</style></head>
 <body><a class="skip" href="#main">Skip to content</a>
-<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera Design Document</a>
-<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-01.html">한국어</a><a lang="en" hreflang="en" href="chapter-01.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-설계-문서.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Start Here</summary><a href="index.html">Architecture Overview</a><a href="chapter-01.html" aria-current="page">Common Camera API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">Camera Discovery</a><a href="chapter-03.html">Streams and Routing</a><a href="chapter-04.html">Sensor and RAW Validation</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">Device Buffer Preparation</a><a href="chapter-06.html">Request Submission and Completion</a><a href="chapter-07.html">Session Request Reuse</a><a href="chapter-08.html">IPA and Frame Controls</a><a href="chapter-09.html">Auto and Manual Exposure</a><a href="chapter-10.html">Platform Buffer Connections</a><a href="chapter-11.html">Platform Completion and Shutdown</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
-<main id="main"><p class="breadcrumb">Start Here <span>/</span> The Common Camera Interface and Explicit Request Completion</p><h1>The Common Camera Interface and Explicit Request Completion</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="Choose language">English ▾</summary><nav><a lang="ko" hreflang="ko" href="../chapter-01.html">한국어</a><a lang="en" hreflang="en" href="chapter-01.html" aria-current="true">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Current page</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.en.pdf" title="Download this page as PDF" aria-label="Download this page as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.en.md" title="Download this page as Markdown" aria-label="Download this page as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">Whole document</strong><a href="download/full.pdf" download="libcamera-SDD.en.pdf" title="Download the whole document as PDF" aria-label="Download the whole document as PDF" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-SDD.en.md" title="Download the whole document as Markdown" aria-label="Download the whole document as Markdown" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><a href="../manuscripts.zip" download="libcamera-sdd.zip" style="display:block;padding:.35rem .65rem">Both languages (.zip)</a></div></nav><button id="search-open" hidden>Search <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>Menu</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="Documentation"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>Introduction</summary><a href="index.html">Getting started</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>For Vendor</summary><a href="chapter-01.html" aria-current="page">Device discovery and acquisition</a></details><details class="nav-group" data-nav-id="group-ef260e9aa3c673af240d17a2" open><summary>For Developer</summary><a href="chapter-04.html">Stream selection and limits</a><a href="chapter-07.html">Links and format negotiation</a><a href="chapter-08.html">Streams and plane boundaries</a><a href="chapter-11.html">Request queue and completion order</a><a href="chapter-19.html">Buffer ownership per request</a></details></nav><p class="sidebar-note">Design extracted from code<br>and checked against source.</p></aside>
+<main id="main"><p class="breadcrumb">For Vendor <span>/</span> Device search and acquisition branching</p><h1>Device search and acquisition branching</h1><div class="page-state"><span class="review-state">Current edition · Human review pending</span></div>
 <details class="mobile-toc"><summary>On this page</summary><div class="toc">
 <ul>
-<li><a href="#section-1">Separating Buffer Completion from Request Completion</a></li>
-<li><a href="#section-2">Explicit Completion for Metadata and Completion Ordering</a></li>
-<li><a href="#section-3">Camera and Pipeline Handler Responsibilities</a></li>
-<li><a href="#section-4">Configuration Validation and Handler Application Conditions</a></li>
-<li><a href="#section-5">From Request Creation to Completion Signal</a></li>
+<li><a href="#section-1">Search that skips devices in use</a></li>
+<li><a href="#section-2">Check order and empty entity conditions</a></li>
+<li><a href="#section-3">Position of a match without a node in regex</a></li>
+<li><a href="#section-4">nullptr, acquisition failure, and release</a></li>
+<li><a href="#section-5">Connecting the handler interface to search implementation</a></li>
+<li><a href="#section-6">Test coverage and the camera acquisition boundary</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">Separating Buffer Completion from Request Completion</h2>
-<p>During capture, the final buffer may be filled before the application receives the request completion notification it is waiting for.</p>
+</details><article><h2 id="section-1">Search that skips devices in use</h2>
+<p>Even if two devices meet the same condition, the first device is not checked at all when it is in use. The result then depends on whether a usable candidate behind it passes the condition.</p>
 <pre class="mermaid">flowchart TB
-  v1["Final buffer completion"]
-  v2["Handler request completion"]
-  v3["Application completion &lt;br/&gt;notification"]
-  v1 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v2
-  v2 --&gt;|"Notifies after explicit &lt;br/&gt;completion"| v3</pre>
-<p>The common camera interface does not complete a request merely because all its buffers are complete. The handler must explicitly complete the request before the application receives a signal.</p>
-<h2 id="section-2">Explicit Completion for Metadata and Completion Ordering</h2>
-<p>Previously, a request completed automatically when its final buffer completed. With this approach, a handler could not delay completion to wait for all metadata or ensure that requests completed in the order they were queued.</p>
-<p>To address this, request completion became an explicit handler operation, and methods were added to the base class to help complete buffers and requests.</p>
+  v1["Iterate device list"]
+  v2["Check in-use status"]
+  v3["Skip"]
+  v4["Check conditions"]
+  v5["Return first match"]
+  v6["List exhausted nullptr"]
+  v1 --&gt;|"Check each device"| v2
+  v2 --&gt;|"Skip if in use"| v3
+  v3 --&gt;|"Move to next device"| v1
+  v2 --&gt;|"Send if not in use"| v4
+  v4 --&gt;|"Return on match"| v5
+  v4 --&gt;|"Go to next on mismatch"| v1
+  v1 --&gt;|"Return when reaching end"| v6</pre>
+<p>Search walks the device list in order, skips in-use devices without a match check, and returns the first matching device. It does not acquire the device at this point. So if a candidate follows the first in-use device, that candidate's match decides the result. If that candidate also fails, the search checks the next candidate or ends with nullptr. This inference is limited to the search code in the excerpt. The implementation that determines in-use status must be verified separately.</p>
+<h2 id="section-2">Check order and empty entity conditions</h2>
+<p>Match checks run in this order: driver name, exact entity name, then regex. If there are no entity conditions, only the driver name is checked.</p>
 <pre class="mermaid">flowchart TB
-  v1["Final buffer completion"]
-  v2["Previous automatic &lt;br/&gt;completion"]
-  v3["Opportunity to handle &lt;br/&gt;metadata and ordering"]
-  v4["Explicit handler completion"]
-  v1 --&gt;|"Completes automatically in &lt;br/&gt;the previous approach"| v2
-  v1 --&gt;|"Allows processing before &lt;br/&gt;explicit completion"| v3
-  v3 --&gt;|"Completes after required &lt;br/&gt;work"| v4</pre>
-<p>The handler must finish any required work after the final buffer and call completeRequest(). This gives it an opportunity to wait for metadata and manage completion order, but each handler is responsible for the necessary processing.</p>
-<p>At introduction, the three existing handlers completed requests when their buffers completed because they did not need more complex processing.</p>
-<h2 id="section-3">Camera and Pipeline Handler Responsibilities</h2>
-<p>Applications manage configurations and requests through the common Camera interface, while the PipelineHandler associated with the Camera implements hardware-specific processing.</p>
+  v1["Compare driver"]
+  v2["Check exact name"]
+  v3["Check regex"]
+  v4["Device matches"]
+  v5["Device does not match"]
+  v1 --&gt;|"Reject if names differ"| v5
+  v1 --&gt;|"Pass if same"| v2
+  v2 --&gt;|"Reject if no match with node"| v5
+  v2 --&gt;|"Pass if all conditions met"| v3
+  v3 --&gt;|"Reject if there is no valid &lt;br/&gt;match or the match is &lt;br/&gt;duplicated"| v5
+  v3 --&gt;|"Pass if all conditions met"| v4</pre>
+<p>For the exact-name condition, an entity whose device node is empty is skipped even if its name matches. The condition is satisfied when another entity with the same name has a node. Only when all name conditions are satisfied does the check move to the regex. If there are no entity conditions at all, both loops are empty, so a matching driver name alone is a match. However, search filters out devices in use before this step.</p>
+<h2 id="section-3">Position of a match without a node in regex</h2>
+<p>If a regex match without a node comes first, it is skipped and a later valid match passes. But if an entity with a matching name appears after a valid match, it is a mismatch even if it has no node.</p>
 <pre class="mermaid">flowchart TB
-  v1["Application"]
-  v2["Camera"]
-  v3["Associated handler"]
-  v4["Hardware-specific &lt;br/&gt;implementation"]
-  v1 --&gt;|"Uses the common interface"| v2
-  v2 --&gt;|"Holds the handler"| v3
-  v3 --&gt;|"Delegates configuration and &lt;br/&gt;device request processing"| v4</pre>
-<p>Camera generates and applies configurations and creates and submits requests. It also provides start and stop operations and completion signals.</p>
-<p>The handler provides implementation points for generating and applying configurations, exporting buffers, and processing device requests. It also handles request registration and common queue processing. Applications can use the same interface while delegating camera-specific processing to the associated handler.</p>
-<h2 id="section-4">Configuration Validation and Handler Application Conditions</h2>
-<p>A stream configuration created by rkisp1 is applied by the handler only if Camera is in a state that permits configuration and validation returns exactly Valid.</p>
+  v1["Check entity name"]
+  v2["Duplicate match, mismatch"]
+  v3["Skip match without node"]
+  v4["Record valid match"]
+  v5["Confirm end of loop"]
+  v6["Device matches"]
+  v7["Device does not match"]
+  v1 --&gt;|"Reject when name matches &lt;br/&gt;and record exists"| v2
+  v1 --&gt;|"Skip when name matches, no &lt;br/&gt;record exists, and node is &lt;br/&gt;empty"| v3
+  v1 --&gt;|"Record when name matches, &lt;br/&gt;no record exists, and node &lt;br/&gt;exists"| v4
+  v3 --&gt;|"Move to next entity"| v1
+  v4 --&gt;|"Move to next entity"| v1
+  v1 --&gt;|"Pass after all entities are &lt;br/&gt;checked"| v5
+  v5 --&gt;|"Pass if a record exists"| v6
+  v5 --&gt;|"Reject if no record exists"| v7</pre>
+<p>For example, if entities partly matching the name come as no-node then with-node, the device matches. If the order is with-node then no-node, the duplicate check runs before the node check on the second entity, logs an error, and the device does not match. Having only a match without a node also makes the device a mismatch, and two valid matches also make it a mismatch. The exact-name condition has no such duplicate check, so the rules of the two conditions differ. This result is one reason search moves on to the next candidate.</p>
+<h2 id="section-4">nullptr, acquisition failure, and release</h2>
+<p>Whether search returns nullptr or acquisition fails, the caller gets the same nullptr. A device acquired successfully is released not by the caller but when the handler is destroyed.</p>
 <pre class="mermaid">flowchart TB
-  v1["rkisp1 configuration by role"]
-  v2["Configuration validation"]
-  v3["Valid"]
-  v4["Adjusted or Invalid"]
-  v5["Handler configuration &lt;br/&gt;application"]
-  v6["Configuration review"]
-  v1 --&gt;|"Validates the configuration"| v2
-  v2 --&gt;|"Returns Valid if valid"| v3
-  v2 --&gt;|"Returns Adjusted or Invalid"| v4
-  v3 --&gt;|"Applies in an allowed state"| v5
-  v4 --&gt;|"Rejects this application &lt;br/&gt;attempt"| v6</pre>
-<p>The rkisp1 handler generates a configuration on a path selected for the requested roles and configures the sensor and pipeline when applying it. Adjusted means values were changed to supported ones, but they are not applied by that call. The application must decide whether to accept the adjusted values or try others.</p>
-<p>Invalid means automatic adjustment is not possible. Configuration also fails if the handler reports an application error or stream associations are missing after application.</p>
-<h2 id="section-5">From Request Creation to Completion Signal</h2>
-<p>Creating a request in Camera and submitting it to the device are separate operations.</p>
+  v1["Call search"]
+  v2["No match nullptr"]
+  v3["Attempt acquisition"]
+  v4["Acquisition fails nullptr"]
+  v5["Store then return"]
+  v6["Release on handler &lt;br/&gt;destruction"]
+  v1 --&gt;|"Return if no match"| v2
+  v1 --&gt;|"Pass if matching device &lt;br/&gt;received"| v3
+  v3 --&gt;|"Return if false"| v4
+  v3 --&gt;|"Pass if true"| v5
+  v5 --&gt;|"Call release on destruction"| v6</pre>
+<p>On acquisition failure, the code returns nullptr right away without searching for another candidate. When the caller receives nullptr, the return value does not show whether there was no match or acquisition failed. Failure handling and cleanup are left to the caller's match implementation. A successfully acquired device goes into the handler's list, and the document states that the caller does not release it directly. A device that the caller acquires directly after calling only search is not in this list, so the caller must release it. Cleanup on a failure path where only some devices were acquired is not confirmed from the excerpt.</p>
+<h2 id="section-5">Connecting the handler interface to search implementation</h2>
+<p>The handler knows the enumerator and condition classes only through pointers and references. The actual search connects through the search call inside acquireMediaDevice.</p>
 <pre class="mermaid">flowchart TB
-  v1["Request creation and &lt;br/&gt;registration"]
-  v2["Request submission checks"]
-  v3["Handler request processing"]
-  v4["Final buffer completion"]
-  v5["Explicit request completion"]
-  v6["Completion signal"]
-  v1 --&gt;|"Checks on submission"| v2
-  v2 --&gt;|"Processes valid requests"| v3
-  v3 --&gt;|"Handles buffer completion"| v4
-  v4 --&gt;|"Does not automatically &lt;br/&gt;complete the request"| v5
-  v5 --&gt;|"Signals on completion"| v6</pre>
-<p>Camera creates requests in the Configured or Running state and registers them with the handler. On submission, it checks that the camera is Running, verifies request ownership, and checks buffers and active streams. The handler separates common request processing from hardware-specific device request processing.</p>
-<p>A completion signal does not always mean capture succeeded. See Request Submission and Completion for the per-request completion procedure, and Camera Discovery and Pipeline Handler Matching for how a handler is selected for a connected device.</p></article><section class="evidence"><h2 id="page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>Design records</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>Automated checks only. Human review pending.</p></section><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="index.html"><small>Previous</small>How capture requests are processed across different cameras ←</a><a class="next" href="chapter-02.html"><small>Next</small>Camera discovery and pipeline handler matching →</a></nav>
+  v1["Camera manager"]
+  v2["Handler match"]
+  v3["acquireMediaDevice"]
+  v4["DeviceEnumerator::search"]
+  v5["DeviceMatch::match"]
+  v6["MediaDevice::acquire"]
+  v1 --&gt;|"Call passing enumerator"| v2
+  v2 --&gt;|"Can call with condition"| v3
+  v3 --&gt;|"Pass condition"| v4
+  v4 --&gt;|"Call for each available &lt;br/&gt;device"| v5
+  v3 --&gt;|"Call when matching device &lt;br/&gt;received"| v6</pre>
+<p>The header declares forward declarations of the two classes, a pure virtual match, and acquireMediaDevice, and the implementation file calls search. According to the document, when there are several instances of the same pipeline, match is called again for each instance to find remaining devices. However, the iteration code in the camera manager and the match implementations in derived handlers are not in the excerpt, so this call linkage remains a documentation description and must be verified in the actual code.</p>
+<h2 id="section-6">Test coverage and the camera acquisition boundary</h2>
+<p>The test only checks the acquire and release state of MediaDevice. Search's in-use skipping and camera acquisition are outside this test.</p>
+<pre class="mermaid">flowchart TB
+  v1["First acquire succeeds"]
+  v2["Acquire fails before release"]
+  v3["release"]
+  v4["Acquire succeeds again"]
+  v5["Final release"]
+  v1 --&gt;|"Then attempt"| v2
+  v2 --&gt;|"Call after failure"| v3
+  v3 --&gt;|"Then attempt"| v4
+  v4 --&gt;|"Call last"| v5</pre>
+<p>This sequence only shows that a device acquired once cannot be acquired again before release, and can be acquired again after release. Search results, regex rules, and release on handler destruction are not in the test setup. Camera::acquire locks the device held through PipelineHandler::acquire in a separate layer, and returns -EBUSY on failure. Next, open the busy, acquire, and lock implementations in MediaDevice and check whether these states are the same.</p></article><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="index.html"><small>Previous</small>libcamera at a Glance ←</a><a class="next" href="chapter-04.html"><small>Next</small>Stream candidate selection and per-pipeline stream limit →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">
 <ul>
-<li><a href="#section-1">Separating Buffer Completion from Request Completion</a></li>
-<li><a href="#section-2">Explicit Completion for Metadata and Completion Ordering</a></li>
-<li><a href="#section-3">Camera and Pipeline Handler Responsibilities</a></li>
-<li><a href="#section-4">Configuration Validation and Handler Application Conditions</a></li>
-<li><a href="#section-5">From Request Creation to Completion Signal</a></li>
+<li><a href="#section-1">Search that skips devices in use</a></li>
+<li><a href="#section-2">Check order and empty entity conditions</a></li>
+<li><a href="#section-3">Position of a match without a node in regex</a></li>
+<li><a href="#section-4">nullptr, acquisition failure, and release</a></li>
+<li><a href="#section-5">Connecting the handler interface to search implementation</a></li>
+<li><a href="#section-6">Test coverage and the camera acquisition boundary</a></li>
 </ul>
 </div>
 </nav></aside></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">Search</h2><button data-close>Close <kbd>Esc</kbd></button></div><label for="search-input">Search pages, sections and terms</label><input id="search-input" type="search" autocomplete="off" placeholder="For example, Pipeline or IPA"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
 <dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">Diagram</h2><button data-close>Close <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">Find a node</label><input id="node-search" type="search" placeholder="Node or function name"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit to view</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">Drag or swipe to pan. Use Fit to view to see the entire diagram.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="Enlarged diagram"><div id="diagram-canvas"></div></div></dialog>
-<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "glossary": "glossary.html", "terms": "10c7b0ad3c"}</script><script defer src="../assets/site.js?v=2ca517c4bf"></script><script defer src="../assets/reader-tools.js?v=2ca517c4bf"></script></body></html>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en", "storageRoot": "../"}</script><script defer src="../assets/site.js?v=4ffb99e45f"></script><script defer src="../assets/reader-tools.js?v=4ffb99e45f"></script></body></html>

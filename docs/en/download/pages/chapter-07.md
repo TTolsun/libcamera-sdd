@@ -1,114 +1,131 @@
-# Capture Session Completion and Request Reuse
+# Boundary between link activation and format negotiation
 
-Review copy
+Current edition · Human review pending
 
-## Sink Buffer Retention and Waiting for Reuse
+## Separating path selection from format negotiation
 
-Even a completed capture request cannot be requeued immediately while the sink is using its buffers.
-
-```mermaid
-flowchart TB
-  v1["Completed request"]
-  v2["Check results"]
-  v3["Request held by sink"]
-  v4["Waiting for reuse"]
-  v1 -->|"Check results if the limit <br/>has not yet been reached"| v2
-  v2 -->|"Sink may hold the request"| v3
-  v3 -->|"Defer while held"| v4
-```
-
-Request completion does not guarantee that its buffers are available for reuse. After reading the results, the session must still account for whether the sink holds the request. If the capture limit has already been reached when processing starts, it returns before reading the results.
-
-## Sink Release Signal and Requeueing Paths
-
-If the sink holds a request, the session attempts to reuse it after receiving a release signal. The diagram below shows where the release and normal paths diverge depending on whether the sink holds the request.
+Even when all links are connected, the path chosen, the step that fails, and the configuration left behind differ depending on the routing configuration of the intermediate device and the formats at each end of the links.
 
 ```mermaid
 flowchart TB
-  v1["Completion handling"]
-  v2["Sink returns false"]
-  v3["Release signal"]
-  v4["Reuse attempt"]
-  v5["No sink or sink returns true"]
-  v6["Normal path reuse attempt"]
-  v1 -->|"Continue if the sink holds <br/>the request"| v2
-  v2 -->|"Wait for the signal"| v3
-  v3 -->|"Invoke release handling"| v4
-  v1 -->|"Continue if the sink does <br/>not hold the request"| v5
-  v5 -->|"Continue if the capture <br/>limit has not been reached"| v6
+  v1["Camera matching time"]
+  v2["Path search"]
+  v3["Configuration time"]
+  v4["Link activation"]
+  v5["Format propagation"]
+  v1 -->|"calls"| v2
+  v2 -->|"passes recorded path"| v4
+  v3 -->|"calls"| v4
+  v3 -->|"calls"| v5
 ```
 
-The session ignores cancelled completed requests and defers processing the rest to the event loop. During processing, it calculates FPS from the first buffer's timestamp, reads each buffer's sequence and bytes used per plane, and prints request metadata if the option is enabled.
+Looking at imx8-isi, path search runs once at camera matching time, only recording the path and leaving links untouched. Link activation and format propagation then run in sequence at configuration time. Path search does not check whether links are enabled; it only consults the device's active routes. Link activation skips links that are already enabled and stops at the first failure. Format propagation only compares the code and size. Had these three responsibilities been combined, selecting candidate paths could change device state, and it would be hard to report a failure to enable a link separately from a format mismatch. This explanation is limited to the path imx8-isi calls; whether the simple handler has the same structure cannot be determined from the visible scope.
 
-If the sink's processRequest returns false, normal completion handling does not immediately requeue the request. When the requestProcessed signal connected at startup arrives, sinkRelease attempts to reuse it, but the sink implementation must be checked to determine when the signal occurs. If there is no sink or it returns true, the normal path immediately attempts reuse if the capture limit has not been reached.
+## Active routes and candidate paths
 
-## Completed Capture Count and Queue Submission Limit
-
-Even after normal completion handling ends because the capture limit was reached, a separate queue limit check applies if the sink releases the request later.
+If a sink pad has at least one active route, only links from that source pad become candidates; if none exist, all source pads are candidates.
 
 ```mermaid
 flowchart TB
-  v1["Increment completion count <br/>after sink processing"]
-  v2["Capture limit reached"]
-  v3["Emit captureDone and return"]
-  v4["Reuse after sink release"]
-  v5["Queue limit check"]
-  v6["Camera submission attempt"]
-  v1 -->|"Continue when a nonzero <br/>limit is reached"| v2
-  v2 -->|"Signal completion"| v3
-  v4 -->|"Check before submission"| v5
-  v5 -->|"Allow if the limit is 0 or <br/>has not been reached"| v6
+  v1["Sensor starting point"]
+  v2["Intermediate device sink pad"]
+  v3["Only active route source pad"]
+  v4["All source pads"]
+  v5["Next device candidate"]
+  v6["Parent recorded first"]
+  v7["ENOLINK error"]
+  v1 -->|"no sink pad so all are <br/>candidates"| v4
+  v2 -->|"active route restricts"| v3
+  v2 -->|"no active route or lookup <br/>fails so expand"| v4
+  v3 -->|"add link end device"| v5
+  v4 -->|"add link end device"| v5
+  v5 -->|"keep first discovery"| v6
+  v5 -->|"return when no target"| v7
 ```
 
-The session increments the completion count after sink processing and result output, even if the sink holds the request. When a nonzero capture limit is reached, it emits captureDone and returns from normal completion handling.
+Consider a device like a formatter with two source pads. If there is an active route from the sink pad to one source pad, links on the other source pad drop out of the candidates. If there is no active route, both source pads are candidates, and for paths with the same device count, the parent record stays with whichever was discovered first by pad and link order. There are some exceptions. If a route is inactive, it does not block candidates and instead expands to all source pads; the same happens if opening the device or querying the route fails. If the source pad the route points to does not exist, all collected candidates are discarded and it expands to all source pads. Routes are filtered only by sink pad number, not stream number. If all candidates are exhausted and no target is found, it returns ENOLINK without recording a path, and imx8-isi's match skips that sensor.
 
-When sinkRelease later receives the release signal, it attempts to reuse and queue the request without checking the completed capture count. However, it does not submit the request to the camera if the queue count is at or above the limit. A limit of 0 disables both limit checks. Because the queue count increments before the camera submission call, it cannot be assumed to equal the number of successful submissions.
+## Callers and failure handling for link activation
 
-## Completion Callback and Event Loop Processing
-
-A long-running completion callback can block the CameraManager thread, affecting internal camera pipeline processing and real-time performance. The current cam session defers processing of non-cancelled requests to the event loop.
+At configuration time, the pipeline handler calls initLinks to enable links; already enabled links are skipped, and if a disabled link fails, it stops right there.
 
 ```mermaid
 flowchart TB
-  v1["Completion callback"]
-  v2["CameraManager thread"]
-  v3["Event loop"]
-  v4["Process completed request"]
-  v1 -->|"Run on this thread"| v2
-  v1 -->|"Defer non-cancelled requests"| v3
-  v3 -->|"Process later"| v4
+  v1["Camera matching time"]
+  v2["Path search"]
+  v3["Configuration time"]
+  v4["Link iteration"]
+  v5["Check active flag"]
+  v6["Skip"]
+  v7["Activation request"]
+  v8["Update flag"]
+  v9["Return error immediately"]
+  v10["Configuration aborted"]
+  v1 -->|"calls"| v2
+  v3 -->|"calls"| v4
+  v4 -->|"check each link"| v5
+  v5 -->|"skip if already enabled"| v6
+  v5 -->|"request if disabled"| v7
+  v7 -->|"record on success"| v8
+  v7 -->|"stop on failure"| v9
+  v9 -->|"configuration function <br/>passes"| v10
+  v8 -->|"continues to next link"| v5
+  v6 -->|"continues to next link"| v5
 ```
 
-The design documentation recommends avoiding prolonged blocking of the CameraManager thread. The current cam session ignores cancelled requests and processes the remaining completed requests later, but deferring processing alone does not make buffers held by the sink available for reuse. The release timing depends on the sink implementation.
+A link cached as already enabled does not call setEnabled, so it cannot fail. For a disabled link, the flag is updated only after setEnabled succeeds in the kernel request; if it fails, the flag stays unchanged, and initLinks returns that value immediately when it is negative. Links enabled before it are not reverted, links after it are not attempted, and imx8-isi returns the error without reaching sensor format configuration. Since the cache is the decision basis, skipping may be wrong if it diverges from the kernel's actual state. setEnabled treats any nonzero value as an error while initLinks treats only negative values as errors; I did not verify what happens when a positive value is returned.
 
-## Preserving Buffer Associations and Resetting Request State
+## Format propagation and color space comparison
 
-Using ReuseBuffers when reusing a request resets its state while preserving existing stream-to-buffer associations.
+Each link compares only code and size, so links differing only in color space pass without error, while a difference in code or size returns -EINVAL.
 
 ```mermaid
 flowchart TB
-  v1["Completed request"]
-  v2["ReuseBuffers"]
-  v3["Preserve buffer associations"]
-  v4["Reset controls and result <br/>metadata"]
-  v5["Fence path"]
-  v6["Default and buffer <br/>reassociation"]
-  v1 -->|"Reset for reuse"| v2
-  v2 -->|"Preserve associations"| v3
-  v2 -->|"Clear previous values"| v4
-  v5 -->|"Consider reassociating <br/>buffers with required fences"| v6
+  v1["First sensor link"]
+  v2["Read source pad format"]
+  v3["Set sink pad format"]
+  v4["Return ioctl error"]
+  v5["Reflect driver-applied <br/>values"]
+  v6["Compare code and size"]
+  v7["Return EINVAL"]
+  v8["Only color space differs"]
+  v9["Next link"]
+  v1 -->|"request caller format as-is"| v3
+  v2 -->|"request format read"| v3
+  v3 -->|"return if ioctl fails"| v4
+  v3 -->|"overwrite on success"| v5
+  v5 -->|"compare result"| v6
+  v6 -->|"return if different"| v7
+  v8 -->|"passes, not a compared item"| v6
+  v6 -->|"continue if same"| v9
+  v9 -->|"re-read if not sensor"| v2
 ```
 
-ReuseBuffers clears previous controls and result metadata, but does not create new buffers in an empty buffer map. It is not established here whether it also clears the frame metadata on the buffers themselves.
+The first link, whose source is the sensor, requests the caller's format for the sink, and subsequent links read the active format of the source pad and request it. Even when the driver adjusts the size, setFormat succeeds and returns the adjusted value, so in tests large and zero size settings also succeed. Rejection is handled by the caller's code and size comparison. Color space is not part of this comparison, so if code and size match, it returns 0 even if color spaces differ, and the sink does not set the CSC flag. The returned color space is overwritten when the next link reads the source pad format, and the value from the last link remains with the caller, which imx8-isi writes back into the ISI sink pad configuration. Whether a call passing only a pad number is forwarded with stream 0 and the active format cannot be verified because that overload's body is not available. If the driver does not support color space, there is no value to compare.
 
-The specification says not to use this flag with fences. Consider resetting with Default and reassociating the buffers with the required fences. If a buffer still has a previous fence, reclaim it first.
+## State left after an error
 
-Controls needed for the next submission must be prepared again. If the session has a script and the queue limit has not been exceeded, it merges the values corresponding to the current queue count. The next chapter's discussion of IPA exchange explains how each frame's settings and results are produced.
+The visible code has no rollback, so links and formats applied up to the failure point remain as they are.
 
-## Source revision
+```mermaid
+flowchart TB
+  v1["Link activation failure"]
+  v2["Previously enabled link"]
+  v3["Format propagation failure"]
+  v4["Already applied format"]
+  v5["Configuration function <br/>early return"]
+  v6["Previous enabledStreams list"]
+  v1 -->|"left enabled"| v2
+  v1 -->|"passes error"| v5
+  v3 -->|"leaves applied values"| v4
+  v3 -->|"passes error"| v5
+  v5 -->|"not updated so it persists"| v6
+```
 
-`8b48f906ecdd66c3e00b24394856163a17320510`
+In format propagation, a stage that fails the code or size comparison already has its sink configuration applied, and earlier stages' settings also remain. imx8-isi clears enabledStreams after format propagation, so if link activation or format propagation fails, the stream list from the previous configuration remains. If the failure happens midway through the stream loop, the list is only partially filled. One can infer that retrying the same configuration would skip already enabled links and resume from the remaining ones, but I did not verify whether callers outside these files recover from this or whether the kernel keeps the active format.
 
-**Design records** · [`Documentation/guides/application-developer.rst`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst)
+## Scope covered by tests
 
-Automated checks only. Human review pending.
+The provided tests check only link flags and size correction on vimc; path selection and color space comparison are not covered.
+
+The link test observes on vimc whether the flag changes after setEnabled and whether deactivating an immutable link fails, and it is skipped if vimc is absent. The format test checks whether an unrealistic size on Scaler pad 0 is corrected and succeeds. Neither test calls init, initLinks, or configure of MediaPipeline, so candidate changes from active routes, state after a failed enable, and results for links differing only in color space are conclusions from code reading only. The simple handler's link and format configuration has no body, so the same conclusions were not applied. Two things to check directly: change only one route to inactive and compare how the path log differs. After inducing a failure, read the link and format state directly from the device to confirm.
