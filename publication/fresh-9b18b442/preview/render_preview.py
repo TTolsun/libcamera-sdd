@@ -23,7 +23,7 @@ title = "libcamera SDD · 초안"
 groups = {"start": {"ko": "시작하기"}, "vendor": {"ko": "For Vendor"}, "dev": {"ko": "For Developer"}}
 # Topics overlap with the current edition but chapter numbers have changed.
 items = [
-    ("start", "두 판 비교하기", "한국어 초안 4편을 공개판과 비교할 수 있습니다. 각 글에서 관련 주제를 새 탭으로 열어 보세요.", "index", "공개판 첫 화면"),
+    ("start", "한눈에 보기", "현재 1~4장을 검토하고 있습니다.", "index", "첫 화면"),
     ("vendor", "공개 API와 반환값", "기술 검토에서 오류가 발견됐습니다. 연결이 끊겼을 때 모든 호출이 -ENODEV를 반환하지는 않습니다. 구성과 요청 생성은 nullptr을 반환할 수 있습니다.", "index", "공개판 입문"),
     ("dev", "CameraManager와 스레드", "설계 검토 후 수정 대기 중입니다. 재시작 시 이전 초기화 상태를 읽는 경로와 다음 팩토리로 넘어가는 조건이 그림에 빠져 있습니다.", "chapter-02", "팩토리와 핸들러 수명"),
     ("dev", "미디어 장치 열거와 인계", "설계 검토 후 수정 대기 중입니다. udev에서 처리를 보류하는 조건과 sysfs로 전환하는 경로가 일부 그림에서 본문과 다릅니다.", "chapter-01", "장치 검색과 획득"),
@@ -31,9 +31,18 @@ items = [
 ]
 names = ["index.md"] + [f"chapter-{i:02}.md" for i in range(1, 5)]
 texts = {name: (source/"ko"/name).read_text("utf8") for name in names[1:]}
-texts["index.md"] = "# libcamera 설계 문서 비교\n\n## 새 원고 읽기\n\n" + "\n\n".join(
-    f"- [{texts[name].splitlines()[0][2:]}]({name})" for name in names[1:]
-) + "\n\n## 검토 범위\n\n새 목차는 libcamera 소스에서 다시 구성했습니다. 같은 번호의 장이 서로 다른 주제를 다룰 수 있습니다. 본문 위의 비교 링크는 주제가 가까운 공개판 문서로 연결됩니다.\n\n네 편 모두 초안입니다. 첫 세 편은 검토에서 발견한 문제를 수정하기 전이며, 마지막 글은 수정 후 최종 설계 검토를 기다리고 있습니다. 다운로드 파일에는 이 비교판의 한국어 원고만 담았습니다.\n"
+texts["index.md"] = """# 한눈에 보기
+
+카메라를 사용하는 쪽에서 시작하려면 1장을, 카메라가 시스템에 등록되는 과정을 따라가려면 2장부터 4장까지 읽어 보세요.
+
+## 카메라를 사용하는 앱을 개발할 때
+
+[1장 공개 API와 반환값](chapter-01.md)에서 앱이 카메라를 선택하고 캡처를 준비하는 순서를 살펴보세요. 연결이 끊겼을 때의 반환값은 본문 위의 검토 메모도 함께 확인하세요.
+
+## 처음 구현 코드를 살펴볼 때
+
+[2장 CameraManager와 스레드](chapter-02.md)에서 카메라 관리가 어느 스레드에서 시작되는지 확인하세요. 이어서 [3장 미디어 장치 열거와 인계](chapter-03.md)에서 발견한 장치가 어디로 넘어가는지, [4장 핸들러 매칭과 카메라 등록](chapter-04.md)에서 그 장치가 어떻게 카메라로 등록되는지 따라가세요.
+"""
 if root.exists() and any(root.iterdir()):
     raise ValueError("Use a new output directory")
 root.mkdir(parents=True, exist_ok=True)
