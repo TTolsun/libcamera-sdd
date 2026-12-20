@@ -1,10 +1,10 @@
 # libcamera SDD
 
-## 한국어 설계서 미리보기
+## libcamera 한눈에 보기
 
-[전체 아키텍처와 핵심 동작 흐름](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/index.html) · [한국어 원고 22장](https://ttolsun.github.io/libcamera-sdd/upstream/reader-preview-9b18b442/ko-22.zip)
+[전체 아키텍처와 핵심 동작 흐름](https://ttolsun.github.io/libcamera-sdd/) · [원고 ZIP](https://ttolsun.github.io/libcamera-sdd/reader/drafts.zip) · [이전 한영판](https://ttolsun.github.io/libcamera-sdd/previous.html)
 
-장치 검색부터 지연된 프레임 메모리 반환까지 살펴봅니다. Android Direct 버퍼의 펜스 반환 경로는 교차 검토 중이라 이번 미리보기에서 제외했습니다. 아래에서 기존 한영판도 계속 이용할 수 있습니다.
+한국어 23장과 스트림 구성, 대기열, 버퍼 소유권을 다룬 세 장의 영문을 수록했습니다. 검토용 설계서이며, 영문 대조와 사람의 기술 승인은 구분합니다.
 
 ## 카메라가 요청을 거절하면 어떤 상태가 남을까요?
 
