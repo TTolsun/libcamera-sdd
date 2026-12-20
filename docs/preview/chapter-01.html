@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공개 API 호출 순서와 단계별 반환값 · libcamera SDD · 초안</title><link rel="stylesheet" href="./assets/reading.css?v=4ffb99e45f"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD · 초안</a>
+<div class="header-actions"><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="libcamera-SDD-·-초안.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-SDD-·-초안.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><a href="manuscripts.zip" download="libcamera-preview.zip" style="display:block;padding:.4rem .65rem">초안 전체 (.zip)</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html">두 판 비교하기</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>For Vendor</summary><a href="chapter-01.html" aria-current="page">공개 API와 반환값</a></details><details class="nav-group" data-nav-id="group-ef260e9aa3c673af240d17a2" open><summary>For Developer</summary><a href="chapter-02.html">CameraManager와 스레드</a><a href="chapter-03.html">미디어 장치 열거와 인계</a><a href="chapter-04.html">핸들러 매칭과 카메라 등록</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">For Vendor <span>/</span> 공개 API 호출 순서와 단계별 반환값</p><h1>공개 API 호출 순서와 단계별 반환값</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#section-1">호출 순서와 갈라지는 반환값</a></li>
+<li><a href="#section-2">관리자 시작과 id 조회</a></li>
+<li><a href="#section-3">점유 획득의 두 거절 경로</a></li>
+<li><a href="#section-4">구성 생성이 nullptr을 돌려주는 조건</a></li>
+<li><a href="#section-5">구성 검증과 적용의 이중 검사</a></li>
+<li><a href="#section-6">캡처 시작과 요청 생성 조건</a></li>
+<li><a href="#section-7">요청 제출의 검사 순서와 0의 의미</a></li>
+<li><a href="#section-8">테스트가 확인하는 범위</a></li>
+</ul>
+</div>
+</details><article><p class="edition-note"><strong>초안</strong> · 기술 검토에서 오류가 발견됐습니다. 연결이 끊겼을 때 모든 호출이 -ENODEV를 반환하지는 않습니다. 구성과 요청 생성은 nullptr을 반환할 수 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/index.html" target="_blank" rel="noopener noreferrer">기존판에서 공개판 입문 보기 ↗</a></p><h2 id="section-1">호출 순서와 갈라지는 반환값</h2>
+<p>같은 순서로 호출해도 id가 없으면 돌려받을 Camera가 없고, acquire()의 -EBUSY도 원인에 따라 뒤따르는 반환값이 달라집니다. 파이프라인 점유가 실패해 Available에 남은 경우에만 configure()와 start()가 -EACCES로 이어지고, 이미 획득한 Camera라면 현재 상태에서 호출을 계속할 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;관리자 시작&quot;]
+  v2[&quot;카메라 조회&quot;]
+  v3[&quot;포인터 없음 종료&quot;]
+  v4[&quot;점유 획득&quot;]
+  v5[&quot;연결 해제 후 -ENODEV&quot;]
+  v6[&quot;상태 검사 거절&quot;]
+  v7[&quot;점유 실패 후 -EACCES&quot;]
+  v8[&quot;구성 생성과 검증&quot;]
+  v9[&quot;구성 적용 호출&quot;]
+  v10[&quot;구성 거절&quot;]
+  v11[&quot;캡처 시작&quot;]
+  v12[&quot;요청 제출&quot;]
+  v1 --&gt;|&quot;0 반환&quot;| v2
+  v2 --&gt;|&quot;id 없음: nullptr&quot;| v3
+  v2 --&gt;|&quot;id 있음: Camera 반환&quot;| v4
+  v4 --&gt;|&quot;연결 해제: -ENODEV, 이후 &lt;br/&gt;호출도 -ENODEV&quot;| v5
+  v4 --&gt;|&quot;이미 획득한 상태: -EBUSY, &lt;br/&gt;상태 유지&quot;| v6
+  v4 --&gt;|&quot;파이프라인 점유 실패: &lt;br/&gt;-EBUSY, Available 유지&quot;| v7
+  v4 --&gt;|&quot;점유 성공: 0 반환, Acquired&quot;| v8
+  v6 --&gt;|&quot;Acquired 또는 &lt;br/&gt;Configured이면 이어 갈 수 &lt;br/&gt;있음&quot;| v8
+  v8 --&gt;|&quot;Valid 또는 제자리 보정된 &lt;br/&gt;Adjusted&quot;| v9
+  v9 --&gt;|&quot;내부 재검증이 Valid 아님: &lt;br/&gt;-EINVAL&quot;| v10
+  v9 --&gt;|&quot;0 반환: Configured&quot;| v11
+  v11 --&gt;|&quot;0 반환: Running&quot;| v12</pre>
+<p>호출을 순서대로 부르면 끝까지 성공하거나 단계마다 같은 종류의 오류가 나오리라 예상하기 쉽지만, 조회 단계는 오류 코드 없이 nullptr로 끝납니다. 이 분기에서는 호출할 Camera가 없으므로 이후 반환값 자체가 존재하지 않아서, 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. acquire()의 -EBUSY는 두 곳에서 나오고 이후 결과가 다릅니다. 상태 검사가 거절한 Camera는 기존 상태를 유지하므로 Acquired나 Configured라면 configure()로 이어 갈 수 있고, 파이프라인 점유가 실패한 Camera는 Available에 남아 configure()와 start()가 -EACCES를 돌려줍니다. 연결이 끊긴 Camera는 어느 단계에서든 -ENODEV가 우선합니다. 구성 단계에서는 호출자가 validate()로 Valid, Adjusted, Invalid를 확인한 뒤에도 configure()가 내부에서 validate()를 다시 호출하고, Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. 구성이 제자리에서 보정되었다면 재검증이 통과할 수 있지만, validate() 뒤에 구성을 다시 바꾸면 거절될 수 있습니다. 마지막 요청 제출이 0을 돌려줘도 촬영이 끝난 것은 아니며, 이 호출은 촬영 완료를 기다리지 않습니다.</p>
+<h2 id="section-2">관리자 시작과 id 조회</h2>
+<p>start()는 초기화에 실패하면 -ENODEV를 돌려주고, get()은 id가 없으면 오류 코드 대신 nullptr을 돌려줍니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;스레드 시작&quot;]
+  v2[&quot;초기화 실행&quot;]
+  v3[&quot;열거자 생성과 열거&quot;]
+  v4[&quot;-ENODEV 반환&quot;]
+  v5[&quot;0 반환&quot;]
+  v6[&quot;id 조회&quot;]
+  v7[&quot;nullptr 반환&quot;]
+  v8[&quot;Camera 반환&quot;]
+  v9[&quot;이후 호출 대상 없음&quot;]
+  v10[&quot;점유 획득 진행&quot;]
+  v1 --&gt;|&quot;초기화 완료까지 대기&quot;| v2
+  v2 --&gt;|&quot;init 호출&quot;| v3
+  v3 --&gt;|&quot;열거자 없음 또는 열거 실패: &lt;br/&gt;스레드 종료 후 반환&quot;| v4
+  v3 --&gt;|&quot;둘 다 통과&quot;| v5
+  v5 --&gt;|&quot;get 호출&quot;| v6
+  v6 --&gt;|&quot;id 없음&quot;| v7
+  v6 --&gt;|&quot;id 일치&quot;| v8
+  v7 --&gt;|&quot;호출자가 nullptr 확인&quot;| v9
+  v8 --&gt;|&quot;nullptr 아님&quot;| v10</pre>
+<p>id가 없는 분기에서 get()이 nullptr을 돌려주면 acquire() 이후에는 호출할 대상이 없으므로, 이 분기에는 뒤 단계 반환값 자체가 존재하지 않습니다. acquire()는 첫 줄에서 _d()로 멤버에 접근하고 nullptr 검사가 없으므로, nullptr로 호출하는 경로는 이 코드가 반환값을 정의하지 않은 동작입니다. 따라서 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. 카메라가 하나도 없을 때 start()가 0을 돌려주는지는 발췌에 없어 확인하지 못했습니다.</p>
+<h2 id="section-3">점유 획득의 두 거절 경로</h2>
+<p>acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패에서 나오고, 앞은 기존 상태를 유지하며 뒤는 Available에 남아 이후 반환값이 서로 다릅니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;연결 해제 검사&quot;]
+  v2[&quot;상태 검사&quot;]
+  v3[&quot;파이프라인 점유 요청&quot;]
+  v4[&quot;-ENODEV 반환&quot;]
+  v5[&quot;-EBUSY 반환 기존 상태 유지&quot;]
+  v6[&quot;-EBUSY 반환 Available 유지&quot;]
+  v7[&quot;Acquired 전이&quot;]
+  v8[&quot;0 반환&quot;]
+  v1 --&gt;|&quot;연결 해제됨&quot;| v4
+  v1 --&gt;|&quot;연결됨&quot;| v2
+  v2 --&gt;|&quot;Available 아님: -EACCES를 &lt;br/&gt;-EBUSY로 변환&quot;| v5
+  v2 --&gt;|&quot;Available&quot;| v3
+  v3 --&gt;|&quot;점유 실패: Info 로그&quot;| v6
+  v3 --&gt;|&quot;점유 성공&quot;| v7
+  v7 --&gt;|&quot;0 반환&quot;| v8</pre>
+<p>연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나오며, 이후 호출도 -ENODEV를 돌려줍니다. 이미 Acquired, Configured, Running인 Camera에서 다시 호출하면 상태 검사가 거절하고 상태를 바꾸지 않습니다. 이때 뒤따르는 호출은 현재 상태에 따라 달라지는데, configure()는 Acquired와 Configured에서 허용되고 start()는 Configured에서만 허용되므로 -EACCES가 보장되지 않습니다. 반면 파이프라인이 점유를 거절하면 상태 변경 호출이 실행되지 않아 Camera가 Available에 남고, 그 뒤 configure()와 start()는 -EACCES를 돌려줍니다. 호출자는 이 경우 acquire() 반환값에서 멈춰야 합니다. 다른 프로세스의 점유가 이 경로에 해당할 수 있지만, 파이프라인 acquire가 false를 돌려주는 원인이 그것뿐인지는 발췌로 확인되지 않습니다. 두 경로는 반환값이 같아서 호출자가 이미 획득했는지 스스로 아는지, 그리고 상태 거절은 Error 로그를 남기고 파이프라인 거절은 Info 로그를 남긴다는 점으로 구별합니다.</p>
+<h2 id="section-4">구성 생성이 nullptr을 돌려주는 조건</h2>
+<p>generateConfiguration()은 오류 코드 없이 nullptr 하나로 세 가지 거절을 알리고, 상태 검사 범위가 Available부터 Running까지여서 acquire() 없이도 호출할 수 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;연결 해제 검사&quot;]
+  v2[&quot;역할 수 검사&quot;]
+  v3[&quot;파이프라인 생성&quot;]
+  v4[&quot;nullptr 연결 해제&quot;]
+  v5[&quot;nullptr 역할 초과&quot;]
+  v6[&quot;nullptr 생성 실패&quot;]
+  v7[&quot;구성 반환&quot;]
+  v1 --&gt;|&quot;연결 해제됨&quot;| v4
+  v1 --&gt;|&quot;연결됨&quot;| v2
+  v2 --&gt;|&quot;roles 수가 streams 수 초과&quot;| v5
+  v2 --&gt;|&quot;초과 아님&quot;| v3
+  v3 --&gt;|&quot;파이프라인이 nullptr 반환&quot;| v6
+  v3 --&gt;|&quot;구성 반환&quot;| v7</pre>
+<p>상태 검사의 허용 범위는 이름 배열의 순서상 모든 상태를 포함하므로, 상태 불일치로 nullptr이 나오거나 Error 로그가 남는 경로는 없다고 읽힙니다. 다만 열거형 선언이 발췌에 없어 이 판단은 이름 배열 순서에서 추정한 것입니다. 반환값만으로는 세 원인을 구별할 수 없고, 로그로는 파이프라인 실패만 Debug 로그로 가려집니다. 연결 해제와 roles 초과는 로그가 없어서 로그로도 구별되지 않습니다. UVC는 스트림이 하나뿐이라 roles를 둘 이상 넘기면 파이프라인에 닿기 전에 거절되고, roles가 비어 있으면 빈 구성을 돌려줍니다. 빈 구성은 오류가 아닙니다.</p>
+<h2 id="section-5">구성 검증과 적용의 이중 검사</h2>
+<p>configure()는 호출자가 이미 validate()를 했더라도 내부에서 validate()를 다시 호출하고, Valid가 아니면 Adjusted도 -EINVAL로 거절합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;호출자 검증&quot;]
+  v2[&quot;상태 검사&quot;]
+  v3[&quot;-EACCES 또는 -ENODEV&quot;]
+  v4[&quot;스트림 연결 지우기&quot;]
+  v5[&quot;내부 재검증&quot;]
+  v6[&quot;-EINVAL 반환&quot;]
+  v7[&quot;파이프라인 적용&quot;]
+  v8[&quot;파이프라인 오류 반환&quot;]
+  v9[&quot;스트림 확인&quot;]
+  v10[&quot;Configured 전이&quot;]
+  v11[&quot;-EINVAL 반환, 활성 스트림 &lt;br/&gt;비움&quot;]
+  v12[&quot;0 반환&quot;]
+  v1 --&gt;|&quot;구성 전달&quot;| v2
+  v2 --&gt;|&quot;Acquired 또는 Configured &lt;br/&gt;아님&quot;| v3
+  v2 --&gt;|&quot;상태 통과&quot;| v4
+  v4 --&gt;|&quot;모든 항목에 setStream &lt;br/&gt;nullptr&quot;| v5
+  v5 --&gt;|&quot;Valid 아님: Adjusted 포함&quot;| v6
+  v5 --&gt;|&quot;Valid&quot;| v7
+  v7 --&gt;|&quot;0 아닌 값: activeStreams#95;와 &lt;br/&gt;상태 불변&quot;| v8
+  v7 --&gt;|&quot;0 반환&quot;| v9
+  v9 --&gt;|&quot;stream이 null인 항목 있음&quot;| v11
+  v9 --&gt;|&quot;모든 stream 설정됨&quot;| v10
+  v10 --&gt;|&quot;0 반환&quot;| v12</pre>
+<p>validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다.</p>
+<h2 id="section-6">캡처 시작과 요청 생성 조건</h2>
+<p>start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;상태 검사&quot;]
+  v2[&quot;거절 반환&quot;]
+  v3[&quot;controls 복사 후 보정&quot;]
+  v4[&quot;파이프라인 시작&quot;]
+  v5[&quot;오류 반환&quot;]
+  v6[&quot;Running 전이&quot;]
+  v7[&quot;0 반환&quot;]
+  v1 --&gt;|&quot;Configured 아님: -EACCES &lt;br/&gt;또는 -ENODEV&quot;| v2
+  v1 --&gt;|&quot;Configured이고 controls 있음&quot;| v3
+  v1 --&gt;|&quot;Configured이고 controls &lt;br/&gt;없음: nullptr 전달&quot;| v4
+  v3 --&gt;|&quot;복사본 전달&quot;| v4
+  v4 --&gt;|&quot;0 아닌 값: 상태는 &lt;br/&gt;Configured 유지&quot;| v5
+  v4 --&gt;|&quot;0 반환&quot;| v6
+  v6 --&gt;|&quot;0 반환&quot;| v7</pre>
+<p>점유 획득이 거절된 채 구성을 건너뛰고 start()를 부르면 Available 상태라 -EACCES를 받습니다. UVC는 시작 실패 때 버퍼를 해제하고 오류를 돌려주고, virtual은 항상 0을 돌려줍니다. 실패 뒤 재시도할 수 있는지는 파이프라인별 정리에 달려 있어 Camera 계층만으로는 보장할 수 없습니다. createRequest()는 Configured부터 호출할 수 있어 start() 전에도 요청을 만들 수 있지만, 만든 요청을 제출하려면 Running이어야 합니다.</p>
+<h2 id="section-7">요청 제출의 검사 순서와 0의 의미</h2>
+<p>queueRequest()는 여섯 가지 검사를 순서대로 통과해야 하며, 0은 요청이 접수되었다는 뜻이지 촬영이 끝났다는 뜻이 아닙니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;상태 검사&quot;]
+  v2[&quot;소유 카메라 검사&quot;]
+  v3[&quot;요청 상태 검사&quot;]
+  v4[&quot;controls 검사&quot;]
+  v5[&quot;버퍼 존재 검사&quot;]
+  v6[&quot;스트림 검사&quot;]
+  v7[&quot;비동기 접수&quot;]
+  v8[&quot;0 반환&quot;]
+  v9[&quot;-EACCES 또는 -ENODEV&quot;]
+  v10[&quot;-EXDEV&quot;]
+  v11[&quot;-EINVAL&quot;]
+  v1 --&gt;|&quot;Running 아님&quot;| v9
+  v1 --&gt;|&quot;Running&quot;| v2
+  v2 --&gt;|&quot;다른 카메라가 만든 요청&quot;| v10
+  v2 --&gt;|&quot;같은 카메라&quot;| v3
+  v3 --&gt;|&quot;RequestPending 아님&quot;| v11
+  v3 --&gt;|&quot;대기 상태&quot;| v4
+  v4 --&gt;|&quot;controls 정보 다름&quot;| v11
+  v4 --&gt;|&quot;일치&quot;| v5
+  v5 --&gt;|&quot;버퍼 없음&quot;| v11
+  v5 --&gt;|&quot;버퍼 있음&quot;| v6
+  v6 --&gt;|&quot;활성 스트림 밖 버퍼&quot;| v11
+  v6 --&gt;|&quot;모두 활성 스트림&quot;| v7
+  v7 --&gt;|&quot;접수 직후 반환&quot;| v8</pre>
+<p>앞선 단계에서 구성 적용이 중간에 실패해 활성 스트림이 비워졌다면 모든 버퍼가 스트림 검사에서 -EINVAL로 거절됩니다. 접수 뒤의 처리 오류는 이 반환값에 나타나지 않고 요청 완료 통지로 전달됩니다. 정확한 비동기 실행 방식은 호출 전달 구현이 발췌에 없어 확인하지 못했습니다.</p>
+<h2 id="section-8">테스트가 확인하는 범위</h2>
+<p>제공된 테스트는 공개 헤더가 내부 정의를 노출하지 않는지 컴파일 시점에 확인할 뿐 위의 반환값을 하나도 실행하지 않습니다.</p>
+<p>이 테스트는 카메라를 열거하지도 Camera 메서드를 호출하지도 않습니다. 따라서 앞에서 정리한 반환값과 상태 유지 규칙은 소스와 주석에서 읽은 내용이고, 실행으로 확인한 관찰값이 아닙니다. 실제 카메라나 virtual 파이프라인으로 같은 호출 순서를 실행해 각 단계의 반환값을 비교하면 이 정리를 검증할 수 있습니다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="index.html"><small>이전</small>libcamera 설계 문서 비교 ←</a><a class="next" href="chapter-02.html"><small>다음</small>CameraManager의 스레드 경계와 시작·정지 결과 →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#section-1">호출 순서와 갈라지는 반환값</a></li>
+<li><a href="#section-2">관리자 시작과 id 조회</a></li>
+<li><a href="#section-3">점유 획득의 두 거절 경로</a></li>
+<li><a href="#section-4">구성 생성이 nullptr을 돌려주는 조건</a></li>
+<li><a href="#section-5">구성 검증과 적용의 이중 검사</a></li>
+<li><a href="#section-6">캡처 시작과 요청 생성 조건</a></li>
+<li><a href="#section-7">요청 제출의 검사 순서와 0의 의미</a></li>
+<li><a href="#section-8">테스트가 확인하는 범위</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "storageRoot": "./"}</script><script defer src="./assets/site.js?v=4ffb99e45f"></script><script defer src="./assets/reader-tools.js?v=4ffb99e45f"></script></body></html>
