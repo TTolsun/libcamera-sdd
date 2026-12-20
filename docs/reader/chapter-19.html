@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요청별 버퍼 소유권과 완료 후 전달의 경계 · libcamera SDD</title><link rel="stylesheet" href="./assets/reading.css?v=4ffb99e45f"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD</a>
+<div class="header-actions"><a href="en-19.html">English</a> <a href="drafts.zip">ZIP</a> <button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-8779a905898386e47543f08a" open><summary>시작하기</summary><a href="index.html">처음 읽는 분께</a></details><details class="nav-group" data-nav-id="group-46d4b006a65d828f157a07eb" open><summary>For Vendor</summary><a href="chapter-01.html">장치 검색과 획득</a><a href="chapter-02.html">팩토리와 핸들러 수명</a><a href="chapter-03.html">외부 카메라와 버퍼 소유권</a></details><details class="nav-group" data-nav-id="group-e61d29fa6bc5aa761c835357" open><summary>For Developer</summary><a href="chapter-04.html">스트림 후보와 제한</a><a href="chapter-05.html">센서와 스트림 구성</a><a href="chapter-06.html">GStreamer 재협상</a><a href="chapter-07.html">링크와 형식 협상</a><a href="chapter-08.html">스트림과 플레인 범위</a><a href="chapter-09.html">버퍼 임포트와 자원 회수</a><a href="chapter-10.html">펜스 등록과 소유권</a><a href="chapter-11.html">요청 대기열과 완료 순서</a><a href="chapter-12.html">버퍼 완료와 요청 완료</a><a href="chapter-13.html">재설정 실패와 V4L2 소유권</a><a href="chapter-14.html">V4L2 요청 풀과 대기 목록</a><a href="chapter-15.html">IPA 모듈과 프록시</a><a href="chapter-16.html">프레임 번호와 센서 제어 이력</a><a href="chapter-17.html">공통 AGC 입력과 프레임별 결과</a><a href="chapter-18.html">지연 제어와 요청 완료</a><a href="chapter-19.html" aria-current="page">요청별 버퍼 소유권</a><a href="chapter-20.html">요청 재사용과 싱크 해제</a><a href="chapter-21.html">파일 싱크와 출력 이름</a><a href="chapter-22.html">중단 시 요청 취소와 결과 전달</a><a href="chapter-23.html">프레임 메모리와 할당자 수명</a></details><details class="nav-group" data-nav-id="group-ba118bf7fc9c1aedc1edb28a" open><summary>English</summary><a href="en-04.html">Stream candidate selection and per-pipeline stream limit</a><a href="en-11.html">Request queue and completion order boundary</a><a href="en-19.html">Per-request buffer ownership and post-completion delivery boundary</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">For Developer <span>/</span> 요청별 버퍼 소유권과 완료 후 전달의 경계</p><h1>요청별 버퍼 소유권과 완료 후 전달의 경계</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#section-1">등록 거부 조건과 완료 처리의 분리</a></li>
+<li><a href="#section-2">요청 기술자의 수명과 큐잉 순서</a></li>
+<li><a href="#section-3">Direct 펜스의 반환 책임과 실패 경로</a></li>
+<li><a href="#section-4">Internal과 Mapped 후처리의 오류 분기와 완료 조건</a></li>
+<li><a href="#section-5">초기화 자체 오류 조건과 장치 열기</a></li>
+<li><a href="#section-6">cookie 분리와 GstBuffer 참조 해제</a></li>
+<li><a href="#section-7">GStreamer 요청 생성과 풀 획득 실패의 정리</a></li>
+<li><a href="#section-8">멀티 스트림 테스트가 확인하는 범위</a></li>
+</ul>
+</div>
+</details><article><h2 id="section-1">등록 거부 조건과 완료 처리의 분리</h2>
+<p>addBuffer는 세 검사 중 하나에 걸리면 요청을 바꾸지 않고 음수를 돌려주지만, Android와 GStreamer 호출부는 반환값을 읽지 않고 다음 단계로 넘어가므로 거부된 버퍼의 결과는 완료 처리에서 갈립니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;addBuffer 호출&quot;]
+  v2[&quot;거부되어 음수 반환&quot;]
+  v3[&quot;호출부가 반환값 무시&quot;]
+  v4[&quot;Direct, 맵 조회 없이 성공 &lt;br/&gt;처리&quot;]
+  v5[&quot;Internal과 Mapped, 원본 못 &lt;br/&gt;찾아 Error&quot;]
+  v1 --&gt;|&quot;세 검사 중 하나 걸림&quot;| v2
+  v2 --&gt;|&quot;반환값 안 읽음&quot;| v3
+  v3 --&gt;|&quot;Direct 스트림&quot;| v4
+  v3 --&gt;|&quot;후처리 스트림&quot;| v5</pre>
+<p>addBuffer는 맵과 대기 목록을 바꾸기 전에 세 가지를 순서대로 검사합니다. 스트림이 null이면 -EINVAL, 버퍼에 이전 펜스가 붙어 있으면 -EEXIST, 같은 스트림에 이미 버퍼가 있으면 다시 -EEXIST를 돌려줍니다. 두 -EEXIST는 반환값만으로 구분되지 않으므로, 원인을 알려면 호출 전 상태를 따로 확인해야 합니다.</p>
+<p>중복 등록은 호출부마다 대응이 다릅니다. Mapped는 requestedStreams로 중복을 미리 피하지만, Direct와 Internal에는 등록 전 중복 검사가 없어서 같은 스트림이 두 번 들어오면 두 번째가 그대로 거부됩니다. 세 호출부가 모두 반환값을 읽지 않으므로 거부는 어디에도 기록되지 않고 다음 단계로 이어집니다.</p>
+<p>Direct 버퍼는 거부돼도 요청 맵에 들어가지 않는데, 완료 콜백은 맵 조회 없이 Success로 표시하고 요청 전체가 RequestComplete가 아닐 때만 Error로 바꿉니다. 그래서 채워지지 않은 버퍼가 OK로 나갈 수 있습니다. 고객사가 이 결과를 정상 프레임으로 소비하면 빈 화면이 그대로 노출됩니다.</p>
+<p>Internal과 Mapped 버퍼는 후처리에서 원본 버퍼를 찾지 못하면 Error가 됩니다. 다만 같은 스트림에 먼저 등록된 버퍼가 있으면 그 버퍼가 원본으로 찾아져서 Error가 되지 않을 수 있습니다. 따라서 Error가 나오지 않았다는 사실만으로 거부가 없었다고 판단하면 안 됩니다.</p>
+<p>먼저 세 호출부가 정말 반환값을 읽지 않는 형태인지 확인하십시오. 그런 다음 addBuffer 반환값을 로그로 남겨서 음수가 실제로 나오는지 살펴보시기 바랍니다.</p>
+<h2 id="section-2">요청 기술자의 수명과 큐잉 순서</h2>
+<p>Android는 요청마다 기술자를 만들어 libcamera 요청과 Direct 프레임 버퍼를 함께 묶고, 큐에 넣기 전에 실패하면 결과 없이 반환하며, 큐에 들어간 기술자는 결과 콜백이 반환된 뒤에야 사라집니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;기술자 생성 후 단계&quot;]
+  v2[&quot;반환, 결과 없음&quot;]
+  v3[&quot;Flushing 기술자&quot;]
+  v4[&quot;큐 등록과 queueRequest&quot;]
+  v5[&quot;큐 앞부터 결과 전송&quot;]
+  v1 --&gt;|&quot;버퍼 생성 실패&quot;| v2
+  v1 --&gt;|&quot;컨트롤 변환 실패&quot;| v2
+  v1 --&gt;|&quot;카메라 시작 실패&quot;| v2
+  v1 --&gt;|&quot;상태 Flushing&quot;| v3
+  v1 --&gt;|&quot;그 밖의 상태&quot;| v4
+  v3 --&gt;|&quot;앞 기술자 완료 뒤&quot;| v5
+  v4 --&gt;|&quot;완료 콜백 이후&quot;| v5</pre>
+<p>처리 함수는 검증에 실패하면 -EINVAL로 끝냅니다. 통과하면 기술자를 만들고 스트림별 StreamBuffer를 채우는데, Direct 프레임 버퍼 생성이 실패해 frameBuffer가 null이면 -ENOMEM을 반환하고 컨트롤 변환이 실패하면 그 값을 반환합니다. 카메라 시작이 실패해도 그 값을 반환합니다.</p>
+<p>이 세 실패는 모두 기술자를 큐에 넣기 전에 일어나므로 지역 기술자가 함수와 함께 사라지고, capture result는 전혀 보내지지 않습니다. Direct 프레임 버퍼를 만들지 못하면 지역 변수 acquireFence가 펜스를 닫습니다. 컨트롤 변환이나 카메라 시작에서 실패할 때는 등록에 성공한 펜스가 이미 버퍼로 넘어갔습니다. 두 경우를 구분하려면 실패 직전에 누가 펜스를 소유했는지 확인하세요.</p>
+<p>상태가 Flushing이면 기술자를 큐에 넣고 abort와 complete를 거쳐 0을 반환하며 libcamera로는 보내지 않습니다. 이 경로는 결과를 보내는 경로이지만, sendCaptureResults가 큐 앞 기술자가 pending이면 멈추므로 앞선 미완료 기술자가 있으면 결과가 지연됩니다.</p>
+<p>그 밖의 상태에서는 기술자를 큐에 넣고 queueRequest를 부른 뒤, 반환값을 읽지 않은 채 0을 반환합니다. 이 호출은 촬영 완료를 기다리지 않으므로 0이 반환됐어도 촬영이 성공했다는 뜻은 아닙니다.</p>
+<p>결과 전송은 큐 앞에서부터 기술자를 꺼내 process_capture_result 콜백을 부르고, 콜백이 반환된 뒤 지역 변수가 소멸하면서 기술자와 Direct 프레임 버퍼가 함께 해제됩니다. 큐 앞 기술자가 pending이면 뒤 기술자는 완료돼도 나가지 않으므로, 큐 앞 기술자가 언제 완료되는지를 먼저 확인하시기 바랍니다.</p>
+<h2 id="section-3">Direct 펜스의 반환 책임과 실패 경로</h2>
+<p>Direct 버퍼를 만들지 못하면 요청 자체가 중단됩니다. 반면 버퍼를 만든 뒤 등록만 거부되면 호출부가 오류를 확인하지 않아 결과가 올 수도 있습니다. 먼저 프레임 버퍼 생성 결과와 addBuffer의 반환값을 각각 확인하세요.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;Direct 획득 펜스 이동&quot;]
+  v2[&quot;결과 콜백 없이 반환&quot;]
+  v3[&quot;등록 성공, 펜스 부착&quot;]
+  v4[&quot;Flushing 결과의 펜스는 -1&quot;]
+  v5[&quot;신호됨, libcamera가 닫음&quot;]
+  v6[&quot;대기 만료, 펜스 남음&quot;]
+  v7[&quot;콜백이 buffer.fence에 복원&quot;]
+  v8[&quot;호출부 계속, 결과 가능&quot;]
+  v1 --&gt;|&quot;버퍼 생성 실패&quot;| v2
+  v1 --&gt;|&quot;등록 거부&quot;| v8
+  v1 --&gt;|&quot;등록 성공&quot;| v3
+  v3 --&gt;|&quot;상태 Flushing&quot;| v4
+  v3 --&gt;|&quot;펜스 신호됨&quot;| v5
+  v3 --&gt;|&quot;대기 만료&quot;| v6
+  v6 --&gt;|&quot;취소가 콜백에 이르면&quot;| v7</pre>
+<p>Direct 획득 펜스는 buffer.fence에서 지역 변수로 먼저 옮겨져 Fence 래퍼에 담긴 채 addBuffer로 넘어갑니다. 따라서 이후에 누가 닫고 누가 돌려주는지는 경로에 따라 갈립니다. 프레임 버퍼 생성이 실패해 -ENOMEM으로 반환하면 지역 펜스는 UniqueFD 소멸자가 reset으로 닫고, 이 경로는 결과를 보내지 않으므로 release fence 값 자체가 존재하지 않습니다.</p>
+<p>release fence가 -1이라고 해서 등록에 실패했다고 단정할 수 없습니다. 처음부터 펜스가 없었거나 정상적으로 신호가 와서 libcamera가 닫은 경우에도 같은 값이 나옵니다. addBuffer가 거부됐는데도 진행해서 결과가 전송되는 경우에는 펜스가 지역 래퍼에서 닫히고 buffer.fence로 복구되지 않으며, Flushing 결과에서는 등록 때 펜스가 이동되어 buffer.fence가 비어 있습니다. Flushing 결과는 앞선 미완료 기술자가 있으면 큐 순서에 따라 지연됩니다.</p>
+<p>Flushing이면 큐잉하지 않고 abort 결과를 보내는데, 발췌에는 abortRequest 호출만 있어서 붙은 펜스를 돌려주는 단계가 보이지 않는다고만 말할 수 있습니다. 프레임 버퍼가 소멸할 때 펜스가 닫히는지도 FrameBuffer 정의가 없어 확인하지 못했습니다.</p>
+<p>Flushing이 아니면 libcamera가 큐잉 전에 모든 펜스를 기다립니다. 신호된 펜스는 releaseFence로 닫혀 회수할 것이 없고, 유효하지 않은 획득 펜스는 붙지 않아 기다릴 대상이 없으므로 신호를 기다리는 다른 버퍼가 없으면 곧바로 큐잉됩니다.</p>
+<p>대기가 만료되면 timeout이 알림 대상을 비우고 요청을 취소하면서 펜스를 닫지 않아, 신호되지 않은 버퍼에는 펜스가 남습니다. 취소가 Android 완료 콜백에 이르는지는 취소 본문이 없어 추정입니다. 이르면 콜백이 Direct 버퍼마다 releaseFence로 받은 펜스를 buffer.fence에 되돌리고 abortRequest가 모든 버퍼를 Error로 바꾸므로, 남은 펜스는 반환되지 않는 것이 아니라 release fence로 전달됩니다.</p>
+<p>결과 전송은 acquire fence 자리에 -1을, release fence 자리에 buffer.fence를 넣고, 기술자 상태가 Error라 partial_result는 설정되지 않습니다. 프레임워크가 이 펜스를 어떻게 쓰는지는 코드 밖이므로, 취소 본문이 있는 소스에서 완료 콜백 도달 여부를 먼저 확인하십시오.</p>
+<h2 id="section-4">Internal과 Mapped 후처리의 오류 분기와 완료 조건</h2>
+<p>Internal과 Mapped 버퍼는 요청이 정상 완료돼야 후처리에 들어가고, 원본 부재와 펜스 대기 실패와 목적지 생성 실패 중 어디서 Error가 되는지에 따라 펜스와 풀 반환 결과가 달라집니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;정상 완료 콜백&quot;]
+  v2[&quot;원본 없음, Error, 펜스 유지&quot;]
+  v3[&quot;펜스 대기&quot;]
+  v4[&quot;대기 실패, Error, 펜스 유지&quot;]
+  v5[&quot;목적지 버퍼 생성&quot;]
+  v6[&quot;생성 실패, Error, 펜스 비움&quot;]
+  v7[&quot;작업자 큐, 비면 완료&quot;]
+  v1 --&gt;|&quot;원본 버퍼 못 찾음&quot;| v2
+  v1 --&gt;|&quot;원본 찾음&quot;| v3
+  v3 --&gt;|&quot;타임아웃이나 오류 비트&quot;| v4
+  v3 --&gt;|&quot;대기 성공&quot;| v5
+  v5 --&gt;|&quot;목적지 무효&quot;| v6
+  v5 --&gt;|&quot;큐잉 성공&quot;| v7</pre>
+<p>Internal과 Mapped는 libcamera가 펜스를 기다리지 않으므로 완료 콜백이 항목마다 직접 처리합니다. 요청 상태가 RequestComplete가 아니면 이 단계 전체를 건너뛰고 abort로 끝나며, 이때 두 스트림의 획득 펜스는 buffer.fence에 남은 채 release fence로 나가고 Internal 풀 버퍼를 돌려주는 호출은 보이지 않습니다.</p>
+<p>정상 완료라면 항목마다 먼저 요청 맵에서 원본 버퍼를 찾습니다. 못 찾으면 Error로 표시하고 항목을 지우는데, 이 분기는 process를 부르지 않으므로 펜스를 기다리지 않고 buffer.fence가 그대로 release fence로 나가며 풀 반환 호출도 없습니다.</p>
+<p>원본을 찾았고 펜스가 유효하면 poll을 한 번에 최대 300ms 기다립니다. 타임아웃은 -ETIME, POLLERR나 POLLNVAL은 -EINVAL이며 이때 펜스는 buffer.fence에 남습니다. 성공 판정은 두 오류 비트가 없다는 조건뿐이어서 POLLIN을 직접 확인하지 않고, EINTR나 EAGAIN 재시도마다 300ms가 새로 시작되므로 총 대기는 더 길어질 수 있습니다.</p>
+<p>대기에 성공하면 펜스를 reset으로 비운 뒤 목적지 버퍼를 만듭니다. 목적지가 유효하지 않으면 이미 비워진 상태에서 -EINVAL을 반환하므로 release fence는 -1입니다. 풀 반환은 process 실패에서만 보이며, 호출한 쪽은 오류를 받으면 버퍼를 Error로 표시하고 항목을 지우며 내부 버퍼를 풀에 돌려줍니다.</p>
+<p>Error 표시는 오류 통지를 보내고 기술자 전체 상태도 Error로 바꿉니다. 큐잉 루프는 mutex 아래에서 돌고 완료 슬롯은 그 밖에서만 실행되므로, 항목이 모두 동기 실패로 지워지면 완료 콜백이 직접 요청을 완료합니다. 그렇지 않으면 작업자의 완료나 Error 통지가 항목을 지워 가다 비는 시점에 완료됩니다.</p>
+<p>작업자는 flush되면 큐에 남은 항목에 Error를 알리지만 소멸자 경로에는 그런 통지가 없고, 이는 남은 항목이 있을 때에 한정됩니다. Error가 난 항목은 원본 부재, 대기 실패, 목적지 생성 실패의 세 위치별로 release fence 값을 로그로 확인하시기 바랍니다.</p>
+<h2 id="section-5">초기화 자체 오류 조건과 장치 열기</h2>
+<p>initialize 본문이 직접 만드는 -EINVAL은 위치 속성이 없고 facing이 -1일 때와 회전 속성이 없고 rotation이 -1일 때의 두 곳이며, 최종 반환값은 capabilities_.initialize가 정합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;위치 속성 없고 설정 있음&quot;]
+  v2[&quot;facing이 -1이라 -EINVAL&quot;]
+  v3[&quot;회전 속성 없고 설정 있음&quot;]
+  v4[&quot;rotation이 -1이라 -EINVAL&quot;]
+  v5[&quot;위치와 회전 확정&quot;]
+  v6[&quot;capabilities#95; 반환값&quot;]
+  v1 --&gt;|&quot;facing이 -1&quot;| v2
+  v1 --&gt;|&quot;facing이 유효&quot;| v3
+  v3 --&gt;|&quot;rotation이 -1&quot;| v4
+  v3 --&gt;|&quot;rotation이 유효&quot;| v5
+  v5 --&gt;|&quot;마지막 호출&quot;| v6</pre>
+<p>첫 번째 -EINVAL은 libcamera 위치 속성이 없고 설정 데이터가 있으며 그 facing 값이 -1일 때 나옵니다. 두 번째는 회전 속성이 없고 설정 데이터가 있으며 rotation 값이 -1일 때 나옵니다. 위치와 회전은 서로 독립적으로 검사되므로 한쪽만 유효해도 다른 쪽에서 실패할 수 있습니다.</p>
+<p>속성도 설정도 없으면 위치는 External, 회전은 0으로 정해지고 오류가 되지 않습니다. 속성이 있을 때 회전은 360에서 rotation을 뺀 값을 360으로 나눈 나머지로 바꿔 시계 방향 값으로 씁니다. 외부 카메라일 때만 설정 facing이 -1이 아니면 설정 값이 속성보다 우선하고, 둘이 다르면 경고만 남깁니다.</p>
+<p>마지막에는 capabilities_.initialize의 반환값을 그대로 돌려줍니다. 그 함수가 어떤 조건에서 -EINVAL이나 다른 오류를 내는지는 본문이 없어 확인하지 못했습니다.</p>
+<p>생성자는 요청 완료 신호를 requestComplete에 연결하고, 위치를 전면, 회전을 0, 제조사와 모델을 기본값으로 두며, 속성 파일을 열 수 없으면 조용히 반환합니다. open은 acquire가 실패하면 로그를 남기고 그 값을 그대로 반환하며 camera3Device_를 채우지 않고, open이 initialize를 먼저 요구하는 검사는 보이지 않습니다.</p>
+<p>새 카메라를 붙일 때는 설정 파일에 facing과 rotation이 모두 있는지 먼저 확인하십시오.</p>
+<h2 id="section-6">cookie 분리와 GstBuffer 참조 해제</h2>
+<p>GstBuffer 참조는 attach가 FrameBuffer의 cookie에 실어 두고 detach가 cookie를 0으로 지우는 순간 호출자에게 한 번만 넘어가며, 분리 전에 래퍼가 소멸하면 요청 맵에 등록되어 cookie가 남은 버퍼만 해제됩니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;attach, cookie 기록&quot;]
+  v2[&quot;detach, cookie 0으로 지움&quot;]
+  v3[&quot;호출자가 push에 넘김&quot;]
+  v4[&quot;래퍼 소멸, cookie 남음&quot;]
+  v5[&quot;소멸자가 unref&quot;]
+  v6[&quot;거부된 버퍼, 해제 경로 안 &lt;br/&gt;보임&quot;]
+  v1 --&gt;|&quot;detach 호출&quot;| v2
+  v2 --&gt;|&quot;참조 한 번 이전&quot;| v3
+  v1 --&gt;|&quot;분리 전 소멸&quot;| v4
+  v4 --&gt;|&quot;맵에 있고 cookie 있음&quot;| v5
+  v1 --&gt;|&quot;addBuffer 거부&quot;| v6</pre>
+<p>attach는 addBuffer의 결과와 무관하게 cookie에 GstBuffer 주소를 기록합니다. detach는 패드의 스트림으로 요청 맵을 찾아 없으면 nullptr을 돌려주고, 있으면 cookie를 읽어 0으로 지운 뒤 반환하므로 참조는 호출자에게 한 번만 넘어갑니다. 호출자인 processRequest는 그 버퍼나 복사본을 gst_pad_push에 넘기고, 규약상 push가 참조를 가져가며, 복사에 실패하면 직접 unref합니다.</p>
+<p>분리 전에 래퍼가 소멸하면 소멸자가 요청 맵을 돌며 cookie가 남은 버퍼만 unref합니다. 이런 소멸은 취소된 요청이 완료 콜백에 오는 경우, 풀 획득 실패로 큐잉을 포기하는 경우, processRequest가 -EPIPE를 반환하는 경우의 세 곳에서 일어납니다. 마지막 경우에는 이미 분리한 패드를 제외한 나머지 패드의 버퍼가 해제되고, 정상 종료에서는 등록된 패드가 모두 분리되어 해제할 것이 없습니다.</p>
+<p>addBuffer가 거부된 패드가 있어도 큐잉은 계속되므로 등록된 다른 패드의 버퍼는 정상적으로 분리될 수 있습니다. 그러나 거부된 FrameBuffer는 요청 맵에 없으므로 cookie가 남아 있어도 소멸자의 순회에 보이지 않고, 그 참조를 해제하는 경로는 제공된 범위에 없습니다.</p>
+<p>같은 스트림에서 두 번 분리하면 두 번째는 nullptr이며, 패드 정의가 없어 두 패드가 한 스트림을 가질 수 있는지는 확인하지 못했습니다. processRequest는 분리 결과를 null 검사 없이 다음 호출에 넘기므로 nullptr이 오는 경우의 동작도 확인하지 못했고, 풀로 돌아오는 경로는 GStreamer의 풀 규약에 달려 있습니다.</p>
+<p>거부된 패드의 GstBuffer 참조가 누수되는지는 실제로 거부가 일어나는 상황을 만들어 확인하시기 바랍니다.</p>
+<h2 id="section-7">GStreamer 요청 생성과 풀 획득 실패의 정리</h2>
+<p>한 패드의 풀 획득이 실패하면 요청은 큐잉되지 않고 -ENOBUFS로 끝나며 래퍼 소멸이 앞선 패드의 등록된 버퍼만 해제하지만, addBuffer 거부는 큐잉을 막지 않는다는 점이 다릅니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;패드별 풀 획득&quot;]
+  v2[&quot;획득 실패, ENOBUFS&quot;]
+  v3[&quot;앞 패드 등록 버퍼만 해제&quot;]
+  v4[&quot;addBuffer 거부&quot;]
+  v5[&quot;큐잉 계속, 거부 패드 정리 &lt;br/&gt;안 보임&quot;]
+  v6[&quot;queuedRequests#95;에 등록&quot;]
+  v1 --&gt;|&quot;버퍼 없음이나 준비 실패&quot;| v2
+  v2 --&gt;|&quot;래퍼 소멸&quot;| v3
+  v1 --&gt;|&quot;등록 거부&quot;| v4
+  v4 --&gt;|&quot;반환값 안 읽음&quot;| v5
+  v5 --&gt;|&quot;모든 패드 통과 뒤&quot;| v6</pre>
+<p>GStreamer 소스는 항상 존재하는 src 패드와 요청 시 만드는 src_%u 패드를 가집니다. 요청 패드 생성 함수 본문은 제공되지 않아 생성 실패 처리는 확인하지 못했습니다. queueRequest는 요청을 만들지 못하면 -ENOMEM을 반환합니다.</p>
+<p>패드마다 풀에서 버퍼를 얻는데, 버퍼를 얻지 못하거나 준비가 실패하면 GST_FLOW_ERROR가 됩니다. 준비가 실패하면 꺼낸 버퍼를 큐에 되돌린 뒤 같은 오류를 반환하며 이때 buffer-notify 신호는 내지 않습니다. 호출부는 두 원인을 구분하지 않고 -ENOBUFS를 반환하고, 지역 래퍼가 사라지면서 앞선 패드에 붙인 버퍼 중 요청 맵에 등록되어 cookie가 남은 것만 해제됩니다.</p>
+<p>컨트롤은 모든 버퍼를 얻은 뒤 큐잉 직전에 적용되므로 이 실패에서는 소비되지 않습니다. 큐잉 전에 반환하므로 그 요청의 완료 결과도 생기지 않습니다. 반환된 오류를 호출한 쪽이 어떻게 복구하는지는 제공된 범위에 없습니다.</p>
+<p>addBuffer 거부는 반응이 다릅니다. 반환값을 읽지 않으므로 큐잉이 계속되고, 등록된 다른 패드는 완료 뒤 정상적으로 분리될 수 있습니다. 거부된 패드는 cookie가 남은 채 정리 경로가 보이지 않습니다.</p>
+<p>이 거부가 실제로 일어나는지는 확인하지 못했고, 펜스 인자를 넘기지 않는다는 사실만으로 풀 버퍼의 잔여 펜스 거부가 불가능하다고 단정할 수도 없습니다. 모든 패드가 성공하면 libcamera에 큐잉하고 반환값은 읽지 않은 채 래퍼를 queuedRequests_에 넣습니다. 실제로 addBuffer 거부가 일어나는지는 반환값 로그로 확인하시기 바랍니다.</p>
+<h2 id="section-8">멀티 스트림 테스트가 확인하는 범위</h2>
+<p>멀티 스트림 테스트는 두 패드를 연결해 재생을 시도하고 링크와 시작과 이벤트 처리의 성공 여부만 판정하므로, 버퍼 소유권과 실패 경로는 확인하지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;패드 두 개 링크&quot;]
+  v2[&quot;TestFail&quot;]
+  v3[&quot;시작과 이벤트 처리&quot;]
+  v4[&quot;TestPass&quot;]
+  v1 --&gt;|&quot;링크가 OK 아님&quot;| v2
+  v1 --&gt;|&quot;링크 모두 OK&quot;| v3
+  v3 --&gt;|&quot;시작이나 처리 실패&quot;| v2
+  v3 --&gt;|&quot;둘 다 TestPass&quot;| v4</pre>
+<p>run은 정적 패드 src와 요청 패드 src_%u를 queue와 fakesink로 된 두 묶음의 sink 패드에 각각 연결하고, 하나라도 링크가 OK가 아니면 TestFail을 돌려줍니다. 링크가 모두 OK여도 시작이나 이벤트 처리의 결과가 TestPass가 아니면 역시 TestFail이며, 둘 다 TestPass일 때만 통과합니다.</p>
+<p>요청 패드가 null인지 확인하는 명시적 검사는 없습니다. null이면 gst_pad_link가 OK를 돌려주지 못해 테스트가 실패할 수 있지만 실행으로 확인한 것은 아닙니다. 기반 클래스가 init과 run을 호출하는 순서, 건너뛰기 조건, 대기 시간, ERROR와 EOS 판정, 생성자 인자 2의 의미도 기반 클래스에 있어 확인하지 못했습니다.</p>
+<p>이 테스트의 관찰값에는 addBuffer 반환값, cookie 정리, 풀 획득 실패, 펜스 처리가 들어 있지 않고 Android 경로를 다루는 테스트도 제공되지 않았습니다. 따라서 통과했다는 사실이 그 경로의 정상성을 보증하지 않습니다.</p>
+<p>직접 확인하려면 먼저 processCaptureRequest의 addBuffer 호출부와 attachBuffer 호출부가 반환값을 읽지 않는 형태인지 살펴보십시오. 그다음 반환값을 로그로 남겨 음수가 나오는지 확인하시기 바랍니다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-18.html"><small>이전</small>지연 제어 병합과 요청 완료의 경계 ←</a><a class="next" href="chapter-20.html"><small>다음</small>요청 재사용과 싱크 해제의 경계 →</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#section-1">등록 거부 조건과 완료 처리의 분리</a></li>
+<li><a href="#section-2">요청 기술자의 수명과 큐잉 순서</a></li>
+<li><a href="#section-3">Direct 펜스의 반환 책임과 실패 경로</a></li>
+<li><a href="#section-4">Internal과 Mapped 후처리의 오류 분기와 완료 조건</a></li>
+<li><a href="#section-5">초기화 자체 오류 조건과 장치 열기</a></li>
+<li><a href="#section-6">cookie 분리와 GstBuffer 참조 해제</a></li>
+<li><a href="#section-7">GStreamer 요청 생성과 풀 획득 실패의 정리</a></li>
+<li><a href="#section-8">멀티 스트림 테스트가 확인하는 범위</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs"}</script><script defer src="./assets/site.js?v=4ffb99e45f"></script><script defer src="./assets/reader-tools.js?v=4ffb99e45f"></script></body></html>
