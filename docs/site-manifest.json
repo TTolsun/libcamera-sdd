@@ -394,7 +394,7 @@
     "reader/assets/reader-tools.js": "c97fa418bc3fa279589ca1e5968ce360d8c684ed4948de802a82369df6144ab0",
     "reader/assets/reading.css": "419abf98baa6d6a3fe6b72e9c299b9fb7cf918fb2d354085dae259afea9c5065",
     "reader/assets/search.json": "dedeffdec0e68056dccbb086c6bbc46685d13e3ee99ea2e32a585ed8cc89cd0f",
-    "reader/assets/site.js": "2aee74089c1a60ca9f3a0a52647951c2dc3ae245c63cf322e60a5d58dd38f912",
+    "reader/assets/site.js": "0c40827bbec96132f8648157dbeaeb94c8eaadfea2f442e8b06853a169ac5af3",
     "reader/chapter-01.html": "7d4ea4380a22f57813aaed21d0bd0dd1f66ff827ff4e00354f67cada2e228f02",
     "reader/chapter-02.html": "aac68b23d4efcd7d397afd9a775d0c12858962c585088baab2f431dfe5e475ce",
     "reader/chapter-03.html": "835dcbd0be5e60b4ae215e081f216a4b3042c9e33b171fe18b41165e3cc8c238",
@@ -441,5 +441,5 @@
     "vendor-integration.html": "715b656b2dfe9e92019b7fd95a543c1b4354189119ed001f77c648c6e034a437",
     "vendor-overview.html": "715b656b2dfe9e92019b7fd95a543c1b4354189119ed001f77c648c6e034a437"
   },
-  "build_id": "2cf4ec3ae538b358e30502cfbf7a98d16df96cb194a6dd7671724148ad523b48"
+  "build_id": "b6ea8d58ead6eaaf4d88fd476bfd59b526b6ba619090d88d06b2ecd54dcdd250"
 }
