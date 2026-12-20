@@ -1,97 +1,127 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>공통 카메라 인터페이스와 명시적 요청 완료 · libcamera 설계 문서</title><link rel="stylesheet" href="./assets/reading.css?v=2ca517c4bf"><link rel="alternate" hreflang="ko" href="chapter-01.html"><link rel="alternate" hreflang="en" href="en/chapter-01.html"></head>
+<title>장치 검색과 획득의 분기 · libcamera SDD</title><link rel="stylesheet" href="./assets/reading.css?v=4ffb99e45f"><link rel="alternate" hreflang="ko" href="chapter-01.html"><link rel="alternate" hreflang="en" href="en/chapter-01.html"><style>.language-selector summary{list-style:none}.language-selector summary::-webkit-details-marker{display:none}</style></head>
 <body><a class="skip" href="#main">본문으로 이동</a>
-<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera 설계 문서</a>
-<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="chapter-01.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/chapter-01.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="libcamera-설계-문서.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-설계-문서.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
-<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html">설계 개요</a><a href="chapter-01.html" aria-current="page">카메라 공통 API</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>ForVendor</summary><a href="chapter-02.html">카메라 탐색</a><a href="chapter-03.html">스트림과 라우팅</a><a href="chapter-04.html">센서와 RAW 검증</a></details><details class="nav-group" data-nav-id="group-88fa0d759f845b47c044c2cd" open><summary>ForDeveloper</summary><a href="chapter-05.html">장치 버퍼 준비</a><a href="chapter-06.html">요청 제출과 완료</a><a href="chapter-07.html">세션 요청 재사용</a><a href="chapter-08.html">IPA와 프레임 제어</a><a href="chapter-09.html">자동·수동 노출</a><a href="chapter-10.html">환경별 버퍼 연결</a><a href="chapter-11.html">환경별 완료와 종료</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
-<main id="main"><p class="breadcrumb">시작하기 <span>/</span> 공통 카메라 인터페이스와 명시적 요청 완료</p><h1>공통 카메라 인터페이스와 명시적 요청 완료</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>libcamera SDD</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="chapter-01.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/chapter-01.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/chapter-01.pdf" download="chapter-01.pdf" title="현재 페이지를 PDF로 다운로드" aria-label="현재 페이지를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/chapter-01.md" download="chapter-01.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.pdf" download="libcamera-SDD.pdf" title="전체 문서를 PDF로 다운로드" aria-label="전체 문서를 PDF로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="libcamera-SDD.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><a href="manuscripts.zip" download="libcamera-sdd.zip" style="display:block;padding:.35rem .65rem">한영 원고 전체 (.zip)</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-cced28c6dc3f99c2396a5eaa" open><summary>시작하기</summary><a href="index.html">처음 읽는 분께</a></details><details class="nav-group" data-nav-id="group-630ba09448af522154f38ef7" open><summary>For Vendor</summary><a href="chapter-01.html" aria-current="page">장치 검색과 획득</a><a href="chapter-02.html">팩토리와 핸들러 수명</a><a href="chapter-03.html">외부 카메라와 버퍼 소유권</a></details><details class="nav-group" data-nav-id="group-ef260e9aa3c673af240d17a2" open><summary>For Developer</summary><a href="chapter-04.html">스트림 후보와 제한</a><a href="chapter-05.html">센서와 스트림 구성</a><a href="chapter-06.html">GStreamer 재협상</a><a href="chapter-07.html">링크와 형식 협상</a><a href="chapter-08.html">스트림과 플레인 범위</a><a href="chapter-09.html">버퍼 임포트와 자원 회수</a><a href="chapter-10.html">펜스 등록과 소유권</a><a href="chapter-11.html">요청 대기열과 완료 순서</a><a href="chapter-12.html">버퍼 완료와 요청 완료</a><a href="chapter-13.html">재설정 실패와 V4L2 소유권</a><a href="chapter-14.html">V4L2 요청 풀과 대기 목록</a><a href="chapter-15.html">IPA 모듈과 프록시</a><a href="chapter-16.html">프레임 번호와 센서 제어 이력</a><a href="chapter-17.html">공통 AGC 입력과 프레임별 결과</a><a href="chapter-18.html">지연 제어와 요청 완료</a><a href="chapter-19.html">요청별 버퍼 소유권</a><a href="chapter-20.html">요청 재사용과 싱크 해제</a><a href="chapter-21.html">파일 싱크와 출력 이름</a><a href="chapter-22.html">중단 시 요청 취소와 결과 전달</a><a href="chapter-23.html">프레임 메모리와 할당자 수명</a></details></nav><p class="sidebar-note">코드에서 구조를 추출하고<br>근거와 함께 검토합니다.</p></aside>
+<main id="main"><p class="breadcrumb">For Vendor <span>/</span> 장치 검색과 획득의 분기</p><h1>장치 검색과 획득의 분기</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
 <details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
 <ul>
-<li><a href="#section-1">버퍼 완료와 요청 완료의 분리</a></li>
-<li><a href="#section-2">메타데이터와 완료 순서를 위한 명시적 완료</a></li>
-<li><a href="#section-3">Camera와 파이프라인 핸들러의 책임</a></li>
-<li><a href="#section-4">설정 검증과 핸들러 적용 조건</a></li>
-<li><a href="#section-5">요청 생성부터 완료 신호까지</a></li>
+<li><a href="#section-1">사용 중인 장치를 건너뛰는 검색</a></li>
+<li><a href="#section-2">검사 순서와 비어 있는 엔티티 조건</a></li>
+<li><a href="#section-3">정규식에서 노드 없는 일치의 위치</a></li>
+<li><a href="#section-4">nullptr과 획득 실패, 그리고 해제</a></li>
+<li><a href="#section-5">핸들러 인터페이스와 검색 구현의 연결</a></li>
+<li><a href="#section-6">테스트가 보장하는 범위와 카메라 획득의 경계</a></li>
 </ul>
 </div>
-</details><article><h2 id="section-1">버퍼 완료와 요청 완료의 분리</h2>
-<p>촬영 중 마지막 버퍼가 채워져도 애플리케이션이 기다리는 요청 완료 통지는 아직 오지 않을 수 있습니다.</p>
+</details><article><h2 id="section-1">사용 중인 장치를 건너뛰는 검색</h2>
+<p>조건이 같은 장치가 둘 있어도 첫 장치가 사용 중이면 그 장치는 검사조차 받지 않고, 결과는 뒤에 있는 사용 가능한 후보가 조건을 통과하는지에 달립니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;마지막 버퍼 완료&quot;]
-  v2[&quot;핸들러의 요청 완료 처리&quot;]
-  v3[&quot;애플리케이션의 완료 통지&quot;]
-  v1 --&gt;|&quot;자동으로 완료시키지 않는다&quot;| v2
-  v2 --&gt;|&quot;명시적으로 완료하면 이어진다&quot;| v3</pre>
-<p>공통 카메라 인터페이스는 버퍼가 모두 끝난 것만으로 요청을 완료하지 않습니다. 핸들러가 요청을 명시적으로 완료해야 애플리케이션에 신호가 전달됩니다.</p>
-<h2 id="section-2">메타데이터와 완료 순서를 위한 명시적 완료</h2>
-<p>이전에는 마지막 버퍼가 끝나면 요청도 자동으로 완료됐습니다. 이 방식에서는 핸들러가 모든 메타데이터를 기다리도록 완료를 미루거나 요청을 대기열에 넣은 순서대로 완료하도록 보장할 수 없었습니다.</p>
-<p>이를 해결하기 위해 요청 완료를 핸들러의 명시적 처리로 바꾸고, 기반 클래스에 버퍼와 요청 완료를 돕는 메서드를 추가했습니다.</p>
+  v1[&quot;장치 목록 순회&quot;]
+  v2[&quot;사용 중 확인&quot;]
+  v3[&quot;건너뜀&quot;]
+  v4[&quot;조건 검사&quot;]
+  v5[&quot;첫 일치 반환&quot;]
+  v6[&quot;목록 소진 nullptr&quot;]
+  v1 --&gt;|&quot;장치마다 확인한다&quot;| v2
+  v2 --&gt;|&quot;사용 중이면 넘긴다&quot;| v3
+  v3 --&gt;|&quot;다음 장치로 간다&quot;| v1
+  v2 --&gt;|&quot;사용 중이 아니면 보낸다&quot;| v4
+  v4 --&gt;|&quot;일치하면 돌려준다&quot;| v5
+  v4 --&gt;|&quot;불일치면 다음으로 간다&quot;| v1
+  v1 --&gt;|&quot;끝까지 가면 돌려준다&quot;| v6</pre>
+<p>검색은 목록 순서대로 장치를 보면서 사용 중인 장치를 일치 검사 없이 넘기고, 처음 일치한 장치를 돌려줍니다. 이때 장치를 획득하지는 않습니다. 따라서 사용 중인 첫 장치 뒤에 후보가 있으면 그 후보의 일치 여부가 결과를 정하고, 후보도 탈락하면 다음 후보를 보거나 nullptr로 끝납니다. 이 추론은 발췌에 있는 검색 코드에 한정되며, 사용 중 상태를 판정하는 구현은 확인해야 합니다.</p>
+<h2 id="section-2">검사 순서와 비어 있는 엔티티 조건</h2>
+<p>일치 판정은 드라이버 이름, 정확한 엔티티 이름, 정규식 순서로 진행되고, 엔티티 조건이 없으면 드라이버 이름만 검사합니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;마지막 버퍼 완료&quot;]
-  v2[&quot;기존 자동 완료&quot;]
-  v3[&quot;메타데이터·순서 처리 기회&quot;]
-  v4[&quot;핸들러의 명시적 완료&quot;]
-  v1 --&gt;|&quot;기존 방식&quot;| v2
-  v1 --&gt;|&quot;명시적 완료 방식&quot;| v3
-  v3 --&gt;|&quot;필요한 작업 후 완료&quot;| v4</pre>
-<p>핸들러는 마지막 버퍼 이후 필요한 작업을 마치고 completeRequest()를 호출해야 합니다. 이 방식은 메타데이터를 기다리고 완료 순서를 다룰 기회를 제공하지만, 필요한 처리는 각 핸들러가 맡습니다.</p>
-<p>도입 당시 기존 핸들러 세 개는 더 복잡한 처리가 필요하지 않아 버퍼 완료와 동시에 요청을 완료했습니다.</p>
-<h2 id="section-3">Camera와 파이프라인 핸들러의 책임</h2>
-<p>애플리케이션은 Camera의 공통 인터페이스로 설정과 요청을 다루고, Camera에 연결된 PipelineHandler는 하드웨어별 처리를 구현합니다.</p>
+  v1[&quot;드라이버 비교&quot;]
+  v2[&quot;정확한 이름 검사&quot;]
+  v3[&quot;정규식 검사&quot;]
+  v4[&quot;장치 일치&quot;]
+  v5[&quot;장치 불일치&quot;]
+  v1 --&gt;|&quot;이름이 다르면 거절한다&quot;| v5
+  v1 --&gt;|&quot;같으면 넘긴다&quot;| v2
+  v2 --&gt;|&quot;노드 있는 일치가 없으면 &lt;br/&gt;거절한다&quot;| v5
+  v2 --&gt;|&quot;모두 충족하면 넘긴다&quot;| v3
+  v3 --&gt;|&quot;유효 일치가 없거나 중복이면 &lt;br/&gt;거절한다&quot;| v5
+  v3 --&gt;|&quot;모두 충족하면 통과시킨다&quot;| v4</pre>
+<p>정확한 이름 조건은 이름이 같더라도 장치 노드가 비어 있으면 그 엔티티를 건너뛰고, 같은 이름의 다른 엔티티에 노드가 있으면 충족됩니다. 모든 이름이 충족되어야 정규식 검사로 넘어갑니다. 엔티티 조건이 하나도 없으면 두 반복문이 비어 있어 드라이버 이름만 같으면 일치합니다. 다만 사용 중인 장치는 그 전에 search가 걸러냅니다.</p>
+<h2 id="section-3">정규식에서 노드 없는 일치의 위치</h2>
+<p>노드 없는 정규식 일치가 먼저 나오면 건너뛰고 뒤의 유효한 일치로 통과하지만, 유효한 일치 뒤에 이름이 맞는 엔티티가 또 나오면 노드가 없더라도 불일치입니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;애플리케이션&quot;]
-  v2[&quot;Camera&quot;]
-  v3[&quot;연결된 핸들러&quot;]
-  v4[&quot;하드웨어별 구현&quot;]
-  v1 --&gt;|&quot;공통 인터페이스를 사용한다&quot;| v2
-  v2 --&gt;|&quot;핸들러를 보유한다&quot;| v3
-  v3 --&gt;|&quot;설정과 장치 요청 처리를 &lt;br/&gt;맡긴다&quot;| v4</pre>
-<p>Camera는 설정을 생성하고 적용하며 요청을 생성하고 제출합니다. 시작과 정지, 완료 신호도 제공합니다.</p>
-<p>핸들러에는 설정 생성과 적용, 버퍼 내보내기, 장치 요청 처리를 위한 구현 지점이 있으며 요청 등록과 공통 대기열 처리도 맡습니다. 애플리케이션은 같은 인터페이스를 사용하면서 카메라별 처리를 연결된 핸들러에 맡길 수 있습니다.</p>
-<h2 id="section-4">설정 검증과 핸들러 적용 조건</h2>
-<p>rkisp1이 만든 스트림 설정은 Camera가 적용 가능한 상태이고 검증 결과가 정확히 Valid여야 핸들러에 적용됩니다.</p>
+  v1[&quot;엔티티 이름 검사&quot;]
+  v2[&quot;중복 일치로 불일치&quot;]
+  v3[&quot;노드 없는 일치 건너뜀&quot;]
+  v4[&quot;유효 일치 기록&quot;]
+  v5[&quot;순회 종료 확인&quot;]
+  v6[&quot;장치 일치&quot;]
+  v7[&quot;장치 불일치&quot;]
+  v1 --&gt;|&quot;이름이 맞고 이미 기록이 &lt;br/&gt;있으면 거절한다&quot;| v2
+  v1 --&gt;|&quot;이름이 맞고 기록이 없고 &lt;br/&gt;노드가 비면 넘긴다&quot;| v3
+  v1 --&gt;|&quot;이름이 맞고 기록이 없고 &lt;br/&gt;노드가 있으면 남긴다&quot;| v4
+  v3 --&gt;|&quot;다음 엔티티로 간다&quot;| v1
+  v4 --&gt;|&quot;다음 엔티티로 간다&quot;| v1
+  v1 --&gt;|&quot;엔티티를 모두 보면 넘긴다&quot;| v5
+  v5 --&gt;|&quot;기록이 있으면 통과시킨다&quot;| v6
+  v5 --&gt;|&quot;기록이 없으면 거절한다&quot;| v7</pre>
+<p>예를 들어 이름의 일부가 맞는 엔티티가 노드 없음, 노드 있음 순서로 있으면 장치가 일치합니다. 순서가 노드 있음, 노드 없음이면 두 번째에서 중복 검사가 먼저 실행되어 오류 로그와 함께 불일치가 됩니다. 노드 없는 일치만 있어도 불일치이고, 유효한 일치가 둘이어도 불일치입니다. 정확한 이름 조건에는 이런 중복 검사가 없으므로 두 조건의 규칙이 다릅니다. 이 결과는 search가 다음 후보로 넘어가는 이유가 됩니다.</p>
+<h2 id="section-4">nullptr과 획득 실패, 그리고 해제</h2>
+<p>검색이 nullptr이든 획득이 실패하든 호출자는 같은 nullptr을 받고, 획득에 성공한 장치는 호출자가 아니라 핸들러가 소멸할 때 해제됩니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;역할별 rkisp1 설정&quot;]
-  v2[&quot;설정 검증&quot;]
-  v3[&quot;Valid&quot;]
-  v4[&quot;Adjusted 또는 Invalid&quot;]
-  v5[&quot;핸들러의 설정 적용&quot;]
-  v6[&quot;설정 재검토&quot;]
-  v1 --&gt;|&quot;검증한다&quot;| v2
-  v2 --&gt;|&quot;유효하면 판정한다&quot;| v3
-  v2 --&gt;|&quot;조정되거나 불가능하면 &lt;br/&gt;판정한다&quot;| v4
-  v3 --&gt;|&quot;허용 상태에서 적용한다&quot;| v5
-  v4 --&gt;|&quot;이번 적용을 거부한다&quot;| v6</pre>
-<p>rkisp1 핸들러는 요청된 역할에 맞춰 선택한 경로에서 설정을 생성하고, 적용할 때 센서와 파이프라인을 설정합니다. Adjusted는 값이 가능한 쪽으로 바뀌었다는 뜻이지만 해당 호출에서는 적용하지 않으므로, 애플리케이션이 조정된 값을 받아들일지 다른 값을 시도할지 판단해야 합니다.</p>
-<p>Invalid는 자동 조정이 불가능하다는 뜻입니다. 핸들러에서 적용 오류가 나거나 적용 후 스트림 연결이 누락된 경우에도 정상 적용으로 이어지지 않습니다.</p>
-<h2 id="section-5">요청 생성부터 완료 신호까지</h2>
-<p>Camera에서 요청을 만드는 것과 장치에 제출하는 것은 별개의 일입니다.</p>
+  v1[&quot;검색 호출&quot;]
+  v2[&quot;일치 없음 nullptr&quot;]
+  v3[&quot;획득 시도&quot;]
+  v4[&quot;획득 실패 nullptr&quot;]
+  v5[&quot;보관 후 반환&quot;]
+  v6[&quot;핸들러 소멸 해제&quot;]
+  v1 --&gt;|&quot;일치가 없으면 돌려준다&quot;| v2
+  v1 --&gt;|&quot;일치 장치를 받으면 넘긴다&quot;| v3
+  v3 --&gt;|&quot;false면 돌려준다&quot;| v4
+  v3 --&gt;|&quot;true면 넘긴다&quot;| v5
+  v5 --&gt;|&quot;소멸 시 release한다&quot;| v6</pre>
+<p>획득 실패 때는 다른 후보를 다시 찾지 않고 곧바로 nullptr을 돌려줍니다. 호출자가 nullptr을 받으면 일치가 없었는지 획득이 실패했는지 반환값으로는 알 수 없고, 실패 처리와 정리는 호출자의 match 구현이 맡습니다. 성공한 장치는 핸들러의 목록에 들어가며 문서는 호출자가 직접 해제하지 않는다고 설명합니다. search만 호출해서 직접 획득한 장치는 이 목록에 없으므로 호출자가 해제해야 합니다. 일부 장치만 획득한 실패 경로의 정리는 발췌로 확인되지 않습니다.</p>
+<h2 id="section-5">핸들러 인터페이스와 검색 구현의 연결</h2>
+<p>핸들러는 열거기와 조건 클래스를 포인터와 참조로만 알고, 실제 검색은 acquireMediaDevice 안의 search 호출로 연결됩니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;요청 생성과 등록&quot;]
-  v2[&quot;요청 제출 검사&quot;]
-  v3[&quot;핸들러의 요청 처리&quot;]
-  v4[&quot;마지막 버퍼 완료&quot;]
-  v5[&quot;명시적 요청 완료&quot;]
-  v6[&quot;완료 신호&quot;]
-  v1 --&gt;|&quot;제출할 때 검사한다&quot;| v2
-  v2 --&gt;|&quot;유효한 요청을 처리한다&quot;| v3
-  v3 --&gt;|&quot;버퍼 완료를 처리한다&quot;| v4
-  v4 --&gt;|&quot;자동으로 요청을 완료하지 &lt;br/&gt;않는다&quot;| v5
-  v5 --&gt;|&quot;완료 시 알린다&quot;| v6</pre>
-<p>Camera는 Configured 또는 Running 상태에서 요청을 만들어 핸들러에 등록합니다. 제출할 때는 Running 상태인지와 요청의 소속, 버퍼와 활성 스트림 등을 검사하며, 핸들러는 공통 요청 처리와 하드웨어별 장치 요청 처리를 나누어 맡습니다.</p>
-<p>완료 신호가 항상 정상 촬영을 뜻하지는 않습니다. 요청별 완료 절차는 요청 제출과 완료에서, 연결된 장치에 사용할 핸들러의 선택은 카메라 탐색과 파이프라인 핸들러 매칭에서 확인할 수 있습니다.</p></article><section class="evidence"><h2 id="page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/commit/b2c06cf40975398eb56be74fa3cd5d1b7b13cb50"><code>b2c06cf40975</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="index.html"><small>이전</small>서로 다른 카메라에서 촬영 요청이 처리되기까지 ←</a><a class="next" href="chapter-02.html"><small>다음</small>카메라 탐색과 파이프라인 핸들러 매칭 →</a></nav>
+  v1[&quot;카메라 매니저&quot;]
+  v2[&quot;핸들러 match&quot;]
+  v3[&quot;acquireMediaDevice&quot;]
+  v4[&quot;DeviceEnumerator::search&quot;]
+  v5[&quot;DeviceMatch::match&quot;]
+  v6[&quot;MediaDevice::acquire&quot;]
+  v1 --&gt;|&quot;열거기를 넘겨 호출한다&quot;| v2
+  v2 --&gt;|&quot;조건과 함께 호출할 수 있다&quot;| v3
+  v3 --&gt;|&quot;조건을 넘긴다&quot;| v4
+  v4 --&gt;|&quot;사용 가능 장치마다 호출한다&quot;| v5
+  v3 --&gt;|&quot;일치 장치를 받으면 호출한다&quot;| v6</pre>
+<p>헤더에는 두 클래스의 전방 선언과 순수 가상 match, acquireMediaDevice 선언이 있고 구현 파일에서 search가 호출됩니다. 문서에 따르면 같은 파이프라인이 여러 개일 때 match가 인스턴스마다 다시 호출되어 남은 장치를 찾습니다. 다만 카메라 매니저의 반복 코드와 하위 핸들러의 match 구현은 발췌에 없으므로, 그 호출 연결은 문서 설명으로만 두고 실제 코드에서 확인해야 합니다.</p>
+<h2 id="section-6">테스트가 보장하는 범위와 카메라 획득의 경계</h2>
+<p>테스트는 MediaDevice의 획득과 해제 상태만 확인하며, 검색의 사용 중 건너뛰기와 카메라 획득은 이 테스트 밖에 있습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;첫 acquire 성공&quot;]
+  v2[&quot;해제 전 acquire 실패&quot;]
+  v3[&quot;release&quot;]
+  v4[&quot;다시 acquire 성공&quot;]
+  v5[&quot;마지막 release&quot;]
+  v1 --&gt;|&quot;이어서 시도한다&quot;| v2
+  v2 --&gt;|&quot;실패 후 호출한다&quot;| v3
+  v3 --&gt;|&quot;이어서 시도한다&quot;| v4
+  v4 --&gt;|&quot;마지막으로 호출한다&quot;| v5</pre>
+<p>이 순서는 한 번 획득한 장치를 해제 전에 다시 획득할 수 없고, 해제 후에는 다시 획득할 수 있다는 점만 보여 줍니다. 검색 결과, 정규식 규칙, 핸들러 소멸 해제는 테스트 설정에 없습니다. Camera::acquire는 별도의 층에서 PipelineHandler::acquire를 통해 보관한 장치를 잠그고, 실패하면 -EBUSY를 돌려줍니다. 다음에는 MediaDevice의 busy, acquire, lock 구현을 열어 이 상태들이 같은지 확인해 보세요.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="index.html"><small>이전</small>libcamera 한눈에 보기 ←</a><a class="next" href="chapter-02.html"><small>다음</small>팩토리 선택과 핸들러 수명 →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
 <ul>
-<li><a href="#section-1">버퍼 완료와 요청 완료의 분리</a></li>
-<li><a href="#section-2">메타데이터와 완료 순서를 위한 명시적 완료</a></li>
-<li><a href="#section-3">Camera와 파이프라인 핸들러의 책임</a></li>
-<li><a href="#section-4">설정 검증과 핸들러 적용 조건</a></li>
-<li><a href="#section-5">요청 생성부터 완료 신호까지</a></li>
+<li><a href="#section-1">사용 중인 장치를 건너뛰는 검색</a></li>
+<li><a href="#section-2">검사 순서와 비어 있는 엔티티 조건</a></li>
+<li><a href="#section-3">정규식에서 노드 없는 일치의 위치</a></li>
+<li><a href="#section-4">nullptr과 획득 실패, 그리고 해제</a></li>
+<li><a href="#section-5">핸들러 인터페이스와 검색 구현의 연결</a></li>
+<li><a href="#section-6">테스트가 보장하는 범위와 카메라 획득의 경계</a></li>
 </ul>
 </div>
 </nav></aside></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
 <dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
-<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "glossary": "glossary.html", "terms": "4f178e7d5d"}</script><script defer src="./assets/site.js?v=2ca517c4bf"></script><script defer src="./assets/reader-tools.js?v=2ca517c4bf"></script></body></html>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko", "storageRoot": "./"}</script><script defer src="./assets/site.js?v=4ffb99e45f"></script><script defer src="./assets/reader-tools.js?v=4ffb99e45f"></script></body></html>

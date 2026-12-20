@@ -1,0 +1,192 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요청 재사용과 싱크 해제의 경계</title><link rel="stylesheet" href="../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-20.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-20.md" download="chapter-20.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>요청 재사용과 싱크 해제의 경계</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
+<article><h2 id="d1-section-1">완료 요청의 세 갈래</h2>
+<p>완료된 요청이 항상 다시 큐에 들어가는 것은 아니며, 취소된 요청, 이번 처리로 한도에 도달한 요청, 싱크가 붙잡은 요청은 세션이 재제출하지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;완료 콜백 수신&quot;]
+  v2[&quot;취소 상태 검사&quot;]
+  v3[&quot;이벤트 루프에 위임&quot;]
+  v4[&quot;기존 한도 검사&quot;]
+  v5[&quot;싱크 전달&quot;]
+  v6[&quot;완료 횟수 증가&quot;]
+  v7[&quot;한도 도달 검사&quot;]
+  v8[&quot;완료 신호 발신&quot;]
+  v9[&quot;보유 여부 검사&quot;]
+  v10[&quot;재설정과 재제출&quot;]
+  v11[&quot;재사용 없이 종료&quot;]
+  v1 --&gt;|&quot;먼저 확인한다&quot;| v2
+  v2 --&gt;|&quot;취소가 아니면 넘긴다&quot;| v3
+  v2 --&gt;|&quot;취소면 반환한다&quot;| v11
+  v3 --&gt;|&quot;나중에 실행한다&quot;| v4
+  v4 --&gt;|&quot;한도 0이거나 미달이면 &lt;br/&gt;진행한다&quot;| v5
+  v4 --&gt;|&quot;이미 도달했으면 반환한다&quot;| v11
+  v5 --&gt;|&quot;반환 뒤 진행한다&quot;| v6
+  v6 --&gt;|&quot;검사한다&quot;| v7
+  v7 --&gt;|&quot;이번에 도달하면 발신한다&quot;| v8
+  v8 --&gt;|&quot;재사용하지 않는다&quot;| v11
+  v7 --&gt;|&quot;미달이면 검사한다&quot;| v9
+  v9 --&gt;|&quot;true이거나 싱크가 없으면 &lt;br/&gt;수행한다&quot;| v10
+  v9 --&gt;|&quot;false면 싱크에 맡긴다&quot;| v11</pre>
+<p>완료 콜백은 카메라 매니저 스레드를 막지 않으려고 취소 요청을 바로 버리고 나머지를 이벤트 루프로 넘깁니다. 이벤트 루프에서는 이미 한도에 도달했다면 아무것도 하지 않고 돌아가며, 그렇지 않으면 정보를 만들어 싱크에 넘긴 뒤에야 완료 횟수를 올립니다. 이번 처리로 한도에 도달하면 captureDone을 발신하고 끝나므로, 싱크가 true를 돌려줘도 그 요청은 재사용되지 않습니다. 한도가 0이면 두 검사가 모두 건너뛰어 captureDone은 발신되지 않고 촬영은 SIGINT까지 이어집니다.</p>
+<h2 id="d1-section-2">요청과 버퍼의 소유 관계</h2>
+<p>버퍼는 세션의 할당자가 소유하고, 요청은 스트림별 맵과 대기 집합으로 그 버퍼를 가리킬 뿐입니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;세션 할당자&quot;]
+  v2[&quot;프레임 버퍼&quot;]
+  v3[&quot;세션 요청 목록&quot;]
+  v4[&quot;요청&quot;]
+  v5[&quot;스트림별 맵&quot;]
+  v6[&quot;대기 집합&quot;]
+  v7[&quot;싱크&quot;]
+  v1 --&gt;|&quot;소유한다&quot;| v2
+  v3 --&gt;|&quot;소유한다&quot;| v4
+  v4 --&gt;|&quot;보관한다&quot;| v5
+  v5 --&gt;|&quot;가리킨다&quot;| v2
+  v4 --&gt;|&quot;추적한다&quot;| v6
+  v6 --&gt;|&quot;가리킨다&quot;| v2
+  v2 --&gt;|&quot;요청 연결을 기록한다&quot;| v4
+  v7 --&gt;|&quot;false일 때 일시 보유한다&quot;| v4</pre>
+<p>세션은 스트림마다 버퍼를 할당하고 요청 하나에 스트림별로 같은 인덱스의 버퍼를 연결합니다. 버퍼 하나가 완료되면 요청은 그 버퍼를 대기 집합에서 빼고 버퍼의 요청 연결을 끊으며, 대기 집합이 비면 요청 완료를 보고할 수 있습니다. 버퍼 하나만 취소돼도 요청 전체가 취소 상태가 됩니다. 정지할 때 세션은 싱크, 요청 목록, 할당자 순서로 정리하지만, 요청 소멸이 버퍼에 접근하는지는 발췌에서 확인되지 않으므로 이 순서가 필수인지는 단정하지 않습니다.</p>
+<h2 id="d1-section-3">싱크 반환값과 해제 신호</h2>
+<p>싱크가 true를 돌려주거나 싱크가 없으면 세션이 바로 재사용하고, false를 돌려주면 싱크가 requestProcessed를 발신할 때까지 세션은 그 요청을 재제출하지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;싱크 processRequest 호출&quot;]
+  v2[&quot;true 또는 싱크 없음&quot;]
+  v3[&quot;false 반환&quot;]
+  v4[&quot;싱크가 요청 보유&quot;]
+  v5[&quot;requestProcessed 발신&quot;]
+  v6[&quot;sinkRelease 실행&quot;]
+  v7[&quot;ReuseBuffers 재설정&quot;]
+  v8[&quot;큐 한도 검사와 재제출&quot;]
+  v1 --&gt;|&quot;true를 받으면 진행한다&quot;| v2
+  v1 --&gt;|&quot;false를 받으면 분기한다&quot;| v3
+  v2 --&gt;|&quot;한도 미달이면 즉시 수행한다&quot;| v7
+  v3 --&gt;|&quot;일시 보유시킨다&quot;| v4
+  v4 --&gt;|&quot;처리를 마치면 일으킨다&quot;| v5
+  v5 --&gt;|&quot;연결된 슬롯을 호출한다&quot;| v6
+  v6 --&gt;|&quot;수행한다&quot;| v7
+  v7 --&gt;|&quot;이어서 호출한다&quot;| v8</pre>
+<p>문서상 false를 돌려준 싱크는 요청을 일시 소유하고, stop이 먼저 호출되면 동기적으로 해제해야 합니다. 해제 신호가 오면 sinkRelease가 ReuseBuffers 재설정과 queueRequest만 수행하며 완료 횟수는 보지 않습니다. 그래서 싱크가 요청을 붙잡는 동안 완료 횟수는 오르는데 큐 횟수는 뒤처질 수 있고, 한도 도달 뒤에 해제된 요청이 큐에 들어갈 가능성이 코드상 있습니다. 이는 코드에서 끌어낸 추론이고 실행으로 확인하지 않았으며, 그런 요청의 완료는 처리 함수의 첫 검사에서 버려집니다. stop에서 해제할 때 신호를 발신하는지는 문서에 없습니다.</p>
+<h2 id="d1-section-4">큐 한도와 재제출 실패</h2>
+<p>큐 한도는 완료 한도와 별도로 queueRequest 안에서 검사되고, 한도가 0이면 거절하지 않으며 도달했으면 오류 없이 0을 돌려줍니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;queueRequest 진입&quot;]
+  v2[&quot;한도 검사&quot;]
+  v3[&quot;카메라 호출 없이 0 반환&quot;]
+  v4[&quot;스크립트 제어값 병합&quot;]
+  v5[&quot;큐 횟수 증가&quot;]
+  v6[&quot;카메라 큐 호출&quot;]
+  v7[&quot;결과 반환&quot;]
+  v8[&quot;초기 제출 검사&quot;]
+  v9[&quot;재사용 경로&quot;]
+  v1 --&gt;|&quot;먼저 비교한다&quot;| v2
+  v2 --&gt;|&quot;한도가 있고 도달했으면 &lt;br/&gt;수행한다&quot;| v3
+  v2 --&gt;|&quot;그 외에는 진행한다&quot;| v4
+  v4 --&gt;|&quot;병합 뒤 올린다&quot;| v5
+  v5 --&gt;|&quot;이어서 호출한다&quot;| v6
+  v6 --&gt;|&quot;반환값을 전달한다&quot;| v7
+  v7 --&gt;|&quot;초기 제출에서는 음수를 &lt;br/&gt;검사해 중단한다&quot;| v8
+  v7 --&gt;|&quot;재사용 경로에서는 값을 &lt;br/&gt;버린다&quot;| v9</pre>
+<p>스크립트가 있으면 이 시점에 해당 프레임의 제어값이 병합되며, reuse가 제어값을 먼저 비우므로 이전 프레임 값은 이어지지 않습니다. 횟수 증가가 카메라 호출보다 앞서므로 호출이 실패해도 queueCount_와 병합된 제어값은 남습니다. 초기 제출 루프는 음수 반환만 오류로 보고 카메라와 싱크를 멈추지만, 한도 도달로 얻은 0은 성공으로 지나가 제출되지 않은 요청이 목록에 남습니다. 완료 처리와 해제 신호의 두 재사용 경로는 반환값을 확인하지 않으므로 재제출 실패가 조용히 사라집니다.</p>
+<h2 id="d1-section-5">reuse 플래그와 펜스</h2>
+<p>ReuseBuffers는 맵의 버퍼를 유지하고 기본값은 맵을 비우며, 두 경로 모두 제어값과 요청 메타데이터를 비우지만 펜스는 되살리지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;완료 시 연결 해제&quot;]
+  v2[&quot;reuse 진입&quot;]
+  v3[&quot;플래그 검사&quot;]
+  v4[&quot;버퍼 재연결과 대기 등록&quot;]
+  v5[&quot;버퍼 맵 비움&quot;]
+  v6[&quot;Pending 복귀&quot;]
+  v7[&quot;제어값과 메타데이터 초기화&quot;]
+  v8[&quot;호출자 addBuffer&quot;]
+  v9[&quot;펜스 재첨부&quot;]
+  v1 --&gt;|&quot;뒤이어 호출된다&quot;| v2
+  v2 --&gt;|&quot;플래그를 확인한다&quot;| v3
+  v3 --&gt;|&quot;ReuseBuffers면 수행한다&quot;| v4
+  v3 --&gt;|&quot;기본값이면 수행한다&quot;| v5
+  v4 --&gt;|&quot;이어서 복귀시킨다&quot;| v6
+  v5 --&gt;|&quot;이어서 복귀시킨다&quot;| v6
+  v6 --&gt;|&quot;함께 비운다&quot;| v7
+  v5 --&gt;|&quot;비운 맵을 호출자가 채우게 &lt;br/&gt;한다&quot;| v8
+  v8 --&gt;|&quot;필요하면 새 펜스를 붙인다&quot;| v9</pre>
+<p>완료된 버퍼는 요청 연결이 끊긴 상태이므로, ReuseBuffers는 이 연결을 복원하고 대기 집합을 다시 채웁니다. 기본값은 맵을 비우기 때문에 호출자가 addBuffer로 다시 채워야 하고, 이 단계에서 펜스도 새로 붙일 수 있습니다. 문서는 ReuseBuffers가 펜스를 재사용하지 않으니 펜스를 쓸 때 이 플래그를 쓰지 말라고 하며, cam은 펜스를 쓰지 않으므로 ReuseBuffers 경로가 맞습니다. 펜스 처리 실패로 완료된 버퍼에는 펜스가 남아 있어, 호출자가 releaseFence로 회수해야 다시 addBuffer를 쓸 수 있다고 문서에 적혀 있습니다. 기본 reuse 뒤 대기 집합이 어떻게 정리되는지는 reset 본문이 없어 확인하지 못했습니다.</p>
+<h2 id="d1-section-6">테스트가 확인한 범위</h2>
+<p>두 테스트는 같은 재사용 API를 서로 다른 조건으로 확인하지만, 그 결과는 해당 테스트 설정에서의 관찰값이지 일반적인 보장이 아닙니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;만료 대상 요청 큐&quot;]
+  v2[&quot;신호 없는 펜스 대기&quot;]
+  v3[&quot;요청 취소 완료&quot;]
+  v4[&quot;상태와 펜스 검사&quot;]
+  v5[&quot;재제출 생략&quot;]
+  v6[&quot;신호 대상 요청&quot;]
+  v7[&quot;10ms 뒤 eventfd 기록&quot;]
+  v8[&quot;성공 완료&quot;]
+  v9[&quot;펜스 비어 있음 검사&quot;]
+  v10[&quot;reuse 후 재제출&quot;]
+  v1 --&gt;|&quot;기다린다&quot;| v2
+  v2 --&gt;|&quot;만료되면 일으킨다&quot;| v3
+  v3 --&gt;|&quot;검증한다&quot;| v4
+  v4 --&gt;|&quot;통과해도 큐에 넣지 않는다&quot;| v5
+  v6 --&gt;|&quot;타이머를 시작한다&quot;| v7
+  v7 --&gt;|&quot;펜스를 신호한다&quot;| v8
+  v8 --&gt;|&quot;검사한다&quot;| v9
+  v9 --&gt;|&quot;통과하면 수행한다&quot;| v10</pre>
+<p>capture 테스트는 펜스 없이 ReuseBuffers로 순환시키고, 취소된 요청은 재제출하지 않으며, 완료 요청 수와 성공 버퍼 수가 같은지 비교합니다. fence 테스트는 기본 reuse와 addBuffer로 버퍼를 다시 넣고, 만료된 요청이 취소 상태로 완료되어 원래 fd의 유효한 펜스가 회수되는지, 신호된 요청은 완료 뒤 펜스가 비어 있는지를 봅니다. 요청 번호와 10ms 타이머는 이 테스트의 설정이고, 펜스 타임아웃 길이와 카메라 설정은 발췌에 없습니다. 직접 확인할 일로는 싱크가 false를 돌려주는 구성에서 촬영 한도를 작게 두고, captureDone 이후 sinkRelease가 요청을 큐에 다시 넣는지 로그로 살펴보시기 바랍니다.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>

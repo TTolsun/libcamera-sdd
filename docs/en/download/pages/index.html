@@ -1,158 +1,110 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How capture requests are processed across different cameras</title><link rel="stylesheet" href="../../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>libcamera at a Glance</title><link rel="stylesheet" href="../../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>How capture requests are processed across different cameras</h1><div class="reader-start"><section><h3>ForVendor</h3><a href="../../chapter-02.html">Camera Discovery →</a></section><section><h3>ForDeveloper</h3><a href="../../chapter-05.html">Device Buffer Preparation →</a></section></div><p><a href="../../glossary.html">Glossary</a> · <a href="../../component-index.html">Code index</a></p><div class="page-state"><span class="review-state">Review copy</span></div>
-<article><p>Even after the last buffer in a capture session is filled, buffer completion alone does not mean the entire request is complete. The pipeline handler must explicitly complete the request, and request completion notifications are delivered in submission order.</p>
-<h2 id="d1-section-1">Contents</h2>
-<ol>
-<li><a href="../../chapter-01.html">The Common Camera Interface and Explicit Request Completion</a></li>
-<li><a href="../../chapter-02.html">Camera discovery and pipeline handler matching</a></li>
-<li><a href="../../chapter-03.html">Capture Session Stream Configuration and Multi-Camera Routing</a></li>
-<li><a href="../../chapter-04.html">Validating RAW formats and sizes for sensors and paths</a></li>
-<li><a href="../../chapter-05.html">Frame Buffers and Capture Device Import Preparation</a></li>
-<li><a href="../../chapter-06.html">Common request submission and ordered completion</a></li>
-<li><a href="../../chapter-07.html">Capture Session Completion and Request Reuse</a></li>
-<li><a href="../../chapter-08.html">IPA Frame Processing and Delayed Sensor Controls</a></li>
-<li><a href="../../chapter-09.html">Frame alignment for auto exposure metering and manual transitions</a></li>
-<li><a href="../../chapter-10.html">Request buffer attachment and fences in Android and GStreamer</a></li>
-<li><a href="../../chapter-11.html">Request completion across environments and Android shutdown and JPEG error handling</a></li>
-</ol>
-<h2 id="d1-section-2">Architecture overview</h2>
-<p>Different camera hardware and operating environments connect through common camera and request interfaces. Pipelines handle hardware-specific configuration and request processing, while IPA algorithms process statistics to produce controls and metadata.</p>
-<p>The diagram below shows relationships among components, from camera management to environment-specific integrations. The numbered table describes the conditions and behavior of each relationship, but the arrows alone do not indicate execution order.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>libcamera at a Glance</h1><div class="page-state"><span class="review-state">Current edition · Human review pending</span></div>
+<article><p>Suppose the same app uses a USB camera on a laptop and an image sensor connected to a board. What the app wants is a single preview video stream. But on the board, the sensor's output format must be set, and the link leading to the video processing unit must also be opened. If the app handles this entire process directly, the app changes every time the device changes.</p>
+<p>libcamera is an open-source library that handles Linux camera devices through a common API. The app states the purpose of the video it wants, and a per-device pipeline handler turns that purpose into actual hardware configuration. Thanks to this, the app can open the camera and request configuration in the same sequence. Which resolution and output combinations are possible depends on the device.</p>
+<div class="reader-start"><section><h3>Product teams</h3><p>Check device support and simultaneous output requirements.</p><a href="#d1-section-3">Review adoption criteria →</a></section><section><h3>New developers</h3><p>Follow a preview request through the code.</p><a href="#d1-section-4">Trace your first preview →</a></section></div><h2 id="d1-section-1">Overall Architecture</h2>
+<p>The Camera that the app sees does not necessarily match one-to-one with a single device on the board. Even when a sensor and an image signal processor (ISP) are separate, the app may see them as one camera. The entity that groups them together and registers them with the app is the PipelineHandler.</p>
+<p>Arrows indicate the direction in which control is requested. They do not represent the path that video data travels or the order of function calls. The IPA on the right is the image processing algorithm module used depending on the pipeline.</p>
 <pre class="mermaid">flowchart TB
-  v1["Camera management"]
-  v2["Pipeline"]
-  v3["Capture session"]
-  v4["Common request"]
-  v5["Devices and paths"]
-  v6["IPA and algorithms"]
-  v7["Environment integrations"]
-  v1 --&gt;|"Relationship 1"| v2
-  v3 --&gt;|"Relationship 2"| v2
-  v2 --&gt;|"Relationship 3"| v4
-  v3 --&gt;|"Relationship 4"| v4
-  v2 --&gt;|"Relationship 5"| v5
-  v2 --&gt;|"Relationship 6"| v6
-  v7 --&gt;|"Relationship 7"| v4</pre>
+  A["Camera App"] --&gt; C["Common API&lt;br/&gt;CameraManager · Camera"]
+  G["GStreamer App"] --&gt; S["libcamerasrc"]
+  S --&gt; C
+  C --&gt; P["PipelineHandler&lt;br/&gt;Per-Device Selection and Configuration"]
+  P &lt;--&gt;|Statistics and Control Values| I["IPA&lt;br/&gt;Image Processing Algorithms"]
+  P --&gt; V["Media Controller · V4L2&lt;br/&gt;Link and Format Configuration"]
+  V --&gt; K["Linux Kernel Driver&lt;br/&gt;Sensor · ISP · Capture Device"]</pre>
+<p><strong>App and common API.</strong> CameraManager provides the list of available cameras. After the app selects one, Camera becomes the point of contact for configuration and capture. The GStreamer app puts libcamerasrc into the pipeline to access this API.</p>
+<p><strong>Per-device implementation.</strong> PipelineHandler finds supported devices and registers cameras. In the configuration stage, it determines which outputs can be enabled together and applies settings to the device. In pipelines that use an IPA, the work of deciding control values such as exposure based on statistics is shared with the algorithm module.</p>
+<p><strong>Kernel boundary.</strong> The Media Controller is used to determine which devices are connected and to manage the links. Video formats and other parameters are set through the V4L2 interface. Even when a link is open, the formats expected by each side may mismatch. See <a href="../../chapter-07.html">Format Propagation</a> for why the two conditions are checked separately.</p>
+<h2 id="d1-section-2">Core Operation Flow</h2>
+<p>When the app requests a preview, it first checks whether the desired output is possible. If the size or format changed during validation, the app decides whether to accept the adjusted values. Errors can also occur in the step that applies the configuration.</p>
+<pre class="mermaid">flowchart TB
+  A["Camera acquired successfully"] --&gt; B["Create default Viewfinder configuration"]
+  B --&gt;|Return configuration| C["Specify desired size, then validate"]
+  C --&gt;|Invalid| D["Review requirements again"]
+  C --&gt;|Adjusted| E["Check changed size and format"]
+  E --&gt;|Not acceptable| D
+  E --&gt;|Accept| F["Call configure"]
+  C --&gt;|Valid| F
+  F --&gt;|Success| G["Move to buffer preparation stage"]
+  F --&gt;|Failure| H["Check return value and device settings"]</pre>
+<h2 id="d1-section-3">Customer Adoption Review</h2>
+<p>For example, if a product needs preview and recording at the same time, it is not enough that each feature is supported separately. The two outputs must be <strong>requested together as one configuration</strong>. Splitting the review into the three steps below makes clear which team checks what.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Number</th>
-<th>Relationship</th>
-<th>Conditions</th>
-<th>Behavior</th>
+<th>Review Item</th>
+<th>Result to Verify</th>
+<th>Related Chapters</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="Number">1</td>
-<td data-label="Relationship">Camera management to pipeline</td>
-<td data-label="Conditions">When a preferred pipeline list is specified, names that are found are tried in list order and names that are not found are skipped.</td>
-<td data-label="Behavior">The manager creates handlers from registered factories and delegates matching against enumerated devices to them.</td>
+<td data-label="Review Item">Device support</td>
+<td data-label="Result to Verify">Camera is registered on the target board and the app can open it</td>
+<td data-label="Related Chapters"><a href="../../chapter-01.html">Device Discovery</a> · Registration and Lifecycle</td>
 </tr>
 <tr>
-<td data-label="Number">2</td>
-<td data-label="Relationship">Capture session to pipeline</td>
-<td data-label="Conditions">Buffers can be exported only for active streams, after configuration and before starting or after stopping.</td>
-<td data-label="Behavior">The session generates and applies configurations from stream roles. The pipeline implements camera-specific configuration and provides buffers for active streams.</td>
+<td data-label="Review Item">Simultaneous outputs</td>
+<td data-label="Result to Verify">When two streams are requested, do the count, size, and pixel format match product requirements</td>
+<td data-label="Related Chapters"><a href="../../chapter-04.html">Stream Limits</a> · Sensor Configuration</td>
 </tr>
 <tr>
-<td data-label="Number">3</td>
-<td data-label="Relationship">Pipeline to common request</td>
-<td data-label="Conditions">The handler must explicitly complete the request even after the last buffer completes, and the request must not be accessed after the completion function returns.</td>
-<td data-label="Behavior">The handler signals buffer completion and request completion separately, and delivers request completion notifications in submission order.</td>
-</tr>
-<tr>
-<td data-label="Number">4</td>
-<td data-label="Relationship">Capture session to common request</td>
-<td data-label="Conditions">If a sink holds a request, it is requeued after release. Once the capture count limit is reached, normal completion handling does not requeue it.</td>
-<td data-label="Behavior">The session reads buffer metadata from completed requests and retains the buffers when reusing requests.</td>
-</tr>
-<tr>
-<td data-label="Number">5</td>
-<td data-label="Relationship">Pipeline to devices and paths</td>
-<td data-label="Conditions">Applies when the path is enabled and started.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes the stream buffer count to the active path, which uses it to prepare for V4L2 buffer import.</td>
-</tr>
-<tr>
-<td data-label="Number">6</td>
-<td data-label="Relationship">Pipeline to IPA and algorithms</td>
-<td data-label="Conditions">Non-RAW requests trigger parameter computation. When a non-cancelled RAW buffer is ready, delayed controls looked up by buffer sequence are passed to statistics processing.</td>
-<td data-label="Behavior">The rkisp1 pipeline passes the frame number and request controls to the IPA, puts sensor controls returned by the IPA into delayed controls, and merges metadata into the corresponding request.</td>
-</tr>
-<tr>
-<td data-label="Number">7</td>
-<td data-label="Relationship">Environment integrations to common request</td>
-<td data-label="Conditions">Applies when adding a buffer succeeds. Invalid streams and streams that already have a buffer attached, among others, are rejected.</td>
-<td data-label="Behavior">An Android Direct stream attaches a frame buffer managed by the request descriptor to the common request along with the stream, and passes a valid fence to the buffer.</td>
+<td data-label="Review Item">App integration</td>
+<td data-label="Result to Verify">When the output conditions change at runtime in GStreamer, does the desired video continue to be delivered</td>
+<td data-label="Related Chapters">Renegotiation · <a href="../../chapter-07.html">Links and Formats</a></td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="d1-section-3">Component responsibilities</h2>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<p>Using the common API lets device-specific configuration code stay outside the app. When deciding on product adoption, also record the configuration returned by the board and the actual output together. The source analysis covered up to this point alone cannot guarantee frame rate, image quality, or support on a specific board.</p>
+<h2 id="d1-section-4">First Run for New Developers</h2>
+<p>Suppose the app requested a preview size of 1920 × 1080. The first values to check in the debugger are the size right after the request and the size after validation is complete.</p>
+<ol>
+<li>Start CameraManager and check the camera list. If the list is empty, look in <a href="../../chapter-01.html">Device Discovery and Acquisition</a> and Factory and Handler Lifecycle for the conditions under which a device is selected and registered. If the camera is disconnected and plugged back in, see External Cameras and Buffer Ownership.</li>
+<li>Acquire the camera and create a default configuration with the Viewfinder role. Specify the desired size and call validate(). See <a href="../../chapter-04.html">Stream Candidates and Limits</a> to learn how stream candidates are narrowed down.</li>
+<li>If the result is Adjusted, re-read the changed values. For example, if the size was adjusted to 1280 × 720, the app must decide whether to accept that size. If Invalid, change the request combination. Compare against actual device settings in Sensor and Stream Configuration.</li>
+<li>If the configuration is acceptable, check the return value of configure(). If it fails, trace links and formats separately in <a href="../../chapter-07.html">Link and Format Negotiation</a>. If GStreamer proposed new conditions during runtime, GStreamer Renegotiation is the starting point.</li>
+</ol>
+<h3 id="d1-section-5">Code Entry Points</h3>
+<p>The same word 'acquire' targets different things depending on who calls it. While searching for a device, the handler securing a MediaDevice and the app obtaining the usage right for an already registered Camera are different stages.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Component</th>
-<th>Responsibility</th>
+<th>Observed Symptom</th>
+<th>First File and Function to Open</th>
+<th>What to Check Next</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Camera management</td>
-<td>Enumerates devices, creates pipeline handlers from registered factories, and attempts matching. Retries matching when a device is added.</td>
+<td data-label="Observed Symptom">Camera is not in the list</td>
+<td data-label="First File and Function to Open">src/libcamera/camera_manager.cpp · CameraManager::start</td>
+<td data-label="What to Check Next">Start from Factory and Registration and trace back to <a href="../../chapter-01.html">Device Discovery</a>.</td>
 </tr>
 <tr>
-<td>Pipeline</td>
-<td>Implements hardware-specific stream configuration and request processing, and distinguishes buffer completion from request completion. rkisp1 passes per-frame controls and statistics to the IPA and receives sensor controls and metadata.</td>
+<td data-label="Observed Symptom">Listed but cannot be opened</td>
+<td data-label="First File and Function to Open">src/libcamera/camera.cpp · Camera::acquire</td>
+<td data-label="What to Check Next">Distinguish between the app's acquisition result and the failure in <a href="../../chapter-01.html">Device Acquisition</a>.</td>
 </tr>
 <tr>
-<td>Capture session</td>
-<td>Selects stream roles, applies configuration, and handles completed requests in the cam application. If a sink holds a request, requeuing is deferred until it is released.</td>
+<td data-label="Observed Symptom">Output size changes</td>
+<td data-label="First File and Function to Open">src/libcamera/camera.cpp · Camera::generateConfiguration, Camera::configure</td>
+<td data-label="What to Check Next">Compare <a href="../../chapter-04.html">Stream Candidates</a> and Sensor Configuration.</td>
 </tr>
 <tr>
-<td>Devices and paths</td>
-<td>Represent media topology and sensor capabilities, and validate formats and sizes against rkisp1 sensor and path constraints. Try or set V4L2 formats and prepare for buffer import.</td>
-</tr>
-<tr>
-<td>IPA and algorithms</td>
-<td>The IPA manager discovers modules and creates execution proxies based on signature validity. The rkisp1 IPA processes per-frame statistics and state and passes measurements to common auto-exposure processing.</td>
-</tr>
-<tr>
-<td>Environment integrations</td>
-<td>Connect Android and GStreamer requests and buffers to common requests and manage environment-specific completion handling. Android Direct streams pass fences to buffers and return remaining fences with results.</td>
-</tr>
-<tr>
-<td>Common request</td>
-<td>Groups capture controls and per-stream frame buffers and provides completion metadata.</td>
+<td data-label="Observed Symptom">Resolution change rejected at runtime</td>
+<td data-label="First File and Function to Open">src/gstreamer/gstlibcamerasrc.cpp · libcamerasrc</td>
+<td data-label="What to Check Next">In GStreamer Renegotiation, distinguish the step that asks whether the change is allowed from the step that applies the change.</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="d1-section-4">Questions for further investigation</h2>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Question</th>
-<th>Why further investigation is needed</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>How are rkisp1 non-RAW statistics and delayed sensor controls linked per frame, and when are the controls applied to the physical sensor?</td>
-<td>Calls passing a statistics buffer identifier and delayed controls looked up by buffer sequence to the IPA are visible, but the surrounding branches and actual sensor application are not sufficiently visible. A TODO also notes that sensor delay must be considered in the frame number used to emit controls.</td>
-</tr>
-<tr>
-<td>How do Android and GStreamer manage request and buffer ownership through completion and return them?</td>
-<td>The attachment of Android Direct buffers and fences and the return of results have been confirmed, but overall request ownership and internal buffer return remain unclear. In GStreamer, the connection from acquiring the initial buffer reference through delivering the completed buffer to a pad also needs verification.</td>
-</tr>
-<tr>
-<td>How are sensor sizes and formats validated by rkisp1 applied to the final stream configuration and device?</td>
-<td>Adding RAW size candidates and selecting the sensor format have been confirmed, but calculation of the accumulated sensor size, storage of the validated path configuration, and its subsequent application are omitted.</td>
-</tr>
-</tbody>
-</table></div></article><section class="evidence"><h2 id="d1-page-evidence">Source revision</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p>Automated checks only. Human review pending.</p></section></section></main>
+<h2 id="d1-section-6">Scope of This Edition</h2>
+<p>This design document covers 23 chapters, from device discovery to the end of capture, based on source 9b18b4427c28. When using multiple outputs together, start with <a href="../../chapter-04.html">Stream Candidates and Limits</a>; when requests pile up, start with <a href="../../chapter-11.html">Queues and Completion Order</a>; when buffers are not returned, start with <a href="../../chapter-19.html">Per-Request Ownership</a>.</p>
+<p>The basis for the reading guide is Documentation/libcamera_architecture.rst and Documentation/guides/application-developer.rst in source 9b18b4427c28.</p><p class="edition-note">This edition includes the introduction and 6 of 23 chapters in English. The remaining translations are under review.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

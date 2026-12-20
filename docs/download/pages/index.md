@@ -1,89 +1,99 @@
-# 서로 다른 카메라에서 촬영 요청이 처리되기까지
+# libcamera 한눈에 보기
 
-### ForVendor
+정본 · 사람 검토 대기
 
-[카메라 탐색 →](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
+같은 앱에서 노트북의 USB 카메라와 보드에 연결한 이미지 센서를 쓴다고 해 보자. 앱이 원하는 것은 미리보기 영상 한 줄기다. 하지만 보드에서는 센서가 내보낼 형식을 정하고, 영상 처리 장치까지 이어진 링크도 열어야 한다. 앱이 이 과정을 모두 직접 다루면 장치가 바뀔 때마다 앱도 달라진다.
 
-### ForDeveloper
+libcamera는 Linux 카메라 장치를 공통 API로 다루는 오픈 소스 라이브러리다. 앱은 원하는 영상의 용도를 밝히고, 장치별 파이프라인 핸들러가 그 용도를 실제 하드웨어 설정으로 옮긴다. 덕분에 앱은 같은 순서로 카메라를 열고 구성을 요청할 수 있다. 어떤 해상도와 출력 조합까지 가능한지는 장치마다 다르다.
 
-[장치 버퍼 준비 →](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
+### 고객사 · 제품 기획
 
-[용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html) · [코드 색인](https://ttolsun.github.io/libcamera-sdd/component-index.html)
+장치 지원과 동시 출력 조건을 확인합니다.
 
-검토용 문서
+[도입 검토 항목 보기 →](#d1-section-3)
 
-촬영 세션에서 마지막 버퍼가 채워져도 버퍼 완료만으로는 요청 전체가 완료됐다고 판단할 수 없습니다. 파이프라인 핸들러가 요청을 명시적으로 완료해야 하며, 요청 완료 통지는 제출 순서대로 전달됩니다.
+### 신입 개발자
 
-## 목차
+미리보기 요청 하나를 코드에서 따라갑니다.
 
-1. [공통 카메라 인터페이스와 명시적 요청 완료](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)
-2. [카메라 탐색과 파이프라인 핸들러 매칭](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)
-3. [촬영 세션의 스트림 설정과 다중 카메라 라우팅](https://ttolsun.github.io/libcamera-sdd/chapter-03.html)
-4. [센서와 경로의 RAW 형식 및 크기 검증](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)
-5. [프레임 버퍼와 캡처 장치의 가져오기 준비](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)
-6. [공통 요청의 제출과 순서 보장 완료](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)
-7. [촬영 세션의 완료 처리와 요청 재사용](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)
-8. [IPA 프레임 처리와 지연 센서 제어](https://ttolsun.github.io/libcamera-sdd/chapter-08.html)
-9. [자동 노출 측정과 수동 전환의 프레임 대응](https://ttolsun.github.io/libcamera-sdd/chapter-09.html)
-10. [Android와 GStreamer의 요청 버퍼 연결과 펜스](https://ttolsun.github.io/libcamera-sdd/chapter-10.html)
-11. [환경별 요청 완료와 Android 종료·JPEG 오류 처리](https://ttolsun.github.io/libcamera-sdd/chapter-11.html)
+[첫 미리보기 따라가기 →](#d1-section-4)
 
-## 설계 개요
+## 전체 아키텍처
 
-서로 다른 카메라 하드웨어와 사용 환경은 공통 카메라와 요청 인터페이스로 연결됩니다. 파이프라인은 하드웨어별 설정과 요청 처리를 맡고, IPA 알고리즘은 통계를 처리해 제어값과 메타데이터를 만듭니다.
+앱에서 보는 Camera 하나가 보드 위의 장치 하나와 꼭 일치하지는 않는다. 센서와 영상 신호 처리기(ISP)가 따로 있어도 앱에는 카메라 하나로 보일 수 있다. 이들을 한데 묶어 앱에 등록하는 주체가 PipelineHandler다.
 
-아래 그림은 카메라 관리부터 환경별 연동까지 각 구성 요소가 맺는 관계를 보여 줍니다. 번호에 해당하는 표에서 관계별 조건과 동작을 확인할 수 있지만, 화살표만으로 실행 순서를 판단할 수는 없습니다.
+화살표는 제어를 요청하는 방향이다. 영상 데이터가 지나가는 경로나 함수 호출 순서를 나타내지는 않는다. 오른쪽 IPA는 파이프라인에 따라 사용하는 영상 처리 알고리즘 모듈이다.
 
 ```mermaid
 flowchart TB
-  v1["카메라 관리"]
-  v2["파이프라인"]
-  v3["촬영 세션"]
-  v4["공통 요청"]
-  v5["장치와 경로"]
-  v6["IPA와 알고리즘"]
-  v7["환경별 연동"]
-  v1 -->|"관계 1"| v2
-  v3 -->|"관계 2"| v2
-  v2 -->|"관계 3"| v4
-  v3 -->|"관계 4"| v4
-  v2 -->|"관계 5"| v5
-  v2 -->|"관계 6"| v6
-  v7 -->|"관계 7"| v4
+  A["카메라 앱"] --> C["공통 API<br/>CameraManager · Camera"]
+  G["GStreamer 앱"] --> S["libcamerasrc"]
+  S --> C
+  C --> P["PipelineHandler<br/>장치별 선택과 구성"]
+  P <-->|통계와 제어값| I["IPA<br/>영상 처리 알고리즘"]
+  P --> V["Media Controller · V4L2<br/>링크와 형식 설정"]
+  V --> K["Linux 커널 드라이버<br/>센서 · ISP · 캡처 장치"]
 ```
 
-| 번호 | 관계 | 적용 조건 | 동작 |
-| --- | --- | --- | --- |
-| 1 | 카메라 관리 → 파이프라인 | 선호 파이프라인 목록이 지정되면 찾은 이름을 목록 순서대로 시도하고 찾지 못한 이름은 건너뜁니다. | 관리자는 등록된 팩토리로 핸들러를 만들고 열거된 장치의 매칭을 핸들러에 맡깁니다. |
-| 2 | 촬영 세션 → 파이프라인 | 버퍼는 설정 후 시작 전 또는 중지 후에 활성 스트림에 한해 내보낼 수 있습니다. | 세션은 스트림 역할로 설정을 생성하고 적용하며 파이프라인은 카메라별 설정과 활성 스트림의 버퍼 제공을 구현합니다. |
-| 3 | 파이프라인 → 공통 요청 | 마지막 버퍼가 완료된 뒤에도 핸들러가 요청을 명시적으로 완료해야 하며 완료 함수가 반환된 뒤에는 요청에 접근하면 안 됩니다. | 핸들러는 버퍼 완료와 요청 완료를 따로 알리며 요청 완료 통지는 제출 순서대로 전달합니다. |
-| 4 | 촬영 세션 → 공통 요청 | 싱크가 요청을 보유하면 해제된 뒤 재큐잉하며 촬영 횟수 제한에 도달하면 일반 완료 처리에서 재큐잉하지 않습니다. | 세션은 완료 요청의 버퍼 메타데이터를 읽고 요청을 재사용할 때 버퍼를 유지합니다. |
-| 5 | 파이프라인 → 장치와 경로 | 해당 경로가 활성화되어 시작될 때 적용됩니다. | rkisp1 파이프라인은 활성 경로에 스트림의 버퍼 수를 전달하고 경로는 그 수로 V4L2 버퍼 가져오기를 준비합니다. |
-| 6 | 파이프라인 → IPA와 알고리즘 | 비 RAW 요청은 파라미터 계산을 요청합니다. 취소되지 않은 RAW 버퍼가 준비되면 버퍼 시퀀스로 조회한 지연 제어값을 통계 처리에 전달합니다. | rkisp1 파이프라인은 프레임 번호와 요청 제어값을 IPA에 전달하고 IPA가 반환한 센서 제어값을 지연 제어에 넣으며 메타데이터를 해당 요청에 병합합니다. |
-| 7 | 환경별 연동 → 공통 요청 | 버퍼 추가가 성공한 경우에 적용되며 유효하지 않은 스트림이나 이미 버퍼가 연결된 스트림 등은 거부됩니다. | Android Direct 스트림은 요청 기술자가 관리하는 프레임 버퍼를 스트림과 함께 공통 요청에 연결하고 유효한 펜스를 버퍼로 넘깁니다. |
+**앱과 공통 API.** CameraManager는 사용 가능한 카메라 목록을 제공한다. 앱이 하나를 선택한 뒤에는 Camera가 구성과 촬영의 창구가 된다. GStreamer 앱은 파이프라인에 libcamerasrc를 넣어 이 API에 접근한다.
 
-## 각 구성 요소가 맡은 일
+**장치별 구현.** PipelineHandler는 지원하는 장치를 찾아 카메라를 등록한다. 구성 단계에서는 어떤 출력들이 함께 가능한지 판단하고 장치에 설정을 적용한다. IPA를 쓰는 파이프라인에서는 통계를 바탕으로 노출 같은 제어값을 정하는 일을 알고리즘 모듈과 나눈다.
 
-| 구성 요소 | 책임 |
-| --- | --- |
-| 카메라 관리 | 장치를 열거하고 등록된 팩토리로 파이프라인 핸들러를 만들어 매칭을 시도합니다. 장치가 추가되면 매칭을 다시 시도합니다. |
-| 파이프라인 | 하드웨어별 스트림 설정과 요청 처리를 구현하고 버퍼 완료와 요청 완료를 구분합니다. rkisp1은 프레임별 제어값과 통계를 IPA에 전달하고 센서 제어값과 메타데이터를 받습니다. |
-| 촬영 세션 | cam 애플리케이션에서 스트림 역할을 골라 설정을 적용하고 완료 요청을 처리합니다. 싱크가 요청을 보유하면 해제될 때까지 재큐잉을 미룹니다. |
-| 장치와 경로 | 미디어 토폴로지와 센서 기능을 표현하고 rkisp1의 센서와 경로 제약에 따라 형식과 크기를 검증합니다. V4L2 형식을 시험하거나 설정하고 버퍼 가져오기를 준비합니다. |
-| IPA와 알고리즘 | IPA 관리자는 모듈을 찾고 서명 유효성에 따라 실행 프록시를 생성합니다. rkisp1 IPA는 프레임별 통계와 상태를 처리하고 공통 자동 노출 처리에 측정값을 전달합니다. |
-| 환경별 연동 | Android와 GStreamer의 요청과 버퍼를 공통 요청에 연결하고 환경별 완료 처리를 관리합니다. Android Direct 스트림은 펜스를 버퍼에 전달하고 남은 펜스를 결과와 함께 반환합니다. |
-| 공통 요청 | 촬영 제어값과 스트림별 프레임 버퍼를 묶고 완료 메타데이터를 제공합니다. |
+**커널과의 경계.** Media Controller로 어떤 장치들이 연결되는지 파악하고 링크를 관리한다. V4L2 인터페이스로 영상 형식 등을 설정한다. 링크가 열려 있어도 양쪽에서 기대하는 형식이 어긋날 수 있다. [형식 전파](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)에서 두 조건을 따로 확인하는 이유를 볼 수 있다.
 
-## 더 확인할 질문
+## 핵심 동작 흐름
 
-| 질문 | 확인이 필요한 이유 |
-| --- | --- |
-| rkisp1의 비 RAW 통계와 지연 센서 제어는 프레임별로 어떻게 연결되고 실제 센서에 언제 적용되나요? | 통계 버퍼 식별자와 버퍼 시퀀스로 조회한 지연 제어값을 IPA에 전달하는 호출은 보이지만 주변 분기와 실제 센서 적용 구현은 충분히 보이지 않습니다. 제어를 내보내는 프레임 번호에는 센서 지연을 고려해야 한다는 TODO도 남아 있습니다. |
-| Android와 GStreamer는 요청과 버퍼의 소유권을 완료까지 어떻게 관리하고 반환하나요? | Android Direct 버퍼와 펜스의 연결 및 결과 반환은 확인됐지만 전체 요청 소유권과 내부 버퍼 반환은 불명확합니다. GStreamer도 최초 버퍼 참조 확보부터 완료 버퍼의 패드 전달까지 연결을 확인해야 합니다. |
-| rkisp1에서 검증한 센서 크기와 포맷은 최종 스트림 설정과 장치에 어떻게 적용되나요? | RAW 크기 후보 추가와 센서 포맷 선택은 확인됐지만 누적 센서 크기의 계산, 검증된 경로 설정의 저장과 이후 적용 과정은 생략되어 있습니다. |
+앱이 미리보기를 요청하면 먼저 원하는 출력이 가능한지 확인한다. 검증 과정에서 크기나 형식이 바뀌었다면 앱이 조정된 값을 수용할지 결정한다. 설정을 적용하는 단계에서도 오류가 생길 수 있다.
 
-## 분석 기준 커밋
+```mermaid
+flowchart TB
+  A["Camera 획득 성공"] --> B["Viewfinder 기본 구성 생성"]
+  B -->|구성 반환| C["원하는 크기 지정 후 validate"]
+  C -->|Invalid| D["요구 조건 다시 검토"]
+  C -->|Adjusted| E["변경된 크기와 형식 확인"]
+  E -->|수용 불가| D
+  E -->|수용| F["configure 호출"]
+  C -->|Valid| F
+  F -->|성공| G["버퍼 준비 단계로 이동"]
+  F -->|실패| H["반환값과 장치 설정 확인"]
+```
 
-`8b48f906ecdd66c3e00b24394856163a17320510`
+## <a id="d1-section-3"></a>고객사의 도입 검토
 
-자동 검토를 거쳤으며 사람 검토 전입니다.
+예를 들어 제품에 미리보기와 녹화가 동시에 필요하다면, 두 기능을 각각 지원한다는 사실만으로는 부족하다. 두 출력을 **하나의 구성으로 함께** 요청해야 한다. 아래 세 단계를 나눠 보면 어느 팀이 무엇을 확인할지 분명해진다.
+
+| 검토 항목 | 확인할 결과 | 관련 장 |
+| --- | --- | --- |
+| 장치 지원 | 대상 보드에서 카메라가 등록되고 앱이 열 수 있는가 | [장치 검색](https://ttolsun.github.io/libcamera-sdd/chapter-01.html) · [등록과 수명](https://ttolsun.github.io/libcamera-sdd/chapter-02.html) |
+| 동시 출력 | 두 스트림을 요청했을 때 개수와 크기, 픽셀 형식이 제품 요구와 맞는가 | [스트림 제한](https://ttolsun.github.io/libcamera-sdd/chapter-04.html) · [센서 설정](https://ttolsun.github.io/libcamera-sdd/chapter-05.html) |
+| 앱 연동 | GStreamer에서 실행 중 출력 조건을 바꿔도 원하는 영상이 계속 전달되는가 | [재협상](https://ttolsun.github.io/libcamera-sdd/chapter-06.html) · [링크와 형식](https://ttolsun.github.io/libcamera-sdd/chapter-07.html) |
+
+공통 API를 쓰면 장치별 설정 코드를 앱 밖에 둘 수 있다. 제품 도입을 결정할 때는 보드에서 반환된 구성과 실제 출력도 함께 기록하자. 여기까지의 소스 분석만으로 프레임 속도나 화질, 특정 보드의 지원 여부를 보증할 수는 없다.
+
+## <a id="d1-section-4"></a>신입 개발자의 첫 실행
+
+앱에서 미리보기 크기를 1920 × 1080으로 요청했다고 가정하자. 디버거에서 처음 살펴볼 값은 요청 직후의 크기와 검증을 마친 뒤의 크기다.
+
+1. CameraManager를 시작하고 카메라 목록을 확인한다. 목록이 비어 있으면 [장치 검색과 획득](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)과 [팩토리와 핸들러 수명](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)에서 장치가 선택되고 등록되는 조건을 찾는다. 연결을 해제했다가 다시 꽂는 경우는 [외부 카메라와 버퍼 소유권](https://ttolsun.github.io/libcamera-sdd/chapter-03.html)으로 이어진다.
+2. 카메라를 획득하고 Viewfinder 역할로 기본 구성을 만든다. 원하는 크기를 적은 뒤 validate()를 호출한다. [스트림 후보와 제한](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)에서 스트림 후보가 어떻게 좁혀지는지 살펴본다.
+3. 결과가 Adjusted라면 바뀐 값을 다시 읽는다. 예를 들어 1280 × 720으로 조정됐다면 앱이 그 크기를 허용하는지 결정해야 한다. Invalid라면 요청 조합을 바꾼다. [센서와 스트림 구성](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)에서 실제 장치 설정과 비교해 보자.
+4. 수용할 수 있는 구성이면 configure()의 반환값을 확인한다. 실패하면 [링크와 형식 협상](https://ttolsun.github.io/libcamera-sdd/chapter-07.html)에서 링크와 형식을 따로 추적한다. GStreamer가 실행 중 조건을 다시 제안했다면 [GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)이 출발점이다.
+
+### 코드 진입점
+
+같은 ‘획득’이라는 말도 누가 호출하느냐에 따라 대상이 다르다. 장치를 찾는 중에 핸들러가 MediaDevice를 확보하는 일과, 앱이 이미 등록된 Camera의 사용권을 얻는 일은 서로 다른 단계다.
+
+| 관찰한 현상 | 처음 열 파일과 함수 | 다음에 확인할 내용 |
+| --- | --- | --- |
+| 카메라가 목록에 없다 | src/libcamera/camera_manager.cpp · CameraManager::start | [팩토리와 등록](https://ttolsun.github.io/libcamera-sdd/chapter-02.html)에서 시작해 [장치 검색](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)으로 거슬러 간다. |
+| 목록에는 있지만 열리지 않는다 | src/libcamera/camera.cpp · Camera::acquire | 앱의 획득 결과와 [장치 획득](https://ttolsun.github.io/libcamera-sdd/chapter-01.html)의 실패를 구분한다. |
+| 출력 크기가 바뀐다 | src/libcamera/camera.cpp · Camera::generateConfiguration, Camera::configure | [스트림 후보](https://ttolsun.github.io/libcamera-sdd/chapter-04.html)와 [센서 설정](https://ttolsun.github.io/libcamera-sdd/chapter-05.html)을 비교한다. |
+| 실행 중 해상도 변경이 거절된다 | src/gstreamer/gstlibcamerasrc.cpp · libcamerasrc | [GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/chapter-06.html)에서 허용 여부를 묻는 단계와 변경을 적용하는 단계를 구분한다. |
+
+## 이 판의 범위
+
+이 설계서는 소스 9b18b4427c28을 기준으로 장치 검색부터 촬영 종료까지 23장을 다룬다. 여러 출력을 함께 쓸 때는 [스트림 후보와 제한](https://ttolsun.github.io/libcamera-sdd/chapter-04.html), 요청이 밀릴 때는 [대기열과 완료 순서](https://ttolsun.github.io/libcamera-sdd/chapter-11.html), 버퍼를 돌려받지 못할 때는 [요청별 소유권](https://ttolsun.github.io/libcamera-sdd/chapter-19.html)에서 시작하면 된다.
+
+읽기 안내의 근거는 소스 9b18b4427c28의 Documentation/libcamera_architecture.rst와 Documentation/guides/application-developer.rst다.
+
+한국어 전 23장 중 6장과 입문을 영어로도 읽을 수 있습니다.

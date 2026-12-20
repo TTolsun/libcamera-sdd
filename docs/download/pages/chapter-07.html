@@ -1,78 +1,104 @@
 <!doctype html>
 <html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>촬영 세션의 완료 처리와 요청 재사용</title><link rel="stylesheet" href="../../assets/reading.css?v=2ca517c4bf"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>링크 활성화와 형식 협상의 경계</title><link rel="stylesheet" href="../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../chapter-07.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-07.md" download="chapter-07.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>촬영 세션의 완료 처리와 요청 재사용</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><h2 id="d1-section-1">싱크의 버퍼 보유와 재사용 대기</h2>
-<p>촬영이 완료된 요청이라도 싱크가 버퍼를 사용 중이면 바로 다시 큐에 넣을 수 없습니다.</p>
+<main id="main"><section class="full-page" id="doc-1"><h1>링크 활성화와 형식 협상의 경계</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
+<article><h2 id="d1-section-1">경로 선택과 형식 협상의 분리</h2>
+<p>링크가 모두 이어져 있어도 중간 장치의 라우트 설정과 링크 양끝의 형식에 따라 고르는 경로, 실패하는 단계, 남는 설정이 서로 다르게 나타납니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;완료된 요청&quot;]
-  v2[&quot;결과 확인&quot;]
-  v3[&quot;싱크의 요청 보유&quot;]
-  v4[&quot;재사용 대기&quot;]
-  v1 --&gt;|&quot;제한에 아직 도달하지 &lt;br/&gt;않았으면 확인한다&quot;| v2
-  v2 --&gt;|&quot;싱크가 보유할 수 있다&quot;| v3
-  v3 --&gt;|&quot;보유하는 동안 미룬다&quot;| v4</pre>
-<p>요청 완료는 버퍼가 다시 사용 가능하다는 뜻까지 보장하지 않습니다. 세션은 결과를 읽은 뒤에도 싱크의 보유 여부를 고려해야 하며, 처리 시작 시 이미 촬영 제한에 도달했다면 결과를 읽기 전에 돌아갑니다.</p>
-<h2 id="d1-section-2">싱크 해제 신호와 재큐잉 경로</h2>
-<p>싱크가 요청을 보유하면 세션은 해제 신호를 받은 뒤 재사용을 시도합니다. 아래 그림에서 보유 여부에 따라 해제 경로와 일반 경로가 갈라지는 지점을 볼 수 있습니다.</p>
+  v1[&quot;카메라 매칭 시점&quot;]
+  v2[&quot;경로 탐색&quot;]
+  v3[&quot;구성 시점&quot;]
+  v4[&quot;링크 활성화&quot;]
+  v5[&quot;형식 전파&quot;]
+  v1 --&gt;|&quot;호출한다&quot;| v2
+  v2 --&gt;|&quot;기록한 경로를 넘긴다&quot;| v4
+  v3 --&gt;|&quot;호출한다&quot;| v4
+  v3 --&gt;|&quot;호출한다&quot;| v5</pre>
+<p>imx8-isi를 기준으로 보면 경로 탐색은 카메라를 찾는 시점에 한 번 실행되어 경로만 기록하고 링크는 건드리지 않습니다. 링크 활성화와 형식 전파는 구성 시점에 이어서 실행됩니다. 경로 탐색은 링크가 켜져 있는지를 보지 않고 장치의 활성 라우트만 참고합니다. 링크 활성화는 이미 켜진 링크를 건너뛰고 첫 실패에서 멈춥니다. 형식 전파는 코드와 크기만 비교합니다. 이 세 책임을 하나로 묶었다면 후보 경로를 고르는 일 때문에 장치 상태가 바뀌거나, 링크를 켜지 못한 실패와 형식이 어긋난 실패를 나누어 보고하기 어려웠을 것입니다. 이 설명은 imx8-isi가 호출하는 경로에 한정되며 simple 핸들러가 같은 구조인지는 보이는 범위에서 알 수 없습니다.</p>
+<h2 id="d1-section-2">활성 라우트와 후보 경로</h2>
+<p>싱크 패드에 활성 라우트가 하나라도 있으면 그 소스 패드의 링크만 후보가 되고, 하나도 없으면 모든 소스 패드가 후보입니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;완료 처리&quot;]
-  v2[&quot;싱크가 false 반환&quot;]
-  v3[&quot;해제 신호&quot;]
-  v4[&quot;재사용 시도&quot;]
-  v5[&quot;싱크 없음 또는 true 반환&quot;]
-  v6[&quot;일반 경로의 재사용 시도&quot;]
-  v1 --&gt;|&quot;싱크가 보유하면 이어진다&quot;| v2
-  v2 --&gt;|&quot;이후 신호를 기다린다&quot;| v3
-  v3 --&gt;|&quot;해제 처리에 연결된다&quot;| v4
-  v1 --&gt;|&quot;보유하지 않으면 이어진다&quot;| v5
-  v5 --&gt;|&quot;촬영 제한에 도달하지 않으면 &lt;br/&gt;이어진다&quot;| v6</pre>
-<p>세션은 취소된 완료 요청을 무시하고 나머지 처리를 이벤트 루프로 미룹니다. 처리할 때 첫 버퍼의 타임스탬프로 FPS를 계산하고 각 버퍼의 시퀀스와 평면별 사용 바이트를 읽으며, 옵션이 켜져 있으면 요청 메타데이터도 출력합니다.</p>
-<p>싱크의 processRequest가 false를 반환하면 일반 완료 처리에서 즉시 재큐잉하지 않습니다. 시작할 때 연결한 requestProcessed 신호가 오면 sinkRelease에서 재사용을 시도하지만, 신호가 언제 발생하는지는 싱크 구현을 확인해야 합니다. 싱크가 없거나 true를 반환한 경우에는 촬영 제한에 도달하지 않았을 때 일반 경로에서 바로 재사용을 시도합니다.</p>
-<h2 id="d1-section-3">촬영 완료 횟수와 큐 제출 제한</h2>
-<p>촬영 제한에 도달해 일반 완료 처리가 끝나더라도, 나중에 싱크가 요청을 해제하면 별도의 큐 제한 검사를 거칩니다.</p>
+  v1[&quot;센서 시작점&quot;]
+  v2[&quot;중간 장치 싱크 패드&quot;]
+  v3[&quot;활성 라우트 소스 패드만&quot;]
+  v4[&quot;모든 소스 패드&quot;]
+  v5[&quot;다음 장치 후보&quot;]
+  v6[&quot;처음 기록한 부모&quot;]
+  v7[&quot;ENOLINK 오류&quot;]
+  v1 --&gt;|&quot;싱크 패드가 없어 모두 &lt;br/&gt;후보로 삼는다&quot;| v4
+  v2 --&gt;|&quot;활성 라우트가 있으면 &lt;br/&gt;제한한다&quot;| v3
+  v2 --&gt;|&quot;활성 라우트가 없거나 조회가 &lt;br/&gt;실패하면 확장한다&quot;| v4
+  v3 --&gt;|&quot;링크 끝 장치를 넣는다&quot;| v5
+  v4 --&gt;|&quot;링크 끝 장치를 넣는다&quot;| v5
+  v5 --&gt;|&quot;첫 발견을 유지한다&quot;| v6
+  v5 --&gt;|&quot;목표가 없으면 반환한다&quot;| v7</pre>
+<p>포매터처럼 소스 패드가 둘인 장치를 생각해 보겠습니다. 싱크 패드에서 한쪽 소스 패드로 가는 활성 라우트가 있으면 다른 소스 패드에 달린 링크는 후보에서 빠집니다. 활성 라우트가 하나도 없으면 두 소스 패드가 모두 후보이고, 장치 수가 같은 경로는 패드와 링크 순서상 먼저 발견된 쪽의 부모 기록이 남습니다. 예외가 몇 가지 있습니다. 라우트가 비활성이면 후보를 막지 않고 오히려 모든 소스 패드로 확장되며, 장치 열기나 라우트 조회가 실패해도 마찬가지입니다. 라우트가 가리키는 소스 패드가 존재하지 않으면 모은 후보를 전부 버리고 모든 소스 패드로 확장됩니다. 라우트는 싱크 패드 번호로만 걸러지며 스트림 번호는 비교하지 않습니다. 이렇게 후보를 모두 소진하고도 목표를 못 찾으면 ENOLINK를 반환하고 경로를 기록하지 않으며, imx8-isi의 match는 그 센서를 건너뜁니다.</p>
+<h2 id="d1-section-3">링크 활성화의 호출자와 실패 처리</h2>
+<p>링크는 구성 시점에 pipeline handler가 initLinks를 호출해 켜며, 이미 켜진 링크는 건너뛰고 꺼진 링크가 실패하면 그 자리에서 멈춥니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;싱크 처리 후 완료 횟수 증가&quot;]
-  v2[&quot;촬영 제한 도달&quot;]
-  v3[&quot;captureDone 발생 후 반환&quot;]
-  v4[&quot;싱크 해제 후 재사용&quot;]
-  v5[&quot;큐 제한 검사&quot;]
-  v6[&quot;카메라 제출 시도&quot;]
-  v1 --&gt;|&quot;0이 아닌 제한에 도달하면 &lt;br/&gt;이어진다&quot;| v2
-  v2 --&gt;|&quot;완료를 알린다&quot;| v3
-  v4 --&gt;|&quot;제출 전에 검사한다&quot;| v5
-  v5 --&gt;|&quot;제한이 0이거나 아직 &lt;br/&gt;미달이면 허용한다&quot;| v6</pre>
-<p>세션은 싱크가 요청을 보유한 경우에도 싱크 처리와 결과 출력 후 완료 횟수를 늘립니다. 0이 아닌 촬영 제한에 도달하면 captureDone을 발생시키고 일반 완료 처리에서 돌아갑니다.</p>
-<p>이후 해제 신호를 받은 sinkRelease는 촬영 완료 횟수를 검사하지 않고 재사용과 큐 호출을 시도합니다. 다만 큐 횟수가 제한 이상이면 카메라에 제출하지 않습니다. 제한이 0이면 두 제한 검사를 적용하지 않으며, 큐 횟수는 카메라 제출 호출 전에 증가하므로 성공한 제출 횟수와 같다고 단정할 수 없습니다.</p>
-<h2 id="d1-section-4">완료 콜백과 이벤트 루프 처리</h2>
-<p>완료 콜백을 오래 실행하면 CameraManager 스레드가 막혀 카메라 파이프라인의 내부 처리와 실시간 성능에 영향을 줄 수 있습니다. 현재 cam 세션은 취소되지 않은 요청의 처리를 이벤트 루프로 미룹니다.</p>
+  v1[&quot;카메라 매칭 시점&quot;]
+  v2[&quot;경로 탐색&quot;]
+  v3[&quot;구성 시점&quot;]
+  v4[&quot;링크 순회&quot;]
+  v5[&quot;활성 플래그 확인&quot;]
+  v6[&quot;건너뜀&quot;]
+  v7[&quot;활성화 요청&quot;]
+  v8[&quot;플래그 갱신&quot;]
+  v9[&quot;즉시 오류 반환&quot;]
+  v10[&quot;구성 중단&quot;]
+  v1 --&gt;|&quot;호출한다&quot;| v2
+  v3 --&gt;|&quot;호출한다&quot;| v4
+  v4 --&gt;|&quot;링크마다 확인한다&quot;| v5
+  v5 --&gt;|&quot;이미 켜져 있으면 넘어간다&quot;| v6
+  v5 --&gt;|&quot;꺼져 있으면 요청한다&quot;| v7
+  v7 --&gt;|&quot;성공하면 기록한다&quot;| v8
+  v7 --&gt;|&quot;실패하면 멈춘다&quot;| v9
+  v9 --&gt;|&quot;구성 함수가 전달한다&quot;| v10
+  v8 --&gt;|&quot;다음 링크로 이어진다&quot;| v5
+  v6 --&gt;|&quot;다음 링크로 이어진다&quot;| v5</pre>
+<p>이미 켜져 있다고 캐시된 링크는 setEnabled를 호출하지 않으므로 실패할 일도 없습니다. 꺼진 링크는 setEnabled가 커널 요청에 성공한 뒤에만 플래그를 갱신하고, 실패하면 플래그가 그대로이며 initLinks는 반환값이 음수일 때 곧바로 그 값을 반환합니다. 그 앞에서 켠 링크는 되돌리지 않고, 뒤에 있는 링크는 시도하지 않으며, imx8-isi는 센서 형식 설정에도 들어가지 않고 오류를 반환합니다. 판단 기준이 캐시이므로 커널의 실제 상태와 어긋나면 건너뛰는 결정이 틀릴 수 있습니다. setEnabled가 0이 아닌 값을 오류로 쓰는 반면 initLinks는 음수만 오류로 보는데, 양수가 반환될 때의 동작은 확인하지 못했습니다.</p>
+<h2 id="d1-section-4">형식 전파와 색 공간 비교</h2>
+<p>링크마다 코드와 크기만 비교하므로 색 공간만 다른 링크는 오류 없이 통과하고, 코드나 크기가 하나라도 다르면 -EINVAL이 됩니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;완료 콜백&quot;]
-  v2[&quot;CameraManager 스레드&quot;]
-  v3[&quot;이벤트 루프&quot;]
-  v4[&quot;완료 요청 처리&quot;]
-  v1 --&gt;|&quot;이 스레드에서 실행&quot;| v2
-  v1 --&gt;|&quot;취소되지 않은 요청을 미룸&quot;| v3
-  v3 --&gt;|&quot;나중에 처리&quot;| v4</pre>
-<p>설계 문서는 CameraManager 스레드를 오래 막지 않도록 권고합니다. 현재 cam 세션은 취소된 요청을 무시하고 나머지 완료 요청을 나중에 처리하지만, 처리를 미룬 것만으로 싱크가 보유한 버퍼를 재사용할 수는 없습니다. 해제 시점은 싱크 구현에 달려 있습니다.</p>
-<h2 id="d1-section-5">버퍼 연결 유지와 요청 상태 초기화</h2>
-<p>요청을 재사용할 때 ReuseBuffers를 쓰면 기존 스트림과 버퍼의 연결은 유지하면서 요청 상태를 초기화합니다.</p>
+  v1[&quot;센서 첫 링크&quot;]
+  v2[&quot;소스 패드 형식 읽기&quot;]
+  v3[&quot;싱크 패드 형식 설정&quot;]
+  v4[&quot;ioctl 오류 반환&quot;]
+  v5[&quot;드라이버 적용값 반영&quot;]
+  v6[&quot;코드와 크기 비교&quot;]
+  v7[&quot;EINVAL 반환&quot;]
+  v8[&quot;색 공간만 다름&quot;]
+  v9[&quot;다음 링크&quot;]
+  v1 --&gt;|&quot;호출자 형식을 그대로 &lt;br/&gt;요청한다&quot;| v3
+  v2 --&gt;|&quot;읽은 형식을 요청한다&quot;| v3
+  v3 --&gt;|&quot;ioctl이 실패하면 반환한다&quot;| v4
+  v3 --&gt;|&quot;성공하면 덮어쓴다&quot;| v5
+  v5 --&gt;|&quot;결과를 비교한다&quot;| v6
+  v6 --&gt;|&quot;다르면 반환한다&quot;| v7
+  v8 --&gt;|&quot;비교 항목이 아니라 통과한다&quot;| v6
+  v6 --&gt;|&quot;같으면 진행한다&quot;| v9
+  v9 --&gt;|&quot;센서가 아니면 다시 읽는다&quot;| v2</pre>
+<p>센서가 소스인 첫 링크는 호출자가 준 형식을 싱크에 요청하고, 그 뒤 링크는 소스 패드의 활성 형식을 읽어 요청합니다. 드라이버가 크기를 조정해도 setFormat은 성공하고 조정된 값을 돌려주므로, 테스트에서도 큰 크기와 0 크기 설정이 성공합니다. 거부는 호출자의 코드·크기 비교가 맡습니다. 색 공간은 이 비교에 없어서 코드와 크기가 같으면 달라도 0을 반환하고, 싱크에서는 CSC 플래그를 설정하지 않습니다. 돌려받은 색 공간은 다음 링크에서 소스 패드 형식을 읽을 때 덮어써지고, 마지막 링크의 값은 호출자에게 남아 imx8-isi가 ISI 싱크 패드 설정에 다시 씁니다. 패드 번호만 넘기는 호출이 스트림 0과 활성 형식으로 전달되는지는 해당 오버로드 본문이 없어 확인하지 못했습니다. 드라이버가 색 공간을 지원하지 않으면 비교할 값 자체가 없습니다.</p>
+<h2 id="d1-section-5">오류 뒤에 남는 상태</h2>
+<p>보이는 코드에는 되돌리는 처리가 없어서 실패 지점까지 적용된 링크와 형식이 그대로 남습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;완료된 요청&quot;]
-  v2[&quot;ReuseBuffers&quot;]
-  v3[&quot;기존 버퍼 연결 유지&quot;]
-  v4[&quot;제어값과 결과 메타데이터 &lt;br/&gt;초기화&quot;]
-  v5[&quot;펜스 사용 경로&quot;]
-  v6[&quot;Default와 버퍼 재연결&quot;]
-  v1 --&gt;|&quot;재사용할 때 초기화한다&quot;| v2
-  v2 --&gt;|&quot;연결을 유지한다&quot;| v3
-  v2 --&gt;|&quot;이전 값을 비운다&quot;| v4
-  v5 --&gt;|&quot;필요한 펜스와 함께 재연결을 &lt;br/&gt;검토한다&quot;| v6</pre>
-<p>ReuseBuffers는 이전 제어값과 결과 메타데이터를 비우지만 빈 버퍼 맵에 새 버퍼를 만들지는 않습니다. 버퍼 자체의 프레임 메타데이터도 지워지는지는 여기서 확인되지 않습니다.</p>
-<p>펜스를 사용한다면 이 플래그를 쓰지 않도록 명세되어 있습니다. Default로 초기화한 뒤 버퍼와 필요한 펜스를 다시 연결하는 방법을 검토하고, 버퍼에 이전 펜스가 남아 있다면 먼저 회수해야 합니다.</p>
-<p>다음 제출에 필요한 제어값은 다시 준비해야 합니다. 세션에 스크립트가 있고 큐 제한을 넘지 않았다면 현재 큐 횟수에 해당하는 값을 병합합니다. 각 프레임의 설정과 결과가 만들어지는 과정은 다음 장의 IPA 교환에서 확인할 수 있습니다.</p></article><section class="evidence"><h2 id="d1-page-evidence">분석 기준 커밋</h2><p><code>8b48f906ecdd66c3e00b24394856163a17320510</code></p><p><strong>설계 근거 자료</strong> · <a href="https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/Documentation/guides/application-developer.rst"><code>Documentation/guides/application-developer.rst</code></a></p><p>자동 검토를 거쳤으며 사람 검토 전입니다.</p></section></section></main>
+  v1[&quot;링크 활성화 실패&quot;]
+  v2[&quot;앞서 켠 링크&quot;]
+  v3[&quot;형식 전파 실패&quot;]
+  v4[&quot;이미 적용된 형식&quot;]
+  v5[&quot;구성 함수 조기 반환&quot;]
+  v6[&quot;이전 enabledStreams 목록&quot;]
+  v1 --&gt;|&quot;켜진 상태로 남긴다&quot;| v2
+  v1 --&gt;|&quot;오류를 전달한다&quot;| v5
+  v3 --&gt;|&quot;적용된 값을 남긴다&quot;| v4
+  v3 --&gt;|&quot;오류를 전달한다&quot;| v5
+  v5 --&gt;|&quot;갱신하지 않아 유지한다&quot;| v6</pre>
+<p>형식 전파에서 코드나 크기 비교에 실패한 단은 싱크 설정이 이미 적용된 상태이고, 앞 단의 설정도 그대로입니다. imx8-isi는 enabledStreams를 형식 전파 뒤에 비우므로 링크 활성화나 형식 전파에서 실패하면 이전 구성의 스트림 목록이 남습니다. 스트림 루프 중간에서 실패하면 목록이 일부만 채워집니다. 같은 구성을 다시 시도하면 켜진 링크는 건너뛰어 남은 링크부터 이어지리라고 추론할 수 있지만, 이 파일들 밖의 호출자가 복구하는지와 커널이 활성 형식을 유지하는지는 확인하지 못했습니다.</p>
+<h2 id="d1-section-6">테스트가 보증하는 범위</h2>
+<p>제공된 테스트는 링크 플래그와 크기 보정만 vimc에서 확인하며 경로 선택과 색 공간 비교는 다루지 않습니다.</p>
+<p>링크 테스트는 vimc에서 setEnabled 뒤 플래그가 바뀌는지와 불변 링크 비활성화가 실패하는지를 관찰하며, vimc가 없으면 건너뜁니다. 형식 테스트는 Scaler 패드 0에서 비현실적인 크기가 보정되어 성공하는지를 봅니다. 두 테스트 모두 MediaPipeline의 init, initLinks, configure를 호출하지 않으므로 활성 라우트에 따른 후보 변화, 켜기 실패 뒤 상태, 색 공간만 다른 링크의 결과는 코드 읽기로만 확인한 내용입니다. simple 핸들러의 링크와 형식 설정은 본문이 없어 같은 결론을 적용하지 않았습니다. 직접 확인할 일은 두 가지입니다. 라우트 하나만 비활성으로 바꾸고 경로 로그가 어떻게 달라지는지 비교하세요. 실패를 일으킨 뒤에는 링크와 형식 상태를 장치에서 직접 읽어 확인하세요.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

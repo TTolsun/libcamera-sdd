@@ -1,0 +1,178 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V4L2 요청 풀과 대기 목록의 상태 전이</title><link rel="stylesheet" href="../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../chapter-14.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="chapter-14.md" download="chapter-14.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>V4L2 요청 풀과 대기 목록의 상태 전이</h1><div class="page-state"><span class="review-state">정본 · 사람 검토 대기</span></div>
+<article><h2 id="d1-section-1">부분 실패한 시작과 되살아나지 않는 대기 요청</h2>
+<p>시작이 오류로 끝난 뒤 같은 시작을 다시 요청하면 오류 없이 성공하지만, 큐에 들어가지 못한 요청은 대기 목록에 남은 채 다시 전달되지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;시작 요청&quot;]
+  v2[&quot;카메라 시작 호출&quot;]
+  v3[&quot;실행 표시 켬&quot;]
+  v4[&quot;대기 요청 하나씩 큐 등록&quot;]
+  v5[&quot;중간 요청 큐 등록 실패&quot;]
+  v6[&quot;오류 반환 후 대기 목록 유지&quot;]
+  v7[&quot;같은 시작 재요청&quot;]
+  v8[&quot;실행 중이라 0 반환&quot;]
+  v9[&quot;카메라 시작 실패&quot;]
+  v10[&quot;표시 꺼짐과 대기 목록 유지&quot;]
+  v11[&quot;큐의 요청 정상 완료 후 &lt;br/&gt;재사용과 개수 증가&quot;]
+  v1 --&gt;|&quot;호출한다&quot;| v2
+  v2 --&gt;|&quot;성공하면 켠다&quot;| v3
+  v3 --&gt;|&quot;순서대로 전달한다&quot;| v4
+  v4 --&gt;|&quot;한 요청이 거절되면&quot;| v5
+  v5 --&gt;|&quot;곧바로 반환한다&quot;| v6
+  v6 --&gt;|&quot;호출자가 다시 부른다&quot;| v7
+  v7 --&gt;|&quot;실행 표시를 보고 조기 &lt;br/&gt;반환한다&quot;| v8
+  v2 --&gt;|&quot;실패하면&quot;| v9
+  v9 --&gt;|&quot;아무것도 바꾸지 않는다&quot;| v10
+  v10 --&gt;|&quot;재시도하면 다시 호출한다&quot;| v2
+  v4 --&gt;|&quot;이미 등록된 요청은 카메라가 &lt;br/&gt;처리해 도달한다&quot;| v11</pre>
+<p>카메라 시작이 성공하면 실행 표시를 먼저 켜고 나서 대기 요청을 앞에서부터 큐에 등록합니다. 중간 요청이 거절되면 그 자리에서 반환하므로 이미 등록된 요청은 큐에 남고, 거절된 요청과 뒤 요청은 큐에 들어가지 못합니다. 이미 큐에 들어간 요청은 카메라가 실행 중이라 정상적으로 처리되어 완료 콜백에 도달하고, 취소 상태가 아니면 재사용된 뒤 가용 개수를 올립니다. 반대로 큐에 들어가지 못한 요청은 완료될 수 없으므로 개수가 오르지 않습니다. 대기 목록은 성공한 요청까지 포함해 지워지지 않고 실행 표시도 켜진 채라서, 같은 시작을 다시 불러도 실행 중이라는 이유로 0을 반환하고 목록을 순회하지 않습니다. 이 낡은 항목들은 중지가 목록을 비울 때까지 정리되지 않으며, 중지 뒤에도 큐에 들어가지 못한 요청은 되살아나지 않습니다. 재시도가 실제로 같은 요청들을 다시 전달하는 경우는 카메라 시작 단계에서 실패해 표시가 꺼져 있고 목록이 그대로인 때뿐입니다.</p>
+<h2 id="d1-section-2">요청 풀 소유와 제출 경로 분기</h2>
+<p>요청은 항상 요청 풀이 소유하고, 제출 시점에 실행 중인지에 따라 대기 목록에 포인터만 보관하거나 곧바로 큐에 등록합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;인덱스 입력&quot;]
+  v2[&quot;풀 크기 검사&quot;]
+  v3[&quot;EINVAL 반환&quot;]
+  v4[&quot;버퍼 부착&quot;]
+  v5[&quot;ENOMEM 반환&quot;]
+  v6[&quot;실행 여부 분기&quot;]
+  v7[&quot;대기 목록에 포인터 보관&quot;]
+  v8[&quot;제어값 병합&quot;]
+  v9[&quot;큐 등록&quot;]
+  v10[&quot;EACCES를 EBUSY로 변환&quot;]
+  v11[&quot;요청 풀 소유&quot;]
+  v1 --&gt;|&quot;비교한다&quot;| v2
+  v2 --&gt;|&quot;범위 밖이면&quot;| v3
+  v2 --&gt;|&quot;범위 안이면&quot;| v4
+  v11 --&gt;|&quot;요청을 제공한다&quot;| v4
+  v4 --&gt;|&quot;부착 실패하면&quot;| v5
+  v4 --&gt;|&quot;성공하면&quot;| v6
+  v6 --&gt;|&quot;실행 전이면&quot;| v7
+  v6 --&gt;|&quot;실행 중이면&quot;| v8
+  v8 --&gt;|&quot;이어서 호출한다&quot;| v9
+  v9 --&gt;|&quot;EACCES이면 바꾼다&quot;| v10</pre>
+<p>풀 인덱스는 풀 크기와만 비교하고, 할당자 버퍼 배열은 같은 인덱스로 바로 읽습니다. 두 크기가 같다는 전제가 코드에 드러나 있지는 않아서 이 전제를 호출하는 쪽에서 지켜야 하는지 확인해야 합니다. 버퍼 부착이 실패하면 원인과 상관없이 ENOMEM을 반환하며 대기 목록에는 넣지 않습니다. 실행 전에는 요청 풀이 소유한 요청의 비소유 포인터만 대기 목록에 넣으므로, 소유권은 풀에 그대로 남습니다. 실행 중에는 제어값을 병합한 뒤 큐 등록을 호출하고, 카메라가 실행 중이 아니라는 EACCES만 EBUSY로 바꿉니다. 큐 등록의 0 반환은 호출이 예약되었다는 뜻이며 이 호출은 촬영 완료를 기다리지 않습니다.</p>
+<h2 id="d1-section-3">중지의 정리 순서와 복구되지 않는 상태</h2>
+<p>실행 중 중지는 대기 목록부터 비운 뒤 카메라를 멈추며, 멈추기에 실패하면 비운 목록을 되돌리지 않고 큐의 요청도 취소하지 못합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;중지 요청&quot;]
+  v2[&quot;실행 표시 확인&quot;]
+  v3[&quot;풀 요청 재설정&quot;]
+  v4[&quot;대기 목록 비움&quot;]
+  v5[&quot;카메라 중지&quot;]
+  v6[&quot;중지 실패&quot;]
+  v7[&quot;실행 표시 유지&quot;]
+  v8[&quot;실행 표시 끄고 깨움&quot;]
+  v9[&quot;큐 요청 취소 완료&quot;]
+  v10[&quot;큐 요청 취소 없이 정상 완료&quot;]
+  v11[&quot;완료 콜백에서 개수 증가&quot;]
+  v1 --&gt;|&quot;검사한다&quot;| v2
+  v2 --&gt;|&quot;실행 중이 아니면&quot;| v3
+  v2 --&gt;|&quot;실행 중이면&quot;| v4
+  v4 --&gt;|&quot;이어서 호출한다&quot;| v5
+  v5 --&gt;|&quot;오류를 반환하면&quot;| v6
+  v6 --&gt;|&quot;복구 없이 남긴다&quot;| v7
+  v5 --&gt;|&quot;성공하면&quot;| v8
+  v5 --&gt;|&quot;성공하면 카메라가 취소한다&quot;| v9
+  v6 --&gt;|&quot;취소 처리에 닿지 못해&quot;| v10
+  v10 --&gt;|&quot;취소가 아니라서 올린다&quot;| v11</pre>
+<p>실행 중이 아니면 풀의 모든 요청에 reuse를 호출하고 0을 반환하며, 대기 목록은 건드리지 않습니다. 이때 기본 플래그가 버퍼를 유지하지 않는 쪽이라면 대기 목록의 요청이 버퍼 없이 남을 수 있다는 것이 현재 단서로 세운 해석입니다. 실행 중이면 대기 목록을 먼저 비우고 카메라 중지를 호출합니다. 카메라 중지가 성공하면 큐에 있던 요청을 동기적으로 취소 완료하고, 그런 요청은 완료 콜백이 일찍 반환하므로 재사용도 개수 증가도 없습니다. 중지가 음수를 반환하는 경우는 접근 검사에 실패한 상태로 한정되고, 이때는 파이프라인 중지와 취소 처리에 이르지 못한 채 반환합니다. 따라서 큐에 있던 요청은 취소되지 않고, 카메라가 계속 요청을 처리하는 한 정상 완료 경로로 이어져 가용 개수가 오릅니다. 이 시점에는 대기 목록만 비워져 있고 실행 표시는 true로 남으며, EACCES는 EBUSY로 바꿔 돌려주지만 가용 개수 대기자는 깨우지 않고 비운 목록도 복원하지 않습니다.</p>
+<h2 id="d1-section-4">완료 콜백의 기록과 통지 분리</h2>
+<p>완료 콜백은 취소 요청이면 아무것도 하지 않고, 취소가 아니면 이벤트 통지가 실패하더라도 기록, 재사용, 개수 증가를 끝까지 수행합니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;완료 콜백&quot;]
+  v2[&quot;취소 상태 검사&quot;]
+  v3[&quot;조기 반환&quot;]
+  v4[&quot;완료 목록에 메타데이터 기록&quot;]
+  v5[&quot;eventfd 쓰기&quot;]
+  v6[&quot;실패 로그만 남김&quot;]
+  v7[&quot;요청 재사용&quot;]
+  v8[&quot;가용 개수 증가&quot;]
+  v9[&quot;대기 스레드 깨움&quot;]
+  v1 --&gt;|&quot;확인한다&quot;| v2
+  v2 --&gt;|&quot;취소이면&quot;| v3
+  v2 --&gt;|&quot;취소가 아니면&quot;| v4
+  v4 --&gt;|&quot;기록 뒤 쓴다&quot;| v5
+  v5 --&gt;|&quot;쓰기 실패하면&quot;| v6
+  v5 --&gt;|&quot;성공하면&quot;| v7
+  v6 --&gt;|&quot;그대로 이어 간다&quot;| v7
+  v7 --&gt;|&quot;뒤이어 올린다&quot;| v8
+  v8 --&gt;|&quot;알린다&quot;| v9</pre>
+<p>취소 상태에서는 메타데이터도, eventfd 쓰기도, 재사용도, 개수 증가도 일어나지 않습니다. 취소가 아니면 첫 버퍼의 메타데이터를 요청 cookie와 함께 완료 목록에 넣은 뒤에 eventfd를 씁니다. 쓰기 실패는 로그에만 남으므로 기록은 이미 목록에 있고 재사용과 개수 증가도 이어집니다. unbind 뒤처럼 eventfd 값이 무효이면 쓰기가 실패할 수 있다고 코드에서 읽을 수 있습니다. 가용 개수는 취소되지 않은 완료마다 오르고, 대기 쪽이 중지 때문에 깨어나면 줄지 않습니다. 개수를 소비하는 호출자가 제공된 범위에 없으므로 이 값을 응용에 보이는 큐 깊이와 같은 것으로 단정하지 않습니다.</p>
+<h2 id="d1-section-5">완료 목록 조회와 해제의 경계, 테스트의 범위</h2>
+<p>완료 목록을 읽어 가는 일과 요청 풀과 버퍼를 해제하는 일은 서로 다른 상태를 바꾸며, 제공된 테스트는 이 경계를 확인하지 않습니다.</p>
+<pre class="mermaid">flowchart TB
+  v1[&quot;완료 목록 조회&quot;]
+  v2[&quot;목록 복사 후 비움&quot;]
+  v3[&quot;해제 요청&quot;]
+  v4[&quot;대기 목록 비움&quot;]
+  v5[&quot;요청 풀 비움&quot;]
+  v6[&quot;할당자 버퍼 해제&quot;]
+  v7[&quot;가용 개수 유지&quot;]
+  v8[&quot;Capture 테스트&quot;]
+  v9[&quot;V4L2Camera 경로 밖&quot;]
+  v1 --&gt;|&quot;수행한다&quot;| v2
+  v2 --&gt;|&quot;건드리지 않는다&quot;| v7
+  v3 --&gt;|&quot;먼저 실행한다&quot;| v4
+  v4 --&gt;|&quot;이어서 비운다&quot;| v5
+  v5 --&gt;|&quot;그 뒤 해제한다&quot;| v6
+  v6 --&gt;|&quot;건드리지 않는다&quot;| v7
+  v8 --&gt;|&quot;범위가 닿지 않는다&quot;| v9</pre>
+<p>완료 목록 조회는 잠금 아래에서 목록을 복사하고 비울 뿐 요청 풀, 대기 목록, 개수를 바꾸지 않습니다. 해제는 대기 목록, 요청 풀, 할당자 버퍼의 순서로 비우므로 요청이 버퍼보다 먼저 사라집니다. 가용 개수와 완료 목록은 해제가 건드리지 않아서, 해제 뒤에 예전 값이 남는지는 호출하는 쪽에서 확인해야 합니다. 버퍼 수 계약은 allocBuffers가 count개의 요청을 만들고 qbuf가 풀 크기만 검사한다는 데까지 확인됩니다. Capture 테스트는 vimc에서 시작, 큐 등록, 재큐, 완료 수 일치, 중지 성공만 관찰하므로 부분 실패, 중지 실패, 통지 실패는 보장하지 않습니다. 먼저 확인할 일은 두 가지입니다. 하나는 Android 요청 디스크립터 소스를 받아 펜스와 버퍼 핸들, 소유 프레임 버퍼, 후처리 대상, 완료 플래그가 이 경로와 이어지는지 따로 추적하는 것입니다. 다른 하나는 reqbufs 구현에서 풀 크기와 할당자 배열 크기가 어떻게 같아지는지 읽는 것입니다.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "language": "ko"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  function finish(failed) {
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  if (!diagrams.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of diagrams.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(diagrams.length));
+})();</script></body></html>
