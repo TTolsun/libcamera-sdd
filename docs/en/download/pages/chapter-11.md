@@ -1,268 +1,199 @@
-# Request completion across environments and Android shutdown and JPEG error handling
+# Request queue and completion order boundary
 
-Review copy
+Current edition · Human review pending
 
-## Early stream deletion and buffer lifetime conflicts
+## Front request and device queue limit
 
-When a camera closes while processing capture requests on Android, pending buffers must also complete safely. Previously, deleting streams before stopping freed their buffers, and accessing those buffers during stop caused a crash.
-
-At the time, CameraDevice::processCaptureRequest added CameraStream buffers to the request according to stream type. The diagram compares when early deletion frees buffers with when stop uses them to complete cancellation.
+If the front request is not prepared, later requests stay in the queue even if they finish preparing first. No path through doQueueRequests is confirmed where a request skips ahead to the device.
 
 ```mermaid
 flowchart TB
-  v1["processCaptureRequest"]
-  v2["Stream buffers added to <br/>request"]
-  v3["Early stream deletion"]
-  v4["Buffer release"]
-  v5["Cancellation completion <br/>during stop"]
-  v6["Freed buffer access"]
-  v1 -->|"Adds buffers by stream type"| v2
-  v3 -->|"Frees buffers before stop"| v4
-  v2 -->|"Is affected by stream <br/>deletion"| v4
-  v3 -->|"Proceeds with completion if <br/>stopped after deletion"| v5
-  v4 -->|"Crashes if accessed after <br/>release"| v6
-  v5 -->|"May access buffers during <br/>completion"| v6
+  v1["Pending request loop"]
+  v2["Device queue at limit"]
+  v3["Front request not prepared"]
+  v4["break: later requests wait <br/>too"]
+  v5["pop then doQueueRequest"]
+  v1 -->|"check queue size first"| v2
+  v2 -->|"equals limit"| v4
+  v2 -->|"has room"| v3
+  v3 -->|"prepared#95; false"| v4
+  v3 -->|"front is prepared"| v5
 ```
 
-Stop marks buffers as FrameMetadata::FrameCancelled and completes them, so they must remain alive until then. Keeping streams alive until stop returns preserves that lifetime, but also retains the streams and their associated resources in the meantime.
+Each pass of the doQueueRequests loop first checks the device queue limit, then checks only prepared\_ of the front request. If either check trips, it breaks, so request B stays in the queue even after it is prepared, until front request A is prepared. Only when A is prepared does it pop A and pass it to doQueueRequest.
 
-## Android stop and resource release order
+The limit check includes requests that have finished but not yet been notified, as long as they remain in queuedRequests\_. So even if A is prepared, B does not leave while the device queue is full. The value of maxQueuedRequestsDevice\_ for the handler in use is not in this material, so you need to check it directly.
 
-Currently, CameraDevice::close releases the camera after CameraDevice::stop finishes. CameraDevice::stop acquires the state mutex, calls Camera::stop, clears the descriptor queue and streams in order, and changes the state to Stopped.
+300ms is the preparation time limit passed to prepare, and the timer starts only when there is a fence. So this value has nothing to do with when request completion is notified to the app. Meanwhile, PipelineHandler::stop cancels waiting requests without checking prepared\_ and passes them to doQueueRequest. These requests end as cancellation completions, so they do not skip ahead to the device; details are in section 4.
 
-The public Camera::stop contract requires pending requests to be cancelled and completed synchronously with an error status. The diagram shows how normal stop and a not-running or error return each lead to cleanup.
+## Ready signal and reprocessing
+
+The queue condition on the doQueueRequests path is not checked just once. It is rechecked from the start each time a prepared-complete signal fires or a request completes.
 
 ```mermaid
 flowchart TB
-  v1["close"]
-  v2["Camera::stop"]
-  v3["Normal stop"]
-  v4["Not running or error"]
-  v5["Descriptor queue deletion"]
-  v6["Stream deletion"]
-  v7["Buffer and allocator release"]
-  v8["Camera release"]
-  v1 -->|"Calls with the state mutex <br/>held"| v2
-  v2 -->|"Synchronously cancels and <br/>completes pending requests <br/>on normal stop"| v3
-  v2 -->|"May return when not running <br/>or on error"| v4
-  v3 -->|"Clears after return"| v5
-  v4 -->|"Clears without checking the <br/>return value"| v5
-  v5 -->|"Clears streams next"| v6
-  v6 -->|"Destructor frees buffers, <br/>then the allocator"| v7
-  v7 -->|"Calls release after cleanup"| v8
+  v1["prepare call"]
+  v2["No fence"]
+  v3["Waiting on fence"]
+  v4["Timeout cancel"]
+  v5["prepared signal"]
+  v6["Recheck doQueueRequests"]
+  v1 -->|"no fence"| v2
+  v1 -->|"fence present"| v3
+  v2 -->|"send without timer"| v5
+  v3 -->|"last notifier cleared"| v5
+  v3 -->|"timeout"| v4
+  v4 -->|"send after cancel"| v5
+  v5 -->|"signal connected"| v6
 ```
 
-On a normal stop, cancellation completion for the same request precedes the return from Camera::stop. After it returns, the CameraStream destructor deletes allocated buffers before releasing the allocator.
+The prepared-complete signal goes out in three cases. With no fence, prepare sends immediately without a timer. With a fence, it clears the timer and sends when the last notifier is cleared. On timeout, it cancels the whole request with cancel and then sends.
 
-Camera::stop returns without doing anything if the camera is not running, and it can also return an error. CameraDevice::stop continues cleanup without checking the return value, so cancellation completion and safe release cannot be assumed after an error return.
+300ms is not the deadline for notifying the app of request completion; it is the fence wait limit. After prepare registers all fence notifiers, the timer starts when notifiers remain to wait and the limit is not zero. Even while waiting for an earlier request, this request's fence wait can end. This limit determines when cancellation happens, not when notification happens.
 
-## Verifying cancellation completion and post-processing lifetimes
+If the timeout cancels a request, bufferCompleted goes out immediately only for the buffers still waiting. But the request status stays Pending until completeRequest is called, so the app's request completion notification is delayed separately. See sections 3 and 4 for when notifications for cancelled requests are sent.
 
-To verify a normal shutdown, follow the same request and check whether the request and its buffers are pending before stop and how each completes during stop. If any buffer is cancelled, the request status becomes RequestCancelled after all buffers complete.
+The prepared-complete signal connects to doQueueRequests, which reruns the limit check and the front-request ready check in the same order. If the front request is still not prepared, the later request, which became prepared through cancellation, also stays in the queue. This conclusion applies only to the doQueueRequests path. PipelineHandler::stop is the exception: it cancels waiting requests without checking prepared\_ and passes them to doQueueRequest. Section 4 covers this.
 
-Also observe whether cancellation completion precedes the return from Camera::stop during a normal stop.
+## Separation of buffer completion signal and request completion notice
+
+After both requests enter the device queue, if later request B finishes first, the buffer completion signal goes out right away. But the request completion notice is held until earlier request A finishes, and B keeps counting against the limit.
 
 ```mermaid
 flowchart TB
-  v1["Pending request and buffers"]
-  v2["Cancellation completion <br/>during normal stop"]
-  v3["Stop return"]
-  v4["Post-processing and <br/>callback lifetime check"]
-  v5["Descriptor and stream <br/>deletion"]
-  v1 -->|"Tracks buffers and status <br/>for the same request"| v2
-  v2 -->|"Completes before return on <br/>normal stop under the <br/>public contract"| v3
-  v3 -->|"Checks lifetime conditions <br/>before deletion"| v4
-  v4 -->|"Requires verification to <br/>establish safe deletion"| v5
+  v1["B completeBuffer call"]
+  v2["bufferCompleted sent <br/>immediately"]
+  v3["B completeRequest call"]
+  v4["Front A is Pending"]
+  v5["B stays in queue, holds <br/>limit"]
+  v6["A done, notify A and B"]
+  v1 -->|"buffer signal first"| v2
+  v1 -->|"handler completes directly"| v3
+  v3 -->|"notify loop starts"| v4
+  v4 -->|"stop if Pending"| v5
+  v5 -->|"when A completes"| v6
 ```
 
-To establish that deletion is safe, post-processing must finish before deletion and no callbacks that could reference the objects may remain. These are necessary conditions, not a guarantee that the shutdown code shown waits for them separately.
+Unlike the fence delay in the previous section, this case happens after A and B have already entered the device queue. When the handler calls completeBuffer, the bufferCompleted signal goes out first, and then the buffer is removed from the waiting buffer set. Even if completeBuffer returns true, the request does not end automatically, so the handler must call completeRequest directly for the status to be set to RequestComplete or RequestCancelled.
 
-Also check the results and buffer statuses delivered to Android. Verifying cancellation completion order and post-processing and callback lifetimes can explain normal shutdown in this case, but the available record cannot establish that those lifetimes are guaranteed or that cleanup is safe after a stop error.
+What holds B's notice is the notify loop in completeRequest. This loop notifies only non-Pending requests, starting from the front of queuedRequests\_, and stops when front request A is Pending. So B stays in the list with its status changed. Since this list size is used for the limit check, B takes a slot while it remains.
 
-## Ordered completion notification for common requests
+When A finishes, A and B are notified in succession, and then doQueueRequests is called. Cancellation and normal completion go out on the same signal, so a subscriber must check the request's status to tell them apart.
 
-As discussed in the previous chapter, request completion notification may not arrive immediately when the last buffer completes.
+Whether the buffer signal of the later request actually reaches the app before the earlier request's notice depends on when the handler calls completeBuffer. This cannot be confirmed from the source. Look in the handler in use for where completeBuffer and completeRequest are each called.
+
+## Same completion path for cancellation and device queue failure
+
+Requests already cancelled and requests whose device queue function failed both gather at the same completeRequest. Their notice waits behind any earlier request that is still Pending.
 
 ```mermaid
 flowchart TB
-  v1["Last buffer completion"]
-  v2["Explicit request completion"]
-  v3["Earlier request pending"]
-  v4["Completion notification"]
-  v1 -->|"Does not complete the <br/>request automatically"| v2
-  v2 -->|"Notifies when the request’s <br/>turn in submission order <br/>arrives"| v4
-  v3 -->|"Delays notification of <br/>later requests while pending"| v4
+  v1["doQueueRequests path"]
+  v2["stop path"]
+  v3["doQueueRequest enqueue"]
+  v4["device queue function fails"]
+  v5["completeRequest"]
+  v6["hold if front Pending"]
+  v1 -->|"front prepared, has room"| v3
+  v2 -->|"call directly, no check"| v3
+  v3 -->|"cancel flag skips function"| v5
+  v3 -->|"no flag, nonzero return"| v4
+  v4 -->|"call cancelRequest"| v5
+  v5 -->|"notify loop proceeds"| v6
 ```
 
-Even when a handler explicitly completes a request, Camera delays its completion signal until its turn if an earlier request is pending. The signal can also be emitted for requests cancelled during stop, so it alone does not establish successful capture or completion of Android post-processing.
+On the doQueueRequests path, a cancelled request must first be prepared at the front of the waiting queue and have room in the device queue before it can enter the delivery stage. By contrast, PipelineHandler::stop takes the waiting requests moved out by swap, cancels them after stopDevice, and then calls doQueueRequest directly without checking prepared\_ or maxQueuedRequestsDevice\_.
 
-## Android input settings and result metadata
+Regardless of the path, a request enters queuedRequests\_, receives a sequence number, and then checks the cancel flag. So an already cancelled request also consumes a number and ends with completeRequest without calling the device queue function. If there is no flag but the device queue function returns a nonzero value, cancelRequest cancels it and then completes it. At that point, a buffer completion signal goes out first for each waiting buffer.
 
-The Android request descriptor stores input settings and result metadata separately. The diagram shows how the fields are stored and when single-value tags are updated.
+A device queue failure is not passed back to the caller as a return value. It is observed as the buffer cancel signal and the RequestCancelled status. Because the notice after completion follows the same rules as a normal request, if an earlier request is Pending, the failed request also stays in the queue with its status changed and takes up a limit slot.
+
+A buffer in an error state other than FrameCancelled does not turn the request into a cancellation, so it can end as RequestComplete. For requests notified during stop, check whether status is RequestCancelled.
+
+## State and validity boundary for applying a configuration
+
+Configuration goes to the handler only when the state is allowed and validate returns Valid. Adjusted and Invalid are both rejected with the same error.
 
 ```mermaid
 flowchart TB
-  v1["Request descriptor"]
-  v2["Input settings"]
-  v3["Result metadata"]
-  v4["Single-value setEntry"]
-  v5["Existing tag update"]
-  v6["Missing tag addition"]
-  v1 -->|"Stores by value"| v2
-  v1 -->|"Stores in a separate unique <br/>pointer"| v3
-  v2 -->|"Provides metadata operations"| v4
-  v3 -->|"Provides metadata operations"| v4
-  v4 -->|"Updates if the tag for a <br/>single arithmetic or enum <br/>value exists"| v5
-  v4 -->|"Adds if the tag for a <br/>single arithmetic or enum <br/>value is missing"| v6
+  v1["State check"]
+  v2["return negative error"]
+  v3["clear Stream then validate"]
+  v4["reject with -EINVAL"]
+  v5["handler configure"]
+  v6["return handler error"]
+  v7["rebuild active stream list"]
+  v1 -->|"state not allowed"| v2
+  v1 -->|"state allowed"| v3
+  v3 -->|"not Valid"| v4
+  v3 -->|"Valid"| v5
+  v5 -->|"handler error"| v6
+  v5 -->|"handler success"| v7
 ```
 
-Input settings are stored by value and result metadata in a separate unique pointer, so it is possible to distinguish which field a tag belongs to. When setEntry receives a single arithmetic or enum value, it updates an existing tag with updateEntry or adds a missing tag with addEntry.
+Camera judges only the state and validity itself and leaves actual stream configuration to the handler. If the state is not Acquired or Configured, it returns the negative error as is; the docs and state tests show this as -EACCES. If allowed, it first clears Stream to nullptr for every StreamConfiguration and then calls validate. If the result is not Valid, it rejects with the same -EINVAL whether the result is Adjusted or Invalid.
 
-Arrays and containers have add and update overloads, but the same automatic branching has not been confirmed. Separate fields alone do not reveal how tags are transformed or results generated and delivered.
+The change that clears Stream stays on the configuration object, so it remains in effect even after rejection. By contrast, emptying activeStreams\_ runs after handler success. So when the request is rejected or the handler returns an error, the previous active streams are kept. A handler error is returned as received.
 
-## Protection scope of the Android pending post-processing map
+After the handler succeeds, the active stream list is refilled and the Stream connection is checked. Whether the code runs after a Fatal log when the connection is empty is not confirmed, so the return value is not asserted. Other side effects that validate leaves on the configuration object, and the internals of the rkisp1 handler, are also not confirmed by the material.
 
-Android tracks streams requiring post-processing in a map.
+Check whether configure in the handler in use connects a Stream to every StreamConfiguration.
+
+## Check order for request creation and submission
+
+A request can be created in Configured or Running, but submission is possible only in Running. Submission checks proceed in order: state, ownership, then request contents.
 
 ```mermaid
 flowchart TB
-  v1["Pending post-processing map"]
-  v2["Streams requiring <br/>post-processing"]
-  v3["streamsProcessMutex#95;"]
-  v1 -->|"Tracks streams"| v2
-  v3 -->|"Is designated to protect <br/>the map"| v1
+  v1["Running check"]
+  v2["Ownership check"]
+  v3["Request content check"]
+  v4["Handler queue after patch"]
+  v5["Reject return"]
+  v1 -->|"if Running"| v2
+  v1 -->|"else state error"| v5
+  v2 -->|"same camera"| v3
+  v2 -->|"different gives -EXDEV"| v5
+  v3 -->|"all pass"| v4
+  v3 -->|"content problem -EINVAL"| v5
 ```
 
-streamsProcessMutex\_ is designated to protect the pending post-processing map. Result metadata represents result information, while the map represents streams requiring post-processing; settings, result metadata, and completion status do not have the same protection designation.
+createRequest returns nullptr if the state is not Configured or Running, and registers the created request with the handler. For submission, if the state is not Running it fails at the first check with a state error. The state test shows that submitting a Request created directly in the Configured state gets -EACCES. Because it does not reach the ownership check, whether a request from another camera is involved does not show at this stage.
 
-This declaration alone does not establish whether the lock is actually acquired or the order of post-processing.
+In Running, a request made by another camera is rejected with -EXDEV. Then requests that are not Pending, requests that do not use the camera's control info, requests with no buffer, and requests holding a buffer that is not an active stream are all rejected with -EINVAL.
 
-## GStreamer completion queue and streaming task
+If all checks pass, patchControlList fills in the controls. A control is added only when AnalogueGainMode or ExposureTimeMode is present in the camera controlInfo and the request does not yet have it. Then PipelineHandler::queueRequest is called with the Queued type. The subsequent code is cut off in the excerpt, so the return value is not confirmed.
 
-GStreamer enqueues a completed request and resumes the streaming task when the request matches the wrapper at the front of the submission queue and has not been cancelled. The diagram shows that the match is checked after unlocking, while queue insertion occurs in a separate lock\_ critical section.
+addBuffer returns -EINVAL if stream is null, and -EEXIST if the buffer still has a fence or the same stream is duplicated. The body of reuse is not in the material. When submission is rejected, check the return code to see which check triggered it.
+
+## cam request creation, submission limits, and discarding cancelled requests
+
+cam returns a creation step failure immediately, checks the capture limit just before submission, merges control values only when a script exists, and discards cancelled requests without output.
 
 ```mermaid
 flowchart TB
-  v1["Completion callback"]
-  v2["Front submission queue <br/>wrapper"]
-  v3["Match check after unlock"]
-  v4["Matched and not cancelled"]
-  v5["Mismatch or cancellation"]
-  v6["Completion queue insertion"]
-  v7["Unlock"]
-  v8["Task resume"]
-  v1 -->|"Reads metadata and removes <br/>the wrapper under lock#95;"| v2
-  v2 -->|"Checks the match after <br/>unlocking"| v3
-  v3 -->|"Proceeds if matched and not <br/>cancelled"| v4
-  v3 -->|"Does not enqueue if <br/>mismatched or cancelled"| v5
-  v4 -->|"Enqueues under a separate <br/>lock#95; critical section"| v6
-  v6 -->|"Unlocks after insertion"| v7
-  v7 -->|"Calls gst#95;task#95;resume after <br/>unlocking"| v8
+  v1["queueRequest wrapper"]
+  v2["return 0 at limit"]
+  v3["merge script controls"]
+  v4["count up then submit"]
+  v5["requestComplete"]
+  v6["discard cancelled request"]
+  v7["processRequest schedule"]
+  v1 -->|"capture limit reached"| v2
+  v1 -->|"script present"| v3
+  v1 -->|"no script"| v4
+  v3 -->|"after merge"| v4
+  v4 -->|"completion signal"| v5
+  v5 -->|"RequestCancelled"| v6
+  v5 -->|"other states"| v7
 ```
 
-When submitting a request, camera submission and wrapper insertion occur in the same lock\_ critical section. The completion callback reads metadata and removes the front wrapper under the lock, then unlocks and checks whether the requests match.
+cam allocates buffers for each stream, reduces nbuffers to the minimum of the allocated counts, and puts the i-th buffer of every stream into the i-th request. Allocation failure and request creation failure return -ENOMEM. Buffer add failure returns the error as received. If it returns mid-loop, requests already created remain in requests\_.
 
-A matching, non-cancelled request is added to the completion queue in a separate lock\_ critical section, and gst_task_resume is called after unlocking. Submission-order notification on the common path supports matching against the front wrapper, but the code does not check the submission return value and accesses the front before checking for an empty queue. It therefore does not guarantee a match if submission fails or other submitters exist.
+The submit wrapper returns 0 without error when the capture limit is reached. So if the capture limit is smaller than the number of submissions in the start loop, the remaining requests are silently not submitted. This is not an error. Check in the options in use which is smaller, the capture limit or the buffer count.
 
-## Completion queue processing and empty queue return values
+Below the limit, control values for that frame are merged with OverwriteExisting only when a script exists. Without one, the counter is incremented and the request is submitted immediately with no merge. The counter increments regardless of submission success. If submission fails in the start loop, it stops the camera and sink and returns the error.
 
-Even if processRequest returns -ENOBUFS, that call may have processed one request.
+Cancelled requests are discarded with no output, no count, and no resubmission. The rest print an info line in processRequest, and if the metadata option is on, print control names and values line by line. When the sink holds a request, requeue is false, so processRequest does not resubmit. sinkRelease later calls queueRequest after reuse.
 
-```mermaid
-flowchart TB
-  v1["Completion queue lookup"]
-  v2["Queue initially empty"]
-  v3["One request dequeued"]
-  v4["Pad processing outside lock"]
-  v5["Immediate -ENOBUFS"]
-  v6["-ENOBUFS after processing"]
-  v7["Other return value"]
-  v1 -->|"Checks whether the queue is <br/>initially empty"| v2
-  v2 -->|"Returns without pad <br/>processing"| v5
-  v1 -->|"Dequeues a request under <br/>lock#95; if present"| v3
-  v3 -->|"Unlocks and processes the <br/>request"| v4
-  v4 -->|"Returns if the queue was <br/>empty immediately after <br/>dequeue and no other error <br/>occurred"| v6
-  v4 -->|"Returns according to <br/>conditions if requests <br/>remain or processing fails"| v7
-```
-
-If the queue is initially empty, the function immediately returns -ENOBUFS without processing pads. If a request is present, it dequeues one under lock\_ and processes each pad outside the lock. It returns the same value after processing if the queue was empty immediately after dequeue and no other error occurred.
-
-If requests remain after dequeue and processing succeeds, it can return 0; buffer acquisition or copy failures can lead to -EPIPE. Pad processing runs outside the lock to avoid holding lock\_ when calling other graph elements. When both locks are needed, stream_lock is acquired before lock\_.
-
-## JPEG output buffer capacity and reallocation
-
-To receive the completed JPEG in the output buffer supplied by the Android framework, the result must remain in that buffer. According to a comment in the current EncoderLibJpeg, jpeg_mem_dest reallocates when space is insufficient, so the result may not be written to the original buffer.
-
-The encoder passes the address and size of the output buffer's first plane to the memory destination.
-
-```mermaid
-flowchart TB
-  v1["Output buffer plane"]
-  v2["Current memory destination"]
-  v3["Reallocated memory"]
-  v4["Proposed bounded destination"]
-  v5["JPEG data space"]
-  v6["Blob header space"]
-  v7["Insufficient capacity error"]
-  v1 -->|"Passes address and size"| v2
-  v2 -->|"Reallocates if space is <br/>insufficient"| v3
-  v1 -->|"Defines the proposed <br/>destination#39;s bounds"| v4
-  v4 -->|"Limits capacity to account <br/>for the header"| v5
-  v1 -->|"Post-processor determines <br/>the header location"| v6
-  v5 -->|"Fails if available capacity <br/>is insufficient"| v7
-```
-
-Encoding completion alone does not establish that the original buffer contains a complete JPEG, and the excerpt does not show how the reallocated result is ultimately handled. The code proposes a custom memory destination that does not reallocate and reports failure when space is insufficient.
-
-The post-processor places the header at jpegBufferSize minus the size of camera3_jpeg_blob. When implementing the bounded destination, JPEG data capacity must account for the actual buffer bounds and header space; captures with insufficient capacity cannot deliver a JPEG.
-
-## Reporting JPEG capacity and buffer errors
-
-If the proposed encoder is wired to return insufficient capacity as a negative error, the existing JPEG post-processor emits an error completion signal and returns. CameraStream converts that signal to a buffer error and passes it to CameraDevice.
-
-CameraDevice sets the buffer status to error, sends CAMERA3_MSG_ERROR_BUFFER for the affected frame and stream, and then changes the request descriptor status to error.
-
-```mermaid
-flowchart TB
-  v1["Encoder capacity shortage"]
-  v2["Negative return"]
-  v3["JPEG error completion"]
-  v4["Buffer error status"]
-  v5["Buffer error notification"]
-  v6["Request descriptor error"]
-  v7["Remaining post-processing <br/>completion"]
-  v8["Error buffer return"]
-  v1 -->|"Returns a negative error in <br/>the proposed implementation"| v2
-  v2 -->|"Post-processor emits an <br/>error signal"| v3
-  v3 -->|"Stream converts and <br/>forwards the status"| v4
-  v4 -->|"Notifies with the frame and <br/>stream"| v5
-  v5 -->|"Sets the status after <br/>notification"| v6
-  v6 -->|"Removes the pending entry <br/>and waits for the rest"| v7
-  v7 -->|"Delivers the result when <br/>all finish"| v8
-```
-
-If an internal buffer has finished post-processing, it is returned and its pending entry is removed. The result is delivered once all pending post-processing streams have finished.
-
-The public camera3 contract requires an output buffer that cannot be filled to be returned with an error status and an ERROR_BUFFER notification. If the entire capture fails, all output buffers are returned in error, empty metadata and ERROR_REQUEST are sent, and individual ERROR_BUFFER or ERROR_RESULT notifications are not sent. The request descriptor's internal error status alone does not establish that a whole-capture failure was reported.
-
-## Verifying JPEG success and insufficient capacity
-
-Using the same request as a reference, verify both when the JPEG fits within the allowed capacity and when it exceeds it. After the result returns, check that the original framework buffer contains a complete JPEG and that header space is preserved.
-
-For the insufficient-capacity path, apply the proposed limit and verify in order the encoder's negative return, the error notification for the affected frame and stream, and the return of the buffer with an error status. If other post-processing streams remain, wait for them before returning the result.
-
-The custom memory destination and extended error handling are still code TODOs. The excerpt does not show the final handling of the reallocated result or Android camera JPEG CTS results, so conclusions for success and failure are limited to the buffer contents and reported status actually verified.
-
-## Post-completion conditions by environment
-
-After receiving a completion signal, check the request status and remaining environment-specific processing separately. The signal alone does not establish that post-processing has finished.
-
-The exact notification time, each handler's completion call conditions, and Android's actual post-processing order were not established within this scope. Examine the relevant handler's completion call conditions and Android post-processing implementation. For GStreamer, check whether callbacks occur on submission failure, their synchrony, the threads involved, and whether other submitters exist.
-
-## Source revision
-
-`8b48f906ecdd66c3e00b24394856163a17320510`
-
-**Design records** · [`d1007485e4ee`](https://github.com/TTolsun/libcamera-sdd/commit/d1007485e4eeaf1f1c800ff954537ea6fe5cdcea) · [`src/android/camera_device.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_device.cpp) · [`src/libcamera/camera.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/camera.cpp) · [`src/android/camera_stream.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_stream.cpp) · [`src/libcamera/request.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/libcamera/request.cpp) · [`src/android/camera_request.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/camera_request.cpp) · [`src/android/jpeg/encoder_libjpeg.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/jpeg/encoder_libjpeg.cpp) · [`src/android/jpeg/post_processor_jpeg.cpp`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/src/android/jpeg/post_processor_jpeg.cpp) · [`include/android/hardware/libhardware/include/hardware/camera3.h`](https://github.com/TTolsun/libcamera-sdd/blob/8b48f906ecdd66c3e00b24394856163a17320510/include/android/hardware/libhardware/include/hardware/camera3.h)
-
-Automated checks only. Human review pending.
+When the limit is reached, it emits captureDone and does not resubmit. Any request arriving after that returns without output. The resubmission path does not check the return value. The capture test looks at the same flow with a single vimc stream and does not check completion order or device queue failure.

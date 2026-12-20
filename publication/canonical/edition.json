@@ -1,0 +1,170 @@
+{
+  "commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "url": "https://ttolsun.github.io/libcamera-sdd/",
+  "navigation": {
+    "index.md": {
+      "group": "start",
+      "ko": "처음 읽는 분께",
+      "en": "Getting started"
+    },
+    "chapter-01.md": {
+      "group": "vendor",
+      "ko": "장치 검색과 획득",
+      "en": "Device discovery and acquisition"
+    },
+    "chapter-02.md": {
+      "group": "vendor",
+      "ko": "팩토리와 핸들러 수명",
+      "en": "Factory and handler lifetimes"
+    },
+    "chapter-03.md": {
+      "group": "vendor",
+      "ko": "외부 카메라와 버퍼 소유권",
+      "en": "External cameras and buffer ownership"
+    },
+    "chapter-04.md": {
+      "group": "dev",
+      "ko": "스트림 후보와 제한",
+      "en": "Stream selection and limits"
+    },
+    "chapter-05.md": {
+      "group": "dev",
+      "ko": "센서와 스트림 구성",
+      "en": "Sensor and stream configuration"
+    },
+    "chapter-06.md": {
+      "group": "dev",
+      "ko": "GStreamer 재협상",
+      "en": "GStreamer renegotiation"
+    },
+    "chapter-07.md": {
+      "group": "dev",
+      "ko": "링크와 형식 협상",
+      "en": "Links and format negotiation"
+    },
+    "chapter-08.md": {
+      "group": "dev",
+      "ko": "스트림과 플레인 범위",
+      "en": "Streams and plane boundaries"
+    },
+    "chapter-09.md": {
+      "group": "dev",
+      "ko": "버퍼 임포트와 자원 회수",
+      "en": "Buffer import and cleanup"
+    },
+    "chapter-10.md": {
+      "group": "dev",
+      "ko": "펜스 등록과 소유권",
+      "en": "Fence registration and ownership"
+    },
+    "chapter-11.md": {
+      "group": "dev",
+      "ko": "요청 대기열과 완료 순서",
+      "en": "Request queue and completion order"
+    },
+    "chapter-12.md": {
+      "group": "dev",
+      "ko": "버퍼 완료와 요청 완료",
+      "en": "Buffer and request completion"
+    },
+    "chapter-13.md": {
+      "group": "dev",
+      "ko": "재설정 실패와 V4L2 소유권",
+      "en": "Reconfiguration and V4L2 ownership"
+    },
+    "chapter-14.md": {
+      "group": "dev",
+      "ko": "V4L2 요청 풀과 대기 목록",
+      "en": "V4L2 request pool and waiting list"
+    },
+    "chapter-15.md": {
+      "group": "dev",
+      "ko": "IPA 모듈과 프록시",
+      "en": "IPA modules and proxies"
+    },
+    "chapter-16.md": {
+      "group": "dev",
+      "ko": "프레임 번호와 센서 제어 이력",
+      "en": "Frame numbers and sensor control history"
+    },
+    "chapter-17.md": {
+      "group": "dev",
+      "ko": "공통 AGC 입력과 프레임별 결과",
+      "en": "Shared AGC inputs and per-frame results"
+    },
+    "chapter-18.md": {
+      "group": "dev",
+      "ko": "지연 제어와 요청 완료",
+      "en": "Delayed controls and request completion"
+    },
+    "chapter-19.md": {
+      "group": "dev",
+      "ko": "요청별 버퍼 소유권",
+      "en": "Buffer ownership per request"
+    },
+    "chapter-20.md": {
+      "group": "dev",
+      "ko": "요청 재사용과 싱크 해제",
+      "en": "Request reuse and sink release"
+    },
+    "chapter-21.md": {
+      "group": "dev",
+      "ko": "파일 싱크와 출력 이름",
+      "en": "File sinks and output names"
+    },
+    "chapter-22.md": {
+      "group": "dev",
+      "ko": "중단 시 요청 취소와 결과 전달",
+      "en": "Cancellation and result delivery"
+    },
+    "chapter-23.md": {
+      "group": "dev",
+      "ko": "프레임 메모리와 할당자 수명",
+      "en": "Frame memory and allocator lifetime"
+    }
+  },
+  "cards": {
+    "ko": [
+      [
+        "고객사 · 제품 기획",
+        "장치 지원과 동시 출력 조건을 확인합니다.",
+        3,
+        "도입 검토 항목 보기"
+      ],
+      [
+        "신입 개발자",
+        "미리보기 요청 하나를 코드에서 따라갑니다.",
+        4,
+        "첫 미리보기 따라가기"
+      ]
+    ],
+    "en": [
+      [
+        "Product teams",
+        "Check device support and simultaneous output requirements.",
+        3,
+        "Review adoption criteria"
+      ],
+      [
+        "New developers",
+        "Follow a preview request through the code.",
+        4,
+        "Trace your first preview"
+      ]
+    ]
+  },
+  "groups": {
+    "start": {
+      "ko": "시작하기",
+      "en": "Introduction"
+    },
+    "vendor": {
+      "ko": "For Vendor",
+      "en": "For Vendor"
+    },
+    "dev": {
+      "ko": "For Developer",
+      "en": "For Developer"
+    }
+  }
+}
