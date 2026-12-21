@@ -23,26 +23,14 @@ title = "libcamera SDD · 초안"
 groups = {"start": {"ko": "시작하기"}, "vendor": {"ko": "For Vendor"}, "dev": {"ko": "For Developer"}}
 # Topics overlap with the current edition but chapter numbers have changed.
 items = [
-    ("start", "한눈에 보기", "현재 1~4장을 검토하고 있습니다.", "index", "첫 화면"),
-    ("vendor", "공개 API와 반환값", "기술 검토에서 오류가 발견됐습니다. 연결이 끊겼을 때 모든 호출이 -ENODEV를 반환하지는 않습니다. 구성과 요청 생성은 nullptr을 반환할 수 있습니다.", "index", "공개판 입문"),
-    ("dev", "CameraManager와 스레드", "설계 검토 후 수정 대기 중입니다. 재시작 시 이전 초기화 상태를 읽는 경로와 다음 팩토리로 넘어가는 조건이 그림에 빠져 있습니다.", "chapter-02", "팩토리와 핸들러 수명"),
-    ("dev", "미디어 장치 열거와 인계", "설계 검토 후 수정 대기 중입니다. udev에서 처리를 보류하는 조건과 sysfs로 전환하는 경로가 일부 그림에서 본문과 다릅니다.", "chapter-01", "장치 검색과 획득"),
+    ("start", "한눈에 보기", "읽는 순서를 안내하는 초안입니다. 1·2장은 자동 검토를 통과했고 3·4장은 설계 검토가 남았습니다.", "index", "첫 화면"),
+    ("vendor", "공개 API와 반환값", "공개 API의 호출 순서와 반환값을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다.", "index", "공개판 입문"),
+    ("dev", "CameraManager와 스레드", "재시작과 동시 대기, 팩토리 순회 그림을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다.", "chapter-02", "팩토리와 핸들러 수명"),
+    ("dev", "미디어 장치 열거와 인계", "독자·기술 검토를 통과했지만 설계 검토에서 두 가지 수정이 필요합니다. 장치 노드가 없는 엔티티도 정규식에 중복으로 일치하면 검색 결과에 영향을 줄 수 있습니다. 열거 객체 생성, 필터 추가, 스캔 중 하나만 실패해도 열거가 중단됩니다.", "chapter-01", "장치 검색과 획득"),
     ("dev", "핸들러 매칭과 카메라 등록", "수정본이 독자·기술 검토를 통과했습니다. 최종 설계 검토가 남아 있습니다.", "chapter-02", "팩토리와 핸들러 수명"),
 ]
 names = ["index.md"] + [f"chapter-{i:02}.md" for i in range(1, 5)]
-texts = {name: (source/"ko"/name).read_text("utf8") for name in names[1:]}
-texts["index.md"] = """# 한눈에 보기
-
-카메라를 사용하는 쪽에서 시작하려면 1장을, 카메라가 시스템에 등록되는 과정을 따라가려면 2장부터 4장까지 읽어 보세요.
-
-## 카메라를 사용하는 앱을 개발할 때
-
-[1장 공개 API와 반환값](chapter-01.md)에서 앱이 카메라를 선택하고 캡처를 준비하는 순서를 살펴보세요. 연결이 끊겼을 때의 반환값은 본문 위의 검토 메모도 함께 확인하세요.
-
-## 처음 구현 코드를 살펴볼 때
-
-[2장 CameraManager와 스레드](chapter-02.md)에서 카메라 관리가 어느 스레드에서 시작되는지 확인하세요. 이어서 [3장 미디어 장치 열거와 인계](chapter-03.md)에서 발견한 장치가 어디로 넘어가는지, [4장 핸들러 매칭과 카메라 등록](chapter-04.md)에서 그 장치가 어떻게 카메라로 등록되는지 따라가세요.
-"""
+texts = {name: (source/"ko"/name).read_text("utf8") for name in names}
 if root.exists() and any(root.iterdir()):
     raise ValueError("Use a new output directory")
 root.mkdir(parents=True, exist_ok=True)
