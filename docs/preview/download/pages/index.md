@@ -2,14 +2,18 @@
 
 초안 · 검토 중
 
-**초안** · 현재 1\~4장을 검토하고 있습니다. [기존판에서 첫 화면 보기 ↗](https://ttolsun.github.io/libcamera-sdd/index.html)
+**초안** · 읽는 순서를 안내하는 초안입니다. 1·2장은 자동 검토를 통과했고 3·4장은 설계 검토가 남았습니다. [기존판에서 첫 화면 보기 ↗](https://ttolsun.github.io/libcamera-sdd/index.html)
 
-카메라를 사용하는 쪽에서 시작하려면 1장을, 카메라가 시스템에 등록되는 과정을 따라가려면 2장부터 4장까지 읽어 보세요.
+이 문서는 Camera HAL을 처음 접하는 사람이 전체 구성을 빠르게 파악하도록 돕습니다. 외부 사용자가 처음 호출하는 API부터 장치 발견, 파이프라인 핸들러 매칭, 카메라 등록까지 각 장이 무엇을 다루는지 먼저 알려 주므로, 어느 장부터 읽을지 정할 수 있습니다.
 
-## 카메라를 사용하는 앱을 개발할 때
+## 도입을 검토할 때
 
-[1장 공개 API와 반환값](https://ttolsun.github.io/libcamera-sdd/preview/chapter-01.html)에서 앱이 카메라를 선택하고 캡처를 준비하는 순서를 살펴보세요. 연결이 끊겼을 때의 반환값은 본문 위의 검토 메모도 함께 확인하세요.
+도입을 검토하는 고객사는 1장에서 외부 사용자가 처음 호출하는 API를 찾으면 됩니다. 애플리케이션이 어떤 진입점으로 카메라를 쓰기 시작하는지 확인할 수 있고, 연동할 때 무엇을 먼저 맞춰야 하는지 판단하는 데 도움이 됩니다.
 
-## 처음 구현 코드를 살펴볼 때
+[1장](https://ttolsun.github.io/libcamera-sdd/preview/chapter-01.html)
 
-[2장 CameraManager와 스레드](https://ttolsun.github.io/libcamera-sdd/preview/chapter-02.html)에서 카메라 관리가 어느 스레드에서 시작되는지 확인하세요. 이어서 [3장 미디어 장치 열거와 인계](https://ttolsun.github.io/libcamera-sdd/preview/chapter-03.html)에서 발견한 장치가 어디로 넘어가는지, [4장 핸들러 매칭과 카메라 등록](https://ttolsun.github.io/libcamera-sdd/preview/chapter-04.html)에서 그 장치가 어떻게 카메라로 등록되는지 따라가세요.
+## 처음 코드를 읽을 때
+
+처음 코드를 읽는 개발자는 1장에서 본 호출이 2장의 CameraManager 책임 경계와 스레드로 이어지는지 확인하며 읽으면 좋습니다. 이어서 3장에서 장치 발견과 미디어 장치 열거를, 4장에서 파이프라인 핸들러 매칭과 카메라 등록을 읽으면 호출부터 등록까지 한 흐름으로 연결됩니다.
+
+[2장](https://ttolsun.github.io/libcamera-sdd/preview/chapter-02.html) · [3장](https://ttolsun.github.io/libcamera-sdd/preview/chapter-03.html) · [4장](https://ttolsun.github.io/libcamera-sdd/preview/chapter-04.html)

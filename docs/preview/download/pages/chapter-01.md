@@ -1,42 +1,44 @@
-# 공개 API 호출 순서와 단계별 반환값
+# 외부 사용자가 처음 호출하는 공개 API 순서와 반환값
 
 초안 · 검토 중
 
-**초안** · 기술 검토에서 오류가 발견됐습니다. 연결이 끊겼을 때 모든 호출이 -ENODEV를 반환하지는 않습니다. 구성과 요청 생성은 nullptr을 반환할 수 있습니다. [기존판에서 공개판 입문 보기 ↗](https://ttolsun.github.io/libcamera-sdd/index.html)
+**초안** · 공개 API의 호출 순서와 반환값을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. [기존판에서 공개판 입문 보기 ↗](https://ttolsun.github.io/libcamera-sdd/index.html)
 
-## 호출 순서와 갈라지는 반환값
+## 공개 API 호출 순서와 갈라지는 반환값
 
-같은 순서로 호출해도 id가 없으면 돌려받을 Camera가 없고, acquire()의 -EBUSY도 원인에 따라 뒤따르는 반환값이 달라집니다. 파이프라인 점유가 실패해 Available에 남은 경우에만 configure()와 start()가 -EACCES로 이어지고, 이미 획득한 Camera라면 현재 상태에서 호출을 계속할 수 있습니다.
+외부 애플리케이션은 CameraManager를 시작해 id로 Camera를 얻고, acquire(), 구성 생성과 적용, start(), 요청 생성과 제출 순서로 부릅니다. 이 순서를 id가 없거나 다른 프로세스가 이미 점유한 상태에서 반복하면 조회는 nullptr, acquire()는 -EBUSY를 돌려주고, 뒤따르는 호출은 Camera 상태에 따라 서로 다른 값을 돌려줍니다. 다른 프로세스의 점유는 주석과 로그로 볼 때 파이프라인 점유 실패 경로에 대응하는 것으로 읽힙니다.
 
 ```mermaid
 flowchart TB
   v1["관리자 시작"]
   v2["카메라 조회"]
-  v3["포인터 없음 종료"]
-  v4["점유 획득"]
-  v5["연결 해제 후 -ENODEV"]
+  v3["조회 결과 없음"]
+  v4["점유 획득 호출"]
+  v5["연결 해제 거절"]
   v6["상태 검사 거절"]
-  v7["점유 실패 후 -EACCES"]
+  v7["파이프라인 점유 실패"]
   v8["구성 생성과 검증"]
-  v9["구성 적용 호출"]
-  v10["구성 거절"]
+  v9["구성 적용"]
+  v10["구성 단계 거절"]
   v11["캡처 시작"]
   v12["요청 제출"]
-  v1 -->|"0 반환"| v2
+  v1 -->|"0 반환 후 get 호출"| v2
   v2 -->|"id 없음: nullptr"| v3
   v2 -->|"id 있음: Camera 반환"| v4
-  v4 -->|"연결 해제: -ENODEV, 이후 <br/>호출도 -ENODEV"| v5
-  v4 -->|"이미 획득한 상태: -EBUSY, <br/>상태 유지"| v6
+  v4 -->|"연결 해제: -ENODEV"| v5
+  v4 -->|"이미 획득한 Camera: -EBUSY, <br/>상태 유지"| v6
   v4 -->|"파이프라인 점유 실패: <br/>-EBUSY, Available 유지"| v7
   v4 -->|"점유 성공: 0 반환, Acquired"| v8
-  v6 -->|"Acquired 또는 <br/>Configured이면 이어 갈 수 <br/>있음"| v8
-  v8 -->|"Valid 또는 제자리 보정된 <br/>Adjusted"| v9
+  v6 -->|"현재 상태가 허용하면 이어 <br/>갈 수 있음"| v8
+  v7 -->|"generateConfiguration만 <br/>구성 반환"| v8
+  v7 -->|"configure와 start와 <br/>queueRequest: -EACCES"| v10
+  v8 -->|"Acquired 또는 <br/>Configured에서 configure <br/>호출"| v9
   v9 -->|"내부 재검증이 Valid 아님: <br/>-EINVAL"| v10
-  v9 -->|"0 반환: Configured"| v11
-  v11 -->|"0 반환: Running"| v12
+  v9 -->|"0 반환: Configured 후 start <br/>호출"| v11
+  v11 -->|"0 반환: Running 후 <br/>queueRequest 호출"| v12
 ```
 
-호출을 순서대로 부르면 끝까지 성공하거나 단계마다 같은 종류의 오류가 나오리라 예상하기 쉽지만, 조회 단계는 오류 코드 없이 nullptr로 끝납니다. 이 분기에서는 호출할 Camera가 없으므로 이후 반환값 자체가 존재하지 않아서, 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. acquire()의 -EBUSY는 두 곳에서 나오고 이후 결과가 다릅니다. 상태 검사가 거절한 Camera는 기존 상태를 유지하므로 Acquired나 Configured라면 configure()로 이어 갈 수 있고, 파이프라인 점유가 실패한 Camera는 Available에 남아 configure()와 start()가 -EACCES를 돌려줍니다. 연결이 끊긴 Camera는 어느 단계에서든 -ENODEV가 우선합니다. 구성 단계에서는 호출자가 validate()로 Valid, Adjusted, Invalid를 확인한 뒤에도 configure()가 내부에서 validate()를 다시 호출하고, Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. 구성이 제자리에서 보정되었다면 재검증이 통과할 수 있지만, validate() 뒤에 구성을 다시 바꾸면 거절될 수 있습니다. 마지막 요청 제출이 0을 돌려줘도 촬영이 끝난 것은 아니며, 이 호출은 촬영 완료를 기다리지 않습니다.
+조회가 nullptr을 돌려주면 이후 호출할 Camera가 없으므로 호출자가 get() 직후에 직접 확인해야 합니다. acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패 두 곳에서 나옵니다. 이미 획득한 Camera에 다시 부르면 상태 검사가 거절하고 상태를 바꾸지 않으므로 현재 상태가 허용하는 호출은 이어 갈 수 있습니다. 다른 프로세스의 점유로 파이프라인이 거절하면 Camera는 Available에 남고, 그 뒤 generateConfiguration()은 Camera 계층에서 거절되지 않아 구성을 돌려주지만 configure(), start(), queueRequest()는 -EACCES를, createRequest()는 nullptr을, stop()은 0을 돌려줍니다. 연결이 끊긴 Camera에서는 acquire(), configure(), start(), queueRequest()가 -ENODEV를 돌려주고 generateConfiguration()과 createRequest()는 nullptr을 돌려주며, stop()은 Running이 아니면 상태 검사 전에 0을 돌려주므로 -ENODEV로 일반화할 수 없습니다. configure()는 내부에서 validate()를 다시 호출해 Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. createRequest()가 성공하면 호출자가 소유하는 unique_ptr을 받고, queueRequest()의 0은 접수만 뜻합니다. 이 호출은 촬영 완료를 기다리지 않습니다.
 
 ## 관리자 시작과 id 조회
 
@@ -69,7 +71,7 @@ id가 없는 분기에서 get()이 nullptr을 돌려주면 acquire() 이후에�
 
 ## 점유 획득의 두 거절 경로
 
-acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패에서 나오고, 앞은 기존 상태를 유지하며 뒤는 Available에 남아 이후 반환값이 서로 다릅니다.
+acquire()의 -EBUSY는 이미 획득한 Camera에 대한 상태 검사 거절과 파이프라인 점유 실패에서 나오며, 다른 프로세스가 획득한 경우는 뒤쪽 경로에 대응하는 것으로 읽힙니다. 앞의 경로는 기존 상태를 유지하고 뒤의 경로는 Available에 남아 이후 반환값이 갈립니다.
 
 ```mermaid
 flowchart TB
@@ -77,20 +79,22 @@ flowchart TB
   v2["상태 검사"]
   v3["파이프라인 점유 요청"]
   v4["-ENODEV 반환"]
-  v5["-EBUSY 반환 기존 상태 유지"]
-  v6["-EBUSY 반환 Available 유지"]
+  v5["상태 거절 -EBUSY"]
+  v6["점유 실패 -EBUSY"]
   v7["Acquired 전이"]
   v8["0 반환"]
+  v9["점유 실패 뒤 후속 호출"]
   v1 -->|"연결 해제됨"| v4
   v1 -->|"연결됨"| v2
-  v2 -->|"Available 아님: -EACCES를 <br/>-EBUSY로 변환"| v5
+  v2 -->|"Available 아님: -EACCES를 <br/>-EBUSY로 변환, 상태 유지"| v5
   v2 -->|"Available"| v3
   v3 -->|"점유 실패: Info 로그"| v6
   v3 -->|"점유 성공"| v7
   v7 -->|"0 반환"| v8
+  v6 -->|"Available 유지"| v9
 ```
 
-연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나오며, 이후 호출도 -ENODEV를 돌려줍니다. 이미 Acquired, Configured, Running인 Camera에서 다시 호출하면 상태 검사가 거절하고 상태를 바꾸지 않습니다. 이때 뒤따르는 호출은 현재 상태에 따라 달라지는데, configure()는 Acquired와 Configured에서 허용되고 start()는 Configured에서만 허용되므로 -EACCES가 보장되지 않습니다. 반면 파이프라인이 점유를 거절하면 상태 변경 호출이 실행되지 않아 Camera가 Available에 남고, 그 뒤 configure()와 start()는 -EACCES를 돌려줍니다. 호출자는 이 경우 acquire() 반환값에서 멈춰야 합니다. 다른 프로세스의 점유가 이 경로에 해당할 수 있지만, 파이프라인 acquire가 false를 돌려주는 원인이 그것뿐인지는 발췌로 확인되지 않습니다. 두 경로는 반환값이 같아서 호출자가 이미 획득했는지 스스로 아는지, 그리고 상태 거절은 Error 로그를 남기고 파이프라인 거절은 Info 로그를 남긴다는 점으로 구별합니다.
+연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나옵니다. 같은 Camera에 acquire()를 반복하면 상태 검사가 Error 로그를 남기고 거절하며 상태를 바꾸지 않으므로, 이후 호출 결과는 현재 상태에 따라 달라집니다. acquire() 주석은 같은 프로세스든 다른 프로세스든 이미 획득했으면 -EBUSY를 돌려준다고 설명하고, 파이프라인 거절 로그는 "Pipeline handler in use by another process"이므로 다른 프로세스의 점유는 파이프라인 점유 실패 경로로 읽힙니다. 이 경로는 setState()를 부르지 않아 Camera가 Available에 남고, 그 뒤 generateConfiguration()은 구성을 돌려주지만 configure()와 start()와 queueRequest()는 -EACCES를, createRequest()는 nullptr을 돌려줍니다. 파이프라인 acquire가 false를 돌려주는 다른 원인이 있는지는 발췌로 확인되지 않습니다. 두 -EBUSY는 반환값이 같으므로 호출자는 Error 로그와 Info 로그로 구별하거나 이미 획득했는지를 스스로 추적해야 합니다.
 
 ## 구성 생성이 nullptr을 돌려주는 조건
 
@@ -141,36 +145,44 @@ flowchart TB
   v5 -->|"Valid"| v7
   v7 -->|"0 아닌 값: activeStreams#95;와 <br/>상태 불변"| v8
   v7 -->|"0 반환"| v9
-  v9 -->|"stream이 null인 항목 있음"| v11
+  v9 -->|"stream이 null인 항목 있음: <br/>상태 불변"| v11
   v9 -->|"모든 stream 설정됨"| v10
   v10 -->|"0 반환"| v12
 ```
 
-validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams\_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다.
+validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams\_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다. 스트림 확인에서 실패해 -EINVAL이 나올 때는 activeStreams\_만 비워지고 Camera 상태는 그대로이므로, Acquired에서 처음 구성하다 실패했다면 Acquired에 남아 start()가 -EACCES로 거절합니다. 이미 Configured였던 Camera를 다시 구성하다 실패한 경우에만 Configured가 유지되어 start()로 이어질 수 있습니다.
 
 ## 캡처 시작과 요청 생성 조건
 
-start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다.
+start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다. createRequest()는 Configured나 Running이 아니면 오류 코드 없이 nullptr을 돌려줍니다.
 
 ```mermaid
 flowchart TB
-  v1["상태 검사"]
-  v2["거절 반환"]
+  v1["start 상태 검사"]
+  v2["start 거절"]
   v3["controls 복사 후 보정"]
   v4["파이프라인 시작"]
-  v5["오류 반환"]
+  v5["start 오류 반환"]
   v6["Running 전이"]
-  v7["0 반환"]
-  v1 -->|"Configured 아님: -EACCES <br/>또는 -ENODEV"| v2
+  v7["start 0 반환"]
+  v8["createRequest 상태 검사"]
+  v9["nullptr 반환"]
+  v10["요청 생성과 등록"]
+  v11["unique#95;ptr 반환"]
+  v1 -->|"Configured 아님: -EACCES, <br/>연결 해제: -ENODEV"| v2
   v1 -->|"Configured이고 controls 있음"| v3
   v1 -->|"Configured이고 controls <br/>없음: nullptr 전달"| v4
   v3 -->|"복사본 전달"| v4
-  v4 -->|"0 아닌 값: 상태는 <br/>Configured 유지"| v5
+  v4 -->|"0 아닌 값: Configured 유지"| v5
   v4 -->|"0 반환"| v6
   v6 -->|"0 반환"| v7
+  v7 -->|"다음 호출: createRequest, <br/>Configured에서도 호출 가능"| v8
+  v8 -->|"범위 밖 또는 연결 해제"| v9
+  v8 -->|"Configured부터 Running 범위 <br/>안"| v10
+  v10 -->|"소유권을 호출자에게 넘김"| v11
 ```
 
-점유 획득이 거절된 채 구성을 건너뛰고 start()를 부르면 Available 상태라 -EACCES를 받습니다. UVC는 시작 실패 때 버퍼를 해제하고 오류를 돌려주고, virtual은 항상 0을 돌려줍니다. 실패 뒤 재시도할 수 있는지는 파이프라인별 정리에 달려 있어 Camera 계층만으로는 보장할 수 없습니다. createRequest()는 Configured부터 호출할 수 있어 start() 전에도 요청을 만들 수 있지만, 만든 요청을 제출하려면 Running이어야 합니다.
+점유 획득이 파이프라인에서 거절된 채 구성을 건너뛰고 start()를 부르면 Camera가 Available이므로 -EACCES를 받습니다. 같은 상태에서 createRequest()는 Configured나 Running이 아니므로 nullptr을 돌려주고, 연결이 끊긴 경우도 같은 nullptr이라서 호출자가 직접 확인해야 하며 두 원인은 Error 로그 유무로만 구별됩니다. createRequest()가 성공하면 호출자가 소유하는 unique_ptr을 받고, 요청은 파이프라인 핸들러에 등록됩니다. start() 전에도 요청을 만들 수 있지만 queueRequest()에 넘기려면 Running이어야 합니다. UVC는 시작 실패 때 버퍼를 해제하고 오류를 돌려주고, virtual은 항상 0을 돌려줍니다. 실패 뒤 재시도할 수 있는지는 파이프라인별 정리에 달려 있어 Camera 계층만으로는 보장할 수 없습니다.
 
 ## 요청 제출의 검사 순서와 0의 의미
 
@@ -204,7 +216,7 @@ flowchart TB
   v7 -->|"접수 직후 반환"| v8
 ```
 
-앞선 단계에서 구성 적용이 중간에 실패해 활성 스트림이 비워졌다면 모든 버퍼가 스트림 검사에서 -EINVAL로 거절됩니다. 접수 뒤의 처리 오류는 이 반환값에 나타나지 않고 요청 완료 통지로 전달됩니다. 정확한 비동기 실행 방식은 호출 전달 구현이 발췌에 없어 확인하지 못했습니다.
+이미 Configured였던 Camera를 다시 구성하다 스트림 확인에서 실패해 활성 스트림이 비워졌고 그 뒤 start()가 성공해 Running이 되었다면, 모든 버퍼가 스트림 검사에서 -EINVAL로 거절됩니다. Acquired에서 처음 구성하다 실패했다면 상태가 Configured로 바뀌지 않아 start()가 -EACCES로 거절하므로 queueRequest()까지 도달하지 않습니다. 앞의 경로에서 start()가 실제로 성공하는지는 파이프라인 구현에 달려 있어 발췌로 확인하지 못했습니다. 접수 뒤의 처리 오류는 이 반환값에 나타나지 않고 요청 완료 통지로 전달됩니다. 정확한 비동기 실행 방식은 호출 전달 구현이 발췌에 없어 확인하지 못했습니다.
 
 ## 테스트가 확인하는 범위
 

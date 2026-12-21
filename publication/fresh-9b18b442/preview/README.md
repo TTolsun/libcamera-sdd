@@ -2,7 +2,7 @@
 
 [비교판](https://ttolsun.github.io/libcamera-sdd/preview/)은 네 편의 미완성 원고를 별도로 검토하는 공간입니다. 공개 정본은 그대로 유지합니다. 원고 교체 시 검토 상태와 비교 대상 링크를 render_preview.py에서 함께 갱신하세요.
 
-생성기 3b67943f의 Python 환경에서 PDF 의존성과 Chromium을 준비하고, 생성기 src를 PYTHONPATH에 지정합니다. 이 저장소 루트에서 공개 자료용 CLI 프로필 경로를 PROFILE로 지정하고 빈 출력 경로를 사용하세요. 렌더링에 모델 호출은 없습니다.
+생성기 2de3ac09의 Python 환경에서 PDF 의존성과 Chromium을 준비하고, 생성기 src를 PYTHONPATH에 지정합니다. 이 저장소 루트에서 공개 자료용 CLI 프로필 경로를 PROFILE로 지정하고 빈 출력 경로를 사용하세요. 렌더링에 모델 호출은 없습니다.
 
 ~~~sh
 src=publication/fresh-9b18b442/preview
