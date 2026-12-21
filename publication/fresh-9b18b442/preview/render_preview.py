@@ -37,6 +37,7 @@ root.mkdir(parents=True, exist_ok=True)
 cfg = load(profile.resolve(), require_explicit_cli=True)
 version, _ = _write_assets(cfg, root, mermaid.resolve(), {}, glossary.Glossary([],set(),False))
 rendered, entries, rows, search = {}, [], [], []
+views = {"chapter-02.md": json.loads((source/"chapter-02.views.json").read_bytes())}
 
 
 def header(doc, current):
@@ -58,7 +59,7 @@ with zipfile.ZipFile(root/"manuscripts.zip", "w", compression=zipfile.ZIP_DEFLAT
         body = text.partition("\n")[2]
         ids = iter(range(1, len(body)+1))
         body = re.sub(r"^#{2,5} .+$", lambda m: m[0]+" {#section-"+str(next(ids))+"}",body,flags=re.M)
-        content, toc, tokens = _render(body, name, set(names), None, "", commit)
+        content, toc, tokens = _render(body, name, set(names), None, "", commit, figure_views=views.get(name))
         link = base + target + ".html"
         intro = (f'<p class="edition-note"><strong>초안</strong> · {note} '
                  f'<a href="{link}" target="_blank" rel="noopener noreferrer">기존판에서 {other} 보기 ↗</a></p>')
