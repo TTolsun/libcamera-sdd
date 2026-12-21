@@ -1,0 +1,438 @@
+[
+  {
+    "sha256": "0e93da92a58f68f8104228354771c092ad071b10e08939add1e9eff5e1aee4a4",
+    "kind": "sequence",
+    "title": "start()가 0을 반환하면 카메라를 쓸 수 있나요?",
+    "note": "등록된 카메라가 없어도 초기화는 성공할 수 있습니다.",
+    "rows": [
+      {
+        "refs": "v1 v2 v1>v2",
+        "label": "start()로 내부 스레드 시작",
+        "detail": "호출자는 초기화 결과가 나올 때까지 기다립니다.",
+        "from": "left",
+        "local": false
+      },
+      {
+        "refs": "v3 v2>v3",
+        "label": "열거기가 만들어지면 enumerate()로 장치 검색",
+        "from": "right",
+        "local": true
+      },
+      {
+        "band": "장치 검색 성공   ·   enumerate()가 0을 반환"
+      },
+      {
+        "refs": "v4 v3>v4",
+        "label": "장치를 다룰 핸들러를 찾고 devicesAdded 연결",
+        "from": "right",
+        "local": true
+      },
+      {
+        "refs": "v5 v6 v4>v5 v5>v6",
+        "label": "초기화 결과 0을 알림",
+        "detail": "호출자는 결과를 읽고 0을 반환합니다.",
+        "from": "right",
+        "local": false
+      },
+      {
+        "band": "초기화 실패   ·   열거기가 없거나 열거 결과가 0이 아닌 경우"
+      },
+      {
+        "refs": "v7 v2>v7 v3>v7",
+        "label": "두 경우 모두 오류 상태를 -ENODEV로 기록",
+        "detail": "호출자에게 초기화 결과를 알립니다.",
+        "from": "right",
+        "local": false
+      },
+      {
+        "refs": "v8 v7>v8",
+        "label": "exit()로 종료 요청 후 wait()로 대기",
+        "from": "left",
+        "local": false
+      },
+      {
+        "refs": "v9 v7>v9",
+        "label": "오류를 기록한 내부 스레드는 cleanup() 실행",
+        "detail": "호출자의 종료 요청과 별개로 정리합니다.",
+        "from": "right",
+        "local": true
+      },
+      {
+        "refs": "v10 v9>v10",
+        "label": "열거기가 널이면 정리 중 멤버 접근의 동작이 정의되지 않음",
+        "detail": "호출자가 오류를 돌려받는다는 보장도 없습니다.",
+        "from": "right",
+        "local": true
+      },
+      {
+        "refs": "v11 v12 v9>v11 v8>v12 v11>v12",
+        "label": "열거기가 있고 정리가 끝나면 스레드 종료",
+        "detail": "호출자가 스레드를 조인한 뒤 -ENODEV를 반환합니다.",
+        "from": "right",
+        "local": false
+      }
+    ],
+    "summary": "앱은 start()로 카메라 검색을 요청합니다. 첫 호출에서 0을 받으면 관리자가 준비된 것입니다. 실제로 쓸 카메라가 있는지는 cameras() 목록에서 확인합니다.",
+    "lanes": [
+      "앱 · 호출자",
+      "관리자 · 내부 스레드"
+    ]
+  },
+  {
+    "sha256": "bed7cd48f04b26fa76afd4e41e2e255e52f9ba209e321377cd839cbf53210a2d",
+    "kind": "state",
+    "title": "start()를 다시 부르면 어떤 결과를 읽나요?",
+    "note": "재시작 직후에는 이전 실행의 0을 읽을 수 있습니다. 새 목록은 아직 비어 있을 수 있습니다.",
+    "rows": [
+      {
+        "items": [
+          {
+            "refs": "v1 v2 v1>v2",
+            "label": "같은 관리자에서 start() 재호출",
+            "detail": "Thread::start()가 스레드의 실행 상태를 확인합니다.",
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v3 v2>v3",
+            "label": "실행 중",
+            "detail": "새로 기동하지 않고 기존 스레드를 유지합니다."
+          },
+          {
+            "refs": "v4 v2>v4",
+            "label": "정지 후 조인 완료",
+            "detail": "새 스레드를 시작합니다."
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v5 v3>v5 v4>v5",
+            "label": "두 경로 모두 initialized_ 확인",
+            "detail": "관리자가 가진 초기화 완료 표시가 어느 실행의 것인지가 중요합니다.",
+            "tone": "soft"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v6 v5>v6",
+            "label": "첫 결과가 아직 없음",
+            "detail": "초기화 결과를 기다립니다."
+          },
+          {
+            "refs": "v8 v5>v8 v6>v8",
+            "label": "현재 결과가 있음",
+            "detail": "이미 게시됐거나 대기에서 깨어나면 현재 값을 읽습니다."
+          },
+          {
+            "refs": "v9 v5>v9",
+            "label": "이전 표시가 남음",
+            "detail": "새 초기화가 끝나기 전에 이전 값을 읽을 수 있습니다."
+          }
+        ]
+      },
+      {
+        "band": "대기자가 여럿인 경우"
+      },
+      {
+        "items": [
+          {
+            "refs": "v7 v6>v7",
+            "label": "한 번의 notify_one()으로 모두 깨어나지는 않습니다.",
+            "detail": "알림을 받지 못한 호출자는 계속 기다릴 수 있습니다."
+          }
+        ]
+      },
+      {
+        "band": "결과를 읽은 호출자"
+      },
+      {
+        "items": [
+          {
+            "refs": "v10 v8>v10 v9>v10",
+            "label": "읽은 값이 0",
+            "detail": "현재 값이든 이전 값이든 0을 반환합니다.",
+            "tone": "soft"
+          },
+          {
+            "refs": "v11 v8>v11 v9>v11",
+            "label": "읽은 값이 음수",
+            "detail": "실행 중인 스레드에 종료를 요청합니다. 재시작이면 새 스레드가 대상입니다. 정상 조인 뒤 음수를 반환합니다."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "sha256": "d24b5b14976e65af701923064386d32aa40a5a8b332b8fa20fba7168b13c42f5",
+    "kind": "branch",
+    "title": "카메라를 찾을 때 왜 같은 팩토리를 여러 번 쓰나요?",
+    "note": "카메라가 한 대도 등록되지 않아도 목록 순회를 마치면 초기화는 성공할 수 있습니다.",
+    "rows": [
+      {
+        "items": [
+          {
+            "refs": "v1 v2 v1>v2",
+            "label": "장치 열거 성공 후 pipelines_match_list 확인"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v3 v2>v3 v3>v3",
+            "label": "설정 목록이 있으면",
+            "detail": "설정 순서대로 이름을 찾습니다. 없는 이름은 건너뜁니다.",
+            "tone": "soft"
+          },
+          {
+            "refs": "v4 v2>v4",
+            "label": "목록 값이 없으면",
+            "detail": "등록된 전체 팩토리를 순서대로 확인합니다.",
+            "tone": "soft"
+          }
+        ]
+      },
+      {
+        "band": "후보가 있을 때   ·   선택한 팩토리 안에서 반복"
+      },
+      {
+        "items": [
+          {
+            "refs": "v5 v3>v5 v4>v5",
+            "label": "이름으로 찾은 팩토리 또는 다음 등록 팩토리 선택"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v6 v5>v6",
+            "label": "새 파이프라인 핸들러 생성",
+            "detail": "매번 같은 팩토리에서 새 인스턴스를 만듭니다.",
+            "tone": "accent"
+          }
+        ],
+        "loop": "start"
+      },
+      {
+        "items": [
+          {
+            "refs": "v7 v6>v7",
+            "label": "새 핸들러에서 match() 실행"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v8 v7>v8 v8>v3 v8>v4",
+            "label": "거짓이면 이 팩토리의 시도 종료",
+            "detail": "처음 선택한 목록으로 돌아가 다음 이름이나 팩토리를 확인합니다."
+          },
+          {
+            "refs": "v7>v6",
+            "label": "참이면 다시 시도",
+            "detail": "같은 팩토리에서 새 핸들러를 만듭니다.",
+            "tone": "soft"
+          }
+        ],
+        "loop": "end"
+      },
+      {
+        "band": "후보가 없을 때   ·   처음부터 비었거나 끝까지 순회한 목록"
+      },
+      {
+        "items": [
+          {
+            "refs": "v9 v3>v9 v4>v9",
+            "label": "두 경로 모두 devicesAdded 신호 연결"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "refs": "v10 v9>v10",
+            "label": "init()이 0을 반환하면 run()이 성공 상태를 기록",
+            "detail": "등록 수는 성공 여부를 결정하지 않습니다.",
+            "tone": "soft"
+          }
+        ]
+      }
+    ],
+    "summary": "팩토리는 장치를 다룰 핸들러를 만드는 객체입니다. 핸들러 하나가 장치를 찾으면, 같은 방식으로 다룰 다른 장치가 있는지 새 핸들러로 확인합니다."
+  },
+  {
+    "sha256": "7af7620f6c53d4ff0edd55f16dff166f9e6d55c309eb6ef45250d7b55107c5a6",
+    "kind": "timeline",
+    "title": "stop() 전후에 어떤 참조가 남나요?",
+    "note": "관리자 목록과 호출자가 받은 복사본은 별개입니다. 정지 후의 조회 결과는 구현상 동작입니다.",
+    "rows": [
+      {
+        "items": [
+          {
+            "refs": "v1 v2 v1>v2",
+            "label": "호출자가 카메라 참조를 모두 해제",
+            "detail": "cameras()로 받은 복사본 속 참조와 따로 보관한 참조를 모두 놓습니다.",
+            "tone": "soft"
+          },
+          {
+            "refs": "v3 v1>v3",
+            "label": "참조를 남기면",
+            "detail": "객체가 남을 수 있지만 정지 뒤 카메라 동작은 보장되지 않습니다."
+          }
+        ],
+        "phase": "정지 전"
+      },
+      {
+        "items": [
+          {
+            "refs": "v4 v2>v4 v3>v4",
+            "label": "stop()이 exit()로 종료 플래그 설정",
+            "detail": "참조가 남아 있어도 종료 요청은 진행됩니다.",
+            "tone": "accent"
+          }
+        ],
+        "phase": "종료 요청"
+      },
+      {
+        "items": [
+          {
+            "refs": "v11 v4>v11",
+            "label": "시작한 적이 없다면 여기서 반환",
+            "detail": "wait()가 기다리거나 조인할 스레드가 없습니다. 목록은 처음부터 비어 있습니다."
+          }
+        ],
+        "phase": "미기동"
+      },
+      {
+        "items": [
+          {
+            "refs": "v5 v4>v5 v5>v6",
+            "label": "디스패처가 있으면",
+            "detail": "interrupt()로 깨웁니다. exec()가 종료 플래그를 확인하고 반환합니다."
+          },
+          {
+            "refs": "v6 v4>v6",
+            "label": "디스패처 생성 전이면",
+            "detail": "첫 기동 중 종료를 요청했다면 초기화 성공 후 exec()는 이벤트 처리 없이 반환합니다."
+          }
+        ],
+        "phase": "실행 중"
+      },
+      {
+        "items": [
+          {
+            "refs": "v7 v8 v6>v7 v7>v8",
+            "label": "내부 스레드가 cleanup()에서 관리자 참조 해제",
+            "detail": "devicesAdded 연결을 끊고 잠금 아래에서 관리자 목록을 비웁니다.",
+            "tone": "soft"
+          }
+        ],
+        "phase": "목록 정리"
+      },
+      {
+        "items": [
+          {
+            "refs": "v9 v8>v9",
+            "label": "DeferredDelete 처리 후 열거기 해제"
+          }
+        ],
+        "phase": "자원 정리"
+      },
+      {
+        "items": [
+          {
+            "refs": "v10 v4>v10 v9>v10",
+            "label": "wait()에서 기다리던 호출자가 조인 후 반환",
+            "detail": "내부 스레드가 종료돼야 정상 정지가 끝납니다."
+          }
+        ],
+        "phase": "정지 완료"
+      },
+      {
+        "items": [
+          {
+            "refs": "v12 v10>v12 v11>v12",
+            "label": "재시작 전에는 빈 목록, ID 조회는 nullptr",
+            "detail": "정리한 목록과 처음부터 비어 있던 목록 모두 같은 결과입니다. 조회 API는 실행 중에 사용합니다."
+          }
+        ],
+        "phase": "정지 후"
+      }
+    ]
+  },
+  {
+    "sha256": "62187cdb04575957dce9addabb3cd10fecd30bd91cd7d2e1d94ab2745b7fa3e0",
+    "kind": "swimlane",
+    "title": "카메라 추가 알림은 어느 스레드에서 처리하나요?",
+    "note": "cameraAdded는 등록 사실을 구독자에게 알리는 신호입니다. addCamera()는 값을 반환하지 않습니다.",
+    "rows": [
+      {
+        "left": {
+          "refs": "v1 v3 v1>v3",
+          "label": "addCamera() 호출",
+          "detail": "현재 Thread가 관리자 Thread와 같은지 검사합니다."
+        },
+        "right": {
+          "refs": "v2 v2>v3 v4 v3>v4",
+          "label": "다른 스레드에서 호출하면",
+          "detail": "Thread::current()가 가리키는 객체가 다르면 ASSERT 조건이 거짓입니다. libcamera-main도 해당합니다."
+        }
+      },
+      {
+        "band": "관리자 스레드에서만 진행   ·   목록 잠금 범위"
+      },
+      {
+        "scope": [
+          {
+            "refs": "v5 v3>v5 v7 v5>v7 v6 v5>v6",
+            "label": "관리자 스레드가 잠금 아래에서 ID 검사",
+            "detail": "새 ID면 목록에 추가합니다. 중복이면 오류를 기록하고 알림 없이 반환합니다.",
+            "tone": "soft"
+          }
+        ]
+      },
+      {
+        "band": "잠금을 푼 뒤   ·   이 시점에 새 카메라를 조회할 수 있음"
+      },
+      {
+        "left": {
+          "refs": "v8 v9 v7>v8 v8>v9",
+          "label": "cameraAdded 신호 전송",
+          "detail": "등록 로그를 남기고 수신자에게 카메라 추가를 알립니다.",
+          "tone": "accent"
+        },
+        "right": {
+          "refs": "v11 v9>v11",
+          "label": "다른 스레드의 Object에 기본 연결",
+          "detail": "수신자 메시지 큐에 넣습니다."
+        },
+        "transfer": true
+      },
+      {
+        "left": {
+          "refs": "v10 v9>v10",
+          "label": "동기 호출",
+          "detail": "Object를 상속하지 않은 수신자, 직접 연결, 같은 스레드의 Object 기본 연결은 신호를 보내는 도중 콜백을 실행합니다."
+        },
+        "right": {
+          "refs": "v12 v11>v12",
+          "label": "큐를 통한 호출",
+          "detail": "수신자 이벤트 루프가 메시지를 꺼낼 때 수신자 스레드에서 콜백을 실행합니다."
+        }
+      }
+    ],
+    "lanes": [
+      "관리자 스레드",
+      "다른 스레드"
+    ]
+  }
+]
