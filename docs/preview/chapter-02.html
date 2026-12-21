@@ -9,14 +9,14 @@
 <details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
 <ul>
 <li><a href="#section-1">시작 요청이 돌려주는 값과 정리 시점</a></li>
-<li><a href="#section-2">중복 시작과 재시작이 읽는 초기화 상태</a></li>
+<li><a href="#section-2">중복 시작의 대기와 깨어남 보장, 재시작의 초기화 상태</a></li>
 <li><a href="#section-3">시작 성공의 범위와 파이프라인 등록</a></li>
 <li><a href="#section-4">정지 뒤 카메라 목록과 남는 참조</a></li>
 <li><a href="#section-5">카메라 등록의 스레드 확인과 신호 방출</a></li>
 </ul>
 </div>
-</details><article><p class="edition-note"><strong>초안</strong> · 설계 검토 후 수정 대기 중입니다. 재시작 시 이전 초기화 상태를 읽는 경로와 다음 팩토리로 넘어가는 조건이 그림에 빠져 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="section-1">시작 요청이 돌려주는 값과 정리 시점</h2>
-<p>시작을 요청한 스레드는 초기화가 끝날 때까지 기다리고, 열거기를 만든 뒤 열거가 실패한 경우에만 정리가 끝난 다음 -ENODEV를 돌려받습니다.</p>
+</details><article><p class="edition-note"><strong>초안</strong> · 재시작과 동시 대기, 팩토리 순회 그림을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="section-1">시작 요청이 돌려주는 값과 정리 시점</h2>
+<p>start()는 호출한 스레드가 직접 장치를 열거하는 호출이 아니라 내부 CameraManager 스레드가 마친 초기화 결과를 기다려 받는 호출이며, 초기화가 끝까지 가면 0을, 열거기가 있는데 열거가 실패하면 정리가 끝난 뒤 -ENODEV를 돌려받습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;호출자가 시작 요청&quot;]
   v2[&quot;관리자 스레드가 초기화 수행&quot;]
@@ -40,63 +40,69 @@
   v6 --&gt;|&quot;상태 기록 후 알림&quot;| v8
   v7 --&gt;|&quot;상태 기록 후 알림&quot;| v8
   v8 --&gt;|&quot;상태가 음수가 아니면&quot;| v9
-  v8 --&gt;|&quot;상태가 음수이면&quot;| v10
+  v8 --&gt;|&quot;상태가 음수이면 종료 요청 &lt;br/&gt;후 스레드 종료를 기다림&quot;| v10
   v6 --&gt;|&quot;깨운 뒤 정리&quot;| v11
   v7 --&gt;|&quot;깨운 뒤 정리&quot;| v11
   v11 --&gt;|&quot;열거기가 null이면 검사 없이 &lt;br/&gt;접근&quot;| v12
-  v11 --&gt;|&quot;정리와 스레드 종료가 끝나면 &lt;br/&gt;대기 해제&quot;| v10</pre>
-<p>호출자는 장치를 직접 열거하지 않고, 내부 스레드가 초기화 결과를 기록하고 깨워 줄 때까지 조건 변수로 기다립니다. 열거기가 만들어졌는데 열거가 실패하면 원래 오류 값이 아니라 -ENODEV가 기록되고, 호출자는 종료를 요청한 뒤 스레드가 끝날 때까지 기다리므로 정리가 끝난 다음에 값을 받습니다. 열거기 생성이 null인 경우는 이와 다릅니다. 초기화는 -ENODEV를 기록하고 호출자를 깨우지만, 내부 스레드의 정리 단계가 null 검사 없이 enumerator_-&gt;devicesAdded.disconnect(this)를 호출하므로 소스상 null 역참조 위험이 있고, 호출자에게 -ENODEV가 정상적으로 돌아온다고 보장할 수 없습니다. 생성 함수가 실제로 null을 돌려주는 조건만 제공된 발췌에 없습니다.</p>
-<h2 id="section-2">중복 시작과 재시작이 읽는 초기화 상태</h2>
-<p>이미 실행 중인 관리자에 시작을 다시 요청하면 새 스레드 없이 보통 0이 돌아오지만, 이는 첫 초기화가 끝난 뒤일 때만 그렇고 진행 중이면 그 초기화가 끝날 때까지 기다립니다.</p>
+  v11 --&gt;|&quot;열거기가 있었다면 정리와 &lt;br/&gt;스레드 종료 후 대기 해제&quot;| v10
+  v12 --&gt;|&quot;위험이 현실화하면 이 값을 &lt;br/&gt;받는다는 보장이 없음&quot;| v10</pre>
+<p>호출자는 장치를 직접 열거하지 않고, 내부 스레드가 status_와 initialized_를 기록하고 깨워 줄 때까지 조건 변수로 기다립니다. 초기화가 끝까지 가면 status_가 0이어서 start()도 0을 돌려줍니다. 열거기가 만들어졌는데 enumerate()가 0이 아닌 값을 돌려주면 그 값은 전달되지 않고 -ENODEV가 기록되며, 호출자는 exit()와 wait()로 스레드가 끝나기를 기다리므로 정리가 끝난 다음에 -ENODEV를 받습니다. CameraManager::start()는 오류 로그를 남기고 같은 값을 응용에 돌려줍니다. 열거기 생성 결과가 null인 경우에도 -ENODEV가 기록되지만, 내부 스레드의 정리 단계가 null 검사 없이 enumerator_-&gt;devicesAdded.disconnect(this)를 호출하므로 소스상 null 역참조 위험이 있고, 호출자가 -ENODEV를 받는다고 보장할 수 없습니다. DeviceEnumerator::create()가 실제로 null을 돌려주는 조건은 제공된 발췌에 없습니다.</p>
+<h2 id="section-2">중복 시작의 대기와 깨어남 보장, 재시작의 초기화 상태</h2>
+<p>이미 실행 중인 관리자에 start()를 다시 불러도 이 호출만의 오류 값은 없고, 첫 초기화가 성공으로 끝난 뒤라면 새 스레드 없이 0이 돌아오며, 진행 중이면 기다리지만 동시 대기자 중 하나만 깨어난다고 보장됩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;두 번째 시작 요청&quot;]
   v2[&quot;스레드 실행 여부 확인&quot;]
-  v3[&quot;실행 중이라 새 스레드 없이 &lt;br/&gt;이어감&quot;]
-  v4[&quot;정지 상태라 새 스레드 기동&quot;]
-  v5[&quot;초기화 완료 플래그 확인&quot;]
-  v6[&quot;첫 초기화 진행 중이라 대기&quot;]
-  v7[&quot;이미 true라서 통과 첫 &lt;br/&gt;초기화 완료 뒤에만 성립&quot;]
-  v8[&quot;status#95; 읽기&quot;]
-  v9[&quot;0이면 호출자에게 0 반환&quot;]
-  v10[&quot;음수이면 종료 요청 후 &lt;br/&gt;대기하고 음수 반환&quot;]
-  v11[&quot;이전 실행의 true가 남은 &lt;br/&gt;재시작&quot;]
+  v3[&quot;실행 중이라 스레드 시작 &lt;br/&gt;함수가 아무것도 하지 않음&quot;]
+  v4[&quot;정지 상태라 재시작으로 새 &lt;br/&gt;스레드 기동&quot;]
+  v5[&quot;initialized#95; 플래그 확인&quot;]
+  v6[&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false이므로 완료 알림까지 &lt;br/&gt;대기&quot;]
+  v7[&quot;첫 초기화 완료 뒤 true라서 &lt;br/&gt;통과&quot;]
+  v8[&quot;이전 실행의 true가 남아 &lt;br/&gt;통과 추론&quot;]
+  v9[&quot;status#95; 읽기&quot;]
+  v10[&quot;값이 0이라 0 반환&quot;]
+  v11[&quot;값이 음수라 종료 요청 후 &lt;br/&gt;대기하고 음수 반환&quot;]
+  v12[&quot;알림을 받지 못한 대기자가 &lt;br/&gt;남을 수 있음&quot;]
   v1 --&gt;|&quot;먼저 확인&quot;| v2
   v2 --&gt;|&quot;실행 중이면&quot;| v3
-  v2 --&gt;|&quot;정지 상태이면&quot;| v4
+  v2 --&gt;|&quot;정지 상태이면 이미 한 번 &lt;br/&gt;실행한 뒤의 재시작&quot;| v4
   v3 --&gt;|&quot;이어서 플래그 확인&quot;| v5
-  v4 --&gt;|&quot;한 번도 초기화한 적 없으면&quot;| v5
-  v4 --&gt;|&quot;이전 실행의 true가 남아 &lt;br/&gt;있으면&quot;| v11
-  v11 --&gt;|&quot;새 초기화를 기다리지 않고&quot;| v7
-  v5 --&gt;|&quot;첫 초기화가 진행 중이면 &lt;br/&gt;false&quot;| v6
+  v4 --&gt;|&quot;이전 실행이 남긴 true를 &lt;br/&gt;되돌리는 코드가 없으면 추론&quot;| v8
+  v5 --&gt;|&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false&quot;| v6
   v5 --&gt;|&quot;첫 초기화가 끝난 뒤라 true&quot;| v7
-  v6 --&gt;|&quot;완료 알림을 받으면&quot;| v8
-  v7 --&gt;|&quot;곧바로&quot;| v8
-  v8 --&gt;|&quot;값이 0이면&quot;| v9
-  v8 --&gt;|&quot;값이 음수이면&quot;| v10</pre>
-<p>실행 중이면 스레드 시작 함수는 아무것도 하지 않고 반환하며, 이후 대기 조건은 initialized_가 true인지만 봅니다. 첫 초기화가 끝난 뒤에는 true이므로 곧바로 통과해 기록된 status_를 읽고, 진행 중에는 false이므로 완료 알림까지 대기합니다. 정지 후 재시작은 initialized_를 되돌리는 코드가 발췌에 없어, 새 초기화 결과를 기다리지 않고 이전 실행의 status_를 읽을 수 있다고 추론합니다. 이전 실행이 실패였다면 새 스레드가 초기화하는 도중에 음수를 받습니다. 이 동작은 문서에 계약으로 적혀 있지 않은 구현 관찰이며, 제공된 자료에 테스트가 없어 설정과 관찰값은 비교하지 못했습니다.</p>
+  v6 --&gt;|&quot;notify#95;one이 깨운 호출에 &lt;br/&gt;한해&quot;| v9
+  v6 --&gt;|&quot;동시 대기자가 둘 이상이면 &lt;br/&gt;깨우지 못한 나머지는 보장 &lt;br/&gt;없음&quot;| v12
+  v7 --&gt;|&quot;곧바로&quot;| v9
+  v8 --&gt;|&quot;새 초기화를 기다리지 않고 &lt;br/&gt;이전 status#95;를 읽음 추론&quot;| v9
+  v9 --&gt;|&quot;값이 0이면&quot;| v10
+  v9 --&gt;|&quot;값이 음수이면&quot;| v11</pre>
+<p>실행 중이면 Thread::start()가 아무것도 하지 않고 돌아오며, CameraManager 쪽 start()는 이어서 initialized_가 true인지만 확인합니다. 첫 초기화가 끝난 뒤에는 true이므로 곧바로 통과해 기록된 status_를 읽고, 진행 중에는 false이므로 cv_에서 알림을 기다립니다. 그런데 run()은 상태를 기록한 뒤 cv_.notify_one()을 한 번만 부르고 첫 호출자도 같은 cv_에서 기다리므로, 대기자가 둘 이상이면 그중 하나만 깨어난다고 보장됩니다. 깨어난 호출이 음수를 읽으면 exit()와 wait()를 부르지만, Private의 cv_를 다시 알리는 코드는 발췌에 없고 Thread의 cv_.notify_all()은 ThreadData의 다른 조건 변수에 대한 것입니다. 그래서 나머지 대기자의 복귀는 소스가 뒷받침하지 않습니다. 다만 이들이 영구히 막힌다고 단정할 근거도 없으며, 알림 뒤에 도착한 호출은 initialized_가 true라 통과합니다. 동시 start() 호출이 공개 계약인지는 문서에 정의가 없어서, 이 내용은 구현 관찰입니다. 정지 후 재시작은 다릅니다. 앞선 실행이 끝나면서 initialized_는 이미 true로 기록되어 있고 이를 되돌리는 코드가 발췌에 없어서, 새 초기화를 기다리지 않고 이전 실행의 status_를 읽을 수 있다고 추론합니다. 이전 실행이 실패였다면 새 스레드가 초기화하는 도중에 음수를 받고, 성공이었다면 초기화가 끝나기 전에 0을 받아 카메라 목록이 아직 비어 있을 수 있습니다. 한 번도 시작하지 않은 객체의 첫 start()는 두 번째 요청이 아니므로 이 그림에 해당하지 않고, 대기자가 하나라면 notify_one()이 그 호출을 깨웁니다. 제공된 자료에 테스트가 없어 설정과 관찰값은 비교하지 못했습니다.</p>
 <h2 id="section-3">시작 성공의 범위와 파이프라인 등록</h2>
 <p>시작이 0을 돌려줘도 카메라가 하나라도 등록됐다는 뜻은 아닙니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;핸들러 생성 단계&quot;]
+  v1[&quot;핸들러 생성 단계 시작&quot;]
   v2[&quot;설정 목록 확인&quot;]
-  v3[&quot;목록 이름으로 팩토리 조회&quot;]
-  v4[&quot;찾지 못한 이름 건너뜀&quot;]
+  v3[&quot;목록에서 다음 이름의 팩토리 &lt;br/&gt;조회&quot;]
+  v4[&quot;팩토리가 없어 이름을 건너뜀&quot;]
   v5[&quot;목록 팩토리 매칭 반복&quot;]
-  v6[&quot;등록된 전체 팩토리 순회&quot;]
-  v7[&quot;팩토리별 매칭 반복&quot;]
-  v8[&quot;매칭이 거짓이라 반복 종료&quot;]
-  v9[&quot;값 없이 끝나 초기화는 0 유지&quot;]
+  v6[&quot;전체 등록 팩토리에서 다음 &lt;br/&gt;팩토리 선택&quot;]
+  v7[&quot;전체 팩토리 매칭 반복&quot;]
+  v8[&quot;match가 거짓이라 해당 &lt;br/&gt;팩토리 반복 종료&quot;]
+  v9[&quot;남은 이름이나 팩토리 확인&quot;]
+  v10[&quot;모두 소진되어 값 없이 반환 &lt;br/&gt;초기화는 0 유지&quot;]
   v1 --&gt;|&quot;먼저 설정 확인&quot;| v2
   v2 --&gt;|&quot;목록이 있으면&quot;| v3
-  v3 --&gt;|&quot;팩토리가 없으면&quot;| v4
-  v4 --&gt;|&quot;다음 이름으로&quot;| v3
-  v3 --&gt;|&quot;팩토리가 있으면&quot;| v5
   v2 --&gt;|&quot;목록이 없으면&quot;| v6
-  v6 --&gt;|&quot;팩토리마다&quot;| v7
+  v3 --&gt;|&quot;팩토리가 없으면&quot;| v4
+  v3 --&gt;|&quot;팩토리가 있으면&quot;| v5
+  v4 --&gt;|&quot;다음 이름이 있는지 확인&quot;| v9
+  v6 --&gt;|&quot;선택한 팩토리로&quot;| v7
   v5 --&gt;|&quot;match가 거짓이 되면&quot;| v8
   v7 --&gt;|&quot;match가 거짓이 되면&quot;| v8
-  v8 --&gt;|&quot;카메라가 0개여도&quot;| v9</pre>
-<p>핸들러 생성 함수는 값을 돌려주지 않으므로, 열거가 성공하면 일치하는 핸들러가 없어도 초기화는 0을 기록합니다. pipelines_match_list가 설정되어 있으면 목록의 이름만 순서대로 시도하며, 찾지 못한 이름은 건너뛸 뿐 전체 핸들러로 대체하지 않습니다. 설정이 없을 때만 등록된 모든 핸들러를 시도합니다. 카메라 등록은 핸들러가 addCamera()를 호출해 이루어진다고 문서 주석이 설명하지만, match() 구현은 발췌에 없어 그 호출 경로는 확인하지 못했습니다.</p>
+  v8 --&gt;|&quot;해당 팩토리를 마치고&quot;| v9
+  v9 --&gt;|&quot;목록 경로에서 남은 이름이 &lt;br/&gt;있으면&quot;| v3
+  v9 --&gt;|&quot;전체 경로에서 남은 팩토리가 &lt;br/&gt;있으면&quot;| v6
+  v9 --&gt;|&quot;모두 소진되면 카메라가 &lt;br/&gt;0개여도&quot;| v10</pre>
+<p>핸들러 생성 함수는 값을 돌려주지 않으므로, 열거가 성공하면 일치하는 핸들러가 없어도 초기화는 0을 기록합니다. 한 팩토리는 match()가 거짓이 될 때까지 파이프라인을 만들어 보고, 거짓이 되면 다음 이름이나 다음 팩토리로 넘어갑니다. pipelines_match_list가 설정되어 있으면 목록의 이름만 순서대로 시도하며, 찾지 못한 이름은 건너뛸 뿐 전체 핸들러로 대체하지 않고 목록을 모두 소진하면 반환합니다. 설정이 없을 때만 등록된 모든 핸들러를 시도합니다. 카메라 등록은 핸들러가 addCamera()를 호출해 이루어진다고 문서 주석이 설명하지만, match() 구현은 발췌에 없어 그 호출 경로는 확인하지 못했습니다.</p>
 <h2 id="section-4">정지 뒤 카메라 목록과 남는 참조</h2>
 <p>정지가 반환된 뒤에는 카메라 목록이 비어 있고 ID로 조회하면 nullptr이 돌아오지만, 목록이 비었다는 것이 카메라 객체가 이미 해제됐다는 뜻은 아닙니다.</p>
 <pre class="mermaid">flowchart TB
@@ -142,12 +148,12 @@
   v5 --&gt;|&quot;없으면&quot;| v7
   v7 --&gt;|&quot;잠금 범위를 벗어나며&quot;| v8
   v8 --&gt;|&quot;잠금 밖에서 방출&quot;| v9</pre>
-<p>확인은 ASSERT(Thread::current() == this)이며, 라이브러리가 만들지 않은 응용 스레드에서 호출하면 Thread::current()가 libcamera-main의 데이터를 돌려주지만 그 취급이 실패의 원인은 아닙니다. 그 스레드도 어차피 CameraManager 스레드가 아니기 때문에 조건이 거짓이 됩니다. ASSERT가 빌드별로 어떻게 동작하는지는 발췌에 없습니다. 확인을 통과해도 같은 ID가 이미 있으면 오류 로그만 남기고 값 없이 반환하므로 호출한 핸들러는 실패를 값으로 알 수 없습니다. 추가에 성공하면 카메라는 이미 cameras()에 보이고 잠금도 풀린 상태에서 cameraAdded가 방출되며, 문서는 이 신호가 관리자 스레드에서 방출된다고 적습니다. 핸들러가 실제로 어느 스레드에서 실행되는지는 수신자가 Object인지와 연결 유형에 따라 달라집니다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-01.html"><small>이전</small>공개 API 호출 순서와 단계별 반환값 ←</a><a class="next" href="chapter-03.html"><small>다음</small>미디어 장치 열거와 파이프라인 인계 →</a></nav>
+<p>확인은 ASSERT(Thread::current() == this)이며, 라이브러리가 만들지 않은 응용 스레드에서 호출하면 Thread::current()가 libcamera-main의 데이터를 돌려주지만 그 취급이 실패의 원인은 아닙니다. 그 스레드도 어차피 CameraManager 스레드가 아니기 때문에 조건이 거짓이 됩니다. ASSERT가 빌드별로 어떻게 동작하는지는 발췌에 없습니다. 확인을 통과해도 같은 ID가 이미 있으면 오류 로그만 남기고 값 없이 반환하므로 호출한 핸들러는 실패를 값으로 알 수 없습니다. 추가에 성공하면 카메라는 이미 cameras()에 보이고 잠금도 풀린 상태에서 cameraAdded가 방출되며, 문서는 이 신호가 관리자 스레드에서 방출된다고 적습니다. 핸들러가 실제로 어느 스레드에서 실행되는지는 수신자가 Object인지와 연결 유형에 따라 달라집니다.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="chapter-01.html"><small>이전</small>외부 사용자가 처음 호출하는 공개 API 순서와 반환값 ←</a><a class="next" href="chapter-03.html"><small>다음</small>미디어 장치 열거와 파이프라인 인계 →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
 <aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
 <ul>
 <li><a href="#section-1">시작 요청이 돌려주는 값과 정리 시점</a></li>
-<li><a href="#section-2">중복 시작과 재시작이 읽는 초기화 상태</a></li>
+<li><a href="#section-2">중복 시작의 대기와 깨어남 보장, 재시작의 초기화 상태</a></li>
 <li><a href="#section-3">시작 성공의 범위와 파이프라인 등록</a></li>
 <li><a href="#section-4">정지 뒤 카메라 목록과 남는 참조</a></li>
 <li><a href="#section-5">카메라 등록의 스레드 확인과 신호 방출</a></li>

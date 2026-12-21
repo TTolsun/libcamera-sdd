@@ -3,40 +3,44 @@
 <title>libcamera SDD · 초안 · 전체 문서</title><link rel="stylesheet" href="../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../index.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="full.md" download="libcamera-SDD-·-초안.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
-<main id="main"><section class="full-cover"><h1>libcamera SDD · 초안 · 전체 문서</h1><p>5편</p><dl><dt>분석 기준 커밋</dt><dd><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></dd><dt>원본 사이트</dt><dd><a href="https://ttolsun.github.io/libcamera-sdd/preview/">https://ttolsun.github.io/libcamera-sdd/preview/</a></dd></dl><p class="full-notice">이 파일은 사이트의 모든 문서를 하나로 묶은 사본입니다. 만든 뒤에 바뀐 코드와 문서는 반영되지 않으므로 분석 기준 커밋을 함께 확인하세요. 인용 검사 같은 자동 검사 결과는 사람 검토 승인이 아닙니다. 문서별 검토 상태는 각 문서 끝의 문서 생성·검토 정보에 있습니다.</p><nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">목차</h2><ol><li>시작하기<ol><li><a href="#doc-1">한눈에 보기</a></li></ol></li><li>For Vendor<ol><li><a href="#doc-2">공개 API 호출 순서와 단계별 반환값</a></li></ol></li><li>For Developer<ol><li><a href="#doc-3">CameraManager의 스레드 경계와 시작·정지 결과</a></li><li><a href="#doc-4">미디어 장치 열거와 파이프라인 인계</a></li><li><a href="#doc-5">핸들러 매칭 성공과 카메라 등록 사이의 경계</a></li></ol></li></ol></nav></section><section class="full-page" id="doc-1"><p class="breadcrumb">시작하기</p><h1>한눈에 보기</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
-<article><p class="edition-note"><strong>초안</strong> · 현재 1~4장을 검토하고 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/index.html" target="_blank" rel="noopener noreferrer">기존판에서 첫 화면 보기 ↗</a></p><p>카메라를 사용하는 쪽에서 시작하려면 1장을, 카메라가 시스템에 등록되는 과정을 따라가려면 2장부터 4장까지 읽어 보세요.</p>
-<h2 id="d1-section-1">카메라를 사용하는 앱을 개발할 때</h2>
-<p><a href="#doc-2">1장 공개 API와 반환값</a>에서 앱이 카메라를 선택하고 캡처를 준비하는 순서를 살펴보세요. 연결이 끊겼을 때의 반환값은 본문 위의 검토 메모도 함께 확인하세요.</p>
-<h2 id="d1-section-2">처음 구현 코드를 살펴볼 때</h2>
-<p><a href="#doc-3">2장 CameraManager와 스레드</a>에서 카메라 관리가 어느 스레드에서 시작되는지 확인하세요. 이어서 <a href="#doc-4">3장 미디어 장치 열거와 인계</a>에서 발견한 장치가 어디로 넘어가는지, <a href="#doc-5">4장 핸들러 매칭과 카메라 등록</a>에서 그 장치가 어떻게 카메라로 등록되는지 따라가세요.</p></article></section><section class="full-page" id="doc-2"><p class="breadcrumb">For Vendor</p><h1>공개 API 호출 순서와 단계별 반환값</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
-<article><p class="edition-note"><strong>초안</strong> · 기술 검토에서 오류가 발견됐습니다. 연결이 끊겼을 때 모든 호출이 -ENODEV를 반환하지는 않습니다. 구성과 요청 생성은 nullptr을 반환할 수 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/index.html" target="_blank" rel="noopener noreferrer">기존판에서 공개판 입문 보기 ↗</a></p><h2 id="d2-section-1">호출 순서와 갈라지는 반환값</h2>
-<p>같은 순서로 호출해도 id가 없으면 돌려받을 Camera가 없고, acquire()의 -EBUSY도 원인에 따라 뒤따르는 반환값이 달라집니다. 파이프라인 점유가 실패해 Available에 남은 경우에만 configure()와 start()가 -EACCES로 이어지고, 이미 획득한 Camera라면 현재 상태에서 호출을 계속할 수 있습니다.</p>
+<main id="main"><section class="full-cover"><h1>libcamera SDD · 초안 · 전체 문서</h1><p>5편</p><dl><dt>분석 기준 커밋</dt><dd><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></dd><dt>원본 사이트</dt><dd><a href="https://ttolsun.github.io/libcamera-sdd/preview/">https://ttolsun.github.io/libcamera-sdd/preview/</a></dd></dl><p class="full-notice">이 파일은 사이트의 모든 문서를 하나로 묶은 사본입니다. 만든 뒤에 바뀐 코드와 문서는 반영되지 않으므로 분석 기준 커밋을 함께 확인하세요. 인용 검사 같은 자동 검사 결과는 사람 검토 승인이 아닙니다. 문서별 검토 상태는 각 문서 끝의 문서 생성·검토 정보에 있습니다.</p><nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">목차</h2><ol><li>시작하기<ol><li><a href="#doc-1">한눈에 보기</a></li></ol></li><li>For Vendor<ol><li><a href="#doc-2">외부 사용자가 처음 호출하는 공개 API 순서와 반환값</a></li></ol></li><li>For Developer<ol><li><a href="#doc-3">CameraManager의 스레드 경계와 시작·정지 결과</a></li><li><a href="#doc-4">미디어 장치 열거와 파이프라인 인계</a></li><li><a href="#doc-5">핸들러 매칭 성공과 카메라 등록 사이의 경계</a></li></ol></li></ol></nav></section><section class="full-page" id="doc-1"><p class="breadcrumb">시작하기</p><h1>한눈에 보기</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
+<article><p class="edition-note"><strong>초안</strong> · 읽는 순서를 안내하는 초안입니다. 1·2장은 자동 검토를 통과했고 3·4장은 설계 검토가 남았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/index.html" target="_blank" rel="noopener noreferrer">기존판에서 첫 화면 보기 ↗</a></p><p>이 문서는 Camera HAL을 처음 접하는 사람이 전체 구성을 빠르게 파악하도록 돕습니다. 외부 사용자가 처음 호출하는 API부터 장치 발견, 파이프라인 핸들러 매칭, 카메라 등록까지 각 장이 무엇을 다루는지 먼저 알려 주므로, 어느 장부터 읽을지 정할 수 있습니다.</p>
+<h2 id="d1-section-1">도입을 검토할 때</h2>
+<p>도입을 검토하는 고객사는 1장에서 외부 사용자가 처음 호출하는 API를 찾으면 됩니다. 애플리케이션이 어떤 진입점으로 카메라를 쓰기 시작하는지 확인할 수 있고, 연동할 때 무엇을 먼저 맞춰야 하는지 판단하는 데 도움이 됩니다.</p>
+<p><a href="#doc-2">1장</a></p>
+<h2 id="d1-section-2">처음 코드를 읽을 때</h2>
+<p>처음 코드를 읽는 개발자는 1장에서 본 호출이 2장의 CameraManager 책임 경계와 스레드로 이어지는지 확인하며 읽으면 좋습니다. 이어서 3장에서 장치 발견과 미디어 장치 열거를, 4장에서 파이프라인 핸들러 매칭과 카메라 등록을 읽으면 호출부터 등록까지 한 흐름으로 연결됩니다.</p>
+<p><a href="#doc-3">2장</a> · <a href="#doc-4">3장</a> · <a href="#doc-5">4장</a></p></article></section><section class="full-page" id="doc-2"><p class="breadcrumb">For Vendor</p><h1>외부 사용자가 처음 호출하는 공개 API 순서와 반환값</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
+<article><p class="edition-note"><strong>초안</strong> · 공개 API의 호출 순서와 반환값을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/index.html" target="_blank" rel="noopener noreferrer">기존판에서 공개판 입문 보기 ↗</a></p><h2 id="d2-section-1">공개 API 호출 순서와 갈라지는 반환값</h2>
+<p>외부 애플리케이션은 CameraManager를 시작해 id로 Camera를 얻고, acquire(), 구성 생성과 적용, start(), 요청 생성과 제출 순서로 부릅니다. 이 순서를 id가 없거나 다른 프로세스가 이미 점유한 상태에서 반복하면 조회는 nullptr, acquire()는 -EBUSY를 돌려주고, 뒤따르는 호출은 Camera 상태에 따라 서로 다른 값을 돌려줍니다. 다른 프로세스의 점유는 주석과 로그로 볼 때 파이프라인 점유 실패 경로에 대응하는 것으로 읽힙니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;관리자 시작&quot;]
   v2[&quot;카메라 조회&quot;]
-  v3[&quot;포인터 없음 종료&quot;]
-  v4[&quot;점유 획득&quot;]
-  v5[&quot;연결 해제 후 -ENODEV&quot;]
+  v3[&quot;조회 결과 없음&quot;]
+  v4[&quot;점유 획득 호출&quot;]
+  v5[&quot;연결 해제 거절&quot;]
   v6[&quot;상태 검사 거절&quot;]
-  v7[&quot;점유 실패 후 -EACCES&quot;]
+  v7[&quot;파이프라인 점유 실패&quot;]
   v8[&quot;구성 생성과 검증&quot;]
-  v9[&quot;구성 적용 호출&quot;]
-  v10[&quot;구성 거절&quot;]
+  v9[&quot;구성 적용&quot;]
+  v10[&quot;구성 단계 거절&quot;]
   v11[&quot;캡처 시작&quot;]
   v12[&quot;요청 제출&quot;]
-  v1 --&gt;|&quot;0 반환&quot;| v2
+  v1 --&gt;|&quot;0 반환 후 get 호출&quot;| v2
   v2 --&gt;|&quot;id 없음: nullptr&quot;| v3
   v2 --&gt;|&quot;id 있음: Camera 반환&quot;| v4
-  v4 --&gt;|&quot;연결 해제: -ENODEV, 이후 &lt;br/&gt;호출도 -ENODEV&quot;| v5
-  v4 --&gt;|&quot;이미 획득한 상태: -EBUSY, &lt;br/&gt;상태 유지&quot;| v6
+  v4 --&gt;|&quot;연결 해제: -ENODEV&quot;| v5
+  v4 --&gt;|&quot;이미 획득한 Camera: -EBUSY, &lt;br/&gt;상태 유지&quot;| v6
   v4 --&gt;|&quot;파이프라인 점유 실패: &lt;br/&gt;-EBUSY, Available 유지&quot;| v7
   v4 --&gt;|&quot;점유 성공: 0 반환, Acquired&quot;| v8
-  v6 --&gt;|&quot;Acquired 또는 &lt;br/&gt;Configured이면 이어 갈 수 &lt;br/&gt;있음&quot;| v8
-  v8 --&gt;|&quot;Valid 또는 제자리 보정된 &lt;br/&gt;Adjusted&quot;| v9
+  v6 --&gt;|&quot;현재 상태가 허용하면 이어 &lt;br/&gt;갈 수 있음&quot;| v8
+  v7 --&gt;|&quot;generateConfiguration만 &lt;br/&gt;구성 반환&quot;| v8
+  v7 --&gt;|&quot;configure와 start와 &lt;br/&gt;queueRequest: -EACCES&quot;| v10
+  v8 --&gt;|&quot;Acquired 또는 &lt;br/&gt;Configured에서 configure &lt;br/&gt;호출&quot;| v9
   v9 --&gt;|&quot;내부 재검증이 Valid 아님: &lt;br/&gt;-EINVAL&quot;| v10
-  v9 --&gt;|&quot;0 반환: Configured&quot;| v11
-  v11 --&gt;|&quot;0 반환: Running&quot;| v12</pre>
-<p>호출을 순서대로 부르면 끝까지 성공하거나 단계마다 같은 종류의 오류가 나오리라 예상하기 쉽지만, 조회 단계는 오류 코드 없이 nullptr로 끝납니다. 이 분기에서는 호출할 Camera가 없으므로 이후 반환값 자체가 존재하지 않아서, 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. acquire()의 -EBUSY는 두 곳에서 나오고 이후 결과가 다릅니다. 상태 검사가 거절한 Camera는 기존 상태를 유지하므로 Acquired나 Configured라면 configure()로 이어 갈 수 있고, 파이프라인 점유가 실패한 Camera는 Available에 남아 configure()와 start()가 -EACCES를 돌려줍니다. 연결이 끊긴 Camera는 어느 단계에서든 -ENODEV가 우선합니다. 구성 단계에서는 호출자가 validate()로 Valid, Adjusted, Invalid를 확인한 뒤에도 configure()가 내부에서 validate()를 다시 호출하고, Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. 구성이 제자리에서 보정되었다면 재검증이 통과할 수 있지만, validate() 뒤에 구성을 다시 바꾸면 거절될 수 있습니다. 마지막 요청 제출이 0을 돌려줘도 촬영이 끝난 것은 아니며, 이 호출은 촬영 완료를 기다리지 않습니다.</p>
+  v9 --&gt;|&quot;0 반환: Configured 후 start &lt;br/&gt;호출&quot;| v11
+  v11 --&gt;|&quot;0 반환: Running 후 &lt;br/&gt;queueRequest 호출&quot;| v12</pre>
+<p>조회가 nullptr을 돌려주면 이후 호출할 Camera가 없으므로 호출자가 get() 직후에 직접 확인해야 합니다. acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패 두 곳에서 나옵니다. 이미 획득한 Camera에 다시 부르면 상태 검사가 거절하고 상태를 바꾸지 않으므로 현재 상태가 허용하는 호출은 이어 갈 수 있습니다. 다른 프로세스의 점유로 파이프라인이 거절하면 Camera는 Available에 남고, 그 뒤 generateConfiguration()은 Camera 계층에서 거절되지 않아 구성을 돌려주지만 configure(), start(), queueRequest()는 -EACCES를, createRequest()는 nullptr을, stop()은 0을 돌려줍니다. 연결이 끊긴 Camera에서는 acquire(), configure(), start(), queueRequest()가 -ENODEV를 돌려주고 generateConfiguration()과 createRequest()는 nullptr을 돌려주며, stop()은 Running이 아니면 상태 검사 전에 0을 돌려주므로 -ENODEV로 일반화할 수 없습니다. configure()는 내부에서 validate()를 다시 호출해 Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. createRequest()가 성공하면 호출자가 소유하는 unique_ptr을 받고, queueRequest()의 0은 접수만 뜻합니다. 이 호출은 촬영 완료를 기다리지 않습니다.</p>
 <h2 id="d2-section-2">관리자 시작과 id 조회</h2>
 <p>start()는 초기화에 실패하면 -ENODEV를 돌려주고, get()은 id가 없으면 오류 코드 대신 nullptr을 돌려줍니다.</p>
 <pre class="mermaid">flowchart TB
@@ -61,24 +65,26 @@
   v8 --&gt;|&quot;nullptr 아님&quot;| v10</pre>
 <p>id가 없는 분기에서 get()이 nullptr을 돌려주면 acquire() 이후에는 호출할 대상이 없으므로, 이 분기에는 뒤 단계 반환값 자체가 존재하지 않습니다. acquire()는 첫 줄에서 _d()로 멤버에 접근하고 nullptr 검사가 없으므로, nullptr로 호출하는 경로는 이 코드가 반환값을 정의하지 않은 동작입니다. 따라서 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. 카메라가 하나도 없을 때 start()가 0을 돌려주는지는 발췌에 없어 확인하지 못했습니다.</p>
 <h2 id="d2-section-3">점유 획득의 두 거절 경로</h2>
-<p>acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패에서 나오고, 앞은 기존 상태를 유지하며 뒤는 Available에 남아 이후 반환값이 서로 다릅니다.</p>
+<p>acquire()의 -EBUSY는 이미 획득한 Camera에 대한 상태 검사 거절과 파이프라인 점유 실패에서 나오며, 다른 프로세스가 획득한 경우는 뒤쪽 경로에 대응하는 것으로 읽힙니다. 앞의 경로는 기존 상태를 유지하고 뒤의 경로는 Available에 남아 이후 반환값이 갈립니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;연결 해제 검사&quot;]
   v2[&quot;상태 검사&quot;]
   v3[&quot;파이프라인 점유 요청&quot;]
   v4[&quot;-ENODEV 반환&quot;]
-  v5[&quot;-EBUSY 반환 기존 상태 유지&quot;]
-  v6[&quot;-EBUSY 반환 Available 유지&quot;]
+  v5[&quot;상태 거절 -EBUSY&quot;]
+  v6[&quot;점유 실패 -EBUSY&quot;]
   v7[&quot;Acquired 전이&quot;]
   v8[&quot;0 반환&quot;]
+  v9[&quot;점유 실패 뒤 후속 호출&quot;]
   v1 --&gt;|&quot;연결 해제됨&quot;| v4
   v1 --&gt;|&quot;연결됨&quot;| v2
-  v2 --&gt;|&quot;Available 아님: -EACCES를 &lt;br/&gt;-EBUSY로 변환&quot;| v5
+  v2 --&gt;|&quot;Available 아님: -EACCES를 &lt;br/&gt;-EBUSY로 변환, 상태 유지&quot;| v5
   v2 --&gt;|&quot;Available&quot;| v3
   v3 --&gt;|&quot;점유 실패: Info 로그&quot;| v6
   v3 --&gt;|&quot;점유 성공&quot;| v7
-  v7 --&gt;|&quot;0 반환&quot;| v8</pre>
-<p>연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나오며, 이후 호출도 -ENODEV를 돌려줍니다. 이미 Acquired, Configured, Running인 Camera에서 다시 호출하면 상태 검사가 거절하고 상태를 바꾸지 않습니다. 이때 뒤따르는 호출은 현재 상태에 따라 달라지는데, configure()는 Acquired와 Configured에서 허용되고 start()는 Configured에서만 허용되므로 -EACCES가 보장되지 않습니다. 반면 파이프라인이 점유를 거절하면 상태 변경 호출이 실행되지 않아 Camera가 Available에 남고, 그 뒤 configure()와 start()는 -EACCES를 돌려줍니다. 호출자는 이 경우 acquire() 반환값에서 멈춰야 합니다. 다른 프로세스의 점유가 이 경로에 해당할 수 있지만, 파이프라인 acquire가 false를 돌려주는 원인이 그것뿐인지는 발췌로 확인되지 않습니다. 두 경로는 반환값이 같아서 호출자가 이미 획득했는지 스스로 아는지, 그리고 상태 거절은 Error 로그를 남기고 파이프라인 거절은 Info 로그를 남긴다는 점으로 구별합니다.</p>
+  v7 --&gt;|&quot;0 반환&quot;| v8
+  v6 --&gt;|&quot;Available 유지&quot;| v9</pre>
+<p>연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나옵니다. 같은 Camera에 acquire()를 반복하면 상태 검사가 Error 로그를 남기고 거절하며 상태를 바꾸지 않으므로, 이후 호출 결과는 현재 상태에 따라 달라집니다. acquire() 주석은 같은 프로세스든 다른 프로세스든 이미 획득했으면 -EBUSY를 돌려준다고 설명하고, 파이프라인 거절 로그는 "Pipeline handler in use by another process"이므로 다른 프로세스의 점유는 파이프라인 점유 실패 경로로 읽힙니다. 이 경로는 setState()를 부르지 않아 Camera가 Available에 남고, 그 뒤 generateConfiguration()은 구성을 돌려주지만 configure()와 start()와 queueRequest()는 -EACCES를, createRequest()는 nullptr을 돌려줍니다. 파이프라인 acquire가 false를 돌려주는 다른 원인이 있는지는 발췌로 확인되지 않습니다. 두 -EBUSY는 반환값이 같으므로 호출자는 Error 로그와 Info 로그로 구별하거나 이미 획득했는지를 스스로 추적해야 합니다.</p>
 <h2 id="d2-section-4">구성 생성이 nullptr을 돌려주는 조건</h2>
 <p>generateConfiguration()은 오류 코드 없이 nullptr 하나로 세 가지 거절을 알리고, 상태 검사 범위가 Available부터 Running까지여서 acquire() 없이도 호출할 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
@@ -119,28 +125,36 @@
   v5 --&gt;|&quot;Valid&quot;| v7
   v7 --&gt;|&quot;0 아닌 값: activeStreams#95;와 &lt;br/&gt;상태 불변&quot;| v8
   v7 --&gt;|&quot;0 반환&quot;| v9
-  v9 --&gt;|&quot;stream이 null인 항목 있음&quot;| v11
+  v9 --&gt;|&quot;stream이 null인 항목 있음: &lt;br/&gt;상태 불변&quot;| v11
   v9 --&gt;|&quot;모든 stream 설정됨&quot;| v10
   v10 --&gt;|&quot;0 반환&quot;| v12</pre>
-<p>validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다.</p>
+<p>validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다. 스트림 확인에서 실패해 -EINVAL이 나올 때는 activeStreams_만 비워지고 Camera 상태는 그대로이므로, Acquired에서 처음 구성하다 실패했다면 Acquired에 남아 start()가 -EACCES로 거절합니다. 이미 Configured였던 Camera를 다시 구성하다 실패한 경우에만 Configured가 유지되어 start()로 이어질 수 있습니다.</p>
 <h2 id="d2-section-6">캡처 시작과 요청 생성 조건</h2>
-<p>start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다.</p>
+<p>start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다. createRequest()는 Configured나 Running이 아니면 오류 코드 없이 nullptr을 돌려줍니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;상태 검사&quot;]
-  v2[&quot;거절 반환&quot;]
+  v1[&quot;start 상태 검사&quot;]
+  v2[&quot;start 거절&quot;]
   v3[&quot;controls 복사 후 보정&quot;]
   v4[&quot;파이프라인 시작&quot;]
-  v5[&quot;오류 반환&quot;]
+  v5[&quot;start 오류 반환&quot;]
   v6[&quot;Running 전이&quot;]
-  v7[&quot;0 반환&quot;]
-  v1 --&gt;|&quot;Configured 아님: -EACCES &lt;br/&gt;또는 -ENODEV&quot;| v2
+  v7[&quot;start 0 반환&quot;]
+  v8[&quot;createRequest 상태 검사&quot;]
+  v9[&quot;nullptr 반환&quot;]
+  v10[&quot;요청 생성과 등록&quot;]
+  v11[&quot;unique#95;ptr 반환&quot;]
+  v1 --&gt;|&quot;Configured 아님: -EACCES, &lt;br/&gt;연결 해제: -ENODEV&quot;| v2
   v1 --&gt;|&quot;Configured이고 controls 있음&quot;| v3
   v1 --&gt;|&quot;Configured이고 controls &lt;br/&gt;없음: nullptr 전달&quot;| v4
   v3 --&gt;|&quot;복사본 전달&quot;| v4
-  v4 --&gt;|&quot;0 아닌 값: 상태는 &lt;br/&gt;Configured 유지&quot;| v5
+  v4 --&gt;|&quot;0 아닌 값: Configured 유지&quot;| v5
   v4 --&gt;|&quot;0 반환&quot;| v6
-  v6 --&gt;|&quot;0 반환&quot;| v7</pre>
-<p>점유 획득이 거절된 채 구성을 건너뛰고 start()를 부르면 Available 상태라 -EACCES를 받습니다. UVC는 시작 실패 때 버퍼를 해제하고 오류를 돌려주고, virtual은 항상 0을 돌려줍니다. 실패 뒤 재시도할 수 있는지는 파이프라인별 정리에 달려 있어 Camera 계층만으로는 보장할 수 없습니다. createRequest()는 Configured부터 호출할 수 있어 start() 전에도 요청을 만들 수 있지만, 만든 요청을 제출하려면 Running이어야 합니다.</p>
+  v6 --&gt;|&quot;0 반환&quot;| v7
+  v7 --&gt;|&quot;다음 호출: createRequest, &lt;br/&gt;Configured에서도 호출 가능&quot;| v8
+  v8 --&gt;|&quot;범위 밖 또는 연결 해제&quot;| v9
+  v8 --&gt;|&quot;Configured부터 Running 범위 &lt;br/&gt;안&quot;| v10
+  v10 --&gt;|&quot;소유권을 호출자에게 넘김&quot;| v11</pre>
+<p>점유 획득이 파이프라인에서 거절된 채 구성을 건너뛰고 start()를 부르면 Camera가 Available이므로 -EACCES를 받습니다. 같은 상태에서 createRequest()는 Configured나 Running이 아니므로 nullptr을 돌려주고, 연결이 끊긴 경우도 같은 nullptr이라서 호출자가 직접 확인해야 하며 두 원인은 Error 로그 유무로만 구별됩니다. createRequest()가 성공하면 호출자가 소유하는 unique_ptr을 받고, 요청은 파이프라인 핸들러에 등록됩니다. start() 전에도 요청을 만들 수 있지만 queueRequest()에 넘기려면 Running이어야 합니다. UVC는 시작 실패 때 버퍼를 해제하고 오류를 돌려주고, virtual은 항상 0을 돌려줍니다. 실패 뒤 재시도할 수 있는지는 파이프라인별 정리에 달려 있어 Camera 계층만으로는 보장할 수 없습니다.</p>
 <h2 id="d2-section-7">요청 제출의 검사 순서와 0의 의미</h2>
 <p>queueRequest()는 여섯 가지 검사를 순서대로 통과해야 하며, 0은 요청이 접수되었다는 뜻이지 촬영이 끝났다는 뜻이 아닙니다.</p>
 <pre class="mermaid">flowchart TB
@@ -168,12 +182,12 @@
   v6 --&gt;|&quot;활성 스트림 밖 버퍼&quot;| v11
   v6 --&gt;|&quot;모두 활성 스트림&quot;| v7
   v7 --&gt;|&quot;접수 직후 반환&quot;| v8</pre>
-<p>앞선 단계에서 구성 적용이 중간에 실패해 활성 스트림이 비워졌다면 모든 버퍼가 스트림 검사에서 -EINVAL로 거절됩니다. 접수 뒤의 처리 오류는 이 반환값에 나타나지 않고 요청 완료 통지로 전달됩니다. 정확한 비동기 실행 방식은 호출 전달 구현이 발췌에 없어 확인하지 못했습니다.</p>
+<p>이미 Configured였던 Camera를 다시 구성하다 스트림 확인에서 실패해 활성 스트림이 비워졌고 그 뒤 start()가 성공해 Running이 되었다면, 모든 버퍼가 스트림 검사에서 -EINVAL로 거절됩니다. Acquired에서 처음 구성하다 실패했다면 상태가 Configured로 바뀌지 않아 start()가 -EACCES로 거절하므로 queueRequest()까지 도달하지 않습니다. 앞의 경로에서 start()가 실제로 성공하는지는 파이프라인 구현에 달려 있어 발췌로 확인하지 못했습니다. 접수 뒤의 처리 오류는 이 반환값에 나타나지 않고 요청 완료 통지로 전달됩니다. 정확한 비동기 실행 방식은 호출 전달 구현이 발췌에 없어 확인하지 못했습니다.</p>
 <h2 id="d2-section-8">테스트가 확인하는 범위</h2>
 <p>제공된 테스트는 공개 헤더가 내부 정의를 노출하지 않는지 컴파일 시점에 확인할 뿐 위의 반환값을 하나도 실행하지 않습니다.</p>
 <p>이 테스트는 카메라를 열거하지도 Camera 메서드를 호출하지도 않습니다. 따라서 앞에서 정리한 반환값과 상태 유지 규칙은 소스와 주석에서 읽은 내용이고, 실행으로 확인한 관찰값이 아닙니다. 실제 카메라나 virtual 파이프라인으로 같은 호출 순서를 실행해 각 단계의 반환값을 비교하면 이 정리를 검증할 수 있습니다.</p></article></section><section class="full-page" id="doc-3"><p class="breadcrumb">For Developer</p><h1>CameraManager의 스레드 경계와 시작·정지 결과</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
-<article><p class="edition-note"><strong>초안</strong> · 설계 검토 후 수정 대기 중입니다. 재시작 시 이전 초기화 상태를 읽는 경로와 다음 팩토리로 넘어가는 조건이 그림에 빠져 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="d3-section-1">시작 요청이 돌려주는 값과 정리 시점</h2>
-<p>시작을 요청한 스레드는 초기화가 끝날 때까지 기다리고, 열거기를 만든 뒤 열거가 실패한 경우에만 정리가 끝난 다음 -ENODEV를 돌려받습니다.</p>
+<article><p class="edition-note"><strong>초안</strong> · 재시작과 동시 대기, 팩토리 순회 그림을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="d3-section-1">시작 요청이 돌려주는 값과 정리 시점</h2>
+<p>start()는 호출한 스레드가 직접 장치를 열거하는 호출이 아니라 내부 CameraManager 스레드가 마친 초기화 결과를 기다려 받는 호출이며, 초기화가 끝까지 가면 0을, 열거기가 있는데 열거가 실패하면 정리가 끝난 뒤 -ENODEV를 돌려받습니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;호출자가 시작 요청&quot;]
   v2[&quot;관리자 스레드가 초기화 수행&quot;]
@@ -197,63 +211,69 @@
   v6 --&gt;|&quot;상태 기록 후 알림&quot;| v8
   v7 --&gt;|&quot;상태 기록 후 알림&quot;| v8
   v8 --&gt;|&quot;상태가 음수가 아니면&quot;| v9
-  v8 --&gt;|&quot;상태가 음수이면&quot;| v10
+  v8 --&gt;|&quot;상태가 음수이면 종료 요청 &lt;br/&gt;후 스레드 종료를 기다림&quot;| v10
   v6 --&gt;|&quot;깨운 뒤 정리&quot;| v11
   v7 --&gt;|&quot;깨운 뒤 정리&quot;| v11
   v11 --&gt;|&quot;열거기가 null이면 검사 없이 &lt;br/&gt;접근&quot;| v12
-  v11 --&gt;|&quot;정리와 스레드 종료가 끝나면 &lt;br/&gt;대기 해제&quot;| v10</pre>
-<p>호출자는 장치를 직접 열거하지 않고, 내부 스레드가 초기화 결과를 기록하고 깨워 줄 때까지 조건 변수로 기다립니다. 열거기가 만들어졌는데 열거가 실패하면 원래 오류 값이 아니라 -ENODEV가 기록되고, 호출자는 종료를 요청한 뒤 스레드가 끝날 때까지 기다리므로 정리가 끝난 다음에 값을 받습니다. 열거기 생성이 null인 경우는 이와 다릅니다. 초기화는 -ENODEV를 기록하고 호출자를 깨우지만, 내부 스레드의 정리 단계가 null 검사 없이 enumerator_-&gt;devicesAdded.disconnect(this)를 호출하므로 소스상 null 역참조 위험이 있고, 호출자에게 -ENODEV가 정상적으로 돌아온다고 보장할 수 없습니다. 생성 함수가 실제로 null을 돌려주는 조건만 제공된 발췌에 없습니다.</p>
-<h2 id="d3-section-2">중복 시작과 재시작이 읽는 초기화 상태</h2>
-<p>이미 실행 중인 관리자에 시작을 다시 요청하면 새 스레드 없이 보통 0이 돌아오지만, 이는 첫 초기화가 끝난 뒤일 때만 그렇고 진행 중이면 그 초기화가 끝날 때까지 기다립니다.</p>
+  v11 --&gt;|&quot;열거기가 있었다면 정리와 &lt;br/&gt;스레드 종료 후 대기 해제&quot;| v10
+  v12 --&gt;|&quot;위험이 현실화하면 이 값을 &lt;br/&gt;받는다는 보장이 없음&quot;| v10</pre>
+<p>호출자는 장치를 직접 열거하지 않고, 내부 스레드가 status_와 initialized_를 기록하고 깨워 줄 때까지 조건 변수로 기다립니다. 초기화가 끝까지 가면 status_가 0이어서 start()도 0을 돌려줍니다. 열거기가 만들어졌는데 enumerate()가 0이 아닌 값을 돌려주면 그 값은 전달되지 않고 -ENODEV가 기록되며, 호출자는 exit()와 wait()로 스레드가 끝나기를 기다리므로 정리가 끝난 다음에 -ENODEV를 받습니다. CameraManager::start()는 오류 로그를 남기고 같은 값을 응용에 돌려줍니다. 열거기 생성 결과가 null인 경우에도 -ENODEV가 기록되지만, 내부 스레드의 정리 단계가 null 검사 없이 enumerator_-&gt;devicesAdded.disconnect(this)를 호출하므로 소스상 null 역참조 위험이 있고, 호출자가 -ENODEV를 받는다고 보장할 수 없습니다. DeviceEnumerator::create()가 실제로 null을 돌려주는 조건은 제공된 발췌에 없습니다.</p>
+<h2 id="d3-section-2">중복 시작의 대기와 깨어남 보장, 재시작의 초기화 상태</h2>
+<p>이미 실행 중인 관리자에 start()를 다시 불러도 이 호출만의 오류 값은 없고, 첫 초기화가 성공으로 끝난 뒤라면 새 스레드 없이 0이 돌아오며, 진행 중이면 기다리지만 동시 대기자 중 하나만 깨어난다고 보장됩니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;두 번째 시작 요청&quot;]
   v2[&quot;스레드 실행 여부 확인&quot;]
-  v3[&quot;실행 중이라 새 스레드 없이 &lt;br/&gt;이어감&quot;]
-  v4[&quot;정지 상태라 새 스레드 기동&quot;]
-  v5[&quot;초기화 완료 플래그 확인&quot;]
-  v6[&quot;첫 초기화 진행 중이라 대기&quot;]
-  v7[&quot;이미 true라서 통과 첫 &lt;br/&gt;초기화 완료 뒤에만 성립&quot;]
-  v8[&quot;status#95; 읽기&quot;]
-  v9[&quot;0이면 호출자에게 0 반환&quot;]
-  v10[&quot;음수이면 종료 요청 후 &lt;br/&gt;대기하고 음수 반환&quot;]
-  v11[&quot;이전 실행의 true가 남은 &lt;br/&gt;재시작&quot;]
+  v3[&quot;실행 중이라 스레드 시작 &lt;br/&gt;함수가 아무것도 하지 않음&quot;]
+  v4[&quot;정지 상태라 재시작으로 새 &lt;br/&gt;스레드 기동&quot;]
+  v5[&quot;initialized#95; 플래그 확인&quot;]
+  v6[&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false이므로 완료 알림까지 &lt;br/&gt;대기&quot;]
+  v7[&quot;첫 초기화 완료 뒤 true라서 &lt;br/&gt;통과&quot;]
+  v8[&quot;이전 실행의 true가 남아 &lt;br/&gt;통과 추론&quot;]
+  v9[&quot;status#95; 읽기&quot;]
+  v10[&quot;값이 0이라 0 반환&quot;]
+  v11[&quot;값이 음수라 종료 요청 후 &lt;br/&gt;대기하고 음수 반환&quot;]
+  v12[&quot;알림을 받지 못한 대기자가 &lt;br/&gt;남을 수 있음&quot;]
   v1 --&gt;|&quot;먼저 확인&quot;| v2
   v2 --&gt;|&quot;실행 중이면&quot;| v3
-  v2 --&gt;|&quot;정지 상태이면&quot;| v4
+  v2 --&gt;|&quot;정지 상태이면 이미 한 번 &lt;br/&gt;실행한 뒤의 재시작&quot;| v4
   v3 --&gt;|&quot;이어서 플래그 확인&quot;| v5
-  v4 --&gt;|&quot;한 번도 초기화한 적 없으면&quot;| v5
-  v4 --&gt;|&quot;이전 실행의 true가 남아 &lt;br/&gt;있으면&quot;| v11
-  v11 --&gt;|&quot;새 초기화를 기다리지 않고&quot;| v7
-  v5 --&gt;|&quot;첫 초기화가 진행 중이면 &lt;br/&gt;false&quot;| v6
+  v4 --&gt;|&quot;이전 실행이 남긴 true를 &lt;br/&gt;되돌리는 코드가 없으면 추론&quot;| v8
+  v5 --&gt;|&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false&quot;| v6
   v5 --&gt;|&quot;첫 초기화가 끝난 뒤라 true&quot;| v7
-  v6 --&gt;|&quot;완료 알림을 받으면&quot;| v8
-  v7 --&gt;|&quot;곧바로&quot;| v8
-  v8 --&gt;|&quot;값이 0이면&quot;| v9
-  v8 --&gt;|&quot;값이 음수이면&quot;| v10</pre>
-<p>실행 중이면 스레드 시작 함수는 아무것도 하지 않고 반환하며, 이후 대기 조건은 initialized_가 true인지만 봅니다. 첫 초기화가 끝난 뒤에는 true이므로 곧바로 통과해 기록된 status_를 읽고, 진행 중에는 false이므로 완료 알림까지 대기합니다. 정지 후 재시작은 initialized_를 되돌리는 코드가 발췌에 없어, 새 초기화 결과를 기다리지 않고 이전 실행의 status_를 읽을 수 있다고 추론합니다. 이전 실행이 실패였다면 새 스레드가 초기화하는 도중에 음수를 받습니다. 이 동작은 문서에 계약으로 적혀 있지 않은 구현 관찰이며, 제공된 자료에 테스트가 없어 설정과 관찰값은 비교하지 못했습니다.</p>
+  v6 --&gt;|&quot;notify#95;one이 깨운 호출에 &lt;br/&gt;한해&quot;| v9
+  v6 --&gt;|&quot;동시 대기자가 둘 이상이면 &lt;br/&gt;깨우지 못한 나머지는 보장 &lt;br/&gt;없음&quot;| v12
+  v7 --&gt;|&quot;곧바로&quot;| v9
+  v8 --&gt;|&quot;새 초기화를 기다리지 않고 &lt;br/&gt;이전 status#95;를 읽음 추론&quot;| v9
+  v9 --&gt;|&quot;값이 0이면&quot;| v10
+  v9 --&gt;|&quot;값이 음수이면&quot;| v11</pre>
+<p>실행 중이면 Thread::start()가 아무것도 하지 않고 돌아오며, CameraManager 쪽 start()는 이어서 initialized_가 true인지만 확인합니다. 첫 초기화가 끝난 뒤에는 true이므로 곧바로 통과해 기록된 status_를 읽고, 진행 중에는 false이므로 cv_에서 알림을 기다립니다. 그런데 run()은 상태를 기록한 뒤 cv_.notify_one()을 한 번만 부르고 첫 호출자도 같은 cv_에서 기다리므로, 대기자가 둘 이상이면 그중 하나만 깨어난다고 보장됩니다. 깨어난 호출이 음수를 읽으면 exit()와 wait()를 부르지만, Private의 cv_를 다시 알리는 코드는 발췌에 없고 Thread의 cv_.notify_all()은 ThreadData의 다른 조건 변수에 대한 것입니다. 그래서 나머지 대기자의 복귀는 소스가 뒷받침하지 않습니다. 다만 이들이 영구히 막힌다고 단정할 근거도 없으며, 알림 뒤에 도착한 호출은 initialized_가 true라 통과합니다. 동시 start() 호출이 공개 계약인지는 문서에 정의가 없어서, 이 내용은 구현 관찰입니다. 정지 후 재시작은 다릅니다. 앞선 실행이 끝나면서 initialized_는 이미 true로 기록되어 있고 이를 되돌리는 코드가 발췌에 없어서, 새 초기화를 기다리지 않고 이전 실행의 status_를 읽을 수 있다고 추론합니다. 이전 실행이 실패였다면 새 스레드가 초기화하는 도중에 음수를 받고, 성공이었다면 초기화가 끝나기 전에 0을 받아 카메라 목록이 아직 비어 있을 수 있습니다. 한 번도 시작하지 않은 객체의 첫 start()는 두 번째 요청이 아니므로 이 그림에 해당하지 않고, 대기자가 하나라면 notify_one()이 그 호출을 깨웁니다. 제공된 자료에 테스트가 없어 설정과 관찰값은 비교하지 못했습니다.</p>
 <h2 id="d3-section-3">시작 성공의 범위와 파이프라인 등록</h2>
 <p>시작이 0을 돌려줘도 카메라가 하나라도 등록됐다는 뜻은 아닙니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;핸들러 생성 단계&quot;]
+  v1[&quot;핸들러 생성 단계 시작&quot;]
   v2[&quot;설정 목록 확인&quot;]
-  v3[&quot;목록 이름으로 팩토리 조회&quot;]
-  v4[&quot;찾지 못한 이름 건너뜀&quot;]
+  v3[&quot;목록에서 다음 이름의 팩토리 &lt;br/&gt;조회&quot;]
+  v4[&quot;팩토리가 없어 이름을 건너뜀&quot;]
   v5[&quot;목록 팩토리 매칭 반복&quot;]
-  v6[&quot;등록된 전체 팩토리 순회&quot;]
-  v7[&quot;팩토리별 매칭 반복&quot;]
-  v8[&quot;매칭이 거짓이라 반복 종료&quot;]
-  v9[&quot;값 없이 끝나 초기화는 0 유지&quot;]
+  v6[&quot;전체 등록 팩토리에서 다음 &lt;br/&gt;팩토리 선택&quot;]
+  v7[&quot;전체 팩토리 매칭 반복&quot;]
+  v8[&quot;match가 거짓이라 해당 &lt;br/&gt;팩토리 반복 종료&quot;]
+  v9[&quot;남은 이름이나 팩토리 확인&quot;]
+  v10[&quot;모두 소진되어 값 없이 반환 &lt;br/&gt;초기화는 0 유지&quot;]
   v1 --&gt;|&quot;먼저 설정 확인&quot;| v2
   v2 --&gt;|&quot;목록이 있으면&quot;| v3
-  v3 --&gt;|&quot;팩토리가 없으면&quot;| v4
-  v4 --&gt;|&quot;다음 이름으로&quot;| v3
-  v3 --&gt;|&quot;팩토리가 있으면&quot;| v5
   v2 --&gt;|&quot;목록이 없으면&quot;| v6
-  v6 --&gt;|&quot;팩토리마다&quot;| v7
+  v3 --&gt;|&quot;팩토리가 없으면&quot;| v4
+  v3 --&gt;|&quot;팩토리가 있으면&quot;| v5
+  v4 --&gt;|&quot;다음 이름이 있는지 확인&quot;| v9
+  v6 --&gt;|&quot;선택한 팩토리로&quot;| v7
   v5 --&gt;|&quot;match가 거짓이 되면&quot;| v8
   v7 --&gt;|&quot;match가 거짓이 되면&quot;| v8
-  v8 --&gt;|&quot;카메라가 0개여도&quot;| v9</pre>
-<p>핸들러 생성 함수는 값을 돌려주지 않으므로, 열거가 성공하면 일치하는 핸들러가 없어도 초기화는 0을 기록합니다. pipelines_match_list가 설정되어 있으면 목록의 이름만 순서대로 시도하며, 찾지 못한 이름은 건너뛸 뿐 전체 핸들러로 대체하지 않습니다. 설정이 없을 때만 등록된 모든 핸들러를 시도합니다. 카메라 등록은 핸들러가 addCamera()를 호출해 이루어진다고 문서 주석이 설명하지만, match() 구현은 발췌에 없어 그 호출 경로는 확인하지 못했습니다.</p>
+  v8 --&gt;|&quot;해당 팩토리를 마치고&quot;| v9
+  v9 --&gt;|&quot;목록 경로에서 남은 이름이 &lt;br/&gt;있으면&quot;| v3
+  v9 --&gt;|&quot;전체 경로에서 남은 팩토리가 &lt;br/&gt;있으면&quot;| v6
+  v9 --&gt;|&quot;모두 소진되면 카메라가 &lt;br/&gt;0개여도&quot;| v10</pre>
+<p>핸들러 생성 함수는 값을 돌려주지 않으므로, 열거가 성공하면 일치하는 핸들러가 없어도 초기화는 0을 기록합니다. 한 팩토리는 match()가 거짓이 될 때까지 파이프라인을 만들어 보고, 거짓이 되면 다음 이름이나 다음 팩토리로 넘어갑니다. pipelines_match_list가 설정되어 있으면 목록의 이름만 순서대로 시도하며, 찾지 못한 이름은 건너뛸 뿐 전체 핸들러로 대체하지 않고 목록을 모두 소진하면 반환합니다. 설정이 없을 때만 등록된 모든 핸들러를 시도합니다. 카메라 등록은 핸들러가 addCamera()를 호출해 이루어진다고 문서 주석이 설명하지만, match() 구현은 발췌에 없어 그 호출 경로는 확인하지 못했습니다.</p>
 <h2 id="d3-section-4">정지 뒤 카메라 목록과 남는 참조</h2>
 <p>정지가 반환된 뒤에는 카메라 목록이 비어 있고 ID로 조회하면 nullptr이 돌아오지만, 목록이 비었다는 것이 카메라 객체가 이미 해제됐다는 뜻은 아닙니다.</p>
 <pre class="mermaid">flowchart TB
@@ -300,7 +320,7 @@
   v7 --&gt;|&quot;잠금 범위를 벗어나며&quot;| v8
   v8 --&gt;|&quot;잠금 밖에서 방출&quot;| v9</pre>
 <p>확인은 ASSERT(Thread::current() == this)이며, 라이브러리가 만들지 않은 응용 스레드에서 호출하면 Thread::current()가 libcamera-main의 데이터를 돌려주지만 그 취급이 실패의 원인은 아닙니다. 그 스레드도 어차피 CameraManager 스레드가 아니기 때문에 조건이 거짓이 됩니다. ASSERT가 빌드별로 어떻게 동작하는지는 발췌에 없습니다. 확인을 통과해도 같은 ID가 이미 있으면 오류 로그만 남기고 값 없이 반환하므로 호출한 핸들러는 실패를 값으로 알 수 없습니다. 추가에 성공하면 카메라는 이미 cameras()에 보이고 잠금도 풀린 상태에서 cameraAdded가 방출되며, 문서는 이 신호가 관리자 스레드에서 방출된다고 적습니다. 핸들러가 실제로 어느 스레드에서 실행되는지는 수신자가 Object인지와 연결 유형에 따라 달라집니다.</p></article></section><section class="full-page" id="doc-4"><p class="breadcrumb">For Developer</p><h1>미디어 장치 열거와 파이프라인 인계</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
-<article><p class="edition-note"><strong>초안</strong> · 설계 검토 후 수정 대기 중입니다. udev에서 처리를 보류하는 조건과 sysfs로 전환하는 경로가 일부 그림에서 본문과 다릅니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-01.html" target="_blank" rel="noopener noreferrer">기존판에서 장치 검색과 획득 보기 ↗</a></p><h2 id="d4-section-1">열거 방식 선택 조건</h2>
+<article><p class="edition-note"><strong>초안</strong> · 독자·기술 검토를 통과했지만 설계 검토에서 두 가지 수정이 필요합니다. 장치 노드가 없는 엔티티도 정규식에 중복으로 일치하면 검색 결과에 영향을 줄 수 있습니다. 열거 객체 생성, 필터 추가, 스캔 중 하나만 실패해도 열거가 중단됩니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-01.html" target="_blank" rel="noopener noreferrer">기존판에서 장치 검색과 획득 보기 ↗</a></p><h2 id="d4-section-1">열거 방식 선택 조건</h2>
 <p>빌드에 libudev가 들어 있어도 실행 중 udev 준비가 한 단계라도 실패하면 열거기는 sysfs 방식으로 바뀝니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;열거기 생성 요청&quot;]
@@ -315,7 +335,7 @@
   v2 --&gt;|&quot;초기화가 실패하면 폴백한다&quot;| v4
   v4 --&gt;|&quot;초기화가 0이면 채택한다&quot;| v5
   v4 --&gt;|&quot;초기화가 실패하면 반환한다&quot;| v6</pre>
-<p>udev 열거기는 udev 객체와 모니터를 만들고 media, video4linux 필터를 붙이는 데 모두 성공해야 채택됩니다. 하나라도 실패하면 오류 종류와 무관하게 sysfs 열거기를 만들어 초기화하며, 그것도 실패하면 nullptr이 반환됩니다. sysfs 초기화 본문은 제공 범위에 없어 nullptr에 실제로 도달하는지는 확인하지 못했습니다. 한 번 고른 방식은 바뀌지 않으므로 이후 동작 차이는 이 선택에서 갈립니다.</p>
+<p>udev 열거기는 udev 객체와 모니터를 만들고 media, video4linux 필터를 붙이는 데 모두 성공해야 채택됩니다. 하나라도 실패하면 오류 종류와 무관하게 sysfs 열거기를 만들어 초기화하며, 그것도 실패하면 nullptr이 반환됩니다. sysfs 초기화 본문은 제공 범위에 없어 nullptr에 실제로 도달하는지는 확인하지 못했습니다. 이 범위에는 선택 이후 방식을 전환하는 코드가 보이지 않으므로, 이후 동작 차이는 이 선택에서 갈린다고 보는 것이 자연스럽습니다.</p>
 <h2 id="d4-section-2">미디어 장치 생성의 공통 경로</h2>
 <p>두 방식 모두 장치마다 MediaDevice를 만들고 populate가 성공해야만 다음 단계로 넘어가며, 노드 파일이 열리지 않으면 그 장치만 여기서 걸러집니다.</p>
 <pre class="mermaid">flowchart TB
@@ -326,6 +346,7 @@
   v5[&quot;노드 경로 연결&quot;]
   v6[&quot;열거기에 등록&quot;]
   v7[&quot;장치 건너뜀&quot;]
+  v8[&quot;보류에 남음&quot;]
   v1 --&gt;|&quot;populate가 시작한다&quot;| v2
   v2 --&gt;|&quot;열기에 성공하면 진행한다&quot;| v3
   v2 --&gt;|&quot;열기가 실패하면 errno로 &lt;br/&gt;반환한다&quot;| v7
@@ -333,9 +354,10 @@
   v3 --&gt;|&quot;ioctl이 실패하면 EINVAL로 &lt;br/&gt;바뀐다&quot;| v7
   v4 --&gt;|&quot;그래프가 유효하면 성공으로 &lt;br/&gt;반환한다&quot;| v5
   v4 --&gt;|&quot;구성이 실패하면 EINVAL을 &lt;br/&gt;반환한다&quot;| v7
-  v5 --&gt;|&quot;경로 연결이 성공하면 &lt;br/&gt;등록한다&quot;| v6
-  v5 --&gt;|&quot;경로 연결이 실패하면 &lt;br/&gt;경고하고 넘어간다&quot;| v7</pre>
-<p>createDevice는 populate가 음수를 돌려주면 Info 로그를 남기고 nullptr을 반환하며, 호출한 열거기는 그 장치를 건너뜁니다. populate는 노드를 열어 정보를 읽은 뒤 닫으므로 열거가 끝난 뒤에 노드를 쥐고 있지 않습니다. 열기 실패만 errno 그대로 나오고, 이후 ioctl이나 엔티티 구성 실패는 유효하지 않은 그래프로 처리되어 -EINVAL로 바뀝니다. 노드 경로 연결 단계는 방식마다 다르며, 구성 함수들의 본문이 없어 어떤 입력이 불완전하다고 판정되는지는 확인하지 못했습니다.</p>
+  v5 --&gt;|&quot;필요한 노드가 모두 연결되면 &lt;br/&gt;등록한다&quot;| v6
+  v5 --&gt;|&quot;media 처리 중 조회나 설정이 &lt;br/&gt;실패하면 Warning을 남기고 &lt;br/&gt;넘어간다&quot;| v7
+  v5 --&gt;|&quot;udev는 노드가 아직 없으면 &lt;br/&gt;보류하고 나중 설정 실패는 &lt;br/&gt;오류 반환 없이 보류에 남는다&quot;| v8</pre>
+<p>createDevice는 populate가 음수를 돌려주면 Info 로그를 남기고 nullptr을 반환하며, 호출한 열거기는 그 장치를 건너뜁니다. populate는 노드를 열어 정보를 읽은 뒤 닫으므로 열거가 끝난 뒤에 노드를 쥐고 있지 않습니다. 열기 실패만 errno 그대로 나오고, 이후 ioctl이나 엔티티 구성 실패는 유효하지 않은 그래프로 처리되어 -EINVAL로 바뀝니다. 노드 경로 연결은 방식마다 다릅니다. sysfs와 udev 모두 media를 처리하는 시점에 경로 조회나 설정이 실패하면 Warning을 남기고 그 장치를 건너뜁니다. 그러나 udev에서 media가 아직 도착하지 않은 video4linux 노드를 기다리다가, 노드가 도착한 뒤 설정이 실패하면 addV4L2Device의 반환값이 버려져 호출 경로에는 Warning이 없고 media 장치가 보류에 남습니다. addV4L2Device 자체도 로그를 남기지 않으며, setDeviceNode 내부에서 로그를 남기는지는 본문이 없어 확인하지 못했습니다. 그래서 udev 환경에서 장치가 보이지 않을 때 Warning이 없다는 이유만으로 실패가 없었다고 볼 수는 없습니다. 구성 함수들의 본문이 없어 어떤 입력이 불완전하다고 판정되는지는 확인하지 못했습니다.</p>
 <h2 id="d4-section-3">sysfs 방식의 단발 순회</h2>
 <p>sysfs 방식은 후보 디렉터리를 한 번 읽으며 장치를 등록하고, 그 순간 노드 경로가 풀리지 않는 장치는 다시 시도하지 않고 건너뜁니다.</p>
 <pre class="mermaid">flowchart TB
@@ -347,64 +369,77 @@
   v6[&quot;열거기에 등록&quot;]
   v7[&quot;열거 전체 실패&quot;]
   v8[&quot;장치 건너뜀&quot;]
+  v9[&quot;항목 무시&quot;]
   v1 --&gt;|&quot;하나라도 열리면 순회한다&quot;| v2
   v1 --&gt;|&quot;셋 다 열리지 않으면 &lt;br/&gt;ENODEV를 반환한다&quot;| v7
-  v2 --&gt;|&quot;media와 숫자 접미가 맞으면 &lt;br/&gt;넘긴다&quot;| v3
+  v2 --&gt;|&quot;media 접두 뒤가 숫자이거나 &lt;br/&gt;비어 있으면 넘긴다&quot;| v3
+  v2 --&gt;|&quot;media 접두가 없거나 뒤에 &lt;br/&gt;숫자 아닌 문자가 남으면 &lt;br/&gt;로그 없이 탈락시킨다&quot;| v9
   v3 --&gt;|&quot;stat이 성공하면 만든다&quot;| v4
   v3 --&gt;|&quot;stat이 실패하면 경고하고 &lt;br/&gt;넘어간다&quot;| v8
   v4 --&gt;|&quot;populate가 성공하면 조회한다&quot;| v5
   v4 --&gt;|&quot;생성이 실패하면 넘어간다&quot;| v8
   v5 --&gt;|&quot;조회와 setDeviceNode가 &lt;br/&gt;성공하면 등록한다&quot;| v6
   v5 --&gt;|&quot;DEVNAME 조회나 &lt;br/&gt;setDeviceNode가 실패하면 &lt;br/&gt;건너뛴다&quot;| v8</pre>
-<p>후보 디렉터리 세 곳이 모두 열리지 않으면 Error 로그와 -ENODEV로 열거가 끝나고, 열리면 항목마다 /dev/mediaN의 stat부터 확인합니다. 엔티티 노드 경로는 uevent의 DEVNAME으로 문자열만 만들며, 이 조회는 /dev 노드의 존재나 권한을 직접 확인하지 않습니다. 이어 호출하는 setDeviceNode의 본문은 제공 범위에 없어 접근 검사 여부는 확인하지 못했습니다. DEVNAME 조회나 setDeviceNode가 실패하면 populateMediaDevice가 오류를 반환하고 그 장치는 Warning과 함께 건너뛰어지며 재시도 코드는 범위에 없습니다. 이름이 정확히 media인 항목은 접미가 비어 숫자 0으로 읽혀 /dev/media0이 됩니다.</p>
+<p>후보 디렉터리 세 곳이 모두 열리지 않으면 Error 로그와 -ENODEV로 열거가 끝나고, 열리면 항목 이름부터 거릅니다. 이름이 media로 시작하지 않거나 접미에 숫자가 아닌 문자가 남는 항목은 로그 없이 무시되고, 통과한 항목은 /dev/mediaN의 stat부터 확인합니다. 이름이 정확히 media인 항목은 접미가 비어 있어도 숫자 0으로 읽혀 이 거르기를 통과하고 /dev/media0이 됩니다. 엔티티 노드 경로는 uevent의 DEVNAME으로 문자열만 만들며, 이 조회는 /dev 노드의 존재나 권한을 직접 확인하지 않습니다. 이어 호출하는 setDeviceNode의 본문은 제공 범위에 없어 접근 검사 여부는 확인하지 못했습니다. DEVNAME 조회나 setDeviceNode가 실패하면 populateMediaDevice가 오류를 반환하고 그 장치는 Warning과 함께 건너뛰어지며 재시도 코드는 범위에 없습니다.</p>
 <h2 id="d4-section-4">udev 방식의 보류 목록과 고아 목록</h2>
-<p>udev 방식은 media 노드와 video4linux 노드가 어떤 순서로 도착해도 같은 장치로 합치도록, 먼저 온 쪽을 목록에 두고 상대를 기다립니다.</p>
+<p>udev 방식은 media 노드와 video4linux 노드가 어떤 순서로 도착해도 같은 장치로 합치도록 먼저 온 쪽을 목록에 두고 상대를 기다리며, 이 합치기가 실패하는 모습은 media 처리와 video4linux 처리에서 서로 다르게 드러납니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;add 이벤트나 열거 항목&quot;]
-  v2[&quot;devnum 기록 시도&quot;]
-  v3[&quot;중복 거절&quot;]
+  v2[&quot;devnum 기록&quot;]
+  v3[&quot;거절&quot;]
   v4[&quot;media 노드 처리&quot;]
   v5[&quot;video4linux 노드 처리&quot;]
-  v6[&quot;고아 목록에 기록&quot;]
-  v7[&quot;보류 목록에 보관&quot;]
-  v8[&quot;노드 경로 설정&quot;]
-  v9[&quot;열거기에 등록&quot;]
+  v6[&quot;고아 목록&quot;]
+  v7[&quot;보류 목록&quot;]
+  v8[&quot;media 처리 중 경로 설정&quot;]
+  v9[&quot;도착 뒤 경로 설정&quot;]
+  v10[&quot;열거기에 등록&quot;]
+  v11[&quot;media 장치 폐기&quot;]
+  v12[&quot;오류 반환 없는 보류 잔류&quot;]
   v1 --&gt;|&quot;subsystem과 devnum이 &lt;br/&gt;유효하면 기록한다&quot;| v2
+  v1 --&gt;|&quot;subsystem이 없거나 devnum이 &lt;br/&gt;0:0이면 ENODEV로 거절한다&quot;| v3
   v2 --&gt;|&quot;이미 기록돼 있으면 EEXIST로 &lt;br/&gt;거절한다&quot;| v3
   v2 --&gt;|&quot;새 번호이고 media면 넘긴다&quot;| v4
   v2 --&gt;|&quot;새 번호이고 video4linux면 &lt;br/&gt;넘긴다&quot;| v5
-  v4 --&gt;|&quot;고아 목록에 있는 번호는 &lt;br/&gt;경로를 연결한다&quot;| v8
-  v4 --&gt;|&quot;고아에 없는 번호가 있으면 &lt;br/&gt;보류한다&quot;| v7
-  v4 --&gt;|&quot;연결할 노드가 없으면 바로 &lt;br/&gt;등록한다&quot;| v9
-  v5 --&gt;|&quot;소속 media가 없으면 기록한다&quot;| v6
-  v5 --&gt;|&quot;보류 중인 media에 속하면 &lt;br/&gt;연결한다&quot;| v8
-  v8 --&gt;|&quot;남은 의존이 없으면 등록한다&quot;| v9
-  v8 --&gt;|&quot;남은 의존이 있으면 보류를 &lt;br/&gt;유지한다&quot;| v7</pre>
-<p>처리 전에 devnum을 기록하는데, 처리 도중 실패해도 기록은 남고 remove 이벤트만 지우므로 한 번 실패한 번호의 add는 remove 전까지 -EEXIST로 거절됩니다. subsystem이 없거나 devnum이 0:0이면 기록 전에 -ENODEV로 거절됩니다. video4linux 처리의 실패는 반환값이 버려져 해당 media 장치가 보류에 남고, 이때 로그도 남지 않습니다. remove 처리는 보류와 고아 목록을 정리하지 않으므로, 제거된 번호가 고아로 남으면 이후 media 장치의 경로 조회가 실패해 건너뛰어질 수 있다고 추정되지만 정리 코드가 범위 밖에 있을 가능성은 배제하지 못했습니다.</p>
+  v4 --&gt;|&quot;엔티티마다 고아 목록을 &lt;br/&gt;확인해 있으면 경로를 &lt;br/&gt;설정한다&quot;| v8
+  v4 --&gt;|&quot;노드가 필요한 엔티티가 &lt;br/&gt;없으면 바로 등록한다&quot;| v10
+  v4 --&gt;|&quot;createDevice가 실패하면 &lt;br/&gt;ENODEV로 끝난다&quot;| v11
+  v5 --&gt;|&quot;소속 media가 없으면 고아로 &lt;br/&gt;기록한다&quot;| v6
+  v5 --&gt;|&quot;보류 중인 media에 속하면 &lt;br/&gt;경로를 설정한다&quot;| v9
+  v6 --&gt;|&quot;나중에 온 media가 이 번호를 &lt;br/&gt;찾아 쓴다&quot;| v8
+  v8 --&gt;|&quot;미해결 번호가 없으면 &lt;br/&gt;등록한다&quot;| v10
+  v8 --&gt;|&quot;고아에 없는 번호가 있으면 &lt;br/&gt;보류한다&quot;| v7
+  v8 --&gt;|&quot;조회나 설정이 실패하면 &lt;br/&gt;Warning을 남기고 끝난다&quot;| v11
+  v9 --&gt;|&quot;남은 의존이 없으면 등록한다&quot;| v10
+  v9 --&gt;|&quot;남은 의존이 있으면 보류를 &lt;br/&gt;유지한다&quot;| v7
+  v9 --&gt;|&quot;조회나 설정이 실패하면 &lt;br/&gt;반환값이 버려져 오류가 &lt;br/&gt;전달되지 않고 남는다&quot;| v12
+  v11 --&gt;|&quot;devnum 기록은 남아 remove &lt;br/&gt;전까지 재시도를 막는다&quot;| v2
+  v12 --&gt;|&quot;이 번호의 기록도 남아 &lt;br/&gt;remove 전까지 재add를 막는다&quot;| v2</pre>
+<p>처리 전에 devnum을 먼저 기록하므로 이후 단계가 실패해도 기록은 남고, remove 이벤트만 이를 지웁니다. 그래서 한 번 실패한 번호의 add는 remove 전까지 -EEXIST로 거절됩니다. media 노드 처리에서 createDevice가 실패하면 -ENODEV로, 경로 조회나 설정이 실패하면 Warning을 남기고 오류로 끝나며, 이 장치는 보류에 들어가지 않고 버려집니다. 반대로 video4linux 처리는 addV4L2Device의 반환값을 버리고 항상 0을 반환하므로, 노드가 도착한 뒤 경로 설정이 실패해도 오류가 전달되지 않고 해당 media 장치가 보류에 남으며 devMap_ 항목도 지워지지 않습니다. 이 경로에서 호출 쪽에는 Warning이 없고 addV4L2Device도 로그를 남기지 않지만, setDeviceNode 내부에서 로그를 남기는지는 본문이 없어 확인하지 못했습니다. remove 처리는 보류와 고아 목록을 정리하지 않으므로, 제거된 번호가 고아로 남으면 이후 media 장치의 경로 조회가 실패해 건너뛰어질 수 있다고 추정되지만, 정리 코드가 범위 밖에 있을 가능성은 배제하지 못했습니다.</p>
 <h2 id="d4-section-5">열거 전체 실패와 장치별 건너뜀의 경계</h2>
-<p>열거 호출이 오류를 돌려주며 멈추는 경우는 후보 목록을 얻지 못할 때가 중심이고, 장치 하나의 문제는 로그만 남기고 다음 장치로 넘어갑니다.</p>
+<p>열거 호출이 오류를 돌려주며 멈추는 경우는 후보 목록을 얻지 못할 때가 중심이고, 장치 하나의 문제는 대개 로그를 남기고 다음 장치로 넘어갑니다.</p>
 <pre class="mermaid">flowchart TB
   v1[&quot;enumerate 호출&quot;]
   v2[&quot;sysfs 후보 디렉터리 열기&quot;]
-  v3[&quot;udev 객체와 scan 준비&quot;]
+  v3[&quot;udev 열거 객체와 scan 준비&quot;]
   v4[&quot;장치 항목 하나 처리&quot;]
   v5[&quot;enumerate 오류 반환&quot;]
   v6[&quot;장치 건너뜀&quot;]
   v7[&quot;열거기에 등록&quot;]
-  v8[&quot;이벤트 수신 시작&quot;]
+  v8[&quot;이벤트 수신 활성화&quot;]
   v9[&quot;보류 목록에 남김&quot;]
   v1 --&gt;|&quot;sysfs 방식이면 시작한다&quot;| v2
   v1 --&gt;|&quot;udev 방식이면 시작한다&quot;| v3
   v2 --&gt;|&quot;후보가 없으면 ENODEV로 &lt;br/&gt;끝난다&quot;| v5
   v2 --&gt;|&quot;열리면 항목을 순회한다&quot;| v4
-  v3 --&gt;|&quot;객체 생성과 필터와 scan이 &lt;br/&gt;실패하면 끝난다&quot;| v5
+  v3 --&gt;|&quot;열거 객체 생성과 필터와 &lt;br/&gt;scan이 실패하면 끝난다&quot;| v5
   v3 --&gt;|&quot;scan이 성공하면 항목을 &lt;br/&gt;순회한다&quot;| v4
   v4 --&gt;|&quot;열기와 경로 조회와 &lt;br/&gt;populate와 중복 검사가 &lt;br/&gt;실패하면 넘어간다&quot;| v6
   v4 --&gt;|&quot;모두 통과하면 등록한다&quot;| v7
-  v4 --&gt;|&quot;udev에서 기다리는 &lt;br/&gt;video4linux 노드가 아직 &lt;br/&gt;없으면 오류 없이 보류한다&quot;| v9
+  v4 --&gt;|&quot;udev에서 video4linux 노드가 &lt;br/&gt;아직 없거나 나중 경로 &lt;br/&gt;설정이 실패하면 오류 반환 &lt;br/&gt;없이 남는다&quot;| v9
   v4 --&gt;|&quot;udev는 순회를 마치면 수신을 &lt;br/&gt;켠다&quot;| v8
   v8 --&gt;|&quot;수신 활성화가 실패하면 &lt;br/&gt;오류로 끝난다&quot;| v5</pre>
-<p>문서는 개별 장치 실패를 경고 후 건너뛰고 열거 전체를 막는 오류만 치명적이라고 규정하며, 구현도 같은 방향입니다. 다만 createDevice 실패는 Warning이 아니라 Info 로그를 남깁니다. udev 쪽 수신 활성화 실패는 순회 뒤에 일어나므로 일부 장치가 이미 등록된 채 오류가 반환될 수 있고, 후보가 0개여도 두 방식 모두 성공합니다. 장치 번호가 0:0인 엔티티는 노드 연결만 건너뛰는 정상 분기이며, 이것만으로 엔티티 정보가 불완전하다고 볼 근거는 없습니다. 그런 엔티티가 있는 장치도 등록될 수 있고, search에서 빠지는 경우는 DeviceMatch가 그 엔티티를 이름이나 정규식 조건으로 요구할 때뿐입니다. 어떤 입력을 불완전한 그래프로 판정하는지는 구성 함수 본문이 없어 확인하지 못했습니다. udev 방식에서 media 장치가 기다리는 video4linux 노드가 끝내 도착하지 않으면, 오류 없이 Debug 로그만 남기고 보류 목록에 머뭅니다. 그 장치는 등록되지도 search에 걸리지도 않으며, 이 범위에는 보류를 포기하거나 정리하는 코드가 없습니다. 이것은 enumerate가 오류로 멈추는 경우와 다르고, 장치 하나가 조용히 빠지는 경우이므로 장치가 보이지 않을 때 로그의 Defer 메시지를 먼저 확인하는 것이 좋습니다.</p>
+<p>문서는 개별 장치 실패를 경고 후 건너뛰고 열거 전체를 막는 오류만 치명적이라고 규정하며, 구현도 같은 방향입니다. 다만 createDevice 실패는 Warning이 아니라 Info 로그를 남깁니다. 그림의 udev 열거 객체 실패는 enumerate 단계에서 만드는 열거 객체에 한정됩니다. init 단계에서 udev 객체나 모니터 생성, 필터 추가가 실패하면 enumerate에 도달하기 전에 create가 sysfs로 폴백하므로 열거 오류가 아닙니다. 수신 활성화 실패는 순회 뒤에 일어나므로 일부 장치가 이미 등록된 채 오류가 반환될 수 있고, 후보가 0개여도 두 방식 모두 성공합니다. 장치 번호가 0:0인 엔티티는 노드 연결만 건너뛰는 정상 분기이며, 이것만으로 엔티티 정보가 불완전하다고 볼 근거는 없습니다. 그런 엔티티가 있는 장치도 등록될 수 있고, search에서 빠지는 경우는 DeviceMatch가 그 엔티티를 이름이나 정규식 조건으로 요구할 때뿐입니다. 어떤 입력을 불완전한 그래프로 판정하는지는 구성 함수 본문이 없어 확인하지 못했습니다. udev 방식에서 media 장치가 기다리는 video4linux 노드가 끝내 도착하지 않으면 오류 반환 없이 Debug 로그만 남기고 보류 목록에 머뭅니다. 노드가 도착했지만 경로 설정이 실패한 경우에도 addV4L2Device의 반환값이 버려져 오류가 전달되지 않고 같은 상태가 됩니다. 이때 호출 경로에는 Warning이 없고 addV4L2Device 자체도 로그를 남기지 않으며, setDeviceNode 내부에서 별도 오류 로그가 나올 가능성은 본문 없이 판단할 수 없습니다. 이 범위에는 보류를 포기하거나 정리하는 코드가 없으므로, 장치가 보이지 않으면 Warning이 없어도 정상으로 보지 말고 Defer 메시지가 있었는지부터 확인하는 것이 좋습니다. Defer 메시지는 보류가 시작됐다는 표시일 뿐 이후 실패를 알려 주지는 않습니다.</p>
 <h2 id="d4-section-6">검색과 점유, 신호로 이어지는 인계</h2>
 <p>search는 점유하지 않고 busy가 아닌 첫 일치 장치의 shared_ptr만 돌려주므로, 점유는 호출자가 acquire로 따로 해야 합니다.</p>
 <pre class="mermaid">flowchart TB
@@ -431,7 +466,7 @@
   v9 --&gt;|&quot;저장한 뒤 알린다&quot;| v10
   v11 --&gt;|&quot;devices#95;에서 빠져 검색 &lt;br/&gt;대상에서 제외된다&quot;| v2
   v11 --&gt;|&quot;목록에서 찾았을 때 알린다&quot;| v12</pre>
-<p>match는 드라이버 이름을 비교하고, 이름 조건에는 deviceNode가 비어 있지 않은 엔티티만 일치로 봅니다. 노드가 연결되지 않은 엔티티는 등록된 장치가 search에서만 빠지게 하며, 이는 deviceNode 초기값이 비어 있다는 추론에 의존합니다. acquire가 false인 경우 acquired_가 이미 true이면 기존 점유자가 계속 쥐고 있어 busy가 유지되고, open이 실패했다면 acquired_가 설정되지 않아 이 호출자는 점유하지 못합니다. 실패한 open 뒤 fd_ 처리는 UniqueFD 본문이 없어 확인하지 못했습니다. release는 호출자를 확인하지 않고 close와 acquired_ 해제만 하므로 소유권은 사용자가 약속을 지키는 데 달려 있습니다. search는 호출자가 원할 때 부르는 조회이고, 열거 이후에 늘어난 장치는 addDevice가 devices_에 저장한 뒤 devicesAdded를 emit해서 알립니다. 문서는 이 신호를 장치마다 또는 여러 장치에 한 번 emit할 수 있다고 하며, 모든 열거기가 동적 감지를 지원하지는 않는다고 밝힙니다. 제거는 removeDevice가 devices_에서 장치를 뺀 뒤 MediaDevice의 disconnected를 emit하고, 목록에 없으면 Warning만 남기고 신호 없이 반환합니다. 그래서 아직 보류 중인 media 장치는 devices_에 없으므로 제거되어도 disconnected가 나가지 않습니다. sysfs는 단발 순회라서 열거 이후의 추가를 감지하는 코드가 이 범위에 없습니다. udev는 수신 활성화 뒤 add와 remove 이벤트가 같은 addDevice와 removeDevice 경로로 들어옵니다. 신호를 받은 핸들러가 어떻게 반응하는지와 search와 acquire 사이의 경쟁을 어떻게 다루는지는 실제 파이프라인 핸들러 코드가 범위 밖이어서 확인하지 못했습니다.</p>
+<p>match는 드라이버 이름을 비교하고, 이름 조건과 정규식 조건 모두 deviceNode가 비어 있지 않은 엔티티만 일치로 인정합니다. 노드가 연결되지 않은 엔티티를 DeviceMatch가 이름이나 정규식 조건으로 요구할 때만 등록된 장치가 search에서 빠지며, 그 엔티티를 요구하지 않는 DeviceMatch는 같은 장치와 일치할 수 있습니다. 정규식 조건에서는 이미 일치한 뒤 또 정규식에 걸리는 엔티티가 노드 없이 나와도 중복으로 세어 거절됩니다. 노드가 비어 있다는 전제는 deviceNode 초기값이 비어 있다는 추론에 의존합니다. acquire가 false인 경우 acquired_가 이미 true이면 기존 점유자가 계속 쥐고 있어 busy가 유지되고, open이 실패했다면 acquired_가 설정되지 않아 이 호출자는 점유하지 못합니다. 실패한 open 뒤 fd_ 처리는 UniqueFD 본문이 없어 확인하지 못했습니다. release는 호출자를 확인하지 않고 close와 acquired_ 해제만 하므로 소유권은 사용자가 약속을 지키는 데 달려 있습니다. search는 호출자가 원할 때 부르는 조회이고, 열거 이후에 늘어난 장치는 addDevice가 devices_에 저장한 뒤 devicesAdded를 emit해서 알립니다. 문서는 이 신호를 장치마다 또는 여러 장치에 한 번 emit할 수 있다고 하며, 모든 열거기가 동적 감지를 지원하지는 않는다고 밝힙니다. 제거는 removeDevice가 devices_에서 장치를 뺀 뒤 MediaDevice의 disconnected를 emit하고, 목록에 없으면 Warning만 남기고 신호 없이 반환합니다. 그래서 아직 보류 중인 media 장치는 devices_에 없으므로 제거되어도 disconnected가 나가지 않습니다. sysfs는 단발 순회라서 열거 이후의 추가를 감지하는 코드가 이 범위에 없습니다. udev는 수신 활성화 뒤 udevNotify가 이벤트를 받아 처리하며, add는 addUdevDevice를 거쳐 의존이 모두 해소될 때만 addDevice에 이르고, remove는 media subsystem일 때 removeUdevDevice가 removeDevice를 호출합니다. 신호를 받은 핸들러가 어떻게 반응하는지와 search와 acquire 사이의 경쟁을 어떻게 다루는지는 실제 파이프라인 핸들러 코드가 범위 밖이어서 확인하지 못했습니다.</p>
 <h2 id="d4-section-7">테스트가 보여 주는 분기와 보장의 한계</h2>
 <p>테스트는 vivid 출력 장치를 찾는 분기만 확인하며, 장치가 없으면 TestSkip이고 찾은 뒤의 문제는 TestFail입니다.</p>
 <pre class="mermaid">flowchart TB
