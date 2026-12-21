@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>libcamera SDD · 초안 · 전체 문서</title><link rel="stylesheet" href="../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}</style></head>
+<title>libcamera SDD · 초안 · 전체 문서</title><link rel="stylesheet" href="../assets/reading.css?v=440451f536"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../index.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="full.md" download="libcamera-SDD-·-초안.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-cover"><h1>libcamera SDD · 초안 · 전체 문서</h1><p>5편</p><dl><dt>분석 기준 커밋</dt><dd><code>9b18b4427c28a51ceb895f92847adc5f60cfbdfd</code></dd><dt>원본 사이트</dt><dd><a href="https://ttolsun.github.io/libcamera-sdd/preview/">https://ttolsun.github.io/libcamera-sdd/preview/</a></dd></dl><p class="full-notice">이 파일은 사이트의 모든 문서를 하나로 묶은 사본입니다. 만든 뒤에 바뀐 코드와 문서는 반영되지 않으므로 분석 기준 커밋을 함께 확인하세요. 인용 검사 같은 자동 검사 결과는 사람 검토 승인이 아닙니다. 문서별 검토 상태는 각 문서 끝의 문서 생성·검토 정보에 있습니다.</p><nav class="full-contents" aria-labelledby="full-contents-title"><h2 id="full-contents-title">목차</h2><ol><li>시작하기<ol><li><a href="#doc-1">한눈에 보기</a></li></ol></li><li>For Vendor<ol><li><a href="#doc-2">외부 사용자가 처음 호출하는 공개 API 순서와 반환값</a></li></ol></li><li>For Developer<ol><li><a href="#doc-3">CameraManager의 스레드 경계와 시작·정지 결과</a></li><li><a href="#doc-4">미디어 장치 열거와 파이프라인 인계</a></li><li><a href="#doc-5">핸들러 매칭 성공과 카메라 등록 사이의 경계</a></li></ol></li></ol></nav></section><section class="full-page" id="doc-1"><p class="breadcrumb">시작하기</p><h1>한눈에 보기</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
@@ -43,7 +43,7 @@
 <p>조회가 nullptr을 돌려주면 이후 호출할 Camera가 없으므로 호출자가 get() 직후에 직접 확인해야 합니다. acquire()의 -EBUSY는 상태 검사 거절과 파이프라인 점유 실패 두 곳에서 나옵니다. 이미 획득한 Camera에 다시 부르면 상태 검사가 거절하고 상태를 바꾸지 않으므로 현재 상태가 허용하는 호출은 이어 갈 수 있습니다. 다른 프로세스의 점유로 파이프라인이 거절하면 Camera는 Available에 남고, 그 뒤 generateConfiguration()은 Camera 계층에서 거절되지 않아 구성을 돌려주지만 configure(), start(), queueRequest()는 -EACCES를, createRequest()는 nullptr을, stop()은 0을 돌려줍니다. 연결이 끊긴 Camera에서는 acquire(), configure(), start(), queueRequest()가 -ENODEV를 돌려주고 generateConfiguration()과 createRequest()는 nullptr을 돌려주며, stop()은 Running이 아니면 상태 검사 전에 0을 돌려주므로 -ENODEV로 일반화할 수 없습니다. configure()는 내부에서 validate()를 다시 호출해 Valid가 아니면 Adjusted도 -EINVAL로 거절합니다. createRequest()가 성공하면 호출자가 소유하는 unique_ptr을 받고, queueRequest()의 0은 접수만 뜻합니다. 이 호출은 촬영 완료를 기다리지 않습니다.</p>
 <h2 id="d2-section-2">관리자 시작과 id 조회</h2>
 <p>start()는 초기화에 실패하면 -ENODEV를 돌려주고, get()은 id가 없으면 오류 코드 대신 nullptr을 돌려줍니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 608 862" width="608" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="164" y="16" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="304" y="47" fill="#17201e" font-weight="600">스레드 시작</text></g><path d="M304 68 L304 90 V120 L304 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="160" y="90" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="304" y="110" fill="#08664f" font-weight="500">초기화 완료까지 대기</text><g class="node"><rect x="164" y="142" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="304" y="173" fill="#17201e" font-weight="600">초기화 실행</text></g><path d="M304 194 L304 216 V246 L304 256 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="160" y="216" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="304" y="236" fill="#08664f" font-weight="500">init 호출</text><g class="node"><rect x="164" y="268" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="304" y="299" fill="#17201e" font-weight="600">열거자 생성과 열거</text></g><path d="M304 320 L152 342 V394 L152 404 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="342" width="288" height="52" fill="#f3f7f5" rx="6"/><text x="152" y="362" fill="#08664f" font-weight="500">열거자 없음 또는 열거 실패:</text><text x="152" y="384" fill="#08664f" font-weight="500">스레드 종료 후 반환</text><path d="M304 320 L456 342 V394 L456 404 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="312" y="342" width="288" height="52" fill="#f3f7f5" rx="6"/><text x="456" y="373" fill="#08664f" font-weight="500">둘 다 통과</text><g class="node"><rect x="12" y="416" width="280" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="152" y="447" fill="white" font-weight="600">-ENODEV 반환</text></g><g class="node"><rect x="316" y="416" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="456" y="447" fill="#17201e" font-weight="600">0 반환</text></g><path d="M456 468 L304 490 V520 L304 530 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="160" y="490" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="304" y="510" fill="#08664f" font-weight="500">get 호출</text><g class="node"><rect x="164" y="542" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="304" y="573" fill="#17201e" font-weight="600">id 조회</text></g><path d="M304 594 L152 616 V646 L152 656 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="616" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="152" y="636" fill="#08664f" font-weight="500">id 없음</text><path d="M304 594 L456 616 V646 L456 656 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="312" y="616" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="456" y="636" fill="#08664f" font-weight="500">id 일치</text><g class="node"><rect x="12" y="668" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="152" y="699" fill="#17201e" font-weight="600">nullptr 반환</text></g><g class="node"><rect x="316" y="668" width="280" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="456" y="699" fill="#17201e" font-weight="600">Camera 반환</text></g><path d="M152 720 L152 742 V772 L152 782 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="742" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="152" y="762" fill="#08664f" font-weight="500">호출자가 nullptr 확인</text><path d="M456 720 L456 742 V772 L456 782 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="312" y="742" width="288" height="30" fill="#f3f7f5" rx="6"/><text x="456" y="762" fill="#08664f" font-weight="500">nullptr 아님</text><g class="node"><rect x="12" y="794" width="280" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="152" y="825" fill="white" font-weight="600">이후 호출 대상 없음</text></g><g class="node"><rect x="316" y="794" width="280" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="456" y="825" fill="white" font-weight="600">점유 획득 진행</text></g></svg><code hidden>flowchart TB
   v1[&quot;스레드 시작&quot;]
   v2[&quot;초기화 실행&quot;]
   v3[&quot;열거자 생성과 열거&quot;]
@@ -62,11 +62,11 @@
   v6 --&gt;|&quot;id 없음&quot;| v7
   v6 --&gt;|&quot;id 일치&quot;| v8
   v7 --&gt;|&quot;호출자가 nullptr 확인&quot;| v9
-  v8 --&gt;|&quot;nullptr 아님&quot;| v10</pre>
+  v8 --&gt;|&quot;nullptr 아님&quot;| v10</code></pre>
 <p>id가 없는 분기에서 get()이 nullptr을 돌려주면 acquire() 이후에는 호출할 대상이 없으므로, 이 분기에는 뒤 단계 반환값 자체가 존재하지 않습니다. acquire()는 첫 줄에서 _d()로 멤버에 접근하고 nullptr 검사가 없으므로, nullptr로 호출하는 경로는 이 코드가 반환값을 정의하지 않은 동작입니다. 따라서 호출자가 get() 직후 nullptr을 직접 확인해야 합니다. 카메라가 하나도 없을 때 start()가 0을 돌려주는지는 발췌에 없어 확인하지 못했습니다.</p>
 <h2 id="d2-section-3">점유 획득의 두 거절 경로</h2>
 <p>acquire()의 -EBUSY는 이미 획득한 Camera에 대한 상태 검사 거절과 파이프라인 점유 실패에서 나오며, 다른 프로세스가 획득한 경우는 뒤쪽 경로에 대응하는 것으로 읽힙니다. 앞의 경로는 기존 상태를 유지하고 뒤의 경로는 Available에 남아 이후 반환값이 갈립니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 644 610" width="644" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="173" y="16" width="298" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="322" y="47" fill="#17201e" font-weight="600">연결 해제 검사</text></g><path d="M322 68 L161 90 V120 L161 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="90" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="110" fill="#08664f" font-weight="500">연결 해제됨</text><path d="M322 68 L483 90 V120 L483 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="330" y="90" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="483" y="110" fill="#08664f" font-weight="500">연결됨</text><g class="node"><rect x="12" y="142" width="298" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="173" fill="white" font-weight="600">-ENODEV 반환</text></g><g class="node"><rect x="334" y="142" width="298" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="483" y="173" fill="#17201e" font-weight="600">상태 검사</text></g><path d="M483 194 L161 216 V268 L161 278 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="216" width="306" height="52" fill="#f3f7f5" rx="6"/><text x="161" y="236" fill="#08664f" font-weight="500">Available 아님: -EACCES를</text><text x="161" y="258" fill="#08664f" font-weight="500">-EBUSY로 변환, 상태 유지</text><path d="M483 194 L483 216 V268 L483 278 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="330" y="216" width="306" height="52" fill="#f3f7f5" rx="6"/><text x="483" y="247" fill="#08664f" font-weight="500">Available</text><g class="node"><rect x="12" y="290" width="298" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="321" fill="white" font-weight="600">상태 거절 -EBUSY</text></g><g class="node"><rect x="334" y="290" width="298" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="483" y="321" fill="#17201e" font-weight="600">파이프라인 점유 요청</text></g><path d="M483 342 L161 364 V394 L161 404 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="364" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="384" fill="#08664f" font-weight="500">점유 실패: Info 로그</text><path d="M483 342 L483 364 V394 L483 404 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="330" y="364" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="483" y="384" fill="#08664f" font-weight="500">점유 성공</text><g class="node"><rect x="12" y="416" width="298" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="161" y="447" fill="#17201e" font-weight="600">점유 실패 -EBUSY</text></g><g class="node"><rect x="334" y="416" width="298" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="483" y="447" fill="#17201e" font-weight="600">Acquired 전이</text></g><path d="M161 468 L161 490 V520 L161 530 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="490" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="510" fill="#08664f" font-weight="500">Available 유지</text><path d="M483 468 L483 490 V520 L483 530 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="330" y="490" width="306" height="30" fill="#f3f7f5" rx="6"/><text x="483" y="510" fill="#08664f" font-weight="500">0 반환</text><g class="node"><rect x="12" y="542" width="298" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="573" fill="white" font-weight="600">점유 실패 뒤 후속 호출</text></g><g class="node"><rect x="334" y="542" width="298" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="483" y="573" fill="white" font-weight="600">0 반환</text></g></svg><code hidden>flowchart TB
   v1[&quot;연결 해제 검사&quot;]
   v2[&quot;상태 검사&quot;]
   v3[&quot;파이프라인 점유 요청&quot;]
@@ -83,11 +83,11 @@
   v3 --&gt;|&quot;점유 실패: Info 로그&quot;| v6
   v3 --&gt;|&quot;점유 성공&quot;| v7
   v7 --&gt;|&quot;0 반환&quot;| v8
-  v6 --&gt;|&quot;Available 유지&quot;| v9</pre>
+  v6 --&gt;|&quot;Available 유지&quot;| v9</code></pre>
 <p>연결이 끊긴 Camera의 -ENODEV는 -EBUSY로 바뀌지 않고 그대로 나옵니다. 같은 Camera에 acquire()를 반복하면 상태 검사가 Error 로그를 남기고 거절하며 상태를 바꾸지 않으므로, 이후 호출 결과는 현재 상태에 따라 달라집니다. acquire() 주석은 같은 프로세스든 다른 프로세스든 이미 획득했으면 -EBUSY를 돌려준다고 설명하고, 파이프라인 거절 로그는 "Pipeline handler in use by another process"이므로 다른 프로세스의 점유는 파이프라인 점유 실패 경로로 읽힙니다. 이 경로는 setState()를 부르지 않아 Camera가 Available에 남고, 그 뒤 generateConfiguration()은 구성을 돌려주지만 configure()와 start()와 queueRequest()는 -EACCES를, createRequest()는 nullptr을 돌려줍니다. 파이프라인 acquire가 false를 돌려주는 다른 원인이 있는지는 발췌로 확인되지 않습니다. 두 -EBUSY는 반환값이 같으므로 호출자는 Error 로그와 Info 로그로 구별하거나 이미 획득했는지를 스스로 추적해야 합니다.</p>
 <h2 id="d2-section-4">구성 생성이 nullptr을 돌려주는 조건</h2>
 <p>generateConfiguration()은 오류 코드 없이 nullptr 하나로 세 가지 거절을 알리고, 상태 검사 범위가 Available부터 Running까지여서 acquire() 없이도 호출할 수 있습니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 646 462" width="646" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="174" y="16" width="299" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="323" y="47" fill="#17201e" font-weight="600">연결 해제 검사</text></g><path d="M323 68 L161 90 V120 L161 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="90" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="110" fill="#08664f" font-weight="500">연결 해제됨</text><path d="M323 68 L484 90 V120 L484 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="331" y="90" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="484" y="110" fill="#08664f" font-weight="500">연결됨</text><g class="node"><rect x="12" y="142" width="299" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="173" fill="white" font-weight="600">nullptr 연결 해제</text></g><g class="node"><rect x="335" y="142" width="299" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="484" y="173" fill="#17201e" font-weight="600">역할 수 검사</text></g><path d="M484 194 L161 216 V246 L161 256 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="216" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="236" fill="#08664f" font-weight="500">roles 수가 streams 수 초과</text><path d="M484 194 L484 216 V246 L484 256 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="331" y="216" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="484" y="236" fill="#08664f" font-weight="500">초과 아님</text><g class="node"><rect x="12" y="268" width="299" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="299" fill="white" font-weight="600">nullptr 역할 초과</text></g><g class="node"><rect x="335" y="268" width="299" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="484" y="299" fill="#17201e" font-weight="600">파이프라인 생성</text></g><path d="M484 320 L161 342 V372 L161 382 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="342" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="161" y="362" fill="#08664f" font-weight="500">파이프라인이 nullptr 반환</text><path d="M484 320 L484 342 V372 L484 382 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="331" y="342" width="307" height="30" fill="#f3f7f5" rx="6"/><text x="484" y="362" fill="#08664f" font-weight="500">구성 반환</text><g class="node"><rect x="12" y="394" width="299" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="161" y="425" fill="white" font-weight="600">nullptr 생성 실패</text></g><g class="node"><rect x="335" y="394" width="299" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="484" y="425" fill="white" font-weight="600">구성 반환</text></g></svg><code hidden>flowchart TB
   v1[&quot;연결 해제 검사&quot;]
   v2[&quot;역할 수 검사&quot;]
   v3[&quot;파이프라인 생성&quot;]
@@ -100,11 +100,11 @@
   v2 --&gt;|&quot;roles 수가 streams 수 초과&quot;| v5
   v2 --&gt;|&quot;초과 아님&quot;| v3
   v3 --&gt;|&quot;파이프라인이 nullptr 반환&quot;| v6
-  v3 --&gt;|&quot;구성 반환&quot;| v7</pre>
+  v3 --&gt;|&quot;구성 반환&quot;| v7</code></pre>
 <p>상태 검사의 허용 범위는 이름 배열의 순서상 모든 상태를 포함하므로, 상태 불일치로 nullptr이 나오거나 Error 로그가 남는 경로는 없다고 읽힙니다. 다만 열거형 선언이 발췌에 없어 이 판단은 이름 배열 순서에서 추정한 것입니다. 반환값만으로는 세 원인을 구별할 수 없고, 로그로는 파이프라인 실패만 Debug 로그로 가려집니다. 연결 해제와 roles 초과는 로그가 없어서 로그로도 구별되지 않습니다. UVC는 스트림이 하나뿐이라 roles를 둘 이상 넘기면 파이프라인에 닿기 전에 거절되고, roles가 비어 있으면 빈 구성을 돌려줍니다. 빈 구성은 오류가 아닙니다.</p>
 <h2 id="d2-section-5">구성 검증과 적용의 이중 검사</h2>
 <p>configure()는 호출자가 이미 validate()를 했더라도 내부에서 validate()를 다시 호출하고, Valid가 아니면 Adjusted도 -EINVAL로 거절합니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 678 1076" width="678" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="182" y="16" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="339" y="47" fill="#17201e" font-weight="600">호출자 검증</text></g><path d="M339 68 L339 90 V120 L339 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="178" y="90" width="323" height="30" fill="#f3f7f5" rx="6"/><text x="339" y="110" fill="#08664f" font-weight="500">구성 전달</text><g class="node"><rect x="182" y="142" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="339" y="173" fill="#17201e" font-weight="600">상태 검사</text></g><path d="M339 194 L169 216 V268 L169 278 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="216" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="169" y="236" fill="#08664f" font-weight="500">Acquired 또는 Configured</text><text x="169" y="258" fill="#08664f" font-weight="500">아님</text><path d="M339 194 L508 216 V268 L508 278 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="347" y="216" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="508" y="247" fill="#08664f" font-weight="500">상태 통과</text><g class="node"><rect x="12" y="290" width="315" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="169" y="321" fill="white" font-weight="600">-EACCES 또는 -ENODEV</text></g><g class="node"><rect x="351" y="290" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="508" y="321" fill="#17201e" font-weight="600">스트림 연결 지우기</text></g><path d="M508 342 L339 364 V416 L339 426 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="178" y="364" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="339" y="384" fill="#08664f" font-weight="500">모든 항목에 setStream</text><text x="339" y="406" fill="#08664f" font-weight="500">nullptr</text><g class="node"><rect x="182" y="438" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="339" y="469" fill="#17201e" font-weight="600">내부 재검증</text></g><path d="M339 490 L169 512 V542 L169 552 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="512" width="323" height="30" fill="#f3f7f5" rx="6"/><text x="169" y="532" fill="#08664f" font-weight="500">Valid 아님: Adjusted 포함</text><path d="M339 490 L508 512 V542 L508 552 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="347" y="512" width="323" height="30" fill="#f3f7f5" rx="6"/><text x="508" y="532" fill="#08664f" font-weight="500">Valid</text><g class="node"><rect x="12" y="564" width="315" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="169" y="595" fill="white" font-weight="600">-EINVAL 반환</text></g><g class="node"><rect x="351" y="564" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="508" y="595" fill="#17201e" font-weight="600">파이프라인 적용</text></g><path d="M508 616 L169 638 V690 L169 700 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="638" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="169" y="658" fill="#08664f" font-weight="500">0 아닌 값: activeStreams_와</text><text x="169" y="680" fill="#08664f" font-weight="500">상태 불변</text><path d="M508 616 L508 638 V690 L508 700 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="347" y="638" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="508" y="669" fill="#08664f" font-weight="500">0 반환</text><g class="node"><rect x="12" y="712" width="315" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="169" y="743" fill="white" font-weight="600">파이프라인 오류 반환</text></g><g class="node"><rect x="351" y="712" width="315" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="508" y="743" fill="#17201e" font-weight="600">스트림 확인</text></g><path d="M508 764 L169 786 V838 L169 848 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="786" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="169" y="806" fill="#08664f" font-weight="500">stream이 null인 항목 있음:</text><text x="169" y="828" fill="#08664f" font-weight="500">상태 불변</text><path d="M508 764 L508 786 V838 L508 848 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="347" y="786" width="323" height="52" fill="#f3f7f5" rx="6"/><text x="508" y="817" fill="#08664f" font-weight="500">모든 stream 설정됨</text><g class="node"><rect x="12" y="860" width="315" height="74" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="169" y="891" fill="white" font-weight="600">-EINVAL 반환, 활성 스트림</text><text x="169" y="913" fill="white" font-weight="600">비움</text></g><g class="node"><rect x="351" y="860" width="315" height="74" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="508" y="902" fill="#17201e" font-weight="600">Configured 전이</text></g><path d="M508 934 L339 956 V986 L339 996 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="178" y="956" width="323" height="30" fill="#f3f7f5" rx="6"/><text x="339" y="976" fill="#08664f" font-weight="500">0 반환</text><g class="node"><rect x="182" y="1008" width="315" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="339" y="1039" fill="white" font-weight="600">0 반환</text></g></svg><code hidden>flowchart TB
   v1[&quot;호출자 검증&quot;]
   v2[&quot;상태 검사&quot;]
   v3[&quot;-EACCES 또는 -ENODEV&quot;]
@@ -127,7 +127,7 @@
   v7 --&gt;|&quot;0 반환&quot;| v9
   v9 --&gt;|&quot;stream이 null인 항목 있음: &lt;br/&gt;상태 불변&quot;| v11
   v9 --&gt;|&quot;모든 stream 설정됨&quot;| v10
-  v10 --&gt;|&quot;0 반환&quot;| v12</pre>
+  v10 --&gt;|&quot;0 반환&quot;| v12</code></pre>
 <p>validate()는 Valid, Adjusted, Invalid를 돌려주고, 호출자가 보정된 구성을 수락할지 다시 시도할지 정합니다. 호출자의 validate()가 Adjusted여도 구성이 제자리에서 보정되었다면 configure() 안의 재검증이 Valid가 되어 통과할 수 있습니다. 다만 validate() 뒤에 호출자가 구성을 다시 바꾸면 Adjusted로 거절될 수 있고, 재검증이 항상 Valid가 되는지는 validate() 구현이 발췌에 없어 확인되지 않습니다. 파이프라인 적용이 실패하면 Camera의 activeStreams_와 상태는 바뀌지 않지만, 장치가 일부 바뀌었는지는 파이프라인에 달려 있습니다. UVC는 setFormat() 뒤에 결과를 비교하므로 장치 포맷이 이미 바뀐 채 -EINVAL이 나올 수 있고, virtual은 항상 0을 돌려줍니다. 스트림 확인에서 실패해 -EINVAL이 나올 때는 activeStreams_만 비워지고 Camera 상태는 그대로이므로, Acquired에서 처음 구성하다 실패했다면 Acquired에 남아 start()가 -EACCES로 거절합니다. 이미 Configured였던 Camera를 다시 구성하다 실패한 경우에만 Configured가 유지되어 start()로 이어질 수 있습니다.</p>
 <h2 id="d2-section-6">캡처 시작과 요청 생성 조건</h2>
 <p>start()는 정확히 Configured 상태에서만 파이프라인을 시작하고, 파이프라인이 실패하면 Running으로 넘어가지 않습니다. createRequest()는 Configured나 Running이 아니면 오류 코드 없이 nullptr을 돌려줍니다.</p>
@@ -186,140 +186,152 @@
 <h2 id="d2-section-8">테스트가 확인하는 범위</h2>
 <p>제공된 테스트는 공개 헤더가 내부 정의를 노출하지 않는지 컴파일 시점에 확인할 뿐 위의 반환값을 하나도 실행하지 않습니다.</p>
 <p>이 테스트는 카메라를 열거하지도 Camera 메서드를 호출하지도 않습니다. 따라서 앞에서 정리한 반환값과 상태 유지 규칙은 소스와 주석에서 읽은 내용이고, 실행으로 확인한 관찰값이 아닙니다. 실제 카메라나 virtual 파이프라인으로 같은 호출 순서를 실행해 각 단계의 반환값을 비교하면 이 정리를 검증할 수 있습니다.</p></article></section><section class="full-page" id="doc-3"><p class="breadcrumb">For Developer</p><h1>CameraManager의 스레드 경계와 시작·정지 결과</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
-<article><p class="edition-note"><strong>초안</strong> · 재시작과 동시 대기, 팩토리 순회 그림을 수정한 뒤 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="d3-section-1">시작 요청이 돌려주는 값과 정리 시점</h2>
-<p>start()는 호출한 스레드가 직접 장치를 열거하는 호출이 아니라 내부 CameraManager 스레드가 마친 초기화 결과를 기다려 받는 호출이며, 초기화가 끝까지 가면 0을, 열거기가 있는데 열거가 실패하면 정리가 끝난 뒤 -ENODEV를 돌려받습니다.</p>
+<article><p class="edition-note"><strong>초안</strong> · Codex로 작성한 비교 원고입니다. 정지 요청과 신호 전달의 예외를 보완해 독자·기술·설계 자동 검토를 통과했습니다. 사람 검토는 아직 받지 않았습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><p>시스템에서 사용할 카메라를 찾으려면 응용은 CameraManager를 시작하고 결과를 확인한 뒤 목록을 조회합니다. 관리자의 내부 스레드가 장치를 열거하고, 장치를 다룰 수 있는 파이프라인 핸들러를 찾아 그 핸들러가 등록한 카메라를 목록에 담습니다. 최초 시작을 요청한 호출자는 내부 스레드가 초기화 결과를 기록할 때까지 기다립니다.</p>
+<h2 id="d3-section-1">최초 시작의 반환값과 실패 정리</h2>
+<p>최초 start()에서 장치 열거와 후속 초기화가 끝나면 호출자는 0을 받습니다. 열거기가 만들어졌지만 열거가 실패하면, 내부 스레드가 정상적으로 정리를 마치고 호출자가 조인한 뒤 -ENODEV가 돌아옵니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;호출자가 시작 요청&quot;]
-  v2[&quot;관리자 스레드가 초기화 수행&quot;]
-  v3[&quot;열거기 생성 결과 확인&quot;]
-  v4[&quot;열거 실행 결과 확인&quot;]
-  v5[&quot;핸들러 등록 후 0 기록&quot;]
-  v6[&quot;열거 실패로 -ENODEV 기록&quot;]
-  v7[&quot;열거기 null로 -ENODEV 기록&quot;]
-  v8[&quot;기록 후 호출자 깨움&quot;]
-  v9[&quot;호출자가 0 반환&quot;]
-  v10[&quot;호출자가 종료 요청 후 &lt;br/&gt;대기하고 -ENODEV 반환&quot;]
-  v11[&quot;내부 스레드의 정리 수행&quot;]
-  v12[&quot;null 역참조 위험&quot;]
-  v1 --&gt;|&quot;스레드를 기동하고 초기화 &lt;br/&gt;완료를 기다림&quot;| v2
-  v2 --&gt;|&quot;초기화 진행&quot;| v3
-  v3 --&gt;|&quot;열거기가 만들어졌으면&quot;| v4
-  v3 --&gt;|&quot;열거기가 null이면&quot;| v7
-  v4 --&gt;|&quot;열거가 성공하면&quot;| v5
-  v4 --&gt;|&quot;열거가 0이 아닌 값을 &lt;br/&gt;돌려주면&quot;| v6
-  v5 --&gt;|&quot;상태 기록 후 알림&quot;| v8
-  v6 --&gt;|&quot;상태 기록 후 알림&quot;| v8
-  v7 --&gt;|&quot;상태 기록 후 알림&quot;| v8
-  v8 --&gt;|&quot;상태가 음수가 아니면&quot;| v9
-  v8 --&gt;|&quot;상태가 음수이면 종료 요청 &lt;br/&gt;후 스레드 종료를 기다림&quot;| v10
-  v6 --&gt;|&quot;깨운 뒤 정리&quot;| v11
-  v7 --&gt;|&quot;깨운 뒤 정리&quot;| v11
-  v11 --&gt;|&quot;열거기가 null이면 검사 없이 &lt;br/&gt;접근&quot;| v12
-  v11 --&gt;|&quot;열거기가 있었다면 정리와 &lt;br/&gt;스레드 종료 후 대기 해제&quot;| v10
-  v12 --&gt;|&quot;위험이 현실화하면 이 값을 &lt;br/&gt;받는다는 보장이 없음&quot;| v10</pre>
-<p>호출자는 장치를 직접 열거하지 않고, 내부 스레드가 status_와 initialized_를 기록하고 깨워 줄 때까지 조건 변수로 기다립니다. 초기화가 끝까지 가면 status_가 0이어서 start()도 0을 돌려줍니다. 열거기가 만들어졌는데 enumerate()가 0이 아닌 값을 돌려주면 그 값은 전달되지 않고 -ENODEV가 기록되며, 호출자는 exit()와 wait()로 스레드가 끝나기를 기다리므로 정리가 끝난 다음에 -ENODEV를 받습니다. CameraManager::start()는 오류 로그를 남기고 같은 값을 응용에 돌려줍니다. 열거기 생성 결과가 null인 경우에도 -ENODEV가 기록되지만, 내부 스레드의 정리 단계가 null 검사 없이 enumerator_-&gt;devicesAdded.disconnect(this)를 호출하므로 소스상 null 역참조 위험이 있고, 호출자가 -ENODEV를 받는다고 보장할 수 없습니다. DeviceEnumerator::create()가 실제로 null을 돌려주는 조건은 제공된 발췌에 없습니다.</p>
-<h2 id="d3-section-2">중복 시작의 대기와 깨어남 보장, 재시작의 초기화 상태</h2>
-<p>이미 실행 중인 관리자에 start()를 다시 불러도 이 호출만의 오류 값은 없고, 첫 초기화가 성공으로 끝난 뒤라면 새 스레드 없이 0이 돌아오며, 진행 중이면 기다리지만 동시 대기자 중 하나만 깨어난다고 보장됩니다.</p>
+  v1[&quot;최초 시작 요청&quot;]
+  v2[&quot;내부 스레드의 열거기 생성&quot;]
+  v3[&quot;장치 열거 결과&quot;]
+  v4[&quot;매칭 및 장치 추가 신호 연결&quot;]
+  v5[&quot;성공 상태 게시&quot;]
+  v6[&quot;호출자의 0 반환&quot;]
+  v7[&quot;오류 상태 게시&quot;]
+  v8[&quot;호출자의 종료 요청과 대기&quot;]
+  v9[&quot;내부 스레드의 실패 정리&quot;]
+  v10[&quot;널 열거기 접근&quot;]
+  v11[&quot;정리 후 스레드 종료&quot;]
+  v12[&quot;조인 후 -ENODEV 반환&quot;]
+  v1 --&gt;|&quot;내부 스레드를 기동하고 &lt;br/&gt;초기화 결과를 기다림&quot;| v2
+  v2 --&gt;|&quot;열거기가 있으면 &lt;br/&gt;enumerate#40;#41;를 호출함&quot;| v3
+  v2 --&gt;|&quot;생성 결과가 널이면 &lt;br/&gt;-ENODEV를 게시함&quot;| v7
+  v3 --&gt;|&quot;열거 결과가 0이면 후속 &lt;br/&gt;초기화를 진행함&quot;| v4
+  v3 --&gt;|&quot;열거 결과가 0 이외이면 &lt;br/&gt;-ENODEV로 바꿔 게시함&quot;| v7
+  v4 --&gt;|&quot;매칭 순회와 신호 연결을 &lt;br/&gt;마치면 0을 게시함&quot;| v5
+  v5 --&gt;|&quot;호출자가 게시된 상태를 읽고 &lt;br/&gt;반환함&quot;| v6
+  v7 --&gt;|&quot;호출자가 음수 상태를 읽고 &lt;br/&gt;exit#40;#41;와 wait#40;#41;를 호출함&quot;| v8
+  v7 --&gt;|&quot;내부 스레드가 결과 게시 뒤 &lt;br/&gt;cleanup#40;#41;을 호출함&quot;| v9
+  v9 --&gt;|&quot;열거기가 널이면 멤버 접근의 &lt;br/&gt;동작이 정의되지 않음&quot;| v10
+  v9 --&gt;|&quot;열거기가 있고 정리가 &lt;br/&gt;정상적으로 끝나면 스레드를 &lt;br/&gt;종료함&quot;| v11
+  v8 --&gt;|&quot;스레드가 정상적으로 &lt;br/&gt;종료하면 조인하고 반환함&quot;| v12
+  v11 --&gt;|&quot;호출자가 종료한 스레드를 &lt;br/&gt;조인하고 기록된 오류를 &lt;br/&gt;반환함&quot;| v12</pre>
+<p>내부 스레드가 status_와 initialized_를 기록하면 호출자의 대기 조건이 충족됩니다. 최초 start()가 0을 반환할 때 이벤트 루프는 아직 처리를 시작하지 않았을 수 있습니다. enumerate()가 0 이외의 값을 돌려주면 관리자는 -ENODEV를 기록합니다. 이때는 devicesAdded를 연결하기 전이지만 cleanup()은 연결 해제를 호출합니다. 연결 이력이 없는 수신자의 해제 동작은 Signal::disconnect() 구현에서 확인할 수 있습니다. 정리와 조인이 정상적으로 끝나면 공개 start()는 오류를 로그에 남기고 -ENODEV를 반환합니다. DeviceEnumerator::create()가 널을 반환해도 같은 오류를 게시하지만, cleanup()이 열거기 멤버에 접근하는 순간 동작이 정의되지 않아 호출자의 정상 반환을 보장할 수 없습니다. 생성 결과가 널이 되는 조건은 열거기 구현에서 확인해야 합니다. Android HAL은 start()에서 실제로 오류를 받으면 관리자를 해제하고 같은 값을 반환합니다.</p>
+<h2 id="d3-section-2">재호출과 재시작의 초기화 상태</h2>
+<p>첫 초기화에 성공한 관리자가 계속 실행 중이면 start()를 다시 불러도 새 스레드를 만들지 않고 기록된 0을 돌려줍니다. 앞선 스레드를 조인한 뒤 다시 시작하면 새 스레드를 기동해도 이전 실행의 결과를 읽을 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;두 번째 시작 요청&quot;]
-  v2[&quot;스레드 실행 여부 확인&quot;]
-  v3[&quot;실행 중이라 스레드 시작 &lt;br/&gt;함수가 아무것도 하지 않음&quot;]
-  v4[&quot;정지 상태라 재시작으로 새 &lt;br/&gt;스레드 기동&quot;]
-  v5[&quot;initialized#95; 플래그 확인&quot;]
-  v6[&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false이므로 완료 알림까지 &lt;br/&gt;대기&quot;]
-  v7[&quot;첫 초기화 완료 뒤 true라서 &lt;br/&gt;통과&quot;]
-  v8[&quot;이전 실행의 true가 남아 &lt;br/&gt;통과 추론&quot;]
-  v9[&quot;status#95; 읽기&quot;]
-  v10[&quot;값이 0이라 0 반환&quot;]
-  v11[&quot;값이 음수라 종료 요청 후 &lt;br/&gt;대기하고 음수 반환&quot;]
-  v12[&quot;알림을 받지 못한 대기자가 &lt;br/&gt;남을 수 있음&quot;]
-  v1 --&gt;|&quot;먼저 확인&quot;| v2
-  v2 --&gt;|&quot;실행 중이면&quot;| v3
-  v2 --&gt;|&quot;정지 상태이면 이미 한 번 &lt;br/&gt;실행한 뒤의 재시작&quot;| v4
-  v3 --&gt;|&quot;이어서 플래그 확인&quot;| v5
-  v4 --&gt;|&quot;이전 실행이 남긴 true를 &lt;br/&gt;되돌리는 코드가 없으면 추론&quot;| v8
-  v5 --&gt;|&quot;첫 초기화가 진행 중이라 &lt;br/&gt;false&quot;| v6
-  v5 --&gt;|&quot;첫 초기화가 끝난 뒤라 true&quot;| v7
-  v6 --&gt;|&quot;notify#95;one이 깨운 호출에 &lt;br/&gt;한해&quot;| v9
-  v6 --&gt;|&quot;동시 대기자가 둘 이상이면 &lt;br/&gt;깨우지 못한 나머지는 보장 &lt;br/&gt;없음&quot;| v12
-  v7 --&gt;|&quot;곧바로&quot;| v9
-  v8 --&gt;|&quot;새 초기화를 기다리지 않고 &lt;br/&gt;이전 status#95;를 읽음 추론&quot;| v9
-  v9 --&gt;|&quot;값이 0이면&quot;| v10
-  v9 --&gt;|&quot;값이 음수이면&quot;| v11</pre>
-<p>실행 중이면 Thread::start()가 아무것도 하지 않고 돌아오며, CameraManager 쪽 start()는 이어서 initialized_가 true인지만 확인합니다. 첫 초기화가 끝난 뒤에는 true이므로 곧바로 통과해 기록된 status_를 읽고, 진행 중에는 false이므로 cv_에서 알림을 기다립니다. 그런데 run()은 상태를 기록한 뒤 cv_.notify_one()을 한 번만 부르고 첫 호출자도 같은 cv_에서 기다리므로, 대기자가 둘 이상이면 그중 하나만 깨어난다고 보장됩니다. 깨어난 호출이 음수를 읽으면 exit()와 wait()를 부르지만, Private의 cv_를 다시 알리는 코드는 발췌에 없고 Thread의 cv_.notify_all()은 ThreadData의 다른 조건 변수에 대한 것입니다. 그래서 나머지 대기자의 복귀는 소스가 뒷받침하지 않습니다. 다만 이들이 영구히 막힌다고 단정할 근거도 없으며, 알림 뒤에 도착한 호출은 initialized_가 true라 통과합니다. 동시 start() 호출이 공개 계약인지는 문서에 정의가 없어서, 이 내용은 구현 관찰입니다. 정지 후 재시작은 다릅니다. 앞선 실행이 끝나면서 initialized_는 이미 true로 기록되어 있고 이를 되돌리는 코드가 발췌에 없어서, 새 초기화를 기다리지 않고 이전 실행의 status_를 읽을 수 있다고 추론합니다. 이전 실행이 실패였다면 새 스레드가 초기화하는 도중에 음수를 받고, 성공이었다면 초기화가 끝나기 전에 0을 받아 카메라 목록이 아직 비어 있을 수 있습니다. 한 번도 시작하지 않은 객체의 첫 start()는 두 번째 요청이 아니므로 이 그림에 해당하지 않고, 대기자가 하나라면 notify_one()이 그 호출을 깨웁니다. 제공된 자료에 테스트가 없어 설정과 관찰값은 비교하지 못했습니다.</p>
-<h2 id="d3-section-3">시작 성공의 범위와 파이프라인 등록</h2>
-<p>시작이 0을 돌려줘도 카메라가 하나라도 등록됐다는 뜻은 아닙니다.</p>
+  v1[&quot;같은 관리자의 시작 재호출&quot;]
+  v2[&quot;스레드 실행 상태 확인&quot;]
+  v3[&quot;기존 스레드 유지&quot;]
+  v4[&quot;조인 이후 새 스레드 기동&quot;]
+  v5[&quot;초기화 완료 표시 확인&quot;]
+  v6[&quot;첫 초기화 결과 대기&quot;]
+  v7[&quot;알림을 받지 못한 대기자&quot;]
+  v8[&quot;현재 실행의 결과 읽기&quot;]
+  v9[&quot;이전 실행의 결과 읽기&quot;]
+  v10[&quot;호출자의 0 반환&quot;]
+  v11[&quot;종료 대기 후 음수 반환&quot;]
+  v1 --&gt;|&quot;Thread::start#40;#41;가 실행 &lt;br/&gt;상태를 확인함&quot;| v2
+  v2 --&gt;|&quot;실행 중이면 기동을 건너뜀&quot;| v3
+  v2 --&gt;|&quot;앞선 실행을 끝내고 &lt;br/&gt;조인했다면 다시 기동함&quot;| v4
+  v3 --&gt;|&quot;관리자가 initialized#95;를 &lt;br/&gt;확인함&quot;| v5
+  v4 --&gt;|&quot;관리자가 같은 완료 표시를 &lt;br/&gt;확인함&quot;| v5
+  v5 --&gt;|&quot;첫 초기화 결과가 아직 &lt;br/&gt;없으면 기다림&quot;| v6
+  v5 --&gt;|&quot;현재 실행의 결과가 이미 &lt;br/&gt;게시됐으면 읽음&quot;| v8
+  v5 --&gt;|&quot;재시작에서 이전 완료 표시만 &lt;br/&gt;남았으면 이전 값을 읽음&quot;| v9
+  v6 --&gt;|&quot;깨어나 완료를 확인하면 읽음&quot;| v8
+  v6 --&gt;|&quot;여러 호출이 기다릴 때 한 &lt;br/&gt;번의 알림으로는 일부가 남을 &lt;br/&gt;수 있음&quot;| v7
+  v8 --&gt;|&quot;상태가 0이면 성공을 반환함&quot;| v10
+  v8 --&gt;|&quot;음수이면 종료를 요청하고 &lt;br/&gt;정상 조인 뒤 반환함&quot;| v11
+  v9 --&gt;|&quot;이전 상태가 0이면 새 &lt;br/&gt;초기화가 끝나기 전에도 &lt;br/&gt;성공을 반환함&quot;| v10
+  v9 --&gt;|&quot;이전 상태가 음수이면 새 &lt;br/&gt;스레드에 종료를 요청하고 &lt;br/&gt;정상 조인 뒤 반환함&quot;| v11</pre>
+<p>첫 초기화가 진행 중이면 재호출도 initialized_가 참이 될 때까지 같은 조건 변수에서 기다립니다. 내부 스레드는 결과를 게시할 때 notify_one()을 한 번 호출하고, 종료할 때는 별도의 조건 변수에 알립니다. 이미 여러 호출이 기다리고 있다면 모두 복귀한다는 보장은 없습니다. 조건 변수는 알림 없이도 깨어날 수 있고, 게시 뒤에 처음 조건을 확인하는 호출은 바로 통과합니다. 동시 start()의 지원 범위는 공개 계약에 명시돼 있지 않습니다. 앞선 스레드를 조인한 뒤 같은 객체를 시작하면 완료 표시가 남아 있으므로, 호출자가 잠금을 먼저 얻으면 이전 status_를 읽습니다. 이전 값이 0이면 새 카메라가 아직 등록되지 않아 목록이 비어 있을 수 있습니다. 앞선 오류가 정상적으로 반환됐고 같은 객체를 유지했다면, 이전 음수를 읽은 호출자는 새 스레드에 종료를 요청하고 조인을 기다릴 수 있습니다. 새 스레드가 먼저 결과를 게시하면 호출자는 새 값을 읽습니다.</p>
+<h2 id="d3-section-3">파이프라인 매칭과 시작 성공</h2>
+<p>최초 start()의 0은 장치 열거, 파이프라인 매칭 순회, 장치 추가 신호 연결까지 마쳤다는 뜻입니다. 이때 카메라 목록은 비어 있을 수 있습니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;핸들러 생성 단계 시작&quot;]
-  v2[&quot;설정 목록 확인&quot;]
-  v3[&quot;목록에서 다음 이름의 팩토리 &lt;br/&gt;조회&quot;]
-  v4[&quot;팩토리가 없어 이름을 건너뜀&quot;]
-  v5[&quot;목록 팩토리 매칭 반복&quot;]
-  v6[&quot;전체 등록 팩토리에서 다음 &lt;br/&gt;팩토리 선택&quot;]
-  v7[&quot;전체 팩토리 매칭 반복&quot;]
-  v8[&quot;match가 거짓이라 해당 &lt;br/&gt;팩토리 반복 종료&quot;]
-  v9[&quot;남은 이름이나 팩토리 확인&quot;]
-  v10[&quot;모두 소진되어 값 없이 반환 &lt;br/&gt;초기화는 0 유지&quot;]
-  v1 --&gt;|&quot;먼저 설정 확인&quot;| v2
-  v2 --&gt;|&quot;목록이 있으면&quot;| v3
-  v2 --&gt;|&quot;목록이 없으면&quot;| v6
-  v3 --&gt;|&quot;팩토리가 없으면&quot;| v4
-  v3 --&gt;|&quot;팩토리가 있으면&quot;| v5
-  v4 --&gt;|&quot;다음 이름이 있는지 확인&quot;| v9
-  v6 --&gt;|&quot;선택한 팩토리로&quot;| v7
-  v5 --&gt;|&quot;match가 거짓이 되면&quot;| v8
-  v7 --&gt;|&quot;match가 거짓이 되면&quot;| v8
-  v8 --&gt;|&quot;해당 팩토리를 마치고&quot;| v9
-  v9 --&gt;|&quot;목록 경로에서 남은 이름이 &lt;br/&gt;있으면&quot;| v3
-  v9 --&gt;|&quot;전체 경로에서 남은 팩토리가 &lt;br/&gt;있으면&quot;| v6
-  v9 --&gt;|&quot;모두 소진되면 카메라가 &lt;br/&gt;0개여도&quot;| v10</pre>
-<p>핸들러 생성 함수는 값을 돌려주지 않으므로, 열거가 성공하면 일치하는 핸들러가 없어도 초기화는 0을 기록합니다. 한 팩토리는 match()가 거짓이 될 때까지 파이프라인을 만들어 보고, 거짓이 되면 다음 이름이나 다음 팩토리로 넘어갑니다. pipelines_match_list가 설정되어 있으면 목록의 이름만 순서대로 시도하며, 찾지 못한 이름은 건너뛸 뿐 전체 핸들러로 대체하지 않고 목록을 모두 소진하면 반환합니다. 설정이 없을 때만 등록된 모든 핸들러를 시도합니다. 카메라 등록은 핸들러가 addCamera()를 호출해 이루어진다고 문서 주석이 설명하지만, match() 구현은 발췌에 없어 그 호출 경로는 확인하지 못했습니다.</p>
-<h2 id="d3-section-4">정지 뒤 카메라 목록과 남는 참조</h2>
-<p>정지가 반환된 뒤에는 카메라 목록이 비어 있고 ID로 조회하면 nullptr이 돌아오지만, 목록이 비었다는 것이 카메라 객체가 이미 해제됐다는 뜻은 아닙니다.</p>
+  v1[&quot;장치 열거 성공&quot;]
+  v2[&quot;설정 목록 값 확인&quot;]
+  v3[&quot;설정 이름 순회&quot;]
+  v4[&quot;등록 팩토리 순회&quot;]
+  v5[&quot;선택한 팩토리&quot;]
+  v6[&quot;새 파이프라인 핸들러&quot;]
+  v7[&quot;매칭 결과&quot;]
+  v8[&quot;해당 팩토리 시도 종료&quot;]
+  v9[&quot;장치 추가 신호 연결&quot;]
+  v10[&quot;초기화 성공 게시&quot;]
+  v1 --&gt;|&quot;매칭에 사용할 목록 값을 &lt;br/&gt;확인함&quot;| v2
+  v2 --&gt;|&quot;목록 값이 있으면 설정 &lt;br/&gt;순서로 순회함&quot;| v3
+  v2 --&gt;|&quot;목록 값이 없으면 등록 &lt;br/&gt;팩토리를 순회함&quot;| v4
+  v3 --&gt;|&quot;해당 이름의 팩토리가 없으면 &lt;br/&gt;건너뜀&quot;| v3
+  v3 --&gt;|&quot;이름에 해당하는 팩토리를 &lt;br/&gt;찾으면 선택함&quot;| v5
+  v4 --&gt;|&quot;다음 등록 팩토리가 있으면 &lt;br/&gt;선택함&quot;| v5
+  v5 --&gt;|&quot;새 핸들러를 생성함&quot;| v6
+  v6 --&gt;|&quot;새 핸들러의 match#40;#41;로 &lt;br/&gt;장치와 맞는지 확인함&quot;| v7
+  v7 --&gt;|&quot;참이면 같은 팩토리로 새 &lt;br/&gt;핸들러를 만들어 다시 시도함&quot;| v6
+  v7 --&gt;|&quot;거짓이면 해당 팩토리의 &lt;br/&gt;시도를 마침&quot;| v8
+  v8 --&gt;|&quot;설정 목록에서 선택했다면 &lt;br/&gt;이름 순회를 계속함&quot;| v3
+  v8 --&gt;|&quot;등록 목록에서 선택했다면 &lt;br/&gt;팩토리 순회를 계속함&quot;| v4
+  v3 --&gt;|&quot;목록이 비었거나 소진되면 &lt;br/&gt;devicesAdded를 연결함&quot;| v9
+  v4 --&gt;|&quot;등록 팩토리가 없거나 &lt;br/&gt;소진되면 devicesAdded를 &lt;br/&gt;연결함&quot;| v9
+  v9 --&gt;|&quot;init#40;#41;이 0을 반환하면 &lt;br/&gt;run#40;#41;이 결과를 게시함&quot;| v10</pre>
+<p>pipelines_match_list에서 빈 목록 값을 얻거나 목록의 이름에 해당하는 팩토리를 하나도 찾지 못하면 매칭 시도 없이 순회를 마칩니다. 목록 값을 얻지 못한 경우에는 등록된 전체 팩토리를 순회합니다. 관리자는 등록된 카메라 수를 검사하지 않고 초기화 성공을 기록하므로, 응용은 최초 성공을 받은 뒤 cameras()로 실제 목록을 확인합니다. 파이프라인 핸들러는 addCamera()로 카메라를 등록합니다. 각 핸들러가 match()에서 언제 등록을 요청하는지는 해당 구현에서 확인해야 합니다.</p>
+<h2 id="d3-section-4">정지 전 참조 해제와 목록 정리</h2>
+<p>응용은 stop()을 부르기 전에 cameras()로 받은 복사본 속 참조까지 모두 놓아야 합니다. 정상적으로 실행한 관리자는 내부 스레드에서 목록을 비우고, 호출자는 그 스레드를 조인한 뒤 돌아옵니다.</p>
 <pre class="mermaid">flowchart TB
-  v1[&quot;정지 요청&quot;]
-  v2[&quot;종료 요청 설정&quot;]
-  v3[&quot;이벤트 루프 종료&quot;]
-  v4[&quot;신호 연결 해제&quot;]
-  v5[&quot;카메라 목록 비우기&quot;]
-  v6[&quot;지연 삭제 메시지 처리&quot;]
-  v7[&quot;열거기 해제&quot;]
-  v8[&quot;스레드 종료 후 대기 반환&quot;]
-  v9[&quot;목록 조회는 빈 목록&quot;]
-  v10[&quot;ID 조회는 nullptr&quot;]
-  v11[&quot;응용이 쥔 shared#95;ptr은 남음&quot;]
-  v1 --&gt;|&quot;exit 호출&quot;| v2
-  v2 --&gt;|&quot;루프가 종료 요청을 확인하고 &lt;br/&gt;반환&quot;| v3
-  v3 --&gt;|&quot;내부 스레드가 정리 시작&quot;| v4
-  v4 --&gt;|&quot;잠금 아래에서&quot;| v5
-  v5 --&gt;|&quot;루프가 멈췄으므로 직접 처리&quot;| v6
-  v6 --&gt;|&quot;카메라 삭제 뒤에&quot;| v7
-  v7 --&gt;|&quot;스레드 종료 후 wait 해제&quot;| v8
-  v8 --&gt;|&quot;cameras 호출&quot;| v9
-  v8 --&gt;|&quot;get 호출&quot;| v10
-  v5 --&gt;|&quot;목록 항목만 지우고 응용의 &lt;br/&gt;참조는 건드리지 않음&quot;| v11</pre>
-<p>stop()은 종료를 요청하고 기다리기만 하며, 목록은 내부 스레드의 정리 단계가 비웁니다. 대기는 스레드가 끝나야 풀리므로 stop()이 반환되는 시점에는 정리가 끝나 있습니다. 응용 프로그램이 shared_ptr을 쥐고 있으면 객체는 남을 수 있지만, 문서는 정지 전에 카메라를 돌려줄 책임을 호출자에게 두고 정지 뒤 자원을 유효한 것으로 보지 말라고 합니다. 보인 정리 경로에서는 cameraRemoved가 방출되지 않고, 시작한 적 없는 객체의 stop()은 즉시 반환하며 목록은 원래 비어 있습니다. cameras()는 복사본이므로 이후의 변화는 반영되지 않습니다.</p>
-<h2 id="d3-section-5">카메라 등록의 스레드 확인과 신호 방출</h2>
-<p>카메라 등록 함수는 CameraManager 스레드에서만 불러야 하며, 다른 스레드가 부르면 현재 스레드가 관리자 스레드가 아니라서 확인이 실패합니다.</p>
-<pre class="mermaid">flowchart TB
-  v1[&quot;관리자 스레드의 파이프라인 &lt;br/&gt;핸들러 호출&quot;]
-  v2[&quot;다른 스레드의 호출&quot;]
-  v3[&quot;현재 스레드 확인&quot;]
-  v4[&quot;확인 조건이 거짓&quot;]
-  v5[&quot;같은 ID 검사&quot;]
-  v6[&quot;오류 로그 후 값 없이 반환&quot;]
-  v7[&quot;목록에 추가&quot;]
-  v8[&quot;잠금 해제 후 로그&quot;]
-  v9[&quot;cameraAdded 방출&quot;]
-  v1 --&gt;|&quot;등록 호출&quot;| v3
-  v2 --&gt;|&quot;등록 호출&quot;| v3
-  v3 --&gt;|&quot;관리자 스레드가 아니면&quot;| v4
-  v3 --&gt;|&quot;관리자 스레드이면&quot;| v5
-  v5 --&gt;|&quot;같은 ID가 있으면&quot;| v6
-  v5 --&gt;|&quot;없으면&quot;| v7
-  v7 --&gt;|&quot;잠금 범위를 벗어나며&quot;| v8
-  v8 --&gt;|&quot;잠금 밖에서 방출&quot;| v9</pre>
-<p>확인은 ASSERT(Thread::current() == this)이며, 라이브러리가 만들지 않은 응용 스레드에서 호출하면 Thread::current()가 libcamera-main의 데이터를 돌려주지만 그 취급이 실패의 원인은 아닙니다. 그 스레드도 어차피 CameraManager 스레드가 아니기 때문에 조건이 거짓이 됩니다. ASSERT가 빌드별로 어떻게 동작하는지는 발췌에 없습니다. 확인을 통과해도 같은 ID가 이미 있으면 오류 로그만 남기고 값 없이 반환하므로 호출한 핸들러는 실패를 값으로 알 수 없습니다. 추가에 성공하면 카메라는 이미 cameras()에 보이고 잠금도 풀린 상태에서 cameraAdded가 방출되며, 문서는 이 신호가 관리자 스레드에서 방출된다고 적습니다. 핸들러가 실제로 어느 스레드에서 실행되는지는 수신자가 Object인지와 연결 유형에 따라 달라집니다.</p></article></section><section class="full-page" id="doc-4"><p class="breadcrumb">For Developer</p><h1>미디어 장치 열거와 파이프라인 인계</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
+  v1[&quot;응용의 카메라 참조 확인&quot;]
+  v2[&quot;정지 전 참조 해제&quot;]
+  v3[&quot;정지 뒤 참조가 남는 예외&quot;]
+  v4[&quot;종료 플래그 설정&quot;]
+  v5[&quot;디스패처 깨우기&quot;]
+  v6[&quot;이벤트 루프 반환&quot;]
+  v7[&quot;장치 추가 연결 해제&quot;]
+  v8[&quot;관리자 목록 비우기&quot;]
+  v9[&quot;지연 삭제 처리와 열거기 해제&quot;]
+  v10[&quot;스레드 조인 후 정지 반환&quot;]
+  v11[&quot;미기동 상태의 즉시 반환&quot;]
+  v12[&quot;구현상 빈 목록과 ID 조회 &lt;br/&gt;실패&quot;]
+  v1 --&gt;|&quot;복사본에 든 참조와 별도로 &lt;br/&gt;보유한 참조를 모두 놓음&quot;| v2
+  v1 --&gt;|&quot;참조를 남긴 채 정지하면 &lt;br/&gt;객체는 남을 수 있으나 &lt;br/&gt;카메라 동작은 보장되지 않음&quot;| v3
+  v2 --&gt;|&quot;참조 해제를 마친 응용이 &lt;br/&gt;stop#40;#41;을 호출하면 exit#40;#41;가 &lt;br/&gt;종료를 요청함&quot;| v4
+  v3 --&gt;|&quot;참조가 남은 경우에도 &lt;br/&gt;stop#40;#41;은 종료를 요청함&quot;| v4
+  v4 --&gt;|&quot;디스패처가 있으면 &lt;br/&gt;interrupt#40;#41;로 깨움&quot;| v5
+  v5 --&gt;|&quot;exec#40;#41;가 종료 플래그를 &lt;br/&gt;확인해 반환함&quot;| v6
+  v4 --&gt;|&quot;최초 실행에서 디스패처 생성 &lt;br/&gt;전 종료가 요청되고 초기화가 &lt;br/&gt;성공하면 이후 exec#40;#41;는 &lt;br/&gt;이벤트 처리 없이 반환함&quot;| v6
+  v6 --&gt;|&quot;내부 스레드가 cleanup#40;#41;에서 &lt;br/&gt;devicesAdded 연결을 해제함&quot;| v7
+  v7 --&gt;|&quot;잠금 아래 관리자 목록의 &lt;br/&gt;참조를 지움&quot;| v8
+  v8 --&gt;|&quot;DeferredDelete를 직접 &lt;br/&gt;처리한 뒤 열거기를 해제함&quot;| v9
+  v4 --&gt;|&quot;정상 실행 경로의 호출자는 &lt;br/&gt;wait#40;#41;에서 스레드 종료를 &lt;br/&gt;기다림&quot;| v10
+  v9 --&gt;|&quot;내부 스레드가 종료하면 &lt;br/&gt;호출자가 조인한 뒤 반환함&quot;| v10
+  v4 --&gt;|&quot;한 번도 시작하지 않았으면 &lt;br/&gt;wait#40;#41;가 기다리거나 조인할 &lt;br/&gt;스레드 없이 반환함&quot;| v11
+  v10 --&gt;|&quot;다시 시작하지 않으면 &lt;br/&gt;정리에서 비운 상태를 유지함&quot;| v12
+  v11 --&gt;|&quot;처음부터 비어 있던 상태를 &lt;br/&gt;유지함&quot;| v12</pre>
+<p>디스패처가 있으면 exit()가 깨웁니다. 최초 실행에서 디스패처 생성 전에 종료를 요청하고 초기화가 성공하면, 이후 exec()는 첫 루프 조건에서 종료 플래그를 확인해 processEvents() 호출 없이 반환합니다. 내부 스레드는 목록을 한꺼번에 비우므로 항목별 cameraRemoved를 방출하지 않습니다. 앞서 받은 cameras() 벡터는 복사본이어서 내부 목록을 비워도 그 안의 참조는 남습니다. 그 참조가 객체 수명을 이어 가더라도 정지 후 카메라 동작은 보장되지 않습니다. 시작한 적 없는 객체는 정리하거나 조인할 작업 스레드가 없어 stop()에서 즉시 돌아옵니다. 정상 정지 뒤 다시 시작하지 않으면 구현상 cameras()는 빈 벡터를, get()은 nullptr을 돌려줍니다. 공개 조회 계약은 관리자가 실행 중인 상태를 전제로 합니다.</p>
+<h2 id="d3-section-5">등록의 스레드 조건과 콜백 전달</h2>
+<p>파이프라인 핸들러가 관리자 스레드에서 새 ID를 등록하면, 관리자는 목록을 갱신하고 잠금을 푼 뒤 cameraAdded를 방출합니다. 콜백이 방출 중에 실행되는지는 수신자와 연결 방식에 달려 있습니다.</p>
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 648 1252" width="648" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="12" y="16" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="162" y="47" fill="#17201e" font-weight="600">관리자 스레드의 등록 요청</text></g><g class="node"><rect x="336" y="16" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="486" y="47" fill="#17201e" font-weight="600">다른 스레드의 등록 요청</text></g><path d="M162 68 L162 90 V164 L324 174 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="90" width="308" height="74" fill="#f3f7f5" rx="6"/><text x="162" y="121" fill="#08664f" font-weight="500">addCamera()에서 현재 객체를</text><text x="162" y="143" fill="#08664f" font-weight="500">관리자 Thread 객체와 비교함</text><path d="M486 68 L486 90 V164 L324 174 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="332" y="90" width="308" height="74" fill="#f3f7f5" rx="6"/><text x="486" y="110" fill="#08664f" font-weight="500">Thread::current()가 응용</text><text x="486" y="132" fill="#08664f" font-weight="500">스레드에서도 현재 Thread</text><text x="486" y="154" fill="#08664f" font-weight="500">객체를 구함</text><g class="node"><rect x="174" y="186" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="324" y="217" fill="#17201e" font-weight="600">현재 Thread 객체 비교</text></g><path d="M324 238 L162 260 V356 L162 366 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="260" width="308" height="96" fill="#f3f7f5" rx="6"/><text x="162" y="280" fill="#08664f" font-weight="500">libcamera-main을 포함해</text><text x="162" y="302" fill="#08664f" font-weight="500">현재 객체가 관리자 Thread</text><text x="162" y="324" fill="#08664f" font-weight="500">객체와 다르면 조건이 거짓이</text><text x="162" y="346" fill="#08664f" font-weight="500">됨</text><path d="M324 238 L486 260 V356 L486 366 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="332" y="260" width="308" height="96" fill="#f3f7f5" rx="6"/><text x="486" y="302" fill="#08664f" font-weight="500">관리자 Thread 객체이면</text><text x="486" y="324" fill="#08664f" font-weight="500">잠금을 얻고 ID를 비교함</text><g class="node"><rect x="12" y="378" width="300" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="162" y="409" fill="white" font-weight="600">ASSERT 조건 불충족</text></g><g class="node"><rect x="336" y="378" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="486" y="409" fill="#17201e" font-weight="600">잠금 아래 ID 검사</text></g><path d="M486 430 L162 452 V504 L162 514 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="452" width="308" height="52" fill="#f3f7f5" rx="6"/><text x="162" y="472" fill="#08664f" font-weight="500">같은 ID가 있으면 로그를</text><text x="162" y="494" fill="#08664f" font-weight="500">남기고 반환함</text><path d="M486 430 L486 452 V504 L486 514 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="332" y="452" width="308" height="52" fill="#f3f7f5" rx="6"/><text x="486" y="472" fill="#08664f" font-weight="500">새 ID이면 잠금 아래 목록에</text><text x="486" y="494" fill="#08664f" font-weight="500">추가함</text><g class="node"><rect x="12" y="526" width="300" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="162" y="557" fill="white" font-weight="600">중복 로그와 조기 반환</text></g><g class="node"><rect x="336" y="526" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="486" y="557" fill="#17201e" font-weight="600">목록 추가</text></g><path d="M486 578 L324 600 V652 L324 662 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="170" y="600" width="308" height="52" fill="#f3f7f5" rx="6"/><text x="324" y="620" fill="#08664f" font-weight="500">잠금 범위를 벗어난 뒤 등록</text><text x="324" y="642" fill="#08664f" font-weight="500">로그를 남김</text><g class="node"><rect x="174" y="674" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="324" y="705" fill="#17201e" font-weight="600">잠금 해제 후 등록 로그</text></g><path d="M324 726 L324 748 V800 L324 810 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="170" y="748" width="308" height="52" fill="#f3f7f5" rx="6"/><text x="324" y="768" fill="#08664f" font-weight="500">갱신된 목록을 조회할 수</text><text x="324" y="790" fill="#08664f" font-weight="500">있는 상태에서 방출함</text><g class="node"><rect x="174" y="822" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="324" y="853" fill="#17201e" font-weight="600">관리자 스레드의 신호 방출</text></g><path d="M324 874 L162 896 V992 L162 1002 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="896" width="308" height="96" fill="#f3f7f5" rx="6"/><text x="162" y="916" fill="#08664f" font-weight="500">Object를 상속하지 않는</text><text x="162" y="938" fill="#08664f" font-weight="500">수신자, 직접 연결, 같은</text><text x="162" y="960" fill="#08664f" font-weight="500">스레드의 Object 기본</text><text x="162" y="982" fill="#08664f" font-weight="500">연결이면 동기 호출함</text><path d="M324 874 L486 896 V992 L486 1002 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="332" y="896" width="308" height="96" fill="#f3f7f5" rx="6"/><text x="486" y="938" fill="#08664f" font-weight="500">다른 스레드의 Object에 기본</text><text x="486" y="960" fill="#08664f" font-weight="500">연결이면 큐에 넣음</text><g class="node"><rect x="12" y="1014" width="300" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="162" y="1045" fill="white" font-weight="600">방출 중 콜백 실행</text></g><g class="node"><rect x="336" y="1014" width="300" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="486" y="1045" fill="#17201e" font-weight="600">수신자 메시지 큐</text></g><path d="M486 1066 L324 1088 V1140 L324 1150 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="170" y="1088" width="308" height="52" fill="#f3f7f5" rx="6"/><text x="324" y="1108" fill="#08664f" font-weight="500">수신자 이벤트 루프가</text><text x="324" y="1130" fill="#08664f" font-weight="500">메시지를 처리하면 호출함</text><g class="node"><rect x="174" y="1162" width="300" height="74" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="324" y="1193" fill="white" font-weight="600">수신자 이벤트 루프의 콜백</text><text x="324" y="1215" fill="white" font-weight="600">실행</text></g></svg><code hidden>flowchart TB
+  v1[&quot;관리자 스레드의 등록 요청&quot;]
+  v2[&quot;다른 스레드의 등록 요청&quot;]
+  v3[&quot;현재 Thread 객체 비교&quot;]
+  v4[&quot;ASSERT 조건 불충족&quot;]
+  v5[&quot;잠금 아래 ID 검사&quot;]
+  v6[&quot;중복 로그와 조기 반환&quot;]
+  v7[&quot;목록 추가&quot;]
+  v8[&quot;잠금 해제 후 등록 로그&quot;]
+  v9[&quot;관리자 스레드의 신호 방출&quot;]
+  v10[&quot;방출 중 콜백 실행&quot;]
+  v11[&quot;수신자 메시지 큐&quot;]
+  v12[&quot;수신자 이벤트 루프의 콜백 &lt;br/&gt;실행&quot;]
+  v1 --&gt;|&quot;addCamera#40;#41;에서 현재 객체를 &lt;br/&gt;관리자 Thread 객체와 비교함&quot;| v3
+  v2 --&gt;|&quot;Thread::current#40;#41;가 응용 &lt;br/&gt;스레드에서도 현재 Thread &lt;br/&gt;객체를 구함&quot;| v3
+  v3 --&gt;|&quot;libcamera-main을 포함해 &lt;br/&gt;현재 객체가 관리자 Thread &lt;br/&gt;객체와 다르면 조건이 거짓이 &lt;br/&gt;됨&quot;| v4
+  v3 --&gt;|&quot;관리자 Thread 객체이면 &lt;br/&gt;잠금을 얻고 ID를 비교함&quot;| v5
+  v5 --&gt;|&quot;같은 ID가 있으면 로그를 &lt;br/&gt;남기고 반환함&quot;| v6
+  v5 --&gt;|&quot;새 ID이면 잠금 아래 목록에 &lt;br/&gt;추가함&quot;| v7
+  v7 --&gt;|&quot;잠금 범위를 벗어난 뒤 등록 &lt;br/&gt;로그를 남김&quot;| v8
+  v8 --&gt;|&quot;갱신된 목록을 조회할 수 &lt;br/&gt;있는 상태에서 방출함&quot;| v9
+  v9 --&gt;|&quot;Object를 상속하지 않는 &lt;br/&gt;수신자, 직접 연결, 같은 &lt;br/&gt;스레드의 Object 기본 &lt;br/&gt;연결이면 동기 호출함&quot;| v10
+  v9 --&gt;|&quot;다른 스레드의 Object에 기본 &lt;br/&gt;연결이면 큐에 넣음&quot;| v11
+  v11 --&gt;|&quot;수신자 이벤트 루프가 &lt;br/&gt;메시지를 처리하면 호출함&quot;| v12</code></pre>
+<p>관리자 스레드는 run()에 들어가기 전에 자신의 데이터를 스레드 로컬에 설정합니다. 스레드 로컬 데이터가 없는 응용 스레드는 처음 Thread::current()를 호출할 때 공유 libcamera-main 데이터의 tid_를 자신의 Linux 스레드 ID로 갱신하고, 그 데이터에 연결된 Thread 객체를 받습니다. ASSERT는 Thread 객체의 동일성을 검사하므로 다른 스레드에서 호출하면 조건이 거짓입니다. 빌드별 결과는 ASSERT 정의에 따릅니다. 같은 ID가 있으면 addCamera()는 목록 갱신과 신호 방출 전에 반환합니다. 반환형은 void이므로 핸들러는 반환값으로 중복을 확인할 수 없습니다. 동기 콜백이 오래 걸리면 관리자 스레드의 신호 방출도 그만큼 길어집니다. Android HAL은 start() 전에 추가·제거 신호를 연결합니다. HAL 콜백의 실행 스레드는 CameraHalManager의 클래스 선언과 연결 방식이 확인돼야 판단할 수 있습니다. 전달 규칙은 libcamera Thread Support 문서의 Threads and Signals 절에서 이어서 확인할 수 있습니다.</p></article></section><section class="full-page" id="doc-4"><p class="breadcrumb">For Developer</p><h1>미디어 장치 열거와 파이프라인 인계</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
 <article><p class="edition-note"><strong>초안</strong> · 독자·기술 검토를 통과했지만 설계 검토에서 두 가지 수정이 필요합니다. 장치 노드가 없는 엔티티도 정규식에 중복으로 일치하면 검색 결과에 영향을 줄 수 있습니다. 열거 객체 생성, 필터 추가, 스캔 중 하나만 실패해도 열거가 중단됩니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-01.html" target="_blank" rel="noopener noreferrer">기존판에서 장치 검색과 획득 보기 ↗</a></p><h2 id="d4-section-1">열거 방식 선택 조건</h2>
 <p>빌드에 libudev가 들어 있어도 실행 중 udev 준비가 한 단계라도 실패하면 열거기는 sysfs 방식으로 바뀝니다.</p>
 <pre class="mermaid">flowchart TB
@@ -494,14 +506,14 @@
 <p>제공된 자료에는 실행 결과가 없어 이 분기는 코드에서 읽은 기대이며, 테스트 밖의 보장은 아닙니다. 경로 조회가 열거 단계에서 실패해 vivid 장치가 등록되지 않으면 그 장치가 유일한 후보일 때 TestSkip으로 드러납니다. search 성공 뒤에 fromEntityName이 nullptr이거나 open이 실패하면 TestFail입니다. 제공된 V4L2VideoDevice::open은 V4L2Device::open, QUERYCAP, 버전 5.0.0, streaming, 타입 순으로 검사하지만, 노드를 실제로 여는 V4L2Device::open 본문은 범위에 없습니다. 테스트는 acquire 없이 소멸자에서 release만 호출하며, 문서상 이미 닫힌 장치의 close는 허용됩니다.</p></article></section><section class="full-page" id="doc-5"><p class="breadcrumb">For Developer</p><h1>핸들러 매칭 성공과 카메라 등록 사이의 경계</h1><div class="page-state"><span class="review-state">초안 · 검토 중</span></div>
 <article><p class="edition-note"><strong>초안</strong> · 수정본이 독자·기술 검토를 통과했습니다. 최종 설계 검토가 남아 있습니다. <a href="https://ttolsun.github.io/libcamera-sdd/chapter-02.html" target="_blank" rel="noopener noreferrer">기존판에서 팩토리와 핸들러 수명 보기 ↗</a></p><h2 id="d5-section-1">match 성공과 등록된 카메라 수의 차이</h2>
 <p>핸들러가 같은 ID의 카메라를 세 번 만들고 세 번 모두 성공했다고 답해도, 매니저 목록에는 첫 카메라 하나만 남습니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 280 484" width="280" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="12" y="16" width="256" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="140" y="47" fill="#17201e" font-weight="600">요청 수 3으로 설정</text></g><path d="M140 68 L140 90 V120 L140 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="90" width="264" height="30" fill="#f3f7f5" rx="6"/><text x="140" y="110" fill="#08664f" font-weight="500">같은 ID로 만들게 한다</text><g class="node"><rect x="12" y="142" width="256" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="140" y="173" fill="#17201e" font-weight="600">핸들러 성공 3회</text></g><path d="M140 194 L140 216 V268 L140 278 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="216" width="264" height="52" fill="#f3f7f5" rx="6"/><text x="140" y="236" fill="#08664f" font-weight="500">등록을 시도하고 일부만</text><text x="140" y="258" fill="#08664f" font-weight="500">남긴다</text><g class="node"><rect x="12" y="290" width="256" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="140" y="321" fill="#17201e" font-weight="600">매니저 목록 1개</text></g><path d="M140 342 L140 364 V394 L140 404 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="364" width="264" height="30" fill="#f3f7f5" rx="6"/><text x="140" y="384" fill="#08664f" font-weight="500">cameras 크기로 드러난다</text><g class="node"><rect x="12" y="416" width="256" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="140" y="447" fill="white" font-weight="600">테스트 관찰값 1</text></g></svg><code hidden>flowchart TB
   v1[&quot;요청 수 3으로 설정&quot;]
   v2[&quot;핸들러 성공 3회&quot;]
   v3[&quot;매니저 목록 1개&quot;]
   v4[&quot;테스트 관찰값 1&quot;]
   v1 --&gt;|&quot;같은 ID로 만들게 한다&quot;| v2
   v2 --&gt;|&quot;등록을 시도하고 일부만 &lt;br/&gt;남긴다&quot;| v3
-  v3 --&gt;|&quot;cameras 크기로 드러난다&quot;| v4</pre>
+  v3 --&gt;|&quot;cameras 크기로 드러난다&quot;| v4</code></pre>
 <p>테스트는 환경변수로 테스트 전용 핸들러만 쓰게 하고, 요청 수 1과 3에서 cm.cameras()의 크기가 1이고 ID가 일치하는지를 확인합니다. 테스트가 직접 보는 값은 이 두 가지뿐입니다. 요청 수 3에서 match가 true를 세 번 돌려주고 네 번째에 false를 돌려준다는 것은 구현을 읽고 해석한 내용이며 테스트가 호출 횟수를 검사하지는 않습니다. 환경변수가 실제로 목록 옵션이 되는 경로는 발췌에 없습니다.</p>
 <h2 id="d5-section-2">핸들러 선택 순서와 반복 매칭</h2>
 <p>매니저는 미디어 장치를 하나씩 돌며 match를 부르지 않고, 팩터리 단위로 새 핸들러를 만들어 match가 false를 돌려줄 때까지 부릅니다.</p>
@@ -554,7 +566,7 @@
 <p>주석이 정한 true의 뜻은 장치를 획득하고 카메라를 만들어 등록했다는 것입니다. 그런데 IPU3는 imgu 링크 해제가 실패하면 return ret으로 int를 그대로 돌려주므로 0이 아닌 값은 bool로 변환되어 true가 됩니다. 반면 imgu 초기화는 경로가 다릅니다. registerCameras가 초기화 실패 값을 돌려주면 match는 그 값을 ret == 0으로 비교해 결과를 만들기 때문에 false가 되고, 카메라가 하나도 등록되지 않아 -ENODEV가 나오는 경우도 같습니다. 링크 해제 실패로 true가 나오면 매니저는 matched를 기록하고 새 핸들러로 다시 match를 부르며, 이전 핸들러의 소멸로 장치가 반납되므로 같은 실패가 계속되면 반복될 수 있다고 추정합니다. 다만 disableLinks의 실패 반환 규약이 발췌에 없어 실제 발생 여부는 확인이 필요합니다. 한편 수신기 하나가 실패해도 다른 수신기가 성공하면 true이고, 최대 두 대까지만 등록하며, 개수를 늘리는 시점은 등록 호출 뒤이므로 매니저의 거부와 무관합니다.</p>
 <h2 id="d5-section-4">중복 카메라 ID의 거부와 소유</h2>
 <p>같은 ID가 이미 목록에 있으면 뒤에 온 카메라는 오류 로그만 남기고 버려지며, 핸들러에는 실패가 전달되지 않습니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 602 1092" width="602" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="163" y="16" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="47" fill="#17201e" font-weight="600">테스트 match 호출</text></g><path d="M301 68 L301 90 V120 L301 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="159" y="90" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="301" y="110" fill="#08664f" font-weight="500">만든다</text><g class="node"><rect x="163" y="142" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="173" fill="#17201e" font-weight="600">카메라 생성</text></g><path d="M301 194 L301 216 V246 L301 256 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="159" y="216" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="301" y="236" fill="#08664f" font-weight="500">넘긴다</text><g class="node"><rect x="163" y="268" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="299" fill="#17201e" font-weight="600">registerCamera 호출</text></g><path d="M301 320 L301 342 V372 L301 382 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="159" y="342" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="301" y="362" fill="#08664f" font-weight="500">먼저 추가한다</text><g class="node"><rect x="163" y="394" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="425" fill="#17201e" font-weight="600">핸들러 weak 목록 추가</text></g><path d="M301 446 L301 468 V498 L301 508 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="159" y="468" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="301" y="488" fill="#08664f" font-weight="500">이어서 검사한다</text><g class="node"><rect x="163" y="520" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="551" fill="#17201e" font-weight="600">미디어 장치 유무 검사</text></g><path d="M301 572 L150 594 V624 L150 634 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="594" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="150" y="614" fill="#08664f" font-weight="500">장치가 없으면 호출한다</text><path d="M301 572 L451 594 V624 L451 634 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="309" y="594" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="451" y="614" fill="#08664f" font-weight="500">장치가 있으면 이어진다</text><g class="node"><rect x="12" y="646" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="150" y="677" fill="#17201e" font-weight="600">addCamera 호출</text></g><g class="node"><rect x="313" y="646" width="277" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="451" y="677" fill="white" font-weight="600">장치 있는 경로 발췌 밖</text></g><path d="M150 698 L301 720 V750 L301 760 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="159" y="720" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="301" y="740" fill="#08664f" font-weight="500">잠근 뒤 비교한다</text><g class="node"><rect x="163" y="772" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="301" y="803" fill="#17201e" font-weight="600">ID 비교</text></g><path d="M301 824 L150 846 V876 L150 886 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="846" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="150" y="866" fill="#08664f" font-weight="500">새 ID면 추가한다</text><path d="M301 824 L451 846 V876 L451 886 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="309" y="846" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="451" y="866" fill="#08664f" font-weight="500">같은 ID면 거부한다</text><g class="node"><rect x="12" y="898" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="150" y="929" fill="#17201e" font-weight="600">목록 추가와 cameraAdded</text></g><g class="node"><rect x="313" y="898" width="277" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="451" y="929" fill="#17201e" font-weight="600">오류 로그 후 반환</text></g><path d="M150 950 L150 972 V1002 L301 1012 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="972" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="150" y="992" fill="#08664f" font-weight="500">void로 돌아가 이어진다</text><path d="M451 950 L451 972 V1002 L301 1012 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="309" y="972" width="285" height="30" fill="#f3f7f5" rx="6"/><text x="451" y="992" fill="#08664f" font-weight="500">void로 돌아가 이어진다</text><g class="node"><rect x="163" y="1024" width="277" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="301" y="1055" fill="white" font-weight="600">created 증가와 true 반환</text></g></svg><code hidden>flowchart TB
   v1[&quot;테스트 match 호출&quot;]
   v2[&quot;카메라 생성&quot;]
   v3[&quot;registerCamera 호출&quot;]
@@ -576,11 +588,11 @@
   v7 --&gt;|&quot;새 ID면 추가한다&quot;| v8
   v7 --&gt;|&quot;같은 ID면 거부한다&quot;| v9
   v8 --&gt;|&quot;void로 돌아가 이어진다&quot;| v10
-  v9 --&gt;|&quot;void로 돌아가 이어진다&quot;| v10</pre>
+  v9 --&gt;|&quot;void로 돌아가 이어진다&quot;| v10</code></pre>
 <p>registerCamera는 먼저 핸들러의 weak_ptr 목록에 카메라를 추가한 뒤, 미디어 장치가 없으면 addCamera로 넘깁니다. addCamera는 mutex 아래에서 기존 ID와 비교해 같으면 'Trying to register a camera with a duplicated ID' 오류를 기록하고 cameraAdded 신호 없이 반환합니다. 두 함수 모두 값을 반환하지 않으므로 핸들러는 계속 진행하고, 테스트 핸들러도 created를 올리고 true를 반환합니다. 거부된 카메라를 붙드는 곳은 호출 체인의 shared_ptr뿐이므로 다른 소유자가 없다면 소멸 대상이 되는 것으로 해석하지만, 실제 소멸 시점은 Camera 삭제자를 확인해야 합니다. 이미 등록된 카메라를 removeCamera가 지운 뒤라면 같은 ID를 다시 등록할 수 있습니다. 다음으로 확인할 곳은 미디어 장치가 있는 경로에서 registerCamera 후반부입니다.</p>
 <h2 id="d5-section-5">장치 획득과 반납의 책임</h2>
 <p>핸들러가 획득한 미디어 장치는 핸들러 인스턴스가 보관하고, 그 인스턴스의 소멸자가 반납합니다.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid"><svg class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 542 840" width="542" text-anchor="middle" font-family="Geist, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><g class="node"><rect x="148" y="16" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="271" y="47" fill="#17201e" font-weight="600">팩터리 create</text></g><path d="M271 68 L271 90 V120 L271 130 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="144" y="90" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="271" y="110" fill="#08664f" font-weight="500">만들어 넘긴다</text><g class="node"><rect x="148" y="142" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="271" y="173" fill="#17201e" font-weight="600">핸들러 인스턴스 보유</text></g><path d="M271 194 L271 216 V246 L271 256 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="144" y="216" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="271" y="236" fill="#08664f" font-weight="500">match 안에서 호출한다</text><g class="node"><rect x="148" y="268" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="271" y="299" fill="#17201e" font-weight="600">장치 획득과 보관</text></g><path d="M271 320 L271 342 V372 L271 382 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="144" y="342" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="271" y="362" fill="#08664f" font-weight="500">획득 결과를 반영한다</text><g class="node"><rect x="148" y="394" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="271" y="425" fill="#17201e" font-weight="600">match 결과</text></g><path d="M271 446 L135 468 V498 L135 508 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="468" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="135" y="488" fill="#08664f" font-weight="500">true를 돌려준다</text><path d="M271 446 L406 468 V498 L406 508 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="279" y="468" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="406" y="488" fill="#08664f" font-weight="500">false를 돌려준다</text><g class="node"><rect x="12" y="520" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="135" y="551" fill="#17201e" font-weight="600">true로 다음 반복</text></g><g class="node"><rect x="283" y="520" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="406" y="551" fill="#17201e" font-weight="600">false로 반복 종료</text></g><path d="M135 572 L135 594 V624 L271 634 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="8" y="594" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="135" y="614" fill="#08664f" font-weight="500">범위를 벗어나며 놓는다</text><path d="M406 572 L406 594 V624 L271 634 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="279" y="594" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="406" y="614" fill="#08664f" font-weight="500">범위를 벗어나며 놓는다</text><g class="node"><rect x="148" y="646" width="247" height="52" rx="8" fill="#ffffff" stroke="#b7cec4"/><text x="271" y="677" fill="#17201e" font-weight="600">지역 변수 소멸</text></g><path d="M271 698 L271 720 V750 L271 760 v10 m-5 -6 l5 6 5 -6" fill="none" stroke="#08745a" stroke-width="2"/><rect x="144" y="720" width="255" height="30" fill="#f3f7f5" rx="6"/><text x="271" y="740" fill="#08664f" font-weight="500">마지막 소유자면 호출한다</text><g class="node"><rect x="148" y="772" width="247" height="52" rx="8" fill="#08745a" stroke="#b7cec4"/><text x="271" y="803" fill="white" font-weight="600">소멸자 release</text></g></svg><code hidden>flowchart TB
   v1[&quot;팩터리 create&quot;]
   v2[&quot;핸들러 인스턴스 보유&quot;]
   v3[&quot;장치 획득과 보관&quot;]
@@ -596,7 +608,7 @@
   v4 --&gt;|&quot;false를 돌려준다&quot;| v6
   v5 --&gt;|&quot;범위를 벗어나며 놓는다&quot;| v7
   v6 --&gt;|&quot;범위를 벗어나며 놓는다&quot;| v7
-  v7 --&gt;|&quot;마지막 소유자면 호출한다&quot;| v8</pre>
+  v7 --&gt;|&quot;마지막 소유자면 호출한다&quot;| v8</code></pre>
 <p>match 주석은 실패한 match가 장치를 직접 release해야 한다고 요구하지만, IPU3는 중간 실패에서 release를 부르지 않고 소멸자에 맡깁니다. 카메라를 만들지 못하고 false로 끝나면 다른 소유자가 없으므로 반복 한 번이 끝날 때 핸들러가 소멸하며 장치가 반납됩니다. 카메라가 핸들러를 shared_ptr로 붙드는지는 발췌에 없어, 등록에 성공한 핸들러가 언제 소멸하는지는 확인하지 못했습니다. true가 반환된 경우에도 같은 방식으로 이전 변수가 사라지므로, 카메라 없이 true가 나온 경로에서는 다음 match가 같은 장치를 다시 획득할 수 있습니다.</p>
 <h2 id="d5-section-6">카메라가 없어도 성공하는 시작</h2>
 <p>매칭이 하나도 성공하지 않아도 내부 시작 절차는 0을 반환합니다.</p>
@@ -620,7 +632,12 @@
           `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
     if (new URLSearchParams(location.search).has('print')) window.print();
   }
-  if (!diagrams.length) { finish(0); return; }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
   import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
     mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
       themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
@@ -635,9 +652,9 @@
     const body = document.querySelector('main');
     body.style.display = 'none';
     try {
-    for (const [i, diagram] of diagrams.entries()) {
-      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
-                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
       const source = diagram.textContent;
       try {
         const {svg} = await mermaid.render(`sdd-print-${i}`, source);
@@ -653,5 +670,5 @@
       body.style.display = '';
     }
     finish(failed);
-  }).catch(() => finish(diagrams.length));
+  }).catch(() => finish(pending.length));
 })();</script></body></html>
