@@ -1,0 +1,114 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document guide</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This chapter covers what you can and cannot learn when the camera list from <code>cam -l</code> is empty. It also verifies first success in three separate stages: "visible in the list, acquired, frame completed". You can follow it if you know how to run commands in a terminal.</p>
+<details open class="page-terms">
+<summary>Terms in this document: WSL</summary>
+<ul>
+<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<p>Read it in this order:</p>
+<ol>
+<li>If you are evaluating adoption or support, read <strong>For Vendors</strong>.</li>
+<li>If you want to narrow down the cause by following the code, continue through <strong>For Developers</strong>.</li>
+</ol>
+<p>The statements in this chapter rest on evidence of differing strength.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Measured</td>
+<td>libcamera v0.8.0 was run on WSL Ubuntu and its output was checked.</td>
+</tr>
+<tr>
+<td>Code path</td>
+<td>Behavior confirmed by reading the source. It does not mean that the branch was executed.</td>
+</tr>
+<tr>
+<td>Official documentation</td>
+<td>The support scope and intent stated by the project.</td>
+</tr>
+<tr>
+<td>Unverified</td>
+<td>The material gathered this time does not support a conclusion.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No physical camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
