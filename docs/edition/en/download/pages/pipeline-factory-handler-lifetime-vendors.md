@@ -334,3 +334,31 @@ The manager must be stopped only after the application has released all of its c
 > v4 → v6 · References remain  
 > v5 · handler · Returns the reserved devices on destruction.  
 > v6 · Application · The reference is released late, so the return is not guaranteed.
+
+### Device claim and lock periods
+
+> Device claim and lock periods  
+> UML / Activity  
+> Handler · Claim the device  
+> During device matching, not yet locked  
+> \[Application acquires the camera\]  
+> Handler · Lock the device  
+> First camera acquisition  
+> \[Last use is released\]  
+> Handler · Unlock the device  
+> The claim remains  
+> \[Last strong handler reference  
+> disappears\]  
+> Handler · Release the device claim  
+> During handler destruction  
+> This is a normal single-camera case, not a measurement. A claim means the  
+> handler holds the device, while a lock keeps other libcamera processes from  
+> using it during camera use. Unlocking does not end the claim, which lasts  
+> until the handler is destroyed.  
+> v1 · Handler · Claim the device  
+> v1 → v2 · Application acquires the camera  
+> v2 · Handler · Lock the device  
+> v2 → v3 · Last use is released  
+> v3 · Handler · Unlock the device  
+> v3 → v4 · Last strong handler reference disappears  
+> v4 · Handler · Release the device claim

@@ -15,6 +15,19 @@
 
 장치 전용 처리를 handler에 두는 구조는 공통 부분과 장치 전용 부분을 나누려는 설계 의도에 따른 것입니다.
 
+### 팩토리의 등록과 이후 조회 {#view-factory-registration}
+
+~~~mermaid
+flowchart TB
+  v1["정적 팩토리 · 자기 등록 요청"]
+  v2["등록 함수 · 팩토리 목록에 추가"]
+  v3["관리자 · 이름으로 팩토리 조회"]
+  v4["팩토리 · 새 handler 생성"]
+  v1 -->|"기반 생성자 실행"| v2
+  v2 -->|"이후 관리자 초기화, 우선 목록 있음"| v3
+  v3 -->|"일치하는 이름 발견"| v4
+~~~
+
 ## 팩토리 선택 순서 {#factory-selection}
 
 `CameraManager::Private::init()`은 `IPAManager`와 열거기를 만들고 장치를 열거합니다. 생성이나 열거에 실패하면 `-ENODEV`를 반환합니다. 성공하면 `createPipelineHandlers()`를 호출한 뒤에 `devicesAdded` 신호를 같은 함수에 연결합니다. 매칭이 하나도 성공하지 않아도 `init()`은 0을 반환합니다.
@@ -237,6 +250,15 @@ flowchart TB
   v3 -->|"반환"| v4
 ~~~
 
+### 중복 ID 등록의 호출과 반환 {#view-duplicate-camera-id}
+
+~~~mermaid
+flowchart TB
+  v1["handler · 카메라 등록 호출"]
+  v2["관리자 · 저장 없이 반환"]
+  v1 -->|"목록에서 같은 ID 발견"| v2
+~~~
+
 ## 객체 수명과 지연 삭제 {#object-lifetime}
 
 handler를 살려 두는 주체를 찾으면 수명이 풀립니다.
@@ -275,6 +297,21 @@ flowchart TB
   v2 -->|"삭제"| v4
   v3 -->|"예약 처리"| v4
   v4 -->|"마지막이면"| v5
+~~~
+
+### 마지막 참조에서 장치 반환까지 {#view-object-lifetime}
+
+~~~mermaid
+flowchart TB
+  v1["handler · 장치 점유"]
+  v2["관리자 · 카메라 참조 해제"]
+  v3["Camera 삭제자 · Camera 삭제"]
+  v4["handler · handler 소멸"]
+  v5["handler · 점유한 장치 반환"]
+  v1 -->|"카메라 등록 후 관리자 정지"| v2
+  v2 -->|"강한 참조가 남지 않음"| v3
+  v3 -->|"handler의 마지막 강한 참조 소멸"| v4
+  v4 -->|"점유 장치 목록 정리"| v5
 ~~~
 
 ## 테스트 범위 {#test-coverage}
