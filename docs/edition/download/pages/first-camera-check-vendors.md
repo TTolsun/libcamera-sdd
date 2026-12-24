@@ -41,11 +41,11 @@ Available cameras:
 
 ```mermaid
 flowchart TB
-  v1["CamApp(호출 스레드) · start() 호출"]
-  v2["CamApp(호출 스레드) · 시작 오류 출력과 실패 종료"]
-  v3["CamApp(호출 스레드) · 머리말 출력과 목록 조회"]
-  v4["CamApp(호출 스레드) · 항목 없는 빈 목록"]
-  v5["CamApp(호출 스레드) · 항목별 번호와 이름 출력"]
+  v1["CamApp#40;호출 스레드#41; · start#40;#41; 호출"]
+  v2["CamApp#40;호출 스레드#41; · 시작 오류 출력과 실패 종료"]
+  v3["CamApp#40;호출 스레드#41; · 머리말 출력과 목록 조회"]
+  v4["CamApp#40;호출 스레드#41; · 항목 없는 빈 목록"]
+  v5["CamApp#40;호출 스레드#41; · 항목별 번호와 이름 출력"]
   v1 -->|"시작 실패"| v2
   v1 -->|"시작 성공, -l 지정"| v3
   v3 -->|"항목 없음"| v4
@@ -107,7 +107,7 @@ plane이 여러 개이면 바이트 수를 `/`로 구분합니다. `cam0: Captur
 flowchart TB
   v1["CameraSession · 번호 또는 ID로 카메라 탐색"]
   v2["CameraSession · 선택 실패 메시지 출력"]
-  v3["CameraSession · acquire() 호출"]
+  v3["CameraSession · acquire#40;#41; 호출"]
   v4["CameraSession · 획득 실패 메시지 출력"]
   v5["CameraSession · 구성 실패 메시지 출력"]
   v6["CamApp · Using camera 안내 출력"]
