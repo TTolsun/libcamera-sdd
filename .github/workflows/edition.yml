@@ -1,0 +1,24 @@
+name: Check bilingual edition
+on:
+  pull_request:
+    paths:
+      - "docs/edition/**"
+      - ".github/workflows/edition.yml"
+      - "publication/check_edition.py"
+  push:
+    branches: [main]
+    paths: ["docs/edition/**"]
+permissions:
+  contents: read
+jobs:
+  edition:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/edition
+            publication/check_edition.py
+          sparse-checkout-cone-mode: false
+      - run: python3 publication/check_edition.py

@@ -1,10 +1,21 @@
-# libcamera SDD
+# Camera HAL SDD
+
+[새 한글판](https://ttolsun.github.io/libcamera-sdd/edition/) · [English edition](https://ttolsun.github.io/libcamera-sdd/edition/en/)
+
+공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 1장 **빈 카메라 목록과 첫 성공**까지 발행합니다.
+
+- [For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
+- [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
+
+다운로드 메뉴에서 현재 페이지나 발행된 전체 문서를 선택하세요. PDF는 인쇄 화면에서 저장하고 Markdown은 파일로 내려받습니다.
+
+## 구판 보관
 
 [한국어](https://ttolsun.github.io/libcamera-sdd/) · [English](https://ttolsun.github.io/libcamera-sdd/en/) · [한영 원고 ZIP](https://ttolsun.github.io/libcamera-sdd/manuscripts.zip)
 
-이 사이트의 정본은 [한국어 입문과 23장](publication/canonical/ko)입니다. [영문판](publication/canonical/en)은 같은 원고의 입문과 6장을 제공합니다. 언어를 바꾸면 같은 장의 같은 절로 이동합니다. 다운로드 메뉴에서 현재 페이지와 선택한 언어의 전체 문서를 PDF 또는 Markdown으로 받을 수 있습니다.
+구판의 기준은 [한국어 입문과 23장](publication/canonical/ko)입니다. [영문판](publication/canonical/en)은 같은 원고의 입문과 6장을 제공합니다. 언어를 바꾸면 같은 장의 같은 절로 이동합니다. 다운로드 메뉴에서 현재 페이지와 선택한 언어의 전체 문서를 PDF 또는 Markdown으로 받을 수 있습니다.
 
-## 문서 갱신
+## 구판 갱신 기록
 
 - 분석 대상은 공개 libcamera 커밋 `9b18b4427c28a51ceb895f92847adc5f60cfbdfd`입니다. 자동 검토와 사람의 내용 승인은 구분합니다.
 - [목차와 언어별 메뉴](publication/canonical/edition.json) 및 원고를 기준으로 갱신합니다. 이전 판의 영문으로 대체하지 않습니다. 같은 원고의 번역 대조가 끝난 페이지에만 영문을 추가합니다.

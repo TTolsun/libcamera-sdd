@@ -1,0 +1,100 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../glossary.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="glossary.md" download="glossary.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Glossary</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
+<p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
+<p>Shortcuts: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-camera-list-snapshot">C</a> · <a href="#d1-term-debug">D</a> · <a href="#d1-term-factory-registration">F</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-match">M</a> · <a href="#d1-term-nxp">N</a> · <a href="#d1-term-pipeline-handler">P</a> · <a href="#d1-term-release-release">R</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-wsl">W</a></p>
+<ul>
+<li><strong id="d1-term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
+<li><strong id="d1-term-api">API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong id="d1-term-camera-list-snapshot">Camera list (snapshot)</strong>: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.</li>
+<li><strong id="d1-term-cameramanager">CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
+<li><strong id="d1-term-camerasession">CameraSession</strong>: The object that the `cam` program creates to select, acquire and configure one camera.</li>
+<li><strong id="d1-term-debug">DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
+<li><strong id="d1-term-factory-registration">Factory registration</strong>: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.</li>
+<li><strong id="d1-term-frame-completion">Frame completion</strong>: The state in which one requested image has finished processing and has been returned to the program.</li>
+<li><strong id="d1-term-id">ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong id="d1-term-ipu3">IPU3</strong>: The third generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
+<li><strong id="d1-term-ipu6">IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
+<li><strong id="d1-term-match">match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+<li><strong id="d1-term-mediadevice">MediaDevice</strong>: An object that represents one kernel media device inside libcamera.</li>
+<li><strong id="d1-term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
+<li><strong id="d1-term-pipeline-handler">pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong id="d1-term-release-release">Release (release)</strong>: The stage in which the acquired right of use is handed back.</li>
+<li><strong id="d1-term-rk3399">RK3399</strong>: A Rockchip processor model that combines computing and imaging functions on a single chip.</li>
+<li><strong id="d1-term-usb">USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
+<li><strong id="d1-term-uvc">UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
+<li><strong id="d1-term-v4l2">V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
+<li><strong id="d1-term-vimc">vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
+<li><strong id="d1-term-wsl">WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+</ul></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
