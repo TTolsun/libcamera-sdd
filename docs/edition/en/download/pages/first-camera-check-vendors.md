@@ -42,15 +42,10 @@ Exit code 0 does not mean "a camera was found". Initialization can succeed even 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
 
 > cam -l: startup and list result  
-> CamApp (calling thread) ·  
-> Call to start()  
+> CamApp (calling thread) · Call to start()  
 > Always  
 > Startup failed  
-> CamApp (calling thread) · Startup  
-> error and failure  
 > Startup OK, -l specified  
-> CamApp (calling thread) · Heading  
-> and list lookup  
 > CamApp (calling thread) ·  
 > Startup error and failure  
 > Negative return value  
@@ -58,11 +53,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 > Heading and list lookup  
 > Startup OK, -l specified  
 > No entries  
-> CamApp (calling thread) · Empty  
-> list with no entries  
 > Entries present  
-> CamApp (calling thread) · Number  
-> and name per entry  
 > CamApp (calling thread) ·  
 > Empty list with no entries  
 > Zero entries printed  
@@ -134,14 +125,10 @@ After selecting a camera, `cam -c 1` goes on to attempt acquisition and default 
 These are conditional branches, not concurrent execution. The measured run ended at selection failure; the acquisition branches are unexecuted code paths.
 
 > cam -c 1: select to configure  
-> CameraSession · Lookup by  
-> number or ID  
+> CameraSession · Lookup by number or ID  
 > ID if number lookup fails  
 > No object  
-> CameraSession · Selection failure  
-> message  
 > Object found  
-> CameraSession · Call to acquire()  
 > CameraSession · Selection  
 > failure message  
 > acquire() not called  
@@ -149,22 +136,22 @@ These are conditional branches, not concurrent execution. The measured run ended
 > acquire()  
 > Camera object found  
 > Acquisition failed  
-> CameraSession · Acquire failure  
-> message  
 > Acquired, config failed  
-> CameraSession · Config failure  
+> Acquired, config  
+> succeeded  
+> CameraSession ·  
+> Acquire failure  
 > message  
-> Acquired, config succeeded  
-> CamApp · Using camera message  
-> CameraSession · Acquire  
-> failure message  
 > Acquisition failed  
-> CameraSession · Config  
-> failure message  
-> Config failed after acquire  
-> CamApp · Using camera  
+> CameraSession ·  
+> Config failure  
 > message  
-> Acquire and session setup OK  
+> Config failed after  
+> acquire  
+> CamApp · Using  
+> camera message  
+> Acquire and session  
+> setup OK  
 > These are conditional branches, not concurrent execution. The measured run  
 > ended at selection failure; the acquisition branches are unexecuted code  
 > paths.  
