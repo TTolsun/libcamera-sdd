@@ -659,6 +659,34 @@ The manager must be stopped only after the application has released all of its c
 > v5 · handler · Returns the reserved devices on destruction.  
 > v6 · Application · The reference is released late, so the return is not guaranteed.
 
+### Device claim and lock periods
+
+> Device claim and lock periods  
+> UML / Activity  
+> Handler · Claim the device  
+> During device matching, not yet locked  
+> \[Application acquires the camera\]  
+> Handler · Lock the device  
+> First camera acquisition  
+> \[Last use is released\]  
+> Handler · Unlock the device  
+> The claim remains  
+> \[Last strong handler reference  
+> disappears\]  
+> Handler · Release the device claim  
+> During handler destruction  
+> This is a normal single-camera case, not a measurement. A claim means the  
+> handler holds the device, while a lock keeps other libcamera processes from  
+> using it during camera use. Unlocking does not end the claim, which lasts  
+> until the handler is destroyed.  
+> v1 · Handler · Claim the device  
+> v1 → v2 · Application acquires the camera  
+> v2 · Handler · Lock the device  
+> v2 → v3 · Last use is released  
+> v3 · Handler · Unlock the device  
+> v3 → v4 · Last strong handler reference disappears  
+> v4 · Handler · Release the device claim
+
 <a id="doc-5"></a>
 
 For Developers
@@ -1314,6 +1342,36 @@ The `factories()` list is a function-local static variable, so it is initialized
 
 Placing device-specific processing in handlers follows the design intent of separating common parts from device-specific parts.
 
+### Factory registration and later lookup
+
+> Factory registration and later lookup  
+> UML / Activity  
+> Static factory · Request self-registration  
+> When the static object is constructed  
+> \[Base constructor runs\]  
+> Registration function · Append to the  
+> factory list  
+> Stored at the end of the list  
+> \[Later manager initialization with  
+> a preferred list\]  
+> Manager · Look up a factory by name  
+> Uses a name from the preferred list  
+> \[Matching name found\]  
+> Factory · Create a new handler  
+> Returns a shared reference carrying the factory  
+> name  
+> This path uses a preferred list and finds a factory with a matching name.  
+> Without that list, registered factories are iterated without a name lookup.  
+> Creation does not perform device matching, and registration does not check  
+> for duplicate names.  
+> v1 · Static factory · Request self-registration  
+> v1 → v2 · Base constructor runs  
+> v2 · Registration function · Append to the factory list  
+> v2 → v3 · Later manager initialization with a preferred list  
+> v3 · Manager · Look up a factory by name  
+> v3 → v4 · Matching name found  
+> v4 · Factory · Create a new handler
+
 ## Factory selection order
 
 `CameraManager::Private::init()` creates the `IPAManager` and the enumerator and enumerates devices. If creation or enumeration fails, it returns `-ENODEV`. On success, it calls `createPipelineHandlers()` and then connects the `devicesAdded` signal to that same function. `init()` returns 0 even if no matching succeeds.
@@ -1651,29 +1709,42 @@ Neither branch reports the result to the handler.
 > Manager · Compare ID  
 > Call registerCamera  
 > New ID  
-> Manager · Store and signal  
 > Duplicate  
-> Manager · Error log  
 > Manager · Store and signal  
 > New ID  
-> Return  
-> handler · Proceed, result unknown  
 > Manager · Error log  
 > Duplicate ID  
 > Return  
+> Return  
 > handler · Proceed, result unknown  
-> handler · Proceed, result  
-> unknown  
 > No return value  
 > Neither branch reports the result to the handler.  
 > v1 · Manager · Compare ID  
 > v1 → v2 · New ID  
 > v1 → v3 · Duplicate  
 > v2 · Manager · Store and signal  
-> v2 → v4 · Return  
 > v3 · Manager · Error log  
+> v2 → v4 · Return  
 > v3 → v4 · Return  
 > v4 · handler · Proceed, result unknown
+
+### Call and return for a duplicate ID
+
+> Call and return for a duplicate ID  
+> UML / Sequence  
+> Handler  
+> Manager  
+> Call camera registration · ID matches a  
+> registered camera  
+> \[Same ID found in the list\]  
+> Return without storing · Logs an error and  
+> returns no value  
+> This is a direct function call on the manager thread. The manager neither  
+> stores the duplicate camera nor emits an addition signal. With no return  
+> value, the handler cannot learn of the rejection from this call's return.  
+> v1 · Handler · Call camera registration  
+> v1 → v2 · Same ID found in the list  
+> v2 · Manager · Return without storing
 
 ## Object lifetime and deferred deletion
 
@@ -1705,24 +1776,16 @@ If another camera still holds the same handler, the device is not returned.
 > Deleter · Check thread  
 > Last camera reference released  
 > Same  
-> Deleter · Delete immediately  
 > Different  
-> Deleter · Schedule deletion  
-> Deleter · Delete  
-> immediately  
+> Deleter · Delete immediately  
 > Owning thread  
-> Delete  
-> Camera · Release handler reference  
-> Deleter · Schedule  
-> deletion  
+> Deleter · Schedule deletion  
 > Other thread  
+> Delete  
 > Process scheduled deletion  
 > Camera · Release handler reference  
-> Camera · Release handler  
-> reference  
 > Object deleted  
 > If last  
-> handler · Return device  
 > handler · Return device  
 > Last handler reference  
 > If another camera still holds the same handler, the device is not returned.  
@@ -1730,12 +1793,48 @@ If another camera still holds the same handler, the device is not returned.
 > v1 → v2 · Same  
 > v1 → v3 · Different  
 > v2 · Deleter · Delete immediately  
-> v2 → v4 · Delete  
 > v3 · Deleter · Schedule deletion  
+> v2 → v4 · Delete  
 > v3 → v4 · Process scheduled deletion  
 > v4 · Camera · Release handler reference  
 > v4 → v5 · If last  
 > v5 · handler · Return device
+
+### From last reference to device return
+
+> From last reference to device return  
+> UML / Activity  
+> Handler · Claim the device  
+> Obtained during device matching  
+> \[Manager stops after camera  
+> registration\]  
+> Manager · Drop the camera reference  
+> Last reference because none remain outside  
+> \[No strong reference remains\]  
+> Camera deleter · Delete the camera  
+> Immediate on its own thread, deferred otherwise  
+> \[Last strong handler reference  
+> disappears\]  
+> Handler · Destroy the handler  
+> Follows release of the camera's strong reference  
+> \[Claimed devices are cleaned up\]  
+> Handler · Return the claimed device  
+> The destructor closes the device  
+> This is a normal example with one camera and no external references. The  
+> manager and application strongly hold the camera, the camera holds the  
+> handler, and the handler holds the claimed device. The handler tracks the  
+> camera weakly. A remaining application reference delays deletion and device  
+> return even after the manager stops. The device object can remain until the  
+> enumerator is released.  
+> v1 · Handler · Claim the device  
+> v1 → v2 · Manager stops after camera registration  
+> v2 · Manager · Drop the camera reference  
+> v2 → v3 · No strong reference remains  
+> v3 · Camera deleter · Delete the camera  
+> v3 → v4 · Last strong handler reference disappears  
+> v4 · Handler · Destroy the handler  
+> v4 → v5 · Claimed devices are cleaned up  
+> v5 · Handler · Return the claimed device
 
 ## Test coverage
 
