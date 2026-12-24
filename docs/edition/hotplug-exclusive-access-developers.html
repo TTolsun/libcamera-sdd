@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>외장 카메라 알림과 배타 사용 · Camera HAL SDD</title><link rel="stylesheet" href="./assets/reading.css?v=336595ef43"><link rel="alternate" hreflang="ko" href="hotplug-exclusive-access-developers.html"><link rel="alternate" hreflang="en" href="en/hotplug-exclusive-access-developers.html"></head>
+<body><a class="skip" href="#main">본문으로 이동</a>
+<header class="site-header"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">◉</span>Camera HAL SDD</a>
+<div class="header-actions"><details class="language-selector"><summary aria-label="언어 선택">한국어 ▾</summary><nav><a lang="ko" hreflang="ko" href="hotplug-exclusive-access-developers.html" aria-current="true">한국어</a><a lang="en" hreflang="en" href="en/hotplug-exclusive-access-developers.html">English</a></nav></details><nav class="download-nav" aria-label="Download" style="display:flex;align-items:center"><button type="button" popovertarget="download-menu" title="Download" aria-label="Download" style="anchor-name:--sdd-download;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;color:var(--muted)"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2h4v8h4l-6 6-6-6h4z M3 15h3v4h12v-4h3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></button><div id="download-menu" popover="auto" style="position-anchor:--sdd-download;inset:auto anchor(right) auto auto;top:anchor(bottom);margin:auto;padding:.4rem;min-width:9rem;background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 12px #17201e20;font-size:14px"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">현재 페이지</strong><a href="download/pages/hotplug-exclusive-access-developers.html?print" title="현재 페이지를 PDF로 인쇄" aria-label="현재 페이지를 PDF로 인쇄" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/pages/hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.md" title="현재 페이지를 Markdown으로 다운로드" aria-label="현재 페이지를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a><hr style="border:0;border-top:1px solid var(--line);margin:.25rem 0"><strong style="display:block;padding:.2rem .65rem;color:var(--muted);font-size:12px">전체 문서</strong><a href="download/full.html?print" title="전체 문서를 PDF로 인쇄" aria-label="전체 문서를 PDF로 인쇄" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.pdf</a><a href="download/full.md" download="Camera-HAL-SDD.md" title="전체 문서를 Markdown으로 다운로드" aria-label="전체 문서를 Markdown으로 다운로드" style="display:flex;align-items:center;gap:.65rem;padding:.35rem .65rem;color:inherit;text-decoration:none"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h9l5 5v15H5z M13 4v5h5z M8 13v2h8v-2z M8 17v2h6v-2z"></path></svg>.md</a></div></nav><button id="search-open" hidden>문서 찾기 <kbd>Ctrl K</kbd></button><button id="menu-toggle" aria-controls="sidebar" aria-expanded="false" hidden>메뉴</button></div></header>
+<div class="layout"><aside id="sidebar"><p class="edition">DESIGN DOCUMENTATION</p><nav aria-label="문서 메뉴"><details class="nav-group" data-nav-id="group-eb5fc4597bcab08dd609eb65" open><summary>시작하기</summary><a href="index.html">문서 안내</a><a href="glossary.html">용어집</a></details><details class="nav-group" data-nav-id="group-d3d4ee0113d7380223c71a29" open><summary>For Vendors</summary><a href="first-camera-check-vendors.html">빈 카메라 목록과 첫 성공</a><a href="pipeline-factory-handler-lifetime-vendors.html">팩토리 선택과 핸들러 수명</a><a href="hotplug-exclusive-access-vendors.html">외장 카메라 알림과 배타 사용</a></details><details class="nav-group" data-nav-id="group-51ce5684dd9eeec4e3811b41" open><summary>For Developers</summary><a href="first-camera-check-developers.html">빈 카메라 목록과 첫 성공</a><a href="pipeline-factory-handler-lifetime-developers.html">팩토리 선택과 핸들러 수명</a><a href="hotplug-exclusive-access-developers.html" aria-current="page">외장 카메라 알림과 배타 사용</a></details></nav><p class="sidebar-note">연동 조건과 동작 원리를<br>한 흐름으로 살펴보세요.</p></aside>
+<main id="main"><p class="breadcrumb">For Developers <span>/</span> 외장 카메라 알림과 배타 사용</p><h1>외장 카메라 알림과 배타 사용</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<details class="mobile-toc"><summary>이 페이지의 목차</summary><div class="toc">
+<ul>
+<li><a href="#dev-entry-points">출발 클래스와 함수</a></li>
+<li><a href="#dev-add-notification">카메라 추가와 PRESENT</a><ul>
+<li><a href="#fig-dev-add-notification">추가에서 PRESENT까지</a></li>
+</ul>
+</li>
+<li><a href="#dev-callback-replay">콜백 등록 시점의 재알림</a><ul>
+<li><a href="#fig-dev-callback-replay">등록 시점의 재알림</a></li>
+</ul>
+</li>
+<li><a href="#dev-removal-branches">제거 알림의 분기</a><ul>
+<li><a href="#fig-dev-removal-branches">어댑터의 제거 분기</a></li>
+</ul>
+</li>
+<li><a href="#dev-temporary-acquire">임시 획득과 실제 열기</a><ul>
+<li><a href="#fig-dev-temporary-acquire">임시 획득과 열기</a></li>
+</ul>
+</li>
+<li><a href="#dev-identity-priority">ID·설정·facing의 우선순위</a><ul>
+<li><a href="#fig-dev-identity-priority">ID를 정하는 순서</a></li>
+</ul>
+</li>
+<li><a href="#dev-locks-reentrancy">잠금과 재진입의 위험</a><ul>
+<li><a href="#fig-dev-locks-reentrancy">교착이 가능한 순서</a></li>
+</ul>
+</li>
+<li><a href="#dev-return-values">계층별 반환값의 변화</a><ul>
+<li><a href="#fig-dev-return-values">카메라 열기의 -EBUSY 응답 사례</a></li>
+</ul>
+</li>
+<li><a href="#dev-test-scope">시험 범위와 남은 확인</a></li>
+</ul>
+</div>
+</details><article><details class="page-terms">
+<summary>이 문서의 용어: API, ID, PRESENT, EXTERNAL 외 6개</summary>
+<ul>
+<li><strong>API</strong>: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.</li>
+<li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
+<li><strong>PRESENT</strong>: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.</li>
+<li><strong>EXTERNAL</strong>: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.</li>
+<li><strong>EBUSY</strong>: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.</li>
+<li><strong>HAL</strong>: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.</li>
+<li><strong>EUSERS</strong>: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.</li>
+<li><strong>WSL</strong>: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.</li>
+<li><strong>UVC</strong>: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.</li>
+<li><strong>SKIP</strong>: 필요한 조건이 갖추어지지 않아 시험의 검증을 건너뛰었음을 나타내며 통과를 뜻하지 않는 결과 표시입니다.</li>
+</ul>
+<p>다른 용어는 <a href="glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
+</details>
+<h2 id="dev-entry-points">출발 클래스와 함수</h2>
+<p><strong>핵심:</strong> 알림 신호는 공통 API에 속하고, <code>PRESENT</code>·<code>NOT_PRESENT</code>와 정수 ID는 libcamera의 Android 어댑터에 속합니다.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>클래스</th>
+<th>먼저 읽을 함수</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="클래스"><code>CameraManager::Private</code></td>
+<td data-label="먼저 읽을 함수"><code>addCamera</code>, <code>removeCamera</code></td>
+<td data-label="역할">목록을 바꾼 뒤 <code>cameraAdded</code>, <code>cameraRemoved</code> 신호를 보냅니다.</td>
+</tr>
+<tr>
+<td data-label="클래스"><code>CameraHalManager</code></td>
+<td data-label="먼저 읽을 함수"><code>cameraAdded</code>, <code>cameraRemoved</code>, <code>setCallbacks</code>, <code>open</code></td>
+<td data-label="역할">ID를 정하고 Android에 상태를 알립니다.</td>
+</tr>
+<tr>
+<td data-label="클래스"><code>CameraDevice</code></td>
+<td data-label="먼저 읽을 함수"><code>initialize</code>, <code>open</code>, <code>close</code></td>
+<td data-label="역할">정적 정보를 준비하고 실제 열기를 처리합니다.</td>
+</tr>
+<tr>
+<td data-label="클래스"><code>Camera</code></td>
+<td data-label="먼저 읽을 함수"><code>acquire</code>, <code>release</code>, <code>disconnect</code></td>
+<td data-label="역할">사용권과 분리 상태를 관리합니다.</td>
+</tr>
+<tr>
+<td data-label="클래스"><code>PipelineHandler</code></td>
+<td data-label="먼저 읽을 함수"><code>acquire</code>, <code>release</code>, <code>disconnect</code></td>
+<td data-label="역할">장치 잠금과 분리 통지를 담당합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>대표 흐름:</strong> 콜백 등록, 외장 카메라 연결, 알림, 열기, 제거의 순서로 따라가시면 됩니다. 아래 절들은 이 순서의 분기를 하나씩 설명합니다.</p>
+<p>이 장의 Android 어댑터 설명은 정적 대조 결과입니다. Android 빌드와 하드웨어 실행은 하지 않았습니다.</p>
+<h2 id="dev-add-notification">카메라 추가와 PRESENT</h2>
+<p><strong>핵심:</strong> <code>cameraAdded</code>는 초기화와 목록 등록에 성공하고 <code>callbacks_</code>가 있을 때 <code>PRESENT</code>를 보냅니다.</p>
+<ol>
+<li><code>addCamera</code>가 ID 문자열의 중복을 검사하고 목록에 넣습니다.</li>
+<li>잠금을 푼 뒤 <code>cameraAdded</code> 신호를 보냅니다.</li>
+<li><code>CameraHalManager</code>가 분류를 정하고 <code>CameraDevice</code>를 만들어 <code>initialize</code>를 호출합니다.</li>
+<li>성공하면 <code>cameras_</code>에 넣습니다.</li>
+<li><code>callbacks_</code>가 있으면 <code>PRESENT</code>를 보냅니다.</li>
+</ol>
+<p><strong>주의점</strong></p>
+<ul>
+<li>이 시점의 알림에는 ID 조건이 없습니다. 따라서 콜백 등록 뒤에 추가되는 내장 카메라도 <code>PRESENT</code>를 받습니다.</li>
+<li>콜백이 없으면 카메라는 목록에 남고 알림만 나가지 않습니다.</li>
+<li>초기화에 실패하면 목록 등록과 알림이 모두 없습니다.</li>
+</ul>
+<h3 id="fig-dev-add-notification">추가에서 PRESENT까지</h3>
+<p>추가 시점의 알림에는 ID 1000 이상이라는 조건이 없습니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="추가에서 PRESENT까지" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 722" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="722" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">추가에서 PRESENT까지</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraManager · 목록 추가 후 신호</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager · 목록 추가 후 신호</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">ID 중복 없음</text></g><g class="node" data-refs="v1&gt;v2"><title>cameraAdded</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">cameraAdded</text></g><g class="node" data-refs="v2"><title>CameraHalManager · 분류와 초기화</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · 분류와 초기화</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">필요 설정 충족</text></g><g class="node" data-refs="v2&gt;v3"><title>성공</title><path d="M396 299V311H207V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">성공</text></g><g class="node" data-refs="v2&gt;v4"><title>실패</title><path d="M396 299V311H585V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">실패</text></g><g class="node" data-refs="v3"><title>CameraHalManager · cameras_ 등록</title><rect x="26.0" y="376" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="402" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · cameras_</text><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">등록</text><text x="207.0" y="458" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">초기화 성공</text></g><g class="node" data-refs="v4"><title>CameraHalManager · 알림 없이 반환</title><rect x="404.0" y="376" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="402" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 알림 없이</text><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">반환</text><text x="585.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">초기화 실패</text></g><g class="node" data-refs="v3&gt;v5"><title>콜백 있음</title><path d="M207 474V486H207V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">콜백 있음</text></g><g class="node" data-refs="v3&gt;v6"><title>콜백 없음</title><path d="M207 474V486H585V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">콜백 없음</text></g><g class="node" data-refs="v5"><title>CameraHalManager · PRESENT 호출</title><rect x="26.0" y="551" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · PRESENT</text><text x="207.0" y="605" text-anchor="middle" font-size="17" fill="white" font-weight="700">호출</text><text x="207.0" y="633" text-anchor="middle" font-size="15" fill="white" font-weight="500">callbacks_ 있음</text></g><g class="node" data-refs="v6"><title>CameraHalManager · 등록만 유지</title><rect x="404.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 등록만 유지</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">callbacks_ 없음</text></g></g><path d="M24 665H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="689" r="3" fill="#c22e09"/><text x="47" y="694" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">추가 시점의 알림에는 ID 1000 이상이라는 조건이 없습니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;CameraManager · 목록 추가 후 신호&quot;]
+  v2[&quot;CameraHalManager · 분류와 초기화&quot;]
+  v3[&quot;CameraHalManager · cameras#95; 등록&quot;]
+  v4[&quot;CameraHalManager · 알림 없이 반환&quot;]
+  v5[&quot;CameraHalManager · PRESENT 호출&quot;]
+  v6[&quot;CameraHalManager · 등록만 유지&quot;]
+  v1 --&gt;|&quot;cameraAdded&quot;| v2
+  v2 --&gt;|&quot;성공&quot;| v3
+  v2 --&gt;|&quot;실패&quot;| v4
+  v3 --&gt;|&quot;콜백 있음&quot;| v5
+  v3 --&gt;|&quot;콜백 없음&quot;| v6</code></pre>
+<h2 id="dev-callback-replay">콜백 등록 시점의 재알림</h2>
+<p><strong>핵심:</strong> <code>setCallbacks</code>는 이미 목록에 있는 카메라 중 ID가 1000 이상인 것에만 <code>PRESENT</code>를 다시 보냅니다.</p>
+<p><strong>이유:</strong> 코드 설명에 따르면 내장 카메라는 Android 프레임워크가 모듈을 불러올 때 이미 존재한다고 가정합니다. 외장 카메라는 콜백보다 먼저 발견될 수 있으므로 명시적으로 알립니다.</p>
+<p><strong>예시:</strong> 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.</p>
+<p><strong>주의점</strong></p>
+<ul>
+<li><code>callbacks_</code> 대입은 <code>mutex_</code>를 잡기 <strong>전에</strong> 일어납니다. 다른 스레드의 추가·제거·열기와 겹치면 동기화되지 않은 접근이 됩니다.</li>
+<li>추가 처리와 겹치면 같은 카메라의 <code>PRESENT</code>가 두 번 갈 가능성이 있습니다. "정확히 한 번"이라고 가정하시면 안 됩니다.</li>
+<li>콜백을 다시 등록하면 외장 알림이 반복될 수 있습니다.</li>
+</ul>
+<p>경합에 관한 두 항목은 정적 추론이며 재현하지 않았습니다. 프레임워크가 호출을 직렬화하는지는 확인하지 않았습니다.</p>
+<h3 id="fig-dev-callback-replay">등록 시점의 재알림</h3>
+<p>콜백 저장은 잠금보다 먼저 일어납니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="등록 시점의 재알림" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 694" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="694" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">등록 시점의 재알림</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>프레임워크 · setCallbacks 호출</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">프레임워크 · setCallbacks 호출</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">모듈 사용 준비</text></g><g class="node" data-refs="v1&gt;v2"><title>진입</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">진입</text></g><g class="node" data-refs="v2"><title>CameraHalManager · callbacks_ 저장</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · callbacks_ 저장</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">잠금 전</text></g><g class="node" data-refs="v2&gt;v3"><title>잠금 획득</title><path d="M396 299V360H396V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">잠금 획득</text></g><g class="node" data-refs="v3"><title>CameraHalManager · 목록 순회</title><rect x="126.0" y="376" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="402" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · 목록 순회</text><text x="396.0" y="430" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">mutex_ 획득</text></g><g class="node" data-refs="v3&gt;v4"><title>외장</title><path d="M396 446V458H207V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">외장</text></g><g class="node" data-refs="v3&gt;v5"><title>내장</title><path d="M396 446V458H585V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">내장</text></g><g class="node" data-refs="v4"><title>CameraHalManager · PRESENT 재전송</title><rect x="26.0" y="523" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · PRESENT</text><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">재전송</text><text x="207.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID 1000 이상</text></g><g class="node" data-refs="v5"><title>CameraHalManager · 재전송 생략</title><rect x="404.0" y="523" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 재전송 생략</text><text x="585.0" y="577" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID 1000 미만</text></g></g><path d="M24 637H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="661" r="3" fill="#c22e09"/><text x="47" y="666" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">콜백 저장은 잠금보다 먼저 일어납니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;프레임워크 · setCallbacks 호출&quot;]
+  v2[&quot;CameraHalManager · callbacks#95; 저장&quot;]
+  v3[&quot;CameraHalManager · 목록 순회&quot;]
+  v4[&quot;CameraHalManager · PRESENT 재전송&quot;]
+  v5[&quot;CameraHalManager · 재전송 생략&quot;]
+  v1 --&gt;|&quot;진입&quot;| v2
+  v2 --&gt;|&quot;잠금 획득&quot;| v3
+  v3 --&gt;|&quot;외장&quot;| v4
+  v3 --&gt;|&quot;내장&quot;| v5</code></pre>
+<h2 id="dev-removal-branches">제거 알림의 분기</h2>
+<p><strong>핵심:</strong> 콜백이 없는 상태에서 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 것이 아닙니다.</p>
+<p><strong>제거 순서</strong></p>
+<ol>
+<li><code>Camera::disconnect</code>가 실행 중 상태를 <code>Configured</code>로 바꾸고 분리 표시를 한 뒤 <code>disconnected</code> 신호를 보냅니다.</li>
+<li><code>removeCamera</code>가 관리자 목록에서 지우고 <code>cameraRemoved</code> 신호를 보냅니다.</li>
+<li>어댑터가 자기 목록에서 찾습니다. 없으면 바로 반환합니다.</li>
+<li>ID가 1000 이상이면 콜백의 널 검사 없이 <code>NOT_PRESENT</code>를 호출합니다.</li>
+<li><code>CameraDevice</code>를 삭제합니다.</li>
+</ol>
+<p><strong>주의점</strong></p>
+<ul>
+<li>ID가 1000 미만이면 콜백을 호출하지 않고 삭제합니다.</li>
+<li>콜백 등록 전의 제거는 안전하다고 볼 수 없습니다. 실제 증상과 Android에서의 발생 여부는 확인하지 않았습니다.</li>
+<li>열림이나 실행 여부를 검사하지 않고 삭제합니다. 프레임워크에 넘긴 장치 구조체와 그 <code>priv</code> 포인터가 삭제된 객체를 가리킬 위험이 있습니다.</li>
+<li><code>open</code>이 잠금을 푼 뒤 진입점이 반환된 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.</li>
+</ul>
+<p>분리된 <code>Camera</code>에 새로 <code>acquire</code>를 호출하면 <code>-ENODEV</code>입니다. 반면 <code>release</code>는 분리 상태에서도 허용합니다. 따라서 "분리 후에는 모든 호출이 실패한다"고 일반화하시면 안 됩니다. 대기 중인 요청의 처리는 남은 과제로 표시되어 있습니다.</p>
+<h3 id="fig-dev-removal-branches">어댑터의 제거 분기</h3>
+<p>삭제 전에 열림이나 실행 여부를 검사하지 않습니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="어댑터의 제거 분기" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 948" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="948" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">어댑터의 제거 분기</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>CameraHalManager · 목록에서 검색</title><rect x="24" y="82" width="320" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · 목록에서</text><text x="184.0" y="136" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">검색</text><text x="184.0" y="164" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">cameraRemoved 수신</text></g><g class="node" data-refs="v1&gt;v2"><title>미등록</title><path d="M352 100h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="104" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">미등록</text><text x="392" y="129" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · 바로 반환</text></g><g class="node" data-refs="v1&gt;v3"><title>내장</title><path d="M352 180h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="184" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">내장</text><text x="392" y="209" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · 알림 없이 삭제</text></g><g class="node" data-refs="v1&gt;v4"><title>콜백 있음</title><path d="M352 260h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="264" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">콜백 있음</text><text x="392" y="289" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · NOT_PRESENT</text><text x="392" y="316" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">후 삭제</text></g><g class="node" data-refs="v1&gt;v5"><title>콜백 없음</title><path d="M352 367h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="371" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">콜백 없음</text><text x="392" y="396" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · null 역참조</text></g><g class="node" data-refs="v2"><title>CameraHalManager · 바로 반환</title><rect x="24" y="443" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="469" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 바로</text><text x="184.0" y="497" text-anchor="middle" font-size="17" fill="white" font-weight="700">반환</text><text x="184.0" y="525" text-anchor="middle" font-size="15" fill="white" font-weight="500">목록에 없음</text></g><g class="node" data-refs="v3"><title>CameraHalManager · 알림 없이 삭제</title><rect x="24" y="555" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="581" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 알림</text><text x="184.0" y="609" text-anchor="middle" font-size="17" fill="white" font-weight="700">없이 삭제</text><text x="184.0" y="637" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID 1000 미만</text></g><g class="node" data-refs="v4"><title>CameraHalManager · NOT_PRESENT 후 삭제</title><rect x="24" y="667" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="693" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager ·</text><text x="184.0" y="721" text-anchor="middle" font-size="17" fill="white" font-weight="700">NOT_PRESENT 후 삭제</text><text x="184.0" y="749" text-anchor="middle" font-size="15" fill="white" font-weight="500">외장, 콜백 있음</text></g><g class="node" data-refs="v5"><title>CameraHalManager · null 역참조</title><rect x="24" y="779" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="805" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · null</text><text x="184.0" y="833" text-anchor="middle" font-size="17" fill="white" font-weight="700">역참조</text><text x="184.0" y="861" text-anchor="middle" font-size="15" fill="white" font-weight="500">외장, 콜백 없음</text></g><path d="M24 891H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="915" r="3" fill="#c22e09"/><text x="47" y="920" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">삭제 전에 열림이나 실행 여부를 검사하지 않습니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;CameraHalManager · 목록에서 검색&quot;]
+  v2[&quot;CameraHalManager · 바로 반환&quot;]
+  v3[&quot;CameraHalManager · 알림 없이 삭제&quot;]
+  v4[&quot;CameraHalManager · NOT#95;PRESENT 후 삭제&quot;]
+  v5[&quot;CameraHalManager · null 역참조&quot;]
+  v1 --&gt;|&quot;미등록&quot;| v2
+  v1 --&gt;|&quot;내장&quot;| v3
+  v1 --&gt;|&quot;콜백 있음&quot;| v4
+  v1 --&gt;|&quot;콜백 없음&quot;| v5</code></pre>
+<h2 id="dev-temporary-acquire">임시 획득과 실제 열기</h2>
+<p><strong>핵심:</strong> 카메라를 등록할 때도 <code>acquire</code>를 호출하지만, 이것은 열기가 아닙니다.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>구분</th>
+<th>호출 위치</th>
+<th>획득 뒤의 동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="구분">초기화용 임시 획득</td>
+<td data-label="호출 위치"><code>initialize</code>에서 이어지는 기능 정보 초기화</td>
+<td data-label="획득 뒤의 동작">스트림 구성과 정적 메타데이터를 만든 뒤 <code>release</code>합니다.</td>
+</tr>
+<tr>
+<td data-label="구분">실제 열기</td>
+<td data-label="호출 위치"><code>CameraDevice::open</code></td>
+<td data-label="획득 뒤의 동작">장치 구조체를 채우고, <code>close</code>할 때까지 사용권을 유지합니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>이유:</strong> 정적 정보를 만들려면 장치에 잠시 접근해야 하고, 그 정보는 열기 전에 조회됩니다.</p>
+<p><strong>예시:</strong> 등록 시점에 다른 프로세스가 장치를 잠그고 있으면 임시 획득이 실패합니다. 이 경우 카메라는 등록되지 않고 <code>PRESENT</code>도 없습니다.</p>
+<p><strong>주의점</strong></p>
+<ul>
+<li>임시 획득이 성공했어도 나중의 열기 시점에는 사용권을 얻지 못할 수 있습니다.</li>
+<li><code>close</code>는 <code>stop</code>을 호출한 뒤 <code>release</code>를 호출합니다. 객체가 먼저 삭제되는 경우는 위의 제거 위험에 해당합니다.</li>
+</ul>
+<h3 id="fig-dev-temporary-acquire">임시 획득과 열기</h3>
+<p>등록 때의 사용권은 반환되며, 열 때 다시 얻습니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="임시 획득과 열기" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 694" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="694" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">임시 획득과 열기</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraDevice · 임시 acquire</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraDevice · 임시 acquire</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">등록 중</text></g><g class="node" data-refs="v1&gt;v2"><title>성공</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">성공</text></g><g class="node" data-refs="v1&gt;v3"><title>실패</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">실패</text></g><g class="node" data-refs="v2"><title>기능 정보 초기화 · 정보 생성 후 release</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">기능 정보 초기화 · 정보 생성 후</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">release</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">획득 성공</text></g><g class="node" data-refs="v3"><title>CameraHalManager · 등록 중단</title><rect x="404.0" y="229" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 등록 중단</text><text x="585.0" y="283" text-anchor="middle" font-size="15" fill="white" font-weight="500">획득 실패</text></g><g class="node" data-refs="v2&gt;v4"><title>이후 열기</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">이후 열기</text></g><g class="node" data-refs="v4"><title>CameraDevice · open의 acquire</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraDevice · open의 acquire</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">등록 후 열기 요청</text></g><g class="node" data-refs="v4&gt;v5"><title>성공</title><path d="M396 474V486H207V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">성공</text></g><g class="node" data-refs="v4&gt;v6"><title>실패</title><path d="M396 474V486H585V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">실패</text></g><g class="node" data-refs="v5"><title>CameraDevice · 사용권 유지</title><rect x="26.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraDevice · 사용권 유지</text><text x="207.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">획득 성공</text></g><g class="node" data-refs="v6"><title>CameraDevice · 오류 반환</title><rect x="404.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraDevice · 오류 반환</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">획득 실패</text></g></g><path d="M24 637H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="661" r="3" fill="#c22e09"/><text x="47" y="666" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">등록 때의 사용권은 반환되며, 열 때 다시 얻습니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;CameraDevice · 임시 acquire&quot;]
+  v2[&quot;기능 정보 초기화 · 정보 생성 후 release&quot;]
+  v3[&quot;CameraHalManager · 등록 중단&quot;]
+  v4[&quot;CameraDevice · open의 acquire&quot;]
+  v5[&quot;CameraDevice · 사용권 유지&quot;]
+  v6[&quot;CameraDevice · 오류 반환&quot;]
+  v1 --&gt;|&quot;성공&quot;| v2
+  v1 --&gt;|&quot;실패&quot;| v3
+  v2 --&gt;|&quot;이후 열기&quot;| v4
+  v4 --&gt;|&quot;성공&quot;| v5
+  v4 --&gt;|&quot;실패&quot;| v6</code></pre>
+<h2 id="dev-identity-priority">ID·설정·facing의 우선순위</h2>
+<p><strong>핵심:</strong> ID 분류와 facing 결정은 서로 다른 단계입니다.</p>
+<p><strong>ID 분류</strong></p>
+<ol>
+<li>같은 ID 문자열을 본 적이 있으면 이전 정수 ID와 분류를 그대로 씁니다.</li>
+<li>새 카메라의 <code>Location</code>이 External이면 외장 후보이고, 그 밖(속성 없음 포함)은 내장 후보입니다.</li>
+<li>새 외장 후보에 facing이 지정된 설정 항목이 있으면 내장으로 바꿉니다.</li>
+<li>내장은 설정 파일과 항목이 필수입니다. 외장은 없어도 됩니다.</li>
+<li>내장은 0부터, 외장은 1000부터 번호를 받습니다.</li>
+</ol>
+<p><strong>facing과 방향</strong></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>조건</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Location</code>이 Front 또는 Back</td>
+<td>속성을 우선합니다. 설정과 다르면 경고만 남깁니다.</td>
+</tr>
+<tr>
+<td><code>Location</code>이 External</td>
+<td>설정 facing을 쓰고, 없으면 EXTERNAL입니다.</td>
+</tr>
+<tr>
+<td><code>Location</code> 없음</td>
+<td>설정 값을 씁니다.</td>
+</tr>
+<tr>
+<td><code>Rotation</code> 있음</td>
+<td><code>(360 - 값) % 360</code>을 씁니다.</td>
+</tr>
+<tr>
+<td><code>Rotation</code> 없음</td>
+<td>설정 값을 쓰고, 설정이 없으면 0입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>주의점</strong></p>
+<ul>
+<li>설정은 위치로 front와 back만 받고 rotation은 0 이상 360 미만이어야 합니다. 하나라도 어긋나면 파일 전체가 무효입니다.</li>
+<li>설정 파일이 있어도 열 수 없으면 없는 파일처럼 처리됩니다.</li>
+<li>설정 항목이 없는 외장 카메라에도 "설정에 기술되지 않았다"는 오류 로그가 남습니다. 이 로그만으로 등록 실패라고 판단하시면 안 됩니다.</li>
+<li>ID 대응은 프로세스 메모리에만 있고 제거해도 남습니다. 포트 변경이나 재시작 뒤에도 같다고 보장할 수 없습니다.</li>
+<li>새 카메라의 초기화가 실패하면 대응 관계와 개수를 갱신하지 않습니다.</li>
+</ul>
+<h3 id="fig-dev-identity-priority">ID를 정하는 순서</h3>
+<p>번호 후보는 초기화에 성공해야 새 대응 관계로 저장됩니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="ID를 정하는 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 575" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="575" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">ID를 정하는 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraHalManager · ID 문자열 검색</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · ID 문자열 검색</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">카메라 추가</text></g><g class="node" data-refs="v1&gt;v2"><title>본 적 있음</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">본 적 있음</text></g><g class="node" data-refs="v1&gt;v3"><title>처음 봄</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">처음 봄</text></g><g class="node" data-refs="v2"><title>CameraHalManager · 이전 ID 재사용</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 이전 ID</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">재사용</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">기존 항목</text></g><g class="node" data-refs="v3"><title>CameraHalManager · 위치와 설정 확인</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · 위치와 설정</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">확인</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">새 카메라</text></g><g class="node" data-refs="v3&gt;v4"><title>1000부터</title><path d="M585 327V339H207V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">1000부터</text></g><g class="node" data-refs="v3&gt;v5"><title>0부터</title><path d="M585 327V339H585V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">0부터</text></g><g class="node" data-refs="v4"><title>CameraHalManager · 외장 번호 후보</title><rect x="26.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 외장 번호</text><text x="207.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">후보</text><text x="207.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">외장 위치, 설정 없음</text></g><g class="node" data-refs="v5"><title>CameraHalManager · 내장 번호 후보</title><rect x="404.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · 내장 번호</text><text x="585.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">후보</text><text x="585.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">그 밖 또는 설정 지정</text></g></g><path d="M24 518H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="542" r="3" fill="#c22e09"/><text x="47" y="547" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">번호 후보는 초기화에 성공해야 새 대응 관계로 저장됩니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;CameraHalManager · ID 문자열 검색&quot;]
+  v2[&quot;CameraHalManager · 이전 ID 재사용&quot;]
+  v3[&quot;CameraHalManager · 위치와 설정 확인&quot;]
+  v4[&quot;CameraHalManager · 외장 번호 후보&quot;]
+  v5[&quot;CameraHalManager · 내장 번호 후보&quot;]
+  v1 --&gt;|&quot;본 적 있음&quot;| v2
+  v1 --&gt;|&quot;처음 봄&quot;| v3
+  v3 --&gt;|&quot;1000부터&quot;| v4
+  v3 --&gt;|&quot;0부터&quot;| v5</code></pre>
+<h2 id="dev-locks-reentrancy">잠금과 재진입의 위험</h2>
+<p><strong>핵심:</strong> 어댑터는 <code>mutex_</code>를 잡은 채 다른 스레드의 작업을 기다리거나 프레임워크 콜백을 호출합니다.</p>
+<p><strong>교착 가능성</strong></p>
+<ol>
+<li><code>open</code>이 <code>mutex_</code>를 잡습니다.</li>
+<li><code>Camera::acquire</code>가 <code>CameraManager</code> 스레드에 blocking 호출을 보내고 완료를 기다립니다.</li>
+<li>그 스레드가 <code>cameraAdded</code>나 <code>cameraRemoved</code>에서 같은 <code>mutex_</code>를 기다리고 있으면, 서로 기다리게 됩니다.</li>
+</ol>
+<p>등록 중의 임시 획득은 이미 <code>CameraManager</code> 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다.</p>
+<p><strong>재진입 위험</strong></p>
+<p>추가·제거·재알림의 콜백은 잠금 안에서 호출됩니다. <code>mutex_</code>는 재귀 잠금이 아니므로, 콜백이 같은 스레드에서 <code>open</code>이나 <code>getCameraInfo</code>를 동기 호출하면 안전하지 않습니다.</p>
+<p><strong>주의점:</strong> 두 위험은 정적 추론입니다. 재현하지 않았고, 프레임워크가 실제로 동기 재진입을 하는지도 확인하지 않았습니다.</p>
+<h3 id="fig-dev-locks-reentrancy">교착이 가능한 순서</h3>
+<p>정적 추론으로 확인한 가능성이며, 재현한 결과는 아닙니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="교착이 가능한 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 547" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="547" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">교착이 가능한 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>호출 스레드 · mutex_ 획득</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">호출 스레드 · mutex_ 획득</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">open 진입</text></g><g class="node" data-refs="v1&gt;v2"><title>이벤트 겹침</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">이벤트 겹침</text></g><g class="node" data-refs="v1&gt;v3"><title>열기 계속</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">열기 계속</text></g><g class="node" data-refs="v2"><title>CameraManager 스레드 · mutex_ 대기</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager 스레드 · mutex_</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">대기</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">추가·제거가 겹침</text></g><g class="node" data-refs="v3"><title>호출 스레드 · blocking acquire 대기</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">호출 스레드 · blocking acquire</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">대기</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">다른 스레드</text></g><g class="node" data-refs="v2&gt;v4"><title>잠금 미해제</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">잠금 미해제</text></g><g class="node" data-refs="v3&gt;v4"><title>응답 없음</title><path d="M585 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">응답 없음</text></g><g class="node" data-refs="v4"><title>두 스레드 · 서로 대기</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">두 스레드 · 서로 대기</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">위 두 조건 동시 성립</text></g></g><path d="M24 490H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="514" r="3" fill="#c22e09"/><text x="47" y="519" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">정적 추론으로 확인한 가능성이며, 재현한 결과는 아닙니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;호출 스레드 · mutex#95; 획득&quot;]
+  v2[&quot;CameraManager 스레드 · mutex#95; 대기&quot;]
+  v3[&quot;호출 스레드 · blocking acquire 대기&quot;]
+  v4[&quot;두 스레드 · 서로 대기&quot;]
+  v1 --&gt;|&quot;이벤트 겹침&quot;| v2
+  v1 --&gt;|&quot;열기 계속&quot;| v3
+  v2 --&gt;|&quot;잠금 미해제&quot;| v4
+  v3 --&gt;|&quot;응답 없음&quot;| v4</code></pre>
+<h2 id="dev-return-values">계층별 반환값의 변화</h2>
+<p><strong>핵심:</strong> 아래 계층의 원인이 위로 올라가면서 합쳐지거나 버려집니다.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>계층</th>
+<th>조건</th>
+<th>반환</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="계층"><code>CameraHalManager::open</code></td>
+<td data-label="조건">콜백 없음 또는 ID 없음</td>
+<td data-label="반환"><code>-ENODEV</code></td>
+</tr>
+<tr>
+<td data-label="계층"><code>Camera::acquire</code></td>
+<td data-label="조건">분리됨</td>
+<td data-label="반환"><code>-ENODEV</code></td>
+</tr>
+<tr>
+<td data-label="계층"><code>Camera::acquire</code></td>
+<td data-label="조건">Available 상태가 아님</td>
+<td data-label="반환"><code>-EBUSY</code></td>
+</tr>
+<tr>
+<td data-label="계층"><code>PipelineHandler::acquire</code></td>
+<td data-label="조건">장치 잠금 실패 또는 <code>acquireDevice</code> 실패</td>
+<td data-label="반환"><code>false</code>, 상위에서 <code>-EBUSY</code></td>
+</tr>
+<tr>
+<td data-label="계층">Android 열기 진입점</td>
+<td data-label="조건"><code>-EBUSY</code></td>
+<td data-label="반환"><code>-EUSERS</code></td>
+</tr>
+<tr>
+<td data-label="계층">Android 열기 진입점</td>
+<td data-label="조건">그 밖의 오류</td>
+<td data-label="반환">그대로 전달</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>배타의 범위</strong></p>
+<ul>
+<li>handler의 첫 획득에서 관련 media device를 모두 잠급니다. 잠금은 파일 디스크립터가 유효하지 않거나 <code>lockf</code>가 실패하면 실패합니다.</li>
+<li>같은 프로세스에서는 <code>useCount_</code>를 공유하고, 마지막 <code>release</code>에서 잠금을 풉니다.</li>
+<li>로그에 "다른 프로세스가 사용 중"이라고 남아도 <code>acquireDevice</code> 실패일 수 있습니다.</li>
+</ul>
+<p><strong>주의점</strong></p>
+<ul>
+<li>열기에 실패하면 <code>*device</code>를 쓰지 않으며, 알림 철회나 재시도는 없습니다.</li>
+<li><code>hal_init</code>은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.</li>
+<li>열기 진입점은 <code>atoi</code> 결과를 검사하지 않아, 숫자가 아닌 이름이 0으로 해석될 수 있습니다.</li>
+</ul>
+<h3 id="fig-dev-return-values">카메라 열기의 -EBUSY 응답 사례</h3>
+<p>Manager가 HAL에 -EBUSY를 반환하는 사례입니다. HAL은 이를 -EUSERS로 바꿔 호출자에게 전달하며, 다른 오류는 그대로 전달합니다.</p>
+<pre class="mermaid"><svg data-view="sequence" aria-label="카메라 열기의 -EBUSY 응답 사례" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 452" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="452" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">카메라 열기의 -EBUSY 응답 사례</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 시퀀스 다이어그램</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">HAL</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Manager</text><g class="node" data-refs="v1"><title>HAL · 카메라 열기 요청</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">카메라 열기 요청 · 카메라 ID와 모듈 전달</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>장치 열기 결과가 -EBUSY</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[장치 열기 결과가 -EBUSY]</text></g><g class="node" data-refs="v2"><title>Manager · -EBUSY 반환</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">-EBUSY 반환 · HAL이 호출자용 -EUSERS로 변환하고</text><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">타 오류는 유지</text><path d="M696 341H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 336L96 341l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Manager가 HAL에 -EBUSY를 반환하는 사례입니다. HAL은 이를 -EUSERS로 바꿔</text><text x="47" y="424" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">호출자에게 전달하며, 다른 오류는 그대로 전달합니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;HAL · 카메라 열기 요청&quot;]
+  v2[&quot;Manager · -EBUSY 반환&quot;]
+  v1 --&gt;|&quot;장치 열기 결과가 -EBUSY&quot;| v2</code></pre>
+<h2 id="dev-test-scope">시험 범위와 남은 확인</h2>
+<p><strong>핵심:</strong> 이번 WSL 환경의 시험은 모두 건너뛰었습니다. 통과한 것이 아닙니다.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>시험</th>
+<th>확인하려는 범위</th>
+<th>이번 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="시험"><code>hotplug-cameras</code></td>
+<td data-label="확인하려는 범위">UVC를 unbind·bind한 뒤 <code>CameraManager</code>의 제거·추가 신호를 각각 1000ms 안에 받는지 확인합니다.</td>
+<td data-label="이번 결과"><code>uvcvideo</code>가 적재되지 않아 SKIP(77)입니다.</td>
+</tr>
+<tr>
+<td data-label="시험"><code>statemachine</code></td>
+<td data-label="확인하려는 범위">카메라 상태 전이와 잘못된 상태의 호출을 확인합니다.</td>
+<td data-label="이번 결과">장치가 없어 SKIP(77)입니다.</td>
+</tr>
+</tbody>
+</table></div>
+<p>두 시험 모두 어댑터의 <code>PRESENT</code> 알림, ID 분류, 콜백 부재, 동시성, 열린 장치의 제거는 검증하지 않습니다.</p>
+<p><strong>우선 추가할 통합 시험</strong></p>
+<ol>
+<li>콜백 등록 전의 외장 추가와 제거</li>
+<li>설정에 따른 분류와 재연결 ID</li>
+<li>열기 실패의 반환값</li>
+<li>열기와 제거의 경합</li>
+<li>열린 장치의 제거</li>
+</ol>
+<p><strong>다음 행동:</strong> <code>cameraRemoved</code>의 <code>NOT_PRESENT</code> 호출에 <code>callbacks_</code> 널 검사가 있는지 사내 코드에서 먼저 확인해 주십시오.</p></article><nav class="pagination" aria-label="이전과 다음 문서"><a class="previous" href="pipeline-factory-handler-lifetime-developers.html"><small>이전</small>← 팩토리 선택과 핸들러 수명</a></nav>
+<footer>Generated by camera-hal-sdd-generator · 인용 검사와 사람의 내용 검토는 별도입니다.</footer></main>
+<aside class="page-toc"><nav aria-label="현재 페이지 목차"><p>이 페이지에서</p><div class="toc">
+<ul>
+<li><a href="#dev-entry-points">출발 클래스와 함수</a></li>
+<li><a href="#dev-add-notification">카메라 추가와 PRESENT</a><ul>
+<li><a href="#fig-dev-add-notification">추가에서 PRESENT까지</a></li>
+</ul>
+</li>
+<li><a href="#dev-callback-replay">콜백 등록 시점의 재알림</a><ul>
+<li><a href="#fig-dev-callback-replay">등록 시점의 재알림</a></li>
+</ul>
+</li>
+<li><a href="#dev-removal-branches">제거 알림의 분기</a><ul>
+<li><a href="#fig-dev-removal-branches">어댑터의 제거 분기</a></li>
+</ul>
+</li>
+<li><a href="#dev-temporary-acquire">임시 획득과 실제 열기</a><ul>
+<li><a href="#fig-dev-temporary-acquire">임시 획득과 열기</a></li>
+</ul>
+</li>
+<li><a href="#dev-identity-priority">ID·설정·facing의 우선순위</a><ul>
+<li><a href="#fig-dev-identity-priority">ID를 정하는 순서</a></li>
+</ul>
+</li>
+<li><a href="#dev-locks-reentrancy">잠금과 재진입의 위험</a><ul>
+<li><a href="#fig-dev-locks-reentrancy">교착이 가능한 순서</a></li>
+</ul>
+</li>
+<li><a href="#dev-return-values">계층별 반환값의 변화</a><ul>
+<li><a href="#fig-dev-return-values">카메라 열기의 -EBUSY 응답 사례</a></li>
+</ul>
+</li>
+<li><a href="#dev-test-scope">시험 범위와 남은 확인</a></li>
+</ul>
+</div>
+</nav></aside></div>
+<dialog id="search-dialog" aria-labelledby="search-title"><div class="dialog-head"><h2 id="search-title">문서 찾기</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><label for="search-input">문서·절·용어·코드 요소 검색</label><input id="search-input" type="search" autocomplete="off" placeholder="예: Pipeline, IPA, 클래스 관계"><p id="search-count" role="status"></p><ul id="search-results"></ul></dialog>
+<dialog id="diagram-dialog" aria-labelledby="diagram-title"><div class="dialog-head"><h2 id="diagram-title">클래스 관계</h2><button data-close>닫기 <kbd>Esc</kbd></button></div><div class="diagram-tools"><label for="node-search">요소 찾기</label><input id="node-search" type="search" placeholder="그림 요소·함수 이름"><output id="node-count" aria-live="polite"></output><button id="zoom-out" aria-label="축소">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="확대">+</button><button id="zoom-fit">화면에 맞춤</button><button id="zoom-reset">100%</button></div><p class="diagram-pan-hint">마우스로 끌거나 터치로 밀어서 그림을 이동합니다. '화면에 맞춤'은 그림 전체를 보는 개요 보기입니다.</p><div id="diagram-viewport" tabindex="0" role="region" aria-label="확대된 다이어그램"><div id="diagram-canvas"></div></div></dialog>
+<script id="site-config" type="application/json">{"root": "./", "mermaid": "assets/mermaid/mermaid.esm.min.mjs", "offlineSearch": [{"title": "문서 안내", "page": "문서 안내", "url": "index.html"}, {"title": "세 장의 범위", "page": "문서 안내", "url": "index.html#%EC%84%B8-%EC%9E%A5%EC%9D%98-%EB%B2%94%EC%9C%84"}, {"title": "읽는 순서", "page": "문서 안내", "url": "index.html#%EC%9D%BD%EB%8A%94-%EC%88%9C%EC%84%9C"}, {"title": "근거의 종류", "page": "문서 안내", "url": "index.html#%EA%B7%BC%EA%B1%B0%EC%9D%98-%EC%A2%85%EB%A5%98"}, {"title": "실험의 한계", "page": "문서 안내", "url": "index.html#%EC%8B%A4%ED%97%98%EC%9D%98-%ED%95%9C%EA%B3%84"}, {"title": "용어집", "page": "용어집", "url": "glossary.html"}, {"title": "빈 카메라 목록과 첫 성공", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html"}, {"title": "빈 목록의 판정", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#empty-list-verdict"}, {"title": "cam -l의 시작과 목록 결과", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#fig-empty-list-verdict"}, {"title": "지원 범위의 분류", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#support-scope-classification"}, {"title": "첫 성공의 세 경계", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#first-success-boundaries"}, {"title": "cam -c 1의 선택·획득·구성", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#fig-first-success-boundaries"}, {"title": "관찰 결과와 다음 행동", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-vendors.html#observation-next-action"}, {"title": "팩토리 선택과 핸들러 수명", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html"}, {"title": "같은 성공 코드의 다섯 실험", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#same-exit-code"}, {"title": "선호 목록의 시도 범위", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#preferred-list"}, {"title": "팩토리 시도 순서", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#fig-preferred-list"}, {"title": "공급사 handler 등록", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#vendor-registration"}, {"title": "장치 매칭 조건표", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#match-conditions"}, {"title": "장치 반환 시점", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#device-release"}, {"title": "점유와 반환의 수명", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#fig-device-release"}, {"title": "장치의 점유와 잠금 기간", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-vendors.html#view-device-release"}, {"title": "외장 카메라 알림과 배타 사용", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html"}, {"title": "알림과 열기의 차이", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#vendor-present-not-open"}, {"title": "알림 뒤의 열기 결과", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#fig-vendor-present-not-open"}, {"title": "필수·선택·미확인 구분", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#vendor-requirement-levels"}, {"title": "내장·외장 분류의 예외", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#vendor-classification-exceptions"}, {"title": "카메라를 등록할 때의 분류", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#fig-vendor-classification-exceptions"}, {"title": "첫 확인과 다음 행동", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-vendors.html#vendor-first-checks"}, {"title": "빈 카메라 목록과 첫 성공", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html"}, {"title": "빈 스냅샷의 생성 경로", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#empty-snapshot-path"}, {"title": "빈 카메라 목록의 출력 경로", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#view-empty-snapshot-path"}, {"title": "빈 목록까지의 경계", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#fig-empty-snapshot-path"}, {"title": "초기화 통지와 조회 시점", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#startup-notification-order"}, {"title": "초기화 완료 통지", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#view-startup-notification-order"}, {"title": "등록된 handler와 빈 목록", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#registered-handler-paradox"}, {"title": "팩토리 발견과 카메라 등록의 구분", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#view-registered-handler-paradox"}, {"title": "카메라 선택과 획득 실패", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#selection-acquire-fork"}, {"title": "선택 실패와 획득 실패의 갈림길", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#fig-selection-acquire-fork"}, {"title": "사용권과 반환 책임", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#ownership-release-duty"}, {"title": "캡처 정지에서 사용권 반납까지", "page": "빈 카메라 목록과 첫 성공", "url": "first-camera-check-developers.html#view-ownership-release-duty"}, {"title": "팩토리 선택과 핸들러 수명", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html"}, {"title": "팩토리 등록", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#factory-registration"}, {"title": "팩토리의 등록과 이후 조회", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#view-factory-registration"}, {"title": "팩토리 선택 순서", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#factory-selection"}, {"title": "팩토리 선택", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-factory-selection"}, {"title": "반복 매칭", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#match-loop"}, {"title": "반복과 종료", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-match-loop"}, {"title": "장치 검색 조건", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#device-match"}, {"title": "장치 판정", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-device-match"}, {"title": "점유와 잠금", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#acquire-and-lock"}, {"title": "카메라 획득", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-acquire-and-lock"}, {"title": "RkISP1의 분기", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#rkisp1-branches"}, {"title": "RkISP1 판정", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-rkisp1-branches"}, {"title": "카메라 등록과 중복 ID", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#duplicate-camera-id"}, {"title": "중복 ID 분기", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-duplicate-camera-id"}, {"title": "중복 ID 등록의 호출과 반환", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#view-duplicate-camera-id"}, {"title": "객체 수명과 지연 삭제", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#object-lifetime"}, {"title": "삭제 경로", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#fig-object-lifetime"}, {"title": "마지막 참조에서 장치 반환까지", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#view-object-lifetime"}, {"title": "테스트 범위", "page": "팩토리 선택과 핸들러 수명", "url": "pipeline-factory-handler-lifetime-developers.html#test-coverage"}, {"title": "외장 카메라 알림과 배타 사용", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html"}, {"title": "출발 클래스와 함수", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-entry-points"}, {"title": "카메라 추가와 PRESENT", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-add-notification"}, {"title": "추가에서 PRESENT까지", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-add-notification"}, {"title": "콜백 등록 시점의 재알림", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-callback-replay"}, {"title": "등록 시점의 재알림", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-callback-replay"}, {"title": "제거 알림의 분기", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-removal-branches"}, {"title": "어댑터의 제거 분기", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-removal-branches"}, {"title": "임시 획득과 실제 열기", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-temporary-acquire"}, {"title": "임시 획득과 열기", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-temporary-acquire"}, {"title": "ID·설정·facing의 우선순위", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-identity-priority"}, {"title": "ID를 정하는 순서", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-identity-priority"}, {"title": "잠금과 재진입의 위험", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-locks-reentrancy"}, {"title": "교착이 가능한 순서", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-locks-reentrancy"}, {"title": "계층별 반환값의 변화", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-return-values"}, {"title": "카메라 열기의 -EBUSY 응답 사례", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#fig-dev-return-values"}, {"title": "시험 범위와 남은 확인", "page": "외장 카메라 알림과 배타 사용", "url": "hotplug-exclusive-access-developers.html#dev-test-scope"}, {"title": "Camera list (snapshot)", "page": "용어집", "url": "glossary.html#term-camera-list-snapshot"}, {"title": "CameraManager", "page": "용어집", "url": "glossary.html#term-cameramanager"}, {"title": "pipeline handler", "page": "용어집", "url": "glossary.html#term-pipeline-handler"}, {"title": "Factory registration", "page": "용어집", "url": "glossary.html#term-factory-registration"}, {"title": "match", "page": "용어집", "url": "glossary.html#term-match"}, {"title": "MediaDevice", "page": "용어집", "url": "glossary.html#term-mediadevice"}, {"title": "Acquisition (acquire)", "page": "용어집", "url": "glossary.html#term-acquisition-acquire"}, {"title": "Release (release)", "page": "용어집", "url": "glossary.html#term-release-release"}, {"title": "CameraSession", "page": "용어집", "url": "glossary.html#term-camerasession"}, {"title": "Frame completion", "page": "용어집", "url": "glossary.html#term-frame-completion"}, {"title": "vimc", "page": "용어집", "url": "glossary.html#term-vimc"}, {"title": "API", "page": "용어집", "url": "glossary.html#term-api"}, {"title": "DEBUG", "page": "용어집", "url": "glossary.html#term-debug"}, {"title": "ID", "page": "용어집", "url": "glossary.html#term-id"}, {"title": "IPU3", "page": "용어집", "url": "glossary.html#term-ipu3"}, {"title": "IPU6", "page": "용어집", "url": "glossary.html#term-ipu6"}, {"title": "NXP", "page": "용어집", "url": "glossary.html#term-nxp"}, {"title": "RK3399", "page": "용어집", "url": "glossary.html#term-rk3399"}, {"title": "USB", "page": "용어집", "url": "glossary.html#term-usb"}, {"title": "UVC", "page": "용어집", "url": "glossary.html#term-uvc"}, {"title": "V4L2", "page": "용어집", "url": "glossary.html#term-v4l2"}, {"title": "WSL", "page": "용어집", "url": "glossary.html#term-wsl"}, {"title": "Preferred pipeline list", "page": "용어집", "url": "glossary.html#term-preferred-pipeline-list"}, {"title": "DeviceMatch", "page": "용어집", "url": "glossary.html#term-devicematch"}, {"title": "Media entity", "page": "용어집", "url": "glossary.html#term-media-entity"}, {"title": "Device node", "page": "용어집", "url": "glossary.html#term-device-node"}, {"title": "Device lock", "page": "용어집", "url": "glossary.html#term-device-lock"}, {"title": "Weak reference", "page": "용어집", "url": "glossary.html#term-weak-reference"}, {"title": "Deferred deletion", "page": "용어집", "url": "glossary.html#term-deferred-deletion"}, {"title": "AI", "page": "용어집", "url": "glossary.html#term-ai"}, {"title": "DW100", "page": "용어집", "url": "glossary.html#term-dw100"}, {"title": "IPA", "page": "용어집", "url": "glossary.html#term-ipa"}, {"title": "ISP", "page": "용어집", "url": "glossary.html#term-isp"}, {"title": "SDD", "page": "용어집", "url": "glossary.html#term-sdd"}, {"title": "HAL", "page": "용어집", "url": "glossary.html#term-hal"}, {"title": "Hotplug", "page": "용어집", "url": "glossary.html#term-hotplug"}, {"title": "PRESENT", "page": "용어집", "url": "glossary.html#term-present"}, {"title": "NOT_PRESENT", "page": "용어집", "url": "glossary.html#term-not_present"}, {"title": "Callback", "page": "용어집", "url": "glossary.html#term-callback"}, {"title": "Facing", "page": "용어집", "url": "glossary.html#term-facing"}, {"title": "Reentrancy", "page": "용어집", "url": "glossary.html#term-reentrancy"}, {"title": "Deadlock", "page": "용어집", "url": "glossary.html#term-deadlock"}, {"title": "EXTERNAL", "page": "용어집", "url": "glossary.html#term-external"}, {"title": "SKIP", "page": "용어집", "url": "glossary.html#term-skip"}, {"title": "EBUSY", "page": "용어집", "url": "glossary.html#term-ebusy"}, {"title": "EUSERS", "page": "용어집", "url": "glossary.html#term-eusers"}], "terms": "5af4bcd313"}</script><script defer src="./assets/site.js?v=336595ef43"></script><script defer src="./assets/reader-tools.js?v=336595ef43"></script></body></html>

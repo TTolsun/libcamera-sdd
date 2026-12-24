@@ -1,0 +1,373 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External camera notifications and exclusive use</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>External camera notifications and exclusive use</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<summary>Terms in this document: API, ID, PRESENT, EXTERNAL and 6 more</summary>
+<ul>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
+<li><strong>EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
+<li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
+<li><strong>HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
+<li><strong>EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
+<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
+<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-dev-entry-points">Starting classes and functions</h2>
+<p><strong>Key point:</strong> The notification signals belong to the core API, while <code>PRESENT</code>, <code>NOT_PRESENT</code>, and integer IDs belong to libcamera's Android adapter.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Functions to read first</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Class"><code>CameraManager::Private</code></td>
+<td data-label="Functions to read first"><code>addCamera</code>, <code>removeCamera</code></td>
+<td data-label="Role">Changes the list, then emits the <code>cameraAdded</code> and <code>cameraRemoved</code> signals.</td>
+</tr>
+<tr>
+<td data-label="Class"><code>CameraHalManager</code></td>
+<td data-label="Functions to read first"><code>cameraAdded</code>, <code>cameraRemoved</code>, <code>setCallbacks</code>, <code>open</code></td>
+<td data-label="Role">Assigns IDs and reports status to Android.</td>
+</tr>
+<tr>
+<td data-label="Class"><code>CameraDevice</code></td>
+<td data-label="Functions to read first"><code>initialize</code>, <code>open</code>, <code>close</code></td>
+<td data-label="Role">Prepares static information and handles the real open.</td>
+</tr>
+<tr>
+<td data-label="Class"><code>Camera</code></td>
+<td data-label="Functions to read first"><code>acquire</code>, <code>release</code>, <code>disconnect</code></td>
+<td data-label="Role">Manages usage rights and the disconnected state.</td>
+</tr>
+<tr>
+<td data-label="Class"><code>PipelineHandler</code></td>
+<td data-label="Functions to read first"><code>acquire</code>, <code>release</code>, <code>disconnect</code></td>
+<td data-label="Role">Handles device locking and disconnection notices.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Representative flow:</strong> Follow the order of callback registration, external camera connection, notification, opening, and removal. The sections below explain the branches in this order one by one.</p>
+<p>The Android adapter description in this chapter is the result of static cross-checking. No Android build or hardware execution was performed.</p>
+<h2 id="d1-dev-add-notification">Camera addition and PRESENT</h2>
+<p><strong>Key point:</strong> <code>cameraAdded</code>, when initialization and list registration succeed and <code>callbacks_</code> exists, sends <code>PRESENT</code>.</p>
+<ol>
+<li><code>addCamera</code> checks for a duplicate ID string and adds the camera to the list.</li>
+<li>It releases the lock, then emits the <code>cameraAdded</code> signal.</li>
+<li><code>CameraHalManager</code> determines the classification, creates a <code>CameraDevice</code>, and calls <code>initialize</code>.</li>
+<li>On success, it is added to <code>cameras_</code>.</li>
+<li>If <code>callbacks_</code> exists, <code>PRESENT</code> is sent.</li>
+</ol>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>The notification at this point has no ID condition. So an internal camera added after callback registration also receives <code>PRESENT</code>.</li>
+<li>Without a callback, the camera stays in the list and only the notification is not sent.</li>
+<li>If initialization fails, there is neither list registration nor notification.</li>
+</ul>
+<h3 id="d1-fig-dev-add-notification">From addition to PRESENT</h3>
+<p>The notification at addition time has no condition that the ID be 1000 or higher.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="From addition to PRESENT" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 748" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="748" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">From addition to PRESENT</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraManager · Add to list, then signal</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager · Add to list, then signal</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">No duplicate ID</text></g><g class="node" data-refs="v1&gt;v2"><title>cameraAdded</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">cameraAdded</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Classify and initialize</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Classify and initialize</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Required config satisfied</text></g><g class="node" data-refs="v2&gt;v3"><title>Success</title><path d="M396 299V311H207V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Success</text></g><g class="node" data-refs="v2&gt;v4"><title>Failure</title><path d="M396 299V311H585V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Failure</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Register in cameras_</title><rect x="26.0" y="376" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="402" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Register</text><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">in cameras_</text><text x="207.0" y="458" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Init succeeds</text></g><g class="node" data-refs="v4"><title>CameraHalManager · Return without notification</title><rect x="404.0" y="376" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="402" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Return</text><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">without notification</text><text x="585.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">Init fails</text></g><g class="node" data-refs="v3&gt;v5"><title>Callback exists</title><path d="M207 474V486H207V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Callback exists</text></g><g class="node" data-refs="v3&gt;v6"><title>No callback</title><path d="M207 474V486H585V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No callback</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Call PRESENT</title><rect x="26.0" y="551" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Call</text><text x="207.0" y="605" text-anchor="middle" font-size="17" fill="white" font-weight="700">PRESENT</text><text x="207.0" y="633" text-anchor="middle" font-size="15" fill="white" font-weight="500">callbacks_ exists</text></g><g class="node" data-refs="v6"><title>CameraHalManager · Keep registration only</title><rect x="404.0" y="551" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Keep</text><text x="585.0" y="605" text-anchor="middle" font-size="17" fill="white" font-weight="700">registration only</text><text x="585.0" y="633" text-anchor="middle" font-size="15" fill="white" font-weight="500">No callbacks_</text></g></g><path d="M24 665H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="689" r="3" fill="#c22e09"/><text x="47" y="694" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The notification at addition time has no condition that the ID be 1000 or</text><text x="47" y="720" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">higher.</text></svg></pre>
+<h2 id="d1-dev-callback-replay">Re-notification at callback registration</h2>
+<p><strong>Key point:</strong> <code>setCallbacks</code> re-sends <code>PRESENT</code> only for cameras already in the list whose ID is 1000 or higher.</p>
+<p><strong>Reason:</strong> According to the code comment, internal cameras are assumed to already exist when the Android framework loads the module. External cameras can be discovered before the callback, so they are notified explicitly.</p>
+<p><strong>Example:</strong> If you plug in an external camera first and register the callback later, the notification arrives within the registering call.</p>
+<p><strong>Cautions</strong></p>
+<ul>
+<li><code>callbacks_</code> assignment, relative to taking <code>mutex_</code>, happens <strong>before</strong>. Overlap with add, remove, or open on another thread makes the access unsynchronized.</li>
+<li>If it overlaps with add processing, <code>PRESENT</code> for the same camera may be sent twice. Do not assume "exactly once".</li>
+<li>Registering the callback again can repeat the external notifications.</li>
+</ul>
+<p>The two items about races are static inference and were not reproduced. Whether the framework serializes the calls has not been checked.</p>
+<h3 id="d1-fig-dev-callback-replay">Re-notification at registration</h3>
+<p>Callbacks are stored before the lock is taken.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Re-notification at registration" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 694" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="694" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Re-notification at registration</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Framework · setCallbacks call</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Framework · setCallbacks call</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Prepare module for use</text></g><g class="node" data-refs="v1&gt;v2"><title>Entry</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Entry</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Store callbacks_</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Store callbacks_</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Before lock</text></g><g class="node" data-refs="v2&gt;v3"><title>Lock acquired</title><path d="M396 299V360H396V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Lock acquired</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Iterate list</title><rect x="126.0" y="376" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="402" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Iterate list</text><text x="396.0" y="430" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Acquire mutex_</text></g><g class="node" data-refs="v3&gt;v4"><title>External</title><path d="M396 446V458H207V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">External</text></g><g class="node" data-refs="v3&gt;v5"><title>Internal</title><path d="M396 446V458H585V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Internal</text></g><g class="node" data-refs="v4"><title>CameraHalManager · Resend PRESENT</title><rect x="26.0" y="523" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Resend</text><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">PRESENT</text><text x="207.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID 1000 or higher</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Skip resend</title><rect x="404.0" y="523" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Skip</text><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">resend</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID below 1000</text></g></g><path d="M24 637H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="661" r="3" fill="#c22e09"/><text x="47" y="666" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Callbacks are stored before the lock is taken.</text></svg></pre>
+<h2 id="d1-dev-removal-branches">Branches of removal notification</h2>
+<p><strong>Key point:</strong> Removing an external camera in the list while there is no callback dereferences a null pointer. The notification is not simply dropped.</p>
+<p><strong>Removal order</strong></p>
+<ol>
+<li><code>Camera::disconnect</code> changes a running state to <code>Configured</code>, marks the camera as disconnected, then emits the <code>disconnected</code> signal.</li>
+<li><code>removeCamera</code> deletes it from the manager's list and emits the <code>cameraRemoved</code> signal.</li>
+<li>The adapter looks it up in its own list. If it is absent, it returns immediately.</li>
+<li>If the ID is 1000 or higher, it calls <code>NOT_PRESENT</code> without a null check on the callback.</li>
+<li>It deletes the <code>CameraDevice</code>.</li>
+</ol>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>If the ID is below 1000, it is deleted without calling the callback.</li>
+<li>Removal before callback registration cannot be considered safe. The actual symptom and whether it occurs on Android have not been checked.</li>
+<li>It deletes without checking whether the camera is open or running. There is a risk that the device structure passed to the framework, and its <code>priv</code> pointer, point to a deleted object.</li>
+<li>Removal can also intervene after <code>open</code> releases the lock and before the entry point uses the returned object.</li>
+</ul>
+<p>On a disconnected <code>Camera</code>, a new <code>acquire</code> call gives <code>-ENODEV</code>. However, <code>release</code> is allowed even in the disconnected state. So do not generalize that "all calls fail after disconnection". Handling of pending requests is marked as remaining work.</p>
+<h3 id="d1-fig-dev-removal-branches">Adapter removal branch</h3>
+<p>It does not check whether the camera is open or running before deletion.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Adapter removal branch" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1030" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1030" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Adapter removal branch</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>CameraHalManager · Search list</title><rect x="24" y="82" width="320" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Search</text><text x="184.0" y="136" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">list</text><text x="184.0" y="164" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">cameraRemoved received</text></g><g class="node" data-refs="v1&gt;v2"><title>Not registered</title><path d="M352 100h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="104" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Not registered</text><text x="392" y="129" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · Return</text><text x="392" y="156" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">immediately</text></g><g class="node" data-refs="v1&gt;v3"><title>Internal</title><path d="M352 207h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="211" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Internal</text><text x="392" y="236" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · Delete without</text><text x="392" y="263" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">notification</text></g><g class="node" data-refs="v1&gt;v4"><title>Callback exists</title><path d="M352 314h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="318" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Callback exists</text><text x="392" y="343" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · NOT_PRESENT,</text><text x="392" y="370" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">then delete</text></g><g class="node" data-refs="v1&gt;v5"><title>No callback</title><path d="M352 421h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="425" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">No callback</text><text x="392" y="450" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">CameraHalManager · Null dereference</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Return immediately</title><rect x="24" y="497" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="523" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Return</text><text x="184.0" y="551" text-anchor="middle" font-size="17" fill="white" font-weight="700">immediately</text><text x="184.0" y="579" text-anchor="middle" font-size="15" fill="white" font-weight="500">Not in list</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Delete without notification</title><rect x="24" y="609" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="635" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Delete</text><text x="184.0" y="663" text-anchor="middle" font-size="17" fill="white" font-weight="700">without notification</text><text x="184.0" y="691" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID below 1000</text></g><g class="node" data-refs="v4"><title>CameraHalManager · NOT_PRESENT, then delete</title><rect x="24" y="721" width="320" height="126" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="747" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager ·</text><text x="184.0" y="775" text-anchor="middle" font-size="17" fill="white" font-weight="700">NOT_PRESENT, then</text><text x="184.0" y="803" text-anchor="middle" font-size="17" fill="white" font-weight="700">delete</text><text x="184.0" y="831" text-anchor="middle" font-size="15" fill="white" font-weight="500">External, callbacks set</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Null dereference</title><rect x="24" y="861" width="320" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="887" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Null</text><text x="184.0" y="915" text-anchor="middle" font-size="17" fill="white" font-weight="700">dereference</text><text x="184.0" y="943" text-anchor="middle" font-size="15" fill="white" font-weight="500">External, no callbacks</text></g><path d="M24 973H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="997" r="3" fill="#c22e09"/><text x="47" y="1002" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">It does not check whether the camera is open or running before deletion.</text></svg></pre>
+<h2 id="d1-dev-temporary-acquire">Temporary acquisition and real open</h2>
+<p><strong>Key point:</strong> <code>acquire</code> is also called when a camera is registered, but this is not an open.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Call site</th>
+<th>Behavior after acquisition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Item">Temporary acquisition for initialization</td>
+<td data-label="Call site">Capability information initialization reached from <code>initialize</code></td>
+<td data-label="Behavior after acquisition">Builds the stream configuration and static metadata, then calls <code>release</code>.</td>
+</tr>
+<tr>
+<td data-label="Item">Real open</td>
+<td data-label="Call site"><code>CameraDevice::open</code></td>
+<td data-label="Behavior after acquisition">Fills in the device structure and keeps usage rights until <code>close</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reason:</strong> Building static information requires brief access to the device, and that information is queried before opening.</p>
+<p><strong>Example:</strong> If another process has the device locked at registration time, temporary acquisition fails. In this case the camera is not registered and there is no <code>PRESENT</code>.</p>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>Even if temporary acquisition succeeded, usage rights may not be obtainable at a later open.</li>
+<li><code>close</code> calls <code>stop</code> and then <code>release</code>. The case where the object is deleted first falls under the removal risk above.</li>
+</ul>
+<h3 id="d1-fig-dev-temporary-acquire">Temporary acquisition and opening</h3>
+<p>The acquisition made during registration is released, and the camera is acquired again on open.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Temporary acquisition and opening" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 748" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="748" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Temporary acquisition and opening</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraDevice · Temporary acquire</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraDevice · Temporary acquire</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During registration</text></g><g class="node" data-refs="v1&gt;v2"><title>Success</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Success</text></g><g class="node" data-refs="v1&gt;v3"><title>Failure</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Failure</text></g><g class="node" data-refs="v2"><title>Initialize capabilities · release after info creation</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Initialize capabilities ·</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">release after info creation</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Acquisition succeeded</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Abort registration</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Abort</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">registration</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Acquisition failed</text></g><g class="node" data-refs="v2&gt;v4"><title>Later open</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Later open</text></g><g class="node" data-refs="v4"><title>CameraDevice · acquire in open</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraDevice · acquire in open</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Open request after registration</text></g><g class="node" data-refs="v4&gt;v5"><title>Success</title><path d="M396 474V486H207V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Success</text></g><g class="node" data-refs="v4&gt;v6"><title>Failure</title><path d="M396 474V486H585V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Failure</text></g><g class="node" data-refs="v5"><title>CameraDevice · Keep acquisition</title><rect x="26.0" y="551" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraDevice · Keep</text><text x="207.0" y="605" text-anchor="middle" font-size="17" fill="white" font-weight="700">acquisition</text><text x="207.0" y="633" text-anchor="middle" font-size="15" fill="white" font-weight="500">Acquisition succeeded</text></g><g class="node" data-refs="v6"><title>CameraDevice · Return error</title><rect x="404.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraDevice · Return error</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">Acquisition failed</text></g></g><path d="M24 665H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="689" r="3" fill="#c22e09"/><text x="47" y="694" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The acquisition made during registration is released, and the camera is</text><text x="47" y="720" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">acquired again on open.</text></svg></pre>
+<h2 id="d1-dev-identity-priority">Precedence of ID, configuration, and facing</h2>
+<p><strong>Key point:</strong> ID classification and facing determination are separate steps.</p>
+<p><strong>ID classification</strong></p>
+<ol>
+<li>If the same ID string has been seen, the previous integer ID and classification are reused.</li>
+<li>A new camera whose <code>Location</code> is External is an external candidate; anything else (including a missing property) is an internal candidate.</li>
+<li>If a new external candidate has a configuration entry that specifies facing, it is changed to internal.</li>
+<li>Internal cameras require a configuration file and an entry. External cameras can do without them.</li>
+<li>Internal cameras are numbered from 0, external cameras from 1000.</li>
+</ol>
+<p><strong>Facing and orientation</strong></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Location</code> is Front or Back</td>
+<td>The property takes precedence. If it differs from the configuration, only a warning is logged.</td>
+</tr>
+<tr>
+<td><code>Location</code> is External</td>
+<td>The configured facing is used; if none, EXTERNAL.</td>
+</tr>
+<tr>
+<td>No <code>Location</code></td>
+<td>The configured value is used.</td>
+</tr>
+<tr>
+<td><code>Rotation</code> present</td>
+<td>Uses <code>(360 - 값) % 360</code>.</td>
+</tr>
+<tr>
+<td>No <code>Rotation</code></td>
+<td>The configured value is used; 0 if there is no configuration.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>The configuration accepts only front and back as location, and rotation must be at least 0 and less than 360. If any one is violated, the whole file is invalid.</li>
+<li>A configuration file that exists but cannot be opened is treated like a missing file.</li>
+<li>An external camera without a configuration entry also leaves an error log saying it is "not described in the configuration". Do not judge from this log alone that registration failed.</li>
+<li>The ID mapping exists only in process memory and remains after removal. It is not guaranteed to be the same after a port change or restart.</li>
+<li>If initialization of a new camera fails, the mapping and counts are not updated.</li>
+</ul>
+<h3 id="d1-fig-dev-identity-priority">Order of ID selection</h3>
+<p>A candidate number is stored as a new mapping only if initialization succeeds.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Order of ID selection" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 601" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="601" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Order of ID selection</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraHalManager · Look up ID string</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Look up ID string</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Camera added</text></g><g class="node" data-refs="v1&gt;v2"><title>Seen before</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Seen before</text></g><g class="node" data-refs="v1&gt;v3"><title>First seen</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">First seen</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Reuse previous ID</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Reuse</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">previous ID</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Existing entry</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Check location and config</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Check</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">location and config</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">New camera</text></g><g class="node" data-refs="v3&gt;v4"><title>From 1000</title><path d="M585 327V339H207V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">From 1000</text></g><g class="node" data-refs="v3&gt;v5"><title>From 0</title><path d="M585 327V339H585V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">From 0</text></g><g class="node" data-refs="v4"><title>CameraHalManager · External number candidate</title><rect x="26.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · External</text><text x="207.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">number candidate</text><text x="207.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">External location, no config</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Internal number candidate</title><rect x="404.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Internal</text><text x="585.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">number candidate</text><text x="585.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">Otherwise, or config specified</text></g></g><path d="M24 518H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="542" r="3" fill="#c22e09"/><text x="47" y="547" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A candidate number is stored as a new mapping only if initialization</text><text x="47" y="573" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">succeeds.</text></svg></pre>
+<h2 id="d1-dev-locks-reentrancy">Locking and reentrancy risks</h2>
+<p><strong>Key point:</strong> The adapter waits for work on another thread, or calls framework callbacks, while holding <code>mutex_</code>.</p>
+<p><strong>Possible deadlock</strong></p>
+<ol>
+<li><code>open</code> takes <code>mutex_</code>.</li>
+<li><code>Camera::acquire</code> sends a blocking call to the <code>CameraManager</code> thread and waits for completion.</li>
+<li>If that thread, in <code>cameraAdded</code> or <code>cameraRemoved</code>, is waiting for the same <code>mutex_</code>, they wait for each other.</li>
+</ol>
+<p>Temporary acquisition during registration already runs on the <code>CameraManager</code> thread, so the blocking call becomes a direct call.</p>
+<p><strong>Reentrancy risk</strong></p>
+<p>The add, remove, and re-notification callbacks are called inside the lock. <code>mutex_</code> is not a recursive lock, so it is unsafe for a callback to call <code>open</code> or <code>getCameraInfo</code> synchronously on the same thread.</p>
+<p><strong>Caution:</strong> Both risks are static inference. They were not reproduced, and whether the framework actually reenters synchronously was not checked.</p>
+<h3 id="d1-fig-dev-locks-reentrancy">Ordering that can deadlock</h3>
+<p>This is a possibility identified by static reasoning, not a reproduced result.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Ordering that can deadlock" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 573" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="573" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Ordering that can deadlock</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Calling thread · Acquire mutex_</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Acquire mutex_</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Enter open</text></g><g class="node" data-refs="v1&gt;v2"><title>Events overlap</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Events overlap</text></g><g class="node" data-refs="v1&gt;v3"><title>Open continues</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Open continues</text></g><g class="node" data-refs="v2"><title>CameraManager thread · Wait for mutex_</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager thread · Wait</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">for mutex_</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Addition or removal overlaps open</text></g><g class="node" data-refs="v3"><title>Calling thread · Wait in blocking acquire</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Wait in</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">blocking acquire</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Other thread</text></g><g class="node" data-refs="v2&gt;v4"><title>Lock not released</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Lock not released</text></g><g class="node" data-refs="v3&gt;v4"><title>No response</title><path d="M585 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No response</text></g><g class="node" data-refs="v4"><title>Two threads · Mutual wait</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Two threads · Mutual wait</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">Both conditions above hold at once</text></g></g><path d="M24 490H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="514" r="3" fill="#c22e09"/><text x="47" y="519" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a possibility identified by static reasoning, not a reproduced</text><text x="47" y="545" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">result.</text></svg></pre>
+<h2 id="d1-dev-return-values">How return values change across layers</h2>
+<p><strong>Key point:</strong> Causes in lower layers are merged or discarded as they propagate upward.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Condition</th>
+<th>Return</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Layer"><code>CameraHalManager::open</code></td>
+<td data-label="Condition">No callback or no such ID</td>
+<td data-label="Return"><code>-ENODEV</code></td>
+</tr>
+<tr>
+<td data-label="Layer"><code>Camera::acquire</code></td>
+<td data-label="Condition">Disconnected</td>
+<td data-label="Return"><code>-ENODEV</code></td>
+</tr>
+<tr>
+<td data-label="Layer"><code>Camera::acquire</code></td>
+<td data-label="Condition">Not in the Available state</td>
+<td data-label="Return"><code>-EBUSY</code></td>
+</tr>
+<tr>
+<td data-label="Layer"><code>PipelineHandler::acquire</code></td>
+<td data-label="Condition">Device lock failure or <code>acquireDevice</code> failure</td>
+<td data-label="Return"><code>false</code>, <code>-EBUSY</code> at the upper level</td>
+</tr>
+<tr>
+<td data-label="Layer">Android open entry point</td>
+<td data-label="Condition"><code>-EBUSY</code></td>
+<td data-label="Return"><code>-EUSERS</code></td>
+</tr>
+<tr>
+<td data-label="Layer">Android open entry point</td>
+<td data-label="Condition">Other errors</td>
+<td data-label="Return">Passed through as is</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Scope of exclusivity</strong></p>
+<ul>
+<li>The handler's first acquisition locks all related media devices. Locking fails if a file descriptor is invalid or <code>lockf</code> fails.</li>
+<li>Within the same process, <code>useCount_</code> is shared, and the last <code>release</code> unlocks.</li>
+<li>Even if the log says "in use by another process", it may be an <code>acquireDevice</code> failure.</li>
+</ul>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>When opening fails, <code>*device</code> is not written, and there is no notification withdrawal or retry.</li>
+<li><code>hal_init</code> discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.</li>
+<li>The open entry point does not check the <code>atoi</code> result, so a non-numeric name can be interpreted as 0.</li>
+</ul>
+<h3 id="d1-fig-dev-return-values">Camera open returning -EBUSY</h3>
+<p>A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSERS, while other errors are passed through unchanged.</p>
+<pre class="mermaid"><svg data-view="sequence" aria-label="Camera open returning -EBUSY" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 479" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="479" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Camera open returning -EBUSY</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">HAL</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Manager</text><g class="node" data-refs="v1"><title>HAL · Request camera open</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Request camera open · Passes camera ID and</text><text x="396" y="222" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">module</text><path d="M96 241H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 236L696 241l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>Device open yields -EBUSY</title><text x="396" y="283" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Device open yields -EBUSY]</text></g><g class="node" data-refs="v2"><title>Manager · Return -EBUSY</title><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return -EBUSY · HAL maps it to -EUSERS for</text><text x="396" y="349" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">its caller; other errors stay unchanged</text><path d="M696 368H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 363L96 368l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V390" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V390" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 396H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="420" r="3" fill="#c22e09"/><text x="47" y="425" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A case where Manager returns -EBUSY to HAL. HAL passes it to its</text><text x="47" y="451" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">caller as -EUSERS, while other errors are passed through unchanged.</text></svg></pre>
+<h2 id="d1-dev-test-scope">Test scope and remaining checks</h2>
+<p><strong>Key point:</strong> All tests in this WSL environment were skipped. They did not pass.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Scope it is meant to check</th>
+<th>Result this time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Test"><code>hotplug-cameras</code></td>
+<td data-label="Scope it is meant to check">Checks that, after UVC is unbound and bound, the <code>CameraManager</code> removal and addition signals are each received within 1000ms.</td>
+<td data-label="Result this time">SKIP(77) because <code>uvcvideo</code> was not loaded.</td>
+</tr>
+<tr>
+<td data-label="Test"><code>statemachine</code></td>
+<td data-label="Scope it is meant to check">Checks camera state transitions and calls in invalid states.</td>
+<td data-label="Result this time">SKIP(77) because there was no device.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Neither test verifies the adapter's <code>PRESENT</code> notification, ID classification, missing callbacks, concurrency, or removal of an open device.</p>
+<p><strong>Integration tests to add first</strong></p>
+<ol>
+<li>External camera addition and removal before callback registration</li>
+<li>Classification by configuration and ID on reconnection</li>
+<li>Return values on open failure</li>
+<li>Race between open and removal</li>
+<li>Removal of an open device</li>
+</ol>
+<p><strong>Next action:</strong> <code>cameraRemoved</code>: in the <code>NOT_PRESENT</code> call, first check the internal code for a <code>callbacks_</code> null check.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
