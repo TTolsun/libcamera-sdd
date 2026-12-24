@@ -1,0 +1,229 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External camera notifications and exclusive use</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-vendors.md" download="hotplug-exclusive-access-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>External camera notifications and exclusive use</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<summary>Terms in this document: ID, USB, UVC, HAL</summary>
+<ul>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
+<li><strong>HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-vendor-present-not-open">The difference between notification and opening</h2>
+<p><strong>Scene (a hypothetical for explanation):</strong> An external camera was connected and the product received a <code>PRESENT</code> notification. However, opening the camera immediately afterwards failed.</p>
+<p><strong>Immediate judgment:</strong> <code>PRESENT</code> is a notification that "the camera has been registered in the list", not a guarantee that opening will succeed. Open failures must still be handled after the notification.</p>
+<p><strong>Conditions for the notification</strong></p>
+<ul>
+<li>During registration, the camera must be acquired temporarily and its capability information read successfully. If acquisition or stream/metadata initialization fails, the camera is not added to the list and there is no notification. No automatic retry after this failure has been identified.</li>
+<li>If a callback already exists at registration, <code>PRESENT</code> is received immediately.</li>
+<li>An external camera (ID 1000 or higher) registered before the callback receives <code>PRESENT</code> when the callback is registered, provided it is still in the list. So connecting it first does not by itself cause the notification to be missed.</li>
+</ul>
+<p><strong>Why opening can fail separately:</strong> An open request is checked again at that moment.</p>
+<ol>
+<li>The notification callback must be registered.</li>
+<li>The camera with the requested ID must still be in the list.</li>
+<li>Exclusive use of the camera must be newly obtained at that time.</li>
+</ol>
+<p><strong>Caution:</strong> Even if opening fails, no behavior that cancels the earlier notification or retries automatically has been identified. The product must decide whether to retry and how to inform the user.</p>
+<p>This description results from reading and cross-checking the code of the public Android adapter. It was not confirmed by running it on an Android device.</p>
+<h3 id="d1-fig-vendor-present-not-open">Open results after notification</h3>
+<p>If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Open results after notification" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 720" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="720" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Open results after notification</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Adapter · External camera registration</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Adapter · External camera registration</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Acquire and init succeed</text></g><g class="node" data-refs="v1&gt;v2"><title>Callback exists</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Callback exists</text></g><g class="node" data-refs="v1&gt;v3"><title>No callback</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No callback</text></g><g class="node" data-refs="v2"><title>Adapter · Immediate PRESENT</title><rect x="26.0" y="229" width="362" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Adapter · Immediate PRESENT</text><text x="207.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Callback exists at cameraAdded</text></g><g class="node" data-refs="v3"><title>Adapter · PRESENT from setCallbacks</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Adapter · PRESENT from</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">setCallbacks</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Called later, camera still listed</text></g><path d="M207 299V327" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v4"><title>After notification</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">After notification</text></g><g class="node" data-refs="v3&gt;v4"><title>After notification</title><path d="M585 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">After notification</text></g><g class="node" data-refs="v4"><title>Framework · Open request</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Framework · Open request</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Depends on product behavior</text></g><g class="node" data-refs="v4&gt;v5"><title>Checks pass</title><path d="M396 474V486H207V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Checks pass</text></g><g class="node" data-refs="v4&gt;v6"><title>Checks fail</title><path d="M396 474V486H585V548m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="491" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="507" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Checks fail</text></g><g class="node" data-refs="v5"><title>Adapter · Open succeeds</title><rect x="26.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Open succeeds</text><text x="207.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID exists, acquire succeeds</text></g><g class="node" data-refs="v6"><title>Adapter · Return error</title><rect x="404.0" y="551" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Return error</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">No ID or acquire fails</text></g></g><path d="M24 637H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="661" r="3" fill="#c22e09"/><text x="47" y="666" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">If acquisition or initialization fails during registration, there is no</text><text x="47" y="692" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">notification, and opening can still fail after a notification is received.</text></svg></pre>
+<h2 id="d1-vendor-requirement-levels">Required, optional, and unconfirmed</h2>
+<p>The table below is a starting point for comparison with customer requirements. "Required" means an item in the public requirements documentation; it does not mean that the implementation has been verified.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Item</th>
+<th>What has been checked so far</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Item">Required</td>
+<td data-label="Item">Support for connection and disconnection (hotplug)</td>
+<td data-label="What has been checked so far">The add and remove notification paths were confirmed in the code.</td>
+</tr>
+<tr>
+<td data-label="Item">Required</td>
+<td data-label="Item">Each camera is used by only one process at a time</td>
+<td data-label="What has been checked so far">The path that obtains exclusive use on open was confirmed in the code.</td>
+</tr>
+<tr>
+<td data-label="Item">Optional (product decision)</td>
+<td data-label="Item">Whether to offer external cameras as a product feature</td>
+<td data-label="What has been checked so far">The adapter can also register an external camera that has no configuration entry.</td>
+</tr>
+<tr>
+<td data-label="Item">Optional (product decision)</td>
+<td data-label="Item">Concurrent use of multiple cameras</td>
+<td data-label="What has been checked so far">The product scenario must be defined first.</td>
+</tr>
+<tr>
+<td data-label="Item">Unconfirmed</td>
+<td data-label="Item">Whether the desired camera combination actually works concurrently</td>
+<td data-label="What has been checked so far">There is no verification using devices.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cautions for concurrent use</strong></p>
+<ul>
+<li>Cameras that share the same hardware processing path may be unavailable to another process while one process is using them. The other process can still list them.</li>
+<li>The public adapter leaves "conflicting devices" empty in the camera information and reports a resource cost of 0. Do not conclude from these values that concurrent use is possible.</li>
+</ul>
+<h2 id="d1-vendor-classification-exceptions">Exceptions to internal/external classification</h2>
+<p><strong>Key point:</strong> A camera connected over USB is not always treated as "external". Also, when it reconnects with the same camera identifier within the same process, it keeps its previous ID and classification.</p>
+<p><strong>Reason:</strong> Some cameras, such as a UVC camera built into a laptop, are reported as external even though they are fixed to the device. A code comment states the intent that the location can be specified in a configuration file to correct this.</p>
+<p>In the table below, classification based on configuration applies to a new camera, that is, a camera that has never been registered successfully in this process.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reported as external and there is no configuration entry.</td>
+<td>Registration is attempted as external.</td>
+</tr>
+<tr>
+<td>Reported as external, but the configuration specifies front or back.</td>
+<td>Classified as internal and registration is attempted.</td>
+</tr>
+<tr>
+<td>Internal candidate, but there is no configuration file or matching entry.</td>
+<td>Not registered, and there is no notification.</td>
+</tr>
+<tr>
+<td>The configuration file content is invalid.</td>
+<td>Internal initialization is aborted and neither internal nor external cameras are registered. The module <code>init</code> returns success (0), so this does not show up as an error code. Check for the <code>HAL configuration file is not valid</code> log.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>When the device-reported location differs from the configuration:</strong> If the device reports front or back and the configuration value differs, the value reported by the device is used, not the configuration. In this case, check for the <code>Camera location does not match configuration file</code> warning log. The configuration value takes precedence when the device reports external.</p>
+<p><strong>Notifications on reconnection</strong></p>
+<ul>
+<li>A camera classified as internal does not increase the reported camera count again.</li>
+<li>If there is a callback and re-registration succeeds, an internal camera also sends a <code>PRESENT</code> notification.</li>
+<li>It has not been confirmed whether the camera identifier stays the same when connected to a different port.</li>
+</ul>
+<p><strong>Cautions</strong></p>
+<ul>
+<li>A new camera with no location information at all is treated as an internal candidate.</li>
+<li>Removing an internal camera does not send a <code>NOT_PRESENT</code> notification, and the reported camera count does not decrease.</li>
+</ul>
+<h3 id="d1-fig-vendor-classification-exceptions">Classification at camera registration</h3>
+<p>A previously seen camera is not reclassified, and even when registration is attempted, there is no notification if initialization fails.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Classification at camera registration" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 655" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="655" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Classification at camera registration</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Adapter · Check camera identifier</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Adapter · Check camera identifier</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Config file not invalid</text></g><g class="node" data-refs="v1&gt;v2"><title>Seen identifier</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Seen identifier</text></g><g class="node" data-refs="v1&gt;v3"><title>New identifier</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">New identifier</text></g><g class="node" data-refs="v2"><title>Adapter · Retry with previous ID and class</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Retry with previous</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">ID and class</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Seen camera</text></g><g class="node" data-refs="v3"><title>Adapter · Check location and config</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Adapter · Check location and</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">config</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">New camera</text></g><g class="node" data-refs="v3&gt;v4"><title>Keep external</title><path d="M585 327V339H144V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="226" height="27" rx="0" fill="white" stroke="none"/><text x="144" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Keep external</text></g><g class="node" data-refs="v3&gt;v5"><title>Classify as internal</title><path d="M585 327V339H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="283.0" y="344" width="226" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Classify as internal</text></g><g class="node" data-refs="v3&gt;v6"><title>No entry</title><path d="M585 327V339H648V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="535.0" y="344" width="226" height="27" rx="0" fill="white" stroke="none"/><text x="648" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No entry</text></g><g class="node" data-refs="v4"><title>Adapter · Try external registration</title><rect x="26.0" y="404" width="236" height="152" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="144.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Try</text><text x="144.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">external</text><text x="144.0" y="486" text-anchor="middle" font-size="17" fill="white" font-weight="700">registration</text><text x="144.0" y="514" text-anchor="middle" font-size="15" fill="white" font-weight="500">External location, no</text><text x="144.0" y="540" text-anchor="middle" font-size="15" fill="white" font-weight="500">configured location</text></g><g class="node" data-refs="v5"><title>Adapter · Try internal registration</title><rect x="278.0" y="404" width="236" height="152" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Try</text><text x="396.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">internal</text><text x="396.0" y="486" text-anchor="middle" font-size="17" fill="white" font-weight="700">registration</text><text x="396.0" y="514" text-anchor="middle" font-size="15" fill="white" font-weight="500">Configured location</text><text x="396.0" y="540" text-anchor="middle" font-size="15" fill="white" font-weight="500">entry exists</text></g><g class="node" data-refs="v6"><title>Adapter · Do not register</title><rect x="530.0" y="404" width="236" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="648.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Adapter · Do not</text><text x="648.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">register</text><text x="648.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">Internal candidate,</text><text x="648.0" y="512" text-anchor="middle" font-size="15" fill="white" font-weight="500">no config entry</text></g></g><path d="M24 572H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="596" r="3" fill="#c22e09"/><text x="47" y="601" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A previously seen camera is not reclassified, and even when registration is</text><text x="47" y="627" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">attempted, there is no notification if initialization fails.</text></svg></pre>
+<h2 id="d1-vendor-first-checks">First checks and next action</h2>
+<p><strong>First check when no notification arrives:</strong> Check for the following logs.</p>
+<ul>
+<li><code>Failed to temporarily acquire the camera</code>: The camera could not be acquired temporarily during registration.</li>
+<li><code>Failed to initialize camera</code>: Camera initialization failed, so adding to the list and notification were skipped.</li>
+<li><code>HAL configuration file is not valid</code>: The configuration file is invalid and internal initialization was aborted. Even then, the module <code>init</code> returns success (0).</li>
+</ul>
+<p><strong>First check when opening fails:</strong> Collect both the error code at the time of failure and the logs immediately before it.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Result at the Android entry point</th>
+<th>What to check first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-EUSERS</code></td>
+<td>Check whether the camera is already open, whether another process is using it, or whether acquiring device resources failed.</td>
+</tr>
+<tr>
+<td><code>-ENODEV</code></td>
+<td>Check callback registration, the ID, and whether the camera was disconnected.</td>
+</tr>
+<tr>
+<td>Any other value</td>
+<td>Record the value as is and pass it to the development team.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not conclude "another app is using it" from the value <code>-EUSERS</code> alone. Several causes are converted to the same value.</p>
+<p><strong>Risks that must be reviewed before release</strong></p>
+<ul>
+<li>If an external camera is disconnected before the notification callback is registered, the code has a path that performs an invalid memory access.</li>
+<li>Safe shutdown when an open camera is disconnected is marked as remaining implementation work.</li>
+</ul>
+<p>Both risks were judged by reading the code and were not reproduced by execution. Buffer ownership issues are covered in Chapter 12.</p>
+<p><strong>Next action:</strong> Ask the development team to run "connect, notify, open, disconnect, reconnect" once in that order on the target product. Ask them to record the camera identifier, HAL ID, and received notifications on each connection, and to keep error codes and logs as well. For the HAL ID to appear in the log, the HAL's Debug log must be enabled.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
