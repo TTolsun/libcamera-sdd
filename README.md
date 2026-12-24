@@ -2,7 +2,7 @@
 
 [새 한글판](https://ttolsun.github.io/libcamera-sdd/edition/) · [English edition](https://ttolsun.github.io/libcamera-sdd/edition/en/)
 
-공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 2장 **팩토리 선택과 핸들러 수명**까지 발행합니다.
+공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 3장 **외장 카메라 알림과 배타 사용**까지 발행합니다.
 
 - [For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
 - [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
@@ -12,6 +12,10 @@
 ## 2장 팩토리 선택과 핸들러 수명
 
 [For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-developers.html)
+
+## 3장 외장 카메라 알림과 배타 사용
+
+[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-developers.html)
 
 ## 구판 보관
 
