@@ -1,0 +1,481 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Selection and Handler Lifetime</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Factory Selection and Handler Lifetime</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<summary>Terms in this document: vimc, WSL, ID, match</summary>
+<ul>
+<li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
+<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-same-exit-code">Five experiments with the same success code</h2>
+<p>There were five runs, and all five exited with code 0. However, the handlers tried differed. Let us also consider whether it is safe to judge a run "normal" from the exit code alone.</p>
+<p><strong>How to reproduce</strong></p>
+<ol>
+<li>Use a <code>cam</code> executable that you built yourself.</li>
+<li>Run the commands below in order from the top. Each command sets the environment variables anew.</li>
+<li>For each run, record the <code>Found</code> logs, the <code>matched</code> logs, the list under <code>Available cameras:</code>, and the exit code.</li>
+</ol>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Command</th>
+<th>Observed attempts</th>
+<th>Cameras</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Order">1</td>
+<td data-label="Command"><code>unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td data-label="Observed attempts">Registered uvcvideo, vimc</td>
+<td data-label="Cameras">None</td>
+<td data-label="Exit code">0</td>
+</tr>
+<tr>
+<td data-label="Order">2</td>
+<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td data-label="Observed attempts">No attempt logs</td>
+<td data-label="Cameras">None</td>
+<td data-label="Exit code">0</td>
+</tr>
+<tr>
+<td data-label="Order">3</td>
+<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td data-label="Observed attempts">uvcvideo</td>
+<td data-label="Cameras">None</td>
+<td data-label="Exit code">0</td>
+</tr>
+<tr>
+<td data-label="Order">4</td>
+<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td data-label="Observed attempts">vimc, uvcvideo, uvcvideo</td>
+<td data-label="Cameras">None</td>
+<td data-label="Exit code">0</td>
+</tr>
+<tr>
+<td data-label="Order">5</td>
+<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td data-label="Observed attempts">Registered uvcvideo, vimc</td>
+<td data-label="Cameras">None</td>
+<td data-label="Exit code">0</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What the measurements support</strong></p>
+<ul>
+<li>In the unfiltered log output, the camera list was empty in all five runs.</li>
+<li>No <code>matched</code> log appeared at all. We therefore interpret this as no <code>match()</code> having succeeded in these runs.</li>
+<li>A <code>Found</code> log means "tried", not "found a device".</li>
+</ul>
+<p><strong>Limits of the judgment</strong></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Execution environment</td>
+<td>WSL Ubuntu with no physical camera.</td>
+</tr>
+<tr>
+<td>What cannot be compared</td>
+<td>It was not confirmed whether the number of cameras changes with the list.</td>
+</tr>
+<tr>
+<td>What was not recorded</td>
+<td>The state of the configuration files was not recorded separately.</td>
+</tr>
+<tr>
+<td>Not tested</td>
+<td>RkISP1 and actual vendor devices were not run.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For adoption testing, we recommend including the <strong>camera ID list</strong> in the pass criteria along with the exit code.</p>
+<h2 id="d1-preferred-list">Scope of attempts with a preference list</h2>
+<p>The preference list is not a setting that only sets priority. When a list exists, <strong>the scope of attempts itself narrows to the list.</strong></p>
+<p><strong>How to check the current configuration</strong></p>
+<p>The experiment commands in the previous section set the environment variables anew. To check the current state, do not change the environment variables, and follow the steps below in the same execution environment as the application.</p>
+<ol>
+<li>Run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code>. If you see <code>Found listed</code>, attempts were made from the list. If you see <code>Found registered</code>, all were tried. If you see neither, check whether every name in the list is unregistered.</li>
+<li>Run <code>printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?</code>. If the variable is not set, the exit code is 1. If it is an empty string, an empty line is printed and the exit code is 0.</li>
+<li>Check <code>$XDG_CONFIG_HOME/libcamera/configuration.yaml</code>. If <code>XDG_CONFIG_HOME</code> is not set, check <code>~/.config/libcamera/configuration.yaml</code>.</li>
+<li>
+<p>If there is no user configuration file, check the system configuration file. If <code>XDG_CONFIG_HOME</code> is an empty string, the user configuration file is not read either. The build that was examined searches for the system configuration file in the following order.</p>
+<ol>
+<li><code>/usr/local/etc/libcamera/configuration.yaml</code></li>
+<li><code>/usr/local/share/libcamera/configuration.yaml</code> (checked when the first file does not exist)</li>
+</ol>
+<p>If the first file exists, the search does not move on to the second file, even if opening or parsing fails or <code>version</code> is not 1.</p>
+<p>These paths depend on the install location settings of the build (<code>prefix</code>, <code>sysconfdir</code>, <code>datadir</code>). Therefore, use the command below to query the generated configuration of the build that produced the libcamera your application uses. If the build directory is not <code>build</code>, you must change the path in the command.</p>
+<div class="highlight"><pre><span></span><code>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"LIBCAMERA_(SYSCONF|DATA)_DIR"</span><span class="w"> </span>build/config.h
+</code></pre></div>
+<p>First check <code>configuration.yaml</code> under the printed <code>LIBCAMERA_SYSCONF_DIR</code>; if that file is missing, check <code>configuration.yaml</code> under <code>LIBCAMERA_DATA_DIR</code>.</p>
+</li>
+</ol>
+<p>Write the configuration file in the format below.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">configuration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines_match_list</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vimc</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uvcvideo</span>
+</code></pre></div>
+<p>If a user configuration file exists, the search does not move on to the system configuration file, even if parsing fails or <code>version</code> is not 1. In that case, check the <code>Configuration</code> error logs.</p>
+<p><strong>Behavior by configuration state</strong></p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Configuration state</th>
+<th>Behavior</th>
+<th>Caution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Configuration state">No list value</td>
+<td data-label="Behavior">All registered factories are tried.</td>
+<td data-label="Caution">Do not assume the registration order is part of the specification.</td>
+</tr>
+<tr>
+<td data-label="Configuration state">List value present</td>
+<td data-label="Behavior">Tried in list order.</td>
+<td data-label="Caution">Factories outside the list are not tried.</td>
+</tr>
+<tr>
+<td data-label="Configuration state">Unknown name</td>
+<td data-label="Behavior">Skipped.</td>
+<td data-label="Caution">There is no warning log.</td>
+</tr>
+<tr>
+<td data-label="Configuration state">Same name repeated</td>
+<td data-label="Behavior">Tried again as many times as it is listed.</td>
+<td data-label="Caution">Duplicates are not removed.</td>
+</tr>
+<tr>
+<td data-label="Configuration state">Environment variable is an empty string</td>
+<td data-label="Behavior">Does not override.</td>
+<td data-label="Caution">If the configuration file has a list, that list remains in effect.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A non-empty environment variable takes precedence over the list in the configuration file. Even if every name is misspelled, it does not fall back to trying all factories. In a secure execution environment, the environment variable may not be read.</p>
+<p><strong>Measured results with temporary configuration files</strong></p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>List in configuration file</th>
+<th>Environment variable</th>
+<th>Handlers tried</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="List in configuration file"><code>[vimc]</code></td>
+<td data-label="Environment variable">Unset or empty string</td>
+<td data-label="Handlers tried">vimc</td>
+</tr>
+<tr>
+<td data-label="List in configuration file"><code>[vimc]</code></td>
+<td data-label="Environment variable"><code>uvcvideo</code></td>
+<td data-label="Handlers tried">uvcvideo</td>
+</tr>
+<tr>
+<td data-label="List in configuration file"><code>[]</code></td>
+<td data-label="Environment variable">Unset or empty string</td>
+<td data-label="Handlers tried">Registered uvcvideo, vimc</td>
+</tr>
+<tr>
+<td data-label="List in configuration file"><code>[]</code></td>
+<td data-label="Environment variable"><code>uvcvideo</code></td>
+<td data-label="Handlers tried">uvcvideo</td>
+</tr>
+</tbody>
+</table></div>
+<p>In this experiment, an empty list <code>[]</code> in the configuration file led to all factories being tried. This experiment is separate from the five runs in the previous section and does not tell us the state of the configuration files at that time.</p>
+<h3 id="d1-fig-preferred-list">Factory attempt order</h3>
+<p>If a list exists, only the names in the list are tried. On either path, match() must return false before moving to the next target. The repetition on true is a result of reading the source and was not observed by execution.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Factory attempt order" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1454" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1454" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Factory attempt order</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Manager · Check the preference list value.</title><rect x="24" y="82" width="320" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · Check the</text><text x="184.0" y="136" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">preference list value.</text><text x="184.0" y="164" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Manager start</text></g><g class="node" data-refs="v1&gt;v2"><title>List exists</title><path d="M352 100h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="104" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">List exists</text><text x="392" y="129" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Find the next name in the</text><text x="392" y="156" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">list.</text></g><g class="node" data-refs="v1&gt;v3"><title>No list</title><path d="M352 207h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="211" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">No list</text><text x="392" y="236" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Pick the next registered</text><text x="392" y="263" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">factory.</text></g><g class="node" data-refs="v2"><title>Manager · Find the next name in the list.</title><rect x="24" y="310" width="320" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="336" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · Find the next</text><text x="184.0" y="364" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">name in the list.</text><text x="184.0" y="392" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">List value set</text></g><g class="node" data-refs="v2&gt;v2"><title>Skip unknown name</title><path d="M352 328h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="332" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Skip unknown name</text><text x="392" y="357" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Find the next name in the</text><text x="392" y="384" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">list.</text></g><g class="node" data-refs="v2&gt;v4"><title>Known name</title><path d="M352 435h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="439" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Known name</text><text x="392" y="464" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Create a new handler with</text><text x="392" y="491" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">the selected factory, then call</text><text x="392" y="518" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">match().</text></g><g class="node" data-refs="v2&gt;v5"><title>No names left</title><path d="M352 569h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="573" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">No names left</text><text x="392" y="598" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · End the search.</text></g><g class="node" data-refs="v3"><title>Manager · Pick the next registered factory.</title><rect x="24" y="645" width="320" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="671" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · Pick the next</text><text x="184.0" y="699" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">registered factory.</text><text x="184.0" y="727" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">No list value</text></g><g class="node" data-refs="v3&gt;v4"><title>Factory present</title><path d="M352 663h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="667" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Factory present</text><text x="392" y="692" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Create a new handler with</text><text x="392" y="719" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">the selected factory, then call</text><text x="392" y="746" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">match().</text></g><g class="node" data-refs="v3&gt;v5"><title>No factories left</title><path d="M352 797h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="801" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">No factories left</text><text x="392" y="826" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · End the search.</text></g><g class="node" data-refs="v4"><title>Manager · Create a new handler with the selected factory, then call match().</title><rect x="24" y="873" width="320" height="154" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="899" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · Create a new</text><text x="184.0" y="927" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler with the selected</text><text x="184.0" y="955" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">factory, then call</text><text x="184.0" y="983" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">match().</text><text x="184.0" y="1011" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Factory selection</text></g><g class="node" data-refs="v4&gt;v4"><title>Repeat if true</title><path d="M352 891h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="895" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Repeat if true</text><text x="392" y="920" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Create a new handler with</text><text x="392" y="947" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">the selected factory, then call</text><text x="392" y="974" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">match().</text></g><g class="node" data-refs="v4&gt;v2"><title>false, list exists</title><path d="M352 1025h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="1029" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">false, list exists</text><text x="392" y="1054" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Find the next name in the</text><text x="392" y="1081" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">list.</text></g><g class="node" data-refs="v4&gt;v3"><title>false, no list</title><path d="M352 1132h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="1136" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">false, no list</text><text x="392" y="1161" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Pick the next registered</text><text x="392" y="1188" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">factory.</text></g><g class="node" data-refs="v5"><title>Manager · End the search.</title><rect x="24" y="1235" width="320" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="1261" text-anchor="middle" font-size="17" fill="white" font-weight="700">Manager · End the search.</text><text x="184.0" y="1289" text-anchor="middle" font-size="15" fill="white" font-weight="500">No targets left</text></g><path d="M24 1319H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="1343" r="3" fill="#c22e09"/><text x="47" y="1348" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">If a list exists, only the names in the list are tried. On either path,</text><text x="47" y="1374" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">match() must return false before moving to the next target. The repetition</text><text x="47" y="1400" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">on true is a result of reading the source and was not observed by</text><text x="47" y="1426" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">execution.</text></svg></pre>
+<h2 id="d1-vendor-registration">Vendor handler registration</h2>
+<p>A vendor handler is written as a class that inherits <code>PipelineHandler</code>, and its implementation registers the class and name with the <code>REGISTER_PIPELINE_HANDLER</code> macro. This creates one <code>PipelineHandlerFactory</code> object, which is added to the factory list.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Check order</th>
+<th>What to check</th>
+<th>Symptom on failure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Check order">1</td>
+<td data-label="What to check">Check that the handler is included in the build.</td>
+<td data-label="Symptom on failure">The name does not appear in the <code>Found registered</code> logs even when run without a list.</td>
+</tr>
+<tr>
+<td data-label="Check order">2</td>
+<td data-label="What to check">Check that the registered name does not collide with another handler.</td>
+<td data-label="Symptom on failure">Name lookup picks only the first matching factory.</td>
+</tr>
+<tr>
+<td data-label="Check order">3</td>
+<td data-label="What to check">If you use a preference list, check that the same name is in it.</td>
+<td data-label="Symptom on failure">It is passed over with no attempt log.</td>
+</tr>
+<tr>
+<td data-label="Check order">4</td>
+<td data-label="What to check">Check the <code>matched</code> log and the camera ID.</td>
+<td data-label="Symptom on failure">It may have been tried, but no device met the conditions or initialization failed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The code does not check name uniqueness, so the vendor must manage it. In this experimental build, the only names seen in the registration logs were uvcvideo and vimc. How to add a handler to the build configuration is outside the verified scope of this chapter.</p>
+<p><strong>The return contract that <code>match()</code> must honor</strong></p>
+<p>The manager creates a new handler from the selected factory, calls <code>match()</code>, and repeats this until false is returned.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Return value</th>
+<th>What the handler must do</th>
+<th>What happens next</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Return value">true</td>
+<td data-label="What the handler must do">Reserve the required devices, then create and register the cameras.</td>
+<td data-label="What happens next">A new handler from the same factory tries again.</td>
+</tr>
+<tr>
+<td data-label="Return value">false</td>
+<td data-label="What the handler must do">Report that it could not create a camera.</td>
+<td data-label="What happens next">The repetition ends, and the handler releases its reserved devices as it is destroyed.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cases where the repetition may not end</strong></p>
+<ul>
+<li>If it returns true without reserving a device, the next handler may return true again under the same conditions.</li>
+<li>If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.</li>
+<li>The same may happen if every registered camera is rejected as a duplicate ID. This is an interpretation of the source and was not confirmed by execution.</li>
+</ul>
+<p><strong>Why the handler stays alive</strong></p>
+<p>The camera list of the manager holds a strong reference to <code>Camera</code>, and <code>Camera</code> holds a strong reference to the handler that created it. The handler, in contrast, holds only weak references to cameras. So if no <code>Camera</code> is alive, the handler is destroyed at the end of that iteration.</p>
+<p><strong>The RkISP1 case</strong></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Return value of <code>match()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It could not reserve a device meeting the conditions.</td>
+<td>false</td>
+</tr>
+<tr>
+<td>Hardware revision check or node initialization failed.</td>
+<td>false</td>
+</tr>
+<tr>
+<td>It could not create any sensor camera.</td>
+<td>false</td>
+</tr>
+<tr>
+<td>It created at least one sensor camera.</td>
+<td>true</td>
+</tr>
+</tbody>
+</table></div>
+<p>This table results from reading the source. The success path of RkISP1 was not measured.</p>
+<h2 id="d1-match-conditions">Device matching condition table</h2>
+<p>If your device is not picked up, fill in the table below from the top. The RkISP1 values in the right-hand columns are examples, not rules common to all handlers.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Check item</th>
+<th>Common rule</th>
+<th>RkISP1 example</th>
+<th>Your value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Check item">Reservation state</td>
+<td data-label="Common rule">Devices already reserved are not examined.</td>
+<td data-label="RkISP1 example">Same</td>
+<td data-label="Your value"></td>
+</tr>
+<tr>
+<td data-label="Check item">Driver name</td>
+<td data-label="Common rule">Must be exactly equal.</td>
+<td data-label="RkISP1 example">rkisp1</td>
+<td data-label="Your value"></td>
+</tr>
+<tr>
+<td data-label="Check item">Required entities</td>
+<td data-label="Common rule">The name must be equal and a device node must exist.</td>
+<td data-label="RkISP1 example">rkisp1_isp, rkisp1_resizer_mainpath, rkisp1_mainpath, rkisp1_stats, rkisp1_params</td>
+<td data-label="Your value"></td>
+</tr>
+<tr>
+<td data-label="Check item">Regex entities</td>
+<td data-label="Common rule">A partial match of the name is allowed, following the order rules below.</td>
+<td data-label="RkISP1 example">Not used</td>
+<td data-label="Your value"></td>
+</tr>
+<tr>
+<td data-label="Check item">Optional entities</td>
+<td data-label="Common rule">The handler decides separately.</td>
+<td data-label="RkISP1 example">rkisp1_selfpath</td>
+<td data-label="Your value"></td>
+</tr>
+<tr>
+<td data-label="Check item">Additional initialization</td>
+<td data-label="Common rule">Defined by the handler.</td>
+<td data-label="RkISP1 example">Hardware revision, node opening, camera creation per sensor</td>
+<td data-label="Your value"></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Order rules for regular expressions</strong></p>
+<p>For each regular expression, the entity list of the device is examined in a fixed order (the order of <code>device-&gt;entities()</code>).</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Order of entities whose names match</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One with a node</td>
+<td>Succeeds.</td>
+</tr>
+<tr>
+<td>One with a node followed by another match (with or without a node)</td>
+<td>Fails. A <code>Multiple entities match regex</code> error is logged.</td>
+</tr>
+<tr>
+<td>One without a node followed by one with a node</td>
+<td>Skips the item without a node and succeeds.</td>
+</tr>
+<tr>
+<td>Only items without nodes</td>
+<td>Fails.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If both the required entity conditions and the regular expression conditions are empty, a match is made on the driver name alone. Include the necessary entities in the conditions so that unintended devices are not reserved.</p>
+<p>Even if a device satisfies the condition table, no camera appears if initialization fails. Also, success of <code>match()</code> does not guarantee registration in the camera list, because duplicate IDs are rejected.</p>
+<h2 id="d1-device-release">When devices are released</h2>
+<p>Calling <code>release()</code> on a camera does not mean the handler releases the device. In application code review, distinguish the following.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Behavior</th>
+<th>What is freed</th>
+<th>What remains</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Behavior">Last <code>Camera::release()</code></td>
+<td data-label="What is freed">Inter-process lock</td>
+<td data-label="What remains">Device reservation by the handler</td>
+</tr>
+<tr>
+<td data-label="Behavior"><code>CameraManager</code> stop</td>
+<td data-label="What is freed">Camera references held by the manager</td>
+<td data-label="What remains">Camera references held by the application</td>
+</tr>
+<tr>
+<td data-label="Behavior">Handler destruction</td>
+<td data-label="What is freed">Device reservation</td>
+<td data-label="What remains">Device objects, while the enumerator is alive</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the application keeps holding a shared pointer to <code>Camera</code>, the handler stays alive and the device reservation is retained. In the shutdown procedure, we recommend dropping the camera references held by the application first and then stopping the manager. This comes from reading the source and was not tested by execution.</p>
+<h3 id="d1-fig-device-release">Lifetime of reservation and return</h3>
+<p>The manager must be stopped only after the application has released all of its camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler and the device reservation may remain. This section was checked only in the source and was not tested by execution.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Lifetime of reservation and return" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1338" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1338" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Lifetime of reservation and return</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>handler · Reserves the device and registers the camera.</title><rect x="24" y="82" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · Reserves the</text><text x="184.0" y="136" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">device and registers the</text><text x="184.0" y="164" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">camera.</text><text x="184.0" y="192" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() succeeds</text></g><g class="node" data-refs="v1&gt;v2"><title>Camera use</title><path d="M352 100h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="104" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Camera use</text><text x="392" y="129" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Camera · Takes an inter-process</text><text x="392" y="156" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">lock.</text></g><g class="node" data-refs="v1&gt;v4"><title>Exit without use</title><path d="M352 207h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="211" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Exit without use</text><text x="392" y="236" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Releases its own camera</text><text x="392" y="263" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">references while stopping.</text></g><g class="node" data-refs="v2"><title>Camera · Takes an inter-process lock.</title><rect x="24" y="310" width="320" height="124" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="336" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · Takes an</text><text x="184.0" y="364" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">inter-process lock.</text><text x="184.0" y="392" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application&#x27;s acquire()</text><text x="184.0" y="418" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">succeeds</text></g><g class="node" data-refs="v2&gt;v3"><title>Use ended</title><path d="M352 328h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="332" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Use ended</text><text x="392" y="357" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Camera · release() unlocks the lock.</text><text x="392" y="384" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">The device reservation remains.</text></g><g class="node" data-refs="v3"><title>Camera · release() unlocks the lock. The device reservation remains.</title><rect x="24" y="448" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="474" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · release() unlocks</text><text x="184.0" y="502" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">the lock. The device</text><text x="184.0" y="530" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">reservation remains.</text><text x="184.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Last use released</text></g><g class="node" data-refs="v3&gt;v4"><title>Manager stop</title><path d="M352 466h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="470" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Manager stop</text><text x="392" y="495" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Manager · Releases its own camera</text><text x="392" y="522" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">references while stopping.</text></g><g class="node" data-refs="v4"><title>Manager · Releases its own camera references while stopping.</title><rect x="24" y="588" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="614" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · Releases its own</text><text x="184.0" y="642" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">camera references while</text><text x="184.0" y="670" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">stopping.</text><text x="184.0" y="698" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application calls stop()</text></g><g class="node" data-refs="v4&gt;v5"><title>References released first</title><path d="M352 606h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="610" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">References released first</text><text x="392" y="635" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">handler · Returns the reserved</text><text x="392" y="662" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">devices on destruction.</text></g><g class="node" data-refs="v4&gt;v6"><title>References remain</title><path d="M352 713h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="717" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">References remain</text><text x="392" y="742" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Application · The reference is</text><text x="392" y="769" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">released late, so the return is not</text><text x="392" y="796" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">guaranteed.</text></g><g class="node" data-refs="v5"><title>handler · Returns the reserved devices on destruction.</title><rect x="24" y="843" width="320" height="152" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="869" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · Returns the</text><text x="184.0" y="897" text-anchor="middle" font-size="17" fill="white" font-weight="700">reserved devices on</text><text x="184.0" y="925" text-anchor="middle" font-size="17" fill="white" font-weight="700">destruction.</text><text x="184.0" y="953" text-anchor="middle" font-size="15" fill="white" font-weight="500">Application holds no camera</text><text x="184.0" y="979" text-anchor="middle" font-size="15" fill="white" font-weight="500">references</text></g><g class="node" data-refs="v6"><title>Application · The reference is released late, so the return is not guaranteed.</title><rect x="24" y="1009" width="320" height="154" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="1035" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · The</text><text x="184.0" y="1063" text-anchor="middle" font-size="17" fill="white" font-weight="700">reference is released</text><text x="184.0" y="1091" text-anchor="middle" font-size="17" fill="white" font-weight="700">late, so the return is not</text><text x="184.0" y="1119" text-anchor="middle" font-size="17" fill="white" font-weight="700">guaranteed.</text><text x="184.0" y="1147" text-anchor="middle" font-size="15" fill="white" font-weight="500">Reference kept at stop</text></g><path d="M24 1177H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="1201" r="3" fill="#c22e09"/><text x="47" y="1206" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The manager must be stopped only after the application has released all of</text><text x="47" y="1232" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">its camera references. If the last reference is released after the stop,</text><text x="47" y="1258" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">the deletion request is not processed, so the handler and the device</text><text x="47" y="1284" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">reservation may remain. This section was checked only in the source and was</text><text x="47" y="1310" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">not tested by execution.</text></svg></pre></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
