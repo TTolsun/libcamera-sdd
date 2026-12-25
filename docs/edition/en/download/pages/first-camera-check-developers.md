@@ -1,12 +1,13 @@
-# Empty camera list and first success
+# CameraManager List Creation and Acquisition Failure Paths
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: UVC, ID, DEBUG, API, and 1 more</summary>
+<summary>Terms in this document: CameraManager, UVC, ID, DEBUG and 2 more</summary>
 
+- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
