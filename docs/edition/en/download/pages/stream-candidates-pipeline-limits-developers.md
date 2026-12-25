@@ -49,35 +49,30 @@ When built with support for the screen output option `--display`, `cam` allows o
 With stream options there is one role list, and Raw is not retried.
 
 > Which candidates does cam accept?  
-> cam · Decide role lists  
-> No options: Viewfinder, then  
-> Raw  
+> cam · A / Decide role lists  
+> No options: Viewfinder, then Raw  
 > Try one list  
-> handler · Generate candidate  
-> handler · Generate  
-> candidate  
+> handler · B / Generate candidate  
 > One list at a time  
 > Return result  
-> cam · Compare entry count  
-> cam · Compare entry count  
-> Accept only if equal to role  
-> count  
+> cam · C / Compare entry count  
+> Accept only if equal to role count  
 > Failed, next list exists  
-> handler · Generate candidate  
+> Back to B  
 > Count matches  
-> cam · Apply options, validate  
+> Go to D  
 > No lists left  
-> cam · Stop  
-> cam · Apply options,  
-> validate  
+> Go to F  
+> cam · D / Apply options, validate  
 > Accepted candidate only  
 > Valid or Adjusted allowed  
-> cam · Keep configuration  
-> Apply failure, Invalid, strict Adjusted  
-> cam · Stop  
-> cam · Keep configuration  
+> Go to E  
+> Apply failure, Invalid, strict  
+> Adjusted  
+> Go to F  
+> cam · E / Keep configuration  
 > Valid or allowed Adjusted  
-> cam · Stop  
+> cam · F / Stop  
 > No candidate or rejected  
 > With stream options there is one role list, and Raw is not retried.  
 > v1 · cam · Decide role lists  
@@ -134,34 +129,30 @@ The active stream list and the `Configured` state are updated after the handler 
 Adjusted is subject to review in the application's validate, but is rejected in configure.
 
 > Where does configure reject?  
-> Application · Call  
-> configure  
+> Application · A / Call configure  
 > Acquired camera  
 > State check  
-> Camera · Check state  
-> Camera · Check state  
+> Camera · B / Check state  
 > Acquired or Configured  
 > Allowed state  
-> Camera · Revalidate  
+> Go to C  
 > EACCES or ENODEV  
-> Camera · Return error  
-> Camera · Revalidate  
+> Go to F  
+> Camera · C / Revalidate  
 > Only Valid passes  
 > Valid  
-> handler · Configure hardware  
+> Go to D  
 > Adjusted or Invalid  
-> Camera · Return error  
-> handler · Configure  
-> hardware  
+> Go to F  
+> handler · D / Configure hardware  
 > Revalidation passed  
 > Success  
-> Camera · Update active streams  
+> Go to E  
 > Failure  
-> Camera · Return error  
-> Camera · Update active  
-> streams  
+> Go to F  
+> Camera · E / Update active streams  
 > handler succeeded  
-> Camera · Return error  
+> Camera · F / Return error  
 > Check or configuration failed  
 > Adjusted is subject to review in the application's validate, but is  
 > rejected in configure.  
@@ -216,35 +207,29 @@ An entry with a buffer count below 4 does not pass the no-adjustment attempt; in
 If there are two entries and the first fits both paths, the second entry is evaluated first.
 
 > How does rkisp1 assign paths?  
-> validate · Count and Raw  
-> cleanup  
+> validate · A / Count and Raw cleanup  
 > Based on first entry format  
 > Remaining entries  
-> validate · Decide evaluation order  
-> validate · Decide  
-> evaluation order  
+> B / Decide evaluation order  
 > First entry fit  
 > Per-entry evaluation  
-> validate · Try without adjustment  
-> validate · Try without  
-> adjustment  
+> C / Try without adjustment  
 > main, then self  
 > Accept as is  
-> validate · Path fixed  
+> Go to E  
 > Neither path possible  
-> validate · Try with adjustment  
-> validate · Try with  
-> adjustment  
+> Go to D  
+> D / Try with adjustment  
 > No-adjustment failed  
 > Adjust and accept  
-> validate · Path fixed  
+> Go to E  
 > Reject all  
-> validate · Return Invalid  
-> validate · Path fixed  
+> Go to F  
+> E / Path fixed  
 > Acceptable  
 > Next entry exists  
-> validate · Try without adjustment  
-> validate · Return Invalid  
+> Back to C  
+> F / Return Invalid  
 > Reject all remaining paths  
 > If there are two entries and the first fits both paths, the second entry is  
 > evaluated first.  
@@ -292,40 +277,33 @@ The order of entries determines whether the Raw path or the processed-image path
 
 > How does imx8-isi validate depending on the first  
 > entry?  
-> validate · Count and width  
-> limits  
+> validate · A / Count and width limits  
 > 2048 if two or more  
 > First entry Raw  
-> validateRaw · Match all to the  
-> first Raw  
+> Go to B  
 > First entry processed  
-> validateYuv · Adjust processed  
-> format per entry  
-> validateRaw · Match all to  
-> the first Raw  
+> Go to C  
+> validateRaw · B / Match all to the first Raw  
 > First entry is Raw  
 > Raw code exists  
-> validate · Search sensor sizes  
+> Go to D  
 > No Raw code  
-> validate · Return Invalid  
-> validateYuv · Adjust  
-> processed format per entry  
+> Go to F  
+> validateYuv · C / Adjust processed format per entry  
 > First entry is processed  
 > YUV/RGB code exists  
-> validate · Search sensor sizes  
+> Go to D  
 > No YUV/RGB code  
-> validate · Return Invalid  
-> validate · Search sensor  
-> sizes  
+> Go to F  
+> validate · D / Search sensor sizes  
 > Format validation passed  
 > Size exists  
-> validate · Valid or Adjusted  
+> Go to E  
 > No size  
-> validate · Return Invalid  
-> validate · Valid or  
-> Adjusted  
+> Go to F  
+> validate · E / Valid or Adjusted  
 > Suitable size exists  
-> validate · Return Invalid  
+> validate · F / Return Invalid  
 > No code or size  
 > The order of entries determines whether the Raw path or the  
 > processed-image path is taken.  
@@ -364,24 +342,19 @@ The application can queue as many `Request` objects as it wants. The pipeline ha
 The number of queued requests can differ from the number of requests being processed by the device.
 
 > When do queued requests go to the device?  
-> Application · Request  
-> queueing  
+> Application · A / Request queueing  
 > App decides the count  
 > Accept  
-> handler · Hold in waiting queue  
-> handler · Hold in waiting  
-> queue  
+> handler · B / Hold in waiting queue  
 > Keep queueing order  
 > Front request  
-> handler · Check dispatch conditions  
-> handler · Check dispatch  
-> conditions  
+> handler · C / Check dispatch conditions  
 > Ready and capacity available  
 > Not ready or limit reached  
-> handler · Hold in waiting queue  
+> Back to B  
 > Ready, capacity available  
-> Device · Process request  
-> Device · Process request  
+> Go to D  
+> Device · D / Process request  
 > rkisp1 limit 4  
 > The number of queued requests can differ from the number of requests being  
 > processed by the device.  
@@ -422,53 +395,42 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > validate · Basic checks  
 > Configuration and sensor  
 > configuration  
+> Empty or invalid  
+> configuration  
 > Passed  
-> validate · Classify entries and  
-> select sensor format  
-> Empty or invalid configuration  
-> validate · Invalid  
-> validate · Classify  
-> entries and select sensor  
-> format  
+> validate · Classify entries  
+> and select sensor format  
 > Basic checks passed  
+> Sensor configuration  
+> mismatch  
 > Sensor configuration matches  
-> platformValidate · Count check and  
-> Raw adjustment  
-> Sensor configuration mismatch  
-> validate · Invalid  
 > platformValidate · Count  
 > check and Raw adjustment  
 > VC4 or PiSP  
+> Count exceeded  
 > 1 Raw, at most 2 outputs  
 > validate · Try device format  
-> Count exceeded  
-> validate · Invalid  
-> validate · Try device  
-> format  
 > Platform checks passed  
+> Format try failed  
 > Success  
 > validate · Valid or Adjusted  
-> Format try failed  
-> validate · Invalid  
-> validate · Valid or  
-> Adjusted  
 > Try succeeded  
 > validate · Invalid  
 > Check failed  
 > A mix of Raw and processed streams can pass the count check and still be  
 > rejected by a later check.  
 > v1 · validate · Basic checks  
-> v1 → v2 · Passed  
 > v1 → v6 · Empty or invalid configuration  
+> v1 → v2 · Passed  
 > v2 · validate · Classify entries and select sensor format  
-> v2 → v3 · Sensor configuration matches  
 > v2 → v6 · Sensor configuration mismatch  
+> v2 → v3 · Sensor configuration matches  
 > v3 · platformValidate · Count check and Raw adjustment  
-> v3 → v4 · 1 Raw, at most 2 outputs  
 > v3 → v6 · Count exceeded  
+> v3 → v4 · 1 Raw, at most 2 outputs  
 > v4 · validate · Try device format  
-> v4 → v5 · Success  
 > v4 → v6 · Format try failed  
+> v4 → v5 · Success  
 > v5 · validate · Valid or Adjusted  
 > v6 · validate · Invalid
 
@@ -505,33 +467,26 @@ The return value on requeuing is not checked. `queueCount_` is also incremented 
 The limit check comes before the held-request check, and the queueing limit is also checked when queueing again.
 
 > cam completion check and request reuse  
-> cam · Queue request  
+> cam · A / Queue request  
 > Queue count within limit  
 > Completion notification  
-> cam · Deliver to sink, increment  
-> completion count  
-> cam · Deliver to sink,  
-> increment completion count  
-> Not cancelled, limit not yet  
-> reached  
+> cam · B / Deliver to sink, increment completion count  
+> Not cancelled, limit not yet reached  
 > Limit reached  
-> cam · Emit captureDone  
+> Go to C  
 > Not reached, held  
-> sink · Hold request  
+> Go to D  
 > Not reached, not held  
-> cam · Attempt reuse and queueing  
-> cam · Emit captureDone  
+> Go to E  
+> cam · C / Emit captureDone  
 > Completion count reaches limit  
-> sink · Hold request  
-> Limit not reached, returns  
-> false  
+> sink · D / Hold request  
+> Limit not reached, returns false  
 > sinkRelease  
-> cam · Attempt reuse and queueing  
-> cam · Attempt reuse and  
-> queueing  
+> cam · E / Attempt reuse and queueing  
 > Immediately or on sinkRelease  
 > Queue count below limit  
-> cam · Queue request  
+> Back to A  
 > The limit check comes before the held-request check, and the queueing limit  
 > is also checked when queueing again.  
 > v1 · cam · Queue request  
@@ -568,24 +523,21 @@ Crossbar routing applies the paths of all cameras together at device acquisition
 Even when an error is returned, previously accepted buffers can remain in the device.
 
 > Request buffer delivery and partial failure  
-> handler · Deliver next  
-> buffer  
+> handler · A / Deliver next buffer  
 > Request's per-stream buffers  
 > Success  
-> Pipe · Buffer accepted  
+> Go to B  
 > Failure  
-> handler · Return error  
-> Pipe · Buffer accepted  
+> Go to C  
+> Pipe · B / Buffer accepted  
 > queueBuffer succeeds  
 > Buffers remaining  
-> handler · Deliver next buffer  
+> Back to A  
 > No buffers remaining  
-> handler · Wait for request  
-> completion  
-> handler · Return error  
+> Go to D  
+> handler · C / Return error  
 > queueBuffer fails  
-> handler · Wait for request  
-> completion  
+> handler · D / Wait for request completion  
 > All buffers delivered  
 > Even when an error is returned, previously accepted buffers can remain in  
 > the device.  

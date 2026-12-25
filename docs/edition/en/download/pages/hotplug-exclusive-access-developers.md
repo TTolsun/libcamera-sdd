@@ -168,42 +168,29 @@ On a disconnected `Camera`, a new `acquire` call gives `-ENODEV`. However, `rele
 It does not check whether the camera is open or running before deletion.
 
 > Adapter removal branch  
-> CameraHalManager · Search  
-> list  
+> CameraHalManager · Search list  
 > cameraRemoved received  
 > Not registered  
-> CameraHalManager · Return  
-> immediately  
-> Internal  
-> CameraHalManager · Delete without  
-> notification  
-> Callback exists  
-> CameraHalManager · NOT_PRESENT,  
-> then delete  
-> No callback  
-> CameraHalManager · Null dereference  
-> CameraHalManager · Return  
-> immediately  
+> Return immediately  
 > Not in list  
-> CameraHalManager · Delete  
-> without notification  
+> Internal  
+> Delete without notification  
 > ID below 1000  
-> CameraHalManager ·  
-> NOT_PRESENT, then  
-> delete  
+> Callback exists  
+> NOT_PRESENT, then delete  
 > External, callbacks set  
-> CameraHalManager · Null  
-> dereference  
+> No callback  
+> Null dereference  
 > External, no callbacks  
 > It does not check whether the camera is open or running before deletion.  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
-> v1 → v3 · Internal  
-> v1 → v4 · Callback exists  
-> v1 → v5 · No callback  
 > v2 · CameraHalManager · Return immediately  
+> v1 → v3 · Internal  
 > v3 · CameraHalManager · Delete without notification  
+> v1 → v4 · Callback exists  
 > v4 · CameraHalManager · NOT_PRESENT, then delete  
+> v1 → v5 · No callback  
 > v5 · CameraHalManager · Null dereference
 
 ## Temporary acquisition and real open
