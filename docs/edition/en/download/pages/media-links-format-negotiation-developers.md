@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
 
 <details open>
-<summary>Terms in this document: media link, format, sensor, formatter, and 12 more</summary>
+<summary>Terms in this document: media link, Format, Sensor, Formatter, and 13 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
@@ -22,6 +22,7 @@ This chapter covers how to find data paths between the devices that make up a ca
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
+- **video node**: A V4L2 device node that a program opens to exchange video data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.

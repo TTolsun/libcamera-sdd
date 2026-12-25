@@ -7,8 +7,9 @@ English translation · human review pending. Review states below refer to the Ko
 The customer requirements document says only "hotplug support," so you need to decide what qualifies as passing. You also need to decide whether external cameras will be offered and the scope of concurrent use.
 
 <details open>
-<summary>Terms in this document: ID, USB, UVC, buffer, and 1 more</summary>
+<summary>Terms in this document: libcamera, ID, USB, UVC, and 2 more</summary>
 
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.

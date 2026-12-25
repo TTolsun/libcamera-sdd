@@ -7,10 +7,11 @@ English translation · human review pending. Review states below refer to the Ko
 The sensor supplier has shown a demo video and reported that the driver is ready. To decide on adoption, however, you need to determine what further materials to obtain beyond the fact that video is produced.
 
 <details open>
-<summary>Terms in this document: sensor, Raw, format, analog crop, and 15 more</summary>
+<summary>Terms in this document: Sensor, Raw, libcamera, Format, and 18 more</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
@@ -21,12 +22,14 @@ The sensor supplier has shown a demo video and reported that the driver is ready
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **bit depth**: The number of bits used to represent one pixel value.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
+- **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
 Other terms can be found in the Glossary.

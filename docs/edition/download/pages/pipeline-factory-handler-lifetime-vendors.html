@@ -6,14 +6,16 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>공급사 handler 도입의 판정 기준과 장치 인식 실패 대처</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>공급사 handler를 빌드에 포함해 납품받았는데도 검수 로그에 시도 흔적이 없을 수 있습니다. 이때는 장치 결함을 따지기 전에 시험 환경의 선호 목록부터 확인해야 합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: DEBUG, ID, vimc, WSL 외 2개</summary>
+<summary>이 문서의 용어: DEBUG, ID, vimc, WSL 외 4개</summary>
 <ul>
 <li><strong>DEBUG</strong>: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.</li>
 <li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>vimc</strong>: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.</li>
 <li><strong>WSL</strong>: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.</li>
+<li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
+<li><strong>하드웨어 리비전</strong>: 하드웨어의 버전을 나타내는 값입니다. 미디어 장치에서 읽으며, 값의 형식은 드라이버마다 다릅니다.</li>
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>

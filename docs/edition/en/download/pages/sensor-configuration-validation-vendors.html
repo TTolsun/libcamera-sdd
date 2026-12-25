@@ -6,10 +6,11 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Sensor Support Conditions and Setup Failure Checks for New Boards</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The sensor supplier has shown a demo video and reported that the driver is ready. To decide on adoption, however, you need to determine what further materials to obtain beyond the fact that video is produced.</p>
 <details open class="page-terms">
-<summary>Terms in this document: sensor, Raw, format, analog crop, and 15 more</summary>
+<summary>Terms in this document: Sensor, Raw, libcamera, Format, and 18 more</summary>
 <ul>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
 <li><strong>binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
@@ -20,12 +21,14 @@
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>bit depth</strong>: The number of bits used to represent one pixel value.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
 <li><strong>pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
 <li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+<li><strong>Meson</strong>: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>

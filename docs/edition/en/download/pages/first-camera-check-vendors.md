@@ -7,8 +7,9 @@ English translation · human review pending. Review states below refer to the Ko
 When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.
 
 <details open>
-<summary>Terms in this document: pipeline handler, API, kernel, IPU3, and 5 more</summary>
+<summary>Terms in this document: libcamera, pipeline handler, API, Kernel, and 6 others</summary>
 
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
