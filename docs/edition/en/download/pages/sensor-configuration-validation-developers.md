@@ -1,4 +1,4 @@
-# Sensor configuration and the order of validation and application
+# Pipeline Handler Sensor Format Selection, Apply Order, and Failures
 
 Review copy
 

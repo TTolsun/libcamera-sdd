@@ -1,4 +1,4 @@
-# 센서 설정과 검증·적용의 순서
+# pipeline handler의 센서 형식 선택·적용 순서와 실패 원인
 
 ## 센서 모드는 누가 정합니까 {#developer-sensor-mode-model}
 
