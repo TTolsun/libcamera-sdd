@@ -6,16 +6,20 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Glossary</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
 <p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
-<p>Quick links: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-buffercount">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pipeline-handler">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a></p>
+<p>Jump to: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-line-length">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pipeline-handler">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a></p>
 <ul>
 <li><strong id="d1-term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
 <li><strong id="d1-term-ai">AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
+<li><strong id="d1-term-analog-crop">analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
 <li><strong id="d1-term-api">API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong id="d1-term-bayer-pattern">Bayer pattern</strong>: The order in which red, green, and blue pixels are arranged in a RAW sensor.</li>
+<li><strong id="d1-term-binning">binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
 <li><strong id="d1-term-buffercount">bufferCount</strong>: A configuration value giving the number of buffers to use for one stream.</li>
 <li><strong id="d1-term-callback">Callback</strong>: A function registered in advance to be called when a state change occurs.</li>
 <li><strong id="d1-term-camera-list-snapshot">Camera list (snapshot)</strong>: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.</li>
 <li><strong id="d1-term-cameraconfiguration">CameraConfiguration</strong>: An object that holds stream configurations in order and validates them together.</li>
 <li><strong id="d1-term-cameramanager">CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
+<li><strong id="d1-term-camerasensorhelper">CameraSensorHelper</strong>: A component that converts between a sensor-specific gain code and the actual gain multiplier.</li>
 <li><strong id="d1-term-camerasession">CameraSession</strong>: The object that the `cam` program creates to select, acquire and configure one camera.</li>
 <li><strong id="d1-term-crossbar">crossbar</strong>: A switching device that connects multiple sensor inputs to ISI pipes.</li>
 <li><strong id="d1-term-deadlock">Deadlock</strong>: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.</li>
@@ -25,6 +29,7 @@
 <li><strong id="d1-term-device-node">Device node</strong>: A device access point provided by the operating system so that an entity can be opened and used.</li>
 <li><strong id="d1-term-devicematch">DeviceMatch</strong>: A search condition that describes the wanted media device by driver name and entity conditions.</li>
 <li><strong id="d1-term-dewarper">dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
+<li><strong id="d1-term-digital-crop">digital crop</strong>: Cropping a region again from the downscaled image data.</li>
 <li><strong id="d1-term-dw100">DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong id="d1-term-ebusy">EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong id="d1-term-einval">EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
@@ -32,8 +37,12 @@
 <li><strong id="d1-term-external">EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong id="d1-term-facing">Facing</strong>: A value indicating whether a camera is reported as front, back, or external.</li>
 <li><strong id="d1-term-factory-registration">Factory registration</strong>: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.</li>
+<li><strong id="d1-term-flip">flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
+<li><strong id="d1-term-fourcc">FourCC</strong>: A code that identifies a pixel format with four characters.</li>
 <li><strong id="d1-term-frame-completion">Frame completion</strong>: The state in which one requested image has finished processing and has been returned to the program.</li>
+<li><strong id="d1-term-frame-length">frame length</strong>: The total length of one frame, in lines. It is the sum of the output height and VBLANK.</li>
 <li><strong id="d1-term-hal">HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
+<li><strong id="d1-term-hblank">HBLANK</strong>: The horizontal blanking added after the visible pixels in one line.</li>
 <li><strong id="d1-term-hotplug">Hotplug</strong>: Connecting or disconnecting a device while the system is running.</li>
 <li><strong id="d1-term-id">ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong id="d1-term-ipa">IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
@@ -41,6 +50,7 @@
 <li><strong id="d1-term-ipu6">IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
 <li><strong id="d1-term-isi">ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
 <li><strong id="d1-term-isp">ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
+<li><strong id="d1-term-line-length">line length</strong>: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.</li>
 <li><strong id="d1-term-main-path-self-path">main path / self path</strong>: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.</li>
 <li><strong id="d1-term-match">match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong id="d1-term-media-bus-code">media bus code</strong>: A value representing the data format exchanged between a sensor and hardware blocks.</li>
@@ -49,6 +59,7 @@
 <li><strong id="d1-term-not_present">NOT_PRESENT</strong>: A status value that tells the framework a camera is gone.</li>
 <li><strong id="d1-term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
 <li><strong id="d1-term-pipeline-handler">pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong id="d1-term-pixel-rate">pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong id="d1-term-preferred-pipeline-list">Preferred pipeline list</strong>: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.</li>
 <li><strong id="d1-term-present">PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
 <li><strong id="d1-term-raw">Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -58,12 +69,22 @@
 <li><strong id="d1-term-rgb">RGB</strong>: A way of representing the color of each pixel by combining red, green, and blue components.</li>
 <li><strong id="d1-term-rk3399">RK3399</strong>: A Rockchip processor model that combines computing and imaging functions on a single chip.</li>
 <li><strong id="d1-term-sdd">SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
+<li><strong id="d1-term-selection-api">Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
+<li><strong id="d1-term-sensorconfiguration">SensorConfiguration</strong>: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.</li>
 <li><strong id="d1-term-skip">SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
+<li><strong id="d1-term-skipping">skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
 <li><strong id="d1-term-stream">Stream</strong>: An object representing one output through which the camera delivers video.</li>
 <li><strong id="d1-term-streamrole">StreamRole</strong>: A value stating the intended use, such as preview, recording, still image, or Raw.</li>
+<li><strong id="d1-term-stride">stride</strong>: The number of bytes in memory from the start of one image line to the start of the next.</li>
+<li><strong id="d1-term-subdev">subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
+<li><strong id="d1-term-transform">transform</strong>: A transform to apply to the image orientation, such as rotation or flipping.</li>
+<li><strong id="d1-term-tryformat">TryFormat</strong>: A configuration mode that tries which format a subdev accepts without changing the active state.</li>
+<li><strong id="d1-term-tuning-file">tuning file</strong>: A file containing values that tune image processing for a particular sensor and platform.</li>
 <li><strong id="d1-term-usb">USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong id="d1-term-uvc">UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong id="d1-term-v4l2">V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
+<li><strong id="d1-term-v4l2-control">V4L2 control</strong>: A V4L2 item for reading or changing a driver setting such as exposure or gain.</li>
+<li><strong id="d1-term-vblank">VBLANK</strong>: The vertical blanking added after the visible lines in one frame.</li>
 <li><strong id="d1-term-vc4">VC4</strong>: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.</li>
 <li><strong id="d1-term-vimc">vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
 <li><strong id="d1-term-weak-reference">Weak reference</strong>: A reference that points to a target but does not extend the lifetime of the target.</li>
