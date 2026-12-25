@@ -4,6 +4,8 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+The customer requirements document says only "hotplug support," so you need to decide what qualifies as passing. You also need to decide whether external cameras will be offered and the scope of concurrent use.
+
 <details open>
 <summary>Terms in this document: ID, USB, UVC, HAL</summary>
 
@@ -15,6 +17,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Separating required items, product decision items, and unverified items helps avoid promising that notification support alone guarantees camera usability. |
+| Applicability conditions | This guide applies to products that use the libcamera Android adapter, and its explanations are based on code cross-checking, not on execution on a device. |
+| Where to start | First, decide whether external cameras will be offered as a product feature. If any camera is to be treated as internal, check the location entry in the configuration file with the development team. |
+| Success criteria | For the connection criterion, record receipt of `PRESENT` and successful camera opening separately. For the disconnection criterion, check receipt of `NOT_PRESENT`, that there is no abnormal termination when disconnecting while the camera is open, and that disconnecting before callback registration is safe (receiving a notification issued before registration is not required). Both criteria must be met. The risk of disconnection before registration is inferred from code inspection, not measured, so ask the development team to confirm it. |
+| Next checks | If no notification arrives, collect the logs from the registration process; if opening fails, collect the error code at that time and the logs immediately preceding it, and send them to the development team. |
+
+[Start with the relevant section](#d1-vendor-requirement-levels)
 
 ## The difference between notification and opening
 
@@ -77,7 +91,7 @@ If acquisition or initialization fails during registration, there is no notifica
 > v5 · Adapter · Open succeeds  
 > v6 · Adapter · Return error
 
-## Required, optional, and unconfirmed
+## <a id="d1-vendor-requirement-levels"></a>Required, optional, and unconfirmed
 
 The table below is a starting point for comparison with customer requirements. "Required" means an item in the public requirements documentation; it does not mean that the implementation has been verified.
 

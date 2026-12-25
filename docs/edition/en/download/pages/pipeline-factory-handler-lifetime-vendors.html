@@ -4,16 +4,50 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Vendor Handler Adoption Criteria and Fixes for Undetected Devices</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: vimc, WSL, ID, match</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The acceptance log may show no trace of an attempt even though the delivered build includes the vendor handler. In this case, check the test environment's preference list before investigating device defects.</p>
+<details open class="page-terms">
+<summary>Terms in this document: DEBUG, ID, vimc, WSL, and 1 more</summary>
 <ul>
+<li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Using a preference list lets you configure which handlers are attempted and in what order.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The vendor handler must be included in the build, and its registered name must not collide with that of another handler.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>In the same execution environment as the application, check whether the vendor handler name appears in the <code>LIBCAMERA_PIPELINES_MATCH_LIST</code> environment variable and in <code>pipelines_match_list</code> in the configuration file.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>Check the DEBUG log for the vendor handler's attempt and the <code>matched</code> record; the expected ID must appear in the camera list.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from <code>Found registered</code> when run without the list, ask the vendor whether it is included in the build.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-preferred-list">Start with the relevant section</a></p>
 <h2 id="d1-same-exit-code">Five experiments with the same success code</h2>
 <p>There were five runs, and all five exited with code 0. However, the handlers tried differed. Let us also consider whether it is safe to judge a run "normal" from the exit code alone.</p>
 <p><strong>How to reproduce</strong></p>

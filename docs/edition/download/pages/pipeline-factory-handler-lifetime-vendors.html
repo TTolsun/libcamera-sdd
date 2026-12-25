@@ -4,16 +4,50 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>공급사 handler 도입의 판정 기준과 장치 인식 실패 대처</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><details open class="page-terms">
-<summary>이 문서의 용어: vimc, WSL, ID, match</summary>
+<article><p>공급사 handler를 빌드에 포함해 납품받았는데도 검수 로그에 시도 흔적이 없을 수 있습니다. 이때는 장치 결함을 따지기 전에 시험 환경의 선호 목록부터 확인해야 합니다.</p>
+<details open class="page-terms">
+<summary>이 문서의 용어: DEBUG, ID, vimc, WSL 외 1개</summary>
 <ul>
+<li><strong>DEBUG</strong>: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.</li>
+<li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>vimc</strong>: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.</li>
 <li><strong>WSL</strong>: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.</li>
-<li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<h2 id="d1-reader-guide">적용을 결정하기 전에</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>이 장에서 볼 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>해결할 문제</td>
+<td>선호 목록을 사용하면 시도할 handler의 범위와 순서를 설정으로 정할 수 있습니다.</td>
+</tr>
+<tr>
+<td>적용 조건</td>
+<td>공급사 handler가 빌드에 포함되어 있고, 등록 이름이 다른 handler와 겹치지 않아야 합니다.</td>
+</tr>
+<tr>
+<td>시작할 곳</td>
+<td>응용 프로그램과 같은 실행 환경에서 <code>LIBCAMERA_PIPELINES_MATCH_LIST</code> 환경 변수와 설정 파일의 <code>pipelines_match_list</code>에 공급사 handler 이름이 있는지 확인해 주십시오.</td>
+</tr>
+<tr>
+<td>성공 기준</td>
+<td>DEBUG 로그에서 공급사 handler의 시도와 <code>matched</code> 기록을 확인하고, 카메라 목록에 기대한 ID가 나타나야 합니다.</td>
+</tr>
+<tr>
+<td>다음 확인</td>
+<td>시도 기록이 없으면 목록의 이름 철자와 환경 변수의 우선 적용 여부를 확인하고, 목록 없이 실행해도 <code>Found registered</code>에 이름이 없으면 공급사에 빌드 포함 여부를 문의해 주십시오.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-preferred-list">해당 절부터 읽기</a></p>
 <h2 id="d1-same-exit-code">같은 성공 코드의 다섯 실험</h2>
 <p>다섯 번 실행했고 다섯 번 모두 종료 코드가 0이었습니다. 그런데 시도한 handler는 서로 달랐습니다. 종료 코드만 보고 "정상"이라고 판정해도 될지 함께 따져 보겠습니다.</p>
 <p><strong>따라 하는 방법</strong></p>

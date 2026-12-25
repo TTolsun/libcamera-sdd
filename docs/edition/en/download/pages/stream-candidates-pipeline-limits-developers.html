@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-developers.md" download="stream-candidates-pipeline-limits-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Candidate Generation, Validation Order, and Stream Assignment Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: pipeline handler, Raw, dewarper, crossbar and 6 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>If you directly pass two processed streams and one Raw stream to <code>rkisp1</code>, the result may retain only one processed stream. This is because entries exceeding the number of paths are truncated first, and Raw is handled afterward.</p>
+<details open class="page-terms">
+<summary>Terms in this document: Raw, pipeline handler, dewarper, crossbar, and 6 more</summary>
 <ul>
-<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong>crossbar</strong>: A switching device that connects multiple sensor inputs to ISI pipes.</li>
 <li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
@@ -20,6 +21,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Separating candidate generation, adjustment by <code>validate()</code>, and revalidation by <code>configure()</code> helps narrow down the stage at which the request was changed or rejected.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>validate()</code> of <code>rkisp1</code> first, then follow the order of truncating entries that exceed the number of paths, handling Raw, and assigning paths.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the priority of retained entries needs to change, review the order of truncation and Raw handling, and also check the number of paths with and without <code>rkisp1_selfpath</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with <code>nullptr</code>, so do not use candidate acceptance by <code>cam</code> as the means of verifying this change.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>If the current behavior is to be kept, test on a device with two paths whether <code>[YUV, Raw, YUV]</code> leaves one <code>YUV</code> and <code>[Raw, YUV]</code> leaves one Raw.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-dev-rkisp1-paths">Start with the relevant section</a></p>
 <h2 id="d1-dev-candidate-flow">The order in which candidates are generated and selected</h2>
 <p>What <code>generateConfiguration()</code> returns is not a finalized configuration but a candidate that serves as a starting point. Generating a candidate from roles, editing the configuration directly, and validating with <code>validate()</code> then applying with <code>configure()</code> are separate steps.</p>
 <p>The public function of <code>Camera</code> first checks the camera state, and if the role count exceeds <code>streams().size()</code>, it returns <code>nullptr</code>. It then calls the pipeline handler. So this check runs before the limit check inside the handler. Given an empty role list, <code>rkisp1</code> and <code>imx8-isi</code> return an empty configuration, which is not a failure.</p>

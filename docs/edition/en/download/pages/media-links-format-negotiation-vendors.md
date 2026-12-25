@@ -4,6 +4,8 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+A required link may still be disabled even after path setup fails once and is retried. In this case, check the actual device state before increasing the retry count.
+
 <details open>
 <summary>Terms in this document: ISI, RGB, SKIP</summary>
 
@@ -14,6 +16,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Querying the actual link state and the format of each segment again reduces the chance of deciding whether to adopt a path while wrongly assuming that the settings have been restored. |
+| Applicability conditions | You should be able to retain the log and return value of the failed step and check whether another camera uses the same media device. |
+| Where to start | First, check that the links on the required path are enabled by querying the kernel again, for example with `media-ctl -p`. |
+| Success criteria | After `configure` succeeds, all required links must be enabled, and the code, size, and color space read back from each pad must match the defined requirements. |
+| Next checks | If the retry fails again, send the supplier a record comparing the queried link state with the libcamera `flags()` value, and ask them to confirm how the handler in use handles retries. |
+
+[Start with the relevant section](#d1-vendor-retry-and-test-trust)
 
 ## Checking candidate paths, active routes and enabled links separately
 
@@ -62,7 +76,7 @@ Illustrative configuration. Candidate selection is independent of whether links 
 > v2 · MediaPipeline · Only link A selected as candidate  
 > v3 · MediaPipeline · Expand both links A and B as candidates
 
-## What to check before retrying after a failure
+## <a id="d1-vendor-retry-and-test-trust"></a>What to check before retrying after a failure
 
 In the illustrative configuration, assume the sensor-side link was enabled but the failure occurred at the `crossbar`-side link. `MediaPipeline::initLinks` returns an error without disabling the link it enabled earlier. When format propagation fails, too, no handling that reverts already applied settings is visible. Failure does not mean restoration to the original state.
 

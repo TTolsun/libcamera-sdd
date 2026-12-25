@@ -4,7 +4,8 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../first-camera-check-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="first-camera-check-vendors.md" download="first-camera-check-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Support Criteria and Next Steps for an Empty Camera List</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.</p>
+<details open class="page-terms">
 <summary>Terms in this document: pipeline handler, API, IPU3, NXP, and 3 more</summary>
 <ul>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
@@ -17,6 +18,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>First success is the state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been separately verified and recorded.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the list is empty, run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l</code> and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-support-scope-classification">Start with the relevant section</a></p>
 <h2 id="d1-empty-list-verdict">Interpreting an empty list</h2>
 <p>Running <code>cam -l</code> showed not a single camera line under <code>Available cameras:</code> and the exit code was 0, but <strong>this alone does not let you judge the device "unsupported".</strong></p>
 <div class="highlight"><pre><span></span><code>Available cameras:

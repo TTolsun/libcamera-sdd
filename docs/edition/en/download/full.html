@@ -12,9 +12,9 @@
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -59,6 +59,26 @@
 </tbody>
 </table></div>
 <p>The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the host CPU controls the <code>ISP</code>, and sensors with a built-in <code>ISP</code> are not controlled by an <code>IPA</code> module.</p>
+<h2 id="d1-vendor-path">Getting started with customer deployment</h2>
+<p>First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been verified and recorded.</p>
+<ul>
+<li><a href="#d3-reader-guide">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
+<li><a href="#d4-reader-guide">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
+<li><a href="#d5-reader-guide">What should count as passing for external camera hotplug support?</a></li>
+<li><a href="#d6-reader-guide">Can you promise the same stream combination when more cameras are added?</a></li>
+<li><a href="#d7-reader-guide">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
+<li><a href="#d8-reader-guide">What device state should be checked before retrying path setup?</a></li>
+</ul>
+<h2 id="d1-developer-path">Developer code navigation</h2>
+<p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>
+<ul>
+<li><a href="#d9-reader-guide">At which stage should you start tracing a camera session creation failure?</a></li>
+<li><a href="#d10-reader-guide">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
+<li><a href="#d11-reader-guide">What is at risk if an external camera is removed before the callback is registered?</a></li>
+<li><a href="#d12-reader-guide">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
+<li><a href="#d13-reader-guide">Where should you look first if applying succeeds but the sensor format differs?</a></li>
+<li><a href="#d14-reader-guide">If format setup fails after the links are enabled, what has already changed?</a></li>
+</ul>
 <h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
@@ -241,7 +261,8 @@
 <li><strong id="d2-term-wsl">WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong id="d2-term-yuv">YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
 </ul></article></section><section class="full-page" id="doc-3"><p class="breadcrumb">For Vendors</p><h1>Support Criteria and Next Steps for an Empty Camera List</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.</p>
+<details open class="page-terms">
 <summary>Terms in this document: pipeline handler, API, IPU3, NXP, and 3 more</summary>
 <ul>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
@@ -254,6 +275,38 @@
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d3-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>First success is the state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been separately verified and recorded.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the list is empty, run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l</code> and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d3-support-scope-classification">Start with the relevant section</a></p>
 <h2 id="d3-empty-list-verdict">Interpreting an empty list</h2>
 <p>Running <code>cam -l</code> showed not a single camera line under <code>Available cameras:</code> and the exit code was 0, but <strong>this alone does not let you judge the device "unsupported".</strong></p>
 <div class="highlight"><pre><span></span><code>Available cameras:
@@ -424,16 +477,50 @@
 </tbody>
 </table></div>
 <p>The order of checks above is a suggestion for narrowing down the cause, not a table that determines the cause. When you ask about support, include the command you ran, the full output, the exit code, the device model and the handlers included in the build.</p></article></section><section class="full-page" id="doc-4"><p class="breadcrumb">For Vendors</p><h1>Vendor Handler Adoption Criteria and Fixes for Undetected Devices</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: vimc, WSL, ID, match</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The acceptance log may show no trace of an attempt even though the delivered build includes the vendor handler. In this case, check the test environment's preference list before investigating device defects.</p>
+<details open class="page-terms">
+<summary>Terms in this document: DEBUG, ID, vimc, WSL, and 1 more</summary>
 <ul>
+<li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d4-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Using a preference list lets you configure which handlers are attempted and in what order.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The vendor handler must be included in the build, and its registered name must not collide with that of another handler.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>In the same execution environment as the application, check whether the vendor handler name appears in the <code>LIBCAMERA_PIPELINES_MATCH_LIST</code> environment variable and in <code>pipelines_match_list</code> in the configuration file.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>Check the DEBUG log for the vendor handler's attempt and the <code>matched</code> record; the expected ID must appear in the camera list.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from <code>Found registered</code> when run without the list, ask the vendor whether it is included in the build.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d4-preferred-list">Start with the relevant section</a></p>
 <h2 id="d4-same-exit-code">Five experiments with the same success code</h2>
 <p>There were five runs, and all five exited with code 0. However, the handlers tried differed. Let us also consider whether it is safe to judge a run "normal" from the exit code alone.</p>
 <p><strong>How to reproduce</strong></p>
@@ -834,7 +921,8 @@
 <pre class="mermaid"><svg data-view="branch" aria-label="Lifetime of reservation and return" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1087" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1087" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Lifetime of reservation and return</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>handler · Reserves the device and registers the camera.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · A / Reserves the device and registers the camera.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() succeeds</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>Camera use</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Camera use</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v4"><title>Exit without use</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Exit without use</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><g class="node" data-refs="v2"><title>Camera · Takes an inter-process lock.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · B / Takes an inter-process lock.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application&#x27;s acquire() succeeds</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Use ended</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Use ended</text></g><g class="node" data-refs="v3"><title>Camera · release() unlocks the lock. The device reservation remains.</title><rect x="24" y="386" width="744" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · C / release() unlocks the lock. The device reservation</text><text x="396.0" y="440" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">remains.</text><text x="396.0" y="468" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Last use released</text></g><path d="M396 484V543m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="496" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Manager stop</title><text x="396" y="512" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Manager stop</text></g><g class="node" data-refs="v4"><title>Manager · Releases its own camera references while stopping.</title><rect x="24" y="547" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="573" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · D / Releases its own camera references while stopping.</text><text x="396.0" y="601" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application calls stop()</text></g><path d="M207.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>References released first</title><rect x="24" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References released first</text><text x="207.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><path d="M585.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>References remain</title><rect x="402" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References remain</text><text x="585.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to F</text></g><g class="node" data-refs="v5"><title>handler · Returns the reserved devices on destruction.</title><rect x="24" y="718" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="744" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · E / Returns the reserved devices on destruction.</text><text x="396.0" y="772" text-anchor="middle" font-size="15" fill="white" font-weight="500">Application holds no camera references</text></g><g class="node" data-refs="v6"><title>Application · The reference is released late, so the return is not guaranteed.</title><rect x="24" y="808" width="744" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="834" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · F / The reference is released late, so the return</text><text x="396.0" y="862" text-anchor="middle" font-size="17" fill="white" font-weight="700">is not guaranteed.</text><text x="396.0" y="890" text-anchor="middle" font-size="15" fill="white" font-weight="500">Reference kept at stop</text></g></g><path d="M24 926H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="950" r="3" fill="#c22e09"/><text x="47" y="955" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The manager must be stopped only after the application has released all of</text><text x="47" y="981" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">its camera references. If the last reference is released after the stop,</text><text x="47" y="1007" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">the deletion request is not processed, so the handler and the device</text><text x="47" y="1033" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">reservation may remain. This section was checked only in the source and was</text><text x="47" y="1059" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">not tested by execution.</text></svg></pre>
 <h3 id="d4-view-device-release">Device claim and lock periods</h3>
 <pre class="mermaid"><svg data-view="timeline" aria-label="Device claim and lock periods" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 816" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="816" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Device claim and lock periods</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Handler · Claim the device</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Claim the device</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During device matching, not yet locked</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Application acquires the camera</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Application acquires the camera]</text></g><g class="node" data-refs="v2"><title>Handler · Lock the device</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Lock the device</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">First camera acquisition</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Last use is released</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last use is released]</text></g><g class="node" data-refs="v3"><title>Handler · Unlock the device</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Unlock the device</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">The claim remains</text></g><path d="M396 477V557m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="51" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Last strong handler reference disappears</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last strong handler reference</text><text x="396" y="527" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">disappears]</text></g><g class="node" data-refs="v4"><title>Handler · Release the device claim</title><rect x="136" y="559" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="584" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Release the device claim</text><text x="396" y="612" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During handler destruction</text></g><path d="M396 625V648m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="660" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 653l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 681H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="705" r="3" fill="#c22e09"/><text x="47" y="710" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a normal single-camera case, not a measurement. A claim means the</text><text x="47" y="736" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">handler holds the device, while a lock keeps other libcamera processes from</text><text x="47" y="762" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">using it during camera use. Unlocking does not end the claim, which lasts</text><text x="47" y="788" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">until the handler is destroyed.</text></svg></pre></article></section><section class="full-page" id="doc-5"><p class="breadcrumb">For Vendors</p><h1>External camera alert and classification rules, open-failure handling</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The customer requirements document says only "hotplug support," so you need to decide what qualifies as passing. You also need to decide whether external cameras will be offered and the scope of concurrent use.</p>
+<details open class="page-terms">
 <summary>Terms in this document: ID, USB, UVC, HAL</summary>
 <ul>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
@@ -844,6 +932,38 @@
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d5-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Separating required items, product decision items, and unverified items helps avoid promising that notification support alone guarantees camera usability.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>This guide applies to products that use the libcamera Android adapter, and its explanations are based on code cross-checking, not on execution on a device.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, decide whether external cameras will be offered as a product feature. If any camera is to be treated as internal, check the location entry in the configuration file with the development team.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>For the connection criterion, record receipt of <code>PRESENT</code> and successful camera opening separately. For the disconnection criterion, check receipt of <code>NOT_PRESENT</code>, that there is no abnormal termination when disconnecting while the camera is open, and that disconnecting before callback registration is safe (receiving a notification issued before registration is not required). Both criteria must be met. The risk of disconnection before registration is inferred from code inspection, not measured, so ask the development team to confirm it.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If no notification arrives, collect the logs from the registration process; if opening fails, collect the error code at that time and the logs immediately preceding it, and send them to the development team.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d5-vendor-requirement-levels">Start with the relevant section</a></p>
 <h2 id="d5-vendor-present-not-open">The difference between notification and opening</h2>
 <p><strong>Scene (a hypothetical for explanation):</strong> An external camera was connected and the product received a <code>PRESENT</code> notification. However, opening the camera immediately afterwards failed.</p>
 <p><strong>Immediate judgment:</strong> <code>PRESENT</code> is a notification that "the camera has been registered in the list", not a guarantee that opening will succeed. Open failures must still be handled after the notification.</p>
@@ -990,7 +1110,8 @@
 </ul>
 <p>Both risks were judged by reading the code and were not reproduced by execution. Buffer ownership issues are covered in Chapter 12.</p>
 <p><strong>Next action:</strong> Ask the development team to run "connect, notify, open, disconnect, reconnect" once in that order on the target product. Ask them to record the camera identifier, HAL ID, and received notifications on each connection, and to keep error codes and logs as well. For the HAL ID to appear in the log, the HAL's Debug log must be enabled.</p></article></section><section class="full-page" id="doc-6"><p class="breadcrumb">For Vendors</p><h1>Conditions and Stop Criteria for Simultaneous Raw and Preview Capture</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On <code>imx8-isi</code>, increasing the number of cameras can lower the upper limit of streams available to one camera.</p>
+<details open class="page-terms">
 <summary>Terms in this document: Raw, YUV, RGB, VC4 and 1 more</summary>
 <ul>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -1001,6 +1122,38 @@
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d6-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The upper-limit rules concern <code>rkisp1</code> and <code>imx8-isi</code>, so you need to know the target board's platform, number of cameras, and pipe or path configuration.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the <code>validate()</code> and <code>configure()</code> results for that combination.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and <code>configure()</code> returns 0.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d6-vendor-stream-limits">Start with the relevant section</a></p>
 <h2 id="d6-vendor-raw-and-preview">When you want Raw and preview together</h2>
 <p>Assume a product that receives Raw video and a processed-video preview from the same camera at once. The conclusion first: neither <code>rkisp1</code> nor <code>imx8-isi</code> can configure this combination. <code>imx8-isi</code> can return two candidate entries, but it either makes both entries Raw or changes the Raw entry to a processed format.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
@@ -1199,15 +1352,16 @@
 <h3 id="d6-fig-vendor-counts-and-stop">Configuration recheck during configure</h3>
 <p>In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.</p>
 <pre class="mermaid"><svg data-view="sequence" aria-label="Configuration recheck during configure" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 530" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="530" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Configuration recheck during configure</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Config</text><g class="node" data-refs="v1"><title>Camera · Call validate</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Call validate · Recheck when access is allowed</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>When the check makes an adjustment</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When the check makes an adjustment]</text></g><g class="node" data-refs="v2"><title>Config · Return Adjusted</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return Adjusted · Camera rejects its caller with</text><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">-EINVAL</text><path d="M696 341H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 336L96 341l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">In this hypothetical case, configure rechecks a configuration whose earlier</text><text x="47" y="424" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">adjustment was accepted, and gets Adjusted. Camera then rejects the</text><text x="47" y="450" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">request by returning -EINVAL to its caller. Adjusted from the first</text><text x="47" y="476" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">check is not itself a permanent failure. Valid on the recheck is only a</text><text x="47" y="502" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">precondition for applying the configuration and does not guarantee success.</text></svg></pre></article></section><section class="full-page" id="doc-7"><p class="breadcrumb">For Vendors</p><h1>Sensor Support Conditions and Setup Failure Checks for New Boards</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: Raw, Selection API, API, binning, and 8 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The sensor supplier has shown a demo video and reported that the driver is ready. To decide on adoption, however, you need to determine what further materials to obtain beyond the fact that video is produced.</p>
+<details open class="page-terms">
+<summary>Terms in this document: Raw, analog crop, binning, skipping, and 8 more</summary>
 <ul>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
+<li><strong>binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
+<li><strong>skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
 <li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
-<li><strong>binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
-<li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
-<li><strong>skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
@@ -1217,6 +1371,38 @@
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d7-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Checking the driver controls, per-sensor helper, tuning file, and actual modes separately can reveal preparation items that are easy to miss when an adoption decision is based on video output alone.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>First confirm with the supplier whether the RAW sensor is handled as <code>CameraSensorRaw</code>, and define the target platform, libcamera version, and required resolution and frame rate.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, ask the driver supplier whether the six required controls, including <code>V4L2_CID_EXPOSURE</code>, and the region queries are supported, and what units the exposure values use.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>Use the following as success criteria: on the target board, the returned output size and format match the request; the current analog crop readback and the binning/skipping confirmed from driver configuration data match the requirements; and the measured frame interval and image quality meet the defined requirements.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If sensor initialization is rejected, send the log to the supplier and ask them to identify which control or region query is missing.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d7-vendor-driver-requirements">Start with the relevant section</a></p>
 <h2 id="d7-vendor-supported-sensor-list">When attaching a sensor from the supported list to a new board</h2>
 <p>If you find the name of the sensor you want to adopt in the supported list, it is easy to expect that it will work right away on a new board. However, the list records the sensors that libcamera supports by manufacturer and model, not the integration results for any particular board.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
@@ -1417,7 +1603,8 @@
 <h3 id="d7-fig-vendor-device-comparison">Comparing the actual device with calculated values</h3>
 <p>This is the comparison order to follow during adoption, not a result obtained on a real board in this chapter.</p>
 <pre class="mermaid"><svg data-view="timeline" aria-label="Comparing the actual device with calculated values" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 795" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="795" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Comparing the actual device with calculated values</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Reviewer · Record requested values</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Reviewer · Record requested values</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">After mode selection</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>After apply</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[After apply]</text></g><g class="node" data-refs="v2"><title>Reviewer · Check applied format and regions</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Reviewer · Check applied format and regions</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Configure succeeded</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Check conditions</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Check conditions]</text></g><g class="node" data-refs="v3"><title>Reviewer · Calculate from current timing values</title><rect x="136" y="411" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Reviewer · Calculate from current timing</text><text x="396" y="464" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">values</text><text x="396" y="492" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">After format check</text></g><path d="M396 505V560m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="513" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Compare with measurement</title><text x="396" y="530" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Compare with measurement]</text></g><g class="node" data-refs="v4"><title>Reviewer · Measure and compare frame interval</title><rect x="136" y="562" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="587" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Reviewer · Measure and compare frame</text><text x="396" y="615" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">interval</text><text x="396" y="643" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During video output</text></g><path d="M396 656V679m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="691" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 684l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 712H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="736" r="3" fill="#c22e09"/><text x="47" y="741" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is the comparison order to follow during adoption, not a result</text><text x="47" y="767" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">obtained on a real board in this chapter.</text></svg></pre></article></section><section class="full-page" id="doc-8"><p class="breadcrumb">For Vendors</p><h1>State Checks and Retry Decisions After Path Setup Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A required link may still be disabled even after path setup fails once and is retried. In this case, check the actual device state before increasing the retry count.</p>
+<details open class="page-terms">
 <summary>Terms in this document: ISI, RGB, SKIP</summary>
 <ul>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -1426,6 +1613,38 @@
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d8-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Querying the actual link state and the format of each segment again reduces the chance of deciding whether to adopt a path while wrongly assuming that the settings have been restored.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>You should be able to retain the log and return value of the failed step and check whether another camera uses the same media device.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, check that the links on the required path are enabled by querying the kernel again, for example with <code>media-ctl -p</code>.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>After <code>configure</code> succeeds, all required links must be enabled, and the code, size, and color space read back from each pad must match the defined requirements.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the retry fails again, send the supplier a record comparing the queried link state with the libcamera <code>flags()</code> value, and ask them to confirm how the handler in use handles retries.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d8-vendor-retry-and-test-trust">Start with the relevant section</a></p>
 <h2 id="d8-vendor-candidate-and-active-route">Checking candidate paths, active routes and enabled links separately</h2>
 <p>The following is an illustrative configuration, not a real board. Assume a sensor is connected to a formatter, and the formatter's two source pads are connected to <code>crossbar</code> by link A and link B respectively. If only the route toward A is active from the sink pad reached by discovery, A is the only discovery candidate. That does not mean link A is enabled. Also, enabling link A and requesting a format does not guarantee that the device accepts that format unchanged.</p>
 <p>You therefore need to check the following three values separately.</p>
@@ -1469,18 +1688,51 @@
 <h3 id="d8-fig-vendor-retry-and-test-trust">Check order before retrying</h3>
 <p>A recommended inspection order, not a recovery procedure that the code performs automatically.</p>
 <pre class="mermaid"><svg data-view="timeline" aria-label="Check order before retrying" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 823" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="823" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Check order before retrying</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Developer · Check failed step and return value</title><rect x="136" y="165" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Check failed step and return</text><text x="396" y="218" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">value</text><text x="396" y="246" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Configure call fails</text></g><path d="M396 259V314m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="267" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Re-query device</title><text x="396" y="284" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Re-query device]</text></g><g class="node" data-refs="v2"><title>Developer · Re-query links, routes and formats from kernel</title><rect x="136" y="316" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="341" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Re-query links, routes and</text><text x="396" y="369" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">formats from kernel</text><text x="396" y="397" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Failed step identified</text></g><path d="M396 410V465m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="418" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Compare cache</title><text x="396" y="435" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Compare cache]</text></g><g class="node" data-refs="v3"><title>Developer · Compare queried link state with flags() cache</title><rect x="136" y="467" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="492" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Compare queried link state with</text><text x="396" y="520" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">flags() cache</text><text x="396" y="548" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Actual device state known</text></g><path d="M396 561V616m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="569" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Review recovery method</title><text x="396" y="586" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Review recovery method]</text></g><g class="node" data-refs="v4"><title>Developer · Check how handler resets links</title><rect x="136" y="618" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="643" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Check how handler resets links</text><text x="396" y="671" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Cache/device agreement known</text></g><path d="M396 684V707m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="719" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 712l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 740H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="764" r="3" fill="#c22e09"/><text x="47" y="769" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A recommended inspection order, not a recovery procedure that the code</text><text x="47" y="795" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">performs automatically.</text></svg></pre></article></section><section class="full-page" id="doc-9"><p class="breadcrumb">For Developers</p><h1>CameraManager List Creation and Acquisition Failure Paths</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: CameraManager, UVC, ID, DEBUG and 2 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You may be asked to modify the acquisition code because <code>Failed to create camera session</code> appears. This message alone does not indicate whether the failure occurred during selection, acquisition, or configuration.</p>
+<details open class="page-terms">
+<summary>Terms in this document: CameraManager, ID, UVC, DEBUG, and 2 more</summary>
 <ul>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
-<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d9-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Selecting a camera object and acquiring the selected object are separate steps, so the different failure messages let you narrow down where execution stopped.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>First check the order in <code>CameraSession</code> in which an object is selected by number or ID and then <code>acquire()</code> is called.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the request is to add an error number to the acquisition failure message, check whether the code that prints <code>Failed to acquire camera …</code> also records the return value of <code>acquire()</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Even if the error number is printed, <code>-EBUSY</code> is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>As a proposed test, verify that running <code>cam -c 1</code> with an empty list produces <code>Camera 1 not found</code>, and that when acquisition is rejected, the failure message includes the return value.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d9-selection-acquire-fork">Start with the relevant section</a></p>
 <h2 id="d9-empty-snapshot-path">How an empty snapshot is produced</h2>
 <p>An empty list from <code>cam -l</code> means that <code>cameras()</code> returned an empty vector. This function does not search for devices again; it only <strong>copies the current list</strong> while holding a lock.</p>
 <h3 id="d9-view-empty-snapshot-path">Output path for an empty camera list</h3>
@@ -1654,19 +1906,52 @@ Available cameras:
 <p><code>CameraManager::stop()</code> asks the manager thread to exit and waits for it. That thread clears the list, processes deferred object deletions and then removes the enumerator. After <code>CameraManager::stop()</code>, do not use a camera through any remaining reference.</p>
 <h3 id="d9-view-ownership-release-duty">From capture stop to access release</h3>
 <pre class="mermaid"><svg data-view="state" aria-label="From capture stop to access release" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 761" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="761" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">From capture stop to access release</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / State machine</text><g data-uml="state-machine"><circle data-symbol="initial" cx="204" cy="131" r="7" fill="#0a0a0a"/><path d="M204 138V157m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="32" y="159" width="344" height="38" rx="14" fill="#fafafa" stroke="#c22e09"/><text x="204" y="184" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Running</text><text x="226" y="219" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">Camera · Capture stop initiation / Stop call on a</text><text x="226" y="245" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">running camera</text><path d="M204 197V263m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Camera · Capture stop initiation</title><rect x="32" y="265" width="344" height="44" rx="15" fill="#fafafa" stroke="#52565c"/><text x="204" y="292" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Stopping</text></g><g class="node" data-refs="v1&gt;v2"><title>Handler stop operation returned</title><text x="226" y="331" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">Camera · Capture stop completion [Handler stop</text><text x="226" y="357" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">operation returned] / Handler stop complete with no</text><text x="226" y="383" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">pending requests</text></g><path d="M204 309V401m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2"><title>Camera · Capture stop completion</title><rect x="32" y="403" width="344" height="44" rx="15" fill="#fafafa" stroke="#52565c"/><text x="204" y="430" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Configured</text></g><g class="node" data-refs="v2&gt;v3"><title>Release requested by the caller</title><text x="226" y="469" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">Camera · Camera access release [Release requested by</text><text x="226" y="495" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">the caller] / State change after handler release during</text><text x="226" y="521" text-anchor="start" font-size="15" fill="#0a0a0a" font-weight="500">release</text></g><path d="M204 447V539m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3"><title>Camera · Camera access release</title><rect x="32" y="541" width="344" height="44" rx="15" fill="#fafafa" stroke="#52565c"/><text x="204" y="568" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Available</text></g></g><path d="M24 600H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="624" r="3" fill="#c22e09"/><text x="47" y="629" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Normal stop of a running camera followed by release. The caller must</text><text x="47" y="655" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">synchronize stop and release with other functions that affect the camera</text><text x="47" y="681" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">state. Stop on a non-running camera returns zero without a transition.</text><text x="47" y="707" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Release while running is rejected with -EBUSY. Disconnection and error</text><text x="47" y="733" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">paths are omitted.</text></svg></pre></article></section><section class="full-page" id="doc-10"><p class="breadcrumb">For Developers</p><h1>Tracing Factory Registration, match() Loops and Device Release</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: match, ISP, DW100, dewarper and 3 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>In this situation, a code review has pointed out that matching of the same device may repeat if all camera IDs are rejected as duplicates. This possibility is inferred from static analysis and has not been reproduced on a real device.</p>
+<details open class="page-terms">
+<summary>Terms in this document: match, ID, ISP, DW100, and 3 more</summary>
 <ul>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
 <li><strong>DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong>IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d10-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>The handler holds a weak reference to the camera, so no ownership cycle is created, and when the last reference to the handler is gone, its destructor releases the device claim.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Check the loop condition for <code>match()</code> in <code>pipelineFactoryMatch()</code>, then open the duplicate ID handling in <code>registerCamera()</code> and <code>addCamera()</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the requirement is that <code>match()</code> must return <code>false</code> when every registration is rejected, review how to propagate the registration result, which is <code>void</code>, from <code>addCamera()</code> to <code>createCamera()</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with <code>false</code>, later devices of the same type are not attempted in that loop.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the <code>match()</code> call terminates in finite time and the device is released.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d10-duplicate-camera-id">Start with the relevant section</a></p>
 <h2 id="d10-factory-registration">Factory registration</h2>
 <p>The trace starts before <code>match()</code>, because "who can create a handler" is decided first.</p>
 <ol>
@@ -1935,11 +2220,12 @@ Available cameras:
 <p>The fake handler in <code>CameraIdTest</code> uses no media device and returns <code>false</code> once the requested count is reached. So passing this test does not disprove the possibility of infinite repetition.</p>
 <p><code>HotplugTest</code> is skipped without the uvcvideo driver or root privileges.</p>
 <p>If tests are added next, we recommend covering regex entity order, lock contention, and duplicate IDs in a handler that holds a device.</p></article></section><section class="full-page" id="doc-11"><p class="breadcrumb">For Developers</p><h1>CameraHalManager notification and open flows with failure causes</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: API, ID, PRESENT, EXTERNAL and 6 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>While designing a test that repeatedly connects and disconnects, you will encounter a sequence in which the external camera is removed before the callback is registered. According to the code, this sequence can lead not only to a missed notification but also to invalid memory access.</p>
+<details open class="page-terms">
+<summary>Terms in this document: ID, API, PRESENT, EXTERNAL, and 6 more</summary>
 <ul>
-<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
 <li><strong>EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
@@ -1951,6 +2237,38 @@ Available cameras:
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d11-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td><code>CameraHalManager</code> handles IDs and notifications, <code>Camera</code> handles usage rights and disconnection state, and <code>CameraDevice</code> handles the actual opening, so you can trace a failure by separating the layer in which it occurred.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>cameraRemoved</code> of <code>CameraHalManager</code> first, then check <code>setCallbacks</code> and <code>open</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If removal must also be safe when there is no callback, review both the <code>callbacks_</code> null check before the <code>NOT_PRESENT</code> call and the <code>callbacks_</code> assignment that occurs before <code>mutex_</code> is acquired.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Even if a null check is added, the risk of deleting <code>CameraDevice</code> without checking whether it is open remains, so object lifetime must be reviewed separately.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no <code>PRESENT</code> for that camera.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d11-dev-removal-branches">Start with the relevant section</a></p>
 <h2 id="d11-dev-entry-points">Starting classes and functions</h2>
 <p><strong>Key point:</strong> The notification signals belong to the core API, while <code>PRESENT</code>, <code>NOT_PRESENT</code>, and integer IDs belong to libcamera's Android adapter.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
@@ -2235,11 +2553,12 @@ Available cameras:
 <li>Removal of an open device</li>
 </ol>
 <p><strong>Next action:</strong> <code>cameraRemoved</code>: in the <code>NOT_PRESENT</code> call, first check the internal code for a <code>callbacks_</code> null check.</p></article></section><section class="full-page" id="doc-12"><p class="breadcrumb">For Developers</p><h1>Candidate Generation, Validation Order, and Stream Assignment Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: pipeline handler, Raw, dewarper, crossbar and 6 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>If you directly pass two processed streams and one Raw stream to <code>rkisp1</code>, the result may retain only one processed stream. This is because entries exceeding the number of paths are truncated first, and Raw is handled afterward.</p>
+<details open class="page-terms">
+<summary>Terms in this document: Raw, pipeline handler, dewarper, crossbar, and 6 more</summary>
 <ul>
-<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong>crossbar</strong>: A switching device that connects multiple sensor inputs to ISI pipes.</li>
 <li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
@@ -2251,6 +2570,38 @@ Available cameras:
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d12-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Separating candidate generation, adjustment by <code>validate()</code>, and revalidation by <code>configure()</code> helps narrow down the stage at which the request was changed or rejected.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>validate()</code> of <code>rkisp1</code> first, then follow the order of truncating entries that exceed the number of paths, handling Raw, and assigning paths.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the priority of retained entries needs to change, review the order of truncation and Raw handling, and also check the number of paths with and without <code>rkisp1_selfpath</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with <code>nullptr</code>, so do not use candidate acceptance by <code>cam</code> as the means of verifying this change.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>If the current behavior is to be kept, test on a device with two paths whether <code>[YUV, Raw, YUV]</code> leaves one <code>YUV</code> and <code>[Raw, YUV]</code> leaves one Raw.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d12-dev-rkisp1-paths">Start with the relevant section</a></p>
 <h2 id="d12-dev-candidate-flow">The order in which candidates are generated and selected</h2>
 <p>What <code>generateConfiguration()</code> returns is not a finalized configuration but a candidate that serves as a starting point. Generating a candidate from roles, editing the configuration directly, and validating with <code>validate()</code> then applying with <code>configure()</code> are separate steps.</p>
 <p>The public function of <code>Camera</code> first checks the camera state, and if the role count exceeds <code>streams().size()</code>, it returns <code>nullptr</code>. It then calls the pipeline handler. So this check runs before the limit check inside the handler. Given an empty role list, <code>rkisp1</code> and <code>imx8-isi</code> return an empty configuration, which is not a failure.</p>
@@ -2602,10 +2953,12 @@ Available cameras:
 <h3 id="d12-fig-dev-test-scope">Board test order for two roles</h3>
 <p>This is a test plan for a success scenario in which the app directly requests Viewfinder and Raw and receives a candidate. It does not report a test that was run. The purpose is to compare the request with the results. If there is no candidate, directly constructing the configuration is a separate test.</p>
 <pre class="mermaid"><svg data-view="timeline" aria-label="Board test order for two roles" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1046" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1046" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Board test order for two roles</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Test app · Request a two-role candidate</title><rect x="136" y="165" width="520" height="92" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Test app · Request a two-role candidate</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Request Viewfinder and Raw on an acquired camera</text><text x="396" y="244" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">on the target board</text></g><path d="M396 257V312m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="265" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>When a candidate is returned</title><text x="396" y="282" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When a candidate is returned]</text></g><g class="node" data-refs="v2"><title>Test app · Record the candidate</title><rect x="136" y="314" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="339" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Test app · Record the candidate</text><text x="396" y="367" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Presence, entry count, formats and sizes</text></g><path d="M396 380V435m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="388" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>After recording the candidate</title><text x="396" y="405" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[After recording the candidate]</text></g><g class="node" data-refs="v3"><title>Test app · Build the same combination directly</title><rect x="136" y="437" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="462" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Test app · Build the same combination</text><text x="396" y="490" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">directly</text><text x="396" y="518" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Set the requested values to compare in the entries</text></g><path d="M396 531V586m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="539" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>After building the configuration</title><text x="396" y="556" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[After building the configuration]</text></g><g class="node" data-refs="v4"><title>Test app · Compare the validate result</title><rect x="136" y="588" width="520" height="92" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="613" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Test app · Compare the validate result</text><text x="396" y="641" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">In the success case, Valid with requested values</text><text x="396" y="667" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">kept</text></g><path d="M396 680V735m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="688" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v4&gt;v5"><title>When the result is Valid</title><text x="396" y="705" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When the result is Valid]</text></g><g class="node" data-refs="v5"><title>Test app · Compare the configure result</title><rect x="136" y="737" width="520" height="92" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="762" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Test app · Compare the configure result</text><text x="396" y="790" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Check for a return of 0 and compare applied values</text><text x="396" y="816" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">with the request</text></g><path d="M396 829V852m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="864" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 857l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 885H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="909" r="3" fill="#c22e09"/><text x="47" y="914" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a test plan for a success scenario in which the app directly</text><text x="47" y="940" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">requests Viewfinder and Raw and receives a candidate. It does not report a</text><text x="47" y="966" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">test that was run. The purpose is to compare the request with the results.</text><text x="47" y="992" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">If there is no candidate, directly constructing the configuration is a</text><text x="47" y="1018" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">separate test.</text></svg></pre></article></section><section class="full-page" id="doc-13"><p class="breadcrumb">For Developers</p><h1>Pipeline Handler Sensor Format Selection, Apply Order, and Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The apply function may return 0 while the sensor format read from the device differs from the request. If you are assigned to fix code that checks only the return value, first identify where the requested and applied values diverge.</p>
+<details open class="page-terms">
+<summary>Terms in this document: pipeline handler, flip, analog crop, binning, and 19 more</summary>
 <ul>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
 <li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
 <li><strong>binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
 <li><strong>skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
@@ -2615,7 +2968,6 @@ Available cameras:
 <li><strong>pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong>SensorConfiguration</strong>: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.</li>
 <li><strong>media bus code</strong>: A value representing the data format exchanged between a sensor and hardware blocks.</li>
-<li><strong>flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -2631,6 +2983,38 @@ Available cameras:
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d13-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Examining the pipeline handler's format selection separately from the sensor implementation's format application lets you isolate problems in the selection rules from problems in configuring the device.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>CameraSensorRaw::applyConfiguration</code> first, then check <code>CameraSensorLegacy::applyConfiguration</code>, which operates in the same order.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If a returned code or size that differs from the request must be treated as a failure, compare the results after <code>setFormat</code> in the two application functions, and also decide whether to allow changes in Bayer order caused by flip.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d13-developer-sensor-apply-configuration">Start with the relevant section</a></p>
 <h2 id="d13-developer-sensor-mode-model">Who decides the sensor mode?</h2>
 <p>An application may request 1920×1080 video while the sensor operates in a larger mode. This is because the stream size is the size of the final image the application wants to receive, while the sensor mode is the condition of the frames the sensor outputs.</p>
 <p>Who decides the sensor mode depends on the situation.</p>
@@ -2841,11 +3225,12 @@ Available cameras:
 </ul>
 <p><code>applyConfiguration</code>, the <code>validate</code> and <code>configure</code> of the two platforms, and frame time are not confirmed by these results. No testing was done on a real board.</p>
 <p>Next, create a separate test case for each of an unsupported output size, a missing mandatory control, an application failure after a successful trial, and an empty size list on an RkISP1 path (when every sensor size exceeds the path limit), and check the return value and the remaining state.</p></article></section><section class="full-page" id="doc-14"><p class="breadcrumb">For Developers</p><h1>Tracing Route Lookup, Link Activation, and Format Propagation Calls</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: media graph, ISI, CSC, subdev and 2 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Suppose you are assigned a problem in which all links are enabled but camera configuration fails at the format stage. In this case, you need to check not only the segment where the error occurred but also the settings already changed before it.</p>
+<details open class="page-terms">
+<summary>Terms in this document: ISI, media graph, CSC, subdev, and 2 more</summary>
 <ul>
-<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
+<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
 <li><strong>CSC</strong>: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
@@ -2853,6 +3238,38 @@ Available cameras:
 </ul>
 <p>Other terms can be found in the <a href="#doc-2">Glossary</a>.</p>
 </details>
+<h2 id="d14-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td><code>imx8-isi</code> separates <code>initLinks</code>, which enables links, from <code>MediaPipeline::configure</code>, which propagates formats, so you can trace the failed stage separately.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>PipelineHandlerISI::configure</code> first and follow the call order of <code>initLinks</code>, <code>sensor-&gt;setFormat</code>, and <code>MediaPipeline::configure</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If you receive a requirement to treat a color space difference as a failure as well, review both the condition in <code>MediaPipeline::configure</code>, which compares only the code and size, and the flow in which the color space of the last link is reused in the ISI sink pad request.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the comparison condition in the common propagation may also affect <code>rkisp1</code>, and because <code>simple</code> performs its comparison separately in <code>setupFormats</code>, you need to check separately whether it requires the same policy.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that <code>-EINVAL</code> is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in <code>enabledStreams_</code> is retained. Also verify that the operation continues to succeed when the color spaces match.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d14-dev-format-propagation-and-color-space">Start with the relevant section</a></p>
 <h2 id="d14-dev-route-candidates-and-call-order">How active routes affect candidates and call order</h2>
 <p>As an illustrative configuration, place a sensor, a formatter and <code>crossbar</code> in sequence, and assume the formatter has two source pads. Path selection, route application and format negotiation run at different times. In <code>imx8-isi</code>, <code>match</code> calls <code>MediaPipeline::init</code> for each sensor to record a path. On camera acquisition, <code>acquireDevice</code> applies the <code>crossbar</code> route, and after that <code>configure</code> enables links and then propagates formats.</p>
 <p><code>imx8-isi</code> uses <code>MediaPipeline::init</code>, which does not look at a link's <code>ENABLED</code> flag and does not change link state. So a disabled link is not removed from the candidates, and being a candidate does not mean a link is enabled.</p>

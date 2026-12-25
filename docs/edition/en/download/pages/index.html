@@ -12,9 +12,9 @@
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -59,6 +59,26 @@
 </tbody>
 </table></div>
 <p>The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the host CPU controls the <code>ISP</code>, and sensors with a built-in <code>ISP</code> are not controlled by an <code>IPA</code> module.</p>
+<h2 id="d1-vendor-path">Getting started with customer deployment</h2>
+<p>First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been verified and recorded.</p>
+<ul>
+<li><a href="../../first-camera-check-vendors.html#reader-guide">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html#reader-guide">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
+<li><a href="../../hotplug-exclusive-access-vendors.html#reader-guide">What should count as passing for external camera hotplug support?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html#reader-guide">Can you promise the same stream combination when more cameras are added?</a></li>
+<li><a href="../../sensor-configuration-validation-vendors.html#reader-guide">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
+<li><a href="../../media-links-format-negotiation-vendors.html#reader-guide">What device state should be checked before retrying path setup?</a></li>
+</ul>
+<h2 id="d1-developer-path">Developer code navigation</h2>
+<p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>
+<ul>
+<li><a href="../../first-camera-check-developers.html#reader-guide">At which stage should you start tracing a camera session creation failure?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html#reader-guide">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
+<li><a href="../../hotplug-exclusive-access-developers.html#reader-guide">What is at risk if an external camera is removed before the callback is registered?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-developers.html#reader-guide">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
+<li><a href="../../sensor-configuration-validation-developers.html#reader-guide">Where should you look first if applying succeeds but the sensor format differs?</a></li>
+<li><a href="../../media-links-format-negotiation-developers.html#reader-guide">If format setup fails after the links are enabled, what has already changed?</a></li>
+</ul>
 <h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>

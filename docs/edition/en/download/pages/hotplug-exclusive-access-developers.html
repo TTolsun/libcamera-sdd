@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraHalManager notification and open flows with failure causes</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: API, ID, PRESENT, EXTERNAL and 6 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>While designing a test that repeatedly connects and disconnects, you will encounter a sequence in which the external camera is removed before the callback is registered. According to the code, this sequence can lead not only to a missed notification but also to invalid memory access.</p>
+<details open class="page-terms">
+<summary>Terms in this document: ID, API, PRESENT, EXTERNAL, and 6 more</summary>
 <ul>
-<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
 <li><strong>EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
@@ -20,6 +21,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td><code>CameraHalManager</code> handles IDs and notifications, <code>Camera</code> handles usage rights and disconnection state, and <code>CameraDevice</code> handles the actual opening, so you can trace a failure by separating the layer in which it occurred.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>cameraRemoved</code> of <code>CameraHalManager</code> first, then check <code>setCallbacks</code> and <code>open</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If removal must also be safe when there is no callback, review both the <code>callbacks_</code> null check before the <code>NOT_PRESENT</code> call and the <code>callbacks_</code> assignment that occurs before <code>mutex_</code> is acquired.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Even if a null check is added, the risk of deleting <code>CameraDevice</code> without checking whether it is open remains, so object lifetime must be reviewed separately.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no <code>PRESENT</code> for that camera.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-dev-removal-branches">Start with the relevant section</a></p>
 <h2 id="d1-dev-entry-points">Starting classes and functions</h2>
 <p><strong>Key point:</strong> The notification signals belong to the core API, while <code>PRESENT</code>, <code>NOT_PRESENT</code>, and integer IDs belong to libcamera's Android adapter.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>

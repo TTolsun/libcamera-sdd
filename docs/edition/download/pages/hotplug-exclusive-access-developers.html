@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-developers.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraHalManager 알림·열기 흐름과 실패 원인</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><details open class="page-terms">
-<summary>이 문서의 용어: API, ID, PRESENT, EXTERNAL 외 6개</summary>
+<article><p>연결과 분리를 반복하는 시험을 설계하다 보면 콜백을 등록하기 전에 외장 카메라가 빠지는 순서를 만나게 됩니다. 코드상 이 순서는 알림 누락에 그치지 않고 잘못된 메모리 접근으로 이어질 수 있습니다.</p>
+<details open class="page-terms">
+<summary>이 문서의 용어: ID, API, PRESENT, EXTERNAL 외 6개</summary>
 <ul>
-<li><strong>API</strong>: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.</li>
 <li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
+<li><strong>API</strong>: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.</li>
 <li><strong>PRESENT</strong>: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.</li>
 <li><strong>EXTERNAL</strong>: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.</li>
 <li><strong>EBUSY</strong>: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.</li>
@@ -20,6 +21,38 @@
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<h2 id="d1-reader-guide">코드를 바꾸기 전에</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>이 장에서 볼 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>책임을 나눈 효과</td>
+<td><code>CameraHalManager</code>는 ID와 알림을, <code>Camera</code>는 사용권과 분리 상태를, <code>CameraDevice</code>는 실제 열기를 맡으므로 실패가 발생한 계층을 나누어 추적할 수 있습니다.</td>
+</tr>
+<tr>
+<td>처음 열 코드</td>
+<td><code>CameraHalManager</code>의 <code>cameraRemoved</code>를 먼저 열고, 이어서 <code>setCallbacks</code>와 <code>open</code>을 확인해 주십시오.</td>
+</tr>
+<tr>
+<td>변경 예시</td>
+<td>콜백이 없을 때도 안전하게 제거해야 한다면 <code>NOT_PRESENT</code> 호출 전의 <code>callbacks_</code> 널 검사와, <code>mutex_</code>를 잡기 전에 일어나는 <code>callbacks_</code> 대입을 함께 점검해 주십시오.</td>
+</tr>
+<tr>
+<td>영향 범위</td>
+<td>널 검사를 추가해도 열림 여부를 확인하지 않고 <code>CameraDevice</code>를 삭제하는 위험은 남으므로 객체 수명은 따로 검토해야 합니다.</td>
+</tr>
+<tr>
+<td>회귀 시험</td>
+<td>콜백 등록 전에 외장 카메라를 연결했다가 제거한 뒤 콜백을 등록하는 시험을 추가하고, 잘못된 메모리 접근과 해당 카메라의 <code>PRESENT</code>가 없기를 기대 결과로 삼으십시오.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-dev-removal-branches">해당 절부터 읽기</a></p>
 <h2 id="d1-dev-entry-points">출발 클래스와 함수</h2>
 <p><strong>핵심:</strong> 알림 신호는 공통 API에 속하고, <code>PRESENT</code>·<code>NOT_PRESENT</code>와 정수 ID는 libcamera의 Android 어댑터에 속합니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>

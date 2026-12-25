@@ -4,6 +4,8 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On `imx8-isi`, increasing the number of cameras can lower the upper limit of streams available to one camera.
+
 <details open>
 <summary>Terms in this document: Raw, YUV, RGB, VC4 and 1 more</summary>
 
@@ -16,6 +18,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements. |
+| Applicability conditions | The upper-limit rules concern `rkisp1` and `imx8-isi`, so you need to know the target board's platform, number of cameras, and pipe or path configuration. |
+| Where to start | Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the `validate()` and `configure()` results for that combination. |
+| Success criteria | The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and `configure()` returns 0. |
+| Next checks | If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged. |
+
+[Start with the relevant section](#d1-vendor-stream-limits)
 
 ## When you want Raw and preview together
 
@@ -102,7 +116,7 @@ The direct-add test still proceeds even if the role-based request returns nullpt
 > v5 → v6 · Return value is not 0  
 > v6 · Tester · Stop test for that configuration
 
-## How to calculate the limit for your board
+## <a id="d1-vendor-stream-limits"></a>How to calculate the limit for your board
 
 The limit is not determined by the platform name alone, so first check how your board is configured.
 

@@ -13,9 +13,9 @@ This document is an unofficial, AI-generated SDD based on public libcamera. The 
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **ID**: A name or number assigned to distinguish one particular item from others.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
@@ -51,6 +51,28 @@ Behind a common API, `libcamera` divides the responsibilities of camera manageme
 | `IPA` | On platforms that need it, uses algorithms such as `3A` to control the `ISP`. |
 
 The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, `IPA` is needed only on platforms where the host CPU controls the `ISP`, and sensors with a built-in `ISP` are not controlled by an `IPA` module.
+
+## Getting started with customer deployment
+
+First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in `cam -l`, successful acquisition, and completion of one frame have each been verified and recorded.
+
+- How should you interpret a device missing from the support table, or an empty camera list?
+- What should you check if there is no attempt record for the delivered vendor handler?
+- What should count as passing for external camera hotplug support?
+- Can you promise the same stream combination when more cameras are added?
+- What materials, besides a demo video, should you obtain to adopt a new sensor?
+- What device state should be checked before retrying path setup?
+
+## Developer code navigation
+
+On Debian/Ubuntu, install `g++` or `clang`, `meson` (1.0.1 or later), `ninja-build`, `pkg-config`, `libyaml-dev`, `python3-yaml`, `python3-ply`, `python3-jinja2`, and `libevent-dev` for `cam`. In the `libcamera` source obtained with `git clone`, run `meson setup build` and `ninja -C build install`, then check the list with `cam -l`.
+
+- At which stage should you start tracing a camera session creation failure?
+- Will matching of the same device repeat if all camera IDs are duplicates?
+- What is at risk if an external camera is removed before the callback is registered?
+- If some of the requested streams disappear, which processing sequence should you examine?
+- Where should you look first if applying succeeds but the sensor format differs?
+- If format setup fails after the links are enabled, what has already changed?
 
 ## Scope of the Six Chapters
 

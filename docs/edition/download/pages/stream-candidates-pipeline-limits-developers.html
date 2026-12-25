@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-developers.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-developers.md" download="stream-candidates-pipeline-limits-developers.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>후보 생성·검증 순서와 스트림 배정 실패 추적</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><details open class="page-terms">
-<summary>이 문서의 용어: pipeline handler, Raw, dewarper, crossbar 외 6개</summary>
+<article><p><code>rkisp1</code>에 처리 영상 두 개와 Raw 하나를 직접 넣었는데 결과에는 처리 영상 하나만 남을 수 있습니다. 경로 수를 넘는 항목을 먼저 자른 뒤 Raw를 정리하기 때문입니다.</p>
+<details open class="page-terms">
+<summary>이 문서의 용어: Raw, pipeline handler, dewarper, crossbar 외 6개</summary>
 <ul>
-<li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
+<li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>dewarper</strong>: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.</li>
 <li><strong>crossbar</strong>: 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다.</li>
 <li><strong>YUV</strong>: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.</li>
@@ -20,6 +21,38 @@
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<h2 id="d1-reader-guide">코드를 바꾸기 전에</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>이 장에서 볼 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>책임을 나눈 효과</td>
+<td>후보 생성, <code>validate()</code>의 조정, <code>configure()</code>의 재검증을 나누어 보면 요청이 어느 단계에서 바뀌거나 거절되었는지 좁힐 수 있습니다.</td>
+</tr>
+<tr>
+<td>처음 열 코드</td>
+<td><code>rkisp1</code>의 <code>validate()</code>를 먼저 열고, 경로 수를 넘는 항목의 절단, Raw 정리, 경로 배정의 순서를 따라가 주십시오.</td>
+</tr>
+<tr>
+<td>변경 예시</td>
+<td>남길 항목의 우선순위를 바꾸어야 한다면 절단과 Raw 정리의 순서를 점검하고, <code>rkisp1_selfpath</code> 유무에 따른 경로 수도 함께 확인해 주십시오.</td>
+</tr>
+<tr>
+<td>영향 범위</td>
+<td>정리 순서를 바꾸면 직접 만들거나 수정한 설정에서 남는 항목과 main·self 경로 배정이 달라질 수 있습니다. 경로 수를 넘는 역할 요청과 Raw 혼합 역할 요청은 <code>nullptr</code>로 거절되므로, <code>cam</code>의 후보 수락 결과를 이 변경의 확인 수단으로 삼지 마십시오.</td>
+</tr>
+<tr>
+<td>회귀 시험</td>
+<td>현재 동작을 유지한다면 경로가 둘인 장치에서 <code>[YUV, Raw, YUV]</code>는 <code>YUV</code> 하나, <code>[Raw, YUV]</code>는 Raw 하나가 남는지 시험해 주십시오.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-dev-rkisp1-paths">해당 절부터 읽기</a></p>
 <h2 id="d1-dev-candidate-flow">후보가 만들어지고 선택되는 순서</h2>
 <p><code>generateConfiguration()</code>이 돌려주는 것은 확정된 구성이 아니라 출발점이 되는 후보입니다. 역할로 후보를 만드는 일, 설정을 직접 고치는 일, <code>validate()</code>로 검증하고 <code>configure()</code>로 적용하는 일은 서로 다른 단계입니다.</p>
 <p><code>Camera</code>의 공개 함수는 먼저 카메라 상태를 검사하고, 역할 수가 <code>streams().size()</code>를 넘으면 <code>nullptr</code>을 반환합니다. 그다음에 pipeline handler를 호출합니다. 따라서 handler 안의 상한 검사보다 이 검사가 먼저 실행됩니다. 빈 역할 목록을 주면 <code>rkisp1</code>과 <code>imx8-isi</code>는 빈 설정을 반환하며, 이것은 실패가 아닙니다.</p>

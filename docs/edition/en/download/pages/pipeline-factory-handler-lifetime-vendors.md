@@ -4,17 +4,32 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-<details open>
-<summary>Terms in this document: vimc, WSL, ID, match</summary>
+The acceptance log may show no trace of an attempt even though the delivered build includes the vendor handler. In this case, check the test environment's preference list before investigating device defects.
 
+<details open>
+<summary>Terms in this document: DEBUG, ID, vimc, WSL, and 1 more</summary>
+
+- **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
-- **ID**: A name or number assigned to distinguish one particular item from others.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Using a preference list lets you configure which handlers are attempted and in what order. |
+| Applicability conditions | The vendor handler must be included in the build, and its registered name must not collide with that of another handler. |
+| Where to start | In the same execution environment as the application, check whether the vendor handler name appears in the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and in `pipelines_match_list` in the configuration file. |
+| Success criteria | Check the DEBUG log for the vendor handler's attempt and the `matched` record; the expected ID must appear in the camera list. |
+| Next checks | If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from `Found registered` when run without the list, ask the vendor whether it is included in the build. |
+
+[Start with the relevant section](#d1-preferred-list)
 
 ## Five experiments with the same success code
 
@@ -51,7 +66,7 @@ There were five runs, and all five exited with code 0. However, the handlers tri
 
 For adoption testing, we recommend including the **camera ID list** in the pass criteria along with the exit code.
 
-## Scope of attempts with a preference list
+## <a id="d1-preferred-list"></a>Scope of attempts with a preference list
 
 The preference list is not a setting that only sets priority. When a list exists, **the scope of attempts itself narrows to the list.**
 

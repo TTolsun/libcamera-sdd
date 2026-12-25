@@ -4,10 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+The apply function may return 0 while the sensor format read from the device differs from the request. If you are assigned to fix code that checks only the return value, first identify where the requested and applied values diverge.
+
 <details open>
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
+<summary>Terms in this document: pipeline handler, flip, analog crop, binning, and 19 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
@@ -17,7 +20,6 @@ English translation · human review pending. Review states below refer to the Ko
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
@@ -34,6 +36,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | Examining the pipeline handler's format selection separately from the sensor implementation's format application lets you isolate problems in the selection rules from problems in configuring the device. |
+| Code to open first | Open `CameraSensorRaw::applyConfiguration` first, then check `CameraSensorLegacy::applyConfiguration`, which operates in the same order. |
+| Example change | If a returned code or size that differs from the request must be treated as a failure, compare the results after `setFormat` in the two application functions, and also decide whether to allow changes in Bayer order caused by flip. |
+| Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
+| Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
+
+[Start with the relevant section](#d1-developer-sensor-apply-configuration)
 
 ## Who decides the sensor mode?
 
@@ -87,7 +101,7 @@ This is the conceptual model from the official documentation. It does not mean t
 > v4 → v5 · Final region  
 > v5 · Sensor · Output frame
 
-## How is SensorConfiguration applied?
+## <a id="d1-developer-sensor-apply-configuration"></a>How is SensorConfiguration applied?
 
 Consider a case where you carefully filled in even `analogCrop`, yet the field of view does not change. Putting a value into a structure and applying it to the sensor are different things.
 

@@ -4,12 +4,14 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+You may be asked to modify the acquisition code because `Failed to create camera session` appears. This message alone does not indicate whether the failure occurred during selection, acquisition, or configuration.
+
 <details open>
-<summary>Terms in this document: CameraManager, UVC, ID, DEBUG and 2 more</summary>
+<summary>Terms in this document: CameraManager, ID, UVC, DEBUG, and 2 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **ID**: A name or number assigned to distinguish one particular item from others.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
@@ -17,6 +19,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | Selecting a camera object and acquiring the selected object are separate steps, so the different failure messages let you narrow down where execution stopped. |
+| Code to open first | First check the order in `CameraSession` in which an object is selected by number or ID and then `acquire()` is called. |
+| Example change | If the request is to add an error number to the acquisition failure message, check whether the code that prints `Failed to acquire camera …` also records the return value of `acquire()`. |
+| Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
+| Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
+
+[Start with the relevant section](#d1-selection-acquire-fork)
 
 ## How an empty snapshot is produced
 
@@ -350,7 +364,7 @@ Read the measured data with the following distinctions:
 
 The build condition recorded for the API observation was `uvcvideo`, while the DEBUG log also includes `vimc`. Do not combine the two records as results from the same build. The fact that `vimc` was registered does not mean that a `vimc` device was tested either.
 
-## Camera selection and acquisition failure
+## <a id="d1-selection-acquire-fork"></a>Camera selection and acquisition failure
 
 `CameraSession` **first selects a camera object, and acquires it only after selecting it.** The two stages have different failure messages.
 

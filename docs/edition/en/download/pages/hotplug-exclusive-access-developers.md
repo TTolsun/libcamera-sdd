@@ -4,11 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-<details open>
-<summary>Terms in this document: API, ID, PRESENT, EXTERNAL and 6 more</summary>
+While designing a test that repeatedly connects and disconnects, you will encounter a sequence in which the external camera is removed before the callback is registered. According to the code, this sequence can lead not only to a missed notification but also to invalid memory access.
 
-- **API**: A defined interface through which a program requests and uses the functions of other software.
+<details open>
+<summary>Terms in this document: ID, API, PRESENT, EXTERNAL, and 6 more</summary>
+
 - **ID**: A name or number assigned to distinguish one particular item from others.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
@@ -21,6 +23,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | `CameraHalManager` handles IDs and notifications, `Camera` handles usage rights and disconnection state, and `CameraDevice` handles the actual opening, so you can trace a failure by separating the layer in which it occurred. |
+| Code to open first | Open `cameraRemoved` of `CameraHalManager` first, then check `setCallbacks` and `open`. |
+| Example change | If removal must also be safe when there is no callback, review both the `callbacks_` null check before the `NOT_PRESENT` call and the `callbacks_` assignment that occurs before `mutex_` is acquired. |
+| Scope of impact | Even if a null check is added, the risk of deleting `CameraDevice` without checking whether it is open remains, so object lifetime must be reviewed separately. |
+| Regression tests | Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no `PRESENT` for that camera. |
+
+[Start with the relevant section](#d1-dev-removal-branches)
 
 ## Starting classes and functions
 
@@ -142,7 +156,7 @@ Callbacks are stored before the lock is taken.
 > v4 · CameraHalManager · Resend PRESENT  
 > v5 · CameraHalManager · Skip resend
 
-## Branches of removal notification
+## <a id="d1-dev-removal-branches"></a>Branches of removal notification
 
 **Key point:** Removing an external camera in the list while there is no callback dereferences a null pointer. The notification is not simply dropped.
 

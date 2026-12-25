@@ -4,18 +4,51 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../first-camera-check-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="first-camera-check-developers.md" download="first-camera-check-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraManager List Creation and Acquisition Failure Paths</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: CameraManager, UVC, ID, DEBUG and 2 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You may be asked to modify the acquisition code because <code>Failed to create camera session</code> appears. This message alone does not indicate whether the failure occurred during selection, acquisition, or configuration.</p>
+<details open class="page-terms">
+<summary>Terms in this document: CameraManager, ID, UVC, DEBUG, and 2 more</summary>
 <ul>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
-<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Selecting a camera object and acquiring the selected object are separate steps, so the different failure messages let you narrow down where execution stopped.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>First check the order in <code>CameraSession</code> in which an object is selected by number or ID and then <code>acquire()</code> is called.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the request is to add an error number to the acquisition failure message, check whether the code that prints <code>Failed to acquire camera …</code> also records the return value of <code>acquire()</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Even if the error number is printed, <code>-EBUSY</code> is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>As a proposed test, verify that running <code>cam -c 1</code> with an empty list produces <code>Camera 1 not found</code>, and that when acquisition is rejected, the failure message includes the return value.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-selection-acquire-fork">Start with the relevant section</a></p>
 <h2 id="d1-empty-snapshot-path">How an empty snapshot is produced</h2>
 <p>An empty list from <code>cam -l</code> means that <code>cameras()</code> returned an empty vector. This function does not search for devices again; it only <strong>copies the current list</strong> while holding a lock.</p>
 <h3 id="d1-view-empty-snapshot-path">Output path for an empty camera list</h3>

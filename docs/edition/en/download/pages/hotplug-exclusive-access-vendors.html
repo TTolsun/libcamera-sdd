@@ -4,7 +4,8 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-vendors.md" download="hotplug-exclusive-access-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>External camera alert and classification rules, open-failure handling</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The customer requirements document says only "hotplug support," so you need to decide what qualifies as passing. You also need to decide whether external cameras will be offered and the scope of concurrent use.</p>
+<details open class="page-terms">
 <summary>Terms in this document: ID, USB, UVC, HAL</summary>
 <ul>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
@@ -14,6 +15,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Separating required items, product decision items, and unverified items helps avoid promising that notification support alone guarantees camera usability.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>This guide applies to products that use the libcamera Android adapter, and its explanations are based on code cross-checking, not on execution on a device.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, decide whether external cameras will be offered as a product feature. If any camera is to be treated as internal, check the location entry in the configuration file with the development team.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>For the connection criterion, record receipt of <code>PRESENT</code> and successful camera opening separately. For the disconnection criterion, check receipt of <code>NOT_PRESENT</code>, that there is no abnormal termination when disconnecting while the camera is open, and that disconnecting before callback registration is safe (receiving a notification issued before registration is not required). Both criteria must be met. The risk of disconnection before registration is inferred from code inspection, not measured, so ask the development team to confirm it.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If no notification arrives, collect the logs from the registration process; if opening fails, collect the error code at that time and the logs immediately preceding it, and send them to the development team.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-requirement-levels">Start with the relevant section</a></p>
 <h2 id="d1-vendor-present-not-open">The difference between notification and opening</h2>
 <p><strong>Scene (a hypothetical for explanation):</strong> An external camera was connected and the product received a <code>PRESENT</code> notification. However, opening the camera immediately afterwards failed.</p>
 <p><strong>Immediate judgment:</strong> <code>PRESENT</code> is a notification that "the camera has been registered in the list", not a guarantee that opening will succeed. Open failures must still be handled after the notification.</p>
