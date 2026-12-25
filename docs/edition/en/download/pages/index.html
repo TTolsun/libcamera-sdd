@@ -4,60 +4,68 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on the public libcamera. Its descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial AI-generated SDD based on the public libcamera project. The explanations are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
 <details open class="page-terms">
-<summary>Terms in this document: AI, SDD, ID, Raw and 2 more</summary>
+<summary>Terms in this document: AI, SDD, ID, Raw, and 4 more</summary>
 <ul>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-네-장의-범위">Scope of the four chapters</h2>
+<h2 id="d1-다섯-장의-범위">Scope of the five chapters</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
 <th>Chapter</th>
 <th>What it covers</th>
-<th>What you can decide after reading</th>
+<th>What you can judge after reading it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td data-label="Chapter">Chapter 1</td>
 <td data-label="What it covers">Empty camera list and first success</td>
-<td data-label="What you can decide after reading">Distinguish what an empty list from <code>cam -l</code> does and does not tell you. Check first success in three stages: 'visible in the list, acquired, frame completed'.</td>
+<td data-label="What you can judge after reading it">Distinguish what an empty <code>cam -l</code> list can and cannot tell you. Check the first success in three separate stages: "visible in the list, acquired, frame completed".</td>
 </tr>
 <tr>
 <td data-label="Chapter">Chapter 2</td>
 <td data-label="What it covers">Factory selection and handler lifetime</td>
-<td data-label="What you can decide after reading">Decide whether you must check both the attempted handlers and the camera ID list even when the exit code is 0. Also distinguish the existence of a test from having verified the risk in question.</td>
+<td data-label="What you can judge after reading it">Judge whether, even with exit code 0, you must also check the attempted handlers and the list of camera IDs. Also distinguish the fact that a test exists from the fact that the risk in question has been verified.</td>
 </tr>
 <tr>
 <td data-label="Chapter">Chapter 3</td>
 <td data-label="What it covers">External camera notifications and exclusive use</td>
-<td data-label="What you can decide after reading">Conclude that a <code>PRESENT</code> notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must define how to handle an open failure after the notification, whether to retry, and what to tell the user.</td>
+<td data-label="What you can judge after reading it">Judge that a <code>PRESENT</code> notification means the camera has been registered in the list and does not guarantee that opening it will succeed. The product must define how to handle an open failure after the notification, whether to retry, and how to inform the user.</td>
 </tr>
 <tr>
 <td data-label="Chapter">Chapter 4</td>
 <td data-label="What it covers">Stream candidates and pipeline limits</td>
-<td data-label="What you can decide after reading">Conclude that <code>rkisp1</code> and <code>imx8-isi</code> cannot be configured to deliver Raw video and a processed-video preview from the same camera at once. Even when you receive a candidate, separately check that the entry count, formats, and sizes match the request.</td>
+<td data-label="What you can judge after reading it">Judge that <code>rkisp1</code> and <code>imx8-isi</code> cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even when you receive a candidate, you must separately check that the number of entries, formats, and sizes match the request.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 5</td>
+<td data-label="What it covers">Sensor configuration and the order of validation and application</td>
+<td data-label="What you can judge after reading it">Judge that a sensor appearing in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file, and the video conditions separately. Also distinguish a successful trial from a successful application of the settings.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Chapter 3 is a static analysis of the Android adapter in the public libcamera. <strong>It was not tested on a real Android device.</strong></p>
-<p>The platform behavior in Chapter 4 was established by reading code. <strong>It was not verified by execution or on hardware.</strong></p>
+<p>Chapter 3 is a static analysis of the Android adapter in public libcamera. <strong>It was not tested on a real Android device.</strong></p>
+<p>The platform behavior in Chapter 4 was confirmed by reading the code. <strong>It was not verified by execution or on hardware.</strong></p>
+<p>In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation makes the Selection API optional while stating that it will become mandatory in the future, but the conditions in the implementation can be stricter. <strong>The behavior of real sensors was not verified.</strong></p>
 <h2 id="d1-읽는-순서">Reading order</h2>
 <ol>
 <li>If you are deciding on adoption or support, read <strong>For Vendors</strong>.</li>
-<li>If you want to narrow down a cause by following the code, read through <strong>For Developers</strong> as well.</li>
+<li>If you want to follow the code and narrow down a cause, read on through <strong>For Developers</strong>.</li>
 </ol>
-<h2 id="d1-근거의-종류">Types of evidence</h2>
-<p>The descriptions differ in the strength of their evidence. In particular, read the intent stated in official documentation separately from the behavior of the actual implementation.</p>
+<h2 id="d1-근거의-종류">Kinds of evidence</h2>
+<p>The explanations rest on evidence of differing strength. In particular, read the intent written in the official documentation separately from the behavior of the actual implementation.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -72,22 +80,23 @@
 </tr>
 <tr>
 <td>Code path</td>
-<td>Implementation confirmed by reading the source of the pinned version; it does not mean that the branch was executed.</td>
+<td>Implementation confirmed by reading the source of the pinned version. It does not mean that branch was executed.</td>
 </tr>
 <tr>
 <td>Official documentation</td>
-<td>The support scope and intent stated by the project; it does not mean that the implementation or execution results were checked.</td>
+<td>The support scope and intent stated by the project. It does not mean the implementation or execution results were checked.</td>
 </tr>
 <tr>
 <td>Unconfirmed</td>
-<td>No conclusion is drawn from the material at hand.</td>
+<td>No conclusion is drawn from this material.</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="d1-실험의-한계">Limits of the experiments</h2>
-<p>No physical camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. Therefore, the execution results in this document alone cannot establish whether a particular device is supported or works correctly.</p>
-<p>The <code>hotplug-cameras</code> test and the <code>statemachine</code> test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be regarded as passed. Nor do these two tests verify the adapter's <code>PRESENT</code> notification, ID classification, absence of callbacks, concurrency, or removal of an open device.</p>
-<p>The configuration tests related to Chapter 4, <code>configuration_default</code>, <code>configuration_set</code>, and <code>camera_reconfigure</code>, were also all skipped (SKIP 77). All three target <code>vimc</code>, so even if they passed, they would not guarantee the behavior of <code>rkisp1</code> or <code>imx8-isi</code>.</p></article></section></main>
+<p>No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document alone therefore cannot establish whether a particular device is supported or works correctly.</p>
+<p>The <code>hotplug-cameras</code> test and the <code>statemachine</code> test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be regarded as passed. Nor are these two tests ones that verify the adapter's <code>PRESENT</code> notification, ID classification, absence of callbacks, concurrency, or removal of an open device.</p>
+<p>The configuration tests related to Chapter 4, <code>configuration_default</code>, <code>configuration_set</code>, and <code>camera_reconfigure</code>, were also all skipped (SKIP 77). The three tests target <code>vimc</code>, so even if they passed, they would not guarantee the behavior of <code>rkisp1</code> or <code>imx8-isi</code>.</p>
+<p>The <code>bayer-format</code> test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether settings are applied to a sensor. The <code>camera-sensor</code> test was skipped (SKIP 77), so it cannot be regarded as passed. These results cannot confirm <code>applyConfiguration</code>, the <code>validate</code> and <code>configure</code> of the two platforms, or frame time, and the behavior of real sensors and boards remains unverified.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

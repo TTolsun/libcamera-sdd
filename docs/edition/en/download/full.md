@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-10 pages
+12 pages
 
 This copy reflects the documentation at export time. Automated checks do not imply human approval.
 
@@ -16,12 +16,14 @@ This copy reflects the documentation at export time. Automated checks do not imp
    2. [Factory Selection and Handler Lifetime](#doc-4)
    3. [External camera notifications and exclusive use](#doc-5)
    4. [Stream candidates and pipeline limits](#doc-6)
+   5. [Sensor configuration and the order of validation and application](#doc-7)
 3. For Developers
 
-   1. [Empty camera list and first success](#doc-7)
-   2. [Factory Selection and Handler Lifetime](#doc-8)
-   3. [External camera notifications and exclusive use](#doc-9)
-   4. [Stream candidates and pipeline limits](#doc-10)
+   1. [Empty camera list and first success](#doc-8)
+   2. [Factory Selection and Handler Lifetime](#doc-9)
+   3. [External camera notifications and exclusive use](#doc-10)
+   4. [Stream candidates and pipeline limits](#doc-11)
+   5. [Sensor configuration and the order of validation and application](#doc-12)
 
 <a id="doc-1"></a>
 
@@ -33,15 +35,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-This document is an unofficial, AI-generated SDD based on the public libcamera. Its descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
+This document is an unofficial AI-generated SDD based on the public libcamera project. The explanations are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, ID, Raw and 2 more</summary>
+<summary>Terms in this document: AI, SDD, ID, Raw, and 4 more</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
@@ -49,42 +53,47 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Scope of the four chapters
+## Scope of the five chapters
 
-| Chapter | What it covers | What you can decide after reading |
+| Chapter | What it covers | What you can judge after reading it |
 | --- | --- | --- |
-| Chapter 1 | Empty camera list and first success | Distinguish what an empty list from `cam -l` does and does not tell you. Check first success in three stages: 'visible in the list, acquired, frame completed'. |
-| Chapter 2 | Factory selection and handler lifetime | Decide whether you must check both the attempted handlers and the camera ID list even when the exit code is 0. Also distinguish the existence of a test from having verified the risk in question. |
-| Chapter 3 | External camera notifications and exclusive use | Conclude that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must define how to handle an open failure after the notification, whether to retry, and what to tell the user. |
-| Chapter 4 | Stream candidates and pipeline limits | Conclude that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed-video preview from the same camera at once. Even when you receive a candidate, separately check that the entry count, formats, and sizes match the request. |
+| Chapter 1 | Empty camera list and first success | Distinguish what an empty `cam -l` list can and cannot tell you. Check the first success in three separate stages: "visible in the list, acquired, frame completed". |
+| Chapter 2 | Factory selection and handler lifetime | Judge whether, even with exit code 0, you must also check the attempted handlers and the list of camera IDs. Also distinguish the fact that a test exists from the fact that the risk in question has been verified. |
+| Chapter 3 | External camera notifications and exclusive use | Judge that a `PRESENT` notification means the camera has been registered in the list and does not guarantee that opening it will succeed. The product must define how to handle an open failure after the notification, whether to retry, and how to inform the user. |
+| Chapter 4 | Stream candidates and pipeline limits | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even when you receive a candidate, you must separately check that the number of entries, formats, and sizes match the request. |
+| Chapter 5 | Sensor configuration and the order of validation and application | Judge that a sensor appearing in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file, and the video conditions separately. Also distinguish a successful trial from a successful application of the settings. |
 
-Chapter 3 is a static analysis of the Android adapter in the public libcamera. **It was not tested on a real Android device.**
+Chapter 3 is a static analysis of the Android adapter in public libcamera. **It was not tested on a real Android device.**
 
-The platform behavior in Chapter 4 was established by reading code. **It was not verified by execution or on hardware.**
+The platform behavior in Chapter 4 was confirmed by reading the code. **It was not verified by execution or on hardware.**
+
+In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation makes the Selection API optional while stating that it will become mandatory in the future, but the conditions in the implementation can be stricter. **The behavior of real sensors was not verified.**
 
 ## Reading order
 
 1. If you are deciding on adoption or support, read **For Vendors**.
-2. If you want to narrow down a cause by following the code, read through **For Developers** as well.
+2. If you want to follow the code and narrow down a cause, read on through **For Developers**.
 
-## Types of evidence
+## Kinds of evidence
 
-The descriptions differ in the strength of their evidence. In particular, read the intent stated in official documentation separately from the behavior of the actual implementation.
+The explanations rest on evidence of differing strength. In particular, read the intent written in the official documentation separately from the behavior of the actual implementation.
 
 | Term | Meaning |
 | --- | --- |
 | Measured | libcamera v0.8.0 was run on WSL Ubuntu and the output was checked. |
-| Code path | Implementation confirmed by reading the source of the pinned version; it does not mean that the branch was executed. |
-| Official documentation | The support scope and intent stated by the project; it does not mean that the implementation or execution results were checked. |
-| Unconfirmed | No conclusion is drawn from the material at hand. |
+| Code path | Implementation confirmed by reading the source of the pinned version. It does not mean that branch was executed. |
+| Official documentation | The support scope and intent stated by the project. It does not mean the implementation or execution results were checked. |
+| Unconfirmed | No conclusion is drawn from this material. |
 
 ## Limits of the experiments
 
-No physical camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. Therefore, the execution results in this document alone cannot establish whether a particular device is supported or works correctly.
+No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document alone therefore cannot establish whether a particular device is supported or works correctly.
 
-The `hotplug-cameras` test and the `statemachine` test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be regarded as passed. Nor do these two tests verify the adapter's `PRESENT` notification, ID classification, absence of callbacks, concurrency, or removal of an open device.
+The `hotplug-cameras` test and the `statemachine` test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be regarded as passed. Nor are these two tests ones that verify the adapter's `PRESENT` notification, ID classification, absence of callbacks, concurrency, or removal of an open device.
 
-The configuration tests related to Chapter 4, `configuration_default`, `configuration_set`, and `camera_reconfigure`, were also all skipped (SKIP 77). All three target `vimc`, so even if they passed, they would not guarantee the behavior of `rkisp1` or `imx8-isi`.
+The configuration tests related to Chapter 4, `configuration_default`, `configuration_set`, and `camera_reconfigure`, were also all skipped (SKIP 77). The three tests target `vimc`, so even if they passed, they would not guarantee the behavior of `rkisp1` or `imx8-isi`.
+
+The `bayer-format` test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether settings are applied to a sensor. The `camera-sensor` test was skipped (SKIP 77), so it cannot be regarded as passed. These results cannot confirm `applyConfiguration`, the `validate` and `configure` of the two platforms, or frame time, and the behavior of real sensors and boards remains unverified.
 
 <a id="doc-2"></a>
 
@@ -100,16 +109,20 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [C](#d2-term-callback) · [D](#d2-term-deadlock) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-pipeline-handler) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [U](#d2-term-usb) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv)
+Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-callback) · [D](#d2-term-deadlock) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [L](#d2-term-line-length) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-pipeline-handler) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [T](#d2-term-transform) · [U](#d2-term-usb) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv)
 
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
+- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- <a id="d2-term-buffercount"></a>**bufferCount**: A configuration value giving the number of buffers to use for one stream.
+- <a id="d2-term-bayer-pattern"></a>**Bayer pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
+- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d2-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
 - **Camera list (snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
 - **CameraConfiguration**: An object that holds stream configurations in order and validates them together.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - <a id="d2-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
@@ -119,6 +132,7 @@ Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [
 - **Device node**: A device access point provided by the operating system so that an entity can be opened and used.
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **digital crop**: Cropping a region again from the downscaled image data.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d2-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
@@ -126,8 +140,12 @@ Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - **Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
+- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- **FourCC**: A code that identifies a pixel format with four characters.
 - **Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
+- **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
 - <a id="d2-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
@@ -135,6 +153,7 @@ Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- <a id="d2-term-line-length"></a>**line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - <a id="d2-term-main-path-self-path"></a>**main path / self path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
@@ -143,6 +162,7 @@ Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [
 - <a id="d2-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d2-term-pipeline-handler"></a>**pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - <a id="d2-term-raw"></a>**Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
@@ -152,12 +172,22 @@ Quick links: [A](#d2-term-acquisition-acquire) · [B](#d2-term-buffercount) · [
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - <a id="d2-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
+- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+- **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
+- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **Stream**: An object representing one output through which the camera delivers video.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
+- **stride**: The number of bytes in memory from the start of one image line to the start of the next.
+- **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- <a id="d2-term-transform"></a>**transform**: A transform to apply to the image orientation, such as rotation or flipping.
+- **TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.
+- **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
 - <a id="d2-term-usb"></a>**USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **V4L2 control**: A V4L2 item for reading or changing a driver setting such as exposure or gain.
+- **VBLANK**: The vertical blanking added after the visible lines in one frame.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - <a id="d2-term-weak-reference"></a>**Weak reference**: A reference that points to a target but does not extend the lifetime of the target.
@@ -1147,6 +1177,333 @@ In this hypothetical case, configure rechecks a configuration whose earlier adju
 
 <a id="doc-7"></a>
 
+For Vendors
+
+# Sensor configuration and the order of validation and application
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+<details open>
+<summary>Terms in this document: Raw, Selection API, API, binning, and 8 more</summary>
+
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **pixel rate**: The number of pixels per second used to calculate sensor output timing.
+- **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
+- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## When attaching a sensor from the supported list to a new board
+
+If you find the name of the sensor you want to adopt in the supported list, it is easy to expect that it will work right away on a new board. However, the list records the sensors that libcamera supports by manufacturer and model, not the integration results for any particular board.
+
+| Manufacturer | Models in the list |
+| --- | --- |
+| Sony | `IMX214`, `IMX219`, `IMX258`, `IMX283`, `IMX290`, `IMX296`, `IMX327`, `IMX335`, `IMX415`, `IMX462`, `IMX477`, `IMX519`, `IMX708` |
+| Omnivision | `OV2685`, `OV2740`, `OV4689`, `OV5640`, `OV5647`, `OV5670`, `OV5675`, `OV5693`, `OV7251`, `OV8858`, `OV8865`, `OV9281`, `OV13858`, `OV64A40` |
+| On-Semi | `AR0144`, `AR0521` |
+| ST-Microelectronics | `VD56G3` |
+| Galaxy Core | `GC05A2`, `GC08A3` |
+
+The official description says that a sensor can be used on supported platforms if the physical connection is handled correctly, while adding that integration work may be required. The list alone does not tell you the desired sensor modes, the state of image quality tuning, or whether it has been verified on the target platform. The documentation notes that a sensor not in the list can also be added if the Linux kernel supports it, but the amount of work required must be checked separately.
+
+Next, check each of these five items.
+
+1. The physical connection between the sensor and the board
+2. The control and area information provided by the kernel driver
+3. The sensor-specific helper
+4. The tuning file for the target platform
+5. The required resolution and frame rate
+
+## When a driver that produces video is rejected during sensor initialization
+
+If a kernel driver has output video from another program, you might expect that libcamera can use it too. However, in addition to the video format, libcamera must read exposure, gain, output timing, and area information from the driver.
+
+The `CameraSensorRaw` implementation, which handles RAW sensors, checks the following six controls as mandatory.
+
+| control | Purpose |
+| --- | --- |
+| `V4L2_CID_ANALOGUE_GAIN` | Analogue gain |
+| `V4L2_CID_EXPOSURE` | Exposure |
+| `V4L2_CID_HBLANK` | Horizontal blanking |
+| `V4L2_CID_VBLANK` | Vertical blanking |
+| `V4L2_CID_PIXEL_RATE` | Pixel rate |
+| `V4L2_CID_CAMERA_ORIENTATION` | Camera placement information |
+
+If even one is missing, it returns an error and the log records a notice that the kernel driver needs to be fixed. This implementation also fails if it cannot read the pixel array's default crop area or current crop area.
+
+Reading only the driver requirements document can lead to a different judgment. The document classifies `V4L2_CID_CAMERA_ORIENTATION` and the Selection API as optional requirements, but `CameraSensorRaw` checks more strictly, as described above. In the other implementation, `CameraSensorLegacy`, `validateSensorDriver` logs a warning and sets an error value when the placement information is missing, and substitutes default values when it cannot read the areas. It was not confirmed whether this error value leads to a final initialization failure.
+
+Passing the checks does not mean the values are correct. Exposure values must be in image line units, and a driver that does not follow this produces wrong results. The checks examined only look at whether a control exists and do not determine its unit.
+
+Next, ask the driver supplier which sensor implementation path is used, whether the six controls and area queries are supported, and what the exposure unit is. If you need horizontal or vertical flipping, also check that the flip control is writable and that it correctly reports the change in Bayer arrangement.
+
+### Driver checks in the RAW sensor implementation
+
+If the area query or mandatory control check fails, sensor initialization does not proceed.
+
+> Driver checks in the RAW sensor implementation  
+> CameraSensorRaw · Query crop areas  
+> Initializing  
+> Query OK  
+> Query failed  
+> CameraSensorRaw · Check  
+> mandatory controls  
+> Area query OK  
+> CameraSensorRaw · Init failed  
+> Area query failed  
+> All present  
+> Any missing  
+> CameraSensorRaw · Continue  
+> init  
+> All six controls present  
+> CameraSensorRaw · Return  
+> error  
+> Control missing  
+> If the area query or mandatory control check fails, sensor initialization  
+> does not proceed.  
+> v1 · CameraSensorRaw · Query crop areas  
+> v1 → v2 · Query OK  
+> v1 → v3 · Query failed  
+> v2 · CameraSensorRaw · Check mandatory controls  
+> v3 · CameraSensorRaw · Init failed  
+> v2 → v4 · All present  
+> v2 → v5 · Any missing  
+> v4 · CameraSensorRaw · Continue init  
+> v5 · CameraSensorRaw · Return error
+
+## When the driver is ready but brightness and image quality differ from expectations
+
+You might think integration is finished once all the mandatory controls are present. The existence of a control, the interpretation of its value, and image quality tuning are separate preparation items.
+
+The control value for analogue gain is a gain code whose unit differs from sensor to sensor. Converting between this code and the actual multiplier requires a sensor-specific `CameraSensorHelper` implementation. For example, a driver code of 100 does not mean the gain is 100 times.
+
+The tuning file is an item that must be checked separately to match the platform's image processing. The existence of a file used on one platform should not be taken to mean that another platform is ready. The material for this chapter did not confirm whether a helper is registered for each model, whether a tuning file exists, or how the system behaves when the file is missing.
+
+| Check item | Evidence to request from the supplier |
+| --- | --- |
+| helper | Whether the sensor model is registered, and the gain conversion rule |
+| tuning | A file matching the target platform and sensor model |
+| Image quality | Results evaluated under the target lighting and mode |
+
+Next, check the helper and tuning file by model name in the libcamera version you will use, and even if the file exists, evaluate image quality on the target board.
+
+## Why the crop and binning you wrote are not guaranteed to take effect
+
+If you specify crop and binning to meet product requirements, you might expect the sensor to operate with that combination. An application that knows the sensor well can write the bit depth, analog crop, binning, skipping, and output size into `SensorConfiguration`. However, the items you can write and the items the implementation actually uses differ in scope.
+
+| Stage | Scope of checks confirmed |
+| --- | --- |
+| `SensorConfiguration`'s `isValid` | Checks that the bit depth, binning factors, and skipping increments are not 0 and that the output size is not empty. |
+| `CameraSensorRaw`'s and `CameraSensorLegacy`'s `applyConfiguration` | After the checks above, selects formats with a matching bit depth and looks for an output size whose width and height are exactly equal. |
+
+The analog crop is not checked. Binning and skipping are only checked for being nonzero and are not used when selecting a format or applying it to the sensor. Therefore, modes with the same output size are not distinguished at this stage even if their crop or binning differs. A true result from `isValid` also does not mean that the sensor supports that combination.
+
+When the application does not specify a sensor configuration, the pipeline handler selects the mode. The rules confirmed in the code are as follows.
+
+- Raspberry Pi takes the largest RAW stream as the reference, or, if there is no RAW stream, the default bit depth and the size of the largest output stream, and selects with `findBestFormat`.
+- RkISP1 selects the sensor format after assigning paths. How the reference size, `accumulatedSensorSize`, is calculated was not confirmed.
+
+See the sections "How Raspberry Pi validates the sensor format" and "How RkISP1 selects path formats and the sensor format". These rules were not verified by running on a real board, and other platforms were not confirmed.
+
+Next, do not use the output size as the only approval criterion. Write the required field of view, crop, and downscaling method into the requirements, then ask the driver supplier for evidence of that mode.
+
+### How a sensor configuration is applied as a format
+
+Format selection matches the bit depth and output size, and does not reflect the analog crop or downscaling factors.
+
+> How a sensor configuration is applied as a format  
+> Sensor implementation · Basic validity check  
+> Request configuration apply  
+> Pass  
+> Reject  
+> Sensor implementation · Match  
+> bit depth and output size  
+> Valid  
+> Sensor implementation · Return  
+> -EINVAL: validity check  
+> failed  
+> Not valid  
+> Match  
+> Mismatch  
+> Sensor implementation · Try  
+> flip and format setup  
+> Match found  
+> Sensor implementation · Return  
+> -EINVAL: no match  
+> No match  
+> Format selection matches the bit depth and output size, and does not  
+> reflect the analog crop or downscaling factors.  
+> v1 · Sensor implementation · Basic validity check  
+> v1 → v2 · Pass  
+> v1 → v3 · Reject  
+> v2 · Sensor implementation · Match bit depth and output size  
+> v3 · Sensor implementation · Return -EINVAL: validity check failed  
+> v2 → v4 · Match  
+> v2 → v5 · Mismatch  
+> v4 · Sensor implementation · Try flip and format setup  
+> v5 · Sensor implementation · Return -EINVAL: no match
+
+## Why the output is 1920×1080 but the frame time differs
+
+It is easy to expect that the same output resolution means the same frame rate. Frame time is determined by the total length, which includes blanking in addition to the visible pixels, and by the pixel rate.
+
+The following are **assumed values** used to show the calculation method. They are not the specification or measured results of any particular sensor.
+
+- analog crop: 3840×2160
+- binning: 2 each horizontally and vertically
+- skipping: 1 (no skipping)
+- Separate digital crop: none
+- Output size: 1920×1080
+- Horizontal blanking: 280 pixels
+- Vertical blanking: 45 lines
+- pixel rate: 74,250,000 pixels per second
+
+Because skipping and digital crop do not change the size, in this example the output size is the crop width and height each divided by 2.
+
+- Output width = 3840 ÷ 2 = 1920
+- Output height = 2160 ÷ 2 = 1080
+- Total line length = 1920 + 280 = 2200 pixels
+- Total frame length = 1080 + 45 = 1125 lines
+- Frame time = 2200 × 1125 ÷ 74,250,000 = about 0.03333 s (33.33 ms)
+- Frame rate = about 30 fps
+
+The time for one line is 2200 ÷ 74,250,000 seconds, or about 29.63 µs. In a driver that expresses exposure as a number of lines, this value is the basis for interpreting exposure time. Even with the same output size, the result differs if the blanking or pixel rate differs.
+
+`CameraSensorRaw`'s `sensorInfo` builds a range of total lengths from the minimum and maximum blanking values. This range is not the blanking currently in effect. Next, read the current `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, and `V4L2_CID_PIXEL_RATE` values from the real device and recalculate.
+
+### Frame time calculation for an assumed mode
+
+This calculation assumes no separate digital crop and is not a result from a real device.
+
+> Frame time calculation for an assumed mode  
+> UML / Activity  
+> Reviewer · Assume crop 3840×2160  
+> Hypothetical values  
+> \[Downscale\]  
+> Reviewer · Compute output 1920×1080  
+> binning 2, skipping 1  
+> \[Add padding\]  
+> Reviewer · Compute total 2200×1125  
+> Blanking 280 and 45  
+> \[Divide by pixel rate\]  
+> Reviewer · Compute ≈33.33 ms  
+> 74250000 pixels per second  
+> This calculation assumes no separate digital crop and is not a result from  
+> a real device.  
+> v1 · Reviewer · Assume crop 3840×2160  
+> v1 → v2 · Downscale  
+> v2 · Reviewer · Compute output 1920×1080  
+> v2 → v3 · Add padding  
+> v3 · Reviewer · Compute total 2200×1125  
+> v3 → v4 · Divide by pixel rate  
+> v4 · Reviewer · Compute ≈33.33 ms
+
+## When validation passes but applying the configuration fails
+
+You might expect a configuration that passed `validate` to succeed in `configure` as well. The two stages do different things.
+
+`Camera`'s `configure` checks the access state and calls `validate`. If the result is not `Valid`, it returns `-EINVAL` even in the `Adjusted` case. If the pipeline handler's `configure`, called after that, fails, its error value is passed through unchanged.
+
+The sensor implementation also differs between trial and application. `tryFormat` only tries the subdev format. `setFormat` first sets the supported flip controls and then applies the format. It can therefore fail on a flip setting that was not included in the trial. Even if applying the format fails, `setFormat` does not restore the flip values it changed earlier. It was not confirmed whether the caller recovers them.
+
+A successful return also does not mean that the request and the result are the same. The driver can return a changed size and format code, and `applyConfiguration` returns success without comparing these values against the request again. Flipping can also change the Bayer arrangement order.
+
+The above are risks based on the order confirmed in the code. A case where the trial succeeds and the application fails was not reproduced. `applyConfiguration` itself does not call `tryFormat`. The validation and application order of RkISP1 and Raspberry Pi was confirmed in the code but not run on a real board, and other platforms were not confirmed.
+
+On these two platforms, a failed application can leave the following side effects.
+
+- RkISP1 sets up links before the sensor. No code that reverts the links is visible in `configure`, even if the sensor stage fails. If a path stage fails, the sensor and ISP settings have already been applied. See the section "What remains when application fails on RkISP1".
+- Raspberry Pi frees buffers and clears the `External` stream flag before configuring the sensor. No code that restores them after a failure was found in the confirmed scope. See the section "What remains when application fails on Raspberry Pi".
+
+Next, use the failure log to determine which stage failed (`validate`, flip setting, or format setting), and even on success, compare the returned size and format with the requested values.
+
+### Applying configuration after validation
+
+Even after validation passes, the pipeline apply stage can return a separate error.
+
+> Applying configuration after validation  
+> Camera · Call validate  
+> Access state check passed  
+> Valid  
+> Any other result  
+> Camera · Call pipeline  
+> configure  
+> Result is Valid  
+> Camera · Return -EINVAL  
+> Result is not Valid  
+> Apply failed  
+> Camera · Return apply error  
+> Pipeline fails  
+> Even after validation passes, the pipeline apply stage can return a  
+> separate error.  
+> v1 · Camera · Call validate  
+> v1 → v2 · Valid  
+> v1 → v3 · Any other result  
+> v2 · Camera · Call pipeline configure  
+> v3 · Camera · Return -EINVAL  
+> v2 → v4 · Apply failed  
+> v4 · Camera · Return apply error
+
+## Order for comparing calculated values with a real device
+
+When the calculation gave 30 fps but the device shows a different value, it is easy to suspect the formula first. You should first check that the conditions used in the calculation were actually applied to the device.
+
+1. Record the requested bit depth, crop, binning/skipping, and output size.
+2. Record the output size and format code returned after application.
+3. Read the current analog crop. Check binning/skipping separately in the driver configuration material.
+4. Read the current horizontal and vertical blanking and the pixel rate, then recalculate the frame time.
+5. Measure the interval between consecutive frames and compare it with the calculated value.
+
+If there is a difference, compare the records starting from the earliest step. If the crop or downscaling method differs from the request, the field of view can differ, and if the blanking or pixel rate differs, the frame time differs. Also recording conditions that can affect frame length, such as exposure settings, helps narrow down the cause.
+
+**The scope of what this chapter confirmed is limited.** In the Meson run on WSL, the `bayer-format` test was `OK` and the `camera-sensor` test was SKIP (exit value 77). SKIP is not a pass. The `camera-sensor` test is written to be skipped when there is no `vimc` device, but the reason it was skipped this time was not confirmed from the log. This test code also contains no call to `applyConfiguration`.
+
+Real boards, sensor modes, platform configuration, flipping, frame time, and image quality were not verified. The order above is therefore a checking procedure to perform at adoption, not the result of having performed it.
+
+### Comparing the actual device with calculated values
+
+This is the comparison order to follow during adoption, not a result obtained on a real board in this chapter.
+
+> Comparing the actual device with calculated values  
+> UML / Activity  
+> Reviewer · Record requested values  
+> After mode selection  
+> \[After apply\]  
+> Reviewer · Check applied format and regions  
+> Configure succeeded  
+> \[Check conditions\]  
+> Reviewer · Calculate from current timing  
+> values  
+> After format check  
+> \[Compare with measurement\]  
+> Reviewer · Measure and compare frame  
+> interval  
+> During video output  
+> This is the comparison order to follow during adoption, not a result  
+> obtained on a real board in this chapter.  
+> v1 · Reviewer · Record requested values  
+> v1 → v2 · After apply  
+> v2 · Reviewer · Check applied format and regions  
+> v2 → v3 · Check conditions  
+> v3 · Reviewer · Calculate from current timing values  
+> v3 → v4 · Compare with measurement  
+> v4 · Reviewer · Measure and compare frame interval
+
+<a id="doc-8"></a>
+
 For Developers
 
 # Empty camera list and first success
@@ -1762,7 +2119,7 @@ This destructor calls `release()` based on whether there is a camera object, not
 > v2 → v3 · Release requested by the caller  
 > v3 · Camera · Camera access release
 
-<a id="doc-8"></a>
+<a id="doc-9"></a>
 
 For Developers
 
@@ -2311,7 +2668,7 @@ The fake handler in `CameraIdTest` uses no media device and returns `false` once
 
 If tests are added next, we recommend covering regex entity order, lock contention, and duplicate IDs in a handler that holds a device.
 
-<a id="doc-9"></a>
+<a id="doc-10"></a>
 
 For Developers
 
@@ -2758,7 +3115,7 @@ Neither test verifies the adapter's `PRESENT` notification, ID classification, m
 
 **Next action:** `cameraRemoved`: in the `NOT_PRESENT` call, first check the internal code for a `callbacks_` null check.
 
-<a id="doc-10"></a>
+<a id="doc-11"></a>
 
 For Developers
 
@@ -3423,3 +3780,424 @@ This is a test plan for a success scenario in which the app directly requests Vi
 > v4 · Test app · Compare the validate result  
 > v4 → v5 · When the result is Valid  
 > v5 · Test app · Compare the configure result
+
+<a id="doc-12"></a>
+
+For Developers
+
+# Sensor configuration and the order of validation and application
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+<details open>
+<summary>Terms in this document: pipeline handler, analog crop, binning, skipping, and 17 more</summary>
+
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **digital crop**: Cropping a region again from the downscaled image data.
+- **line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
+- **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- **pixel rate**: The number of pixels per second used to calculate sensor output timing.
+- **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
+- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
+- **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## Who decides the sensor mode?
+
+An application may request 1920×1080 video while the sensor operates in a larger mode. This is because the stream size is the size of the final image the application wants to receive, while the sensor mode is the condition of the frames the sensor outputs.
+
+Who decides the sensor mode depends on the situation.
+
+- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
+- If it does not, the pipeline handler selects a sensor format based on the requested streams.
+- In either case, the actual format is finally decided by the kernel driver that receives it.
+
+The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.
+
+Let us calculate with numbers assumed for explanation. Selecting 3840×2160 with analog crop from a 4000×3000 pixel array and applying 2×2 binning gives 1920×1080. If there is no digital crop, this size is the output.
+
+Frame time is calculated as `line length × frame length ÷ pixel rate`. The line length is the output width plus `HBLANK`, and the frame length is the output height plus `VBLANK`. Assuming `HBLANK` is 280, `VBLANK` is 45, and the pixel rate is 148,500,000 pixels per second, it is `2200 × 1125 ÷ 148,500,000`, which is 1/60 s (about 16.67ms). This is not a measurement of any particular sensor. Also remember that the pixel rate formula in the official documentation applies only to D-PHY.
+
+The point to watch here is that the conceptual model and the current implementation are not the same. `SensorConfiguration` has `analogCrop`, `binning`, and `skipping` fields, but the apply function described in the next section does not set these values on the sensor.
+
+Next, write down the bit depth and output size of the mode you want, and check that the combination is in the list of formats reported by the sensor.
+
+### Processing order in the sensor conceptual model
+
+This is the conceptual model from the official documentation. It does not mean that the current applyConfiguration sets every stage.
+
+> Processing order in the sensor conceptual model  
+> UML / Activity  
+> Sensor · Prepare pixel array  
+> Conceptual model  
+> \[Pixel region\]  
+> Sensor · analog crop  
+> Select region  
+> \[Cropped region\]  
+> Sensor · binning·skipping  
+> Set downscaling  
+> \[Downscaled result\]  
+> Sensor · digital crop  
+> Additional crop  
+> \[Final region\]  
+> Sensor · Output frame  
+> Output size fixed  
+> This is the conceptual model from the official documentation. It does not  
+> mean that the current applyConfiguration sets every stage.  
+> v1 · Sensor · Prepare pixel array  
+> v1 → v2 · Pixel region  
+> v2 · Sensor · analog crop  
+> v2 → v3 · Cropped region  
+> v3 · Sensor · binning·skipping  
+> v3 → v4 · Downscaled result  
+> v4 · Sensor · digital crop  
+> v4 → v5 · Final region  
+> v5 · Sensor · Output frame
+
+## How is SensorConfiguration applied?
+
+Consider a case where you carefully filled in even `analogCrop`, yet the field of view does not change. Putting a value into a structure and applying it to the sensor are different things.
+
+First, `SensorConfiguration::isValid` checks only the following.
+
+- That `bitDepth`, `binX`, `binY`, and the four odd/even increments are not 0.
+- That `outputSize` is not empty.
+
+It does not check `analogCrop`, whether the sensor supports the configuration, or whether the arithmetic between the values is consistent. The class comment records as a todo the direction that all fields should be filled in, but this must be distinguished from the current behavior of the function.
+
+`CameraSensorRaw::applyConfiguration` and `CameraSensorLegacy::applyConfiguration` work in the same order.
+
+1. Check `isValid`.
+2. Keep only the Bayer media bus codes with the same `bitDepth`.
+3. Among the remaining codes, look for a size whose width and height exactly equal `outputSize`.
+4. Set the flip and subdev format with `setFormat`.
+
+If no candidate is found in the first three steps, it returns `-EINVAL`. The values the apply function uses from the configuration are `bitDepth` and `outputSize`, and the orientation is received through a separate `transform` argument.
+
+**The sensor format selected during validation is not necessarily the one applied.** When there is a sensor configuration, `configure` on both platforms passes a pointer to the format variable to `applyConfiguration`. If application succeeds, that variable is overwritten with the result the apply function selected again by bit depth and exact size. `getFormat` and `findBestFormat`, used in validation, follow different selection rules, so do not assume that the code selected in validation equals the code applied.
+
+There are also three boundary conditions.
+
+- The `break` in the size search ends only the inner loop. If several codes support the same size, the last code in the list remains.
+- `V4L2Subdevice::setFormat` can return 0 even when the driver returns a changed size or code. The apply function does not compare the returned values against the request again.
+- The output argument `sensorFormat` is written only on success.
+
+Therefore, you must not conclude from a return value of 0 alone that the requested mode was applied as is. Next, read the code and size from `sensorFormat` after application and compare them with the request.
+
+### Apply order in applyConfiguration
+
+If flip is not supported, the format is set without setting flip. An isValid failure also yields -EINVAL.
+
+> Apply order in applyConfiguration  
+> CameraSensor · Check configuration  
+> isValid  
+> Valid  
+> CameraSensor · Select code and size  
+> Configuration valid  
+> Candidate found  
+> No candidate  
+> CameraSensor · Set flip  
+> Candidate exists, flip supported  
+> CameraSensor · Return  
+> -EINVAL  
+> No candidate  
+> Continue setup  
+> subdev · Set format  
+> Flip step succeeded  
+> If flip is not supported, the format is set without setting flip. An  
+> isValid failure also yields -EINVAL.  
+> v1 · CameraSensor · Check configuration  
+> v1 → v2 · Valid  
+> v2 · CameraSensor · Select code and size  
+> v2 → v3 · Candidate found  
+> v2 → v5 · No candidate  
+> v3 · CameraSensor · Set flip  
+> v5 · CameraSensor · Return -EINVAL  
+> v3 → v4 · Continue setup  
+> v4 · subdev · Set format
+
+## How does RkISP1 select the path format and sensor format?
+
+If you give a 10-bit sensor configuration and request a 12-bit RAW stream, it looks as though it would fail right away. However, the RkISP1 path can change it to a 10-bit RAW format and return `Adjusted`.
+
+To briefly review Chapter 4, `RkISP1CameraConfiguration::validate` fits the number of streams to the number of paths, resolves a mix of RAW and processed video according to the kind of the first stream, and then assigns paths. Before that, if the sensor configuration does not pass `isValid` or the bit depth is not 8, 10, or 12, the result is `Invalid`.
+
+Within a path, `RkISP1Path::validate` selects as follows.
+
+| Situation | Outcome |
+| --- | --- |
+| There is a sensor configuration and no RAW candidate with a matching bit count | `Invalid` |
+| The requested format is unsupported, the request is RAW, and there is a RAW candidate | Changes to the candidate RAW with the largest bit count |
+| The requested format is unsupported, in other cases | Changed to `NV12` |
+| On a RAW path with a sensor configuration, the size queried from the sensor differs from `outputSize` | `Invalid` |
+| On a processed video path with a sensor configuration, the size exceeds the path resolution or differs from the query result | `Invalid` |
+| There is no sensor configuration and the size does not fit | Adjusts the size |
+
+**An empty size list needs separate attention.** `RkISP1Path::filterSensorResolution` filters out sensor sizes that exceed the path's ISP limit and then returns the last item in the list. No code is visible that guards against the case where every sensor size exceeds the limit, in which case `back()` is called on an empty list. This was not confirmed by execution. Also, if the driver's format enumeration is empty, the path substitutes a default format list and keeps the resolution limit predefined for the path.
+
+`CameraSensorRaw::getFormat` is not a function that looks only for an exactly equal size. Among sizes at least as large as the request, it selects one with a close aspect ratio and a small area difference. So when there is a sensor configuration, the path compares the query result with `outputSize` again.
+
+There is also a structural point that needs checking. The format loop ends when it encounters the requested format. If the processed video format appears before a RAW format with a matching bit count, the RAW candidates can be empty and the result can be `Invalid`. This is inferred from the code; whether it occurs with the actual format order was not confirmed by execution.
+
+After path assignment, a sensor format is selected once for the whole configuration. If the first stream is RAW, the code of that format is used; otherwise all RAW codes are candidates. The size argument is `accumulatedSensorSize`, and the upper bound is the maximum resolution of the main path. From its name it is presumed to be a size that gathers the needs of the streams, but the formula that accumulates the value is not within the source range examined this time. If the queried size is empty, only the size is filled with the sensor resolution; the code is not filled.
+
+However, when there is a sensor configuration, `configure` does not use the format selected here as the code to apply. `applyConfiguration` overwrites it with the value it selects again, so do not assume the two codes are the same.
+
+Next, find where `accumulatedSensorSize` is updated and check which streams' sizes are reflected.
+
+### Sensor configuration validation in the RkISP1 path
+
+Only the case with a sensor configuration is shown. A failed tryFormat call also yields Invalid.
+
+> Sensor configuration validation in the RkISP1 path  
+> RkISP1Path · Select RAW candidate  
+> Sensor configuration present  
+> Absent  
+> Present  
+> RkISP1Path · No RAW  
+> candidate, return Invalid  
+> No RAW candidate  
+> RkISP1Path · Check against  
+> sensor size  
+> RAW candidate found  
+> Mismatch  
+> Pass  
+> RkISP1Path · Size mismatch,  
+> return Invalid  
+> Size condition not met  
+> video node · tryFormat  
+> Size condition met  
+> Only the case with a sensor configuration is shown. A failed tryFormat  
+> call also yields Invalid.  
+> v1 · RkISP1Path · Select RAW candidate  
+> v1 → v2 · Absent  
+> v1 → v3 · Present  
+> v2 · RkISP1Path · No RAW candidate, return Invalid  
+> v3 · RkISP1Path · Check against sensor size  
+> v3 → v4 · Mismatch  
+> v3 → v5 · Pass  
+> v4 · RkISP1Path · Size mismatch, return Invalid  
+> v5 · video node · tryFormat
+
+## How does Raspberry Pi validate the sensor format?
+
+Sometimes validation passes even though the sensor has no exactly matching size, and sometimes the result is `Invalid`. The difference lies in whether the application specified a `SensorConfiguration`.
+
+`RPiCameraConfiguration::validate` determines the reference bit depth and size with the following priority.
+
+1. If there is a sensor configuration, use its values.
+2. Otherwise, use the bit depth and size of the largest RAW stream.
+3. If there is no RAW stream either, use the default bit depth and the size of the largest output stream.
+
+`CameraData::findBestFormat` scores each candidate, and a lower score is better. It reflects differences in width, height, and aspect ratio, and adds a penalty for a difference in bit count. A candidate smaller than the request is at a disadvantage compared with a larger one. For example, when a width of 1920 is requested, the width score of an assumed candidate of 2028 is 27 and that of 1640 is 560. If scores are equal, the candidate evaluated later remains. This function's score has no frame rate term.
+
+If there is a sensor configuration, the bit depth and size of the selected format must exactly equal the configuration, otherwise the result is `Invalid`. Without a configuration, this comparison is not made.
+
+Whether the format selected by score is used for application also depends on whether there is a sensor configuration. Without one, `configure` passes this format to the sensor's `setFormat`. With one, the code selected by score does not determine the code applied. This is because in `configure`, `applyConfiguration` overwrites it with the value selected again by bit depth and exact size. The two selection rules differ, so do not assume the codes are the same.
+
+Next, it adjusts the Bayer order of the RAW streams to match the orientation transform, runs `platformValidate`, and then reflects the result of the video device's `tryFormat` in the stream configuration. RAW and output streams are held in separate lists, but whether the platform allows the two kinds to be mixed can be determined only by reading through `platformValidate`.
+
+Next, look at `Format` and `Score` in the validation log to check which candidate was selected and why.
+
+### Raspberry Pi validation order
+
+This is the main order of the success path. RAW Bayer order adjustment takes place before platformValidate.
+
+> Raspberry Pi validation order  
+> UML / Activity  
+> Validate configuration · Choose reference:  
+> sensor configuration, then largest RAW, then  
+> largest output  
+> Basic checks passed  
+> \[Requested conditions\]  
+> CameraData · findBestFormat  
+> Determine bit depth  
+> \[Selected format\]  
+> Validate configuration · Check configuration  
+> match  
+> When sensor configuration is present  
+> \[Continue validation\]  
+> Platform · platformValidate  
+> Not Invalid  
+> \[Stream trial\]  
+> video device · tryFormat and update  
+> Platform validation passed  
+> This is the main order of the success path. RAW Bayer order adjustment  
+> takes place before platformValidate.  
+> v1 · Validate configuration · Choose reference: sensor configuration, then largest RAW, then largest output  
+> v1 → v2 · Requested conditions  
+> v2 · CameraData · findBestFormat  
+> v2 → v3 · Selected format  
+> v3 · Validate configuration · Check configuration match  
+> v3 → v4 · Continue validation  
+> v4 · Platform · platformValidate  
+> v4 → v5 · Stream trial  
+> v5 · video device · tryFormat and update
+
+## Can application fail even if tryFormat succeeds?
+
+There can be a case where validation returns `Valid` but `configure` returns an error. This is because `tryFormat` is a call that tries a format, while `setFormat` is a call that changes the device state.
+
+| Item | Test | Application |
+| --- | --- | --- |
+| Sensor subdev | Tries only the format with `TryFormat` | Sets the flip controls, then sets the format |
+| RkISP1 video node | `Invalid` if the call fails; on success, copies `stride` and `frameSize` | `-EINVAL` if the resulting size or fourcc differs |
+| Raspberry Pi video device | Reflects the returned format in the stream configuration | Performed in the platform-specific configuration stage |
+
+RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. Whether the result is `Adjusted` is also judged by comparing the configuration decided before the trial with the original request. So even if the driver proposes a different value, it may not show up in validation. However, a differing value in the trial does not establish that application will necessarily fail.
+
+The sensor side differs too. The validation code of the two platforms examined this time shows no call to the sensor's `tryFormat` or `applyConfiguration`. An error in the flip setting or subdev format setting can appear for the first time at the application stage. Also, because flip is set first, if the subsequent format setting fails, the flip values alone can remain changed.
+
+The conditions of the public function `Camera::configure` must also be checked. This function clears each stream association and then calls `validate`; if the result is not `Valid`, it rejects even `Adjusted` with `-EINVAL`. The application should first call `validate` directly and check the adjusted values.
+
+Next, first use the logs to determine whether the error came from the `validate` result or from device configuration inside `configure`.
+
+## What remains when application fails on RkISP1?
+
+It is easy to expect that, since the sensor configuration failed, the device is as it was before the call. However, `PipelineHandlerRkISP1::configure` sets up the links before the sensor.
+
+The application order is as follows.
+
+1. Set up the links with `initLinks`.
+2. Call `applyConfiguration` if there is a sensor configuration, otherwise `setFormat`.
+3. Configure the internal pipe and the ISP.
+4. Configure the path for each stream. A main path that uses the dewarper configures the dewarper first.
+
+No code that reverts the previously changed links when the sensor stage fails is visible in this function. If the path stage fails, the sensor and ISP configuration have already been completed. Within one path, the resizer is configured before the video node, so if the final format comparison fails, the resizer configuration can remain.
+
+The behavior inside `initLinks` was not examined this time. Therefore, no claim is made about the state of each link after a failure.
+
+Next, find the last success log to determine whether it stopped at the sensor, ISP, or path stage, and also check the link state of the media graph.
+
+### RkISP1 apply order
+
+By the time the sensor step fails, the link setup stage has already passed.
+
+> RkISP1 apply order  
+> pipeline · initLinks  
+> Enter configure  
+> Sensor after links  
+> CameraSensor · Apply to sensor  
+> Link step succeeded  
+> Failure  
+> Pass  
+> pipeline · Abort, no link  
+> restore seen  
+> ret \< 0  
+> pipeline · Set up pipe and  
+> ISP  
+> Sensor step passed  
+> Format propagation  
+> RkISP1Path · Configure paths  
+> ISP stage succeeded  
+> By the time the sensor step fails, the link setup stage has already passed.  
+> v1 · pipeline · initLinks  
+> v1 → v2 · Sensor after links  
+> v2 · CameraSensor · Apply to sensor  
+> v2 → v3 · Failure  
+> v2 → v4 · Pass  
+> v3 · pipeline · Abort, no link restore seen  
+> v4 · pipeline · Set up pipe and ISP  
+> v4 → v5 · Format propagation  
+> v5 · RkISP1Path · Configure paths
+
+## What remains when application fails on Raspberry Pi?
+
+Expecting that you can keep using the previous buffers after `configure` fails may turn out wrong. `PipelineHandlerBase::configure` frees the buffers and clears the `External` stream flags before touching the sensor.
+
+The subsequent order is as follows.
+
+1. If there is a sensor configuration, call `applyConfiguration`. If not, pass the format selected by `findBestFormat` during validation to `setFormat`. In either case, return immediately if the return value is not 0.
+2. Run `platformConfigure`.
+3. Run `configureIPA`.
+4. Update the property and control information.
+5. Set up the links and pad formats of the bridge device.
+
+Within the scope examined, there is no code that restores the freed buffers and cleared flags, whichever stage fails. The bridge setup is last, so if the sensor or IPA stage fails, the bridge setup has not yet been executed. Conversely, if setting a bridge pad format fails, the sensor, platform, and IPA configuration and some link changes can remain. The return value of `setEnabled`, which turns links on and off, is not checked in this part.
+
+RkISP1 stops when the sensor return value is negative, while Raspberry Pi stops when it is not 0. Whether this difference changes the actual result depends on the return convention of the lower-level functions, which must be checked.
+
+Next, check that the code after a failure does not reuse the previous buffers, and review the flow that performs configuration and buffer allocation again.
+
+### Application order on Raspberry Pi
+
+Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, setFormat is called.
+
+> Application order on Raspberry Pi  
+> pipeline · Clean up buffers/flags  
+> Enter configure  
+> Apply after cleanup  
+> CameraSensor · Apply config or setFormat  
+> Cleanup done  
+> Failure  
+> Success  
+> pipeline · Abort; no buffer  
+> restore seen  
+> ret != 0  
+> Platform · platformConfigure  
+> ret == 0  
+> IPA configure  
+> IPA · configureIPA  
+> Platform configure succeeded  
+> Final configuration  
+> bridge · Link/pad setup  
+> IPA succeeded  
+> Buffer cleanup comes before applying the sensor settings, and bridge  
+> configuration is last. If a sensor configuration is present,  
+> applyConfiguration is called; otherwise, setFormat is called.  
+> v1 · pipeline · Clean up buffers/flags  
+> v1 → v2 · Apply after cleanup  
+> v2 · CameraSensor · Apply config or setFormat  
+> v2 → v3 · Failure  
+> v2 → v4 · Success  
+> v3 · pipeline · Abort; no buffer restore seen  
+> v4 · Platform · platformConfigure  
+> v4 → v5 · IPA configure  
+> v5 · IPA · configureIPA  
+> v5 → v6 · Final configuration  
+> v6 · bridge · Link/pad setup
+
+## How far do sensor exceptions and tests verify?
+
+If a sensor is in the supported list and the test command finished without errors, integration may appear complete. However, the list does not tell you the verification status per platform, and a skipped test has not checked any behavior.
+
+The official documentation describes driver requirements with the aim of providing a consistent sensor interface, and states that the Selection API is optional but will become mandatory in the future. The conditions in the implementation can be stricter.
+
+- `CameraSensorRaw`, if even one of `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, or `VBLANK` is missing, fails with `-EINVAL`. It also fails if it cannot read the crop information of the pixel array.
+- `CameraSensorLegacy` leaves a Debug log if there is no rotation control. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`. It was not confirmed whether this value leads to a sensor creation failure.
+
+For a new sensor, record each of the following items as **Confirmed**, **Unconfirmed**, or **Not applicable**.
+
+| Check item | What to check |
+| --- | --- |
+| Kernel driver | Whether it provides the mandatory controls and selection |
+| `CameraSensorHelper` and sensor properties | Whether the gain conversion and properties are registered |
+| tuning file | Whether there is a file for the platform to be used |
+| Video conditions | Whether the required resolution and frame rate are possible |
+
+The test coverage is as follows.
+
+- The `camera-sensor` test takes the `vimc` sensor and compares its model name, codes, sizes, resolution, and `getFormat` selection, and also checks the focus setting if there is a lens. The result of the WSL run examined this time was `SKIP` (77).
+- The `bayer-format` test passed. It is a test that checks the handling of Bayer formats and does not check sensor application.
+
+`applyConfiguration`, the `validate` and `configure` of the two platforms, and frame time are not confirmed by these results. No testing was done on a real board.
+
+Next, create a separate test case for each of an unsupported output size, a missing mandatory control, an application failure after a successful trial, and an empty size list on an RkISP1 path (when every sensor size exceeds the path limit), and check the return value and the remaining state.
