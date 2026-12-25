@@ -17,7 +17,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    3. [External camera alert and classification rules, open-failure handling](#doc-5)
    4. [Conditions and Stop Criteria for Simultaneous Raw and Preview Capture](#doc-6)
    5. [Sensor Support Conditions and Setup Failure Checks for New Boards](#doc-7)
-   6. [Link Enabling and Format Negotiation](#doc-8)
+   6. [State Checks and Retry Decisions After Path Setup Failures](#doc-8)
 3. For Developers
 
    1. [CameraManager List Creation and Acquisition Failure Paths](#doc-9)
@@ -25,7 +25,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    3. [CameraHalManager notification and open flows with failure causes](#doc-11)
    4. [Candidate Generation, Validation Order, and Stream Assignment Failures](#doc-12)
    5. [Pipeline Handler Sensor Format Selection, Apply Order, and Failures](#doc-13)
-   6. [Link Enabling and Format Negotiation](#doc-14)
+   6. [Tracing Route Lookup, Link Activation, and Format Propagation Calls](#doc-14)
 
 <a id="doc-1"></a>
 
@@ -68,7 +68,7 @@ Other terms can be found in the [Glossary](#doc-2).
 | Chapter 3 | For Vendors — External camera alert and classification rules, open-failure handling · For Developers — CameraHalManager notification and open flows with failure causes | Judge that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user. |
 | Chapter 4 | For Vendors — Conditions and Stop Criteria for Simultaneous Raw and Preview Capture · For Developers — Candidate Generation, Validation Order, and Stream Assignment Failures | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
 | Chapter 5 | For Vendors — Sensor Support Conditions and Setup Failure Checks for New Boards · For Developers — Pipeline Handler Sensor Format Selection, Apply Order, and Failures | Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration. |
-| Chapter 6 | Link Enabling and Format Negotiation | Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. If a color space is required, compare it separately for each pad. |
+| Chapter 6 | For Vendors — State Checks and Retry Decisions After Path Setup Failures · For Developers — Tracing Route Lookup, Link Activation, and Format Propagation Calls | Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. If a color space is required, compare it separately for each pad. |
 
 Chapter 3 is a static analysis of the Android adapter in public libcamera. **It was not tested on a real Android device.**
 
@@ -1526,7 +1526,7 @@ This is the comparison order to follow during adoption, not a result obtained on
 
 For Vendors
 
-# Link Enabling and Format Negotiation
+# State Checks and Retry Decisions After Path Setup Failures
 
 Review copy
 
@@ -4346,7 +4346,7 @@ Next, create a separate test case for each of an unsupported output size, a miss
 
 For Developers
 
-# Link Enabling and Format Negotiation
+# Tracing Route Lookup, Link Activation, and Format Propagation Calls
 
 Review copy
 
