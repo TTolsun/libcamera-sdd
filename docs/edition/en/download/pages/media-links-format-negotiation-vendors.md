@@ -1,4 +1,4 @@
-# Link Enabling and Format Negotiation
+# State Checks and Retry Decisions After Path Setup Failures
 
 Review copy
 

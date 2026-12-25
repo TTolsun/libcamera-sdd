@@ -4,30 +4,30 @@
 
 공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 6장 **링크 활성화와 형식 협상**까지 발행합니다.
 
-- [For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
-- [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
+- [For Vendors · 빈 카메라 목록의 지원 판단 조건과 대처](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
+- [For Developers · CameraManager 목록 생성과 획득 실패 경로](https://ttolsun.github.io/libcamera-sdd/edition/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
 
 다운로드 메뉴에서 현재 페이지나 발행된 전체 문서를 선택하세요. PDF는 인쇄 화면에서 저장하고 Markdown은 파일로 내려받습니다.
 
 ## 2장 팩토리 선택과 핸들러 수명
 
-[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-developers.html)
+[For Vendors · 공급사 handler 도입의 판정 기준과 장치 인식 실패 대처](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-vendors.html) · [For Developers · 팩토리 등록부터 match() 반복과 장치 반환까지의 추적](https://ttolsun.github.io/libcamera-sdd/edition/pipeline-factory-handler-lifetime-developers.html)
 
 ## 3장 외장 카메라 알림과 배타 사용
 
-[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-developers.html)
+[For Vendors · 외장 카메라 알림·분류 조건과 열기 실패 대처](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-vendors.html) · [For Developers · CameraHalManager 알림·열기 흐름과 실패 원인](https://ttolsun.github.io/libcamera-sdd/edition/hotplug-exclusive-access-developers.html)
 
 ## 4장 스트림 후보와 파이프라인 한계
 
-[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/stream-candidates-pipeline-limits-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/stream-candidates-pipeline-limits-developers.html)
+[For Vendors · Raw·미리보기 동시 수신 조건과 중단 기준](https://ttolsun.github.io/libcamera-sdd/edition/stream-candidates-pipeline-limits-vendors.html) · [For Developers · 후보 생성·검증 순서와 스트림 배정 실패 추적](https://ttolsun.github.io/libcamera-sdd/edition/stream-candidates-pipeline-limits-developers.html)
 
 ## 5장 센서 설정과 검증·적용의 순서
 
-[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/sensor-configuration-validation-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/sensor-configuration-validation-developers.html)
+[For Vendors · 새 보드 센서 도입의 지원 조건과 설정 실패 점검](https://ttolsun.github.io/libcamera-sdd/edition/sensor-configuration-validation-vendors.html) · [For Developers · pipeline handler의 센서 형식 선택·적용 순서와 실패 원인](https://ttolsun.github.io/libcamera-sdd/edition/sensor-configuration-validation-developers.html)
 
 ## 6장 링크 활성화와 형식 협상
 
-[For Vendors](https://ttolsun.github.io/libcamera-sdd/edition/media-links-format-negotiation-vendors.html) · [For Developers](https://ttolsun.github.io/libcamera-sdd/edition/media-links-format-negotiation-developers.html)
+[For Vendors · 경로 설정 실패 시 상태 확인과 재시도 판단](https://ttolsun.github.io/libcamera-sdd/edition/media-links-format-negotiation-vendors.html) · [For Developers · 라우트 탐색·링크 활성화·형식 전파의 호출 추적](https://ttolsun.github.io/libcamera-sdd/edition/media-links-format-negotiation-developers.html)
 
 ## 구판 보관
 

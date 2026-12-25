@@ -1,4 +1,4 @@
-# Link Enabling and Format Negotiation
+# Tracing Route Lookup, Link Activation, and Format Propagation Calls
 
 Review copy
 
