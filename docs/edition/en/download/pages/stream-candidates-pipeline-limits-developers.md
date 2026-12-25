@@ -1,4 +1,4 @@
-# Stream candidates and pipeline limits
+# Candidate Generation, Validation Order, and Stream Assignment Failures
 
 Review copy
 

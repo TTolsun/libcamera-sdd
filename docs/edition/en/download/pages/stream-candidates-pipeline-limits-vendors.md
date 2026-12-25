@@ -1,4 +1,4 @@
-# Stream candidates and pipeline limits
+# Conditions and Stop Criteria for Simultaneous Raw and Preview Capture
 
 Review copy
 
