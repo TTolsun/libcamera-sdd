@@ -7,19 +7,28 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers the pipeline handler, the object that takes charge of camera devices, from its registration to the return of the devices. It explains handler creation and device search, claiming and locking, duplicate ID handling, object lifetime, and test coverage.
 
 <details open>
-<summary>Terms in this document: match, pipeline handler, ID, kernel, and 7 more</summary>
+<summary>Terms in this document: match, pipeline handler, ID, libcamera, and 16 others</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
+- **params**: The device node that passes processing setting values to the RkISP1 ISP.
+- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
+- **params block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
+- **video node**: A V4L2 device node that a program opens to exchange video data.
+- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
+- **root privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
 
 Other terms can be found in the Glossary.
 
