@@ -1,4 +1,4 @@
-# 빈 카메라 목록과 첫 성공
+# CameraManager 목록 생성과 획득 실패 경로
 
 ## 빈 스냅샷의 생성 경로 {#empty-snapshot-path}
 

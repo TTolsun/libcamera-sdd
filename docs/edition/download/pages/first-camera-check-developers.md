@@ -1,10 +1,11 @@
-# 빈 카메라 목록과 첫 성공
+# CameraManager 목록 생성과 획득 실패 경로
 
 검토용 문서
 
 <details open>
-<summary>이 문서의 용어: UVC, ID, DEBUG, API 외 1개</summary>
+<summary>이 문서의 용어: CameraManager, UVC, ID, DEBUG 외 2개</summary>
 
+- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
