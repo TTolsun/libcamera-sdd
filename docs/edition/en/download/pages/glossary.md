@@ -26,6 +26,7 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **candidate path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d1-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.

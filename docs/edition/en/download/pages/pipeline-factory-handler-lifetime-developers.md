@@ -146,22 +146,20 @@ There are two pitfalls. There is no upper limit on the number of iterations, so 
 There is no upper limit on the number of iterations.
 
 > Repetition and exit  
-> Factory · Create new  
-> handler  
+> Factory · A / Create new handler  
 > Factory selected  
 > Call  
-> handler · match decision  
-> handler · match decision  
+> handler · B / match decision  
 > Created  
 > true  
-> Manager · Success log  
+> Go to C  
 > false  
-> Manager · End repetition  
-> Manager · Success log  
+> Go to D  
+> Manager · C / Success log  
 > true  
 > Try again  
-> Factory · Create new handler  
-> Manager · End repetition  
+> Back to A  
+> Manager · D / End repetition  
 > false  
 > There is no upper limit on the number of iterations.  
 > v1 · Factory · Create new handler  
@@ -205,39 +203,30 @@ If there are no more candidates, the search result is nullptr.
 > Enumerator · Check  
 > reservation  
 > Candidate exists  
+> Reserved  
 > Unreserved  
 > DeviceMatch · Compare driver  
-> Reserved  
-> Enumerator · Next candidate  
-> DeviceMatch · Compare  
-> driver  
 > Not reserved  
+> Mismatch  
 > Match  
 > DeviceMatch · Check entities  
-> Mismatch  
-> Enumerator · Next candidate  
-> DeviceMatch · Check  
-> entities  
 > Driver equal  
+> Not met  
 > Met  
 > Enumerator · Return device  
-> Not met  
-> Enumerator · Next candidate  
-> Enumerator · Return device  
 > All conditions met  
-> Enumerator · Next  
-> candidate  
+> Enumerator · Next candidate  
 > Reserved or mismatch  
 > If there are no more candidates, the search result is nullptr.  
 > v1 · Enumerator · Check reservation  
-> v1 → v2 · Unreserved  
 > v1 → v5 · Reserved  
+> v1 → v2 · Unreserved  
 > v2 · DeviceMatch · Compare driver  
-> v2 → v3 · Match  
 > v2 → v5 · Mismatch  
+> v2 → v3 · Match  
 > v3 · DeviceMatch · Check entities  
-> v3 → v4 · Met  
 > v3 → v5 · Not met  
+> v3 → v4 · Met  
 > v4 · Enumerator · Return device  
 > v5 · Enumerator · Next candidate
 
@@ -267,28 +256,27 @@ The `-EBUSY` from `Camera::acquire()` does not determine the cause. The same val
 If it fails on first use, the locks are released; if already in use, the existing locks are kept.
 
 > Camera acquisition  
-> handler · Check use count  
+> handler · A / Check use count  
 > State check passed  
 > First use  
-> handler · Device lock  
+> Go to B  
 > In use  
-> handler · acquireDevice  
-> handler · Device lock  
+> Go to C  
+> B / Device lock  
 > Use count 0  
 > Success  
-> handler · acquireDevice  
+> Go to C  
 > Failure  
-> handler · Return failure  
-> handler · acquireDevice  
+> Go to E  
+> C / acquireDevice  
 > Locked or in use  
 > Success  
-> handler · Increment use count  
+> Go to D  
 > Failure  
-> handler · Return failure  
-> handler · Increment use  
-> count  
+> Go to E  
+> D / Increment use count  
 > Success  
-> handler · Return failure  
+> E / Return failure  
 > Lock or preparation failed  
 > If it fails on first use, the locks are released; if already in use, the  
 > existing locks are kept.  
@@ -329,42 +317,33 @@ Note that the comment on `match()` seems to permit releasing explicitly on failu
 Common initialization includes checking the revision, opening nodes, and initializing paths.
 
 > RkISP1 decision  
-> RkISP1 · Device  
-> reservation  
+> RkISP1 · Device reservation  
 > Call match  
-> Success  
-> RkISP1 · Common initialization  
 > Failure  
-> RkISP1 · Return false  
-> RkISP1 · Common  
-> initialization  
+> Success  
+> Common initialization  
 > Reservation succeeded  
-> Success  
-> RkISP1 · Create per sensor  
 > Failure  
-> RkISP1 · Return false  
-> RkISP1 · Create per  
-> sensor  
+> Success  
+> Create per sensor  
 > Initialization succeeded  
-> One or more  
-> RkISP1 · Return true  
 > No success  
-> RkISP1 · Return false  
-> RkISP1 · Return true  
+> One or more  
+> Return true  
 > At least 1 creation succeeded  
-> RkISP1 · Return false  
+> Return false  
 > Failure condition  
 > Common initialization includes checking the revision, opening nodes, and  
 > initializing paths.  
 > v1 · RkISP1 · Device reservation  
-> v1 → v2 · Success  
 > v1 → v5 · Failure  
+> v1 → v2 · Success  
 > v2 · RkISP1 · Common initialization  
-> v2 → v3 · Success  
 > v2 → v5 · Failure  
+> v2 → v3 · Success  
 > v3 · RkISP1 · Create per sensor  
-> v3 → v4 · One or more  
 > v3 → v5 · No success  
+> v3 → v4 · One or more  
 > v4 · RkISP1 · Return true  
 > v5 · RkISP1 · Return false
 

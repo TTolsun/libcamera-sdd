@@ -117,52 +117,36 @@ In this experiment, an empty list `[]` in the configuration file led to all fact
 If a list exists, only the names in the list are tried. On either path, match() must return false before moving to the next target. The repetition on true is a result of reading the source and was not observed by execution.
 
 > Factory attempt order  
-> Manager · Check the  
-> preference list value.  
+> Manager · A / Check the preference list value.  
 > Manager start  
 > List exists  
-> Manager · Find the next name in the  
-> list.  
+> Go to B  
 > No list  
-> Manager · Pick the next registered  
-> factory.  
-> Manager · Find the next  
-> name in the list.  
+> Go to C  
+> B / Find the next name in the list.  
 > List value set  
 > Skip unknown name  
-> Manager · Find the next name in the  
-> list.  
+> Back to B  
 > Known name  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Go to D  
 > No names left  
-> Manager · End the search.  
-> Manager · Pick the next  
-> registered factory.  
+> Go to E  
+> C / Pick the next registered factory.  
 > No list value  
 > Factory present  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Go to D  
 > No factories left  
-> Manager · End the search.  
-> Manager · Create a new  
-> handler with the selected  
-> factory, then call  
+> Go to E  
+> D / Create a new handler with the selected factory, then call  
 > match().  
 > Factory selection  
 > Repeat if true  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Back to D  
 > false, list exists  
-> Manager · Find the next name in the  
-> list.  
+> Back to B  
 > false, no list  
-> Manager · Pick the next registered  
-> factory.  
-> Manager · End the search.  
+> Back to C  
+> E / End the search.  
 > No targets left  
 > If a list exists, only the names in the list are tried. On either path,  
 > match() must return false before moving to the next target. The repetition  
@@ -272,50 +256,29 @@ If the application keeps holding a shared pointer to `Camera`, the handler stays
 The manager must be stopped only after the application has released all of its camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler and the device reservation may remain. This section was checked only in the source and was not tested by execution.
 
 > Lifetime of reservation and return  
-> handler · Reserves the  
-> device and registers the  
-> camera.  
+> handler · A / Reserves the device and registers the camera.  
 > match() succeeds  
 > Camera use  
-> Camera · Takes an inter-process  
-> lock.  
+> Go to B  
 > Exit without use  
-> Manager · Releases its own camera  
-> references while stopping.  
-> Camera · Takes an  
-> inter-process lock.  
-> Application's acquire()  
-> succeeds  
+> Go to D  
+> Camera · B / Takes an inter-process lock.  
+> Application's acquire() succeeds  
 > Use ended  
-> Camera · release() unlocks the lock.  
-> The device reservation remains.  
-> Camera · release() unlocks  
-> the lock. The device  
-> reservation remains.  
+> Camera · C / release() unlocks the lock. The device reservation  
+> remains.  
 > Last use released  
 > Manager stop  
-> Manager · Releases its own camera  
-> references while stopping.  
-> Manager · Releases its own  
-> camera references while  
-> stopping.  
+> Manager · D / Releases its own camera references while stopping.  
 > Application calls stop()  
 > References released first  
-> handler · Returns the reserved  
-> devices on destruction.  
+> Go to E  
 > References remain  
-> Application · The reference is  
-> released late, so the return is not  
-> guaranteed.  
-> handler · Returns the  
-> reserved devices on  
-> destruction.  
-> Application holds no camera  
-> references  
-> Application · The  
-> reference is released  
-> late, so the return is not  
-> guaranteed.  
+> Go to F  
+> handler · E / Returns the reserved devices on destruction.  
+> Application holds no camera references  
+> Application · F / The reference is released late, so the return  
+> is not guaranteed.  
 > Reference kept at stop  
 > The manager must be stopped only after the application has released all of  
 > its camera references. If the last reference is released after the stop,  

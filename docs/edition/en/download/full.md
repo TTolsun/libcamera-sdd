@@ -40,10 +40,12 @@ English translation · human review pending. Review states below refer to the Ko
 This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, CameraManager, match and 8 more</summary>
+<summary>Terms in this document: AI, SDD, API, CPU, and 9 more</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -51,13 +53,37 @@ This document is an unofficial, AI-generated SDD based on public libcamera. The 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+## Product overview
+
+`libcamera` is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the `ISP`, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.
+
+Your first check starts with the camera list. Even if the output of `cam -l` shows only `Available cameras:` with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.
+
+## Key features
+
+The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and `3A` algorithms. In addition to the native API, there are also paths for connecting through `GStreamer`, a `V4L2` compatibility layer, and the `Android Camera HAL`. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.
+
+Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.
+
+## Architecture
+
+Behind a common API, `libcamera` divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.
+
+| Component | Responsibility |
+| --- | --- |
+| `CameraManager` | Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it. |
+| `Camera` | Provides the API used to acquire, configure, and capture from an individual camera. |
+| `Pipeline Handler` | Matches devices, and handles configuration and execution of the device-specific pipeline. |
+| `IPA` | On platforms that need it, uses algorithms such as `3A` to control the `ISP`. |
+
+The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, `IPA` is needed only on platforms where the host CPU controls the `ISP`, and sensors with a built-in `ISP` are not controlled by an `IPA` module.
 
 ## Scope of the Six Chapters
 
@@ -138,6 +164,7 @@ Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C]
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **candidate path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d2-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
@@ -534,52 +561,36 @@ In this experiment, an empty list `[]` in the configuration file led to all fact
 If a list exists, only the names in the list are tried. On either path, match() must return false before moving to the next target. The repetition on true is a result of reading the source and was not observed by execution.
 
 > Factory attempt order  
-> Manager · Check the  
-> preference list value.  
+> Manager · A / Check the preference list value.  
 > Manager start  
 > List exists  
-> Manager · Find the next name in the  
-> list.  
+> Go to B  
 > No list  
-> Manager · Pick the next registered  
-> factory.  
-> Manager · Find the next  
-> name in the list.  
+> Go to C  
+> B / Find the next name in the list.  
 > List value set  
 > Skip unknown name  
-> Manager · Find the next name in the  
-> list.  
+> Back to B  
 > Known name  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Go to D  
 > No names left  
-> Manager · End the search.  
-> Manager · Pick the next  
-> registered factory.  
+> Go to E  
+> C / Pick the next registered factory.  
 > No list value  
 > Factory present  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Go to D  
 > No factories left  
-> Manager · End the search.  
-> Manager · Create a new  
-> handler with the selected  
-> factory, then call  
+> Go to E  
+> D / Create a new handler with the selected factory, then call  
 > match().  
 > Factory selection  
 > Repeat if true  
-> Manager · Create a new handler with  
-> the selected factory, then call  
-> match().  
+> Back to D  
 > false, list exists  
-> Manager · Find the next name in the  
-> list.  
+> Back to B  
 > false, no list  
-> Manager · Pick the next registered  
-> factory.  
-> Manager · End the search.  
+> Back to C  
+> E / End the search.  
 > No targets left  
 > If a list exists, only the names in the list are tried. On either path,  
 > match() must return false before moving to the next target. The repetition  
@@ -689,50 +700,29 @@ If the application keeps holding a shared pointer to `Camera`, the handler stays
 The manager must be stopped only after the application has released all of its camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler and the device reservation may remain. This section was checked only in the source and was not tested by execution.
 
 > Lifetime of reservation and return  
-> handler · Reserves the  
-> device and registers the  
-> camera.  
+> handler · A / Reserves the device and registers the camera.  
 > match() succeeds  
 > Camera use  
-> Camera · Takes an inter-process  
-> lock.  
+> Go to B  
 > Exit without use  
-> Manager · Releases its own camera  
-> references while stopping.  
-> Camera · Takes an  
-> inter-process lock.  
-> Application's acquire()  
-> succeeds  
+> Go to D  
+> Camera · B / Takes an inter-process lock.  
+> Application's acquire() succeeds  
 > Use ended  
-> Camera · release() unlocks the lock.  
-> The device reservation remains.  
-> Camera · release() unlocks  
-> the lock. The device  
-> reservation remains.  
+> Camera · C / release() unlocks the lock. The device reservation  
+> remains.  
 > Last use released  
 > Manager stop  
-> Manager · Releases its own camera  
-> references while stopping.  
-> Manager · Releases its own  
-> camera references while  
-> stopping.  
+> Manager · D / Releases its own camera references while stopping.  
 > Application calls stop()  
 > References released first  
-> handler · Returns the reserved  
-> devices on destruction.  
+> Go to E  
 > References remain  
-> Application · The reference is  
-> released late, so the return is not  
-> guaranteed.  
-> handler · Returns the  
-> reserved devices on  
-> destruction.  
-> Application holds no camera  
-> references  
-> Application · The  
-> reference is released  
-> late, so the return is not  
-> guaranteed.  
+> Go to F  
+> handler · E / Returns the reserved devices on destruction.  
+> Application holds no camera references  
+> Application · F / The reference is released late, so the return  
+> is not guaranteed.  
 > Reference kept at stop  
 > The manager must be stopped only after the application has released all of  
 > its camera references. If the last reference is released after the stop,  
@@ -1050,49 +1040,29 @@ The function that generates candidates returns them without checking the result 
 The direct-add test still proceeds even if the role-based request returns nullptr.
 
 > Order of the two kinds of tests run on the board  
-> Tester · Request role  
-> combinations in both  
-> orders  
+> Tester · A / Request role combinations in both orders  
 > Camera is acquired  
 > Candidate exists  
-> Tester · Compare candidate with  
-> original request, entry by entry  
+> Go to B  
 > nullptr  
-> Tester · Directly add another entry  
-> to a single-role candidate  
-> Tester · Compare candidate  
-> with original request,  
-> entry by entry  
+> Go to C  
+> B / Compare candidate with original request, entry by entry  
 > Candidate received  
 > After comparison recorded  
-> Tester · Directly add another entry  
-> to a single-role candidate  
-> Tester · Directly add  
-> another entry to a  
-> single-role candidate  
+> C / Directly add another entry to a single-role candidate  
 > Role request results recorded  
 > Each of the two orders  
-> Tester · Call validate() on each  
-> configuration and compare  
-> Tester · Call validate()  
-> on each configuration and  
-> compare  
+> D / Call validate() on each configuration and compare  
 > Entry added  
 > Requirements met  
-> Tester · Call configure()  
+> Go to E  
 > Invalid or requirements not met  
-> Tester · Stop test for that  
-> configuration  
-> Tester · Call configure()  
-> Result meets product  
-> requirements  
+> Go to F  
+> E / Call configure()  
+> Result meets product requirements  
 > Return value is not 0  
-> Tester · Stop test for that  
-> configuration  
-> Tester · Stop test for  
-> that configuration  
-> Invalid, requirements not met,  
-> or configure() failed  
+> F / Stop test for that configuration  
+> Invalid, requirements not met, or configure() failed  
 > The direct-add test still proceeds even if the role-based request returns  
 > nullptr.  
 > v1 · Tester · Request role combinations in both orders  
@@ -1765,34 +1735,30 @@ Even when startup succeeds, the list is empty if no camera has been registered. 
 > v6 · 06 manager thread · Set, unlock, then notify
 
 > Handler matching and registration  
-> 04 manager thread · Repeat  
-> match() attempts  
+> 04 manager thread · A / Repeat match() attempts  
 > Scan OK, factory exists  
-> Register camera (optional)  
-> 05 pipeline handler · Register  
-> camera  
-> Returns without registering, next attempt  
-> remains  
-> 04 manager thread · Repeat match()  
-> attempts  
-> false, no factory remaining (possibly  
-> with no registration)  
-> 06 manager thread · Set, unlock,  
-> then notify  
-> 05 pipeline handler ·  
 > Register camera  
+> (optional)  
+> Go to B  
+> Returns without  
+> registering, next attempt  
+> remains  
+> Back to A  
+> false, no factory  
+> remaining (possibly with  
+> no registration)  
+> Go to C  
+> 05 pipeline handler · B / Register camera  
 > Configured, unique ID, 0+  
 > Additional registration  
-> 05 pipeline handler · Register  
-> camera  
-> match() returns, next attempt remains  
-> 04 manager thread · Repeat match()  
-> attempts  
-> false, no factory remaining  
-> 06 manager thread · Set, unlock,  
-> then notify  
-> 06 manager thread · Set,  
-> unlock, then notify  
+> Back to B  
+> match() returns, next  
+> attempt remains  
+> Back to A  
+> false, no factory  
+> remaining  
+> Go to C  
+> 06 manager thread · C / Set, unlock, then notify  
 > Continuation  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  
@@ -2068,45 +2034,32 @@ The measured cam -c 1 run ended in the 'no object' branch. The acquisition branc
 > v4 · 04 Camera · Check connection, state
 
 > State check and device acquisition  
-> 04 Camera · Check  
-> connection, state  
+> 04 Camera · A / Check connection, state  
 > Always  
 > Rejected by checks  
-> 09 CameraSession · Print failure,  
-> return  
+> Go to D  
 > Checks passed  
-> 05 PipelineHandler · Lock media  
-> devices  
-> 05 PipelineHandler · Lock  
-> media devices  
+> Go to B  
+> 05 PipelineHandler · B / Lock media devices  
 > Checks OK, useCount\_==0  
 > Locking failed  
-> 07 PipelineHandler · Unlock media  
-> devices  
+> Go to E  
 > Locking succeeded or existing user  
 > present  
-> 06 PipelineHandler · Call  
-> acquireDevice()  
-> 06 PipelineHandler · Call  
-> acquireDevice()  
+> Go to C  
+> 06 PipelineHandler · C / Call acquireDevice()  
 > Locked or useCount\_\>0  
 > Failure, useCount\_==0  
-> 07 PipelineHandler · Unlock media  
-> devices  
+> Go to E  
 > Failure, useCount\_\>0  
-> 09 CameraSession · Print failure,  
-> return  
+> Go to D  
 > Success  
-> 08 PipelineHandler · ++useCount\_,  
-> return true  
-> 09 CameraSession · Print  
-> failure, return  
+> Go to F  
+> 09 CameraSession · D / Print failure, return  
 > Continuation  
-> 07 PipelineHandler ·  
-> Unlock media devices  
+> 07 PipelineHandler · E / Unlock media devices  
 > Continuation  
-> 08 PipelineHandler ·  
-> ++useCount\_, return true  
+> 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  
@@ -2161,34 +2114,23 @@ The measured cam -c 1 run ended in the 'no object' branch. The acquisition branc
 > v5 · 11 CameraSession · Create, apply, validate
 
 > Configuration and session validity  
-> 11 CameraSession ·  
-> Create, apply, validate  
+> 11 CameraSession · A / Create, apply, validate  
 > Acquisition succeeded  
 > Configuration failed  
-> 12 CameraSession · Print config  
-> fail, return  
+> Go to B  
 > Configuration succeeded  
-> 14 CamApp · Print cam0, continue  
-> 12 CameraSession · Print  
-> config fail, return  
+> Go to D  
+> 12 CameraSession · B / Print config fail, return  
 > Create/apply/check fails  
 > Session creation failed  
-> 13 CamApp · Print error, -EINVAL  
-> 13 CamApp · Print error,  
-> -EINVAL  
+> 13 CamApp · C / Print error, -EINVAL  
 > Session is not valid  
 > Destroy if camera\_ is present  
-> 15 CameraSession dtor · release():  
-> by state  
-> 14 CamApp · Print cam0,  
-> continue  
+> Go to E  
+> 14 CamApp · D / Print cam0, continue  
 > Session is valid  
-> Execution finishes and the session is  
-> destroyed  
-> 15 CameraSession dtor · release():  
-> by state  
-> 15 CameraSession dtor ·  
-> release(): by state  
+> Execution finishes and the session is destroyed  
+> 15 CameraSession dtor · E / release(): by state  
 > Has camera\_; Running fails  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  
@@ -2417,22 +2359,20 @@ There are two pitfalls. There is no upper limit on the number of iterations, so 
 There is no upper limit on the number of iterations.
 
 > Repetition and exit  
-> Factory · Create new  
-> handler  
+> Factory · A / Create new handler  
 > Factory selected  
 > Call  
-> handler · match decision  
-> handler · match decision  
+> handler · B / match decision  
 > Created  
 > true  
-> Manager · Success log  
+> Go to C  
 > false  
-> Manager · End repetition  
-> Manager · Success log  
+> Go to D  
+> Manager · C / Success log  
 > true  
 > Try again  
-> Factory · Create new handler  
-> Manager · End repetition  
+> Back to A  
+> Manager · D / End repetition  
 > false  
 > There is no upper limit on the number of iterations.  
 > v1 · Factory · Create new handler  
@@ -2476,39 +2416,30 @@ If there are no more candidates, the search result is nullptr.
 > Enumerator · Check  
 > reservation  
 > Candidate exists  
+> Reserved  
 > Unreserved  
 > DeviceMatch · Compare driver  
-> Reserved  
-> Enumerator · Next candidate  
-> DeviceMatch · Compare  
-> driver  
 > Not reserved  
+> Mismatch  
 > Match  
 > DeviceMatch · Check entities  
-> Mismatch  
-> Enumerator · Next candidate  
-> DeviceMatch · Check  
-> entities  
 > Driver equal  
+> Not met  
 > Met  
 > Enumerator · Return device  
-> Not met  
-> Enumerator · Next candidate  
-> Enumerator · Return device  
 > All conditions met  
-> Enumerator · Next  
-> candidate  
+> Enumerator · Next candidate  
 > Reserved or mismatch  
 > If there are no more candidates, the search result is nullptr.  
 > v1 · Enumerator · Check reservation  
-> v1 → v2 · Unreserved  
 > v1 → v5 · Reserved  
+> v1 → v2 · Unreserved  
 > v2 · DeviceMatch · Compare driver  
-> v2 → v3 · Match  
 > v2 → v5 · Mismatch  
+> v2 → v3 · Match  
 > v3 · DeviceMatch · Check entities  
-> v3 → v4 · Met  
 > v3 → v5 · Not met  
+> v3 → v4 · Met  
 > v4 · Enumerator · Return device  
 > v5 · Enumerator · Next candidate
 
@@ -2538,28 +2469,27 @@ The `-EBUSY` from `Camera::acquire()` does not determine the cause. The same val
 If it fails on first use, the locks are released; if already in use, the existing locks are kept.
 
 > Camera acquisition  
-> handler · Check use count  
+> handler · A / Check use count  
 > State check passed  
 > First use  
-> handler · Device lock  
+> Go to B  
 > In use  
-> handler · acquireDevice  
-> handler · Device lock  
+> Go to C  
+> B / Device lock  
 > Use count 0  
 > Success  
-> handler · acquireDevice  
+> Go to C  
 > Failure  
-> handler · Return failure  
-> handler · acquireDevice  
+> Go to E  
+> C / acquireDevice  
 > Locked or in use  
 > Success  
-> handler · Increment use count  
+> Go to D  
 > Failure  
-> handler · Return failure  
-> handler · Increment use  
-> count  
+> Go to E  
+> D / Increment use count  
 > Success  
-> handler · Return failure  
+> E / Return failure  
 > Lock or preparation failed  
 > If it fails on first use, the locks are released; if already in use, the  
 > existing locks are kept.  
@@ -2600,42 +2530,33 @@ Note that the comment on `match()` seems to permit releasing explicitly on failu
 Common initialization includes checking the revision, opening nodes, and initializing paths.
 
 > RkISP1 decision  
-> RkISP1 · Device  
-> reservation  
+> RkISP1 · Device reservation  
 > Call match  
-> Success  
-> RkISP1 · Common initialization  
 > Failure  
-> RkISP1 · Return false  
-> RkISP1 · Common  
-> initialization  
+> Success  
+> Common initialization  
 > Reservation succeeded  
-> Success  
-> RkISP1 · Create per sensor  
 > Failure  
-> RkISP1 · Return false  
-> RkISP1 · Create per  
-> sensor  
+> Success  
+> Create per sensor  
 > Initialization succeeded  
-> One or more  
-> RkISP1 · Return true  
 > No success  
-> RkISP1 · Return false  
-> RkISP1 · Return true  
+> One or more  
+> Return true  
 > At least 1 creation succeeded  
-> RkISP1 · Return false  
+> Return false  
 > Failure condition  
 > Common initialization includes checking the revision, opening nodes, and  
 > initializing paths.  
 > v1 · RkISP1 · Device reservation  
-> v1 → v2 · Success  
 > v1 → v5 · Failure  
+> v1 → v2 · Success  
 > v2 · RkISP1 · Common initialization  
-> v2 → v3 · Success  
 > v2 → v5 · Failure  
+> v2 → v3 · Success  
 > v3 · RkISP1 · Create per sensor  
-> v3 → v4 · One or more  
 > v3 → v5 · No success  
+> v3 → v4 · One or more  
 > v4 · RkISP1 · Return true  
 > v5 · RkISP1 · Return false
 
@@ -2980,42 +2901,29 @@ On a disconnected `Camera`, a new `acquire` call gives `-ENODEV`. However, `rele
 It does not check whether the camera is open or running before deletion.
 
 > Adapter removal branch  
-> CameraHalManager · Search  
-> list  
+> CameraHalManager · Search list  
 > cameraRemoved received  
 > Not registered  
-> CameraHalManager · Return  
-> immediately  
-> Internal  
-> CameraHalManager · Delete without  
-> notification  
-> Callback exists  
-> CameraHalManager · NOT_PRESENT,  
-> then delete  
-> No callback  
-> CameraHalManager · Null dereference  
-> CameraHalManager · Return  
-> immediately  
+> Return immediately  
 > Not in list  
-> CameraHalManager · Delete  
-> without notification  
+> Internal  
+> Delete without notification  
 > ID below 1000  
-> CameraHalManager ·  
-> NOT_PRESENT, then  
-> delete  
+> Callback exists  
+> NOT_PRESENT, then delete  
 > External, callbacks set  
-> CameraHalManager · Null  
-> dereference  
+> No callback  
+> Null dereference  
 > External, no callbacks  
 > It does not check whether the camera is open or running before deletion.  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
-> v1 → v3 · Internal  
-> v1 → v4 · Callback exists  
-> v1 → v5 · No callback  
 > v2 · CameraHalManager · Return immediately  
+> v1 → v3 · Internal  
 > v3 · CameraHalManager · Delete without notification  
+> v1 → v4 · Callback exists  
 > v4 · CameraHalManager · NOT_PRESENT, then delete  
+> v1 → v5 · No callback  
 > v5 · CameraHalManager · Null dereference
 
 ## Temporary acquisition and real open
@@ -3308,35 +3216,30 @@ When built with support for the screen output option `--display`, `cam` allows o
 With stream options there is one role list, and Raw is not retried.
 
 > Which candidates does cam accept?  
-> cam · Decide role lists  
-> No options: Viewfinder, then  
-> Raw  
+> cam · A / Decide role lists  
+> No options: Viewfinder, then Raw  
 > Try one list  
-> handler · Generate candidate  
-> handler · Generate  
-> candidate  
+> handler · B / Generate candidate  
 > One list at a time  
 > Return result  
-> cam · Compare entry count  
-> cam · Compare entry count  
-> Accept only if equal to role  
-> count  
+> cam · C / Compare entry count  
+> Accept only if equal to role count  
 > Failed, next list exists  
-> handler · Generate candidate  
+> Back to B  
 > Count matches  
-> cam · Apply options, validate  
+> Go to D  
 > No lists left  
-> cam · Stop  
-> cam · Apply options,  
-> validate  
+> Go to F  
+> cam · D / Apply options, validate  
 > Accepted candidate only  
 > Valid or Adjusted allowed  
-> cam · Keep configuration  
-> Apply failure, Invalid, strict Adjusted  
-> cam · Stop  
-> cam · Keep configuration  
+> Go to E  
+> Apply failure, Invalid, strict  
+> Adjusted  
+> Go to F  
+> cam · E / Keep configuration  
 > Valid or allowed Adjusted  
-> cam · Stop  
+> cam · F / Stop  
 > No candidate or rejected  
 > With stream options there is one role list, and Raw is not retried.  
 > v1 · cam · Decide role lists  
@@ -3393,34 +3296,30 @@ The active stream list and the `Configured` state are updated after the handler 
 Adjusted is subject to review in the application's validate, but is rejected in configure.
 
 > Where does configure reject?  
-> Application · Call  
-> configure  
+> Application · A / Call configure  
 > Acquired camera  
 > State check  
-> Camera · Check state  
-> Camera · Check state  
+> Camera · B / Check state  
 > Acquired or Configured  
 > Allowed state  
-> Camera · Revalidate  
+> Go to C  
 > EACCES or ENODEV  
-> Camera · Return error  
-> Camera · Revalidate  
+> Go to F  
+> Camera · C / Revalidate  
 > Only Valid passes  
 > Valid  
-> handler · Configure hardware  
+> Go to D  
 > Adjusted or Invalid  
-> Camera · Return error  
-> handler · Configure  
-> hardware  
+> Go to F  
+> handler · D / Configure hardware  
 > Revalidation passed  
 > Success  
-> Camera · Update active streams  
+> Go to E  
 > Failure  
-> Camera · Return error  
-> Camera · Update active  
-> streams  
+> Go to F  
+> Camera · E / Update active streams  
 > handler succeeded  
-> Camera · Return error  
+> Camera · F / Return error  
 > Check or configuration failed  
 > Adjusted is subject to review in the application's validate, but is  
 > rejected in configure.  
@@ -3475,35 +3374,29 @@ An entry with a buffer count below 4 does not pass the no-adjustment attempt; in
 If there are two entries and the first fits both paths, the second entry is evaluated first.
 
 > How does rkisp1 assign paths?  
-> validate · Count and Raw  
-> cleanup  
+> validate · A / Count and Raw cleanup  
 > Based on first entry format  
 > Remaining entries  
-> validate · Decide evaluation order  
-> validate · Decide  
-> evaluation order  
+> B / Decide evaluation order  
 > First entry fit  
 > Per-entry evaluation  
-> validate · Try without adjustment  
-> validate · Try without  
-> adjustment  
+> C / Try without adjustment  
 > main, then self  
 > Accept as is  
-> validate · Path fixed  
+> Go to E  
 > Neither path possible  
-> validate · Try with adjustment  
-> validate · Try with  
-> adjustment  
+> Go to D  
+> D / Try with adjustment  
 > No-adjustment failed  
 > Adjust and accept  
-> validate · Path fixed  
+> Go to E  
 > Reject all  
-> validate · Return Invalid  
-> validate · Path fixed  
+> Go to F  
+> E / Path fixed  
 > Acceptable  
 > Next entry exists  
-> validate · Try without adjustment  
-> validate · Return Invalid  
+> Back to C  
+> F / Return Invalid  
 > Reject all remaining paths  
 > If there are two entries and the first fits both paths, the second entry is  
 > evaluated first.  
@@ -3551,40 +3444,33 @@ The order of entries determines whether the Raw path or the processed-image path
 
 > How does imx8-isi validate depending on the first  
 > entry?  
-> validate · Count and width  
-> limits  
+> validate · A / Count and width limits  
 > 2048 if two or more  
 > First entry Raw  
-> validateRaw · Match all to the  
-> first Raw  
+> Go to B  
 > First entry processed  
-> validateYuv · Adjust processed  
-> format per entry  
-> validateRaw · Match all to  
-> the first Raw  
+> Go to C  
+> validateRaw · B / Match all to the first Raw  
 > First entry is Raw  
 > Raw code exists  
-> validate · Search sensor sizes  
+> Go to D  
 > No Raw code  
-> validate · Return Invalid  
-> validateYuv · Adjust  
-> processed format per entry  
+> Go to F  
+> validateYuv · C / Adjust processed format per entry  
 > First entry is processed  
 > YUV/RGB code exists  
-> validate · Search sensor sizes  
+> Go to D  
 > No YUV/RGB code  
-> validate · Return Invalid  
-> validate · Search sensor  
-> sizes  
+> Go to F  
+> validate · D / Search sensor sizes  
 > Format validation passed  
 > Size exists  
-> validate · Valid or Adjusted  
+> Go to E  
 > No size  
-> validate · Return Invalid  
-> validate · Valid or  
-> Adjusted  
+> Go to F  
+> validate · E / Valid or Adjusted  
 > Suitable size exists  
-> validate · Return Invalid  
+> validate · F / Return Invalid  
 > No code or size  
 > The order of entries determines whether the Raw path or the  
 > processed-image path is taken.  
@@ -3623,24 +3509,19 @@ The application can queue as many `Request` objects as it wants. The pipeline ha
 The number of queued requests can differ from the number of requests being processed by the device.
 
 > When do queued requests go to the device?  
-> Application · Request  
-> queueing  
+> Application · A / Request queueing  
 > App decides the count  
 > Accept  
-> handler · Hold in waiting queue  
-> handler · Hold in waiting  
-> queue  
+> handler · B / Hold in waiting queue  
 > Keep queueing order  
 > Front request  
-> handler · Check dispatch conditions  
-> handler · Check dispatch  
-> conditions  
+> handler · C / Check dispatch conditions  
 > Ready and capacity available  
 > Not ready or limit reached  
-> handler · Hold in waiting queue  
+> Back to B  
 > Ready, capacity available  
-> Device · Process request  
-> Device · Process request  
+> Go to D  
+> Device · D / Process request  
 > rkisp1 limit 4  
 > The number of queued requests can differ from the number of requests being  
 > processed by the device.  
@@ -3681,53 +3562,42 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > validate · Basic checks  
 > Configuration and sensor  
 > configuration  
+> Empty or invalid  
+> configuration  
 > Passed  
-> validate · Classify entries and  
-> select sensor format  
-> Empty or invalid configuration  
-> validate · Invalid  
-> validate · Classify  
-> entries and select sensor  
-> format  
+> validate · Classify entries  
+> and select sensor format  
 > Basic checks passed  
+> Sensor configuration  
+> mismatch  
 > Sensor configuration matches  
-> platformValidate · Count check and  
-> Raw adjustment  
-> Sensor configuration mismatch  
-> validate · Invalid  
 > platformValidate · Count  
 > check and Raw adjustment  
 > VC4 or PiSP  
+> Count exceeded  
 > 1 Raw, at most 2 outputs  
 > validate · Try device format  
-> Count exceeded  
-> validate · Invalid  
-> validate · Try device  
-> format  
 > Platform checks passed  
+> Format try failed  
 > Success  
 > validate · Valid or Adjusted  
-> Format try failed  
-> validate · Invalid  
-> validate · Valid or  
-> Adjusted  
 > Try succeeded  
 > validate · Invalid  
 > Check failed  
 > A mix of Raw and processed streams can pass the count check and still be  
 > rejected by a later check.  
 > v1 · validate · Basic checks  
-> v1 → v2 · Passed  
 > v1 → v6 · Empty or invalid configuration  
+> v1 → v2 · Passed  
 > v2 · validate · Classify entries and select sensor format  
-> v2 → v3 · Sensor configuration matches  
 > v2 → v6 · Sensor configuration mismatch  
+> v2 → v3 · Sensor configuration matches  
 > v3 · platformValidate · Count check and Raw adjustment  
-> v3 → v4 · 1 Raw, at most 2 outputs  
 > v3 → v6 · Count exceeded  
+> v3 → v4 · 1 Raw, at most 2 outputs  
 > v4 · validate · Try device format  
-> v4 → v5 · Success  
 > v4 → v6 · Format try failed  
+> v4 → v5 · Success  
 > v5 · validate · Valid or Adjusted  
 > v6 · validate · Invalid
 
@@ -3764,33 +3634,26 @@ The return value on requeuing is not checked. `queueCount_` is also incremented 
 The limit check comes before the held-request check, and the queueing limit is also checked when queueing again.
 
 > cam completion check and request reuse  
-> cam · Queue request  
+> cam · A / Queue request  
 > Queue count within limit  
 > Completion notification  
-> cam · Deliver to sink, increment  
-> completion count  
-> cam · Deliver to sink,  
-> increment completion count  
-> Not cancelled, limit not yet  
-> reached  
+> cam · B / Deliver to sink, increment completion count  
+> Not cancelled, limit not yet reached  
 > Limit reached  
-> cam · Emit captureDone  
+> Go to C  
 > Not reached, held  
-> sink · Hold request  
+> Go to D  
 > Not reached, not held  
-> cam · Attempt reuse and queueing  
-> cam · Emit captureDone  
+> Go to E  
+> cam · C / Emit captureDone  
 > Completion count reaches limit  
-> sink · Hold request  
-> Limit not reached, returns  
-> false  
+> sink · D / Hold request  
+> Limit not reached, returns false  
 > sinkRelease  
-> cam · Attempt reuse and queueing  
-> cam · Attempt reuse and  
-> queueing  
+> cam · E / Attempt reuse and queueing  
 > Immediately or on sinkRelease  
 > Queue count below limit  
-> cam · Queue request  
+> Back to A  
 > The limit check comes before the held-request check, and the queueing limit  
 > is also checked when queueing again.  
 > v1 · cam · Queue request  
@@ -3827,24 +3690,21 @@ Crossbar routing applies the paths of all cameras together at device acquisition
 Even when an error is returned, previously accepted buffers can remain in the device.
 
 > Request buffer delivery and partial failure  
-> handler · Deliver next  
-> buffer  
+> handler · A / Deliver next buffer  
 > Request's per-stream buffers  
 > Success  
-> Pipe · Buffer accepted  
+> Go to B  
 > Failure  
-> handler · Return error  
-> Pipe · Buffer accepted  
+> Go to C  
+> Pipe · B / Buffer accepted  
 > queueBuffer succeeds  
 > Buffers remaining  
-> handler · Deliver next buffer  
+> Back to A  
 > No buffers remaining  
-> handler · Wait for request  
-> completion  
-> handler · Return error  
+> Go to D  
+> handler · C / Return error  
 > queueBuffer fails  
-> handler · Wait for request  
-> completion  
+> handler · D / Wait for request completion  
 > All buffers delivered  
 > Even when an error is returned, previously accepted buffers can remain in  
 > the device.  
