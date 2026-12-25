@@ -3827,7 +3827,7 @@ An application may request 1920×1080 video while the sensor operates in a large
 Who decides the sensor mode depends on the situation.
 
 - If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
-- If it does not, the pipeline handler selects a sensor format based on the requested streams.
+- If the application does not provide a sensor configuration, the pipeline handler selects a sensor format based on the requested streams.
 - In either case, the actual format is finally decided by the kernel driver that receives it.
 
 The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.

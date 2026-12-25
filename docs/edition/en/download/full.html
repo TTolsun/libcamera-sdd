@@ -2523,7 +2523,7 @@ Available cameras:
 <p>Who decides the sensor mode depends on the situation.</p>
 <ul>
 <li>If the application fills in <code>SensorConfiguration</code>, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.</li>
-<li>If it does not, the pipeline handler selects a sensor format based on the requested streams.</li>
+<li>If the application does not provide a sensor configuration, the pipeline handler selects a sensor format based on the requested streams.</li>
 <li>In either case, the actual format is finally decided by the kernel driver that receives it.</li>
 </ul>
 <p>The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.</p>
