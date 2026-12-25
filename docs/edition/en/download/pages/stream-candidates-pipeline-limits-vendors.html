@@ -1,0 +1,282 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream candidates and pipeline limits</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-vendors.md" download="stream-candidates-pipeline-limits-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Stream candidates and pipeline limits</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<summary>Terms in this document: Raw, YUV, RGB, VC4 and 1 more</summary>
+<ul>
+<li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
+<li><strong>RGB</strong>: A way of representing the color of each pixel by combining red, green, and blue components.</li>
+<li><strong>VC4</strong>: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.</li>
+<li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-vendor-raw-and-preview">When you want Raw and preview together</h2>
+<p>Assume a product that receives Raw video and a processed-video preview from the same camera at once. The conclusion first: neither <code>rkisp1</code> nor <code>imx8-isi</code> can configure this combination. <code>imx8-isi</code> can return two candidate entries, but it either makes both entries Raw or changes the Raw entry to a processed format.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th><code>rkisp1</code></th>
+<th><code>imx8-isi</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Check">Stream limit for one camera</td>
+<td data-label="rkisp1">2 if the self path exists, otherwise 1</td>
+<td data-label="imx8-isi">The smaller of 3 and the quotient of pipe count divided by camera count</td>
+</tr>
+<tr>
+<td data-label="Check">Requested in <code>{Viewfinder, Raw}</code> order</td>
+<td data-label="rkisp1">No candidate (<code>nullptr</code>)</td>
+<td data-label="imx8-isi">If the sensor supports both YUV and Bayer, the Raw entry changes to <code>YUYV</code></td>
+</tr>
+<tr>
+<td data-label="Check">Requested in <code>{Raw, Viewfinder}</code> order</td>
+<td data-label="rkisp1">No candidate (<code>nullptr</code>)</td>
+<td data-label="imx8-isi">The preview entry's format and size are matched to the first Raw entry</td>
+</tr>
+<tr>
+<td data-label="Check">Added directly, processed video first</td>
+<td data-label="rkisp1">The Raw entry is deleted</td>
+<td data-label="imx8-isi">The Raw entry changes to <code>YUYV</code></td>
+</tr>
+<tr>
+<td data-label="Check">Added directly, Raw first</td>
+<td data-label="rkisp1">Only the one Raw entry remains</td>
+<td data-label="imx8-isi">The format and size of all later entries are matched to Raw</td>
+</tr>
+<tr>
+<td data-label="Check">Additional constraint</td>
+<td data-label="rkisp1">Each path accepts different formats and sizes</td>
+<td data-label="imx8-isi">With 2 or more entries, input width is limited to 2048</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two-entry results for <code>imx8-isi</code> apply when the limit is 2 or more. If the limit is 1, a request with two roles yields <code>nullptr</code>, and a directly added second entry is truncated.</p>
+<p>For <code>imx8-isi</code>, also check the following exceptions.</p>
+<ul>
+<li>If the sensor outputs only Raw, the candidate for the preview role is also Raw.</li>
+<li>If the sensor has no supported Bayer format, a request for the Raw role yields <code>nullptr</code>.</li>
+<li>If processed video is the first entry and the sensor cannot produce a compatible YUV/RGB output, the result is <code>Invalid</code>.</li>
+<li>If no suitable sensor size is found within the restricted width, the result is also <code>Invalid</code>.</li>
+</ul>
+<p>If simultaneous reception is mandatory, these two configurations cannot meet the requirement. If it is not mandatory, you can consider alternating between a preview configuration and a Raw configuration. The switching time and the extent of screen interruption were not checked, so measure them on the board.</p>
+<p>Run two kinds of tests on the board.</p>
+<p><strong>Role request test</strong></p>
+<ol>
+<li>Request <code>{Viewfinder, Raw}</code> and <code>{Raw, Viewfinder}</code> separately and record whether you received a candidate.</li>
+<li>If you received a candidate, compare its entry count, formats, and sizes with the original request, entry by entry. The candidate has already been adjusted once, so even if calling <code>validate()</code> again gives <code>Valid</code>, this does not mean there was no adjustment.</li>
+<li>If you get <code>nullptr</code>, move on to the direct-add test.</li>
+</ol>
+<p><strong>Direct-add test</strong></p>
+<ol>
+<li>Generate a candidate with one role.</li>
+<li>Use <code>addConfiguration()</code> to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.</li>
+<li>Record the entry count, formats, and sizes before and after <code>validate()</code>, and the returned status.</li>
+<li>If the result meets the product requirements, call <code>configure()</code> and record the return value.</li>
+</ol>
+<p>The function that generates candidates returns them without checking the result of its internal validation, so you must call <code>validate()</code> even if you did not change the candidate. <code>configure()</code> validates again, and if the result is not <code>Valid</code>, it rejects with <code>-EINVAL</code>.</p>
+<h3 id="d1-fig-vendor-raw-and-preview">Order of the two kinds of tests run on the board</h3>
+<p>The direct-add test still proceeds even if the role-based request returns nullptr.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Order of the two kinds of tests run on the board" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1133" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1133" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Order of the two kinds of tests run on the board</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Tester · Request role combinations in both orders</title><rect x="24" y="82" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · Request role</text><text x="184.0" y="136" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">combinations in both</text><text x="184.0" y="164" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">orders</text><text x="184.0" y="192" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Camera is acquired</text></g><g class="node" data-refs="v1&gt;v2"><title>Candidate exists</title><path d="M352 100h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="104" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Candidate exists</text><text x="392" y="129" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Compare candidate with</text><text x="392" y="156" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">original request, entry by entry</text></g><g class="node" data-refs="v1&gt;v3"><title>nullptr</title><path d="M352 207h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="211" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">nullptr</text><text x="392" y="236" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Directly add another entry</text><text x="392" y="263" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">to a single-role candidate</text></g><g class="node" data-refs="v2"><title>Tester · Compare candidate with original request, entry by entry</title><rect x="24" y="310" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="336" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · Compare candidate</text><text x="184.0" y="364" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">with original request,</text><text x="184.0" y="392" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">entry by entry</text><text x="184.0" y="420" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Candidate received</text></g><g class="node" data-refs="v2&gt;v3"><title>After comparison recorded</title><path d="M352 328h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="332" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">After comparison recorded</text><text x="392" y="357" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Directly add another entry</text><text x="392" y="384" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">to a single-role candidate</text></g><g class="node" data-refs="v3"><title>Tester · Directly add another entry to a single-role candidate</title><rect x="24" y="450" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="476" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · Directly add</text><text x="184.0" y="504" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">another entry to a</text><text x="184.0" y="532" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">single-role candidate</text><text x="184.0" y="560" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Role request results recorded</text></g><g class="node" data-refs="v3&gt;v4"><title>Each of the two orders</title><path d="M352 468h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="472" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Each of the two orders</text><text x="392" y="497" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Call validate() on each</text><text x="392" y="524" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">configuration and compare</text></g><g class="node" data-refs="v4"><title>Tester · Call validate() on each configuration and compare</title><rect x="24" y="590" width="320" height="126" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="616" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · Call validate()</text><text x="184.0" y="644" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">on each configuration and</text><text x="184.0" y="672" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">compare</text><text x="184.0" y="700" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Entry added</text></g><g class="node" data-refs="v4&gt;v5"><title>Requirements met</title><path d="M352 608h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="612" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Requirements met</text><text x="392" y="637" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Call configure()</text></g><g class="node" data-refs="v4&gt;v6"><title>Invalid or requirements not met</title><path d="M352 688h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="692" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Invalid or requirements not met</text><text x="392" y="717" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Stop test for that</text><text x="392" y="744" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">configuration</text></g><g class="node" data-refs="v5"><title>Tester · Call configure()</title><rect x="24" y="791" width="320" height="96" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="184.0" y="817" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · Call configure()</text><text x="184.0" y="845" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Result meets product</text><text x="184.0" y="871" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">requirements</text></g><g class="node" data-refs="v5&gt;v6"><title>Return value is not 0</title><path d="M352 809h26m-6 -5l6 5 -6 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="392" y="813" text-anchor="start" font-size="14" fill="#52565c" font-weight="500">Return value is not 0</text><text x="392" y="838" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">Tester · Stop test for that</text><text x="392" y="865" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">configuration</text></g><g class="node" data-refs="v6"><title>Tester · Stop test for that configuration</title><rect x="24" y="912" width="320" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="184.0" y="938" text-anchor="middle" font-size="17" fill="white" font-weight="700">Tester · Stop test for</text><text x="184.0" y="966" text-anchor="middle" font-size="17" fill="white" font-weight="700">that configuration</text><text x="184.0" y="994" text-anchor="middle" font-size="15" fill="white" font-weight="500">Invalid, requirements not met,</text><text x="184.0" y="1020" text-anchor="middle" font-size="15" fill="white" font-weight="500">or configure() failed</text></g><path d="M24 1050H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="1074" r="3" fill="#c22e09"/><text x="47" y="1079" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The direct-add test still proceeds even if the role-based request returns</text><text x="47" y="1105" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">nullptr.</text></svg></pre>
+<h2 id="d1-vendor-stream-limits">How to calculate the limit for your board</h2>
+<p>The limit is not determined by the platform name alone, so first check how your board is configured.</p>
+<p><code>rkisp1</code> looks for an <code>rkisp1_selfpath</code> entry in the media graph provided by the kernel. If it exists, the limit is 2; otherwise it is 1.</p>
+<p><code>imx8-isi</code> performs integer division of the pipe count by the camera count, then assigns each camera the smaller of that value and 3. The fraction is discarded. The numbers below are assumptions to show the calculation, not the specification of any particular SoC.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Pipes</th>
+<th>Cameras</th>
+<th>Limit per camera</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Pipes">2</td>
+<td data-label="Cameras">1</td>
+<td data-label="Limit per camera">2</td>
+<td data-label="Interpretation">One camera uses both</td>
+</tr>
+<tr>
+<td data-label="Pipes">2</td>
+<td data-label="Cameras">2</td>
+<td data-label="Limit per camera">1</td>
+<td data-label="Interpretation">Each camera gets only one stream</td>
+</tr>
+<tr>
+<td data-label="Pipes">8</td>
+<td data-label="Cameras">1</td>
+<td data-label="Limit per camera">3</td>
+<td data-label="Interpretation">Never exceeds 3, even with spare pipes</td>
+</tr>
+<tr>
+<td data-label="Pipes">8</td>
+<td data-label="Cameras">3</td>
+<td data-label="Limit per camera">2</td>
+<td data-label="Interpretation">6 are assigned and 2 are assigned to no camera</td>
+</tr>
+<tr>
+<td data-label="Pipes">2</td>
+<td data-label="Cameras">3</td>
+<td data-label="Limit per camera">None</td>
+<td data-label="Interpretation">More cameras than pipes, so device matching fails</td>
+</tr>
+</tbody>
+</table></div>
+<p>Note that adding a camera can lower the limit of existing cameras. A combination that passed with one camera must be checked again on a product fitted with two cameras.</p>
+<p>Also, being within the limit only means the count condition was passed. The configuration can still be rejected because of size and format. These limits are rules of the two handlers, not a limit of libcamera as a whole.</p>
+<h2 id="d1-vendor-raspberry-pi-raw-mix">When adding Raw and processed video together directly on Raspberry Pi</h2>
+<p>The Raspberry Pi handler does not delete a directly added Raw entry and processed-video entry merely because they are mixed. <code>rkisp1</code> deletes one side for the same input, so changing platforms changes the number of remaining streams.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th><code>rkisp1</code></th>
+<th>Raspberry Pi (VC4, PiSP)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Check">1 Raw and 1 processed video</td>
+<td data-label="rkisp1">Deletes the other kind, based on the kind of the first entry</td>
+<td data-label="Raspberry Pi (VC4, PiSP)">Passes the count check and handles the two entries separately</td>
+</tr>
+<tr>
+<td data-label="Check">Count exceeded</td>
+<td data-label="rkisp1">Truncates later entries and marks <code>Adjusted</code></td>
+<td data-label="Raspberry Pi (VC4, PiSP)"><code>Invalid</code> with 2 or more Raw or 3 or more processed video</td>
+</tr>
+<tr>
+<td data-label="Check">Raw size and format</td>
+<td data-label="rkisp1">No Raw entry remains if processed video is first</td>
+<td data-label="Raspberry Pi (VC4, PiSP)">May be changed to match the sensor format</td>
+</tr>
+</tbody>
+</table></div>
+<p>Passing the count check does not mean the configuration succeeds. If the sensor configuration does not fit or the device's format test fails, the result is <code>Invalid</code>. The size and format of processed video can also be adjusted.</p>
+<p>VC4 and PiSP correct the Raw format differently. PiSP changes Raw to a 16-bit family format. So if the customer requirements specify the Raw bit depth and packing, compare them with the values after <code>validate()</code>.</p>
+<p>The next action is to add Raw and processed video directly on the target board, then record the <code>validate()</code> status and the format and size of each entry.</p>
+<h2 id="d1-vendor-counts-and-stop">Distinguishing counts and defining stop conditions</h2>
+<p>The meaning of "two" or "four" depends on what is being counted.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>What is counted</th>
+<th>Example in an assumed product</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Value">Role count</td>
+<td data-label="What is counted">Uses initially wanted</td>
+<td data-label="Example in an assumed product">Preview and Raw, 2</td>
+</tr>
+<tr>
+<td data-label="Value">Stream configuration count</td>
+<td data-label="What is counted">Outputs remaining after adjustment</td>
+<td data-label="Example in an assumed product">Can drop to 1</td>
+</tr>
+<tr>
+<td data-label="Value">Buffer count (<code>bufferCount</code>)</td>
+<td data-label="What is counted">Buffers used for one stream</td>
+<td data-label="Example in an assumed product">At least 4 on <code>rkisp1</code></td>
+</tr>
+<tr>
+<td data-label="Value">Request count</td>
+<td data-label="What is counted"><code>Request</code> objects queued for capture</td>
+<td data-label="Example in an assumed product">Decided by the application</td>
+</tr>
+</tbody>
+</table></div>
+<p>Having 4 buffers does not mean you can receive 4 streams. Queuing several requests does not add streams either.</p>
+<p>After modifying a candidate or adding an entry, call <code>validate()</code> and compare the result with the original request. An adjusted result (<code>Adjusted</code>) means "it can be configured, but may differ from the request." <code>configure()</code> validates again, and if the result is not <code>Valid</code>, it rejects with <code>-EINVAL</code>.</p>
+<p>For a product, we recommend stopping if any of the following applies.</p>
+<ol>
+<li>No candidate was received, or the status is <code>Invalid</code>.</li>
+<li>The stream configuration count is lower than required.</li>
+<li>An entry that must be Raw changed to a processed format. The same applies if an entry that must be processed became Raw.</li>
+<li>The size or format is outside the product's allowed range.</li>
+<li><code>configure()</code> returns a nonzero value.</li>
+</ol>
+<p>Some adjustments can be acceptable, such as when only the buffer count increased, so do not decide from the status value alone; compare the original request and the result entry by entry.</p>
+<p>Do not rely only on the verification tool <code>cam</code> and its <code>--strict-formats</code> option either. This option may not catch values already changed at the candidate generation stage.</p>
+<p>The next action is to check your board's limit and fill in the product's allowed sizes and formats in the five conditions above.</p>
+<h3 id="d1-fig-vendor-counts-and-stop">Configuration recheck during configure</h3>
+<p>In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.</p>
+<pre class="mermaid"><svg data-view="sequence" aria-label="Configuration recheck during configure" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 530" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="530" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Configuration recheck during configure</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Config</text><g class="node" data-refs="v1"><title>Camera · Call validate</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Call validate · Recheck when access is allowed</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>When the check makes an adjustment</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When the check makes an adjustment]</text></g><g class="node" data-refs="v2"><title>Config · Return Adjusted</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return Adjusted · Camera rejects its caller with</text><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">-EINVAL</text><path d="M696 341H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 336L96 341l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">In this hypothetical case, configure rechecks a configuration whose earlier</text><text x="47" y="424" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">adjustment was accepted, and gets Adjusted. Camera then rejects the</text><text x="47" y="450" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">request by returning -EINVAL to its caller. Adjusted from the first</text><text x="47" y="476" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">check is not itself a permanent failure. Valid on the recheck is only a</text><text x="47" y="502" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">precondition for applying the configuration and does not guarantee success.</text></svg></pre></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>

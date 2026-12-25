@@ -6,23 +6,28 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [M](#d1-term-match) · [N](#d1-term-not_present) · [P](#d1-term-pipeline-handler) · [R](#d1-term-reentrancy) · [S](#d1-term-sdd) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-buffercount) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pipeline-handler) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 - **AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- <a id="d1-term-buffercount"></a>**bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
 - <a id="d1-term-callback"></a>**Callback**: 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
 - **Camera list (snapshot)**: \`cameras()\`를 호출한 그 순간의 목록을 복사한 것입니다. 사진을 한 장 찍어 둔 것과 같아서, 이후에 장치가 늘거나 줄어도 이미 받은 복사본은 바뀌지 않습니다.
+- **CameraConfiguration**: 스트림 설정을 순서대로 담고 함께 검증하는 객체입니다.
 - **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.
 - **CameraSession**: \`cam\` 프로그램이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 객체입니다.
+- **crossbar**: 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다.
 - <a id="d1-term-deadlock"></a>**Deadlock**: 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **Deferred deletion**: 객체를 바로 삭제하지 않고 소속 스레드가 나중에 삭제하도록 요청하는 방식입니다.
 - **Device lock**: 카메라를 사용하는 동안 다른 libcamera 프로세스의 사용을 막으려고 거는 잠금입니다. 같은 방식을 따르는 참여자 사이에서 유효합니다.
 - **Device node**: entity를 열어 사용할 수 있게 운영체제가 제공하는 장치 접근 지점입니다.
 - **DeviceMatch**: 드라이버 이름과 entity 조건으로 원하는 미디어 장치를 설명하는 검색 조건입니다.
+- **dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - **DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 하드웨어 장치의 모델 이름입니다.
 - <a id="d1-term-ebusy"></a>**EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
+- **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - **EXTERNAL**: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
 - <a id="d1-term-facing"></a>**Facing**: 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다.
@@ -34,8 +39,11 @@
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.
 - **IPU3**: Intel의 일부 프로세서 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어의 3세대 제품입니다.
 - **IPU6**: Intel의 일부 프로세서 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어의 6세대 제품입니다.
+- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- <a id="d1-term-match"></a>**match**: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+- <a id="d1-term-main-path-self-path"></a>**main path / self path**: rkisp1 ISP의 두 출력 경로이며, 받을 수 있는 형식과 크기가 다를 수 있습니다.
+- **match**: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+- **media bus code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 형식을 나타내는 값입니다.
 - **Media entity**: 미디어 장치의 그래프를 이루는 구성 요소입니다.
 - **MediaDevice**: 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체입니다.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
@@ -43,14 +51,21 @@
 - <a id="d1-term-pipeline-handler"></a>**pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **Preferred pipeline list**: 시도할 handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
 - **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- <a id="d1-term-reentrancy"></a>**Reentrancy**: 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다.
+- <a id="d1-term-raw"></a>**Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
+- **Reentrancy**: 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다.
 - **Release (release)**: 획득한 사용권을 돌려주는 단계입니다.
+- **Request**: 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다.
+- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 화소의 색을 나타내는 방식입니다.
 - **RK3399**: Rockchip이 만든 프로세서 칩의 모델명으로, 연산 장치와 영상 관련 기능을 하나의 칩에 담고 있습니다.
 - <a id="d1-term-sdd"></a>**SDD**: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
 - **SKIP**: 필요한 조건이 갖추어지지 않아 시험의 검증을 건너뛰었음을 나타내며 통과를 뜻하지 않는 결과 표시입니다.
+- **Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다.
+- **StreamRole**: 미리보기, 녹화, 정지 영상, Raw처럼 원하는 용도를 알려 주는 값입니다.
 - <a id="d1-term-usb"></a>**USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - <a id="d1-term-v4l2"></a>**V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
+- **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 플랫폼을 구분할 때 씁니다.
 - **vimc**: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
 - <a id="d1-term-weak-reference"></a>**Weak reference**: 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
 - **WSL**: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.
+- <a id="d1-term-yuv"></a>**YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.

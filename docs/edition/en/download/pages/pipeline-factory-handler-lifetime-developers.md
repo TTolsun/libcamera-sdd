@@ -5,10 +5,11 @@ Review copy
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: ISP, DW100, IPA, ID, and 1 more</summary>
+<summary>Terms in this document: ISP, DW100, dewarper, IPA and 2 more</summary>
 
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
+- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **vimc**: A virtual media driver used for testing without a physical camera.
