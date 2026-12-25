@@ -1,4 +1,4 @@
-# Sensor configuration and the order of validation and application
+# Sensor Support Conditions and Setup Failure Checks for New Boards
 
 Review copy
 
