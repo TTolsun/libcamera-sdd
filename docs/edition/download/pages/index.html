@@ -6,11 +6,12 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>문서 안내</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>이 문서는 공개 libcamera를 바탕으로 AI가 생성한 비공식 SDD입니다. 설명의 기준은 libcamera v0.8.0, 커밋 <code>9b18b442</code>로 고정되어 있습니다. 터미널에서 명령을 실행할 줄 알면 읽을 수 있습니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: AI, SDD, CameraManager, ID 외 6개</summary>
+<summary>이 문서의 용어: AI, SDD, CameraManager, match 외 7개</summary>
 <ul>
 <li><strong>AI</strong>: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.</li>
 <li><strong>SDD</strong>: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.</li>
 <li><strong>CameraManager</strong>: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.</li>
+<li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
 <li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
 <li><strong>ISI</strong>: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.</li>
@@ -38,7 +39,7 @@
 </tr>
 <tr>
 <td data-label="장">2장</td>
-<td data-label="다루는 내용">팩토리 선택과 handler 수명</td>
+<td data-label="다루는 내용">For Vendors — 공급사 handler 도입의 판정 기준과 장치 인식 실패 대처 · For Developers — 팩토리 등록부터 match() 반복과 장치 반환까지의 추적</td>
 <td data-label="읽고 나서 판단할 수 있는 것">종료 코드가 0이어도 시도한 handler와 카메라 ID 목록을 함께 확인해야 하는지 판단합니다. 테스트가 있다는 사실과 해당 위험을 검증했다는 사실도 구분합니다.</td>
 </tr>
 <tr>
