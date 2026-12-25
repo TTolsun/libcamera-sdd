@@ -15,7 +15,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    1. [Support Criteria and Next Steps for an Empty Camera List](#doc-3)
    2. [Vendor Handler Adoption Criteria and Fixes for Undetected Devices](#doc-4)
    3. [External camera alert and classification rules, open-failure handling](#doc-5)
-   4. [Stream candidates and pipeline limits](#doc-6)
+   4. [Conditions and Stop Criteria for Simultaneous Raw and Preview Capture](#doc-6)
    5. [Sensor configuration and the order of validation and application](#doc-7)
    6. [Link Enabling and Format Negotiation](#doc-8)
 3. For Developers
@@ -23,7 +23,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    1. [CameraManager List Creation and Acquisition Failure Paths](#doc-9)
    2. [Tracing Factory Registration, match() Loops and Device Release](#doc-10)
    3. [CameraHalManager notification and open flows with failure causes](#doc-11)
-   4. [Stream candidates and pipeline limits](#doc-12)
+   4. [Candidate Generation, Validation Order, and Stream Assignment Failures](#doc-12)
    5. [Sensor configuration and the order of validation and application](#doc-13)
    6. [Link Enabling and Format Negotiation](#doc-14)
 
@@ -65,7 +65,7 @@ Other terms can be found in the [Glossary](#doc-2).
 | Chapter 1 | For Vendors — Support Criteria and Next Steps for an Empty Camera List · For Developers — CameraManager List Creation and Acquisition Failure Paths | Distinguish what an empty `cam -l` list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'. |
 | Chapter 2 | For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release | Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified. |
 | Chapter 3 | For Vendors — External camera alert and classification rules, open-failure handling · For Developers — CameraHalManager notification and open flows with failure causes | Judge that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user. |
-| Chapter 4 | Stream candidates and pipeline limits | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
+| Chapter 4 | For Vendors — Conditions and Stop Criteria for Simultaneous Raw and Preview Capture · For Developers — Candidate Generation, Validation Order, and Stream Assignment Failures | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
 | Chapter 5 | Sensor configuration and the order of validation and application | Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration. |
 | Chapter 6 | Link Enabling and Format Negotiation | Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. If a color space is required, compare it separately for each pad. |
 
@@ -984,7 +984,7 @@ Both risks were judged by reading the code and were not reproduced by execution.
 
 For Vendors
 
-# Stream candidates and pipeline limits
+# Conditions and Stop Criteria for Simultaneous Raw and Preview Capture
 
 Review copy
 
@@ -3265,7 +3265,7 @@ Neither test verifies the adapter's `PRESENT` notification, ID classification, m
 
 For Developers
 
-# Stream candidates and pipeline limits
+# Candidate Generation, Validation Order, and Stream Assignment Failures
 
 Review copy
 
