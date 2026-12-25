@@ -1,12 +1,13 @@
-# Factory Selection and Handler Lifetime
+# Tracing Factory Registration, match() Loops and Device Release
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: ISP, DW100, dewarper, IPA and 2 more</summary>
+<summary>Terms in this document: match, ISP, DW100, dewarper and 3 more</summary>
 
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
