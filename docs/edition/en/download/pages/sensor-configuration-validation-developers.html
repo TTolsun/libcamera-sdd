@@ -4,10 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../sensor-configuration-validation-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="sensor-configuration-validation-developers.md" download="sensor-configuration-validation-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Pipeline Handler Sensor Format Selection, Apply Order, and Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The apply function may return 0 while the sensor format read from the device differs from the request. If you are assigned to fix code that checks only the return value, first identify where the requested and applied values diverge.</p>
+<details open class="page-terms">
+<summary>Terms in this document: pipeline handler, flip, analog crop, binning, and 19 more</summary>
 <ul>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
 <li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
 <li><strong>binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
 <li><strong>skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
@@ -17,7 +19,6 @@
 <li><strong>pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong>SensorConfiguration</strong>: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.</li>
 <li><strong>media bus code</strong>: A value representing the data format exchanged between a sensor and hardware blocks.</li>
-<li><strong>flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -33,6 +34,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>Examining the pipeline handler's format selection separately from the sensor implementation's format application lets you isolate problems in the selection rules from problems in configuring the device.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>CameraSensorRaw::applyConfiguration</code> first, then check <code>CameraSensorLegacy::applyConfiguration</code>, which operates in the same order.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If a returned code or size that differs from the request must be treated as a failure, compare the results after <code>setFormat</code> in the two application functions, and also decide whether to allow changes in Bayer order caused by flip.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-developer-sensor-apply-configuration">Start with the relevant section</a></p>
 <h2 id="d1-developer-sensor-mode-model">Who decides the sensor mode?</h2>
 <p>An application may request 1920×1080 video while the sensor operates in a larger mode. This is because the stream size is the size of the final image the application wants to receive, while the sensor mode is the condition of the frames the sensor outputs.</p>
 <p>Who decides the sensor mode depends on the situation.</p>

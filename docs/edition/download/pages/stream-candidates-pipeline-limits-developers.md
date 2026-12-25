@@ -2,11 +2,13 @@
 
 검토용 문서
 
-<details open>
-<summary>이 문서의 용어: pipeline handler, Raw, dewarper, crossbar 외 6개</summary>
+`rkisp1`에 처리 영상 두 개와 Raw 하나를 직접 넣었는데 결과에는 처리 영상 하나만 남을 수 있습니다. 경로 수를 넘는 항목을 먼저 자른 뒤 Raw를 정리하기 때문입니다.
 
-- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
+<details open>
+<summary>이 문서의 용어: Raw, pipeline handler, dewarper, crossbar 외 6개</summary>
+
 - **Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
+- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - **crossbar**: 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다.
 - **YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
@@ -19,6 +21,18 @@
 다른 용어는 용어집에서 찾을 수 있습니다.
 
 </details>
+
+## 코드를 바꾸기 전에
+
+| 확인할 것 | 이 장에서 볼 내용 |
+| --- | --- |
+| 책임을 나눈 효과 | 후보 생성, `validate()`의 조정, `configure()`의 재검증을 나누어 보면 요청이 어느 단계에서 바뀌거나 거절되었는지 좁힐 수 있습니다. |
+| 처음 열 코드 | `rkisp1`의 `validate()`를 먼저 열고, 경로 수를 넘는 항목의 절단, Raw 정리, 경로 배정의 순서를 따라가 주십시오. |
+| 변경 예시 | 남길 항목의 우선순위를 바꾸어야 한다면 절단과 Raw 정리의 순서를 점검하고, `rkisp1_selfpath` 유무에 따른 경로 수도 함께 확인해 주십시오. |
+| 영향 범위 | 정리 순서를 바꾸면 직접 만들거나 수정한 설정에서 남는 항목과 main·self 경로 배정이 달라질 수 있습니다. 경로 수를 넘는 역할 요청과 Raw 혼합 역할 요청은 `nullptr`로 거절되므로, `cam`의 후보 수락 결과를 이 변경의 확인 수단으로 삼지 마십시오. |
+| 회귀 시험 | 현재 동작을 유지한다면 경로가 둘인 장치에서 `[YUV, Raw, YUV]`는 `YUV` 하나, `[Raw, YUV]`는 Raw 하나가 남는지 시험해 주십시오. |
+
+[해당 절부터 읽기](#d1-dev-rkisp1-paths)
 
 ## 후보가 만들어지고 선택되는 순서
 
@@ -119,7 +133,7 @@ flowchart TB
   v4 -->|"실패"| v6
 ```
 
-## rkisp1의 main 경로와 self 경로 배정
+## <a id="d1-dev-rkisp1-paths"></a>rkisp1의 main 경로와 self 경로 배정
 
 `rkisp1`에서는 항목의 순서가 곧 경로가 되는 것은 아닙니다. 역할로 후보를 만들 때는 첫 항목을 main 경로, 둘째 항목을 self 경로 기준으로 만들지만, 최종 배정은 `validate()`가 다시 정합니다.
 

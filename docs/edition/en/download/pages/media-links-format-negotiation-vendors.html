@@ -4,7 +4,8 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../media-links-format-negotiation-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="media-links-format-negotiation-vendors.md" download="media-links-format-negotiation-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>State Checks and Retry Decisions After Path Setup Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A required link may still be disabled even after path setup fails once and is retried. In this case, check the actual device state before increasing the retry count.</p>
+<details open class="page-terms">
 <summary>Terms in this document: ISI, RGB, SKIP</summary>
 <ul>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -13,6 +14,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Querying the actual link state and the format of each segment again reduces the chance of deciding whether to adopt a path while wrongly assuming that the settings have been restored.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>You should be able to retain the log and return value of the failed step and check whether another camera uses the same media device.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, check that the links on the required path are enabled by querying the kernel again, for example with <code>media-ctl -p</code>.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>After <code>configure</code> succeeds, all required links must be enabled, and the code, size, and color space read back from each pad must match the defined requirements.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the retry fails again, send the supplier a record comparing the queried link state with the libcamera <code>flags()</code> value, and ask them to confirm how the handler in use handles retries.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-retry-and-test-trust">Start with the relevant section</a></p>
 <h2 id="d1-vendor-candidate-and-active-route">Checking candidate paths, active routes and enabled links separately</h2>
 <p>The following is an illustrative configuration, not a real board. Assume a sensor is connected to a formatter, and the formatter's two source pads are connected to <code>crossbar</code> by link A and link B respectively. If only the route toward A is active from the sink pad reached by discovery, A is the only discovery candidate. That does not mean link A is enabled. Also, enabling link A and requesting a format does not guarantee that the device accepts that format unchanged.</p>
 <p>You therefore need to check the following three values separately.</p>

@@ -4,7 +4,8 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-vendors.md" download="stream-candidates-pipeline-limits-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Conditions and Stop Criteria for Simultaneous Raw and Preview Capture</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On <code>imx8-isi</code>, increasing the number of cameras can lower the upper limit of streams available to one camera.</p>
+<details open class="page-terms">
 <summary>Terms in this document: Raw, YUV, RGB, VC4 and 1 more</summary>
 <ul>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -15,6 +16,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The upper-limit rules concern <code>rkisp1</code> and <code>imx8-isi</code>, so you need to know the target board's platform, number of cameras, and pipe or path configuration.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the <code>validate()</code> and <code>configure()</code> results for that combination.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and <code>configure()</code> returns 0.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-stream-limits">Start with the relevant section</a></p>
 <h2 id="d1-vendor-raw-and-preview">When you want Raw and preview together</h2>
 <p>Assume a product that receives Raw video and a processed-video preview from the same camera at once. The conclusion first: neither <code>rkisp1</code> nor <code>imx8-isi</code> can configure this combination. <code>imx8-isi</code> can return two candidate entries, but it either makes both entries Raw or changes the Raw entry to a processed format.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>

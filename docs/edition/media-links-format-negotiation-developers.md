@@ -1,5 +1,19 @@
 # 라우트 탐색·링크 활성화·형식 전파의 호출 추적
 
+링크는 모두 켜졌는데 카메라 구성이 형식 단계에서 실패하는 문제를 맡았다고 가정하겠습니다. 이때는 오류가 난 구간뿐 아니라 그 앞에서 이미 바뀐 설정까지 확인해야 합니다.
+
+## 코드를 바꾸기 전에 {#reader-guide}
+
+| 확인할 것 | 이 장에서 볼 내용 |
+|---|---|
+| 책임을 나눈 효과 | `imx8-isi`는 링크를 켜는 `initLinks`와 형식을 전파하는 `MediaPipeline::configure`가 나뉘어 있어 실패한 단계를 따로 추적할 수 있습니다. |
+| 처음 열 코드 | `PipelineHandlerISI::configure`를 먼저 열고 `initLinks`, `sensor->setFormat`, `MediaPipeline::configure`의 호출 순서를 따라가십시오. |
+| 변경 예시 | 색 공간 차이도 실패로 처리해 달라는 요구를 받으면, 코드와 크기만 비교하는 `MediaPipeline::configure`의 조건과 마지막 링크의 색 공간이 ISI 싱크 패드 요청에 다시 쓰이는 흐름을 함께 점검하십시오. |
+| 영향 범위 | 공통 전파의 비교 조건을 바꾸면 `rkisp1`에도 영향이 미칠 수 있고, `simple`은 `setupFormats`에서 따로 비교하므로 같은 정책이 필요한지 별도로 확인해야 합니다. |
+| 회귀 시험 | 마지막인 둘째 링크에서 코드와 크기는 같고 색 공간만 다른 입력으로 `-EINVAL`이 반환되고, 켠 링크와 조정된 형식에 복구 처리가 없으며, `enabledStreams_`의 이전 목록이 유지되는지 확인하는 방안을 제안합니다. 색 공간이 일치할 때 계속 성공하는지도 함께 확인하십시오. |
+
+[해당 절부터 읽기](#dev-format-propagation-and-color-space)
+
 ## 활성 라우트가 후보와 호출 순서에 미치는 영향 {#dev-route-candidates-and-call-order}
 
 구성 예시로 센서, 포매터, `crossbar`를 차례로 놓고 포매터에 소스 패드가 두 개 있다고 가정하겠습니다. 경로 선택, 라우트 적용, 형식 협상은 서로 다른 시점에 실행됩니다. `imx8-isi`에서는 `match`가 센서마다 `MediaPipeline::init`을 호출하여 경로를 기록합니다. 카메라를 획득할 때는 `acquireDevice`가 `crossbar` 라우트를 적용하고, 그 뒤에 `configure`가 링크를 켠 다음 형식을 전파합니다.

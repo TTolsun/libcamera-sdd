@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../media-links-format-negotiation-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="media-links-format-negotiation-developers.md" download="media-links-format-negotiation-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Tracing Route Lookup, Link Activation, and Format Propagation Calls</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: media graph, ISI, CSC, subdev and 2 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Suppose you are assigned a problem in which all links are enabled but camera configuration fails at the format stage. In this case, you need to check not only the segment where the error occurred but also the settings already changed before it.</p>
+<details open class="page-terms">
+<summary>Terms in this document: ISI, media graph, CSC, subdev, and 2 more</summary>
 <ul>
-<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
+<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
 <li><strong>CSC</strong>: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.</li>
 <li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
@@ -16,6 +17,38 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td><code>imx8-isi</code> separates <code>initLinks</code>, which enables links, from <code>MediaPipeline::configure</code>, which propagates formats, so you can trace the failed stage separately.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Open <code>PipelineHandlerISI::configure</code> first and follow the call order of <code>initLinks</code>, <code>sensor-&gt;setFormat</code>, and <code>MediaPipeline::configure</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If you receive a requirement to treat a color space difference as a failure as well, review both the condition in <code>MediaPipeline::configure</code>, which compares only the code and size, and the flow in which the color space of the last link is reused in the ISI sink pad request.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the comparison condition in the common propagation may also affect <code>rkisp1</code>, and because <code>simple</code> performs its comparison separately in <code>setupFormats</code>, you need to check separately whether it requires the same policy.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that <code>-EINVAL</code> is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in <code>enabledStreams_</code> is retained. Also verify that the operation continues to succeed when the color spaces match.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-dev-format-propagation-and-color-space">Start with the relevant section</a></p>
 <h2 id="d1-dev-route-candidates-and-call-order">How active routes affect candidates and call order</h2>
 <p>As an illustrative configuration, place a sensor, a formatter and <code>crossbar</code> in sequence, and assume the formatter has two source pads. Path selection, route application and format negotiation run at different times. In <code>imx8-isi</code>, <code>match</code> calls <code>MediaPipeline::init</code> for each sensor to record a path. On camera acquisition, <code>acquireDevice</code> applies the <code>crossbar</code> route, and after that <code>configure</code> enables links and then propagates formats.</p>
 <p><code>imx8-isi</code> uses <code>MediaPipeline::init</code>, which does not look at a link's <code>ENABLED</code> flag and does not change link state. So a disabled link is not removed from the candidates, and being a candidate does not mean a link is enabled.</p>

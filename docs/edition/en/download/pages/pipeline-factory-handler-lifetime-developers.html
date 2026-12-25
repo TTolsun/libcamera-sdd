@@ -4,19 +4,52 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-developers.md" download="pipeline-factory-handler-lifetime-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Tracing Factory Registration, match() Loops and Device Release</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: match, ISP, DW100, dewarper and 3 more</summary>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>In this situation, a code review has pointed out that matching of the same device may repeat if all camera IDs are rejected as duplicates. This possibility is inferred from static analysis and has not been reproduced on a real device.</p>
+<details open class="page-terms">
+<summary>Terms in this document: match, ID, ISP, DW100, and 3 more</summary>
 <ul>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
 <li><strong>DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong>IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-reader-guide">Before changing the code</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Effects of dividing responsibilities</td>
+<td>The handler holds a weak reference to the camera, so no ownership cycle is created, and when the last reference to the handler is gone, its destructor releases the device claim.</td>
+</tr>
+<tr>
+<td>Code to open first</td>
+<td>Check the loop condition for <code>match()</code> in <code>pipelineFactoryMatch()</code>, then open the duplicate ID handling in <code>registerCamera()</code> and <code>addCamera()</code>.</td>
+</tr>
+<tr>
+<td>Example change</td>
+<td>If the requirement is that <code>match()</code> must return <code>false</code> when every registration is rejected, review how to propagate the registration result, which is <code>void</code>, from <code>addCamera()</code> to <code>createCamera()</code>.</td>
+</tr>
+<tr>
+<td>Scope of impact</td>
+<td>Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with <code>false</code>, later devices of the same type are not attempted in that loop.</td>
+</tr>
+<tr>
+<td>Regression tests</td>
+<td>As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the <code>match()</code> call terminates in finite time and the device is released.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-duplicate-camera-id">Start with the relevant section</a></p>
 <h2 id="d1-factory-registration">Factory registration</h2>
 <p>The trace starts before <code>match()</code>, because "who can create a handler" is decided first.</p>
 <ol>

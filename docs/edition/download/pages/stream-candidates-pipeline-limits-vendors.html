@@ -4,7 +4,8 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-vendors.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-vendors.md" download="stream-candidates-pipeline-limits-vendors.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Raw·미리보기 동시 수신 조건과 중단 기준</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><details open class="page-terms">
+<article><p>카메라 한 대에서 통과한 스트림 조합을 카메라 두 대를 장착하는 파생 제품에도 그대로 약속하려 합니다. <code>imx8-isi</code>에서는 카메라 수가 늘면 한 대가 받을 수 있는 스트림 상한이 줄 수 있습니다.</p>
+<details open class="page-terms">
 <summary>이 문서의 용어: Raw, YUV, RGB, VC4 외 1개</summary>
 <ul>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
@@ -15,6 +16,38 @@
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<h2 id="d1-reader-guide">적용을 결정하기 전에</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
+<thead>
+<tr>
+<th>확인할 것</th>
+<th>이 장에서 볼 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>해결할 문제</td>
+<td>보드 구성에 맞는 상한을 먼저 계산하면 지원할 수 없는 스트림 조합을 요구사항으로 확정하기 전에 걸러낼 수 있습니다.</td>
+</tr>
+<tr>
+<td>적용 조건</td>
+<td>상한 규칙은 <code>rkisp1</code>과 <code>imx8-isi</code>에 관한 것이므로, 대상 보드의 플랫폼과 카메라 수, 파이프 또는 경로 구성을 알아야 합니다.</td>
+</tr>
+<tr>
+<td>시작할 곳</td>
+<td>필요한 스트림 수와 형식, 크기의 허용 범위를 적은 뒤 그 조합의 <code>validate()</code>와 <code>configure()</code> 결과를 개발팀에 요청해 주십시오.</td>
+</tr>
+<tr>
+<td>성공 기준</td>
+<td>필요한 스트림이 모두 남고 형식과 크기가 허용 범위 안이며 <code>configure()</code>가 0을 반환하면 설정 단계의 기준을 충족한 것으로 봅니다.</td>
+</tr>
+<tr>
+<td>다음 확인</td>
+<td>기준에 미달하면 상태 값 하나만 보지 말고 원래 요청과 결과의 항목 수, 형식, 크기를 비교해 어느 조건에서 달라졌는지 확인해 주십시오.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-stream-limits">해당 절부터 읽기</a></p>
 <h2 id="d1-vendor-raw-and-preview">Raw와 미리보기를 함께 받고 싶을 때</h2>
 <p>같은 카메라에서 Raw 영상과 처리 영상 미리보기를 한 번에 받는 제품을 가정하겠습니다. 결론부터 말씀드리면 <code>rkisp1</code>과 <code>imx8-isi</code> 모두 이 조합을 구성할 수 없습니다. <code>imx8-isi</code>는 후보 두 개를 돌려줄 수 있지만, 두 항목을 모두 Raw로 맞추거나 Raw 항목을 처리 형식으로 바꿉니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>

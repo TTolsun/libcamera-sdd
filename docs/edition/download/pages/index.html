@@ -12,9 +12,9 @@
 <li><strong>SDD</strong>: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.</li>
 <li><strong>API</strong>: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.</li>
 <li><strong>CPU</strong>: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.</li>
+<li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>CameraManager</strong>: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.</li>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
-<li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>ISI</strong>: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.</li>
@@ -59,6 +59,26 @@
 </tbody>
 </table></div>
 <p>표는 책임을 구분한 것이며, 모든 요청이 네 구성 요소를 순서대로 거친다는 뜻은 아닙니다. 특히 <code>IPA</code>는 호스트 CPU가 <code>ISP</code>를 제어하는 플랫폼에만 필요하며, <code>ISP</code>가 내장된 센서는 <code>IPA</code> 모듈로 제어하지 않습니다.</p>
+<h2 id="d1-vendor-path">고객사 적용 시작</h2>
+<p>도입 후보 장치가 지원 범위에서 어디에 속하는지 먼저 분류하세요. 첫 성공은 <code>cam -l</code>의 카메라 항목, 획득 성공, 프레임 1개 완료를 각각 확인해 기록한 상태를 기준으로 삼습니다.</p>
+<ul>
+<li><a href="../../first-camera-check-vendors.html#reader-guide">지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html#reader-guide">납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?</a></li>
+<li><a href="../../hotplug-exclusive-access-vendors.html#reader-guide">외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html#reader-guide">카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?</a></li>
+<li><a href="../../sensor-configuration-validation-vendors.html#reader-guide">새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?</a></li>
+<li><a href="../../media-links-format-negotiation-vendors.html#reader-guide">경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?</a></li>
+</ul>
+<h2 id="d1-developer-path">개발자 코드 탐색</h2>
+<p>Debian/Ubuntu에서는 <code>g++</code>나 <code>clang</code>, <code>meson</code>(1.0.1 이상), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>와 <code>cam</code>용 <code>libevent-dev</code>를 설치하세요. <code>git clone</code>으로 받은 <code>libcamera</code>에서 <code>meson setup build</code>, <code>ninja -C build install</code> 뒤 <code>cam -l</code>로 목록을 확인하세요.</p>
+<ul>
+<li><a href="../../first-camera-check-developers.html#reader-guide">카메라 세션 생성 실패는 어느 단계부터 추적해야 할까요?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html#reader-guide">카메라 ID가 모두 중복이면 같은 장치 매칭이 반복될까요?</a></li>
+<li><a href="../../hotplug-exclusive-access-developers.html#reader-guide">콜백 등록 전에 외장 카메라가 빠지면 어디가 위험할까요?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-developers.html#reader-guide">요청한 스트림 일부가 사라지면 어떤 처리 순서를 봐야 할까요?</a></li>
+<li><a href="../../sensor-configuration-validation-developers.html#reader-guide">적용은 성공인데 센서 형식이 다르면 어디부터 확인할까요?</a></li>
+<li><a href="../../media-links-format-negotiation-developers.html#reader-guide">링크를 켠 뒤 형식 설정이 실패하면 무엇이 이미 바뀌었을까요?</a></li>
+</ul>
 <h2 id="d1-여섯-장의-범위">여섯 장의 범위</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
 <thead>

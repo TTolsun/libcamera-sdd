@@ -4,6 +4,8 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.
+
 <details open>
 <summary>Terms in this document: pipeline handler, API, IPU3, NXP, and 3 more</summary>
 
@@ -18,6 +20,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs. |
+| Applicability conditions | The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account. |
+| Where to start | First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed. |
+| Success criteria | First success is the state in which the camera entry in `cam -l`, successful acquisition, and completion of one frame have each been separately verified and recorded. |
+| Next checks | If the list is empty, run `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l` and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry. |
+
+[Start with the relevant section](#d1-support-scope-classification)
 
 ## Interpreting an empty list
 
@@ -73,7 +87,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-## Classifying the support scope
+## <a id="d1-support-scope-classification"></a>Classifying the support scope
 
 libcamera is a library that delegates the device-specific camera processing to pipeline handlers and offers a single API to the programs above it. When you evaluate adoption, therefore, first check **whether there is a handler to take on the target device**.
 
