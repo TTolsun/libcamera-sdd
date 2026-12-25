@@ -1,5 +1,19 @@
 # CameraHalManager 알림·열기 흐름과 실패 원인
 
+연결과 분리를 반복하는 시험을 설계하다 보면 콜백을 등록하기 전에 외장 카메라가 빠지는 순서를 만나게 됩니다. 코드상 이 순서는 알림 누락에 그치지 않고 잘못된 메모리 접근으로 이어질 수 있습니다.
+
+## 코드를 바꾸기 전에 {#reader-guide}
+
+| 확인할 것 | 이 장에서 볼 내용 |
+|---|---|
+| 책임을 나눈 효과 | `CameraHalManager`는 ID와 알림을, `Camera`는 사용권과 분리 상태를, `CameraDevice`는 실제 열기를 맡으므로 실패가 발생한 계층을 나누어 추적할 수 있습니다. |
+| 처음 열 코드 | `CameraHalManager`의 `cameraRemoved`를 먼저 열고, 이어서 `setCallbacks`와 `open`을 확인해 주십시오. |
+| 변경 예시 | 콜백이 없을 때도 안전하게 제거해야 한다면 `NOT_PRESENT` 호출 전의 `callbacks_` 널 검사와, `mutex_`를 잡기 전에 일어나는 `callbacks_` 대입을 함께 점검해 주십시오. |
+| 영향 범위 | 널 검사를 추가해도 열림 여부를 확인하지 않고 `CameraDevice`를 삭제하는 위험은 남으므로 객체 수명은 따로 검토해야 합니다. |
+| 회귀 시험 | 콜백 등록 전에 외장 카메라를 연결했다가 제거한 뒤 콜백을 등록하는 시험을 추가하고, 잘못된 메모리 접근과 해당 카메라의 `PRESENT`가 없기를 기대 결과로 삼으십시오. |
+
+[해당 절부터 읽기](#dev-removal-branches)
+
 ## 출발 클래스와 함수 {#dev-entry-points}
 
 **핵심:** 알림 신호는 공통 API에 속하고, `PRESENT`·`NOT_PRESENT`와 정수 ID는 libcamera의 Android 어댑터에 속합니다.

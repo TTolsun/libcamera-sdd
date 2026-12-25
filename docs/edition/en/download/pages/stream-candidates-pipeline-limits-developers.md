@@ -4,11 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-<details open>
-<summary>Terms in this document: pipeline handler, Raw, dewarper, crossbar and 6 more</summary>
+If you directly pass two processed streams and one Raw stream to `rkisp1`, the result may retain only one processed stream. This is because entries exceeding the number of paths are truncated first, and Raw is handled afterward.
 
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+<details open>
+<summary>Terms in this document: Raw, pipeline handler, dewarper, crossbar, and 6 more</summary>
+
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
@@ -21,6 +23,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | Separating candidate generation, adjustment by `validate()`, and revalidation by `configure()` helps narrow down the stage at which the request was changed or rejected. |
+| Code to open first | Open `validate()` of `rkisp1` first, then follow the order of truncating entries that exceed the number of paths, handling Raw, and assigning paths. |
+| Example change | If the priority of retained entries needs to change, review the order of truncation and Raw handling, and also check the number of paths with and without `rkisp1_selfpath`. |
+| Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
+| Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
+
+[Start with the relevant section](#d1-dev-rkisp1-paths)
 
 ## The order in which candidates are generated and selected
 
@@ -170,7 +184,7 @@ Adjusted is subject to review in the application's validate, but is rejected in 
 > v5 · Camera · Update active streams  
 > v6 · Camera · Return error
 
-## Assigning the main and self paths in rkisp1
+## <a id="d1-dev-rkisp1-paths"></a>Assigning the main and self paths in rkisp1
 
 In `rkisp1`, entry order does not directly become the path. When generating candidates from roles, the first entry is built against the main path and the second against the self path, but `validate()` decides the final assignment again.
 

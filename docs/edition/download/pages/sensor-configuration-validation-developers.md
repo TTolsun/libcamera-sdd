@@ -2,10 +2,13 @@
 
 검토용 문서
 
+적용 함수가 0을 반환했는데 장치에서 읽은 센서 형식이 요청과 다를 수 있습니다. 반환값만 검사하는 코드를 고치는 작업을 맡았다면 요청값과 적용값이 갈리는 지점부터 확인해야 합니다.
+
 <details open>
-<summary>이 문서의 용어: pipeline handler, analog crop, binning, skipping 외 19개</summary>
+<summary>이 문서의 용어: pipeline handler, flip, analog crop, binning 외 19개</summary>
 
 - **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
+- **flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 Bayer 순서가 바뀔 수 있습니다.
 - **analog crop**: pixel array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
 - **binning**: 같은 색의 인접 화소 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
 - **skipping**: 인접한 일부 화소를 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
@@ -15,7 +18,6 @@
 - **pixel rate**: 센서 출력의 타이밍 계산에 쓰는 초당 화소 수입니다.
 - **SensorConfiguration**: 애플리케이션이 센서의 bit depth, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
 - **media bus code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 형식을 나타내는 값입니다.
-- **flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 Bayer 순서가 바뀔 수 있습니다.
 - **subdev**: 센서처럼 영상 장치를 구성하는 부품을 사용자 공간에서 개별로 제어하도록 드러낸 V4L2 장치입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
@@ -32,6 +34,18 @@
 다른 용어는 용어집에서 찾을 수 있습니다.
 
 </details>
+
+## 코드를 바꾸기 전에
+
+| 확인할 것 | 이 장에서 볼 내용 |
+| --- | --- |
+| 책임을 나눈 효과 | pipeline handler의 형식 선택과 센서 구현의 형식 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
+| 처음 열 코드 | `CameraSensorRaw::applyConfiguration`을 먼저 열고, 같은 순서로 동작하는 `CameraSensorLegacy::applyConfiguration`을 이어서 확인하시기 바랍니다. |
+| 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 함수에서 `setFormat` 뒤의 결과를 비교하고 flip에 따른 Bayer 순서 변화를 허용할지 함께 정하시기 바랍니다. |
+| 영향 범위 | 새 오류를 반환하는 시점에는 flip과 센서 형식이 이미 바뀌었을 수 있고, RkISP1의 링크 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
+| 회귀 시험 | 드라이버가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하고, 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지 시험하시기 바랍니다. |
+
+[해당 절부터 읽기](#d1-developer-sensor-apply-configuration)
 
 ## 센서 모드는 누가 정합니까
 
@@ -70,7 +84,7 @@ flowchart TB
   v4 -->|"최종 영역"| v5
 ```
 
-## SensorConfiguration은 어떻게 적용됩니까
+## <a id="d1-developer-sensor-apply-configuration"></a>SensorConfiguration은 어떻게 적용됩니까
 
 `analogCrop`까지 꼼꼼히 채웠는데 화각이 바뀌지 않는 장면을 생각해 보겠습니다. 값을 구조체에 담는 것과 센서에 적용하는 것은 다른 일입니다.
 

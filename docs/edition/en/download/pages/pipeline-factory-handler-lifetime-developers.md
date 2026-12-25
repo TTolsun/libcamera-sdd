@@ -4,20 +4,34 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+In this situation, a code review has pointed out that matching of the same device may repeat if all camera IDs are rejected as duplicates. This possibility is inferred from static analysis and has not been reproduced on a real device.
+
 <details open>
-<summary>Terms in this document: match, ISP, DW100, dewarper and 3 more</summary>
+<summary>Terms in this document: match, ID, ISP, DW100, and 3 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **ID**: A name or number assigned to distinguish one particular item from others.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | The handler holds a weak reference to the camera, so no ownership cycle is created, and when the last reference to the handler is gone, its destructor releases the device claim. |
+| Code to open first | Check the loop condition for `match()` in `pipelineFactoryMatch()`, then open the duplicate ID handling in `registerCamera()` and `addCamera()`. |
+| Example change | If the requirement is that `match()` must return `false` when every registration is rejected, review how to propagate the registration result, which is `void`, from `addCamera()` to `createCamera()`. |
+| Scope of impact | Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with `false`, later devices of the same type are not attempted in that loop. |
+| Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
+
+[Start with the relevant section](#d1-duplicate-camera-id)
 
 ## Factory registration
 
@@ -347,7 +361,7 @@ Common initialization includes checking the revision, opening nodes, and initial
 > v4 · RkISP1 · Return true  
 > v5 · RkISP1 · Return false
 
-## Camera registration and duplicate IDs
+## <a id="d1-duplicate-camera-id"></a>Camera registration and duplicate IDs
 
 `registerCamera()` operates in the following order.
 

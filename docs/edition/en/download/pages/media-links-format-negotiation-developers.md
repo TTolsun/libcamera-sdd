@@ -4,11 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-<details open>
-<summary>Terms in this document: media graph, ISI, CSC, subdev and 2 more</summary>
+Suppose you are assigned a problem in which all links are enabled but camera configuration fails at the format stage. In this case, you need to check not only the segment where the error occurred but also the settings already changed before it.
 
-- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+<details open>
+<summary>Terms in this document: ISI, media graph, CSC, subdev, and 2 more</summary>
+
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **vimc**: A virtual media driver used for testing without a physical camera.
@@ -17,6 +19,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | `imx8-isi` separates `initLinks`, which enables links, from `MediaPipeline::configure`, which propagates formats, so you can trace the failed stage separately. |
+| Code to open first | Open `PipelineHandlerISI::configure` first and follow the call order of `initLinks`, `sensor->setFormat`, and `MediaPipeline::configure`. |
+| Example change | If you receive a requirement to treat a color space difference as a failure as well, review both the condition in `MediaPipeline::configure`, which compares only the code and size, and the flow in which the color space of the last link is reused in the ISI sink pad request. |
+| Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
+| Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
+
+[Start with the relevant section](#d1-dev-format-propagation-and-color-space)
 
 ## How active routes affect candidates and call order
 
@@ -122,7 +136,7 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 > v2 → v3 · Stop immediately  
 > v3 · PipelineHandlerISI · Return error, first link left enabled
 
-## Propagating and comparing formats from the first link
+## <a id="d1-dev-format-propagation-and-color-space"></a>Propagating and comparing formats from the first link
 
 In the illustrative configuration, even if the sensor can produce the requested size, the formatter can adjust it to another size. A format-setting function succeeding and the requested format being applied are different things.
 

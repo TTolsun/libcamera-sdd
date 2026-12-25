@@ -4,15 +4,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
+The sensor supplier has shown a demo video and reported that the driver is ready. To decide on adoption, however, you need to determine what further materials to obtain beyond the fact that video is produced.
+
 <details open>
-<summary>Terms in this document: Raw, Selection API, API, binning, and 8 more</summary>
+<summary>Terms in this document: Raw, analog crop, binning, skipping, and 8 more</summary>
 
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
-- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
@@ -23,6 +25,18 @@ English translation · human review pending. Review states below refer to the Ko
 Other terms can be found in the Glossary.
 
 </details>
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Checking the driver controls, per-sensor helper, tuning file, and actual modes separately can reveal preparation items that are easy to miss when an adoption decision is based on video output alone. |
+| Applicability conditions | First confirm with the supplier whether the RAW sensor is handled as `CameraSensorRaw`, and define the target platform, libcamera version, and required resolution and frame rate. |
+| Where to start | First, ask the driver supplier whether the six required controls, including `V4L2_CID_EXPOSURE`, and the region queries are supported, and what units the exposure values use. |
+| Success criteria | Use the following as success criteria: on the target board, the returned output size and format match the request; the current analog crop readback and the binning/skipping confirmed from driver configuration data match the requirements; and the measured frame interval and image quality meet the defined requirements. |
+| Next checks | If sensor initialization is rejected, send the log to the supplier and ask them to identify which control or region query is missing. |
+
+[Start with the relevant section](#d1-vendor-driver-requirements)
 
 ## When attaching a sensor from the supported list to a new board
 
@@ -46,7 +60,7 @@ Next, check each of these five items.
 4. The tuning file for the target platform
 5. The required resolution and frame rate
 
-## When a driver that produces video is rejected during sensor initialization
+## <a id="d1-vendor-driver-requirements"></a>When a driver that produces video is rejected during sensor initialization
 
 If a kernel driver has output video from another program, you might expect that libcamera can use it too. However, in addition to the video format, libcamera must read exposure, gain, output timing, and area information from the driver.
 

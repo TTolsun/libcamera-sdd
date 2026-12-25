@@ -27,6 +27,28 @@
 
 표는 책임을 구분한 것이며, 모든 요청이 네 구성 요소를 순서대로 거친다는 뜻은 아닙니다. 특히 `IPA`는 호스트 CPU가 `ISP`를 제어하는 플랫폼에만 필요하며, `ISP`가 내장된 센서는 `IPA` 모듈로 제어하지 않습니다.
 
+## 고객사 적용 시작 {#vendor-path}
+
+도입 후보 장치가 지원 범위에서 어디에 속하는지 먼저 분류하세요. 첫 성공은 `cam -l`의 카메라 항목, 획득 성공, 프레임 1개 완료를 각각 확인해 기록한 상태를 기준으로 삼습니다.
+
+- [지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?](first-camera-check-vendors.md#reader-guide)
+- [납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?](pipeline-factory-handler-lifetime-vendors.md#reader-guide)
+- [외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?](hotplug-exclusive-access-vendors.md#reader-guide)
+- [카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?](stream-candidates-pipeline-limits-vendors.md#reader-guide)
+- [새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?](sensor-configuration-validation-vendors.md#reader-guide)
+- [경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?](media-links-format-negotiation-vendors.md#reader-guide)
+
+## 개발자 코드 탐색 {#developer-path}
+
+Debian/Ubuntu에서는 `g++`나 `clang`, `meson`(1.0.1 이상), `ninja-build`, `pkg-config`, `libyaml-dev`, `python3-yaml`, `python3-ply`, `python3-jinja2`와 `cam`용 `libevent-dev`를 설치하세요. `git clone`으로 받은 `libcamera`에서 `meson setup build`, `ninja -C build install` 뒤 `cam -l`로 목록을 확인하세요.
+
+- [카메라 세션 생성 실패는 어느 단계부터 추적해야 할까요?](first-camera-check-developers.md#reader-guide)
+- [카메라 ID가 모두 중복이면 같은 장치 매칭이 반복될까요?](pipeline-factory-handler-lifetime-developers.md#reader-guide)
+- [콜백 등록 전에 외장 카메라가 빠지면 어디가 위험할까요?](hotplug-exclusive-access-developers.md#reader-guide)
+- [요청한 스트림 일부가 사라지면 어떤 처리 순서를 봐야 할까요?](stream-candidates-pipeline-limits-developers.md#reader-guide)
+- [적용은 성공인데 센서 형식이 다르면 어디부터 확인할까요?](sensor-configuration-validation-developers.md#reader-guide)
+- [링크를 켠 뒤 형식 설정이 실패하면 무엇이 이미 바뀌었을까요?](media-links-format-negotiation-developers.md#reader-guide)
+
 ## 여섯 장의 범위
 
 | 장 | 다루는 내용 | 읽고 나서 판단할 수 있는 것 |
