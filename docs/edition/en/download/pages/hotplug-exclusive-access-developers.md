@@ -7,8 +7,10 @@ English translation · human review pending. Review states below refer to the Ko
 The Android camera adapter is the code that reports cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter explains the execution order of camera registration, notification, opening, and removal, the state after a failure, and the scope that has not been verified.
 
 <details open>
-<summary>Terms in this document: HAL, pipeline handler, ID, API, and 8 more</summary>
+<summary>Terms used in this document: libcamera, Android framework, HAL, pipeline handler, and 13 more</summary>
 
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -17,10 +19,13 @@ The Android camera adapter is the code that reports cameras found by libcamera t
 - **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
+- **bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 
 Other terms can be found in the Glossary.
 

@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On `imx8-isi`, increasing the number of cameras can lower the upper limit of streams available to one camera.
 
 <details open>
-<summary>Terms in this document: Raw, format, sensor, YUV, and 5 more</summary>
+<summary>Terms in this document: Raw, Format, Sensor, YUV, and 8 more</summary>
 
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
@@ -15,7 +15,10 @@ You intend to promise the same stream combination that passed with one camera fo
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
+- **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 

@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers the process of deciding and validating the configuration of the images to receive from the camera, applying it to the device, and then requesting image capture. It explains the order of creating and validating configuration candidates, the hardware-specific output assignment rules, the request processing order, the state after a failure, and the test coverage that was checked.
 
 <details open>
-<summary>Terms in this document: sensor, ISP, Raw, format, and 11 more</summary>
+<summary>Terms in this document: Sensor, ISP, Raw, Format, and 17 others</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -17,13 +17,19 @@ This chapter covers the process of deciding and validating the configuration of 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **ISI channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
+- **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
+- **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 
 Other terms can be found in the Glossary.
 
@@ -346,7 +352,7 @@ The comment in `configure()` states that the i.MX8MP has only one path. The i.MX
 
 ### How pipes are divided among cameras
 
-A pipe is the processing unit that receives a stream's buffers from the ISI. Each camera's share is the number of pipes divided by the number of cameras, using integer division.
+A pipe is the unit in the ISI that receives and processes a stream's buffers. Each camera's share is the number of pipes divided by the number of cameras, using integer division.
 
 `ISICameraData` is the object that holds the data for one camera. This object creates as many streams as the smaller of two values: the camera's share, and 3, which is the value of the constant `kNumStreams`.
 

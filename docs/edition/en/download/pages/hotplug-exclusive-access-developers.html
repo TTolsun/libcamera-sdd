@@ -6,8 +6,10 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraHalManager notification and open flows with failure causes</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The Android camera adapter is the code that reports cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter explains the execution order of camera registration, notification, opening, and removal, the state after a failure, and the scope that has not been verified.</p>
 <details open class="page-terms">
-<summary>Terms in this document: HAL, pipeline handler, ID, API, and 8 more</summary>
+<summary>Terms used in this document: libcamera, Android framework, HAL, pipeline handler, and 13 more</summary>
 <ul>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
 <li><strong>HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
@@ -16,10 +18,13 @@
 <li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong>EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
+<li><strong>File descriptor</strong>: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
 <li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
+<li><strong>unbind</strong>: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.</li>
+<li><strong>bind</strong>: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>

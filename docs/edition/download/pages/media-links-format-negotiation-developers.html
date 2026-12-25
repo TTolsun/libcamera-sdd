@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>라우트 탐색·링크 활성화·형식 전파의 호출 추적</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>이 장은 카메라를 이루는 장치들 사이의 데이터 경로를 찾고, 연결을 켜고, 데이터 형식을 맞추는 과정을 다룹니다. 이 과정의 호출 순서와 실패한 뒤에 남는 상태, 시험이 확인하는 범위를 설명합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: media link, 형식, 센서, 포매터 외 12개</summary>
+<summary>이 문서의 용어: media link, 형식, 센서, 포매터 외 13개</summary>
 <ul>
 <li><strong>media link</strong>: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
@@ -21,6 +21,7 @@
 <li><strong>media bus code</strong>: 센서와 하드웨어 블록 사이에서 주고받는 데이터 형식을 나타내는 값입니다.</li>
 <li><strong>color space</strong>: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.</li>
 <li><strong>CSC</strong>: 색 공간 변환을 뜻합니다. 여기에서는 소스 패드에 색 공간 지정을 요청하는 플래그와 관련됩니다.</li>
+<li><strong>video node</strong>: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 장치 노드입니다.</li>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
 <li><strong>vimc</strong>: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.</li>
 <li><strong>SKIP</strong>: 필요한 조건이 갖추어지지 않아 시험의 검증을 건너뛰었음을 나타내며 통과를 뜻하지 않는 결과 표시입니다.</li>

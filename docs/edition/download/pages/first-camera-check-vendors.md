@@ -5,8 +5,9 @@
 도입 후보 장치를 검토하는데 그 이름이 지원 대상 표에 보이지 않을 수 있습니다. 이때는 곧바로 제외하지 말고 추가 확인이 필요한 대상으로 분류해야 합니다.
 
 <details open>
-<summary>이 문서의 용어: pipeline handler, API, 커널, IPU3 외 5개</summary>
+<summary>이 문서의 용어: libcamera, pipeline handler, API, 커널 외 6개</summary>
 
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.

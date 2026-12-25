@@ -8,16 +8,19 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-센서) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-포매터) · [ㅎ](#d1-term-형식)
+Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄴ](#d1-term-내부-pipe) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-센서) · [ㅇ](#d1-term-의존-노드) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - <a id="d1-term-bayer-pattern"></a>**Bayer pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
+- **bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **bit depth**: The number of bits used to represent one pixel value.
+- **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d1-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
 - **Camera list (snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
@@ -30,7 +33,8 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
-- <a id="d1-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
+- <a id="d1-term-d-phy"></a>**D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
+- **Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **Deferred deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
 - **Device lock**: A lock taken while a camera is in use to prevent other libcamera processes from using it. It is effective among participants that follow the same scheme.
@@ -59,19 +63,29 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **ISI channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- <a id="d1-term-line-length"></a>**line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
+- <a id="d1-term-lc-compliance"></a>**lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
+- **lockf**: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera instances from using the same media device together.
 - <a id="d1-term-main-path-self-path"></a>**main path / self path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
+- **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **Media entity**: A building block of the graph of a media device.
 - **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **MediaDevice**: An object that represents one kernel media device inside libcamera.
+- **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
+- **MIPI**: An industry group that sets standards for connections between mobile device components such as cameras and displays. The name is also used to refer to the standards that the group has set.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d1-term-pad"></a>**pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **params**: The device node that passes processing setting values to the RkISP1 ISP.
+- **params block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
@@ -80,32 +94,46 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **Reentrancy**: A function of the same object being called again before the function has finished.
 - **Release (release)**: The stage in which the acquired right of use is handed back.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **root privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
 - <a id="d1-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
+- **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
 - **Stream**: An object representing one output through which the camera delivers video.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
 - **stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- **subdev stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It is identified by a pad number and a stream number together.
 - <a id="d1-term-transform"></a>**transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
-- <a id="d1-term-usb"></a>**USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- <a id="d1-term-udev"></a>**udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
+- **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - <a id="d1-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **V4L2 control**: A V4L2 item for reading or changing a driver setting such as exposure or gain.
 - **VBLANK**: The vertical blanking added after the visible lines in one frame.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
+- **video node**: A V4L2 device node that a program opens to exchange video data.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - <a id="d1-term-weak-reference"></a>**Weak reference**: A reference that points to a target but does not extend the lifetime of the target.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - <a id="d1-term-yuv"></a>**YUV**: A way of representing image color as one brightness component and two color difference components.
+- <a id="d1-term-내부-pipe"></a>**Internal pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
 - <a id="d1-term-버퍼"></a>**Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - <a id="d1-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- <a id="d1-term-의존-노드"></a>**Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
+- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
 - <a id="d1-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- <a id="d1-term-포매터"></a>**Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- <a id="d1-term-형식"></a>**Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- <a id="d1-term-파일-디스크립터"></a>**File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
+- <a id="d1-term-하드웨어-리비전"></a>**Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.

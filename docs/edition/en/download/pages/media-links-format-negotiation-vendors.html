@@ -6,13 +6,14 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>State Checks and Retry Decisions After Path Setup Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A required link may still be disabled even after path setup fails once and is retried. In this case, check the actual device state before increasing the retry count.</p>
 <details open class="page-terms">
-<summary>Terms in this document: media link, format, kernel, pad, and 7 others</summary>
+<summary>Terms in this document: media link, Format, Kernel, pad, and 8 more</summary>
 <ul>
 <li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong>color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>Formatter</strong>: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.</li>

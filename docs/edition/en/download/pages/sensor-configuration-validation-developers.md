@@ -7,12 +7,14 @@ English translation · human review pending. Review states below refer to the Ko
 A sensor format is the size and data representation of the image that the sensor outputs. This chapter explains the order in which the platform-specific handling code selects a sensor format and applies it to the device, the state left after applying fails, and the scope confirmed by tests.
 
 <details open>
-<summary>Terms in this document: pipeline handler, Sensor, Format, ISP, and 26 more</summary>
+<summary>Terms in this document: pipeline handler, Sensor, Format, RkISP1, and 33 others</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **bit depth**: The number of bits used to represent one pixel value.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
@@ -23,6 +25,7 @@ A sensor format is the size and data representation of the image that the sensor
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
@@ -30,10 +33,14 @@ A sensor format is the size and data representation of the image that the sensor
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **video node**: A V4L2 device node that a program opens to exchange video data.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Internal pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
+- **resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
 - **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
