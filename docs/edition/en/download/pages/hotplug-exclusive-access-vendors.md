@@ -1,4 +1,4 @@
-# External camera notifications and exclusive use
+# External camera alert and classification rules, open-failure handling
 
 Review copy
 

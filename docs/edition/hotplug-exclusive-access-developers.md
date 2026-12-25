@@ -1,4 +1,4 @@
-# 외장 카메라 알림과 배타 사용
+# CameraHalManager 알림·열기 흐름과 실패 원인
 
 ## 출발 클래스와 함수 {#dev-entry-points}
 
