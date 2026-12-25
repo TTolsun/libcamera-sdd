@@ -6,11 +6,15 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
 <details open class="page-terms">
-<summary>Terms in this document: AI, SDD, API, CPU, and 9 more</summary>
+<summary>Terms in this document: AI, SDD, sensor, kernel, and 15 others</summary>
 <ul>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
+<li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
+<li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
@@ -18,6 +22,8 @@
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
+<li><strong>color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
+<li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
@@ -72,12 +78,12 @@
 <h2 id="d1-developer-path">Developer code navigation</h2>
 <p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>
 <ul>
-<li><a href="../../first-camera-check-developers.html#reader-guide">At which stage should you start tracing a camera session creation failure?</a></li>
-<li><a href="../../pipeline-factory-handler-lifetime-developers.html#reader-guide">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
-<li><a href="../../hotplug-exclusive-access-developers.html#reader-guide">What is at risk if an external camera is removed before the callback is registered?</a></li>
-<li><a href="../../stream-candidates-pipeline-limits-developers.html#reader-guide">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
-<li><a href="../../sensor-configuration-validation-developers.html#reader-guide">Where should you look first if applying succeeds but the sensor format differs?</a></li>
-<li><a href="../../media-links-format-negotiation-developers.html#reader-guide">If format setup fails after the links are enabled, what has already changed?</a></li>
+<li><a href="../../first-camera-check-developers.html">At which stage should you start tracing a camera session creation failure?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
+<li><a href="../../hotplug-exclusive-access-developers.html">What is at risk if an external camera is removed before the callback is registered?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-developers.html">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
+<li><a href="../../sensor-configuration-validation-developers.html">Where should you look first if applying succeeds but the sensor format differs?</a></li>
+<li><a href="../../media-links-format-negotiation-developers.html">If format setup fails after the links are enabled, what has already changed?</a></li>
 </ul>
 <h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>

@@ -8,7 +8,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-센서) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-포매터) · [ㅎ](#d1-term-형식)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -17,6 +17,7 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - <a id="d1-term-bayer-pattern"></a>**Bayer pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **bit depth**: The number of bits used to represent one pixel value.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d1-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
 - **Camera list (snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
@@ -71,6 +72,7 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d1-term-pad"></a>**pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
@@ -102,3 +104,8 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - <a id="d1-term-weak-reference"></a>**Weak reference**: A reference that points to a target but does not extend the lifetime of the target.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - <a id="d1-term-yuv"></a>**YUV**: A way of representing image color as one brightness component and two color difference components.
+- <a id="d1-term-버퍼"></a>**Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- <a id="d1-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- <a id="d1-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- <a id="d1-term-포매터"></a>**Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
+- <a id="d1-term-형식"></a>**Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
