@@ -8,9 +8,10 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pipeline-handler) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
+- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
@@ -23,7 +24,10 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
+- **candidate path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d1-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **Deferred deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
@@ -35,6 +39,7 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d1-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d1-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
@@ -47,6 +52,7 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d1-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
+- **immutable link**: A link whose enabled state cannot be changed from user space.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -57,10 +63,13 @@ Jump to: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C]
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **Media entity**: A building block of the graph of a media device.
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **MediaDevice**: An object that represents one kernel media device inside libcamera.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
-- <a id="d1-term-pipeline-handler"></a>**pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- <a id="d1-term-pad"></a>**pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.

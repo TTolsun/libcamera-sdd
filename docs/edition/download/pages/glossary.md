@@ -6,9 +6,10 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pipeline-handler) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
+- **active route**: 한 subdev 내부에서 싱크 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 라우트입니다.
 - **AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - **analog crop**: pixel array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
@@ -21,7 +22,10 @@
 - **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.
 - **CameraSensorHelper**: 센서별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
 - **CameraSession**: \`cam\` 프로그램이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 객체입니다.
+- **candidate path**: 경로 탐색에서 살펴보는 연결입니다. 링크가 켜졌거나 데이터가 흐른다는 뜻은 아닙니다.
+- **color space**: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
 - **crossbar**: 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다.
+- **CSC**: 색 공간 변환을 뜻합니다. 여기에서는 소스 패드에 색 공간 지정을 요청하는 플래그와 관련됩니다.
 - <a id="d1-term-deadlock"></a>**Deadlock**: 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **Deferred deletion**: 객체를 바로 삭제하지 않고 소속 스레드가 나중에 삭제하도록 요청하는 방식입니다.
@@ -33,6 +37,7 @@
 - **DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 하드웨어 장치의 모델 이름입니다.
 - <a id="d1-term-ebusy"></a>**EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
+- **ENOLINK**: \`MediaPipeline::init\`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - **EXTERNAL**: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
 - <a id="d1-term-facing"></a>**Facing**: 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다.
@@ -45,6 +50,7 @@
 - **HBLANK**: 한 줄에서 보이는 화소 뒤에 더해지는 수평 여백입니다.
 - **Hotplug**: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 - <a id="d1-term-id"></a>**ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
+- **immutable link**: 사용자 공간에서 활성화 상태를 바꿀 수 없는 링크입니다.
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.
 - **IPU3**: Intel의 일부 프로세서 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어의 3세대 제품입니다.
 - **IPU6**: Intel의 일부 프로세서 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어의 6세대 제품입니다.
@@ -55,10 +61,13 @@
 - **match**: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **media bus code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 형식을 나타내는 값입니다.
 - **Media entity**: 미디어 장치의 그래프를 이루는 구성 요소입니다.
+- **media graph**: 카메라를 이루는 장치와 패드, 링크의 연결 관계를 나타낸 그래프입니다.
+- **media link**: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
 - **MediaDevice**: 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체입니다.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
 - **NXP**: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
-- <a id="d1-term-pipeline-handler"></a>**pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
+- <a id="d1-term-pad"></a>**pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 싱크 패드이고 나가는 쪽이 소스 패드입니다.
+- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **pixel rate**: 센서 출력의 타이밍 계산에 쓰는 초당 화소 수입니다.
 - **Preferred pipeline list**: 시도할 handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
 - **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.

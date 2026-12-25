@@ -5,7 +5,7 @@ Review copy
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping, and 17 more</summary>
+<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
@@ -23,6 +23,8 @@ English translation · human review pending. Review states below refer to the Ko
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
@@ -40,7 +42,7 @@ An application may request 1920×1080 video while the sensor operates in a large
 Who decides the sensor mode depends on the situation.
 
 - If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
-- If the application does not provide a sensor configuration, the pipeline handler selects a sensor format based on the requested streams.
+- If it does not, the pipeline handler selects a sensor format based on the requested streams.
 - In either case, the actual format is finally decided by the kernel driver that receives it.
 
 The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.
