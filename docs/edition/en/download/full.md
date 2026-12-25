@@ -2355,54 +2355,45 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 > Manager · Check list value  
 > Enumeration OK  
 > Present  
-> Manager · Name lookup  
-> Absent  
-> Manager · Pick by reg. order  
-> Manager · Name lookup  
+> A / Name lookup  
 > List value set  
-> Found  
-> Manager · Repeated matching  
-> Not found  
-> Manager · Skip name  
-> Manager · Pick by reg.  
-> order  
+> Absent  
+> B / Pick by reg. order  
 > No list value  
+> Not found  
+> Found  
 > In order  
-> Manager · Repeated matching  
-> Manager · Repeated  
-> matching  
-> Factory present  
-> Names left  
-> Manager · Name lookup  
-> Factories left  
-> Manager · Pick by reg. order  
-> Nothing left  
-> Manager · Return  
-> Manager · Skip name  
+> Skip name  
 > Factory not found  
 > Names left  
-> Manager · Name lookup  
+> Back to A  
+> Repeated matching  
+> Factory present  
+> Names left  
+> Back to A  
+> Factories left  
+> Back to B  
 > No names left  
-> Manager · Return  
-> Manager · Return  
+> Nothing left  
+> Return  
 > No items left  
 > When repeated matching ends, the next name or next factory is tried. The  
 > path with a list does not fall back to the all-factories path.  
 > v1 · Manager · Check list value  
 > v1 → v2 · Present  
-> v1 → v3 · Absent  
 > v2 · Manager · Name lookup  
-> v2 → v4 · Found  
-> v2 → v5 · Not found  
+> v1 → v3 · Absent  
 > v3 · Manager · Pick by reg. order  
+> v2 → v5 · Not found  
+> v2 → v4 · Found  
 > v3 → v4 · In order  
+> v5 · Manager · Skip name  
+> v5 → v2 · Names left  
 > v4 · Manager · Repeated matching  
 > v4 → v2 · Names left  
 > v4 → v3 · Factories left  
-> v4 → v6 · Nothing left  
-> v5 · Manager · Skip name  
-> v5 → v2 · Names left  
 > v5 → v6 · No names left  
+> v4 → v6 · Nothing left  
 > v6 · Manager · Return
 
 ## Repeated matching
