@@ -112,34 +112,30 @@ Even when startup succeeds, the list is empty if no camera has been registered. 
 > v6 · 06 manager thread · Set, unlock, then notify
 
 > Handler matching and registration  
-> 04 manager thread · Repeat  
-> match() attempts  
+> 04 manager thread · A / Repeat match() attempts  
 > Scan OK, factory exists  
-> Register camera (optional)  
-> 05 pipeline handler · Register  
-> camera  
-> Returns without registering, next attempt  
-> remains  
-> 04 manager thread · Repeat match()  
-> attempts  
-> false, no factory remaining (possibly  
-> with no registration)  
-> 06 manager thread · Set, unlock,  
-> then notify  
-> 05 pipeline handler ·  
 > Register camera  
+> (optional)  
+> Go to B  
+> Returns without  
+> registering, next attempt  
+> remains  
+> Back to A  
+> false, no factory  
+> remaining (possibly with  
+> no registration)  
+> Go to C  
+> 05 pipeline handler · B / Register camera  
 > Configured, unique ID, 0+  
 > Additional registration  
-> 05 pipeline handler · Register  
-> camera  
-> match() returns, next attempt remains  
-> 04 manager thread · Repeat match()  
-> attempts  
-> false, no factory remaining  
-> 06 manager thread · Set, unlock,  
-> then notify  
-> 06 manager thread · Set,  
-> unlock, then notify  
+> Back to B  
+> match() returns, next  
+> attempt remains  
+> Back to A  
+> false, no factory  
+> remaining  
+> Go to C  
+> 06 manager thread · C / Set, unlock, then notify  
 > Continuation  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  
@@ -415,45 +411,32 @@ The measured cam -c 1 run ended in the 'no object' branch. The acquisition branc
 > v4 · 04 Camera · Check connection, state
 
 > State check and device acquisition  
-> 04 Camera · Check  
-> connection, state  
+> 04 Camera · A / Check connection, state  
 > Always  
 > Rejected by checks  
-> 09 CameraSession · Print failure,  
-> return  
+> Go to D  
 > Checks passed  
-> 05 PipelineHandler · Lock media  
-> devices  
-> 05 PipelineHandler · Lock  
-> media devices  
+> Go to B  
+> 05 PipelineHandler · B / Lock media devices  
 > Checks OK, useCount\_==0  
 > Locking failed  
-> 07 PipelineHandler · Unlock media  
-> devices  
+> Go to E  
 > Locking succeeded or existing user  
 > present  
-> 06 PipelineHandler · Call  
-> acquireDevice()  
-> 06 PipelineHandler · Call  
-> acquireDevice()  
+> Go to C  
+> 06 PipelineHandler · C / Call acquireDevice()  
 > Locked or useCount\_\>0  
 > Failure, useCount\_==0  
-> 07 PipelineHandler · Unlock media  
-> devices  
+> Go to E  
 > Failure, useCount\_\>0  
-> 09 CameraSession · Print failure,  
-> return  
+> Go to D  
 > Success  
-> 08 PipelineHandler · ++useCount\_,  
-> return true  
-> 09 CameraSession · Print  
-> failure, return  
+> Go to F  
+> 09 CameraSession · D / Print failure, return  
 > Continuation  
-> 07 PipelineHandler ·  
-> Unlock media devices  
+> 07 PipelineHandler · E / Unlock media devices  
 > Continuation  
-> 08 PipelineHandler ·  
-> ++useCount\_, return true  
+> 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  
@@ -508,34 +491,23 @@ The measured cam -c 1 run ended in the 'no object' branch. The acquisition branc
 > v5 · 11 CameraSession · Create, apply, validate
 
 > Configuration and session validity  
-> 11 CameraSession ·  
-> Create, apply, validate  
+> 11 CameraSession · A / Create, apply, validate  
 > Acquisition succeeded  
 > Configuration failed  
-> 12 CameraSession · Print config  
-> fail, return  
+> Go to B  
 > Configuration succeeded  
-> 14 CamApp · Print cam0, continue  
-> 12 CameraSession · Print  
-> config fail, return  
+> Go to D  
+> 12 CameraSession · B / Print config fail, return  
 > Create/apply/check fails  
 > Session creation failed  
-> 13 CamApp · Print error, -EINVAL  
-> 13 CamApp · Print error,  
-> -EINVAL  
+> 13 CamApp · C / Print error, -EINVAL  
 > Session is not valid  
 > Destroy if camera\_ is present  
-> 15 CameraSession dtor · release():  
-> by state  
-> 14 CamApp · Print cam0,  
-> continue  
+> Go to E  
+> 14 CamApp · D / Print cam0, continue  
 > Session is valid  
-> Execution finishes and the session is  
-> destroyed  
-> 15 CameraSession dtor · release():  
-> by state  
-> 15 CameraSession dtor ·  
-> release(): by state  
+> Execution finishes and the session is destroyed  
+> 15 CameraSession dtor · E / release(): by state  
 > Has camera\_; Running fails  
 > Panel order is not time order. Follow link conditions and target event  
 > numbers.  

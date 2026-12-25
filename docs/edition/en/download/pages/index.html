@@ -6,10 +6,12 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
 <details open class="page-terms">
-<summary>Terms in this document: AI, SDD, CameraManager, match and 8 more</summary>
+<summary>Terms in this document: AI, SDD, API, CPU, and 9 more</summary>
 <ul>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
@@ -17,12 +19,46 @@
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
 <li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
-<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<h2 id="d1-product-overview">Product overview</h2>
+<p><code>libcamera</code> is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the <code>ISP</code>, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.</p>
+<p>Your first check starts with the camera list. Even if the output of <code>cam -l</code> shows only <code>Available cameras:</code> with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.</p>
+<h2 id="d1-key-features">Key features</h2>
+<p>The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and <code>3A</code> algorithms. In addition to the native API, there are also paths for connecting through <code>GStreamer</code>, a <code>V4L2</code> compatibility layer, and the <code>Android Camera HAL</code>. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.</p>
+<p>Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.</p>
+<h2 id="d1-architecture">Architecture</h2>
+<p>Behind a common API, <code>libcamera</code> divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CameraManager</code></td>
+<td>Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it.</td>
+</tr>
+<tr>
+<td><code>Camera</code></td>
+<td>Provides the API used to acquire, configure, and capture from an individual camera.</td>
+</tr>
+<tr>
+<td><code>Pipeline Handler</code></td>
+<td>Matches devices, and handles configuration and execution of the device-specific pipeline.</td>
+</tr>
+<tr>
+<td><code>IPA</code></td>
+<td>On platforms that need it, uses algorithms such as <code>3A</code> to control the <code>ISP</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the host CPU controls the <code>ISP</code>, and sensors with a built-in <code>ISP</code> are not controlled by an <code>IPA</code> module.</p>
 <h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>

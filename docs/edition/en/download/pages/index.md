@@ -7,10 +7,12 @@ English translation · human review pending. Review states below refer to the Ko
 This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, CameraManager, match and 8 more</summary>
+<summary>Terms in this document: AI, SDD, API, CPU, and 9 more</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -18,13 +20,37 @@ This document is an unofficial, AI-generated SDD based on public libcamera. The 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
 Other terms can be found in the Glossary.
 
 </details>
+
+## Product overview
+
+`libcamera` is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the `ISP`, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.
+
+Your first check starts with the camera list. Even if the output of `cam -l` shows only `Available cameras:` with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.
+
+## Key features
+
+The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and `3A` algorithms. In addition to the native API, there are also paths for connecting through `GStreamer`, a `V4L2` compatibility layer, and the `Android Camera HAL`. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.
+
+Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.
+
+## Architecture
+
+Behind a common API, `libcamera` divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.
+
+| Component | Responsibility |
+| --- | --- |
+| `CameraManager` | Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it. |
+| `Camera` | Provides the API used to acquire, configure, and capture from an individual camera. |
+| `Pipeline Handler` | Matches devices, and handles configuration and execution of the device-specific pipeline. |
+| `IPA` | On platforms that need it, uses algorithms such as `3A` to control the `ISP`. |
+
+The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, `IPA` is needed only on platforms where the host CPU controls the `ISP`, and sensors with a built-in `ISP` are not controlled by an `IPA` module.
 
 ## Scope of the Six Chapters
 

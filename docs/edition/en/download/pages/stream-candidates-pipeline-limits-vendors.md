@@ -63,49 +63,29 @@ The function that generates candidates returns them without checking the result 
 The direct-add test still proceeds even if the role-based request returns nullptr.
 
 > Order of the two kinds of tests run on the board  
-> Tester · Request role  
-> combinations in both  
-> orders  
+> Tester · A / Request role combinations in both orders  
 > Camera is acquired  
 > Candidate exists  
-> Tester · Compare candidate with  
-> original request, entry by entry  
+> Go to B  
 > nullptr  
-> Tester · Directly add another entry  
-> to a single-role candidate  
-> Tester · Compare candidate  
-> with original request,  
-> entry by entry  
+> Go to C  
+> B / Compare candidate with original request, entry by entry  
 > Candidate received  
 > After comparison recorded  
-> Tester · Directly add another entry  
-> to a single-role candidate  
-> Tester · Directly add  
-> another entry to a  
-> single-role candidate  
+> C / Directly add another entry to a single-role candidate  
 > Role request results recorded  
 > Each of the two orders  
-> Tester · Call validate() on each  
-> configuration and compare  
-> Tester · Call validate()  
-> on each configuration and  
-> compare  
+> D / Call validate() on each configuration and compare  
 > Entry added  
 > Requirements met  
-> Tester · Call configure()  
+> Go to E  
 > Invalid or requirements not met  
-> Tester · Stop test for that  
-> configuration  
-> Tester · Call configure()  
-> Result meets product  
-> requirements  
+> Go to F  
+> E / Call configure()  
+> Result meets product requirements  
 > Return value is not 0  
-> Tester · Stop test for that  
-> configuration  
-> Tester · Stop test for  
-> that configuration  
-> Invalid, requirements not met,  
-> or configure() failed  
+> F / Stop test for that configuration  
+> Invalid, requirements not met, or configure() failed  
 > The direct-add test still proceeds even if the role-based request returns  
 > nullptr.  
 > v1 · Tester · Request role combinations in both orders  
