@@ -4,37 +4,104 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may be asked to modify the acquisition code because `Failed to create camera session` appears. This message alone does not indicate whether the failure occurred during selection, acquisition, or configuration.
+Camera list creation and acquisition is the process of collecting the cameras a program can use, then picking one of them and obtaining the right to use it. This chapter explains the objects involved in this process, the execution order, the paths for an empty list and a failed acquisition, and who is responsible for returning the right to use.
 
 <details open>
-<summary>Terms in this document: CameraManager, ID, UVC, DEBUG, and 2 more</summary>
+<summary>Terms in this document: CameraManager, kernel, pipeline handler, USB, and 7 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
-- **ID**: A name or number assigned to distinguish one particular item from others.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 
 Other terms can be found in the Glossary.
 
 </details>
 
-## Before changing the code
+## The participants and how they are connected
 
-| What to check | In this chapter |
-| --- | --- |
-| Effects of dividing responsibilities | Selecting a camera object and acquiring the selected object are separate steps, so the different failure messages let you narrow down where execution stopped. |
-| Code to open first | First check the order in `CameraSession` in which an object is selected by number or ID and then `acquire()` is called. |
-| Example change | If the request is to add an error number to the acquisition failure message, check whether the code that prints `Failed to acquire camera …` also records the return value of `acquire()`. |
-| Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
-| Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
+`CameraManager` is the entry point object through which a program sends its first request to libcamera. This object finds devices and manages the camera list. It does this work on a dedicated thread called the manager thread.
 
-[Start with the relevant section](#d1-selection-acquire-fork)
+The enumerator is in charge of finding devices. An enumerator is an object that checks the devices in the system one by one and collects them.
 
-## How an empty snapshot is produced
+Among the devices found, a media device is represented by an object called `MediaDevice`. A media device is the unit through which the kernel, the central part of the operating system, reports how a video device is composed.
 
-An empty list from `cam -l` means that `cameras()` returned an empty vector. This function does not search for devices again; it only **copies the current list** while holding a lock.
+A pipeline handler is an object that takes charge of the processing that differs for each kind of device. From here on, it is called a handler. For example, the `uvcvideo` handler takes charge of cameras that follow the USB video device standard (UVC).
+
+A factory is an object that creates handler objects. A registered factory does not mean that a device for it to handle has been found.
+
+When a handler finds a device to take charge of, it creates a `Camera` object and registers it in the manager's list. `Camera` is the object a program uses to work with one camera.
+
+`cam` is a program that uses libcamera to work with cameras. This program creates a `CameraSession` object to select and use one camera.
+
+## Order of normal operation
+
+Normal operation begins with starting the manager. If the start succeeds, the program reads the list and selects a camera.
+
+You must acquire the selected camera before you can use it. Acquiring means obtaining the right to use that camera. A camera that appears in the list has not thereby been acquired.
+
+Next, you configure the video output conditions and capture. Capture is the work of receiving video from the camera. When the work is finished, you stop the capture, give back the right of use, and stop the manager.
+
+```
+Start manager: wait until initialization finishes
+List cameras: copy the current camera list
+Select and acquire: choose by number or ID, then obtain the right to use it
+Configure and capture: set output conditions and receive video
+Clean up: stop capture, then return the right to use it
+Shut down: stop the manager last
+```
+
+Here, an ID is a name that distinguishes one camera from other cameras.
+
+## Initialization notification and query timing
+
+`start()` is the function that starts the manager. The thread that calls this function is different from the manager thread that initializes the devices.
+
+So `start()` waits for a notification that initialization has finished. This is to keep the calling thread from reading the list too early.
+
+### Initialization completion notification
+
+> Initialization completion notification  
+> UML / Sequence  
+> Caller  
+> Manager  
+> Manager thread start · Then a locked completion  
+> check, with a conditional wait if incomplete  
+> \[Initialization finished and result published\]  
+> Initialization completion notice · Result and  
+> completion flag published under lock,  
+> notification after unlock  
+> The caller uses a lock and condition variable to check initialization  
+> completion, then reads the result once complete. Neither  
+> notification-before-wait ordering nor wake-up timing is guaranteed. A  
+> negative result leads to a manager-thread exit request, a wait and an error  
+> return; otherwise the return value is zero.  
+> v1 · Caller · Manager thread start  
+> v1 → v2 · Initialization finished and result published  
+> v2 · Manager · Initialization completion notice
+
+It is not a problem if the notification happens before the wait. This is because the waiting side checks a value called `initialized_` as its condition, not the notification itself. A lock object called `mutex_` protects this value.
+
+A handler registers a camera with the `registerCamera()` function. On the manager thread, this function directly calls `addCamera()`, which puts the camera into the list. Therefore, a camera successfully registered during the initial matching is in the list before `start()` returns. Matching is the stage in which a handler finds the devices it will take charge of and tries to set up a camera.
+
+The exception is when the ID duplicates that of an existing camera. In this case, an error is logged and the camera is not added to the list.
+
+A successful `start()` does not mean that all devices are ready. A device that becomes ready late can be matched again later on the manager thread.
+
+Therefore, a program that must not miss added devices should also consider the `cameraAdded` notification. With this notification, a function connected in advance is called when a camera is added. That function should not do work that blocks for a long time.
+
+## Paths that produce an empty camera list
+
+`cameras()` is the function that returns the manager's camera list. This function does not search for devices again. It only copies the current list while holding a lock.
+
+Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
 
 ### Output path for an empty camera list
 
@@ -63,21 +130,11 @@ An empty list from `cam -l` means that `cameras()` returned an empty vector. Thi
 > v3 → v4 · No entries in the copy  
 > v4 · CamApp · Empty list traversal end
 
-With no entries, the loop does not run even once, so only the header remains. If `start()` fails, execution does not reach `run()` and an error is printed instead.
+If there are no entries, the loop does not run even once, so only the header remains. In contrast, if `start()` fails, execution does not reach the `run()` function that prints the list, and an error is printed.
 
-The reason the list can be empty even though `start()` succeeded lies in the success condition of initialization. `init()` returns `-ENODEV` if it cannot create an enumerator or if `enumerate()` fails. By contrast, `createPipelineHandlers()`, which matches the handlers, has no return value, so `init()` returns 0 even if not a single camera is created.
+The reason the list can be empty even when `start()` succeeds lies in the success conditions of initialization. The initialization function `init()` returns a negative error value, `-ENODEV`, if it cannot create the enumerator. It returns the same value if `enumerate()`, which checks the devices, fails.
 
-| Possible branch | Effect on the list |
-| --- | --- |
-| There is no suitable device, or it cannot be read and is skipped. | A handler has nothing to match. |
-| In udev enumeration, a device is waiting for its dependent nodes. | It is not there yet at the time of the query and may be added later. |
-| The configured handler list lacks the required name. | That handler is not tried. |
-| `match()` returns `false`. | No camera is created in that attempt. |
-| The camera is removed before the query. | It is not included in the copy. |
-
-This table does not cover every cause. An empty list alone does not tell you which branch was taken.
-
-There is one more caveat for the UVC handler. If initialization of a candidate device fails and `match()` returns `false`, the loop for the `uvcvideo` factory ends. Later UVC candidates are therefore not tried in that call.
+In contrast, `createPipelineHandlers()`, which carries out handler matching, has no return value. So `init()` returns 0 even if not a single camera is created.
 
 ### Boundaries up to an empty list
 
@@ -276,40 +333,23 @@ Even when startup succeeds, the list is empty if no camera has been registered. 
 > v2 → v3 · Exit request  
 > v3 · 16 manager thread · End exec(), clean, exit
 
-## Initialization notification and query timing
+The branches that leave the list empty include the following. `match()` is the function in which a handler attempts matching. udev is one of the ways to discover devices, and a dependency node is a device access point that some device also needs.
 
-The thread that calls `start()` and the manager thread that initializes devices are different. So that the calling thread does not read the list too early, `start()` **waits for the notification that initialization is complete.**
+| Possible branch | Effect on the list |
+| --- | --- |
+| There is no suitable device, or it cannot be read and is skipped. | A handler has nothing to match. |
+| In udev enumeration, a device is waiting for its dependent nodes. | It is not there yet at the time of the query and may be added later. |
+| The configured handler list lacks the required name. | That handler is not tried. |
+| `match()` returns `false`. | No camera is created in that attempt. |
+| The camera is removed before the query. | It is not included in the copy. |
 
-### Initialization completion notification
+This table does not cover all causes. An empty list alone does not tell you which branch was taken.
 
-> Initialization completion notification  
-> UML / Sequence  
-> Caller  
-> Manager  
-> Manager thread start · Then a locked completion  
-> check, with a conditional wait if incomplete  
-> \[Initialization finished and result published\]  
-> Initialization completion notice · Result and  
-> completion flag published under lock,  
-> notification after unlock  
-> The caller uses a lock and condition variable to check initialization  
-> completion, then reads the result once complete. Neither  
-> notification-before-wait ordering nor wake-up timing is guaranteed. A  
-> negative result leads to a manager-thread exit request, a wait and an error  
-> return; otherwise the return value is zero.  
-> v1 · Caller · Manager thread start  
-> v1 → v2 · Initialization finished and result published  
-> v2 · Manager · Initialization completion notice
-
-It is not a problem if the notification happens before the wait. The waiting side checks the value of `initialized_` as its condition, not the notification itself, and this value is protected by `mutex_`.
-
-`registerCamera()` calls `addCamera()` directly on the manager thread. A camera registered successfully during the initial matching is therefore in the list before `start()` returns. A duplicate ID is the exception: an error is logged and the camera is not added to the list.
-
-However, success of `start()` does not mean that "all devices are ready". A device that becomes ready late can be matched again later on the manager thread. A program that must not miss added devices should therefore also consider the `cameraAdded` notification. The code that handles this notification must not perform work that blocks for a long time.
+There is one more caveat for the UVC handler. If initialization of a candidate device fails and `match()` returns `false`, the loop for the `uvcvideo` factory ends. Later UVC candidates are therefore not tried in that call.
 
 ## Registered handlers and an empty list
 
-The DEBUG log showed two handler names, yet there was not a single camera.
+DEBUG is a log level that records even the program's internal behavior in detail. In one run, two handler names appeared in the log at this level, yet there was not a single camera.
 
 ```
 Found registered pipeline handler 'uvcvideo'
@@ -317,7 +357,7 @@ Found registered pipeline handler 'vimc'
 Available cameras:
 ```
 
-This is not a contradiction. `Found registered` records that **a factory that can be tried was found**, and it is logged before `match()` is called. This message is printed on the path where no preferred handler list is configured.
+This result is not a contradiction. `Found registered` is a record that a factory that can be tried was found, and it is logged before `match()` is called. This message is printed on the path where no preference list, which sets the names and order of the handlers to try, is configured.
 
 ### Factory discovery versus camera registration
 
@@ -352,9 +392,11 @@ This is not a contradiction. `Found registered` records that **a factory that ca
 > v3 → v4 · Remaining setup after the registration request  
 > v4 · UVC handler · Successful match return
 
-The supplied output had no `matched` line reporting a successful match and no `Adding camera` line reporting that a camera was added. However, this log does not reveal why `match()` did not succeed. The `No IPA found` warning printed alongside has not been proven to be the cause of the empty list either.
+The output that was checked had no `matched` line reporting a successful match. It also had no `Adding camera` line reporting that a camera was added.
 
-Read the measured data with the following distinctions:
+However, this log does not tell why `match()` did not succeed. The `No IPA found` warning printed with it has also not been proven to be the cause of the empty list. An IPA is an image processing algorithm module that calculates image quality settings.
+
+Material obtained by actually running the program must be read with the following distinctions. An exit code is the number a program leaves when it ends.
 
 | Item | Result checked |
 | --- | --- |
@@ -362,31 +404,29 @@ Read the measured data with the following distinctions:
 | Run 2: `cam -c 1` | `Camera 1 not found`, exit code 1 |
 | Separate API observation | `start()` was 0, `cameras().size()` was 0, `stop()` returned |
 
-The build condition recorded for the API observation was `uvcvideo`, while the DEBUG log also includes `vimc`. Do not combine the two records as results from the same build. The fact that `vimc` was registered does not mean that a `vimc` device was tested either.
+An API observation is a record confirmed by calling libcamera functions directly from program code. The build condition written in this observation was `uvcvideo`, but the DEBUG log also has `vimc`. Therefore, the two records are not grouped as results of the same build.
+
+`vimc` is a virtual media driver used for testing without a real camera. The fact that a handler with this name was registered does not mean that the `vimc` device was tested.
 
 ## <a id="d1-selection-acquire-fork"></a>Camera selection and acquisition failure
 
-`CameraSession` **first selects a camera object, and acquires it only after selecting it.** The two stages have different failure messages.
+`CameraSession` first selects a camera object, and acquires it only after selecting it. The two stages have different failure messages.
 
 Selection proceeds in this order:
 
 1. If the entire input is a number greater than 0, it is interpreted as a 1-based index and looked up in the `cameras()` copy.
-2. If it is not found, `get()` is called with the same string as an ID.
+2. If it was not found, the same string is used as the ID to search with the `get()` function.
 3. If there is still no camera, `Camera … not found` is printed and the constructor ends.
 
-The measured run of `cam -c 1` is exactly case 3. The list was empty, so there was no number 1, and there was no camera with the ID `1` either. **Because `acquire()` was not called,** the accompanying `Failed to create camera session` must not be used as evidence of an acquisition failure. In execution order the cause message comes first, but collecting `cerr` and `cout` together can make the order appear changed. It did appear changed in the measured run too.
+When the object is found, `acquire()` is called to obtain the right to use the camera. If this function returns a nonzero value, `Failed to acquire camera …` is printed.
 
-If `acquire()` returns a nonzero value after the object is found, `Failed to acquire camera …` is printed. `cam` does not include the error number in this message, so check the surrounding cause messages in the full output as well.
-
-| Point of rejection | Return value | Log that helps distinguish it |
-| --- | --- | --- |
-| Disconnected camera | `-ENODEV` | This check leaves no log of its own. |
-| Camera whose state is not `Available` | `-EBUSY` | Of the form `Camera in … state trying … requiring state Available` |
-| Acquisition failure in the handler | `-EBUSY` | `Pipeline handler in use by another process` |
-
-Do not take the last message literally. If the handler returns `false`, this message is logged whatever the reason. For UVC, this covers not only a failure to lock the device but also a failure to open the video device. The opening process includes opening the device, querying its capabilities, and checking the V4L2 version and streaming support. Therefore **`-EBUSY` alone cannot establish that another process holds the camera.** These failures were not reproduced this time.
-
-The number is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, having obtained an object from the list does not guarantee that a later acquisition will succeed.
+```
+If it parses as a number, look it up in the list copy
+If not there, look up the same string as an ID
+If still not there, end with selection failure
+If found, try to acquire it
+If acquisition fails, leave a failure message and end
+```
 
 ### Where selection failure and acquisition failure diverge
 
@@ -536,40 +576,52 @@ The measured cam -c 1 run ended in the 'no object' branch. The acquisition branc
 > v4 → v5 · Execution finishes and the session is destroyed  
 > v5 · 15 CameraSession dtor · release(): by state
 
+The message `Failed to create camera session` alone does not tell whether the failure occurred at the selection, acquisition, or configuration stage.
+
+The result of actually running `cam -c 1` corresponds to number 3 in the selection order. The list was empty, so there was no number 1, and there was also no camera with the ID `1`. `acquire()` was not called, so the accompanying `Failed to create camera session` must not be used as evidence of an acquisition failure.
+
+In execution order, the cause message comes first. However, if you collect standard error output (`cerr`) and standard output (`cout`) together, the order can appear changed. The order also appeared changed in the records obtained by running the program.
+
+`cam` does not include an error number in the acquisition failure message. So check the cause messages before and after it in the full output.
+
+The points where acquisition is refused are as follows. `Available` represents the state in which the camera has not yet been acquired. `-EBUSY` is an error value that tells the caller that it cannot acquire the camera.
+
+| Point of rejection | Return value | Log that helps distinguish it |
+| --- | --- | --- |
+| Disconnected camera | `-ENODEV` | This check leaves no log of its own. |
+| Camera whose state is not `Available` | `-EBUSY` | Of the form `Camera in … state trying … requiring state Available` |
+| Acquisition failure in the handler | `-EBUSY` | `Pipeline handler in use by another process` |
+
+The last message must not be taken literally. If the handler returns `false`, this message is left regardless of the reason.
+
+In UVC, this covers not only a failure to lock the device but also a failure to open the video device. The open process includes opening the device and querying its capabilities. It also includes the version check and the streaming support check of V4L2, the Linux video device interface.
+
+Therefore, `-EBUSY` alone does not establish that another process has occupied the camera. These failures were not reproduced this time.
+
+A number in the list is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, even if you have already obtained an object from the list, a later successful acquisition is not guaranteed.
+
 ## Right of use and responsibility for release
 
-Three stages can be called "holding" something, so do not mix them up.
+Three stages can each be called "occupancy", so do not mix them up.
 
 | Stage | What it does |
 | --- | --- |
 | `MediaDevice::acquire()` | During matching, a handler claims the device so that it is excluded from other handlers' searches. |
-| `MediaDevice::lock()` | When a camera is acquired, locks the device to prevent overlap with other libcamera instances. It does not wait and returns success or failure immediately. |
-| `Camera::acquire()` | If the lock above and the handler's work succeed, changes the camera state to `Acquired`. |
+| `MediaDevice::lock()` | When acquiring a camera, the device is locked so that it does not overlap with other libcamera instances. It returns success or failure immediately, without waiting. |
+| `Camera::acquire()` | If the locking and handler work above succeed, the camera state is changed to `Acquired` (acquired). |
 
-`Camera::acquire()` hands the work to the handler's thread and waits for the result. If it is already on that thread, it runs the work directly. The official description "non-blocking" is interpreted to mean that it does not wait for another holder to let go.
+`Camera::acquire()` hands the work to the handler's thread and waits until the result is available. If it is already on that thread, it runs the work immediately. The phrase "does not block" in the official description is interpreted to mean that it does not wait for the occupancy to be released.
 
-The handler locks the device for its first user and increments the use count on each success. On release, it unlocks only for the last user. If the first acquisition fails partway, the lock is undone. Within the same process, cameras of one handler can be acquired together.
+A handler locks the devices for its first user, and increments the use count each time an acquisition succeeds. On release, it unlocks only for the last user. If the first acquisition fails partway, it undoes the lock. Within the same process, the cameras belonging to one handler can be acquired together.
 
-Check the responsibilities for release and shutdown in the following order. The identically named `Camera::stop()` stops capture on one camera, and `CameraManager::stop()` shuts down the manager.
+Some of the functions that deal with release and shutdown share the same name. `Camera::stop()` stops capture on one camera. `CameraManager::stop()` stops the manager.
 
-1. If the camera is running (`Running`), the program code that controls capture first calls `Camera::stop()` and checks that the return value is 0.
+The function that gives back the right of use is `release()`. Check the cleanup responsibilities in the following order.
+
+1. If the camera is running capture (`Running`), the program code that controls capture first calls `Camera::stop()` and checks that the return value is 0.
 2. The party that acquired successfully calls `release()` and checks the return value. Releasing a camera that is `Running` is rejected with `-EBUSY`.
 3. Drop the camera references that the program holds.
 4. After all cameras have been returned to the manager, call `CameraManager::stop()`.
-
-The caller must synchronize `Camera::stop()` and `release()` so that they do not overlap with other functions that affect the camera state.
-
-`Camera::stop()` called in `Running` waits until the handler's stop work finishes. Pending requests are cancelled and completed with an error status, and the camera becomes `Configured`. If the camera is not running, it returns 0 before checking for disconnection and does nothing. A return value of 0 alone therefore does not show that this call stopped capture. The function comment also lists `-EACCES` for the case where the camera is not running, but the implementation that was checked returns 0.
-
-When an error is returned, do not treat the call as successful. If `Camera::stop()` failed, do not consider the capture stop complete, and if `release()` failed, do not consider the camera released. The function comment specifies `-ENODEV` as the error of `Camera::stop()` for a disconnected camera. As described above, however, 0 is returned first when the camera is not running. The state check in `release()` is passed an argument that allows disconnection, but this does not mean that it also allows release in `Running`. How the camera state changes on disconnection was not checked this time.
-
-In `cam`, in the normal flow, `CameraSession::stop()` calls `Camera::stop()`. After that, the destructor of `CameraSession` calls `release()`. The session is a local object in `run()`, so it is cleaned up before `CameraManager::stop()`.
-
-However, do not take the error handling of `cam` as the standard for ordinary programs. Even if `Camera::stop()` fails, `cam` only prints a message and continues cleaning up resources, and it does not check the return value of `release()`. Also, if starting one session fails and `run()` returns early, the `CameraSession::stop()` calls for the sessions started earlier are skipped. An ordinary program should stop the already started cameras on such failure paths too and check each return value.
-
-This destructor calls `release()` based on whether there is a camera object, not on whether acquisition succeeded. In the `Available` state, where the camera was not acquired, it returns 0 and finishes. In a program where several users share the same `Camera` object, however, it is safer to design it so that a party whose acquisition failed does not call release. This is a recommendation based on the code structure, not a reproduced problem. The behavior when several threads acquire the same object concurrently was not checked this time either.
-
-`CameraManager::stop()` asks the manager thread to exit and waits for it. That thread clears the list, processes deferred object deletions and then removes the enumerator. After `CameraManager::stop()`, do not use a camera through any remaining reference.
 
 ### From capture stop to access release
 
@@ -597,3 +649,41 @@ This destructor calls `release()` based on whether there is a camera object, not
 > v2 · Camera · Capture stop completion  
 > v2 → v3 · Release requested by the caller  
 > v3 · Camera · Camera access release
+
+`Camera::stop()`, when called in `Running`, waits until the handler's stop work is finished. A Request is a unit of work that holds the memory and settings used for capture and is put into the camera. Pending Requests are canceled and completed with an error status. After that, the camera is in `Configured`, the state in which output configuration is complete.
+
+In the normal flow of `cam`, `CameraSession::stop()` calls `Camera::stop()`. After that, the destructor of `CameraSession` calls `release()`. session is a local object of `run()`, so it is cleaned up before `CameraManager::stop()`.
+
+`CameraManager::stop()` asks the manager thread to exit and waits for it. That thread empties the list, processes the deferred object deletions, and then removes the enumerator. After calling this function, cameras must not be used through any remaining references.
+
+The exceptions and cautions are as follows.
+
+The caller must synchronize `Camera::stop()` and `release()` so that they do not overlap with other functions that affect the camera state.
+
+If you call `Camera::stop()` on a camera that is not running, it returns 0 and does nothing, before checking whether the camera is disconnected. Therefore, a return value of 0 alone does not tell you that this call stopped the capture. The function comment also lists a `-EACCES` error for the not-running case, but the implementation that was checked returns 0.
+
+If an error is returned, do not treat the operation as successful. If `Camera::stop()` failed, do not consider the capture stop complete. If `release()` failed, do not consider the camera released.
+
+The function comment specifies `-ENODEV` as the error of `Camera::stop()` for a disconnected camera. However, if the camera is not running, 0 is returned first.
+
+The state check in `release()` is passed an argument that allows disconnection. However, this does not mean that it also allows release from `Running`. How the camera state changes on disconnection was not verified this time.
+
+Do not take the error handling of `cam` as the standard for general programs. Even if `Camera::stop()` fails, `cam` only prints a message and continues cleaning up resources. It does not check the return value of `release()`.
+
+Also, if one session fails to start and `run()` returns early, the `CameraSession::stop()` calls for the sessions started earlier are skipped. A typical program should stop the cameras already started, even on such failure paths, and check each return value.
+
+The destructor of `CameraSession` calls `release()` based on whether a camera object exists, not on whether acquisition succeeded. In the `Available` state, where the camera has not been acquired, it returns 0 and finishes.
+
+However, in a program where several users share the same `Camera` object, it is safer to design it so that the side that failed to acquire does not call release. This is a recommendation based on reading the code structure, not a problem that was reproduced. The behavior when several threads acquire the same object at the same time was also not checked this time.
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | Selecting a camera object and acquiring the selected object are separate steps, so the different failure messages let you narrow down where execution stopped. |
+| Code to open first | First check the order in `CameraSession` in which an object is selected by number or ID and then `acquire()` is called. |
+| Example change | If the request is to add an error number to the acquisition failure message, check whether the code that prints `Failed to acquire camera …` also records the return value of `acquire()`. |
+| Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
+| Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
+
+[Start with the relevant section](#d1-selection-acquire-fork)

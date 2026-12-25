@@ -7,12 +7,13 @@ English translation · human review pending. Review states below refer to the Ko
 The acceptance log may show no trace of an attempt even though the delivered build includes the vendor handler. In this case, check the test environment's preference list before investigating device defects.
 
 <details open>
-<summary>Terms in this document: DEBUG, ID, vimc, WSL, and 1 more</summary>
+<summary>Terms in this document: DEBUG, ID, vimc, WSL, and 2 more</summary>
 
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 
 Other terms can be found in the Glossary.

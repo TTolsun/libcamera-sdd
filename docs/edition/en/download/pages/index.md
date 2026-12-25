@@ -7,11 +7,15 @@ English translation · human review pending. Review states below refer to the Ko
 This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, API, CPU, and 9 more</summary>
+<summary>Terms in this document: AI, SDD, sensor, kernel, and 15 others</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
@@ -19,6 +23,8 @@ This document is an unofficial, AI-generated SDD based on public libcamera. The 
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
