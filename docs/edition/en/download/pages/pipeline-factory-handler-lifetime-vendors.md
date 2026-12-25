@@ -1,4 +1,4 @@
-# Factory Selection and Handler Lifetime
+# Vendor Handler Adoption Criteria and Fixes for Undetected Devices
 
 Review copy
 

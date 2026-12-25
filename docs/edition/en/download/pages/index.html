@@ -6,11 +6,12 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
 <details open class="page-terms">
-<summary>Terms in this document: AI, SDD, CameraManager, ID and 6 more</summary>
+<summary>Terms in this document: AI, SDD, CameraManager, match and 7 more</summary>
 <ul>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
+<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -38,7 +39,7 @@
 </tr>
 <tr>
 <td data-label="Chapter">Chapter 2</td>
-<td data-label="Content covered">Factory selection and handler lifetime</td>
+<td data-label="Content covered">For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release</td>
 <td data-label="What you can judge after reading">Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified.</td>
 </tr>
 <tr>

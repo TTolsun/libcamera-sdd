@@ -13,7 +13,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
 2. For Vendors
 
    1. [Support Criteria and Next Steps for an Empty Camera List](#doc-3)
-   2. [Factory Selection and Handler Lifetime](#doc-4)
+   2. [Vendor Handler Adoption Criteria and Fixes for Undetected Devices](#doc-4)
    3. [External camera notifications and exclusive use](#doc-5)
    4. [Stream candidates and pipeline limits](#doc-6)
    5. [Sensor configuration and the order of validation and application](#doc-7)
@@ -21,7 +21,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
 3. For Developers
 
    1. [CameraManager List Creation and Acquisition Failure Paths](#doc-9)
-   2. [Factory Selection and Handler Lifetime](#doc-10)
+   2. [Tracing Factory Registration, match() Loops and Device Release](#doc-10)
    3. [External camera notifications and exclusive use](#doc-11)
    4. [Stream candidates and pipeline limits](#doc-12)
    5. [Sensor configuration and the order of validation and application](#doc-13)
@@ -40,11 +40,12 @@ English translation · human review pending. Review states below refer to the Ko
 This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, CameraManager, ID and 6 more</summary>
+<summary>Terms in this document: AI, SDD, CameraManager, match and 7 more</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
@@ -62,7 +63,7 @@ Other terms can be found in the [Glossary](#doc-2).
 | Chapter | Content covered | What you can judge after reading |
 | --- | --- | --- |
 | Chapter 1 | For Vendors — Support Criteria and Next Steps for an Empty Camera List · For Developers — CameraManager List Creation and Acquisition Failure Paths | Distinguish what an empty `cam -l` list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'. |
-| Chapter 2 | Factory selection and handler lifetime | Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified. |
+| Chapter 2 | For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release | Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified. |
 | Chapter 3 | External camera notifications and exclusive use | Judge that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user. |
 | Chapter 4 | Stream candidates and pipeline limits | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
 | Chapter 5 | Sensor configuration and the order of validation and application | Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration. |
@@ -413,7 +414,7 @@ The order of checks above is a suggestion for narrowing down the cause, not a ta
 
 For Vendors
 
-# Factory Selection and Handler Lifetime
+# Vendor Handler Adoption Criteria and Fixes for Undetected Devices
 
 Review copy
 
@@ -2267,15 +2268,16 @@ This destructor calls `release()` based on whether there is a camera object, not
 
 For Developers
 
-# Factory Selection and Handler Lifetime
+# Tracing Factory Registration, match() Loops and Device Release
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: ISP, DW100, dewarper, IPA and 2 more</summary>
+<summary>Terms in this document: match, ISP, DW100, dewarper and 3 more</summary>
 
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
