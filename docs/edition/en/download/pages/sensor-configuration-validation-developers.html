@@ -5,7 +5,7 @@
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="sensor-configuration-validation-developers.md" download="sensor-configuration-validation-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Sensor configuration and the order of validation and application</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping, and 17 more</summary>
+<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
 <ul>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
@@ -23,6 +23,8 @@
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
+<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
+<li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong>IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
 <li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
@@ -36,7 +38,7 @@
 <p>Who decides the sensor mode depends on the situation.</p>
 <ul>
 <li>If the application fills in <code>SensorConfiguration</code>, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.</li>
-<li>If the application does not provide a sensor configuration, the pipeline handler selects a sensor format based on the requested streams.</li>
+<li>If it does not, the pipeline handler selects a sensor format based on the requested streams.</li>
 <li>In either case, the actual format is finally decided by the kernel driver that receives it.</li>
 </ul>
 <p>The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.</p>

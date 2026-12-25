@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-12 pages
+14 pages
 
 This copy reflects the documentation at export time. Automated checks do not imply human approval.
 
@@ -17,13 +17,15 @@ This copy reflects the documentation at export time. Automated checks do not imp
    3. [External camera notifications and exclusive use](#doc-5)
    4. [Stream candidates and pipeline limits](#doc-6)
    5. [Sensor configuration and the order of validation and application](#doc-7)
+   6. [Link Enabling and Format Negotiation](#doc-8)
 3. For Developers
 
-   1. [Empty camera list and first success](#doc-8)
-   2. [Factory Selection and Handler Lifetime](#doc-9)
-   3. [External camera notifications and exclusive use](#doc-10)
-   4. [Stream candidates and pipeline limits](#doc-11)
-   5. [Sensor configuration and the order of validation and application](#doc-12)
+   1. [Empty camera list and first success](#doc-9)
+   2. [Factory Selection and Handler Lifetime](#doc-10)
+   3. [External camera notifications and exclusive use](#doc-11)
+   4. [Stream candidates and pipeline limits](#doc-12)
+   5. [Sensor configuration and the order of validation and application](#doc-13)
+   6. [Link Enabling and Format Negotiation](#doc-14)
 
 <a id="doc-1"></a>
 
@@ -35,15 +37,16 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-This document is an unofficial AI-generated SDD based on the public libcamera project. The explanations are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
+This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
 <details open>
-<summary>Terms in this document: AI, SDD, ID, Raw, and 4 more</summary>
+<summary>Terms in this document: AI, SDD, ID, Raw and 5 more</summary>
 
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
@@ -53,47 +56,52 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Scope of the five chapters
+## Scope of the Six Chapters
 
-| Chapter | What it covers | What you can judge after reading it |
+| Chapter | Content covered | What you can judge after reading |
 | --- | --- | --- |
-| Chapter 1 | Empty camera list and first success | Distinguish what an empty `cam -l` list can and cannot tell you. Check the first success in three separate stages: "visible in the list, acquired, frame completed". |
-| Chapter 2 | Factory selection and handler lifetime | Judge whether, even with exit code 0, you must also check the attempted handlers and the list of camera IDs. Also distinguish the fact that a test exists from the fact that the risk in question has been verified. |
-| Chapter 3 | External camera notifications and exclusive use | Judge that a `PRESENT` notification means the camera has been registered in the list and does not guarantee that opening it will succeed. The product must define how to handle an open failure after the notification, whether to retry, and how to inform the user. |
-| Chapter 4 | Stream candidates and pipeline limits | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even when you receive a candidate, you must separately check that the number of entries, formats, and sizes match the request. |
-| Chapter 5 | Sensor configuration and the order of validation and application | Judge that a sensor appearing in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file, and the video conditions separately. Also distinguish a successful trial from a successful application of the settings. |
+| Chapter 1 | Empty camera list and first success | Distinguish what an empty `cam -l` list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'. |
+| Chapter 2 | Factory selection and handler lifetime | Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified. |
+| Chapter 3 | External camera notifications and exclusive use | Judge that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user. |
+| Chapter 4 | Stream candidates and pipeline limits | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
+| Chapter 5 | Sensor configuration and the order of validation and application | Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration. |
+| Chapter 6 | Link Enabling and Format Negotiation | Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. If a color space is required, compare it separately for each pad. |
 
 Chapter 3 is a static analysis of the Android adapter in public libcamera. **It was not tested on a real Android device.**
 
-The platform behavior in Chapter 4 was confirmed by reading the code. **It was not verified by execution or on hardware.**
+The platform behavior in Chapter 4 was confirmed by reading code. **It was not verified by execution or on hardware.**
 
-In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation makes the Selection API optional while stating that it will become mandatory in the future, but the conditions in the implementation can be stricter. **The behavior of real sensors was not verified.**
+In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation leaves the Selection API optional while stating that it is expected to become mandatory, but the conditions in the implementation can be stricter. **Behavior on a real sensor was not verified.**
 
-## Reading order
+The Chapter 6 descriptions of route candidate selection, link enabling and format propagation were confirmed by reading implementation code. Do not take them as behavior guaranteed by the official documentation or as execution results. **Behavior on a real sensor was not verified.**
+
+## Reading Order
 
 1. If you are deciding on adoption or support, read **For Vendors**.
-2. If you want to follow the code and narrow down a cause, read on through **For Developers**.
+2. If you want to follow the code and narrow down a cause, continue through **For Developers**.
 
-## Kinds of evidence
+## Kinds of Evidence
 
-The explanations rest on evidence of differing strength. In particular, read the intent written in the official documentation separately from the behavior of the actual implementation.
+The descriptions differ in the strength of their evidence. In particular, read the intent written in official documentation separately from the behavior of the actual implementation.
 
 | Term | Meaning |
 | --- | --- |
-| Measured | libcamera v0.8.0 was run on WSL Ubuntu and the output was checked. |
-| Code path | Implementation confirmed by reading the source of the pinned version. It does not mean that branch was executed. |
-| Official documentation | The support scope and intent stated by the project. It does not mean the implementation or execution results were checked. |
-| Unconfirmed | No conclusion is drawn from this material. |
+| Measured | libcamera v0.8.0 was run on WSL Ubuntu and its output was checked. |
+| Code path | Implementation confirmed by reading the pinned source; it does not mean that branch was executed. |
+| Official documentation | The support scope and intent stated by the project; it does not mean the implementation or execution results were confirmed. |
+| Unconfirmed | No conclusion is drawn from the present material. |
 
-## Limits of the experiments
+## Limits of the Experiments
 
-No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document alone therefore cannot establish whether a particular device is supported or works correctly.
+No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document therefore cannot by themselves establish whether a particular device is supported or works correctly.
 
-The `hotplug-cameras` test and the `statemachine` test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be regarded as passed. Nor are these two tests ones that verify the adapter's `PRESENT` notification, ID classification, absence of callbacks, concurrency, or removal of an open device.
+The `hotplug-cameras` test and the `statemachine` test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be considered passed. Nor are these two tests meant to verify the adapter's `PRESENT` notification, ID classification, absence of callbacks, concurrency, or removal of an open device.
 
-The configuration tests related to Chapter 4, `configuration_default`, `configuration_set`, and `camera_reconfigure`, were also all skipped (SKIP 77). The three tests target `vimc`, so even if they passed, they would not guarantee the behavior of `rkisp1` or `imx8-isi`.
+The configuration tests related to Chapter 4, `configuration_default`, `configuration_set` and `camera_reconfigure`, were also all skipped (SKIP 77). All three target `vimc`, so even a pass would not guarantee the behavior of `rkisp1` or `imx8-isi`.
 
-The `bayer-format` test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether settings are applied to a sensor. The `camera-sensor` test was skipped (SKIP 77), so it cannot be regarded as passed. These results cannot confirm `applyConfiguration`, the `validate` and `configure` of the two platforms, or frame time, and the behavior of real sensors and boards remains unverified.
+The `bayer-format` test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether a configuration is applied to a sensor. The `camera-sensor` test was skipped (SKIP 77), so it cannot be considered passed. These results cannot confirm `applyConfiguration`, `validate` and `configure` on the two platforms, or frame timing, and the behavior of real sensors and boards was not verified.
+
+The `color-space` test related to Chapter 6 passed. However, what this test is meant to check is conversion between `ColorSpace` and strings. `media_device_link_test` and `test_formats` were each skipped (SKIP 77), so they cannot be considered passed. The provided tests do not call the `MediaPipeline` methods `init`, `initLinks` and `configure`. Therefore, changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were not verified by tests, nor on a real sensor.
 
 <a id="doc-2"></a>
 
@@ -109,9 +117,10 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-callback) · [D](#d2-term-deadlock) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [L](#d2-term-line-length) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-pipeline-handler) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [T](#d2-term-transform) · [U](#d2-term-usb) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv)
+Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-callback) · [D](#d2-term-deadlock) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [L](#d2-term-line-length) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-pad) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [T](#d2-term-transform) · [U](#d2-term-usb) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv)
 
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
+- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
@@ -124,7 +133,10 @@ Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C]
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
+- **candidate path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d2-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **Deferred deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
@@ -136,6 +148,7 @@ Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C]
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d2-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
@@ -148,6 +161,7 @@ Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C]
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
+- **immutable link**: A link whose enabled state cannot be changed from user space.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -158,10 +172,13 @@ Jump to: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C]
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **Media entity**: A building block of the graph of a media device.
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **MediaDevice**: An object that represents one kernel media device inside libcamera.
 - <a id="d2-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
-- <a id="d2-term-pipeline-handler"></a>**pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- <a id="d2-term-pad"></a>**pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
@@ -1504,6 +1521,131 @@ This is the comparison order to follow during adoption, not a result obtained on
 
 <a id="doc-8"></a>
 
+For Vendors
+
+# Link Enabling and Format Negotiation
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+<details open>
+<summary>Terms in this document: ISI, RGB, SKIP</summary>
+
+- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## Checking candidate paths, active routes and enabled links separately
+
+The following is an illustrative configuration, not a real board. Assume a sensor is connected to a formatter, and the formatter's two source pads are connected to `crossbar` by link A and link B respectively. If only the route toward A is active from the sink pad reached by discovery, A is the only discovery candidate. That does not mean link A is enabled. Also, enabling link A and requesting a format does not guarantee that the device accepts that format unchanged.
+
+You therefore need to check the following three values separately.
+
+1. **Route state:** Check which sink pad and source pad are actively connected inside the device.
+2. **Link state:** Check whether links between devices have the `MEDIA_LNK_FL_ENABLED` and `MEDIA_LNK_FL_IMMUTABLE` flags.
+3. **Actual format:** Check the code, size and color space read back from each pad.
+
+The first entry point is the one that `PipelineHandlerISI::match` calls, namely `MediaPipeline::init`. This function only records a path and does not change links or routes. Inactive routes are not always excluded from the candidates either. If no active route starting at the reached sink pad is obtained, all source pads become candidates. This applies when routing is not supported, when this sink pad has no active route, when opening or querying the device fails, and when a route has an invalid source pad number. The result is the same even if another sink pad has an active route. So do not judge that routes are correct merely because path discovery succeeded.
+
+In ISI, device state is set at the following three separate points.
+
+1. `match` records the path and builds the routing table to apply to `crossbar`. At this point it does not write the table to the `crossbar` device.
+2. When the handler is first acquired, `acquireDevice` applies the table with `setRouting`. If `setRouting` fails, camera acquisition also fails. If a camera is already acquired, it is not applied again.
+3. `configure` enables links with `initLinks`, then sets the sensor format and propagates it.
+
+Therefore, read and judge the `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. A link being disabled before `configure` is not by itself grounds for judging it a defect.
+
+Color space requirements must be verified separately. Common format propagation compares only code and size, so it passes even when the color space differs. If a color space is required, read it for each pad with `ActiveFormat` and compare. If the driver returns `V4L2_COLORSPACE_DEFAULT`, `colorSpace` becomes `std::nullopt`. If an unknown code carries a non-default color space, a warning is logged and it is converted on the assumption of RGB encoding.
+
+### Candidates by route query result
+
+Illustrative configuration. Candidate selection is independent of whether links are enabled.
+
+> Candidates by route query result  
+> MediaPipeline · Query formatter active routes  
+> Formatter reached via a sink pad  
+> Only A active  
+> No active route obtained for this sink  
+> MediaPipeline · Only link A  
+> selected as candidate  
+> Only A-side active route obtained  
+> for reached sink pad  
+> MediaPipeline · Expand both  
+> links A and B as candidates  
+> No active route obtained for  
+> reached sink pad  
+> Illustrative configuration. Candidate selection is independent of whether  
+> links are enabled.  
+> v1 · MediaPipeline · Query formatter active routes  
+> v1 → v2 · Only A active  
+> v1 → v3 · No active route obtained for this sink  
+> v2 · MediaPipeline · Only link A selected as candidate  
+> v3 · MediaPipeline · Expand both links A and B as candidates
+
+## What to check before retrying after a failure
+
+In the illustrative configuration, assume the sensor-side link was enabled but the failure occurred at the `crossbar`-side link. `MediaPipeline::initLinks` returns an error without disabling the link it enabled earlier. When format propagation fails, too, no handling that reverts already applied settings is visible. Failure does not mean restoration to the original state.
+
+`MediaLink::flags()` returns the value libcamera has stored, without querying the device again. This value is updated when `setEnabled` succeeds. Checking only `flags()` therefore cannot reveal device state changed by another party.
+
+Before retrying, check in the following order.
+
+1. Identify the failed step from the logs and return values.
+2. Check the actual link state by a method that queries the kernel again, such as `media-ctl -p`. Query routes and active formats again from the device as well.
+3. Compare the queried link state with the `flags()` values.
+4. Check how the handler you use treats links on retry.
+
+`MediaPipeline::initLinks` skips links recorded as enabled in the cache. So if the cache says enabled but the device is disabled, it is inferred that retrying `initLinks` alone will not enable that link again.
+
+A measure to consider in this case is the `rkisp1` approach: disable all modifiable links with `disableLinks` to bring device state and cache into agreement, then enable the required links again. However, `disableLinks` applies to the whole media device, so first check whether another camera is using the same media device. `simple` sets up the path while disabling competing links, so the state left behind differs between handlers.
+
+When `Camera::configure` fails, the camera state is not updated. Even if the previous state was Configured, this does not mean the hardware returned to the previous configuration.
+
+Read the provided test results as follows.
+
+- `color-space` is `OK`. However, it only checks conversion between `ColorSpace` and strings and does not check format negotiation between pads.
+- `media_device_link_test` is SKIP 77. Changing link flags was not verified in this run.
+- `test_formats` is also SKIP 77. Size adjustment was not verified in this run.
+
+Real camera hardware was not verified either. On your own board, include enable failure, inactive routes, and formats that differ only in color space as separate test items.
+
+### Check order before retrying
+
+A recommended inspection order, not a recovery procedure that the code performs automatically.
+
+> Check order before retrying  
+> UML / Activity  
+> Developer · Check failed step and return  
+> value  
+> Configure call fails  
+> \[Re-query device\]  
+> Developer · Re-query links, routes and  
+> formats from kernel  
+> Failed step identified  
+> \[Compare cache\]  
+> Developer · Compare queried link state with  
+> flags() cache  
+> Actual device state known  
+> \[Review recovery method\]  
+> Developer · Check how handler resets links  
+> Cache/device agreement known  
+> A recommended inspection order, not a recovery procedure that the code  
+> performs automatically.  
+> v1 · Developer · Check failed step and return value  
+> v1 → v2 · Re-query device  
+> v2 · Developer · Re-query links, routes and formats from kernel  
+> v2 → v3 · Compare cache  
+> v3 · Developer · Compare queried link state with flags() cache  
+> v3 → v4 · Review recovery method  
+> v4 · Developer · Check how handler resets links
+
+<a id="doc-9"></a>
+
 For Developers
 
 # Empty camera list and first success
@@ -2119,7 +2261,7 @@ This destructor calls `release()` based on whether there is a camera object, not
 > v2 → v3 · Release requested by the caller  
 > v3 · Camera · Camera access release
 
-<a id="doc-9"></a>
+<a id="doc-10"></a>
 
 For Developers
 
@@ -2668,7 +2810,7 @@ The fake handler in `CameraIdTest` uses no media device and returns `false` once
 
 If tests are added next, we recommend covering regex entity order, lock contention, and duplicate IDs in a handler that holds a device.
 
-<a id="doc-10"></a>
+<a id="doc-11"></a>
 
 For Developers
 
@@ -3115,7 +3257,7 @@ Neither test verifies the adapter's `PRESENT` notification, ID classification, m
 
 **Next action:** `cameraRemoved`: in the `NOT_PRESENT` call, first check the internal code for a `callbacks_` null check.
 
-<a id="doc-11"></a>
+<a id="doc-12"></a>
 
 For Developers
 
@@ -3781,7 +3923,7 @@ This is a test plan for a success scenario in which the app directly requests Vi
 > v4 → v5 · When the result is Valid  
 > v5 · Test app · Compare the configure result
 
-<a id="doc-12"></a>
+<a id="doc-13"></a>
 
 For Developers
 
@@ -3792,7 +3934,7 @@ Review copy
 English translation · human review pending. Review states below refer to the Korean source.
 
 <details open>
-<summary>Terms in this document: pipeline handler, analog crop, binning, skipping, and 17 more</summary>
+<summary>Terms in this document: pipeline handler, analog crop, binning, skipping and 19 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
@@ -3810,6 +3952,8 @@ English translation · human review pending. Review states below refer to the Ko
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
@@ -3827,7 +3971,7 @@ An application may request 1920×1080 video while the sensor operates in a large
 Who decides the sensor mode depends on the situation.
 
 - If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
-- If the application does not provide a sensor configuration, the pipeline handler selects a sensor format based on the requested streams.
+- If it does not, the pipeline handler selects a sensor format based on the requested streams.
 - In either case, the actual format is finally decided by the kernel driver that receives it.
 
 The official documentation explains that it provides a common reference model so that applications can control the sensor precisely. In this model, the picture is produced in the order of pixel array, analog crop, binning/skipping, digital crop, and output.
@@ -4201,3 +4345,227 @@ The test coverage is as follows.
 `applyConfiguration`, the `validate` and `configure` of the two platforms, and frame time are not confirmed by these results. No testing was done on a real board.
 
 Next, create a separate test case for each of an unsupported output size, a missing mandatory control, an application failure after a successful trial, and an empty size list on an RkISP1 path (when every sensor size exceeds the path limit), and check the return value and the remaining state.
+
+<a id="doc-14"></a>
+
+For Developers
+
+# Link Enabling and Format Negotiation
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+<details open>
+<summary>Terms in this document: media graph, ISI, CSC, subdev and 2 more</summary>
+
+- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
+- **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- **vimc**: A virtual media driver used for testing without a physical camera.
+- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## How active routes affect candidates and call order
+
+As an illustrative configuration, place a sensor, a formatter and `crossbar` in sequence, and assume the formatter has two source pads. Path selection, route application and format negotiation run at different times. In `imx8-isi`, `match` calls `MediaPipeline::init` for each sensor to record a path. On camera acquisition, `acquireDevice` applies the `crossbar` route, and after that `configure` enables links and then propagates formats.
+
+`imx8-isi` uses `MediaPipeline::init`, which does not look at a link's `ENABLED` flag and does not change link state. So a disabled link is not removed from the candidates, and being a candidate does not mean a link is enabled.
+
+Discovery is breadth-first, so it finds the path with the fewest devices. The starting sensor has no incoming sink pad, so all its source pads are examined. From the next device on, `routedSourcePads` checks the active routes of the incoming sink pad.
+
+| Route situation | Discovery candidates |
+| --- | --- |
+| Only the A side active | Link A only |
+| Both sides inactive | Both A and B |
+| Device open or route query fails | Both A and B |
+| Streams not supported | Both A and B |
+| Route has an invalid source pad number | Collected results discarded; both A and B |
+
+If a route exists but points to the wrong side, only that side is explored. If the target is then not reached, `-ENOLINK` is returned and the discarded candidates are not examined again. `match` skips that sensor. Comparison uses only the sink pad number and the `ACTIVE` flag, not stream numbers. When two paths have the same number of devices, the parent recorded first remains. The order of candidates narrowed by routes follows the order of the routing table.
+
+Discovery ends on reaching `crossbar`, so the routes of `crossbar` itself are not used for candidate selection. After discovery succeeds, `match` adds active route entries for `crossbar` to `routing_`.
+
+In `match` this table is only collected. It is applied to the device in `acquireDevice`, which calls `crossbar_->setRouting` when this handler currently has no acquired cameras (when `useCount()` is 0). If application fails, `acquireDevice` returns `false` and acquisition fails, so it cannot proceed to `configure`. If a camera is already acquired, the routes are not applied again and `true` is returned.
+
+If routes at the discovery stage are absent or wrong, the candidates differ. If discovery fails, the camera for that sensor is not registered, so no acquisition or `configure` follows for that camera.
+
+Two more points need care. First, inferring from the source, if the same device enters the queue twice through different sink pads, a parent combination that is not connected by an actual route may be recorded. This was not reproduced. Second, in `simple`, `routedSourcePads` on meeting an invalid source pad only logs a warning and adds a null pointer to the list. Its behavior differs from the common implementation, and the later effect could not be confirmed because the body of the discovery was not provided.
+
+### imx8-isi discovery, acquisition and configuration order
+
+Call order through the first acquisition in the illustrative configuration, not a measured execution record.
+
+> imx8-isi discovery, acquisition and configuration order  
+> UML / Activity  
+> PipelineHandlerISI · Discover and record  
+> path in match  
+> Sensor processed  
+> \[Camera acquisition request\]  
+> PipelineHandlerISI · Apply crossbar route  
+> in acquireDevice  
+> No acquired cameras  
+> \[Acquisition succeeds\]  
+> MediaPipeline · Enable links with initLinks  
+> configure called after successful acquisition  
+> \[Success\]  
+> CameraSensor · Set sensor format  
+> Link enabling succeeds  
+> \[Success\]  
+> MediaPipeline · Propagate format from first  
+> link  
+> Sensor setup succeeds  
+> Call order through the first acquisition in the illustrative configuration,  
+> not a measured execution record.  
+> v1 · PipelineHandlerISI · Discover and record path in match  
+> v1 → v2 · Camera acquisition request  
+> v2 · PipelineHandlerISI · Apply crossbar route in acquireDevice  
+> v2 → v3 · Acquisition succeeds  
+> v3 · MediaPipeline · Enable links with initLinks  
+> v3 → v4 · Success  
+> v4 · CameraSensor · Set sensor format  
+> v4 → v5 · Success  
+> v5 · MediaPipeline · Propagate format from first link
+
+## Callers that enable links and the state after the first failure
+
+The path in the illustrative configuration has a first link from the sensor to the formatter and a second link from the formatter to `crossbar`. When `PipelineHandlerISI::configure` calls `initLinks`, links are processed in order starting from the sensor side.
+
+Links already recorded as enabled are skipped. For a disabled link, `setEnabled` is called, and the cached flag is updated only if the kernel request in `MediaDevice::setupLink` succeeds. If the request fails, `-errno` is returned and that link's flag is unchanged. If the second link fails, the first stays enabled, later links are not attempted, and sensor format setup is not entered. This function does not disable competing links.
+
+Other handlers use a different order.
+
+- **`rkisp1`:** `configure` calls the handler's `initLinks`. This function disables all modifiable links with `disableLinks`, enables the sensor path, then activates only the path (main path or self path) corresponding to the streams in the configuration. The self path is considered only when the device has one. A later failure does not restore the previous link configuration. A failure partway through disabling leaves only some links disabled. For an unknown stream, `-EINVAL` is returned after links have been changed.
+- **`simple`:** calls, during initialization and in `configure`, the function `setupLinks`. For each device, it disables enabled links other than the incoming one and enables the incoming link. `IMMUTABLE` links are not disabled, and on devices that support routing only the sink and source pads of the path are cleaned up. Because links of the next segment can be temporarily disabled, we infer that a failure in between can leave the path broken.
+
+The statement in the path discovery section that 'discovery does not change link state' applies to `MediaPipeline::init`. `simple` calls `setupLinks` during initialization, so do not apply that statement to the whole of `simple` initialization.
+
+When checking actual link state after a failure, do not rely on cached flags alone; query the device again. The order below is a proposed inspection procedure and was not run on a real device.
+
+1. Identify the failed link in the error log.
+2. Query the current state with a tool that reads the kernel's media graph afresh, such as `media-ctl -p`.
+3. Check `ENABLED` in path order starting from the sensor-side link, and also check other links that should be disabled.
+
+### When the second link fails
+
+A failure case in the illustrative configuration. No automatic recovery step is visible.
+
+> When the second link fails  
+> UML / Activity  
+> MediaPipeline · First link enabled  
+> successfully  
+> First link was disabled  
+> \[Next link\]  
+> MediaPipeline · Second link enabling fails  
+> Kernel request returns error  
+> \[Stop immediately\]  
+> PipelineHandlerISI · Return error, first  
+> link left enabled  
+> initLinks fails  
+> A failure case in the illustrative configuration. No automatic recovery  
+> step is visible.  
+> v1 · MediaPipeline · First link enabled successfully  
+> v1 → v2 · Next link  
+> v2 · MediaPipeline · Second link enabling fails  
+> v2 → v3 · Stop immediately  
+> v3 · PipelineHandlerISI · Return error, first link left enabled
+
+## Propagating and comparing formats from the first link
+
+In the illustrative configuration, even if the sensor can produce the requested size, the formatter can adjust it to another size. A format-setting function succeeding and the requested format being applied are different things.
+
+`imx8-isi` first calls `sensor->setFormat` and then runs `MediaPipeline::configure`. At the first link, the sensor setup result is requested as is on the sink pad. At later links, the source pad format is read with `getFormat` and requested on the opposite sink pad with `setFormat`. Calls that pass only a pad number are delegated to stream 0, and the default is `ActiveFormat`.
+
+The returned value is compared with the request as follows.
+
+- If the code or size differs, `-EINVAL` is returned. At that point the adjusted format is already applied to that sink pad, and settings of earlier segments also remain.
+- If only the color space differs, it proceeds without error. If there is a next link, the color space value is overwritten when the next source pad is read. The color space returned at the last link is not overwritten and remains in `format`, and `imx8-isi` reuses this value as the request for the first ISI sink pad setup.
+
+`setFormat` puts `colorSpace` into the kernel request only when it has a value, and sets the CSC flag only for source pads. Sink pad requests therefore do not carry this flag. If the value read is `V4L2_COLORSPACE_DEFAULT`, `colorSpace` is left empty. The design reason for excluding color space from the comparison cannot be confirmed from the provided material.
+
+`simple` has `setupFormats`, which also compares only code and size. However, it uses the `whence` passed as an argument, and skips subdev format setup and comparison when the sink is a video node with `MEDIA_ENT_F_IO_V4L`. `configure` calls this function, after `setupLinks`, with `ActiveFormat`.
+
+After common propagation, `imx8-isi` sets the same `format` variable in turn on all ISI sink pads belonging to the camera. Adjustment results are not compared in this segment, so a value changed by an earlier pipe becomes the request for the next pipe. No value comparison is visible in the subsequent ISI source pad and capture setup either.
+
+### Two outcomes of format comparison
+
+The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
+
+> Two outcomes of format comparison  
+> MediaPipeline · Set format on sink pad  
+> setFormat call succeeds  
+> Match  
+> Mismatch  
+> MediaPipeline · Allow color  
+> space difference and continue  
+> Code and size both match  
+> MediaPipeline · Leave  
+> adjusted format, return  
+> EINVAL  
+> Code or size differs  
+> The first link uses the sensor setup result as the request. If there is no  
+> next link, the returned color space remains in format and is used in  
+> imx8-isi's ISI sink pad setup request.  
+> v1 · MediaPipeline · Set format on sink pad  
+> v1 → v2 · Match  
+> v1 → v3 · Mismatch  
+> v2 · MediaPipeline · Allow color space difference and continue  
+> v3 · MediaPipeline · Leave adjusted format, return EINVAL
+
+## State after failure, traced in two callers
+
+If the second link in the illustrative configuration fails because the size was adjusted, the enabled links, the sensor configuration, formats of earlier segments and the adjusted sink format can remain. No handling that reverts them is visible in the provided code. Check the remaining software state separately for each caller.
+
+**The `imx8-isi` caller** clears `enabledStreams_` after all ISI sink setup has finished.
+
+| Failure point | `enabledStreams_` |
+| --- | --- |
+| From link enabling through ISI sink setup | Previous list remains |
+| During the per-stream setup loop | Empty, or only successful streams remain |
+
+**The `simple` caller** calls `setupLinks` then `setupFormats` and returns on a negative result. If `setupFormats` fails, links have already been set up, and the later updates of `ScalerCropMaximum` and `scalerCrop_` are not reached.
+
+`setupFormats` configures the sensor first, so a failure during `ActiveFormat` propagation can leave the sensor configuration and formats of earlier segments. If the code and size comparison failed, the adjusted sink format also remains. No recovery handling is visible in the provided code.
+
+`rkisp1`, which uses the same common propagation, also needs care. After link setup it updates `isRaw_` and `usesDewarper_` and configures the sensor, so these values are not reverted even if `pipe_.configure` fails.
+
+The upper-level `Camera::configure` ends immediately when the handler returns failure. `activeStreams_`, each stream's `configuration_` and the camera state are not updated. In contrast, the stream pointers in the configuration passed by the caller were cleared early in the call and then went through validation, so do not assume they hold their original values. The behavior of calling `start` after a failure, and whether the kernel retains the formats, were not confirmed.
+
+### Order in which failure reaches upper callers
+
+Not updating state is different from restoring the hardware.
+
+> Order in which failure reaches upper callers  
+> UML / Activity  
+> MediaPipeline · Return format mismatch error  
+> Code or size differs  
+> \[Propagate error\]  
+> PipelineHandlerISI · Return with previous  
+> stream list kept  
+> Common propagation fails  
+> \[Propagate error\]  
+> Camera · Return without updating camera  
+> state  
+> Handler returns error  
+> Not updating state is different from restoring the hardware.  
+> v1 · MediaPipeline · Return format mismatch error  
+> v1 → v2 · Propagate error  
+> v2 · PipelineHandlerISI · Return with previous stream list kept  
+> v2 → v3 · Propagate error  
+> v3 · Camera · Return without updating camera state
+
+## What the tests cover
+
+Distinguish the checks written in test code from the checks actually executed. The inactive routes and color space differences of the illustrative configuration are not targets of the tests below.
+
+| Test | What the code is meant to check | Provided execution result |
+| --- | --- | --- |
+| `color-space` | Conversion between `ColorSpace` and strings | `OK` |
+| `media_device_link_test` | Enabling and disabling vimc links, disabling all, refusal to disable an `IMMUTABLE` link | SKIP 77 |
+| `test_formats` | Pad errors of the vimc Scaler and adjustment of unrealistic sizes | SKIP 77 |
+
+SKIP 77 is not a pass. The execution record does not give the reason for skipping. The provided tests do not call the `MediaPipeline` methods `init`, `initLinks` and `configure`. So changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were confirmed by reading code. They are not results verified on real camera hardware.

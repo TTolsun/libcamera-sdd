@@ -3,7 +3,7 @@
 검토용 문서
 
 <details open>
-<summary>이 문서의 용어: pipeline handler, analog crop, binning, skipping 외 17개</summary>
+<summary>이 문서의 용어: pipeline handler, analog crop, binning, skipping 외 19개</summary>
 
 - **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **analog crop**: pixel array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
@@ -21,6 +21,8 @@
 - **Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
+- **media graph**: 카메라를 이루는 장치와 패드, 링크의 연결 관계를 나타낸 그래프입니다.
+- **pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 싱크 패드이고 나가는 쪽이 소스 패드입니다.
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.
 - **Selection API**: 센서의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 인터페이스입니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
