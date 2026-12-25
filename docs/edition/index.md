@@ -42,12 +42,12 @@
 
 Debian/Ubuntu에서는 `g++`나 `clang`, `meson`(1.0.1 이상), `ninja-build`, `pkg-config`, `libyaml-dev`, `python3-yaml`, `python3-ply`, `python3-jinja2`와 `cam`용 `libevent-dev`를 설치하세요. `git clone`으로 받은 `libcamera`에서 `meson setup build`, `ninja -C build install` 뒤 `cam -l`로 목록을 확인하세요.
 
-- [카메라 세션 생성 실패는 어느 단계부터 추적해야 할까요?](first-camera-check-developers.md#reader-guide)
-- [카메라 ID가 모두 중복이면 같은 장치 매칭이 반복될까요?](pipeline-factory-handler-lifetime-developers.md#reader-guide)
-- [콜백 등록 전에 외장 카메라가 빠지면 어디가 위험할까요?](hotplug-exclusive-access-developers.md#reader-guide)
-- [요청한 스트림 일부가 사라지면 어떤 처리 순서를 봐야 할까요?](stream-candidates-pipeline-limits-developers.md#reader-guide)
-- [적용은 성공인데 센서 형식이 다르면 어디부터 확인할까요?](sensor-configuration-validation-developers.md#reader-guide)
-- [링크를 켠 뒤 형식 설정이 실패하면 무엇이 이미 바뀌었을까요?](media-links-format-negotiation-developers.md#reader-guide)
+- [카메라 세션 생성 실패는 어느 단계부터 추적해야 할까요?](first-camera-check-developers.md)
+- [카메라 ID가 모두 중복이면 같은 장치 매칭이 반복될까요?](pipeline-factory-handler-lifetime-developers.md)
+- [콜백 등록 전에 외장 카메라가 빠지면 어디가 위험할까요?](hotplug-exclusive-access-developers.md)
+- [요청한 스트림 일부가 사라지면 어떤 처리 순서를 봐야 할까요?](stream-candidates-pipeline-limits-developers.md)
+- [적용은 성공인데 센서 형식이 다르면 어디부터 확인할까요?](sensor-configuration-validation-developers.md)
+- [링크를 켠 뒤 형식 설정이 실패하면 무엇이 이미 바뀌었을까요?](media-links-format-negotiation-developers.md)
 
 ## 여섯 장의 범위
 

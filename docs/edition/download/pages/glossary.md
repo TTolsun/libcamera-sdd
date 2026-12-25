@@ -6,7 +6,7 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-deadlock) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-line-length) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-pad) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-usb) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-센서) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-포매터) · [ㅎ](#d1-term-형식)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 - **active route**: 한 subdev 내부에서 싱크 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 라우트입니다.
@@ -15,6 +15,7 @@
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - <a id="d1-term-bayer-pattern"></a>**Bayer pattern**: RAW 센서에서 빨강, 초록, 파랑 화소가 배열되는 순서입니다.
 - **binning**: 같은 색의 인접 화소 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- **bit depth**: 화소 값 하나를 나타내는 데 쓰는 비트 수입니다.
 - **bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
 - <a id="d1-term-callback"></a>**Callback**: 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
 - **Camera list (snapshot)**: \`cameras()\`를 호출한 그 순간의 목록을 복사한 것입니다. 사진을 한 장 찍어 둔 것과 같아서, 이후에 장치가 늘거나 줄어도 이미 받은 복사본은 바뀌지 않습니다.
@@ -69,6 +70,7 @@
 - **NXP**: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
 - <a id="d1-term-pad"></a>**pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 싱크 패드이고 나가는 쪽이 소스 패드입니다.
 - **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
+- **pixel array**: 센서에 놓인 전체 화소의 격자입니다. 영상에 쓰지 않는 화소도 포함합니다.
 - **pixel rate**: 센서 출력의 타이밍 계산에 쓰는 초당 화소 수입니다.
 - **Preferred pipeline list**: 시도할 handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
 - **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
@@ -100,3 +102,8 @@
 - <a id="d1-term-weak-reference"></a>**Weak reference**: 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
 - **WSL**: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.
 - <a id="d1-term-yuv"></a>**YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
+- <a id="d1-term-버퍼"></a>**버퍼**: 촬영한 영상 한 장의 데이터를 담는 메모리입니다. 앱과 카메라가 번갈아 사용합니다.
+- <a id="d1-term-센서"></a>**센서**: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- <a id="d1-term-커널"></a>**커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
+- <a id="d1-term-포매터"></a>**포매터**: 센서에서 영상 입력 장치로 가는 경로 중간에서 화소 데이터의 형식을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
+- <a id="d1-term-형식"></a>**형식**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.

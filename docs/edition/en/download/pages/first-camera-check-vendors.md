@@ -7,15 +7,17 @@ English translation · human review pending. Review states below refer to the Ko
 When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.
 
 <details open>
-<summary>Terms in this document: pipeline handler, API, IPU3, NXP, and 3 more</summary>
+<summary>Terms in this document: pipeline handler, API, kernel, IPU3, and 5 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 
 Other terms can be found in the Glossary.
 

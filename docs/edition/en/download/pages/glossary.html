@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Glossary</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
 <p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
-<p>Jump to: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-line-length">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pad">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a></p>
+<p>Jump to: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-line-length">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pad">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a> · <a href="#d1-term-버퍼">ㅂ</a> · <a href="#d1-term-센서">ㅅ</a> · <a href="#d1-term-커널">ㅋ</a> · <a href="#d1-term-포매터">ㅍ</a> · <a href="#d1-term-형식">ㅎ</a></p>
 <ul>
 <li><strong id="d1-term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
 <li><strong id="d1-term-active-route">active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
@@ -15,6 +15,7 @@
 <li><strong id="d1-term-api">API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong id="d1-term-bayer-pattern">Bayer pattern</strong>: The order in which red, green, and blue pixels are arranged in a RAW sensor.</li>
 <li><strong id="d1-term-binning">binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
+<li><strong id="d1-term-bit-depth">bit depth</strong>: The number of bits used to represent one pixel value.</li>
 <li><strong id="d1-term-buffercount">bufferCount</strong>: A configuration value giving the number of buffers to use for one stream.</li>
 <li><strong id="d1-term-callback">Callback</strong>: A function registered in advance to be called when a state change occurs.</li>
 <li><strong id="d1-term-camera-list-snapshot">Camera list (snapshot)</strong>: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.</li>
@@ -69,6 +70,7 @@
 <li><strong id="d1-term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
 <li><strong id="d1-term-pad">pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong id="d1-term-pipeline-handler">pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong id="d1-term-pixel-array">pixel array</strong>: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.</li>
 <li><strong id="d1-term-pixel-rate">pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong id="d1-term-preferred-pipeline-list">Preferred pipeline list</strong>: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.</li>
 <li><strong id="d1-term-present">PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
@@ -100,6 +102,11 @@
 <li><strong id="d1-term-weak-reference">Weak reference</strong>: A reference that points to a target but does not extend the lifetime of the target.</li>
 <li><strong id="d1-term-wsl">WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong id="d1-term-yuv">YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
+<li><strong id="d1-term-버퍼">Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
+<li><strong id="d1-term-센서">Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
+<li><strong id="d1-term-커널">Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
+<li><strong id="d1-term-포매터">Formatter</strong>: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.</li>
+<li><strong id="d1-term-형식">Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 </ul></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';

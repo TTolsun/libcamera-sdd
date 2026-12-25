@@ -6,12 +6,16 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Conditions and Stop Criteria for Simultaneous Raw and Preview Capture</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On <code>imx8-isi</code>, increasing the number of cameras can lower the upper limit of streams available to one camera.</p>
 <details open class="page-terms">
-<summary>Terms in this document: Raw, YUV, RGB, VC4 and 1 more</summary>
+<summary>Terms in this document: Raw, format, sensor, YUV, and 5 more</summary>
 <ul>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
 <li><strong>RGB</strong>: A way of representing the color of each pixel by combining red, green, and blue components.</li>
+<li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>VC4</strong>: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.</li>
+<li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
 <li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>

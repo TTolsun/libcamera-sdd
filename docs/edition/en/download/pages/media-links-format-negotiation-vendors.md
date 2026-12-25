@@ -7,8 +7,16 @@ English translation · human review pending. Review states below refer to the Ko
 A required link may still be disabled even after path setup fails once and is retried. In this case, check the actual device state before increasing the retry count.
 
 <details open>
-<summary>Terms in this document: ISI, RGB, SKIP</summary>
+<summary>Terms in this document: media link, format, kernel, pad, and 7 others</summary>
 
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
