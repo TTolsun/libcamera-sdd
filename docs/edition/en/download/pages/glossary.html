@@ -6,9 +6,10 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Glossary</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
 <p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
-<p>Jump to: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-line-length">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pipeline-handler">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a></p>
+<p>Jump to: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-deadlock">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-line-length">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-pad">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-usb">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a></p>
 <ul>
 <li><strong id="d1-term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
+<li><strong id="d1-term-active-route">active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
 <li><strong id="d1-term-ai">AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong id="d1-term-analog-crop">analog crop</strong>: Selecting the portion of the pixel array's active area that the sensor reads out.</li>
 <li><strong id="d1-term-api">API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
@@ -21,7 +22,10 @@
 <li><strong id="d1-term-cameramanager">CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong id="d1-term-camerasensorhelper">CameraSensorHelper</strong>: A component that converts between a sensor-specific gain code and the actual gain multiplier.</li>
 <li><strong id="d1-term-camerasession">CameraSession</strong>: The object that the `cam` program creates to select, acquire and configure one camera.</li>
+<li><strong id="d1-term-candidate-path">candidate path</strong>: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.</li>
+<li><strong id="d1-term-color-space">color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
 <li><strong id="d1-term-crossbar">crossbar</strong>: A switching device that connects multiple sensor inputs to ISI pipes.</li>
+<li><strong id="d1-term-csc">CSC</strong>: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.</li>
 <li><strong id="d1-term-deadlock">Deadlock</strong>: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.</li>
 <li><strong id="d1-term-debug">DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
 <li><strong id="d1-term-deferred-deletion">Deferred deletion</strong>: A method that does not delete an object immediately, but requests that its owning thread delete it later.</li>
@@ -33,6 +37,7 @@
 <li><strong id="d1-term-dw100">DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong id="d1-term-ebusy">EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong id="d1-term-einval">EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
+<li><strong id="d1-term-enolink">ENOLINK</strong>: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.</li>
 <li><strong id="d1-term-eusers">EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
 <li><strong id="d1-term-external">EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong id="d1-term-facing">Facing</strong>: A value indicating whether a camera is reported as front, back, or external.</li>
@@ -45,6 +50,7 @@
 <li><strong id="d1-term-hblank">HBLANK</strong>: The horizontal blanking added after the visible pixels in one line.</li>
 <li><strong id="d1-term-hotplug">Hotplug</strong>: Connecting or disconnecting a device while the system is running.</li>
 <li><strong id="d1-term-id">ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong id="d1-term-immutable-link">immutable link</strong>: A link whose enabled state cannot be changed from user space.</li>
 <li><strong id="d1-term-ipa">IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
 <li><strong id="d1-term-ipu3">IPU3</strong>: The third generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
 <li><strong id="d1-term-ipu6">IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
@@ -55,9 +61,12 @@
 <li><strong id="d1-term-match">match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong id="d1-term-media-bus-code">media bus code</strong>: A value representing the data format exchanged between a sensor and hardware blocks.</li>
 <li><strong id="d1-term-media-entity">Media entity</strong>: A building block of the graph of a media device.</li>
+<li><strong id="d1-term-media-graph">media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
+<li><strong id="d1-term-media-link">media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
 <li><strong id="d1-term-mediadevice">MediaDevice</strong>: An object that represents one kernel media device inside libcamera.</li>
 <li><strong id="d1-term-not_present">NOT_PRESENT</strong>: A status value that tells the framework a camera is gone.</li>
 <li><strong id="d1-term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
+<li><strong id="d1-term-pad">pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong id="d1-term-pipeline-handler">pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong id="d1-term-pixel-rate">pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
 <li><strong id="d1-term-preferred-pipeline-list">Preferred pipeline list</strong>: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.</li>

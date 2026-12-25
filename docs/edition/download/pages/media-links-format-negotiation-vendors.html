@@ -1,0 +1,137 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>링크 활성화와 형식 협상</title><link rel="stylesheet" href="../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../media-links-format-negotiation-vendors.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="media-links-format-negotiation-vendors.md" download="media-links-format-negotiation-vendors.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>링크 활성화와 형식 협상</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><details open class="page-terms">
+<summary>이 문서의 용어: ISI, RGB, SKIP</summary>
+<ul>
+<li><strong>ISI</strong>: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.</li>
+<li><strong>RGB</strong>: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 화소의 색을 나타내는 방식입니다.</li>
+<li><strong>SKIP</strong>: 필요한 조건이 갖추어지지 않아 시험의 검증을 건너뛰었음을 나타내며 통과를 뜻하지 않는 결과 표시입니다.</li>
+</ul>
+<p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
+</details>
+<h2 id="d1-vendor-candidate-and-active-route">후보 경로, 활성 라우트, 켜진 링크를 따로 확인하기</h2>
+<p>다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 센서가 포매터에 연결되어 있고, 포매터의 소스 패드 두 개가 각각 링크 A와 링크 B로 <code>crossbar</code>에 이어져 있다고 가정하겠습니다. 탐색이 도달한 싱크 패드에서 A 쪽으로 가는 라우트만 활성이면 탐색 후보는 A뿐입니다. 그렇다고 A 링크가 켜졌다는 뜻은 아닙니다. 또한 A 링크를 켜고 형식을 요청해도 장치가 그 형식을 그대로 받아들인다는 보장은 없습니다.</p>
+<p>따라서 다음 세 가지 값을 따로 확인해야 합니다.</p>
+<ol>
+<li><strong>라우트 상태:</strong> 장치 안에서 어느 싱크 패드와 소스 패드가 활성으로 이어져 있는지 확인합니다.</li>
+<li><strong>링크 상태:</strong> 장치 사이의 링크에 <code>MEDIA_LNK_FL_ENABLED</code>와 <code>MEDIA_LNK_FL_IMMUTABLE</code> 플래그가 있는지 확인합니다.</li>
+<li><strong>실제 형식:</strong> 각 패드에서 다시 읽은 코드, 크기, 색 공간을 확인합니다.</li>
+</ol>
+<p>첫 진입점은 <code>PipelineHandlerISI::match</code>가 호출하는 <code>MediaPipeline::init</code>입니다. 이 함수는 경로를 기록할 뿐이며 링크와 라우트를 바꾸지 않습니다. 비활성 라우트가 항상 후보에서 제외되는 것도 아닙니다. 도달한 싱크 패드에서 출발하는 활성 라우트를 얻지 못하면 모든 소스 패드가 후보가 됩니다. 라우팅을 지원하지 않는 경우, 이 싱크 패드의 활성 라우트가 없는 경우, 장치 열기나 조회가 실패한 경우, 라우트의 소스 패드 번호가 잘못된 경우가 여기에 해당합니다. 다른 싱크 패드에 활성 라우트가 있어도 결과는 같습니다. 그러므로 경로 탐색에 성공했다는 사실만으로 라우트가 올바르다고 판단해서는 안 됩니다.</p>
+<p>ISI에서는 장치 상태가 다음 세 시점에 나누어 정해집니다.</p>
+<ol>
+<li><code>match</code>는 경로를 기록하고 <code>crossbar</code>에 적용할 라우트 표를 만들어 둡니다. 이때는 <code>crossbar</code> 장치에 표를 쓰지 않습니다.</li>
+<li>handler를 처음 획득할 때 <code>acquireDevice</code>가 <code>setRouting</code>으로 표를 적용합니다. <code>setRouting</code>이 실패하면 카메라 획득도 실패합니다. 이미 획득한 카메라가 있으면 다시 적용하지 않습니다.</li>
+<li><code>configure</code>는 <code>initLinks</code>로 링크를 켠 다음에 센서 형식을 설정하여 전파합니다.</li>
+</ol>
+<p>따라서 <code>crossbar</code> 라우트는 획득이 성공한 뒤에, 링크와 형식은 <code>configure</code>가 성공한 뒤에 읽어 판정합니다. <code>configure</code> 전에 링크가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.</p>
+<p>색 공간 요구는 별도로 검증해야 합니다. 공통 형식 전파는 코드와 크기만 비교하므로 색 공간이 달라도 통과합니다. 요구하는 색 공간이 있다면 <code>ActiveFormat</code>으로 패드마다 읽어 비교하십시오. 드라이버가 <code>V4L2_COLORSPACE_DEFAULT</code>를 돌려주면 <code>colorSpace</code>는 <code>std::nullopt</code>가 됩니다. 알 수 없는 코드에 기본값이 아닌 색 공간이 붙어 있으면 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.</p>
+<h3 id="d1-fig-vendor-candidate-and-active-route">라우트 조회 결과에 따른 후보</h3>
+<p>구성 예시입니다. 후보 선택은 링크가 켜졌는지와 관계가 없습니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="라우트 조회 결과에 따른 후보" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 426" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="426" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">라우트 조회 결과에 따른 후보</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>MediaPipeline · 포매터의 활성 라우트 조회</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · 포매터의 활성 라우트 조회</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">싱크 패드를 통해 포매터에 도달함</text></g><g class="node" data-refs="v1&gt;v2"><title>A만 활성</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">A만 활성</text></g><g class="node" data-refs="v1&gt;v3"><title>이 싱크의 활성 라우트를 얻지 못함</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">이 싱크의 활성 라우트를 얻지 못함</text></g><g class="node" data-refs="v2"><title>MediaPipeline · 링크 A만 후보로 선택</title><rect x="26.0" y="229" width="362" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">MediaPipeline · 링크 A만 후보로</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">선택</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">도달한 싱크 패드 기준으로 A 쪽 활성</text><text x="207.0" y="337" text-anchor="middle" font-size="15" fill="white" font-weight="500">라우트만 얻음</text></g><g class="node" data-refs="v3"><title>MediaPipeline · 링크 A와 B를 모두 후보로 확장</title><rect x="404.0" y="229" width="362" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">MediaPipeline · 링크 A와 B를</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">모두 후보로 확장</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">도달한 싱크 패드 기준으로 활성 라우트를</text><text x="585.0" y="337" text-anchor="middle" font-size="15" fill="white" font-weight="500">얻지 못함</text></g></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">구성 예시입니다. 후보 선택은 링크가 켜졌는지와 관계가 없습니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;MediaPipeline · 포매터의 활성 라우트 조회&quot;]
+  v2[&quot;MediaPipeline · 링크 A만 후보로 선택&quot;]
+  v3[&quot;MediaPipeline · 링크 A와 B를 모두 후보로 확장&quot;]
+  v1 --&gt;|&quot;A만 활성&quot;| v2
+  v1 --&gt;|&quot;이 싱크의 활성 라우트를 얻지 못함&quot;| v3</code></pre>
+<h2 id="d1-vendor-retry-and-test-trust">실패한 뒤 재시도하기 전에 확인할 것</h2>
+<p>구성 예시에서 센서 쪽 링크는 켜졌는데 <code>crossbar</code> 쪽 링크에서 실패했다고 가정하겠습니다. <code>MediaPipeline::initLinks</code>는 먼저 켠 링크를 끄지 않고 오류를 반환합니다. 형식 전파에서 실패한 경우에도 이미 적용된 설정을 되돌리는 처리는 보이지 않습니다. 실패는 원상 복구를 의미하지 않습니다.</p>
+<p><code>MediaLink::flags()</code>는 장치를 다시 조회하지 않고 libcamera가 저장해 둔 값을 반환합니다. 이 값은 <code>setEnabled</code>가 성공할 때 갱신됩니다. 따라서 <code>flags()</code>만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.</p>
+<p>재시도하기 전에는 다음 순서로 확인하십시오.</p>
+<ol>
+<li>실패한 단계를 로그와 반환값으로 구분합니다.</li>
+<li><code>media-ctl -p</code>처럼 커널에 다시 조회하는 방법으로 실제 링크 상태를 확인합니다. 라우트와 활성 형식도 장치에서 다시 조회합니다.</li>
+<li>조회한 링크 상태를 <code>flags()</code> 값과 비교합니다.</li>
+<li>사용하는 handler가 재시도 때 링크를 어떻게 다루는지 확인합니다.</li>
+</ol>
+<p><code>MediaPipeline::initLinks</code>는 캐시에 켜짐으로 기록된 링크를 건너뜁니다. 그러므로 캐시는 켜짐인데 장치는 꺼짐이면 <code>initLinks</code>만 재시도해서는 그 링크가 다시 켜지지 않는다고 추론됩니다.</p>
+<p>이때 검토할 조치는 <code>rkisp1</code>의 방식입니다. <code>disableLinks</code>로 변경 가능한 링크를 모두 꺼서 장치 상태와 캐시를 맞춘 뒤 필요한 링크를 다시 켭니다. 다만 <code>disableLinks</code>는 media device 전체에 적용되므로, 같은 media device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다. <code>simple</code>은 경쟁 링크를 끄면서 경로를 설정하므로 handler마다 남는 상태가 다릅니다.</p>
+<p><code>Camera::configure</code>가 실패해도 카메라 상태는 갱신되지 않습니다. 이전 상태가 Configured였더라도 하드웨어가 이전 구성으로 돌아갔다는 뜻은 아닙니다.</p>
+<p>제공된 시험 결과는 다음과 같이 읽어야 합니다.</p>
+<ul>
+<li><code>color-space</code>는 <code>OK</code>입니다. 다만 <code>ColorSpace</code>와 문자열 사이의 변환을 검사할 뿐이며 패드 사이의 형식 협상은 검사하지 않습니다.</li>
+<li><code>media_device_link_test</code>는 SKIP 77입니다. 링크 플래그 변경은 이 실행에서 검증되지 않았습니다.</li>
+<li><code>test_formats</code>도 SKIP 77입니다. 크기 보정은 이 실행에서 검증되지 않았습니다.</li>
+</ul>
+<p>실제 카메라 하드웨어도 검증되지 않았습니다. 자사 보드에서는 활성화 실패, 비활성 라우트, 색 공간만 다른 형식을 각각 시험 항목으로 두어야 합니다.</p>
+<h3 id="d1-fig-vendor-retry-and-test-trust">재시도 전 확인 순서</h3>
+<p>권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="재시도 전 확인 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 713" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="713" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">재시도 전 확인 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 활동 다이어그램</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>개발자 · 실패한 단계와 반환값 확인</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">개발자 · 실패한 단계와 반환값 확인</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">구성 호출이 실패함</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>장치 재조회</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[장치 재조회]</text></g><g class="node" data-refs="v2"><title>개발자 · 링크와 라우트와 형식을 커널에서 다시 조회</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">개발자 · 링크와 라우트와 형식을 커널에서 다시 조회</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">실패 단계를 구분함</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>캐시 대조</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[캐시 대조]</text></g><g class="node" data-refs="v3"><title>개발자 · 조회한 링크 상태와 flags() 캐시 비교</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">개발자 · 조회한 링크 상태와 flags() 캐시 비교</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">실제 장치 상태를 파악함</text></g><path d="M396 477V532m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>복구 방법 검토</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[복구 방법 검토]</text></g><g class="node" data-refs="v4"><title>개발자 · handler의 링크 재설정 방식 확인</title><rect x="136" y="534" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="559" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">개발자 · handler의 링크 재설정 방식 확인</text><text x="396" y="587" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">캐시와 장치의 일치 여부를 파악함</text></g><path d="M396 600V623m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="635" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 628l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 656H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="680" r="3" fill="#c22e09"/><text x="47" y="685" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;개발자 · 실패한 단계와 반환값 확인&quot;]
+  v2[&quot;개발자 · 링크와 라우트와 형식을 커널에서 다시 조회&quot;]
+  v3[&quot;개발자 · 조회한 링크 상태와 flags#40;#41; 캐시 비교&quot;]
+  v4[&quot;개발자 · handler의 링크 재설정 방식 확인&quot;]
+  v1 --&gt;|&quot;장치 재조회&quot;| v2
+  v2 --&gt;|&quot;캐시 대조&quot;| v3
+  v3 --&gt;|&quot;복구 방법 검토&quot;| v4</code></pre></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>

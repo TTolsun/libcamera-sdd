@@ -1,0 +1,216 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Enabling and Format Negotiation</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../media-links-format-negotiation-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="media-links-format-negotiation-developers.md" download="media-links-format-negotiation-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Link Enabling and Format Negotiation</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><details open class="page-terms">
+<summary>Terms in this document: media graph, ISI, CSC, subdev and 2 more</summary>
+<ul>
+<li><strong>media graph</strong>: A graph showing how the devices, pads and links that make up a camera are connected.</li>
+<li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
+<li><strong>CSC</strong>: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.</li>
+<li><strong>subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
+<li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
+<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-dev-route-candidates-and-call-order">How active routes affect candidates and call order</h2>
+<p>As an illustrative configuration, place a sensor, a formatter and <code>crossbar</code> in sequence, and assume the formatter has two source pads. Path selection, route application and format negotiation run at different times. In <code>imx8-isi</code>, <code>match</code> calls <code>MediaPipeline::init</code> for each sensor to record a path. On camera acquisition, <code>acquireDevice</code> applies the <code>crossbar</code> route, and after that <code>configure</code> enables links and then propagates formats.</p>
+<p><code>imx8-isi</code> uses <code>MediaPipeline::init</code>, which does not look at a link's <code>ENABLED</code> flag and does not change link state. So a disabled link is not removed from the candidates, and being a candidate does not mean a link is enabled.</p>
+<p>Discovery is breadth-first, so it finds the path with the fewest devices. The starting sensor has no incoming sink pad, so all its source pads are examined. From the next device on, <code>routedSourcePads</code> checks the active routes of the incoming sink pad.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Route situation</th>
+<th>Discovery candidates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Only the A side active</td>
+<td>Link A only</td>
+</tr>
+<tr>
+<td>Both sides inactive</td>
+<td>Both A and B</td>
+</tr>
+<tr>
+<td>Device open or route query fails</td>
+<td>Both A and B</td>
+</tr>
+<tr>
+<td>Streams not supported</td>
+<td>Both A and B</td>
+</tr>
+<tr>
+<td>Route has an invalid source pad number</td>
+<td>Collected results discarded; both A and B</td>
+</tr>
+</tbody>
+</table></div>
+<p>If a route exists but points to the wrong side, only that side is explored. If the target is then not reached, <code>-ENOLINK</code> is returned and the discarded candidates are not examined again. <code>match</code> skips that sensor. Comparison uses only the sink pad number and the <code>ACTIVE</code> flag, not stream numbers. When two paths have the same number of devices, the parent recorded first remains. The order of candidates narrowed by routes follows the order of the routing table.</p>
+<p>Discovery ends on reaching <code>crossbar</code>, so the routes of <code>crossbar</code> itself are not used for candidate selection. After discovery succeeds, <code>match</code> adds active route entries for <code>crossbar</code> to <code>routing_</code>.</p>
+<p>In <code>match</code> this table is only collected. It is applied to the device in <code>acquireDevice</code>, which calls <code>crossbar_-&gt;setRouting</code> when this handler currently has no acquired cameras (when <code>useCount()</code> is 0). If application fails, <code>acquireDevice</code> returns <code>false</code> and acquisition fails, so it cannot proceed to <code>configure</code>. If a camera is already acquired, the routes are not applied again and <code>true</code> is returned.</p>
+<p>If routes at the discovery stage are absent or wrong, the candidates differ. If discovery fails, the camera for that sensor is not registered, so no acquisition or <code>configure</code> follows for that camera.</p>
+<p>Two more points need care. First, inferring from the source, if the same device enters the queue twice through different sink pads, a parent combination that is not connected by an actual route may be recorded. This was not reproduced. Second, in <code>simple</code>, <code>routedSourcePads</code> on meeting an invalid source pad only logs a warning and adds a null pointer to the list. Its behavior differs from the common implementation, and the later effect could not be confirmed because the body of the discovery was not provided.</p>
+<h3 id="d1-fig-dev-route-candidates-and-call-order">imx8-isi discovery, acquisition and configuration order</h3>
+<p>Call order through the first acquisition in the illustrative configuration, not a measured execution record.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="imx8-isi discovery, acquisition and configuration order" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 946" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="946" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">imx8-isi discovery, acquisition and configuration order</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>PipelineHandlerISI · Discover and record path in match</title><rect x="136" y="165" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">PipelineHandlerISI · Discover and record</text><text x="396" y="218" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">path in match</text><text x="396" y="246" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Sensor processed</text></g><path d="M396 259V314m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="267" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Camera acquisition request</title><text x="396" y="284" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Camera acquisition request]</text></g><g class="node" data-refs="v2"><title>PipelineHandlerISI · Apply crossbar route in acquireDevice</title><rect x="136" y="316" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="341" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">PipelineHandlerISI · Apply crossbar route</text><text x="396" y="369" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">in acquireDevice</text><text x="396" y="397" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">No acquired cameras</text></g><path d="M396 410V465m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="418" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Acquisition succeeds</title><text x="396" y="435" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Acquisition succeeds]</text></g><g class="node" data-refs="v3"><title>MediaPipeline · Enable links with initLinks</title><rect x="136" y="467" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="492" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · Enable links with initLinks</text><text x="396" y="520" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">configure called after successful acquisition</text></g><path d="M396 533V588m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="541" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Success</title><text x="396" y="558" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Success]</text></g><g class="node" data-refs="v4"><title>CameraSensor · Set sensor format</title><rect x="136" y="590" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="615" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraSensor · Set sensor format</text><text x="396" y="643" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Link enabling succeeds</text></g><path d="M396 656V711m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="664" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v4&gt;v5"><title>Success</title><text x="396" y="681" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Success]</text></g><g class="node" data-refs="v5"><title>MediaPipeline · Propagate format from first link</title><rect x="136" y="713" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="738" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · Propagate format from first</text><text x="396" y="766" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">link</text><text x="396" y="794" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Sensor setup succeeds</text></g><path d="M396 807V830m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="842" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 835l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 863H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="887" r="3" fill="#c22e09"/><text x="47" y="892" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Call order through the first acquisition in the illustrative configuration,</text><text x="47" y="918" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">not a measured execution record.</text></svg></pre>
+<h2 id="d1-dev-link-activation-callers">Callers that enable links and the state after the first failure</h2>
+<p>The path in the illustrative configuration has a first link from the sensor to the formatter and a second link from the formatter to <code>crossbar</code>. When <code>PipelineHandlerISI::configure</code> calls <code>initLinks</code>, links are processed in order starting from the sensor side.</p>
+<p>Links already recorded as enabled are skipped. For a disabled link, <code>setEnabled</code> is called, and the cached flag is updated only if the kernel request in <code>MediaDevice::setupLink</code> succeeds. If the request fails, <code>-errno</code> is returned and that link's flag is unchanged. If the second link fails, the first stays enabled, later links are not attempted, and sensor format setup is not entered. This function does not disable competing links.</p>
+<p>Other handlers use a different order.</p>
+<ul>
+<li><strong><code>rkisp1</code>:</strong> <code>configure</code> calls the handler's <code>initLinks</code>. This function disables all modifiable links with <code>disableLinks</code>, enables the sensor path, then activates only the path (main path or self path) corresponding to the streams in the configuration. The self path is considered only when the device has one. A later failure does not restore the previous link configuration. A failure partway through disabling leaves only some links disabled. For an unknown stream, <code>-EINVAL</code> is returned after links have been changed.</li>
+<li><strong><code>simple</code>:</strong> calls, during initialization and in <code>configure</code>, the function <code>setupLinks</code>. For each device, it disables enabled links other than the incoming one and enables the incoming link. <code>IMMUTABLE</code> links are not disabled, and on devices that support routing only the sink and source pads of the path are cleaned up. Because links of the next segment can be temporarily disabled, we infer that a failure in between can leave the path broken.</li>
+</ul>
+<p>The statement in the path discovery section that 'discovery does not change link state' applies to <code>MediaPipeline::init</code>. <code>simple</code> calls <code>setupLinks</code> during initialization, so do not apply that statement to the whole of <code>simple</code> initialization.</p>
+<p>When checking actual link state after a failure, do not rely on cached flags alone; query the device again. The order below is a proposed inspection procedure and was not run on a real device.</p>
+<ol>
+<li>Identify the failed link in the error log.</li>
+<li>Query the current state with a tool that reads the kernel's media graph afresh, such as <code>media-ctl -p</code>.</li>
+<li>Check <code>ENABLED</code> in path order starting from the sensor-side link, and also check other links that should be disabled.</li>
+</ol>
+<h3 id="d1-fig-dev-link-activation-callers">When the second link fails</h3>
+<p>A failure case in the illustrative configuration. No automatic recovery step is visible.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="When the second link fails" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 672" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="672" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">When the second link fails</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>MediaPipeline · First link enabled successfully</title><rect x="136" y="165" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · First link enabled</text><text x="396" y="218" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">successfully</text><text x="396" y="246" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">First link was disabled</text></g><path d="M396 259V314m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="267" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Next link</title><text x="396" y="284" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Next link]</text></g><g class="node" data-refs="v2"><title>MediaPipeline · Second link enabling fails</title><rect x="136" y="316" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="341" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · Second link enabling fails</text><text x="396" y="369" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Kernel request returns error</text></g><path d="M396 382V437m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="390" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Stop immediately</title><text x="396" y="407" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Stop immediately]</text></g><g class="node" data-refs="v3"><title>PipelineHandlerISI · Return error, first link left enabled</title><rect x="136" y="439" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="464" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">PipelineHandlerISI · Return error, first</text><text x="396" y="492" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">link left enabled</text><text x="396" y="520" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">initLinks fails</text></g><path d="M396 533V556m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="568" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 561l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 589H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="613" r="3" fill="#c22e09"/><text x="47" y="618" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A failure case in the illustrative configuration. No automatic recovery</text><text x="47" y="644" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">step is visible.</text></svg></pre>
+<h2 id="d1-dev-format-propagation-and-color-space">Propagating and comparing formats from the first link</h2>
+<p>In the illustrative configuration, even if the sensor can produce the requested size, the formatter can adjust it to another size. A format-setting function succeeding and the requested format being applied are different things.</p>
+<p><code>imx8-isi</code> first calls <code>sensor-&gt;setFormat</code> and then runs <code>MediaPipeline::configure</code>. At the first link, the sensor setup result is requested as is on the sink pad. At later links, the source pad format is read with <code>getFormat</code> and requested on the opposite sink pad with <code>setFormat</code>. Calls that pass only a pad number are delegated to stream 0, and the default is <code>ActiveFormat</code>.</p>
+<p>The returned value is compared with the request as follows.</p>
+<ul>
+<li>If the code or size differs, <code>-EINVAL</code> is returned. At that point the adjusted format is already applied to that sink pad, and settings of earlier segments also remain.</li>
+<li>If only the color space differs, it proceeds without error. If there is a next link, the color space value is overwritten when the next source pad is read. The color space returned at the last link is not overwritten and remains in <code>format</code>, and <code>imx8-isi</code> reuses this value as the request for the first ISI sink pad setup.</li>
+</ul>
+<p><code>setFormat</code> puts <code>colorSpace</code> into the kernel request only when it has a value, and sets the CSC flag only for source pads. Sink pad requests therefore do not carry this flag. If the value read is <code>V4L2_COLORSPACE_DEFAULT</code>, <code>colorSpace</code> is left empty. The design reason for excluding color space from the comparison cannot be confirmed from the provided material.</p>
+<p><code>simple</code> has <code>setupFormats</code>, which also compares only code and size. However, it uses the <code>whence</code> passed as an argument, and skips subdev format setup and comparison when the sink is a video node with <code>MEDIA_ENT_F_IO_V4L</code>. <code>configure</code> calls this function, after <code>setupLinks</code>, with <code>ActiveFormat</code>.</p>
+<p>After common propagation, <code>imx8-isi</code> sets the same <code>format</code> variable in turn on all ISI sink pads belonging to the camera. Adjustment results are not compared in this segment, so a value changed by an earlier pipe becomes the request for the next pipe. No value comparison is visible in the subsequent ISI source pad and capture setup either.</p>
+<h3 id="d1-fig-dev-format-propagation-and-color-space">Two outcomes of format comparison</h3>
+<p>The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Two outcomes of format comparison" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 480" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="480" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Two outcomes of format comparison</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>MediaPipeline · Set format on sink pad</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · Set format on sink pad</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">setFormat call succeeds</text></g><g class="node" data-refs="v1&gt;v2"><title>Match</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Match</text></g><g class="node" data-refs="v1&gt;v3"><title>Mismatch</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Mismatch</text></g><g class="node" data-refs="v2"><title>MediaPipeline · Allow color space difference and continue</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">MediaPipeline · Allow color</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">space difference and continue</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Code and size both match</text></g><g class="node" data-refs="v3"><title>MediaPipeline · Leave adjusted format, return EINVAL</title><rect x="404.0" y="229" width="362" height="126" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">MediaPipeline · Leave</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">adjusted format, return</text><text x="585.0" y="311" text-anchor="middle" font-size="17" fill="white" font-weight="700">EINVAL</text><text x="585.0" y="339" text-anchor="middle" font-size="15" fill="white" font-weight="500">Code or size differs</text></g></g><path d="M24 371H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="395" r="3" fill="#c22e09"/><text x="47" y="400" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The first link uses the sensor setup result as the request. If there is no</text><text x="47" y="426" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">next link, the returned color space remains in format and is used in</text><text x="47" y="452" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">imx8-isi&#x27;s ISI sink pad setup request.</text></svg></pre>
+<h2 id="d1-dev-state-after-configure-failure">State after failure, traced in two callers</h2>
+<p>If the second link in the illustrative configuration fails because the size was adjusted, the enabled links, the sensor configuration, formats of earlier segments and the adjusted sink format can remain. No handling that reverts them is visible in the provided code. Check the remaining software state separately for each caller.</p>
+<p><strong>The <code>imx8-isi</code> caller</strong> clears <code>enabledStreams_</code> after all ISI sink setup has finished.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Failure point</th>
+<th><code>enabledStreams_</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>From link enabling through ISI sink setup</td>
+<td>Previous list remains</td>
+</tr>
+<tr>
+<td>During the per-stream setup loop</td>
+<td>Empty, or only successful streams remain</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The <code>simple</code> caller</strong> calls <code>setupLinks</code> then <code>setupFormats</code> and returns on a negative result. If <code>setupFormats</code> fails, links have already been set up, and the later updates of <code>ScalerCropMaximum</code> and <code>scalerCrop_</code> are not reached.</p>
+<p><code>setupFormats</code> configures the sensor first, so a failure during <code>ActiveFormat</code> propagation can leave the sensor configuration and formats of earlier segments. If the code and size comparison failed, the adjusted sink format also remains. No recovery handling is visible in the provided code.</p>
+<p><code>rkisp1</code>, which uses the same common propagation, also needs care. After link setup it updates <code>isRaw_</code> and <code>usesDewarper_</code> and configures the sensor, so these values are not reverted even if <code>pipe_.configure</code> fails.</p>
+<p>The upper-level <code>Camera::configure</code> ends immediately when the handler returns failure. <code>activeStreams_</code>, each stream's <code>configuration_</code> and the camera state are not updated. In contrast, the stream pointers in the configuration passed by the caller were cleared early in the call and then went through validation, so do not assume they hold their original values. The behavior of calling <code>start</code> after a failure, and whether the kernel retains the formats, were not confirmed.</p>
+<h3 id="d1-fig-dev-state-after-configure-failure">Order in which failure reaches upper callers</h3>
+<p>Not updating state is different from restoring the hardware.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="Order in which failure reaches upper callers" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 646" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="646" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Order in which failure reaches upper callers</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>MediaPipeline · Return format mismatch error</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">MediaPipeline · Return format mismatch error</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Code or size differs</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Propagate error</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Propagate error]</text></g><g class="node" data-refs="v2"><title>PipelineHandlerISI · Return with previous stream list kept</title><rect x="136" y="288" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">PipelineHandlerISI · Return with previous</text><text x="396" y="341" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">stream list kept</text><text x="396" y="369" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Common propagation fails</text></g><path d="M396 382V437m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="390" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Propagate error</title><text x="396" y="407" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Propagate error]</text></g><g class="node" data-refs="v3"><title>Camera · Return without updating camera state</title><rect x="136" y="439" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="464" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · Return without updating camera</text><text x="396" y="492" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">state</text><text x="396" y="520" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Handler returns error</text></g><path d="M396 533V556m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="568" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 561l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 589H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="613" r="3" fill="#c22e09"/><text x="47" y="618" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Not updating state is different from restoring the hardware.</text></svg></pre>
+<h2 id="d1-dev-test-coverage-limits">What the tests cover</h2>
+<p>Distinguish the checks written in test code from the checks actually executed. The inactive routes and color space differences of the illustrative configuration are not targets of the tests below.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>What the code is meant to check</th>
+<th>Provided execution result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Test"><code>color-space</code></td>
+<td data-label="What the code is meant to check">Conversion between <code>ColorSpace</code> and strings</td>
+<td data-label="Provided execution result"><code>OK</code></td>
+</tr>
+<tr>
+<td data-label="Test"><code>media_device_link_test</code></td>
+<td data-label="What the code is meant to check">Enabling and disabling vimc links, disabling all, refusal to disable an <code>IMMUTABLE</code> link</td>
+<td data-label="Provided execution result">SKIP 77</td>
+</tr>
+<tr>
+<td data-label="Test"><code>test_formats</code></td>
+<td data-label="What the code is meant to check">Pad errors of the vimc Scaler and adjustment of unrealistic sizes</td>
+<td data-label="Provided execution result">SKIP 77</td>
+</tr>
+</tbody>
+</table></div>
+<p>SKIP 77 is not a pass. The execution record does not give the reason for skipping. The provided tests do not call the <code>MediaPipeline</code> methods <code>init</code>, <code>initLinks</code> and <code>configure</code>. So changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were confirmed by reading code. They are not results verified on real camera hardware.</p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
