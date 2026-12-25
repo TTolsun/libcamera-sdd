@@ -1,4 +1,4 @@
-# External camera notifications and exclusive use
+# CameraHalManager notification and open flows with failure causes
 
 Review copy
 
