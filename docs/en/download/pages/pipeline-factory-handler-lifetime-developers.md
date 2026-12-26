@@ -4,17 +4,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-This chapter covers the pipeline handler, the object that takes charge of camera devices, from its registration to the return of the devices. It explains handler creation and device search, claiming and locking, duplicate ID handling, object lifetime, and test coverage.
+This chapter covers the process from the point where the objects in charge of handling each device type are registered and created, through acquiring devices, until returning them. It explains object creation and device search, acquisition and locking, duplicate ID handling, object lifetime, and test coverage.
 
 <details open>
-<summary>Terms used in this document: match, pipeline handler, ID, libcamera, and 22 more</summary>
+<summary>Terms in this document: match, ID, libcamera, Thread and 22 others</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
@@ -44,22 +44,22 @@ Other terms can be found in the Glossary.
 
 ### Objects and their connections
 
-libcamera is a library for handling cameras, and this chapter describes its internal objects. The first object is `CameraManager`, which finds devices and manages the camera list. Below, this object is called the manager, and the manager works on a dedicated thread.
+libcamera is a library that handles cameras. Within it, the object that finds devices and manages the camera list is `CameraManager`, called the manager below. The manager works on a dedicated thread. A thread is a flow that runs tasks in order inside a running program.
 
 The manager uses an enumerator. An enumerator is an object that examines the devices in the system and keeps them as a list.
 
-The list holds media devices. The kernel is the central part of the operating system, and a `MediaDevice` object represents one of the kernel's media devices inside libcamera.
+What the list contains are media devices. The central part of an operating system is called the Kernel. The object that represents one Kernel media device within libcamera is `MediaDevice`.
 
 A media device consists of components called entities. Some entities have a device node. A device node is an access point that the operating system provides so that an entity can be opened and used.
 
-A pipeline handler is an object that takes care of the processing that differs for each kind of device. Below, it is called the handler. The object that creates a new handler is the factory.
+The object in charge of the handling that differs for each device type is the pipeline handler, called the handler below. The object that creates a new handler is a factory.
 
 When the handler finds a device to take on, it creates a `Camera` object. The application uses the camera through this object.
 
 ### Order of normal operation
 
-1. The factory is registered in the list.
-2. The manager enumerates devices.
+1. The factory is registered in the factory list.
+2. The manager enumerates devices. Enumeration is the task of examining the system's devices and making a list of them.
 3. The manager selects a factory and creates a handler.
 4. The handler finds a device and acquires it. Acquiring means leaving a mark that the device is in use.
 5. The handler registers the camera with the manager.
@@ -70,18 +70,20 @@ When the handler finds a device to take on, it creates a `Camera` object. The ap
 
 Factory registration means adding an object that can create a handler to a list. Being on the list does not mean that a device to manage has been found.
 
-The trace starts before the step that finds devices. This is because who can create a handler is decided first.
+Who can create handlers is decided first, so registration comes before the step that finds devices.
 
-1. The macro `REGISTER_PIPELINE_HANDLER` declares a static factory object. The object's type is `PipelineHandlerFactory`.
-2. `PipelineHandlerFactoryBase`, the base class of the factories, calls the registration function in its constructor.
+1. A Macro declares a static factory object. A Macro is a C++ name that is replaced with predefined code before compilation, and the one used here is `REGISTER_PIPELINE_HANDLER`.
+2. The base class of the factory calls the registration function in its constructor. The name of this class is `PipelineHandlerFactoryBase`.
 3. The registration function `registerType()` appends the factory to the end of the list.
 4. The `factories()` function returns this list.
 
-When a handler is needed later, the factory's `create()` function is called. This function creates a new handler with the internal `createInstance()`. It then attaches the factory name and returns the handler as a shared pointer.
+The type of the declared object is `PipelineHandlerFactory`.
+
+When a handler is needed later, the factory's `create()` function is called. This function creates a new handler with the internal `createInstance()`. It then attaches the factory name and returns the handler as a Shared pointer. A Shared pointer is a C++ tool that lets several places point to the same object together, and keeps the object from disappearing while any of them still points to it.
 
 `match()`, the function that finds devices, is not called in the `create()` step.
 
-The list is a static variable inside a function, so it is initialized on first use. According to the source comment, the intent is to have it initialized without depending on link order.
+The factory list is a static variable inside a function, so it is initialized on first use. According to the source comment, this is so that it is initialized without depending on link order.
 
 Placing device-specific processing in handlers follows the design intent of separating common parts from device-specific parts.
 
@@ -89,9 +91,9 @@ However, using a static variable does not guarantee the registration order **bet
 
 ### Factory registration and later lookup
 
-How the manager later looks up the registered factories depends on the configuration. The figure below calls the configuration value that lists the names and order of the handlers to try the priority list.
+How the manager later looks up the registered factories depends on the settings. The setting value that lists the names and order of the handlers to try is called the priority list below.
 
-The diagram below shows only the path where a priority list exists. In this case, factories are looked up by the names in the list. If there is no list, all factories are tried in registration order.
+If there is a priority list, factories are looked up by the names in the list. If there is no list, all factories are tried in registration order. The figure below shows only the path with a priority list.
 
 > Factory registration and later lookup  
 > UML / Activity  
@@ -129,14 +131,16 @@ The manager's initialization function is `CameraManager::Private::init()`. This 
 
 Next, it creates an enumerator and enumerates the devices. If creating the enumerator or enumerating fails, it returns the error value `-ENODEV`.
 
-On success, it calls the `createPipelineHandlers()` function to select factories. After that, it connects the `devicesAdded` signal to the same function. Therefore, when this signal is emitted, the process runs again starting from factory selection.
+On success, it calls the `createPipelineHandlers()` function, which selects factories. After that, it connects the enumerator's signal to the same function. A signal is a notification that runs the functions connected to it, and the one connected here is `devicesAdded`. Therefore, when this signal is emitted, the process is performed again starting from factory selection.
 
-The selection method depends on whether the configuration value `pipelines_match_list` is present. This value sets the names and order of the handlers to try. It is the priority list mentioned in the earlier diagram.
+The selection method depends on whether there is a priority list. The setting value that corresponds to the priority list is `pipelines_match_list`.
 
 - **If it has a value**, factories matching the names are looked up in list order. The lookup function is `getFactoryByName()`. A name that is not found is skipped, and the function returns once the list is finished. Factories outside the list are not tried.
 - **If it has no value**, all factories are tried in the order of the registration list.
 
-The `GlobalConfiguration` object builds the configuration values. This object first looks for the user configuration file and then for the global candidates. After that, if the environment variable is not empty, it splits it at commas and overwrites the value.
+The object that creates the setting values is `GlobalConfiguration`. This object first looks for the user configuration file and then looks for the global candidates. After that, if the Environment variable is not empty, it splits it at commas and overwrites the value. An Environment variable is a setting passed as a name and a value when a program is run.
+
+If a configuration file does not exist, it moves on to the next candidate. In contrast, an open error, a parse error, or a version mismatch ends the file search.
 
 After one factory is selected, the manager attempts matching. Matching is the step in which a handler finds the devices it will be responsible for and tries to set up cameras.
 
@@ -191,13 +195,11 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 > v4 → v6 · Nothing left  
 > v6 · Manager · Return
 
-If a configuration file does not exist, it moves on to the next candidate. In contrast, an open error, a parse error, or a version mismatch ends the file search.
-
 `init()` returns 0 even if no matching succeeds.
 
 ## Repeated matching
 
-Matching is the step in which a handler finds the devices it will be in charge of and tries to configure cameras. The function that does this is the handler's `match()`, and it returns the result as `true` or `false`.
+Matching is performed by the handler's `match()` function, which returns the result as `true` or `false`.
 
 The manager's `pipelineFactoryMatch()` function takes one factory and repeats matching. On each iteration, it **Create a new handler, and** attempts matching. If the result is `true`, it tries once more, and it stops at the first `false`.
 
@@ -248,7 +250,7 @@ There is no upper limit on the number of iterations.
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
 
-There is no upper limit on the number of repetitions. Therefore, a handler that keeps returning `true` never lets the repetition end.
+There is no upper limit on the number of iterations. Therefore, if there is a handler that keeps returning `true`, the loop does not end.
 
 Also, if initialization of the first candidate fails and the result is `false`, the loop ends. Even if a device of the same kind comes later, this loop does not try it.
 
@@ -256,11 +258,11 @@ Also, if initialization of the first candidate fails and the result is `false`, 
 
 Device search means picking, from the enumerator's devices, those that meet the handler's conditions.
 
-The handler's `match()` first calls the `acquireMediaDevice()` function. This function finds the device with the enumerator's `DeviceEnumerator::search()`.
+The handler's `match()` first calls the `acquireMediaDevice()` function, which finds and occupies a device. When this function looks for a device, it uses the enumerator's search function `DeviceEnumerator::search()`.
 
-The search function skips, without examining them, devices that are already marked as acquired. The `busy()` function checks whether a device has this mark. The search function then returns the first matching device, and returns `nullptr` if no device matches.
+The search function skips devices that are already marked as occupied, without examining them. It checks for the mark with the `busy()` function. It then returns the first matching device, and returns `nullptr` if no device matches.
 
-The search conditions are held in a `DeviceMatch` object. The conditions are a driver name and entity conditions. A driver is what the kernel uses to operate hardware. An entity condition is specified by an exact name or a regular expression.
+The object that holds the search conditions is `DeviceMatch`. The conditions are a driver name and entity conditions. A driver is what the Kernel uses to operate hardware. An entity condition is specified with an exact name or a Regular expression. A Regular expression is a notation that uses symbols to describe the shape of the string to find.
 
 `DeviceMatch::match()` decides in the following order.
 
@@ -306,25 +308,28 @@ If there are no more candidates, the search result is nullptr.
 
 If there is no entity condition at all, a matching driver name alone is enough to pass.
 
-In the regular expression check, the result can differ depending on the order, even when the set of matching entities is the same.
+The Regular expression check follows different rules from the exact name check. Here, finding an entity whose name matches the Regular expression and which also has a device node is called a valid match. The following rules apply to each Regular expression.
 
-| Order of entities matching the regex | Result |
+- Entities without a node that appear before a valid match is found are skipped.
+- If there is no valid match to the end, it is `false`.
+- If another entity with a matching name appears after a valid match has been found, it is a duplicate match error and the result is `false`.
+
+The last rule applies even if the second entity has no node. This is because it checks **before the node check** whether a valid match has already been found. Therefore, even when the set of matching entities is the same, the result can differ depending on their order.
+
+| Order of entities matching the regex | Result of this Regular expression check |
 | --- | --- |
 | No node, has node | Passed |
-| Has node, no node | Fail |
-| Only no node | Fail |
-| Has node, has node | Fail |
-
-The cause is the order of the checks. The code checks **before the node check** whether a valid match has already been found. Therefore, even if the second matching entity has no node, the result is a duplicate match error. This table was derived from the source and has not been tested by execution.
+| Has node, no node | Fails with a duplicate match error |
+| Only no node | Fails because there is no valid match |
+| Has node, has node | Fails with a duplicate match error |
 
 ## Reservation and locking
 
-Claiming and locking have similar names, but they are different steps.
+Acquisition and locking have similar names but are different steps. Acquisition means leaving a mark during matching that the device is in use. Locking means preventing use by another Process when a camera is acquired. A Process is one running program.
 
-| Stage | When | What it does |
-| --- | --- | --- |
-| Reservation `MediaDevice::acquire()` | During matching | Opens the device and marks the object as reserved. |
-| Lock `MediaDevice::lock()` | During camera acquisition | A lock between processes is taken with the `lockf` function. |
+The function in charge of acquisition is `MediaDevice::acquire()`. This function opens the device and leaves an acquired mark on the object.
+
+The function in charge of locking is `MediaDevice::lock()`. This function places a lock between Processes. It uses the `lockf` function, which locks or unlocks a file or device.
 
 ### Acquisition during matching
 
@@ -334,7 +339,7 @@ Claiming and locking have similar names, but they are different steps.
 
 The lock is intended to prevent other libcamera processes from using the camera while it is in use. It is effective among participants that follow the same scheme.
 
-When the application calls `Camera::acquire()`, this function calls `PipelineHandler::acquire()`. The handler records the number of times it is in use in `useCount_`.
+When the application calls `Camera::acquire()`, this function calls `PipelineHandler::acquire()`. The handler records in `useCount_` the number of times it is in use. After locking, it calls the `acquireDevice()` function, which does the per-camera preparation.
 
 ```
 If useCount_ is 0, lock all of the handler's devices
@@ -402,14 +407,17 @@ The `-EBUSY` returned by `Camera::acquire()` does not pin down the cause. The sa
 
 ## RkISP1 branches
 
-`PipelineHandlerRkISP1` is the handler in charge of rkisp1 devices. The condition for this handler's `match()` to return `true` is narrower than having found the device.
+`PipelineHandlerRkISP1` is the handler in charge of rkisp1 devices. This handler's `match()` does not return `true` just by finding a device; it must create at least one camera.
 
-The terms needed to read the table below are as follows.
+The terms needed for the content below are as follows.
 
 - The ISP is a processing unit that turns raw data from the image sensor into usable video.
-- stats and params are the names of nodes that this handler opens along with the ISP.
+- stats is a device node that receives the image statistics produced by the ISP.
+- params is a device node that passes processing settings to the ISP.
 - The main path and the self path are the two output paths of the rkisp1 ISP.
 - A sensor is a component that receives light and outputs video data.
+
+The Hardware revision in step 2 is a value that indicates the version of the hardware.
 
 | Order | Condition | Result |
 | --- | --- | --- |
@@ -419,7 +427,7 @@ The terms needed to read the table below are as follows.
 | 4 | A self path exists but its initialization fails. | `false` |
 | 5 | `createCamera()` is called for each sensor entity. | `true` if any one returns 0 |
 
-The last function in the table, `createCamera()`, creates a camera for one sensor. If it succeeds all the way to the end, it creates a `Camera` that has the sensor's ID. An ID is a name or number that distinguishes a target. It then registers the camera with `registerCamera()` and returns 0.
+The last function in the table, `createCamera()`, creates the camera for one sensor. If it succeeds to the end, it creates a `Camera` that has the sensor's ID. An ID is a name or number that distinguishes a target. It then calls the `registerCamera()` function, which registers the camera, and returns 0.
 
 ### RkISP1 decision
 
@@ -464,7 +472,7 @@ A self path being **absence** is not a failure. DW100, the hardware that correct
 - Sensor object creation
 - IPA loading
 
-In contrast, for some queries, camera creation continues even if they fail. `createCamera()` queries which params blocks are supported. If this query fails, it logs an error and continues creating the camera with default values.
+In contrast, there is a query whose failure does not stop camera creation. `createCamera()` queries which params block types are supported. A params block is a group of the processing settings passed to the ISP, divided by function. If this query fails, it logs an error and continues camera creation using default values.
 
 If even one of the two sensors succeeds, the result is `true`. If there is no sensor entity or all of them fail, the result is `false`. If the result is `false` after a device has been acquired, the handler returns the device as it is destroyed.
 
@@ -475,8 +483,8 @@ The comment on `match()` is written as if it allows releasing directly on failur
 Camera registration means adding a camera created by a handler to the lists of the handler and the manager. The handler's `registerCamera()` function works in the following order.
 
 1. A weak reference to the camera is added to the handler's list. A weak reference is a reference that points to a target but does not extend the target's lifetime.
-2. If the handler has acquired any device, it collects the device numbers of the video nodes that output video. It puts the collected numbers into the camera's `SystemDevices` property.
-3. It calls the manager's `addCamera()`.
+2. If there are devices occupied by the handler, it collects the device numbers of the video nodes. A video node is a device node that a program opens to exchange video data. Here, it collects only the capture nodes, from which the program receives video. It puts the collected numbers into the camera's `SystemDevices` property.
+3. It calls the `addCamera()` function, which adds a camera to the manager.
 
 A virtual handler with no claimed device skips step 2.
 
@@ -535,11 +543,11 @@ The rejected camera was created on the manager thread. So when the last referenc
 
 If all of one handler's cameras are rejected, no camera holds on to that handler anymore. The device is then returned when that loop iteration ends, and the next handler can claim the same device again.
 
-This process could possibly repeat without end. This is **static inference**, that is, a conclusion drawn from reading the code, and it has not been reproduced on a real device. The result may differ if a derived handler holds another strong reference.
+In this case, the same process could possibly repeat endlessly. However, the result may differ if a derived handler keeps another strong reference. A strong reference is a reference that keeps its target alive.
 
 ## Object lifetime and deferred deletion
 
-Object lifetime depends on who keeps the handler alive. A strong reference is a reference that keeps its target alive, and a weak reference is one that does not.
+Object lifetime is determined by who keeps the handler alive. A strong reference keeps its target alive, and a weak reference does not.
 
 | Owner | Target | Reference type |
 | --- | --- | --- |
@@ -596,7 +604,7 @@ The `cleanup()` function, which cleans up the manager, works in the following or
 3. The pending deferred deletions are processed.
 4. The enumerator is released.
 
-According to a source comment, this order is meant to ensure that all cameras are deleted before the enumerator deletes the media devices. The event loop is not running at this point, so deferred deletions must be processed directly.
+According to a source comment, this order is intended to ensure that all cameras are deleted before the enumerator deletes the media devices. The Event loop is not running at this point, so deferred deletion must be processed directly. An Event loop is a repeated task in which a thread takes arriving events and messages one by one and processes them.
 
 > From last reference to device return  
 > UML / Activity  
@@ -634,7 +642,7 @@ According to a source comment, this order is meant to ensure that all cameras ar
 
 A camera that still has external references is not deleted even by this procedure.
 
-When a device is disconnected, the handler's `disconnect()` function notifies the cameras of the disconnection. This function moves the list of weak references into a local vector and then iterates over it. According to the comment, this is to avoid accessing the member again, because the handler can be destroyed during the iteration. The next chapter continues with the details of disconnection handling.
+When a device is disconnected, the handler's `disconnect()` function notifies the cameras of the disconnection. This function moves the list of weak references into a local vector and then iterates over it. According to the comment, this is to avoid accessing the member again, because the handler can be destroyed during the iteration.
 
 ## Test coverage
 
@@ -642,11 +650,11 @@ Having a test is different from having verified a risk. The table below distingu
 
 vimc, which appears in the table, is a virtual media driver used for testing without a real camera. Hotplug means connecting or disconnecting a device while the system is running.
 
-| Test | What it checks | What it does not check | This run |
-| --- | --- | --- | --- |
-| `CameraIdTest` | Registering the same ID once and three times still yields one camera. | Device reservation, `SystemDevices`, re-reservation of a real device | Passed |
-| Initialization in `MediaDeviceTest` | Enumeration and vimc search | In this code range, claiming, locking, and releasing | Not run |
-| `HotplugTest` | Arrival of disconnect and reconnect signals | Handler destruction, device release | Not run |
+| Test | What it checks | What it does not check |
+| --- | --- | --- |
+| `CameraIdTest` | Registering the same ID once and three times still yields one camera. | Device reservation, `SystemDevices`, re-reservation of a real device |
+| Initialization in `MediaDeviceTest` | Enumeration and vimc search | Acquisition, locking and release within the scope of the initialization code |
+| `HotplugTest` | Arrival of disconnect and reconnect signals | Handler destruction, device release |
 
 The following three tests are recommended as additions.
 
@@ -654,9 +662,9 @@ The following three tests are recommended as additions.
 - Lock contention
 - Duplicate ID in a handler that holds a device
 
-The fake handler in `CameraIdTest` uses no media device and returns `false` once the requested count is reached. So passing this test does not disprove the possibility of infinite repetition.
+The fake handler of `CameraIdTest` does not use a media device, and returns `false` once the number of requests is reached. Therefore, the result of this test does not disprove the possibility of an infinite loop.
 
-`HotplugTest` is skipped without the uvcvideo driver or root privileges.
+Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. root privileges are the highest administrator privileges on Linux, which allow changing all settings and devices of the system.
 
 ## Before changing the code
 

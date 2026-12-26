@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Receiving Raw and preview at the same time means getting the original Sensor data and the video for on-screen display together from one camera. With this content, you can determine whether the target board can support the required video combination, and at which result you should stop the adoption.
+Receiving Raw and preview simultaneously means getting both the original sensor data and the image for on-screen display at once from a single camera. The sensor is the component that receives light and outputs image data, and the original data is called Raw. This section explains the criteria for judging whether the target board supports this image combination and when to stop applying it.
 
 <details open>
 <summary>Terms in this document: Raw, Sensor, ISP, Format, and 12 more</summary>
@@ -32,31 +32,44 @@ Other terms can be found in the Glossary.
 
 ## What you need for the judgment and the order of checks
 
-What you judge is whether the desired image combination carries through to the actual configuration.
+What is being determined is whether the desired video combination carries through to an actual camera configuration.
 
-A Sensor is a component that receives light and outputs image data. An ISP is a processing unit that turns the raw data from the Sensor into usable images through steps such as color correction. The images changed in this way are processed images, and the preview is received as processed images.
+The raw data from the sensor goes through the ISP. The ISP is a processing unit that turns this data into a usable image through steps such as color correction. The image converted this way is the processed image, and the preview is received as a processed image.
 
-Raw is Sensor data before it is converted to a processed video Format. This data is in Bayer Format, with red, green, and blue pixels arranged in a fixed order.
+Raw is sensor data before it is converted to a processed image format. This data is in Bayer format. In the Bayer format, red, green and blue pixels are arranged in a fixed order.
 
 A stream is a single output through which the camera sends images. So receiving Raw and preview together requires two streams.
 
-You request an image combination from libcamera. libcamera is an open source library that handles cameras with complex structures. Within it, each pipeline handler takes care of the processing that differs by device type. `rkisp1` and `imx8-isi` are different pipeline handlers, so the same request can give different results.
+You request a video combination from libcamera. libcamera is an open source library that handles cameras with complex structures.
 
-A request starts from a role, which is the intended use. For example, `Viewfinder` is the preview role and `Raw` is the Raw role. libcamera takes the roles and creates a configuration candidate. The candidate holds one configuration entry per stream, in order, and each entry has a Format and a size. If it cannot create a candidate, it returns `nullptr`, an empty value.
+Within libcamera, a pipeline handler takes care of the processing that differs for each kind of device. Below, it is also called a handler for short. `rkisp1` and `imx8-isi` are different handlers, so their results can differ even for the same request.
 
-Check the candidate with `validate()`. This function fixes the settings as needed and reports the status.
+A request starts from a role. A role means the intended use. For example, `Viewfinder` is the preview role and `Raw` is the Raw role.
 
-- `Valid` is a state meaning that the settings are valid.
-- `Adjusted` is a state meaning that configuration is possible but may differ from the request.
-- `Invalid` is a state meaning that the settings are not valid.
+libcamera takes roles and creates a candidate configuration. The candidate holds configuration entries in order, one per stream, and each entry has a format and a size. If a candidate cannot be created, it returns the empty value `nullptr`.
+
+The candidate is checked with `validate()`. This function fixes the settings as needed and reports one of the following statuses.
+
+- `Valid`: The configuration is valid.
+- `Adjusted`: It can be configured, but it may differ from the request.
+- `Invalid`: The configuration is not valid.
 
 Finally, `configure()` applies the configuration to the camera. This function succeeds if it returns 0 and fails if it returns a negative number.
 
-In the normal case, all required streams remain, the formats and sizes are within the range the product allows, and `configure()` returns 0. To check, write down the original request, get the candidate, compare it before and after `validate()`, and then record the return value of `configure()`. This chapter does not cover how to write a program that calls these functions.
+If all is normal, every required stream remains. The Format and size are within the product's allowed range, and `configure()` returns 0.
+
+Check in the following order.
+
+1. Write down the original request.
+2. Receive the candidate.
+3. Compare the configuration before and after calling `validate()`.
+4. Record the return value of `configure()`.
 
 ## Receiving Raw and preview at the same time
 
-Here you judge whether Raw and preview can be received at once from the same camera. Neither `rkisp1` nor `imx8-isi` can set up this combination. `imx8-isi` may return a candidate with two entries. However, it either sets both entries to Raw or changes the Raw entry to a processed Format.
+Here we determine whether Raw and preview can be received at once from the same camera. The conclusion is that neither `rkisp1` nor `imx8-isi` can configure this combination.
+
+`imx8-isi` can return a candidate with two entries. However, it either makes both entries Raw or changes the Raw entry to a processed image format. So you must not conclude from the number of entries alone that simultaneous reception works.
 
 ### Concepts for reading the comparison table
 
@@ -66,7 +79,9 @@ ISI is a device in the i.MX8 family that receives video input and processes its 
 
 To add an entry to the candidate, use `addConfiguration()`. Below, this is called direct addition.
 
-Processed image formats include YUV types and RGB types, which represent the color of an image. YUV represents it with one brightness value and two color difference values, and RGB represents it with red, green, and blue. `YUYV` is the name of the processed Format that the Raw entry changes to below.
+Formats for processed video include YUV types and RGB types. YUV represents color as one brightness value and two color differences. RGB represents color as red, green, and blue.
+
+`YUYV` is the name of one processed image format, and it is the format that Raw entries change to in the table.
 
 ### Results of the two handlers
 
@@ -85,22 +100,24 @@ The left column of the table is the situation to check, and the other two column
 
 On the board, run both the role request test and the direct addition test. If the results match the table above, the two streams cannot be received at the same time.
 
-The role request test, which you do first, follows this order.
+First, run the role request test in the following order.
 
 1. Request `{Viewfinder, Raw}` and `{Raw, Viewfinder}` separately and record whether you received a candidate.
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If you get `nullptr`, move on to the direct-add test.
 
-The candidate is a value that has already been adjusted once. So even if calling `validate()` again gives `Valid`, this does not mean that there was no adjustment. This is why you need to compare it directly with the original request.
+The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
 
-The direct addition test, which you do next, follows this order.
+Next, run the direct-addition test in the following order.
 
 1. Generate a candidate with one role.
 2. Use `addConfiguration()` to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-The function that creates the candidate returns it without checking the internal validation result. Therefore, you must call `validate()` even if you did not change the candidate. `configure()` validates the settings again and, if the result is not `Valid`, rejects them with `-EINVAL`. `-EINVAL` is an error meaning that the request content is not valid.
+Even if you did not change the candidate, you must call `validate()`. This is because the function that creates the candidate returns it without checking the internal validation result.
+
+`configure()` validates the configuration again. If the result is not `Valid`, it rejects it with `-EINVAL`. `-EINVAL` is an error meaning that the request content is incorrect.
 
 ### Order of the two kinds of tests run on the board
 
@@ -148,11 +165,13 @@ The direct-add test still proceeds even if the role-based request returns nullpt
 
 ### What to do depending on the result
 
-If simultaneous reception is mandatory, these two configurations cannot meet the requirement. If it is not mandatory, you can consider alternately setting a preview configuration and a Raw configuration. The switching time and the degree of screen interruption have not been checked, so they must be measured on the board. This chapter does not cover the measurement method.
+If simultaneous reception is mandatory, these two setups cannot meet the requirement.
+
+If it is not mandatory, you can consider alternating between setting the preview configuration and the Raw configuration. In that case, the switching time and the extent of the interruption on screen must be measured on the board.
 
 ### Exceptions for `imx8-isi`
 
-The two-entry results in the table apply when the limit is 2 or more. If the limit is 1, a request for two roles becomes `nullptr`, and a directly added second entry is cut off.
+The two-entry results in the table are the results when the stream limit is 2 or more. If the limit is 1, a request with two roles becomes `nullptr`, and a directly added second entry is cut off.
 
 You must also check the following cases.
 
@@ -163,17 +182,23 @@ You must also check the following cases.
 
 ## <a id="d1-vendor-stream-limits"></a>Calculating the stream limit of the board
 
-Here you judge the maximum number of streams that one camera on the target board can receive. The platform name alone does not determine the limit, so you must first check how the board is set up. A platform means the chip, board, and drivers that use the camera, taken together.
+Here we determine the maximum number of streams that one camera on the target board can receive.
+
+The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform is a term that refers to the chip, board and drivers that use the camera, taken together. A driver is software that operates hardware.
 
 ### Upper limit of `rkisp1`
 
-The Kernel is the central part of an operating system. The Kernel provides the connections between the devices that make up a camera as a media graph. `rkisp1` checks whether this graph has a `rkisp1_selfpath` entry. If it does, the limit is 2; if not, it is 1.
+The Kernel is the central part of the operating system. The Kernel provides the connections between the devices that make up a camera as a media graph.
+
+`rkisp1` checks whether this graph has a `rkisp1_selfpath` entry. If it does, the upper limit is 2; if not, it is 1.
 
 ### Upper limit of `imx8-isi`
 
 `imx8-isi` divides the number of pipes by the number of cameras using integer division and discards the fractional part. It assigns to each camera the smaller of that value and 3.
 
-Read the table below this way: the assumptions in the two left columns lead to the limit in the third column. The last column is what that result means. The numbers are assumptions that show how the calculation works, not the specification of a particular chip. In the table, matching is the step where a handler finds the devices it will handle and tries to set up cameras.
+Read the table below as follows: the assumptions in the two left columns lead to the upper limit in the third column. The last column is the meaning of that result. The numbers are assumptions that show the calculation method, not the specification of any particular chip.
+
+In the table, matching is the step where a handler finds the devices it will take charge of and tries to assemble a camera.
 
 | Pipes | Cameras | Limit per camera | Interpretation |
 | --- | --- | --- | --- |
@@ -185,7 +210,7 @@ Read the table below this way: the assumptions in the two left columns lead to t
 
 ### Checks and tasks
 
-Check whether the board has a self path, the number of pipes, and the number of cameras, and apply them to the rules above. This chapter does not cover how to find these values on the board.
+Check whether the board has a self path, the number of pipes and the number of cameras, and apply them to the rule above.
 
 If the number of streams needed is greater than the limit, that combination does not pass the count condition. A result within the limit only means that it passed the count condition. The configuration can still be rejected because of size and Format.
 
@@ -197,9 +222,11 @@ These limits are rules of the two handlers, not limits of libcamera as a whole.
 
 Here you judge the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
 
-Raspberry Pi camera platforms are divided into the VC4 family and PiSP according to the image processing hardware. The Raspberry Pi handler does not remove an entry just because one directly added Raw entry and one processed video entry are mixed. `rkisp1` removes one side for the same input, so changing the platform changes the number of remaining streams.
+Raspberry Pi camera platforms are divided into the VC4 family and PiSP, depending on the image processing hardware. VC4 is a family of Broadcom image processing hardware found in some models. PiSP is the image processing hardware used in the Raspberry Pi 5.
 
-The left column of the table below is the situation to check, and the other two columns are the handling on each platform. `Adjusted` and `Invalid` are statuses of `validate()`.
+The Raspberry Pi handler does not remove an entry just because you mixed one directly added Raw entry with one processed image entry. `rkisp1` removes one of the two for the same input. So the number of remaining streams differs when you change the platform.
+
+In the table below, the left column is the situation to check, and the other two columns are the handling on each platform. `Adjusted` and `Invalid` are states reported by `validate()`.
 
 | Check | `rkisp1` | Raspberry Pi (VC4, PiSP) |
 | --- | --- | --- |
@@ -209,13 +236,15 @@ The left column of the table below is the situation to check, and the other two 
 
 ### Checks and tasks
 
-On the target board, add Raw and processed video directly, then record the `validate()` status and the Format and size of each entry. Compare the recorded results with the original request entry by entry.
+On the target board, add Raw and processed images directly. Then record the `validate()` status and the format and size of each entry. Compare the recorded results with the original request, entry by entry.
 
 ### Platform differences and exceptions
 
 Passing the count check does not mean the configuration succeeds. If the sensor configuration does not fit or the device's format test fails, the result is `Invalid`. The size and format of processed video can also be adjusted.
 
-VC4 and PiSP adjust the Raw Format differently. PiSP changes Raw to a Format in the 16-bit family. A customer requirements document may state the Raw bit depth and packing. Bit depth is the number of bits that represent one pixel value, and packing is the way pixel values are stored in memory. If these two are stated, you must compare them with the values after `validate()`.
+VC4 and PiSP adjust the Raw format differently. PiSP changes Raw to a 16-bit family format.
+
+A customer requirements document may specify the Raw bit depth and packing. Bit depth is the number of bits that represent one pixel value. Packing is the way pixel values are stored in memory. If the document includes these two, you must compare them with the values after `validate()`.
 
 ## Distinguishing the counts and stop conditions
 
@@ -223,7 +252,9 @@ Here you judge whether to accept the result or to stop applying it.
 
 ### What is counted
 
-The meaning of "two" or "four" depends on what is being counted. A Buffer is memory that holds the data of one image. A request (`Request`) is a unit of work that holds Buffers and control values and is put into the camera's queue.
+The meaning of "two" or "four" depends on what is being counted.
+
+A buffer is memory that holds the data of one image frame. A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
 The table below shows what each value counts, with examples from an assumed product.
 
@@ -234,11 +265,11 @@ The table below shows what each value counts, with examples from an assumed prod
 | Buffer count (`bufferCount`) | Buffers used for one stream | At least 4 on `rkisp1` |
 | Request count | `Request` queued for capture | Decided by the application |
 
-Having 4 buffers does not mean that you can receive 4 streams. Queuing several requests does not add streams either.
+Having 4 buffers does not mean you can receive 4 streams. Adding several `Request` objects does not increase the number of streams either.
 
 ### How to check
 
-After you modify the candidate or add entries, call `validate()` and compare the result with the original request. Even if you get `Adjusted`, you can still configure it, but it may differ from the request, so you need to check each entry.
+After modifying the candidate or adding an entry, call `validate()` and compare the result with the original request. `Adjusted` means that it can be configured but may differ from the request, so each entry must be checked.
 
 `configure()` validates the settings again. The `Camera` object, which represents one camera, rejects them with `-EINVAL` if the result of this recheck is not `Valid`.
 
@@ -269,7 +300,7 @@ For a product, we recommend stopping if any of the following applies.
 
 1. No candidate was received, or the status is `Invalid`.
 2. The stream configuration count is lower than required.
-3. An entry that must be Raw has changed to a processed Format, or an entry that must be a processed Format has become Raw.
+3. An entry that should be Raw has changed to a processed image format, or an entry that should be in a processed image format has become Raw.
 4. The size or format is outside the product's allowed range.
 5. `configure()` returns a nonzero value.
 
@@ -279,7 +310,9 @@ Next, check the upper limit of the board, and fill in the five conditions above 
 
 ### Cautions when using the verification tool
 
-`cam` is a verification tool of libcamera. The `--strict-formats` option of this tool stops progress if `validate()` adjusts the settings. However, it may not catch values that were already changed while the candidate was being created, so you must not rely on this option alone.
+`cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
+
+However, it may fail to catch values that had already changed at the candidate creation step. So you must not rely on this option alone.
 
 ## Before deciding to apply
 
