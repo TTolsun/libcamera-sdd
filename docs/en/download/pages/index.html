@@ -1,110 +1,179 @@
 <!doctype html>
 <html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>libcamera at a Glance</title><link rel="stylesheet" href="../../../assets/reading.css?v=4ffb99e45f"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid}.mermaid svg{max-width:100%!important;height:auto!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<title>Document guide</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
-<main id="main"><section class="full-page" id="doc-1"><h1>libcamera at a Glance</h1><div class="page-state"><span class="review-state">Current edition · Human review pending</span></div>
-<article><p>Suppose the same app uses a USB camera on a laptop and an image sensor connected to a board. What the app wants is a single preview video stream. But on the board, the sensor's output format must be set, and the link leading to the video processing unit must also be opened. If the app handles this entire process directly, the app changes every time the device changes.</p>
-<p>libcamera is an open-source library that handles Linux camera devices through a common API. The app states the purpose of the video it wants, and a per-device pipeline handler turns that purpose into actual hardware configuration. Thanks to this, the app can open the camera and request configuration in the same sequence. Which resolution and output combinations are possible depends on the device.</p>
-<div class="reader-start"><section><h3>Product teams</h3><p>Check device support and simultaneous output requirements.</p><a href="#d1-section-3">Review adoption criteria →</a></section><section><h3>New developers</h3><p>Follow a preview request through the code.</p><a href="#d1-section-4">Trace your first preview →</a></section></div><h2 id="d1-section-1">Overall Architecture</h2>
-<p>The Camera that the app sees does not necessarily match one-to-one with a single device on the board. Even when a sensor and an image signal processor (ISP) are separate, the app may see them as one camera. The entity that groups them together and registers them with the app is the PipelineHandler.</p>
-<p>Arrows indicate the direction in which control is requested. They do not represent the path that video data travels or the order of function calls. The IPA on the right is the image processing algorithm module used depending on the pipeline.</p>
-<pre class="mermaid">flowchart TB
-  A["Camera App"] --&gt; C["Common API&lt;br/&gt;CameraManager · Camera"]
-  G["GStreamer App"] --&gt; S["libcamerasrc"]
-  S --&gt; C
-  C --&gt; P["PipelineHandler&lt;br/&gt;Per-Device Selection and Configuration"]
-  P &lt;--&gt;|Statistics and Control Values| I["IPA&lt;br/&gt;Image Processing Algorithms"]
-  P --&gt; V["Media Controller · V4L2&lt;br/&gt;Link and Format Configuration"]
-  V --&gt; K["Linux Kernel Driver&lt;br/&gt;Sensor · ISP · Capture Device"]</pre>
-<p><strong>App and common API.</strong> CameraManager provides the list of available cameras. After the app selects one, Camera becomes the point of contact for configuration and capture. The GStreamer app puts libcamerasrc into the pipeline to access this API.</p>
-<p><strong>Per-device implementation.</strong> PipelineHandler finds supported devices and registers cameras. In the configuration stage, it determines which outputs can be enabled together and applies settings to the device. In pipelines that use an IPA, the work of deciding control values such as exposure based on statistics is shared with the algorithm module.</p>
-<p><strong>Kernel boundary.</strong> The Media Controller is used to determine which devices are connected and to manage the links. Video formats and other parameters are set through the V4L2 interface. Even when a link is open, the formats expected by each side may mismatch. See <a href="../../chapter-07.html">Format Propagation</a> for why the two conditions are checked separately.</p>
-<h2 id="d1-section-2">Core Operation Flow</h2>
-<p>When the app requests a preview, it first checks whether the desired output is possible. If the size or format changed during validation, the app decides whether to accept the adjusted values. Errors can also occur in the step that applies the configuration.</p>
-<pre class="mermaid">flowchart TB
-  A["Camera acquired successfully"] --&gt; B["Create default Viewfinder configuration"]
-  B --&gt;|Return configuration| C["Specify desired size, then validate"]
-  C --&gt;|Invalid| D["Review requirements again"]
-  C --&gt;|Adjusted| E["Check changed size and format"]
-  E --&gt;|Not acceptable| D
-  E --&gt;|Accept| F["Call configure"]
-  C --&gt;|Valid| F
-  F --&gt;|Success| G["Move to buffer preparation stage"]
-  F --&gt;|Failure| H["Check return value and device settings"]</pre>
-<h2 id="d1-section-3">Customer Adoption Review</h2>
-<p>For example, if a product needs preview and recording at the same time, it is not enough that each feature is supported separately. The two outputs must be <strong>requested together as one configuration</strong>. Splitting the review into the three steps below makes clear which team checks what.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
+<details open class="page-terms">
+<summary>Terms in this document: libcamera, AI, SDD, Sensor, and 19 more</summary>
+<ul>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
+<li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
+<li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
+<li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
+<li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
+<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
+<li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
+<li><strong>color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
+<li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
+<li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
+<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
+<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-product-overview">Product overview</h2>
+<p><code>libcamera</code> is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the <code>ISP</code>, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.</p>
+<p>Your first check starts with the camera list. Even if the output of <code>cam -l</code> shows only <code>Available cameras:</code> with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.</p>
+<h2 id="d1-key-features">Key features</h2>
+<p>The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and <code>3A</code> algorithms. In addition to the native API, there are also paths for connecting through <code>GStreamer</code>, a <code>V4L2</code> compatibility layer, and the <code>Android Camera HAL</code>. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.</p>
+<p>Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.</p>
+<h2 id="d1-architecture">Architecture</h2>
+<p>Behind a common API, <code>libcamera</code> divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Review Item</th>
-<th>Result to Verify</th>
-<th>Related Chapters</th>
+<th>Component</th>
+<th>Responsibility</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="Review Item">Device support</td>
-<td data-label="Result to Verify">Camera is registered on the target board and the app can open it</td>
-<td data-label="Related Chapters"><a href="../../chapter-01.html">Device Discovery</a> · Registration and Lifecycle</td>
+<td><code>CameraManager</code></td>
+<td>Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it.</td>
 </tr>
 <tr>
-<td data-label="Review Item">Simultaneous outputs</td>
-<td data-label="Result to Verify">When two streams are requested, do the count, size, and pixel format match product requirements</td>
-<td data-label="Related Chapters"><a href="../../chapter-04.html">Stream Limits</a> · Sensor Configuration</td>
+<td><code>Camera</code></td>
+<td>Provides the API used to acquire, configure, and capture from an individual camera.</td>
 </tr>
 <tr>
-<td data-label="Review Item">App integration</td>
-<td data-label="Result to Verify">When the output conditions change at runtime in GStreamer, does the desired video continue to be delivered</td>
-<td data-label="Related Chapters">Renegotiation · <a href="../../chapter-07.html">Links and Formats</a></td>
+<td><code>Pipeline Handler</code></td>
+<td>Matches devices, and handles configuration and execution of the device-specific pipeline.</td>
+</tr>
+<tr>
+<td><code>IPA</code></td>
+<td>On platforms that need it, uses algorithms such as <code>3A</code> to control the <code>ISP</code>.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Using the common API lets device-specific configuration code stay outside the app. When deciding on product adoption, also record the configuration returned by the board and the actual output together. The source analysis covered up to this point alone cannot guarantee frame rate, image quality, or support on a specific board.</p>
-<h2 id="d1-section-4">First Run for New Developers</h2>
-<p>Suppose the app requested a preview size of 1920 × 1080. The first values to check in the debugger are the size right after the request and the size after validation is complete.</p>
+<p>The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the host CPU controls the <code>ISP</code>, and sensors with a built-in <code>ISP</code> are not controlled by an <code>IPA</code> module.</p>
+<h2 id="d1-vendor-path">Getting started with customer deployment</h2>
+<p>First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been verified and recorded.</p>
+<ul>
+<li><a href="../../first-camera-check-vendors.html">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
+<li><a href="../../hotplug-exclusive-access-vendors.html">What should count as passing for external camera hotplug support?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html">Can you promise the same stream combination when more cameras are added?</a></li>
+<li><a href="../../sensor-configuration-validation-vendors.html">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
+<li><a href="../../media-links-format-negotiation-vendors.html">What device state should be checked before retrying path setup?</a></li>
+</ul>
+<h2 id="d1-developer-path">Developer code navigation</h2>
+<p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>
+<ul>
+<li><a href="../../first-camera-check-developers.html">At which stage should you start tracing a camera session creation failure?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
+<li><a href="../../hotplug-exclusive-access-developers.html">What is at risk if an external camera is removed before the callback is registered?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-developers.html">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
+<li><a href="../../sensor-configuration-validation-developers.html">Where should you look first if applying succeeds but the sensor format differs?</a></li>
+<li><a href="../../media-links-format-negotiation-developers.html">If format setup fails after the links are enabled, what has already changed?</a></li>
+</ul>
+<h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Chapter</th>
+<th>Content covered</th>
+<th>What you can judge after reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Chapter">Chapter 1</td>
+<td data-label="Content covered">For Vendors — Support Criteria and Next Steps for an Empty Camera List · For Developers — CameraManager List Creation and Acquisition Failure Paths</td>
+<td data-label="What you can judge after reading">Distinguish what an empty <code>cam -l</code> list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 2</td>
+<td data-label="Content covered">For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release</td>
+<td data-label="What you can judge after reading">Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 3</td>
+<td data-label="Content covered">For Vendors — External camera alert and classification rules, open-failure handling · For Developers — CameraHalManager notification and open flows with failure causes</td>
+<td data-label="What you can judge after reading">Judge that a <code>PRESENT</code> notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 4</td>
+<td data-label="Content covered">For Vendors — Conditions and Stop Criteria for Simultaneous Raw and Preview Capture · For Developers — Candidate Generation, Validation Order, and Stream Assignment Failures</td>
+<td data-label="What you can judge after reading">Judge that <code>rkisp1</code> and <code>imx8-isi</code> cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 5</td>
+<td data-label="Content covered">For Vendors — Sensor Support Conditions and Setup Failure Checks for New Boards · For Developers — Pipeline Handler Sensor Format Selection, Apply Order, and Failures</td>
+<td data-label="What you can judge after reading">Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration.</td>
+</tr>
+<tr>
+<td data-label="Chapter">Chapter 6</td>
+<td data-label="Content covered">For Vendors — State Checks and Retry Decisions After Path Setup Failures · For Developers — Tracing Route Lookup, Link Activation, and Format Propagation Calls</td>
+<td data-label="What you can judge after reading">Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI <code>crossbar</code> route after acquisition succeeds, and links and formats after <code>configure</code> succeeds. If a color space is required, compare it separately for each pad.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chapter 3 is a static analysis of the Android adapter in public libcamera. <strong>It was not tested on a real Android device.</strong></p>
+<p>The platform behavior in Chapter 4 was confirmed by reading code. <strong>It was not verified by execution or on hardware.</strong></p>
+<p>In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation leaves the Selection API optional while stating that it is expected to become mandatory, but the conditions in the implementation can be stricter. <strong>Behavior on a real sensor was not verified.</strong></p>
+<p>The Chapter 6 descriptions of route candidate selection, link enabling and format propagation were confirmed by reading implementation code. Do not take them as behavior guaranteed by the official documentation or as execution results. <strong>Behavior on a real sensor was not verified.</strong></p>
+<h2 id="d1-읽는-순서">Reading Order</h2>
 <ol>
-<li>Start CameraManager and check the camera list. If the list is empty, look in <a href="../../chapter-01.html">Device Discovery and Acquisition</a> and Factory and Handler Lifecycle for the conditions under which a device is selected and registered. If the camera is disconnected and plugged back in, see External Cameras and Buffer Ownership.</li>
-<li>Acquire the camera and create a default configuration with the Viewfinder role. Specify the desired size and call validate(). See <a href="../../chapter-04.html">Stream Candidates and Limits</a> to learn how stream candidates are narrowed down.</li>
-<li>If the result is Adjusted, re-read the changed values. For example, if the size was adjusted to 1280 × 720, the app must decide whether to accept that size. If Invalid, change the request combination. Compare against actual device settings in Sensor and Stream Configuration.</li>
-<li>If the configuration is acceptable, check the return value of configure(). If it fails, trace links and formats separately in <a href="../../chapter-07.html">Link and Format Negotiation</a>. If GStreamer proposed new conditions during runtime, GStreamer Renegotiation is the starting point.</li>
+<li>If you are deciding on adoption or support, read <strong>For Vendors</strong>.</li>
+<li>If you want to follow the code and narrow down a cause, continue through <strong>For Developers</strong>.</li>
 </ol>
-<h3 id="d1-section-5">Code Entry Points</h3>
-<p>The same word 'acquire' targets different things depending on who calls it. While searching for a device, the handler securing a MediaDevice and the app obtaining the usage right for an already registered Camera are different stages.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<h2 id="d1-근거의-종류">Kinds of Evidence</h2>
+<p>The descriptions differ in the strength of their evidence. In particular, read the intent written in official documentation separately from the behavior of the actual implementation.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Observed Symptom</th>
-<th>First File and Function to Open</th>
-<th>What to Check Next</th>
+<th>Term</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="Observed Symptom">Camera is not in the list</td>
-<td data-label="First File and Function to Open">src/libcamera/camera_manager.cpp · CameraManager::start</td>
-<td data-label="What to Check Next">Start from Factory and Registration and trace back to <a href="../../chapter-01.html">Device Discovery</a>.</td>
+<td>Measured</td>
+<td>libcamera v0.8.0 was run on WSL Ubuntu and its output was checked.</td>
 </tr>
 <tr>
-<td data-label="Observed Symptom">Listed but cannot be opened</td>
-<td data-label="First File and Function to Open">src/libcamera/camera.cpp · Camera::acquire</td>
-<td data-label="What to Check Next">Distinguish between the app's acquisition result and the failure in <a href="../../chapter-01.html">Device Acquisition</a>.</td>
+<td>Code path</td>
+<td>Implementation confirmed by reading the pinned source; it does not mean that branch was executed.</td>
 </tr>
 <tr>
-<td data-label="Observed Symptom">Output size changes</td>
-<td data-label="First File and Function to Open">src/libcamera/camera.cpp · Camera::generateConfiguration, Camera::configure</td>
-<td data-label="What to Check Next">Compare <a href="../../chapter-04.html">Stream Candidates</a> and Sensor Configuration.</td>
+<td>Official documentation</td>
+<td>The support scope and intent stated by the project; it does not mean the implementation or execution results were confirmed.</td>
 </tr>
 <tr>
-<td data-label="Observed Symptom">Resolution change rejected at runtime</td>
-<td data-label="First File and Function to Open">src/gstreamer/gstlibcamerasrc.cpp · libcamerasrc</td>
-<td data-label="What to Check Next">In GStreamer Renegotiation, distinguish the step that asks whether the change is allowed from the step that applies the change.</td>
+<td>Unconfirmed</td>
+<td>No conclusion is drawn from the present material.</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="d1-section-6">Scope of This Edition</h2>
-<p>This design document covers 23 chapters, from device discovery to the end of capture, based on source 9b18b4427c28. When using multiple outputs together, start with <a href="../../chapter-04.html">Stream Candidates and Limits</a>; when requests pile up, start with <a href="../../chapter-11.html">Queues and Completion Order</a>; when buffers are not returned, start with <a href="../../chapter-19.html">Per-Request Ownership</a>.</p>
-<p>The basis for the reading guide is Documentation/libcamera_architecture.rst and Documentation/guides/application-developer.rst in source 9b18b4427c28.</p><p class="edition-note">This edition includes the introduction and 6 of 23 chapters in English. The remaining translations are under review.</p></article></section></main>
+<h2 id="d1-실험의-한계">Limits of the Experiments</h2>
+<p>No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document therefore cannot by themselves establish whether a particular device is supported or works correctly.</p>
+<p>The <code>hotplug-cameras</code> test and the <code>statemachine</code> test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be considered passed. Nor are these two tests meant to verify the adapter's <code>PRESENT</code> notification, ID classification, absence of callbacks, concurrency, or removal of an open device.</p>
+<p>The configuration tests related to Chapter 4, <code>configuration_default</code>, <code>configuration_set</code> and <code>camera_reconfigure</code>, were also all skipped (SKIP 77). All three target <code>vimc</code>, so even a pass would not guarantee the behavior of <code>rkisp1</code> or <code>imx8-isi</code>.</p>
+<p>The <code>bayer-format</code> test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether a configuration is applied to a sensor. The <code>camera-sensor</code> test was skipped (SKIP 77), so it cannot be considered passed. These results cannot confirm <code>applyConfiguration</code>, <code>validate</code> and <code>configure</code> on the two platforms, or frame timing, and the behavior of real sensors and boards was not verified.</p>
+<p>The <code>color-space</code> test related to Chapter 6 passed. However, what this test is meant to check is conversion between <code>ColorSpace</code> and strings. <code>media_device_link_test</code> and <code>test_formats</code> were each skipped (SKIP 77), so they cannot be considered passed. The provided tests do not call the <code>MediaPipeline</code> methods <code>init</code>, <code>initLinks</code> and <code>configure</code>. Therefore, changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were not verified by tests, nor on a real sensor.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);
@@ -115,7 +184,15 @@
   const status = document.querySelector('#print-status');
   const diagrams = [...document.querySelectorAll('.mermaid')];
   button.addEventListener('click', () => window.print());
-  function finish(failed) {
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
     button.disabled = false;
     status.textContent = failed
       ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
@@ -124,7 +201,12 @@
           `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
     if (new URLSearchParams(location.search).has('print')) window.print();
   }
-  if (!diagrams.length) { finish(0); return; }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
   import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
     mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
       themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
@@ -139,9 +221,9 @@
     const body = document.querySelector('main');
     body.style.display = 'none';
     try {
-    for (const [i, diagram] of diagrams.entries()) {
-      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${diagrams.length}). 다 그리면 본문을 표시합니다.`,
-                             `Drawing diagrams (${i + 1}/${diagrams.length}). The document appears when they are done.`);
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
       const source = diagram.textContent;
       try {
         const {svg} = await mermaid.render(`sdd-print-${i}`, source);
@@ -157,5 +239,5 @@
       body.style.display = '';
     }
     finish(failed);
-  }).catch(() => finish(diagrams.length));
+  }).catch(() => finish(pending.length));
 })();</script></body></html>
