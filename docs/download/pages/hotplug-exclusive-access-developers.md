@@ -5,11 +5,11 @@
 Android 카메라 어댑터는 libcamera가 찾은 카메라를 Android에 알리고, Android의 열기 요청을 libcamera에 전달하는 코드입니다. 이 장에서는 카메라의 등록, 알림, 열기, 제거의 실행 순서와 실패한 뒤의 상태, 동시 실행의 위험, 시험 범위를 설명합니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, Android 프레임워크, HAL, 스레드 외 13개</summary>
+<summary>이 문서의 용어: libcamera, HAL, Android 프레임워크, 스레드 외 13개</summary>
 
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
 - **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
@@ -28,6 +28,10 @@ Android 카메라 어댑터는 libcamera가 찾은 카메라를 Android에 알�
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
+
+**콜백 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
+
+[앱에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·콜백에 따른 제거 결과](#d1-fig-dev-removal-branches)
 
 ## libcamera와 Android 사이의 객체별 책임
 
@@ -302,9 +306,11 @@ flowchart TB
 CameraDevice 삭제
 ```
 
-### 등록 여부·분류·콜백에 따른 제거 결과
+### <a id="d1-fig-dev-removal-branches"></a>등록 여부·분류·콜백에 따른 제거 결과
 
 삭제 전에 열림이나 실행 여부를 검사하지 않습니다.
+
+CameraHalManager 목록에 등록된 외장 카메라라면 콜백이 없을 때 null 포인터를 역참조합니다. 목록에 없으면 바로 반환합니다.
 
 ```mermaid
 flowchart TB

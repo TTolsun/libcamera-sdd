@@ -2,6 +2,11 @@
 
 이 장은 카메라를 이루는 장치들 사이의 데이터 경로를 찾고, 연결을 켜고, 데이터 형식을 맞추는 과정을 다룹니다. 이 과정의 호출 순서와 실패한 뒤에 남는 상태, 시험이 확인하는 범위를 설명합니다.
 
+**싱크 패드의 형식이 달라지면 MediaPipeline은 언제 오류를 반환하나요?**
+
+[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [형식 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
+{: .chapter-route}
+
 ## 센서에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
 
 센서는 빛을 받아 영상 데이터를 내보내는 부품입니다. 이 장의 구성 예시에서는 센서, 포매터, `crossbar`가 차례로 이어집니다.
@@ -22,6 +27,19 @@
 2. 카메라의 사용권을 얻는 획득 단계에서 `crossbar`의 라우트를 적용합니다.
 3. 카메라를 설정하는 구성 단계에서 링크를 켭니다.
 4. 이어서 센서부터 형식을 설정하여 뒤쪽 장치로 전달합니다. 이를 형식 전파라고 합니다.
+
+### 영상이 지나는 장치 {#map-parts-and-connections}
+
+~~~mermaid
+flowchart TB
+  v1["센서 · 영상 데이터 출력 · 센서가 빛을 받아 영상 데이터를 내보냅니다."]
+  v2["중간 · 포매터의 형식 조정 · 포매터가 있는 구성에서는 중간에서 화소 데이터의 형식을 맞춥니다."]
+  v1 --> v2
+  v3["전환 · crossbar의 경로 연결 · crossbar가 센서 입력을 ISI의 처리 경로에 연결합니다."]
+  v2 --> v3
+  v4["처리 · ISI의 크기와 형식 처리 · ISI가 영상 입력을 받아 크기와 형식을 처리합니다."]
+  v3 --> v4
+~~~
 
 ## 센서 경로 탐색과 활성 라우트 {#dev-route-candidates-and-call-order}
 
@@ -82,6 +100,23 @@ flowchart TB
 라우트를 비교할 때는 싱크 패드 번호와 활성 표시인 `ACTIVE` 플래그만 봅니다. 라우트에 붙는 stream 번호는 보지 않습니다.
 
 라우트로 좁힌 후보의 순서는 라우팅 표의 순서를 따릅니다. 장치 수가 같은 경로가 둘이면, 각 장치 앞에 어떤 장치가 있었는지를 먼저 기록한 쪽이 남습니다.
+
+### 포매터 링크의 후보 판정 {#map-dev-route-candidates-and-call-order-part-2}
+
+~~~mermaid
+flowchart TB
+  v1["탐색 · 센서부터 가까운 장치 확인 · 센서는 모든 소스 패드를 살피고 다음 장치부터 들어온 싱크 패드의 라우트를 확인합니다."]
+  v2["A만 · A 링크만 후보 · 포매터의 A 쪽 라우트만 활성이면 A 링크만 후보가 됩니다."]
+  v1 --> v2
+  v3["둘 다 · A와 B 모두 후보 · 양쪽이 비활성이거나 장치 열기 또는 라우트 조회에 실패해도 두 링크가 후보가 됩니다."]
+  v1 --> v3
+  v4["둘 다 · 지원과 번호 예외 · stream 기능을 지원하지 않거나 소스 패드 번호가 잘못된 경우에도 두 링크가 후보가 됩니다."]
+  v1 --> v4
+  v5["선택 · 가장 짧은 경로 · 링크의 켜짐은 확인하지 않으며 장치 수가 같으면 앞 장치를 먼저 기록한 경로가 남습니다."]
+  v2 --> v5
+  v3 --> v5
+  v4 --> v5
+~~~
 
 ### crossbar 라우트의 수집과 적용 시점 {#dev-route-candidates-and-call-order-part-3}
 
@@ -194,15 +229,17 @@ flowchart TB
 - 색 공간만 다르면 오류 없이 진행합니다. 다음 링크가 있으면 다음 소스 패드를 읽을 때 색 공간 값이 새로 덮어써집니다.
 - 마지막 링크에서 돌려받은 색 공간은 덮어써지지 않고 `format` 변수에 남습니다. `imx8-isi`는 이 값을 첫 ISI 싱크 패드 설정의 요청값으로 다시 씁니다.
 
-### 형식 비교에 따른 계속 진행과 EINVAL 반환 {#fig-dev-format-propagation-and-color-space}
+### 형식 비교에 따른 계속 진행과 -EINVAL 반환 {#fig-dev-format-propagation-and-color-space}
 
 첫 링크는 센서 설정 결과를 요청값으로 사용합니다. 다음 링크가 없으면 돌려받은 색 공간이 format에 남아 imx8-isi의 ISI 싱크 패드 설정 요청에 쓰입니다.
+
+setFormat이 성공한 뒤 code나 크기가 다르면 조정된 형식을 남기고 -EINVAL을 반환합니다. code와 크기가 같으면 색 공간이 달라도 계속 진행합니다.
 
 ~~~mermaid
 flowchart TB
   v1["MediaPipeline · 싱크 패드에 형식 설정"]
   v2["MediaPipeline · 색 공간 차이를 허용하고 계속 진행"]
-  v3["MediaPipeline · 조정 형식을 남기고 EINVAL 반환"]
+  v3["MediaPipeline · 조정 형식을 남기고 -EINVAL 반환"]
   v1 -->|"일치"| v2
   v1 -->|"불일치"| v3
 ~~~

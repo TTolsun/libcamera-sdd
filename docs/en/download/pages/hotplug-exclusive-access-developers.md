@@ -7,11 +7,11 @@ English translation · human review pending. Review states below refer to the Ko
 The Android camera adapter is the code that announces the cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter describes the execution order of camera registration, notification, opening, and removal, the state after a failure, the risks of concurrent execution, and the test coverage.
 
 <details open>
-<summary>Terms in this document: libcamera, Android framework, HAL, Thread, and 13 more</summary>
+<summary>Terms in this document: libcamera, HAL, Android framework, thread, and 13 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -30,6 +30,10 @@ The Android camera adapter is the code that announces the cameras found by libca
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**What happens if an external camera is disconnected before callbacks are registered?**
+
+[Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 
 ## Object responsibilities between libcamera and Android
 
@@ -386,9 +390,11 @@ If external, notify NOT_PRESENT without checking the callback
 Delete CameraDevice
 ```
 
-### Removal by registration, class and callback
+### <a id="d1-fig-dev-removal-branches"></a>Removal by registration, class and callback
 
 It does not check whether the camera is open or running before deletion.
+
+If the external camera is registered in the CameraHalManager list, a null pointer is dereferenced when no callback is set. If it is not in the list, the function returns immediately.
 
 > Removal by registration, class and callback  
 > CameraHalManager · Search list  

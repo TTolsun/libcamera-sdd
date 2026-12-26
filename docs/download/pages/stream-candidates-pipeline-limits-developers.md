@@ -35,6 +35,10 @@
 
 </details>
 
+**validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?**
+
+[카메라 발견부터 촬영 시작까지 · 설정 적용](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [configure의 거절 분기와 활성 스트림 갱신](#d1-fig-dev-configure-revalidation)
+
 ## 스트림 설정의 객체 관계와 적용 순서
 
 ### Raw와 처리 영상의 데이터 구분
@@ -165,9 +169,11 @@ libcamera의 handler 작성 안내는 `validate()`가 입력을 신뢰하지 않
 
 재검증을 통과하면 handler가 하드웨어를 구성합니다. handler가 성공한 뒤에 `Camera`는 활성 스트림 목록을 갱신합니다. 활성 스트림은 이번 구성에 참여하는 스트림입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
 
-### configure의 거절 분기와 활성 스트림 갱신
+### <a id="d1-fig-dev-configure-revalidation"></a>configure의 거절 분기와 활성 스트림 갱신
 
 Adjusted는 애플리케이션의 validate에서는 검토 대상이지만 configure에서는 거절 대상입니다.
+
+Camera는 configure()에서 다시 검증하며 Valid만 통과시킵니다. 재검증 결과가 Adjusted 또는 Invalid이면 오류를 반환합니다.
 
 ```mermaid
 flowchart TB

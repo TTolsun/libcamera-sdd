@@ -32,6 +32,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**Does an empty list from cam -l mean the device is unsupported?**
+
+[From Camera Discovery to Capture Start · Camera register](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
+
 ## Roles of cam, camera manager and handlers
 
 libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
@@ -45,6 +49,24 @@ Inside libcamera, a pipeline handler takes care of the processing that differs f
 `cam` is a command-line program that uses libcamera to query and test cameras. `cam` first starts the camera manager (`CameraManager`). The camera manager is the point of contact that finds devices and manages the camera list. `cam` gets the list as of the time of the query from this manager and prints it.
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
+
+### Camera Discovery Responsibilities
+
+> Camera Discovery Responsibilities  
+> Responsibility  
+> Responsibility  
+> handler  
+> Camera manager  
+> cam  
+> Starts and lists cameras  
+> Handles each device  
+> The connections show the division of responsibilities described here  
+> rather than call order.  
+> v3 · handler  
+> v2 · Camera manager  
+> v1 · cam  
+> v1 → v2 · Starts and lists cameras  
+> v2 → v3 · Handles each device
 
 ## Empty list versus unsupported device
 
@@ -64,9 +86,11 @@ The number a program returns when it ends is called the Exit code. Even if `cam`
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
-### cam -l startup and list results
+### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
+
+The list can be empty even if startup succeeds. The diagram alone does not explain why.
 
 > cam -l startup and list results  
 > CamApp (calling thread) · Call to start()  

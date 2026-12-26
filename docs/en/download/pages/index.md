@@ -108,59 +108,76 @@ When first connecting to a camera, you may be unsure which interface to use. Whi
 > Connection Paths from Apps to Cameras  
 > Control  
 > Optional  
-> Apps and Connections  
+> User space · App-specific entry route options  
+> Kernel space  
 > C++ app  
-> libcamera  
-> Uses public C++ API  
 > Python app  
-> Python bindings  
-> Uses Python bindings  
-> Python bindings  
-> libcamera  
-> Connects to public API  
 > V4L2 app  
+> GStreamer  
+> app  
+> Android  
+> framework  
+> Python  
+> bindings  
 > V4L2 compat  
-> Accesses video devices  
-> V4L2 compat  
-> libcamera  
-> Routes compatible access  
-> GStreamer app  
-> GStreamer elem  
-> Uses capture element  
-> GStreamer elem  
-> libcamera  
-> Connects camera capture  
-> Android framework  
+> GStreamer  
+> elem  
 > Android HAL  
-> Uses camera HAL  
-> Android HAL  
-> libcamera  
-> Connects camera management  
-> User-Space and Kernel Boundary  
 > libcamera  
 > Media Device  
-> Controls media devices  
-> libcamera  
 > Video Device  
-> Controls video devices  
-> libcamera  
 > V4L2 Subdev  
+> Uses public  
+> C++ API  
+> Uses Python  
+> bindings  
+> Connects to  
+> public API  
+> Accesses video  
+> devices  
+> Routes  
+> compatible  
+> access  
+> Uses capture  
+> element  
+> Connects  
+> camera capture  
+> Uses camera  
+> HAL  
+> Connects  
+> camera  
+> management  
+> Controls media devices  
+> Controls video devices  
 > Controls subdevices  
 > The diagram shows connection options and does not mean that every  
 > component is installed. The upper V4L2 compatibility layer and the lower  
 > kernel driver interfaces sit at different boundaries.  
-> v1 → v2 v1 v2 · Uses public C++ API · C++ app · libcamera  
-> v3 → v4 v3 v4 · Uses Python bindings · Python app · Python bindings  
+> v1 · C++ app  
+> v3 · Python app  
+> v5 · V4L2 app  
+> v7 · GStreamer app  
+> v9 · Android framework  
+> v4 · Python bindings  
+> v6 · V4L2 compat  
+> v8 · GStreamer elem  
+> v10 · Android HAL  
+> v2 · libcamera  
+> v11 · Media Device  
+> v12 · Video Device  
+> v13 · V4L2 Subdev  
+> v1 → v2 · Uses public C++ API  
+> v3 → v4 · Uses Python bindings  
 > v4 → v2 · Connects to public API  
-> v5 → v6 v5 v6 · Accesses video devices · V4L2 app · V4L2 compat  
+> v5 → v6 · Accesses video devices  
 > v6 → v2 · Routes compatible access  
-> v7 → v8 v7 v8 · Uses capture element · GStreamer app · GStreamer elem  
+> v7 → v8 · Uses capture element  
 > v8 → v2 · Connects camera capture  
-> v9 → v10 v9 v10 · Uses camera HAL · Android framework · Android HAL  
+> v9 → v10 · Uses camera HAL  
 > v10 → v2 · Connects camera management  
-> v2 → v11 v11 · Controls media devices · Media Device  
-> v2 → v12 v12 · Controls video devices · Video Device  
-> v2 → v13 v13 · Controls subdevices · V4L2 Subdev
+> v2 → v11 · Controls media devices  
+> v2 → v12 · Controls video devices  
+> v2 → v13 · Controls subdevices
 
 For a C++ app, start with the public C++ interface. For a Python app, check CameraManager in the optional Python bindings. To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through LD_PRELOAD when starting the target process. The compatibility layer aims to support functionality at the level of UVC cameras used for video conferencing, where possible, so it does not guarantee every V4L2 feature or app behavior. GStreamer apps use a capture element, while the Android camera framework uses the Android HAL, a hardware abstraction layer. The compatibility layer compares device numbers with the SystemDevices property of each Camera and selects the first match, so take care with mappings when multiple cameras share a node. Below libcamera, devices are controlled across the user-space and kernel boundary through the Media Controller, V4L2 Video Device, and V4L2 Subdev interfaces.
 
@@ -171,60 +188,67 @@ A camera may appear in the list without delivering its first frame. Which compon
 > Public API and Device Responsibilities  
 > Control  
 > Optional  
-> Public Interface and Common Processing  
+> API, core & isolation  
+> Devices and connections  
 > App  
 > Public API  
-> Uses camera features  
-> Public API  
 > CameraManager  
-> Manages camera list  
-> Public API  
 > Camera  
-> Accesses config and capture  
-> CameraManager  
 > Manager thread  
-> Starts manager thread  
-> CameraManager  
-> Pipeline Handler  
-> Creates device handler  
-> Camera  
+> IPA manager  
+> IPA process  
+> isolation  
 > Common core  
-> Handles common processing  
-> Common core  
-> Pipeline Handler  
-> Delegates device handling  
-> Device Handling and Optional Isolation  
 > Pipeline Handler  
 > Support classes  
-> Uses shared support  
-> Pipeline Handler  
 > V4L2 driver  
-> Controls kernel devices  
-> Pipeline Handler  
 > IPA  
+> Uses camera features  
+> Manages camera list  
+> Accesses config and  
+> capture  
+> Starts manager  
+> thread  
+> Creates device  
+> handler  
+> Handles common  
+> processing  
+> Delegates device  
+> handling  
+> Uses shared support  
+> Controls kernel devices  
 > Integrates image algorithm  
-> CameraManager  
-> IPA manager  
-> Initializes IPA manager  
-> IPA manager  
-> Process isolation  
-> Execution Mode by Signature  
-> and Isolation  
+> Initializes IPA  
+> manager  
+> Signature + forced  
+> isolation set mode  
 > The diagram shows responsibilities and conditional connections. Not  
 > every arrow represents a direct function call. An IPA module's origin  
 > alone does not determine where it runs.  
-> v1 → v2 v1 v2 · Uses camera features · App · Public API  
-> v2 → v3 v3 · Manages camera list · CameraManager  
-> v2 → v4 v4 · Accesses config and capture · Camera  
-> v3 → v5 v5 · Starts manager thread · Manager thread  
-> v3 → v6 v6 · Creates device handler · Pipeline Handler  
-> v4 → v7 v7 · Handles common processing · Common core  
+> v1 · App  
+> v2 · Public API  
+> v3 · CameraManager  
+> v4 · Camera  
+> v5 · Manager thread  
+> v11 · IPA manager  
+> v12 · IPA process isolation  
+> v7 · Common core  
+> v6 · Pipeline Handler  
+> v8 · Support classes  
+> v9 · V4L2 driver  
+> v10 · IPA  
+> v1 → v2 · Uses camera features  
+> v2 → v3 · Manages camera list  
+> v2 → v4 · Accesses config and capture  
+> v3 → v5 · Starts manager thread  
+> v3 → v6 · Creates device handler  
+> v4 → v7 · Handles common processing  
 > v7 → v6 · Delegates device handling  
-> v6 → v8 v8 · Uses shared support · Support classes  
-> v6 → v9 v9 · Controls kernel devices · V4L2 driver  
-> v6 → v10 v10 · Integrates image algorithm · IPA  
-> v3 → v11 v11 · Initializes IPA manager · IPA manager  
-> v11 → v12 v12 · Execution Mode by Signature and Isolation · Process isolation
+> v6 → v8 · Uses shared support  
+> v6 → v9 · Controls kernel devices  
+> v6 → v10 · Integrates image algorithm  
+> v3 → v11 · Initializes IPA manager  
+> v11 → v12 · Signature + forced isolation set mode
 
 First, examine CameraManager::start and CameraManager::cameras, which manage the camera list. Then examine the configuration and request submission of Camera, which represents an individual camera. The common core delegates processing to a device-specific PipelineHandler, while support classes help with common tasks such as kernel interfaces and buffer management. CameraManager handles initialization and events on a separate thread. IPA, which implements image processing algorithms, is integrated when a host-controlled image processing device is needed. IPAManager::createIPA selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC. IPA creation fails if the proxy cannot be loaded.
 

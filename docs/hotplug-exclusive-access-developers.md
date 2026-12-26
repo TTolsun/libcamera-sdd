@@ -2,6 +2,11 @@
 
 Android 카메라 어댑터는 libcamera가 찾은 카메라를 Android에 알리고, Android의 열기 요청을 libcamera에 전달하는 코드입니다. 이 장에서는 카메라의 등록, 알림, 열기, 제거의 실행 순서와 실패한 뒤의 상태, 동시 실행의 위험, 시험 범위를 설명합니다.
 
+**콜백 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
+
+[앱에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 여부·분류·콜백에 따른 제거 결과](#fig-dev-removal-branches)
+{: .chapter-route}
+
 ## libcamera와 Android 사이의 객체별 책임 {#dev-entry-points}
 
 libcamera는 카메라를 다루는 소프트웨어입니다. Android 프레임워크는 어댑터에 카메라를 요청하고 어댑터의 알림을 받는 Android 쪽 코드입니다. 이 어댑터는 HAL의 위치에서 동작합니다. HAL은 Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
@@ -278,6 +283,8 @@ CameraDevice 삭제
 ### 등록 여부·분류·콜백에 따른 제거 결과 {#fig-dev-removal-branches}
 
 삭제 전에 열림이나 실행 여부를 검사하지 않습니다.
+
+CameraHalManager 목록에 등록된 외장 카메라라면 콜백이 없을 때 null 포인터를 역참조합니다. 목록에 없으면 바로 반환합니다.
 
 ~~~mermaid
 flowchart TB

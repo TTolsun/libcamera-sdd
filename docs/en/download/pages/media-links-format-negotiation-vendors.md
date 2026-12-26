@@ -7,9 +7,10 @@ English translation · human review pending. Review states below refer to the Ko
 Path setup is the work of enabling the connections from the sensor, which receives light and outputs image data, to the video input device. It also matches the data size and representation on each segment. This section explains the conditions for treating the setup result as correct, what to check before retrying after a failure, and how far the test results can be trusted.
 
 <details open>
-<summary>Terms in this document: Sensor, pad, media link, active route, and 10 more</summary>
+<summary>Terms in this document: sensor, kernel, pad, media link, and 10 more</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -18,7 +19,6 @@ Path setup is the work of enabling the connections from the sensor, which receiv
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
@@ -27,6 +27,10 @@ Path setup is the work of enabling the connections from the sensor, which receiv
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**What should I check before retrying a failed path configuration?**
+
+[From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Kernel query, cache check, recovery review](#d1-fig-vendor-retry-and-test-trust)
 
 ## Camera path components and conditions for a normal state
 
@@ -97,6 +101,43 @@ If applying the routing table fails, camera acquisition also fails. If there is 
 
 Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
 
+### Route and Format Application
+
+> Route and Format Application  
+> Record paths and build the table  
+> Links and routes are not changed and the route table  
+> is not written to the device at this point.  
+> 1  
+> Discover  
+> First · Apply the table on  
+> first acquisition  
+> If applying the route table  
+> fails camera acquisition also  
+> fails.  
+> Later · Camera already  
+> acquired  
+> If a camera is already  
+> acquired the route table is  
+> not applied again.  
+> 2  
+> Set links and formats  
+> Links are enabled first and the sensor format is  
+> passed to downstream devices.  
+> 3  
+> Configure  
+> Determine state after success  
+> Routes are checked after successful acquisition and  
+> links and formats after successful configuration.  
+> 4  
+> Check  
+> The first and subsequent acquisition cases are alternatives rather than  
+> sequential steps.  
+> v1 · Discover · Record paths and build the table · Links and routes are not changed and the route table is not written to the device at this point.  
+> v2 v1 → v2 · First · Apply the table on first acquisition · If applying the route table fails camera acquisition also fails. · v1\>v2  
+> v3 v1 → v3 · Later · Camera already acquired · If a camera is already acquired the route table is not applied again. · v1\>v3  
+> v4 · v2 → v4 · v3 → v4 · Configure · Set links and formats · Links are enabled first and the sensor format is passed to downstream devices. · v2\>v4 · v3\>v4  
+> v5 v4 → v5 · Check · Determine state after success · Routes are checked after successful acquisition and links and formats after successful configuration. · v4\>v5
+
 ### Route, link, and actual format criteria
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
@@ -159,9 +200,11 @@ Check in the following order.
 3. Compare the queried link state with the `flags()` values.
 4. Check how the handler you use treats links on retry.
 
-### Kernel query, cache check, recovery review
+### <a id="d1-fig-vendor-retry-and-test-trust"></a>Kernel query, cache check, recovery review
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
+
+Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the flags() cache, then check how the handler resets links.
 
 > Kernel query, cache check, recovery review  
 > UML / Activity  

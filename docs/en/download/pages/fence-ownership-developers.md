@@ -7,16 +7,21 @@ English translation · human review pending. Review states below refer to the Ko
 A fence is an object that wraps, in a File descriptor (a number that refers to a file or device opened by a program, hereafter fd), a ready signal indicating that earlier work has finished. For fences attached to video Buffers, this chapter explains the registration conditions, the processing order of signaling and expiry, the ownership responsibility for each outcome, and what the tests check.
 
 <details open>
-<summary>Terms in this document: File descriptor, Buffer, libcamera, Thread</summary>
+<summary>Terms in this document: file descriptor, buffer, Request, libcamera, and 1 more</summary>
 
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**When is a request finalized as cancelled after a fence wait expires?**
+
+[Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
 
 ## Objects around a fence and the normal flow
 
@@ -200,9 +205,11 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 
 Therefore, expiry handling and finalization of the status can happen at different times.
 
-### Completion paths for signal and expiry
+### <a id="d1-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.
+
+On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and RequestCancelled is finalized. These can occur at different times.
 
 > Completion paths for signal and expiry  
 > Request · Watch fence  
