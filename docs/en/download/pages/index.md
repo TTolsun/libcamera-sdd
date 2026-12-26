@@ -1,99 +1,132 @@
-# libcamera at a Glance
+# Document guide
 
-Current edition · Human review pending
+Review copy
 
-Suppose the same app uses a USB camera on a laptop and an image sensor connected to a board. What the app wants is a single preview video stream. But on the board, the sensor's output format must be set, and the link leading to the video processing unit must also be opened. If the app handles this entire process directly, the app changes every time the device changes.
+English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera is an open-source library that handles Linux camera devices through a common API. The app states the purpose of the video it wants, and a per-device pipeline handler turns that purpose into actual hardware configuration. Thanks to this, the app can open the camera and request configuration in the same sequence. Which resolution and output combinations are possible depends on the device.
+This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit `9b18b442`. You can read it if you know how to run commands in a terminal.
 
-### Product teams
+<details open>
+<summary>Terms in this document: libcamera, AI, SDD, Sensor, and 19 more</summary>
 
-Check device support and simultaneous output requirements.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
+- **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
+- **ID**: A name or number assigned to distinguish one particular item from others.
+- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
+- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
+- **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
+- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
-[Review adoption criteria →](#d1-section-3)
+Other terms can be found in the Glossary.
 
-### New developers
+</details>
 
-Follow a preview request through the code.
+## Product overview
 
-[Trace your first preview →](#d1-section-4)
+`libcamera` is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the `ISP`, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.
 
-## Overall Architecture
+Your first check starts with the camera list. Even if the output of `cam -l` shows only `Available cameras:` with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.
 
-The Camera that the app sees does not necessarily match one-to-one with a single device on the board. Even when a sensor and an image signal processor (ISP) are separate, the app may see them as one camera. The entity that groups them together and registers them with the app is the PipelineHandler.
+## Key features
 
-Arrows indicate the direction in which control is requested. They do not represent the path that video data travels or the order of function calls. The IPA on the right is the image processing algorithm module used depending on the pipeline.
+The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and `3A` algorithms. In addition to the native API, there are also paths for connecting through `GStreamer`, a `V4L2` compatibility layer, and the `Android Camera HAL`. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.
 
-```mermaid
-flowchart TB
-  A["Camera App"] --> C["Common API<br/>CameraManager · Camera"]
-  G["GStreamer App"] --> S["libcamerasrc"]
-  S --> C
-  C --> P["PipelineHandler<br/>Per-Device Selection and Configuration"]
-  P <-->|Statistics and Control Values| I["IPA<br/>Image Processing Algorithms"]
-  P --> V["Media Controller · V4L2<br/>Link and Format Configuration"]
-  V --> K["Linux Kernel Driver<br/>Sensor · ISP · Capture Device"]
-```
+Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.
 
-**App and common API.** CameraManager provides the list of available cameras. After the app selects one, Camera becomes the point of contact for configuration and capture. The GStreamer app puts libcamerasrc into the pipeline to access this API.
+## Architecture
 
-**Per-device implementation.** PipelineHandler finds supported devices and registers cameras. In the configuration stage, it determines which outputs can be enabled together and applies settings to the device. In pipelines that use an IPA, the work of deciding control values such as exposure based on statistics is shared with the algorithm module.
+Behind a common API, `libcamera` divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.
 
-**Kernel boundary.** The Media Controller is used to determine which devices are connected and to manage the links. Video formats and other parameters are set through the V4L2 interface. Even when a link is open, the formats expected by each side may mismatch. See [Format Propagation](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html) for why the two conditions are checked separately.
+| Component | Responsibility |
+| --- | --- |
+| `CameraManager` | Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it. |
+| `Camera` | Provides the API used to acquire, configure, and capture from an individual camera. |
+| `Pipeline Handler` | Matches devices, and handles configuration and execution of the device-specific pipeline. |
+| `IPA` | On platforms that need it, uses algorithms such as `3A` to control the `ISP`. |
 
-## Core Operation Flow
+The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, `IPA` is needed only on platforms where the host CPU controls the `ISP`, and sensors with a built-in `ISP` are not controlled by an `IPA` module.
 
-When the app requests a preview, it first checks whether the desired output is possible. If the size or format changed during validation, the app decides whether to accept the adjusted values. Errors can also occur in the step that applies the configuration.
+## Getting started with customer deployment
 
-```mermaid
-flowchart TB
-  A["Camera acquired successfully"] --> B["Create default Viewfinder configuration"]
-  B -->|Return configuration| C["Specify desired size, then validate"]
-  C -->|Invalid| D["Review requirements again"]
-  C -->|Adjusted| E["Check changed size and format"]
-  E -->|Not acceptable| D
-  E -->|Accept| F["Call configure"]
-  C -->|Valid| F
-  F -->|Success| G["Move to buffer preparation stage"]
-  F -->|Failure| H["Check return value and device settings"]
-```
+First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in `cam -l`, successful acquisition, and completion of one frame have each been verified and recorded.
 
-## <a id="d1-section-3"></a>Customer Adoption Review
+- How should you interpret a device missing from the support table, or an empty camera list?
+- What should you check if there is no attempt record for the delivered vendor handler?
+- What should count as passing for external camera hotplug support?
+- Can you promise the same stream combination when more cameras are added?
+- What materials, besides a demo video, should you obtain to adopt a new sensor?
+- What device state should be checked before retrying path setup?
 
-For example, if a product needs preview and recording at the same time, it is not enough that each feature is supported separately. The two outputs must be **requested together as one configuration**. Splitting the review into the three steps below makes clear which team checks what.
+## Developer code navigation
 
-| Review Item | Result to Verify | Related Chapters |
+On Debian/Ubuntu, install `g++` or `clang`, `meson` (1.0.1 or later), `ninja-build`, `pkg-config`, `libyaml-dev`, `python3-yaml`, `python3-ply`, `python3-jinja2`, and `libevent-dev` for `cam`. In the `libcamera` source obtained with `git clone`, run `meson setup build` and `ninja -C build install`, then check the list with `cam -l`.
+
+- At which stage should you start tracing a camera session creation failure?
+- Will matching of the same device repeat if all camera IDs are duplicates?
+- What is at risk if an external camera is removed before the callback is registered?
+- If some of the requested streams disappear, which processing sequence should you examine?
+- Where should you look first if applying succeeds but the sensor format differs?
+- If format setup fails after the links are enabled, what has already changed?
+
+## Scope of the Six Chapters
+
+| Chapter | Content covered | What you can judge after reading |
 | --- | --- | --- |
-| Device support | Camera is registered on the target board and the app can open it | [Device Discovery](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html) · Registration and Lifecycle |
-| Simultaneous outputs | When two streams are requested, do the count, size, and pixel format match product requirements | [Stream Limits](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html) · Sensor Configuration |
-| App integration | When the output conditions change at runtime in GStreamer, does the desired video continue to be delivered | Renegotiation · [Links and Formats](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html) |
+| Chapter 1 | For Vendors — Support Criteria and Next Steps for an Empty Camera List · For Developers — CameraManager List Creation and Acquisition Failure Paths | Distinguish what an empty `cam -l` list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'. |
+| Chapter 2 | For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release | Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified. |
+| Chapter 3 | For Vendors — External camera alert and classification rules, open-failure handling · For Developers — CameraHalManager notification and open flows with failure causes | Judge that a `PRESENT` notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user. |
+| Chapter 4 | For Vendors — Conditions and Stop Criteria for Simultaneous Raw and Preview Capture · For Developers — Candidate Generation, Validation Order, and Stream Assignment Failures | Judge that `rkisp1` and `imx8-isi` cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request. |
+| Chapter 5 | For Vendors — Sensor Support Conditions and Setup Failure Checks for New Boards · For Developers — Pipeline Handler Sensor Format Selection, Apply Order, and Failures | Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration. |
+| Chapter 6 | For Vendors — State Checks and Retry Decisions After Path Setup Failures · For Developers — Tracing Route Lookup, Link Activation, and Format Propagation Calls | Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI `crossbar` route after acquisition succeeds, and links and formats after `configure` succeeds. If a color space is required, compare it separately for each pad. |
 
-Using the common API lets device-specific configuration code stay outside the app. When deciding on product adoption, also record the configuration returned by the board and the actual output together. The source analysis covered up to this point alone cannot guarantee frame rate, image quality, or support on a specific board.
+Chapter 3 is a static analysis of the Android adapter in public libcamera. **It was not tested on a real Android device.**
 
-## <a id="d1-section-4"></a>First Run for New Developers
+The platform behavior in Chapter 4 was confirmed by reading code. **It was not verified by execution or on hardware.**
 
-Suppose the app requested a preview size of 1920 × 1080. The first values to check in the debugger are the size right after the request and the size after validation is complete.
+In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation leaves the Selection API optional while stating that it is expected to become mandatory, but the conditions in the implementation can be stricter. **Behavior on a real sensor was not verified.**
 
-1. Start CameraManager and check the camera list. If the list is empty, look in [Device Discovery and Acquisition](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html) and Factory and Handler Lifecycle for the conditions under which a device is selected and registered. If the camera is disconnected and plugged back in, see External Cameras and Buffer Ownership.
-2. Acquire the camera and create a default configuration with the Viewfinder role. Specify the desired size and call validate(). See [Stream Candidates and Limits](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html) to learn how stream candidates are narrowed down.
-3. If the result is Adjusted, re-read the changed values. For example, if the size was adjusted to 1280 × 720, the app must decide whether to accept that size. If Invalid, change the request combination. Compare against actual device settings in Sensor and Stream Configuration.
-4. If the configuration is acceptable, check the return value of configure(). If it fails, trace links and formats separately in [Link and Format Negotiation](https://ttolsun.github.io/libcamera-sdd/en/chapter-07.html). If GStreamer proposed new conditions during runtime, GStreamer Renegotiation is the starting point.
+The Chapter 6 descriptions of route candidate selection, link enabling and format propagation were confirmed by reading implementation code. Do not take them as behavior guaranteed by the official documentation or as execution results. **Behavior on a real sensor was not verified.**
 
-### Code Entry Points
+## Reading Order
 
-The same word 'acquire' targets different things depending on who calls it. While searching for a device, the handler securing a MediaDevice and the app obtaining the usage right for an already registered Camera are different stages.
+1. If you are deciding on adoption or support, read **For Vendors**.
+2. If you want to follow the code and narrow down a cause, continue through **For Developers**.
 
-| Observed Symptom | First File and Function to Open | What to Check Next |
-| --- | --- | --- |
-| Camera is not in the list | src/libcamera/camera_manager.cpp · CameraManager::start | Start from Factory and Registration and trace back to [Device Discovery](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html). |
-| Listed but cannot be opened | src/libcamera/camera.cpp · Camera::acquire | Distinguish between the app's acquisition result and the failure in [Device Acquisition](https://ttolsun.github.io/libcamera-sdd/en/chapter-01.html). |
-| Output size changes | src/libcamera/camera.cpp · Camera::generateConfiguration, Camera::configure | Compare [Stream Candidates](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html) and Sensor Configuration. |
-| Resolution change rejected at runtime | src/gstreamer/gstlibcamerasrc.cpp · libcamerasrc | In GStreamer Renegotiation, distinguish the step that asks whether the change is allowed from the step that applies the change. |
+## Kinds of Evidence
 
-## Scope of This Edition
+The descriptions differ in the strength of their evidence. In particular, read the intent written in official documentation separately from the behavior of the actual implementation.
 
-This design document covers 23 chapters, from device discovery to the end of capture, based on source 9b18b4427c28. When using multiple outputs together, start with [Stream Candidates and Limits](https://ttolsun.github.io/libcamera-sdd/en/chapter-04.html); when requests pile up, start with [Queues and Completion Order](https://ttolsun.github.io/libcamera-sdd/en/chapter-11.html); when buffers are not returned, start with [Per-Request Ownership](https://ttolsun.github.io/libcamera-sdd/en/chapter-19.html).
+| Term | Meaning |
+| --- | --- |
+| Measured | libcamera v0.8.0 was run on WSL Ubuntu and its output was checked. |
+| Code path | Implementation confirmed by reading the pinned source; it does not mean that branch was executed. |
+| Official documentation | The support scope and intent stated by the project; it does not mean the implementation or execution results were confirmed. |
+| Unconfirmed | No conclusion is drawn from the present material. |
 
-The basis for the reading guide is Documentation/libcamera_architecture.rst and Documentation/guides/application-developer.rst in source 9b18b4427c28.
+## Limits of the Experiments
 
-This edition includes the introduction and 6 of 23 chapters in English. The remaining translations are under review.
+No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document therefore cannot by themselves establish whether a particular device is supported or works correctly.
+
+The `hotplug-cameras` test and the `statemachine` test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be considered passed. Nor are these two tests meant to verify the adapter's `PRESENT` notification, ID classification, absence of callbacks, concurrency, or removal of an open device.
+
+The configuration tests related to Chapter 4, `configuration_default`, `configuration_set` and `camera_reconfigure`, were also all skipped (SKIP 77). All three target `vimc`, so even a pass would not guarantee the behavior of `rkisp1` or `imx8-isi`.
+
+The `bayer-format` test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether a configuration is applied to a sensor. The `camera-sensor` test was skipped (SKIP 77), so it cannot be considered passed. These results cannot confirm `applyConfiguration`, `validate` and `configure` on the two platforms, or frame timing, and the behavior of real sensors and boards was not verified.
+
+The `color-space` test related to Chapter 6 passed. However, what this test is meant to check is conversion between `ColorSpace` and strings. `media_device_link_test` and `test_formats` were each skipped (SKIP 77), so they cannot be considered passed. The provided tests do not call the `MediaPipeline` methods `init`, `initLinks` and `configure`. Therefore, changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were not verified by tests, nor on a real sensor.

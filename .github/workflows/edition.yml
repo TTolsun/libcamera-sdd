@@ -2,12 +2,12 @@ name: Check bilingual edition
 on:
   pull_request:
     paths:
-      - "docs/edition/**"
+      - "docs/**"
       - ".github/workflows/edition.yml"
       - "publication/check_edition.py"
   push:
     branches: [main]
-    paths: ["docs/edition/**"]
+    paths: ["docs/**", "publication/check_edition.py", ".github/workflows/edition.yml"]
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            docs/edition
-            publication/check_edition.py
+            /docs/
+            /publication/check_edition.py
           sparse-checkout-cone-mode: false
       - run: python3 publication/check_edition.py
