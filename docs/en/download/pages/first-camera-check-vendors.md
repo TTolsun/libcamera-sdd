@@ -24,8 +24,8 @@ An empty camera list is a result in which not a single item appears when you ask
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - **ID**: A name or number assigned to distinguish one particular item from others.
-- **plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 
 Other terms can be found in the Glossary.
@@ -34,21 +34,23 @@ Other terms can be found in the Glossary.
 
 ## Components and connections needed for the judgment
 
-libcamera is an open source library for handling structurally complex cameras on Linux, Android, and ChromeOS. A library is a bundle of functionality that other programs take and use. libcamera provides a single API to higher-level programs. An API is a point of contact through which a program requests functionality of other software in a defined way.
+libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
 
-The Kernel, the central part of the operating system, operates the camera hardware through drivers. A driver is software in the Kernel that handles a specific device. Within libcamera, a pipeline handler takes charge of the processing that differs for each type of device. The stage in which a handler finds the devices it is to take charge of and tries to set up cameras is called matching.
+libcamera provides a single API to higher-level programs. An API is a point of contact where a program requests the functions of other software in a defined way.
 
-`cam` is a command-line program that uses libcamera to query and test cameras. `cam` starts libcamera's camera manager. The camera manager (`CameraManager`) is the point of access that finds devices and manages the camera list. `cam` receives from this manager the list as of the time of the query and prints it.
+The kernel operates the camera hardware through a driver. The kernel is the central part of the operating system, and a driver is software in the kernel that handles a particular device.
+
+Inside libcamera, a pipeline handler takes care of the processing that differs for each kind of device. Below, it is called a handler for short. The step in which a handler finds the device it is responsible for and tries to set up a camera is called matching.
+
+`cam` is a command-line program that uses libcamera to query and test cameras. `cam` first starts the camera manager (`CameraManager`). The camera manager is the point of contact that finds devices and manages the camera list. `cam` gets the list as of the time of the query from this manager and prints it.
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
 
-Therefore, even if the name of a candidate device for adoption does not appear in the table of supported targets, do not exclude it right away. Classify such a device as one that needs further checking.
-
 ## Interpreting an empty list
 
-Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **this alone is not enough to make that judgment**.
+Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
 
-The check command is `cam -l`, which requests the camera list. If all is well, numbered camera entries appear under the heading `Available cameras:`. In the actual measurement, there was not a single camera line under the heading. The Exit code, the number a program returns when it ends, was 0.
+To check, run `cam -l`, which requests the camera list. If all is normal, numbered camera entries appear under the heading `Available cameras:`. If the list is empty, there are no entries under the heading, as follows.
 
 ```
 Available cameras:
@@ -56,15 +58,9 @@ Available cameras:
 
 The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.
 
-The following table summarizes the meaning of this result. The left column is what you can learn from this result, and the right column is what you cannot.
+What this result tells you is that the camera manager started and that the list was empty at the time of the query. This result alone does not tell you the connection state of the device, whether the hardware is supported, or why the list is empty.
 
-| What this result tells you | What this result does not tell you |
-| --- | --- |
-| The camera manager started. | Whether a device is connected |
-| The list was empty at the time of the query. | Whether the hardware is supported |
-| `cam` finished without an error. | Why the list is empty |
-
-Exit code 0 does not mean 'a camera was found'. This is because initialization, that is, preparing the camera manager to start, can succeed even if 0 cameras are found.
+The number a program returns when it ends is called the Exit code. Even if `cam` ends without an error and returns Exit code 0, that does not mean 'a camera was found'. This is because the camera manager's startup preparation can succeed even when 0 cameras are found.
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
@@ -104,7 +100,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-If the list is empty, do not conclude that the device is 'unsupported'. Go on to check the support conditions and observed results below.
+If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
 
 ## <a id="d1-support-scope-classification"></a>Classifying the support scope
 
@@ -112,13 +108,17 @@ Here we determine **whether there is a handler to take on the target device**. l
 
 A Dedicated handler is a handler made separately for a specific hardware platform. A platform refers collectively to the chip and board that will use the camera, and the drivers that run on them. A Generic handler takes charge of multiple devices that can be handled in the same way.
 
-Find the name of your target device in the following table. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment. The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. The USB video class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. `uvcvideo` and `simple` in parentheses are the names of the handling that takes care of the corresponding targets.
+Find the name of your target device in the table below. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment.
+
+The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. USB Video Class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. `uvcvideo` and `simple` in parentheses are the names of the processing that is responsible for the corresponding target.
 
 | Category | Targets listed in the official documentation | Judgment |
 | --- | --- | --- |
 | Dedicated handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | Verify on the actual device. |
 | Generic handler | USB Video Class cameras (`uvcvideo`), i.MX7, IPU6 and Allwinner Sun6i (`simple`) | Verify on the actual device. |
 | Not listed | Targets not named above | **Further verification** is required. |
+
+Even if the name of a candidate device for adoption does not appear in the table, do not rule it out right away. Classify such a device as one that needs further checking.
 
 To confirm whether a device is supported, you need to check the following conditions together. A build is the process of turning source code into executables and libraries, or the result of that process.
 
@@ -127,23 +127,21 @@ To confirm whether a device is supported, you need to check the following condit
 3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
 4. Check that the account running the program can access the device.
 
-This chapter does not cover the specific methods for checking the four conditions.
-
-Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from the product support targets. Success on `vimc` does not prove support for real hardware either. The effect of access permissions on an empty list was not reproduced in this material.
+Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
 
 ## The three stages of the first success
 
-Here we determine whether you have reached the first success. The first success is **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Record the three stages separately, because success at an earlier stage does not guarantee success at the next one.
+Here, you judge whether you have reached first success. First success means the following: **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Success in an earlier step does not guarantee success in the next step, so the three steps must be recorded separately.
 
-Session configuration follows acquisition. Session configuration is the work of preparing the settings for receiving images from the selected camera. A stream is one output through which the camera sends images, and a default configuration is created for this output. Capture is the work of receiving images from the camera.
+After acquisition comes session configuration. Session configuration is the work of preparing the settings for receiving video from the selected camera. The default settings made at this point are for a stream. A stream is one output through which the camera sends out video. Capture is the work of receiving video from the camera.
 
-The columns of the following table are, in order, the step, the command to run, the sign of success, and the result measured this time. `-c 1` means selecting camera number 1, and `--capture=1` means capturing one frame.
+The columns of the table below are, in order, the step, the command to run, and the sign of success. In the command, `-c 1` means that camera number 1 is selected, and `--capture=1` means that 1 frame is captured.
 
-| Stage | How to check | Success signal | Measured this time |
-| --- | --- | --- | --- |
-| 1. List | `cam -l` | A numbered camera entry | There were no entries. |
-| 2. Acquisition | `cam -c 1` | Successful acquisition | It failed at the selection stage, before acquisition was called. |
-| 3. Frame | `cam -c 1 --capture=1` | Completion line for 1 frame | Not executed. No capture was made on a real device. |
+| Stage | How to check | Success signal |
+| --- | --- | --- |
+| 1. List | `cam -l` | A numbered camera entry |
+| 2. Acquisition | `cam -c 1` | Successful acquisition |
+| 3. Frame | `cam -c 1 --capture=1` | Completion line for 1 frame |
 
 If the list is empty, do not proceed to the capture stage.
 
@@ -151,16 +149,16 @@ If the list is empty, do not proceed to the capture stage.
 
 `cam -c 1` selects a camera and then attempts acquisition and default configuration. When you use the API directly in a program, success means that the acquisition function `acquire()` returns 0. `cam` has no message that reports only a successful acquisition, so use the following messages to tell them apart.
 
-- `Using camera … as cam0` means that both acquisition and session configuration succeeded.
+- `Using camera … as cam0` means that both acquisition and session configuration succeeded. `cam0` is the name that `cam` gives to the camera it selected first.
 - `Failed to get default stream configuration` means that acquisition succeeded and session configuration failed. In this case, record step 2 split as "acquisition succeeded, configuration failed".
 
-`Using camera …` is printed when the session's configuration object, meaning the object that holds the configuration contents, is ready. This output does not mean that the configuration was applied to the camera or that a frame was received.
+`Using camera …` is printed when the object that holds the configuration is ready. This output does not mean that the configuration was applied to the camera or that a frame was received.
 
 `CameraSession` in the diagram below is an object that `cam` creates to select, acquire, and configure one camera. An ID is a name or number that distinguishes one camera from among several.
 
 ### cam -c 1: select to configure
 
-These are conditional branches, not concurrent execution. The measured run ended at selection failure; the acquisition branches are unexecuted code paths.
+These are branches selected according to a condition, not concurrent execution.
 
 > cam -c 1: select to configure  
 > CameraSession · Lookup by number or ID  
@@ -190,9 +188,7 @@ These are conditional branches, not concurrent execution. The measured run ended
 > camera message  
 > Acquire and session  
 > setup OK  
-> These are conditional branches, not concurrent execution. The measured run  
-> ended at selection failure; the acquisition branches are unexecuted code  
-> paths.  
+> These are conditional branches, not concurrent execution.  
 > v1 · CameraSession · Lookup by number or ID  
 > v1 → v2 · No object  
 > v1 → v3 · Object found  
@@ -207,35 +203,39 @@ These are conditional branches, not concurrent execution. The measured run ended
 
 ### Reading frame completion
 
-In step 3, run `cam -c 1 --capture=1` and check that the completion line appears. The completion line has the following form. This form is not measured output. It is **Code path**, meaning it was confirmed by reading the code.
+In capture, you put a unit of work called a request into the camera. A request holds a Buffer, which is memory for holding video, and setting values.
+
+In step 3, run `cam -c 1 --capture=1` and check that a completion line appears. A completion line has the following form.
 
 ```
 <seconds>.<6-digit microseconds> (<fps> fps) cam0-stream0 seq: <6-digit number> bytesused: <byte count>
 ```
 
-A plane is one of the memory regions that the data of a single image is divided into. When there are multiple planes, the byte counts are separated by `/`.
+The number of bytes follows `bytesused:`. A plane is one of the memory regions that the data of a single image is divided into. If there are several planes, the byte counts are separated by `/`.
 
-In capture, you submit units of work called requests to the camera. A request holds a Buffer, which is memory to hold the image, and setting values. `cam0: Capture 1 frames` is a notice that capture has started, so do not count it as a completion line. Do not count a cancelled request (`RequestCancelled`) as a frame completion either.
+`cam0: Capture 1 frames` is a notice that capture has started, so do not count it as a completion line. Do not count a cancelled request (`RequestCancelled`) as a completed frame either.
 
-Even if session configuration succeeds, starting capture can fail. Even after capture has started, the completion line may not appear. To record these two cases, follow the table of observed results below.
+Capture can fail to start even if session configuration succeeds. A completion line may also fail to appear even after capture has started. Record these two cases according to the observed results.
 
 ### Exceptions and limitations
 
-The first completion line proves only that 1 request that was not cancelled completed and that `cam` processed it. This line does not prove that the image content is correct. Nor does it prove that saving to a file, displaying on screen, or continuous capture succeeds. This output path also does not check the error status of the Buffer.
+The first completion line proves only that 1 request that was not cancelled completed and that `cam` processed it. This line does not prove that the image content is correct. It also does not prove that saving to a file, displaying on screen, or continuous capture succeeded. This output process does not check the error status of the buffer either.
 
 `Failed to create camera session` alone does not tell you which step failed: selection, acquisition, or configuration. Therefore, you also need to check the surrounding cause messages in the full output.
 
-In execution order, the cause message comes first. However, `cam` sends messages to two output channels, `cerr` and `cout`. If you collect the two channels together, the order can appear changed, and it did appear changed in the actual measurement.
+In execution order, the cause message comes first. However, `cam` sends messages through two output streams, `cerr` and `cout`. If you collect the two streams together, the order may appear to be different.
 
 ## Observed results and next actions
 
-Here we decide what to do next based on the output you observed. First, check the list again while recording detailed logs. `LIBCAMERA_LOG_LEVELS` in the command below is a value that sets the libcamera log level. `DEBUG` is the level that records even internal operations in detail so that you can find the cause.
+Here, you decide what to do next according to the output you observed.
+
+First, check the list again while recording detailed logs. `LIBCAMERA_LOG_LEVELS` in the command below is a value that sets the log level of libcamera. `DEBUG` is a level that records even internal behavior in detail so that you can find the cause.
 
 ```
 LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 ```
 
-Find what you observed in the left column of the following table, and follow the action in the right column. '(code path)' in the table marks content that was confirmed by reading the code. A process is one running program. Ctrl-C is the key you press to stop a running `cam`.
+To read the table below, find what you observed in the left column and follow the action in the right column. A process in the table is one running program. Ctrl-C is the key you press to stop a running `cam`.
 
 | What you observed | Next action |
 | --- | --- |
@@ -247,9 +247,9 @@ Find what you observed in the left column of the following table, and follow the
 | Another configuration error is printed, such as `Failed to update configuration` or `Camera configuration invalid`. | Record it as a session configuration failure after acquisition, and preserve the options used and the error text. |
 | `Using camera … as cam0` is printed. | Acquisition and session configuration succeeded. Check frame completion separately. If the list contains a camera, run `cam -c 1 --capture=1`. |
 | `Failed to configure camera` is printed. | Record it as "acquisition and session configuration succeeded, applying the capture configuration failed", and preserve the command used and the full output. |
-| `Failed to start camera session` is printed. Look before and after it in the full output for a cause message such as `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture` or `Can't queue request`. (Code path) | Record it as "acquisition and session configuration succeeded, stage 3 failed", and preserve the full output including the cause messages. |
-| After `cam0: Capture 1 frames` is printed, the program does not finish and no completion line appears, or you press Ctrl-C and `Exiting` is printed. (Code path) | Record it as "frame not completed", together with the waiting time chosen by the tester. Do not regard exit code 0 after ending with Ctrl-C as success. |
-| A completion line containing `seq:` and `bytesused:` is printed. (Code path) | Record it as completion of one frame. A cancelled request does not count as a frame completion. |
+| `Failed to start camera session` is printed. Check the full output, before and after this message, for cause messages such as `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, and `Can't queue request`. | Record it as "acquisition and session configuration succeeded, stage 3 failed", and preserve the full output including the cause messages. |
+| After `cam0: Capture 1 frames` is printed, the program does not finish and no completion line appears, or you press Ctrl-C and `Exiting` is printed. | Record it as "frame not completed", together with the waiting time chosen by the tester. Do not regard exit code 0 after ending with Ctrl-C as success. |
+| A completion line containing `seq:` and `bytesused:` is printed. | Record it as completion of one frame. A cancelled request does not count as a frame completion. |
 
 When you ask about support, send the following materials with your inquiry.
 
@@ -259,7 +259,7 @@ When you ask about support, send the following materials with your inquiry.
 - Device model
 - Handlers included in the build
 
-This chapter does not cover the specific methods for checking the device discovery environment, access permissions, and so on. The order of checks above is a suggestion for narrowing down the cause, not a table for determining the cause.
+The order of checks above is a suggestion for narrowing down the cause. It is not a table for determining the cause.
 
 ## Before deciding to apply
 
