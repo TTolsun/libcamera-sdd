@@ -54,6 +54,71 @@ libcamera는 카메라 관리, 장치별 처리, 영상 알고리즘의 책임�
 
 모든 요청이 위의 구성 요소를 전부 거치는 것은 아닙니다. 특히 `IPA`는 컴퓨터의 중앙 처리 장치인 CPU가 `ISP`를 제어하는 플랫폼에만 필요합니다. `ISP`가 내장된 센서는 `IPA` 모듈로 제어하지 않습니다.
 
+### 카메라 제어와 영상 데이터의 전체 구조 {#fig-architecture}
+
+첫 프레임이 오지 않으면 앱과 카메라 하드웨어 사이의 어느 구간에서 멈췄는지 좁혀야 합니다. 아래 그림은 명령이 전달되는 제어 경로와 영상이 버퍼에 담기는 데이터 결과를 구분해 보여 줍니다.
+
+~~~mermaid
+flowchart TB
+  v1["앱"]
+  v2["CameraManager"]
+  v3["Camera"]
+  v4["Pipeline Handler"]
+  v5["IPA"]
+  v6["V4L2 드라이버"]
+  v7["카메라 하드웨어"]
+  v8["FrameBuffer"]
+  v1 -->|"목록 조회"| v2
+  v1 -->|"설정과 촬영"| v3
+  v3 -->|"처리 위임"| v4
+  v4 -->|"필요 시 연동"| v5
+  v4 -->|"V4L2 제어"| v6
+  v6 -->|"장치 구동"| v7
+  v7 -->|"캡처 결과"| v8
+~~~
+
+앱은 라이브러리의 공개 API까지만 사용하며, 장치마다 다른 처리는 라이브러리 안의 Pipeline Handler가 맡고 그 아래의 장치 제어는 커널이 담당합니다. IPA는 호스트 CPU가 제어하는 ISP(영상 처리 장치)가 있을 때만 필요하므로, IPA 동작이 없다는 사실만으로 고장이라고 판단하면 안 됩니다. 첫 진입점인 CameraManager에서 카메라 조회를 확인한 다음, Camera의 획득과 설정, 버퍼 제출을 차례로 확인합니다. 모든 내용을 순서대로 읽기보다는 진행이 멈춘 구간에 해당하는 부분만 골라 읽으면 됩니다.
+
+### UVC의 한 프레임 요청과 완료 {#fig-frame}
+
+UVC(USB Video Class)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 펜스 없는 버퍼 한 개를 담은 촬영 요청인 Request를 보내는 정상 사례를 따라갑니다. 첫 프레임이 오지 않을 때는 요청 접수, 장치 제출, 버퍼 회수, 요청 완료를 서로 다른 확인 지점으로 보아야 합니다.
+
+~~~mermaid
+flowchart TB
+  v1["앱"]
+  v2["Request"]
+  v3["Camera"]
+  v4["Pipeline Handler"]
+  v5["V4L2 드라이버"]
+  v6["카메라 하드웨어"]
+  v7["FrameBuffer"]
+  v1 -->|"버퍼를 담아 구성"| v2
+  v1 -->|"요청 큐 등록"| v3
+  v3 -->|"비동기 처리 전달"| v4
+  v4 -->|"버퍼 제출"| v5
+  v6 -->|"캡처 영상이 담김"| v7
+  v5 -->|"dequeue 뒤 준비 통지"| v4
+  v4 -->|"요청 완료 처리"| v3
+  v3 -->|"완료 신호 전달"| v1
+~~~
+
+queueRequest의 0 반환은 비동기 처리를 넘겼다는 뜻이며, 장치 제출이나 캡처 성공을 뜻하지 않습니다. 버퍼 완료 신호인 bufferCompleted와 요청 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
+
+통지가 없으면 요청 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.
+
+아래 표에서 영역에 맞는 장을 찾을 수 있습니다.
+
+| 구성 요소 | For Vendors | For Developers |
+| --- | --- | --- |
+| CameraManager | [지원 첫 점검](first-camera-check-vendors.md) | [카메라 목록과 획득](first-camera-check-developers.md) |
+| Pipeline Handler | [공급사 handler 도입](pipeline-factory-handler-lifetime-vendors.md) | [handler 매칭과 점유](pipeline-factory-handler-lifetime-developers.md) |
+| CameraManager | [외장 카메라 알림·열기](hotplug-exclusive-access-vendors.md) | [카메라 알림·열기](hotplug-exclusive-access-developers.md) |
+| Camera | [동시 스트림 조합](stream-candidates-pipeline-limits-vendors.md) | [스트림 후보 생성·검증](stream-candidates-pipeline-limits-developers.md) |
+| 카메라 하드웨어 | [새 센서 도입 조건](sensor-configuration-validation-vendors.md) | [센서 형식 선택·적용](sensor-configuration-validation-developers.md) |
+| V4L2 드라이버 | [경로 설정과 재시도](media-links-format-negotiation-vendors.md) | [링크 활성화·형식 전파](media-links-format-negotiation-developers.md) |
+| FrameBuffer | [dmabuf 공급과 회수](buffer-planes-import-vendors.md) | [버퍼 처리](buffer-planes-import-developers.md) |
+| FrameBuffer | [펜스 책임 분담](fence-ownership-vendors.md) | [Fence 소유권과 회수](fence-ownership-developers.md) |
+
 ## 설치와 첫 프레임 확인 {#first-steps}
 
 터미널에서 명령을 실행할 줄 알면 따라 할 수 있습니다. 아래 순서는 Debian/Ubuntu를 기준으로 합니다.
