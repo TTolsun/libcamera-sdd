@@ -2,7 +2,7 @@
 
 [새 한글판](https://ttolsun.github.io/libcamera-sdd/) · [English edition](https://ttolsun.github.io/libcamera-sdd/en/)
 
-공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 6장 **링크 활성화와 형식 협상**까지 발행합니다.
+공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 7장 **버퍼 플레인과 임포트 실패**까지 발행합니다.
 
 - [For Vendors · 빈 카메라 목록의 지원 판단 조건과 대처](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
 - [For Developers · CameraManager 목록 생성과 획득 실패 경로](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
@@ -28,6 +28,10 @@
 ## 6장 링크 활성화와 형식 협상
 
 [For Vendors · 경로 설정 실패 시 상태 확인과 재시도 판단](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-vendors.html) · [For Developers · 라우트 탐색·링크 활성화·형식 전파의 호출 추적](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html)
+
+## 7장 버퍼 플레인과 임포트 실패
+
+[For Vendors · 첫 프레임 미수신에 대비한 버퍼 책임과 인수 확인 조건](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) · [For Developers · UVC 버퍼 처리의 호출 순서와 단계별 실패 원인](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html)
 
 ## 발행 절차
 

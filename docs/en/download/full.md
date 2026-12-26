@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-14 pages
+16 pages
 
 This copy reflects the documentation at export time. Automated checks do not imply human approval.
 
@@ -18,14 +18,16 @@ This copy reflects the documentation at export time. Automated checks do not imp
    4. [Conditions and Stop Criteria for Simultaneous Raw and Preview Capture](#doc-6)
    5. [Sensor Support Conditions and Setup Failure Checks for New Boards](#doc-7)
    6. [State Checks and Retry Decisions After Path Setup Failures](#doc-8)
+   7. [Buffer Responsibilities and Acceptance Checks for Missing First Frames](#doc-9)
 3. For Developers
 
-   1. [CameraManager List Creation and Acquisition Failure Paths](#doc-9)
-   2. [Tracing Factory Registration, match() Loops and Device Release](#doc-10)
-   3. [CameraHalManager notification and open flows with failure causes](#doc-11)
-   4. [Candidate Generation, Validation Order, and Stream Assignment Failures](#doc-12)
-   5. [Pipeline Handler Sensor Format Selection, Apply Order, and Failures](#doc-13)
-   6. [Tracing Route Lookup, Link Activation, and Format Propagation Calls](#doc-14)
+   1. [CameraManager List Creation and Acquisition Failure Paths](#doc-10)
+   2. [Tracing Factory Registration, match() Loops and Device Release](#doc-11)
+   3. [CameraHalManager notification and open flows with failure causes](#doc-12)
+   4. [Candidate Generation, Validation Order, and Stream Assignment Failures](#doc-13)
+   5. [Pipeline Handler Sensor Format Selection, Apply Order, and Failures](#doc-14)
+   6. [Tracing Route Lookup, Link Activation, and Format Propagation Calls](#doc-15)
+   7. [UVC Buffer Handling: Call Order and Failure Causes at Each Stage](#doc-16)
 
 <a id="doc-1"></a>
 
@@ -40,7 +42,7 @@ English translation · human review pending. Review states below refer to the Ko
 libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.
 
 <details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 10 others</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 13 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -48,10 +50,13 @@ libcamera is an open source library for working with structurally complex camera
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
@@ -61,37 +66,40 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## What the product does
+## Camera hardware differences that libcamera hides
 
-A program that wants to use a camera asks libcamera for the camera list and receives it. It then picks one camera and obtains the right to use it. This step is called acquiring.
+A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The `ISP` is a processing unit that turns raw Sensor data into usable images.
 
-After acquiring the camera, the program sets up the video it will receive and requests capture. One frame is complete when one requested image has finished processing and returned to the program.
+The arrangement of this hardware differs from device to device, so device-specific processing is often needed. libcamera is designed to hide the differences in hardware and give programs that use cameras a consistent way to use them. This page calls such programs apps.
 
-This work is complex because several pieces of hardware must be controlled together. For example, a Sensor receives light and outputs image data, and a receiver interprets the signal sent by the Sensor. The `ISP` is a processing unit that turns raw Sensor data into usable images.
+For example, an app that wants to receive one image follows this order.
 
-The design goal of libcamera is to hide these hardware differences and give programs a consistent way to use cameras.
+1. Request the list of cameras from libcamera and receive it.
+2. Choose one camera and obtain the right to use it. This step is called acquisition.
+3. Decide the settings for the images to receive and request a capture.
+4. Receive the requested image when it comes back after processing has finished. This state is described as one frame being completed.
 
 However, this does not mean that every device is supported. Support depends on conditions specific to each device. For example, there are the following conditions.
 
 - Kernel driver: code in the central part of the operating system that operates the hardware.
 - pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.
-- Build configuration: the settings chosen when libcamera was built.
+- Build configuration: settings chosen at build time. The build is the process that turns source code into executables and libraries.
 
-## What a program can do
+## Camera features available to apps
 
-The following features are provided to programs that use libcamera.
+Apps that use libcamera get the following features.
 
 - Check which cameras are on the system. If the Kernel device supports it, you are also notified when a camera is connected or disconnected.
-- Only one process, meaning one running program, can use a given camera at a time.
-- Receive several video outputs from one camera at the same time. Each one of these outputs is called a stream.
-- Specify capture settings for each frame.
+- Only one Process, that is, one running program, uses a given camera at a time.
+- Receive several image outputs at the same time from one camera, within the limits the system allows. Each of these outputs is called a stream.
+- Specify capture settings for each image. How far they can be applied depends on the capabilities of the hardware and the software beneath it.
 - Query which features the camera supports.
 - It uses `3A` algorithms. `3A` refers to auto exposure, auto white balance, and auto focus.
 
 There are also paths that connect without calling libcamera directly.
 
-- `GStreamer`: used in a framework that builds processing by connecting steps such as video capture and transmission.
-- `V4L2` compatibility layer: used by existing programs that used `V4L2`, the Linux Kernel interface for video devices.
+- `GStreamer`: used in this framework, where you connect processing stages, such as receiving video and transmitting it.
+- `V4L2` compatibility layer: used by existing apps that used `V4L2`, the Linux Kernel interface for video devices.
 - `Android Camera HAL`: used in the layer that links Android system code and the camera implementation.
 
 The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.
@@ -102,22 +110,13 @@ libcamera divides the responsibilities for camera management, device-specific pr
 
 The parts connect as follows.
 
-1. `CameraManager` is the entry point through which a program first uses libcamera, and it manages the camera list.
+1. `CameraManager` is the entry point through which an app first uses libcamera. It manages the camera list and, if the Kernel device supports it, reports connection and disconnection.
 2. A `pipeline handler` finds the devices it is responsible for and configures them as a camera. Finding the devices to be responsible for is called matching.
-3. The program requests acquisition, configuration, and capture through the `Camera` it picked from the list.
-4. A device's pipeline, that is, the path along which image data is processed through several pieces of hardware, is set up and run by the `pipeline handler`.
-5. On platforms that need it, the `IPA` controls the `ISP` with algorithms such as `3A`. Platform is a term that refers to the chip, board, and drivers together.
+3. The app requests acquisition, configuration, and capture through the `Camera` it chose from the list. A `Camera` represents one camera and provides the API, the point of contact through which the app requests features.
+4. The path along which image data is processed through several pieces of hardware is called a pipeline. The `pipeline handler` configures and runs this path.
+5. On a Platform that needs it, the `IPA` controls the `ISP` with algorithms such as `3A`. An `IPA` is a module of image processing algorithms that calculates image quality settings, and Platform is a term that refers to the chip, board, and drivers together.
 
-The table below lets you look up responsibilities by component name. The left column is the component, and the right column is that component's responsibility.
-
-| Component | Responsibility |
-| --- | --- |
-| `CameraManager` | Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it. |
-| `Camera` | It provides the API (the point of contact through which a program requests features) used to acquire, configure, and capture from individual cameras. |
-| `pipeline handler` | Matches devices, and handles configuration and execution of the device-specific pipeline. |
-| `IPA` | On platforms that need it, uses algorithms such as `3A` to control the `ISP`. |
-
-Not every request passes through all four components in order. In particular, `IPA` is needed only on platforms where the CPU, the computer's central processing unit, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by the `IPA` module.
+Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
 
 ## First things to try: installation and first run
 
@@ -157,9 +156,9 @@ For your first success, check the following three things in turn and use the rec
 
 ## Chapters for customer teams
 
-To judge whether to adopt a device or whether it is supported, read the customer-use chapters below. The customer-use chapters cover the conditions for judgment and what to do on failure. The developer chapters on the same topics trace the code execution order and causes of failure.
+To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.
 
-If you have a candidate device for adoption, you must first classify where that device falls within the supported scope.
+If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read [The chapter on the camera list and the supported scope](#doc-3) in the list below first.
 
 - [When the camera list is empty, so you cannot tell whether it is supported](#doc-3): You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.
 - [When you want to adopt a handler made by a vendor](#doc-4): You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.
@@ -167,17 +166,19 @@ If you have a candidate device for adoption, you must first classify where that 
 - [When you need to receive both raw images and images for on-screen display](#doc-6): You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.
 - [When you want to bring up a new Sensor on a new board](#doc-7): You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
 - [When setting up the path from the Sensor to the video input device fails](#doc-8): You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
+- [When setting acceptance conditions for the case where the first frame does not arrive](#doc-9): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
 
 ## Chapters for developers
 
 To narrow down a cause by following the code, read the developer chapters below.
 
-- [When the camera list is empty or acquisition fails](#doc-9): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
-- [When you need to know how a handler finds and uses devices](#doc-10): You can trace the process from handler registration and creation through to acquiring and releasing devices. You can also check what happens when the ID, the name that identifies a camera, is duplicated.
-- [When there is a problem with the notification or opening of an external camera on Android](#doc-11): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
-- [When configuring or allocating the requested video output fails](#doc-12): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
-- [When the image size and data representation cannot be applied to the Sensor](#doc-13): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
-- [When Format configuration fails after the links between devices are enabled](#doc-14): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
+- [When the camera list is empty or acquisition fails](#doc-10): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
+- [When you need to know how a handler finds and uses devices](#doc-11): you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
+- [When there is a problem with the notification or opening of an external camera on Android](#doc-12): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
+- [When configuring or allocating the requested video output fails](#doc-13): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
+- [When the image size and data representation cannot be applied to the Sensor](#doc-14): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
+- [When Format configuration fails after the links between devices are enabled](#doc-15): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
+- [When buffer handling fails on a UVC camera](#doc-16): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
 
 ## Basis of this document
 
@@ -210,6 +211,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **bit depth**: The number of bits used to represent one pixel value.
 - **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
+- **buffer cache**: A data structure that records the association between V4L2 buffer indexes and dmabufs, and whether they are in use.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d2-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
 - **Camera list (snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
@@ -231,11 +233,16 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **digital crop**: Cropping a region again from the downscaled image data.
+- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d2-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **ENOENT**: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.
 - **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
+- **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
+- **ESHUTDOWN**: An error code indicating that an operation was requested from a target that is stopping.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
+- **export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - **Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
@@ -243,11 +250,16 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **FourCC**: A code that identifies a pixel format with four characters.
 - **Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
 - **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
 - <a id="d2-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
 - **immutable link**: A link whose enabled state cannot be changed from user space.
+- **import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
+- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -268,6 +280,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **MediaDevice**: An object that represents one kernel media device inside libcamera.
 - **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
 - **MIPI**: An industry group that sets standards for connections between mobile device components such as cameras and displays. The name is also used to refer to the standards that the group has set.
+- **MMAP**: A memory method that uses buffers allocated by the V4L2 driver.
 - <a id="d2-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d2-term-packing"></a>**packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
@@ -293,6 +306,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - <a id="d2-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
+- **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
@@ -2325,6 +2339,327 @@ If `configure` fails, the state of the camera object is not updated. Even if the
 
 <a id="doc-9"></a>
 
+For Vendors
+
+# Buffer Responsibilities and Acceptance Checks for Missing First Frames
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+A frame buffer is the memory that holds the data for one image captured by the camera. When applying this buffer to a UVC camera, which follows the communication standard for video devices such as USB webcams, you can determine the acceptance conditions, the responsibility for reclaiming buffers after a failure, and the actual values to request from the supplier.
+
+<details open>
+<summary>Terms in this document: Buffer, USB, UVC, Format, and 4 more</summary>
+
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## Conditions required up to receiving the first frame
+
+This section explains the conditions under which you can wait for the first frame after configuration succeeds, and who is responsible for the Buffers. A frame is a single captured video image.
+
+### Relationship between configuration and buffers
+
+The application is the program that uses the camera. A stream is one output through which the camera sends out video. The application first sets the stream's resolution and pixel Format (the way pixels are represented as data).
+
+Successful configuration means that the Format, size, and Buffer count have been decided. It does not mean that the memory to hold the image has been passed to the device. So the first frame may not arrive even if configuration succeeds.
+
+`StreamConfiguration` holds the stream's settings. It includes `bufferCount`, the number of Buffers. It also has `stride`, the spacing in bytes that one line of video occupies in memory. `frameSize`, which gives the frame size, is there too.
+
+A separate Buffer object called `FrameBuffer` holds the actual memory location. Video data is stored in one or more memory regions, and these regions are called planes. Each plane has `fd`, `offset`, and `length`. `fd` is a number that refers to the memory, `offset` is the start position within that memory, and `length` is the length of the region.
+
+### Order in the normal case
+
+The `UVC handler` is in charge of UVC cameras. A handler is a libcamera component that does the processing suited to a type of device, and libcamera is a library for working with cameras.
+
+To wait for the first frame, the following three steps must succeed in order.
+
+1. Import slots are prepared. Importing lets the device receive and use buffers that already exist, and a slot is the place where such a buffer goes.
+2. Start the stream. This is the step where the video device, which sends and receives video data, begins operating.
+3. Queue registration. This step passes the `fd` of the previously secured buffer to the device so that the buffer waits for its turn to be filled with video.
+
+`FrameBufferAllocator` is an optional allocator that an application can use to create buffers. Even when you use buffers created by this allocator, UVC only prepares the requested number of `DMABUF` slots at start. `DMABUF` is a method where the device receives and uses memory shared through an `fd`. Each buffer's `fd` is passed when the buffer is queued. So even if allocation and start succeed, a problem with a buffer itself can show up at queueing.
+
+### Conditions up to waiting for the first frame
+
+You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.
+
+> Conditions before waiting for first frame  
+> Application · A / Apply configuration  
+> After camera acquired  
+> Format finalized  
+> Go to B  
+> Configuration succeeded  
+> Go to C  
+> Buffer provider · B / Allocate buffers  
+> Configuration succeeded  
+> Buffer needed  
+> Go to E  
+> UVC handler · C / Prepare import slots  
+> Camera start called  
+> Success  
+> video device · D / Start stream  
+> Slot preparation succeeded  
+> Success  
+> UVC handler · E / Pass fd and queue  
+> Request arrives after buffer allocation and start succeed  
+> The first frame can be awaited only if buffer allocation and stream start  
+> are both complete and queueing then succeeds.  
+> v1 · Application · Apply configuration  
+> v1 → v2 · Format finalized  
+> v1 → v3 · Configuration succeeded  
+> v2 · Buffer provider · Allocate buffers  
+> v2 → v5 · Buffer needed  
+> v3 · UVC handler · Prepare import slots  
+> v3 → v4 · Success  
+> v4 · video device · Start stream  
+> v4 → v5 · Success  
+> v5 · UVC handler · Pass fd and queue
+
+### How to check
+
+A request is a unit of work that holds the Buffers and control values to use for capture. The application submits a request with `Camera::queueRequest`. Even if this function returns 0, it does not mean that queueing to the device succeeded. This is because the function passes the request to the handler side for processing and returns immediately.
+
+Ask the supplier for the return values and error logs of allocation, import, start, and queueing. Each step must succeed before you can wait for the first frame. If there is a record of a failure, identify at which step it failed.
+
+### Responsibilities to decide first
+
+First settle the following three things with the supplier.
+
+1. Decide who supplies the buffers. The application can provide buffers from an external device or an external allocator. When it has no way to obtain buffers, it can choose `FrameBufferAllocator`.
+2. It determines who deletes the buffers. The application owns the buffers that the allocator created. A Buffer that has been queued and has not yet completed must not be deleted. The allocator's release function `free` does not check whether a Buffer is in use, so the application must enforce this itself.
+3. Decide who reclaims external Buffers. This must be stated in the supplier-side contract.
+
+## Checking the plane layout
+
+This section explains how to determine whether the device can accept the plane layout of a Buffer.
+
+### How to read the layout
+
+Multiple planes can use the same `fd` and separate their positions with `offset`. The planes of `FrameBuffer` correspond to the color components of the pixel Format. The number of V4L2 planes that the device Format requires can differ from this. V4L2 is the interface through which programs on Linux work with video devices.
+
+The table below is a simplified example of 640×480 video with a brightness component plane (0) and a color difference component plane (1). `offset` is the start position, `length` is the length, and the end position is the sum of the two. The unit is bytes.
+
+| Layout | Plane | `fd` | `offset` | `length` | End position |
+| --- | --- | --- | --- | --- | --- |
+| Adjacent layout | 0 | 10 | 0 | 307200 | 307200 |
+| Adjacent layout | 1 | 10 | 307200 | 153600 | 460800 |
+| Layout with gaps | 0 | 10 | 0 | 307200 | 307200 |
+| Layout with gaps | 1 | 10 | 311296 | 153600 | 464896 |
+
+The adjacent layout is judged contiguous because the second `offset` equals the first `length`. The layout with a gap is judged non-contiguous because 4096 bytes are left empty. The result of this judgment is stored in the Buffer. Being non-contiguous alone does not make Buffer creation fail.
+
+### Example of a plane layout with gaps within the same fd 10
+
+The connecting lines do not show processing order or time order. They show the order of memory positions within the same fd 10. Plane 1 ends at 464896. These values are illustrative examples and were not measured on a real device.
+
+> Example plane layout with gap in same fd 10  
+> UML / Activity  
+> Plane 0 · offset 0  
+> length 307200  
+> \[Adjacent in memory\]  
+> Gap · offset 307200  
+> length 4096  
+> \[Adjacent in memory\]  
+> Plane 1 · offset 311296  
+> length 153600  
+> Connectors show memory position order within the same fd 10, not processing  
+> or time order. Plane 1 ends at 464896. These values are illustrative  
+> examples, not measurements from a real device.  
+> v1 · Plane 0 · offset 0  
+> v1 → v2 · Adjacent in memory  
+> v2 · Gap · offset 307200  
+> v2 → v3 · Adjacent in memory  
+> v3 · Plane 1 · offset 311296
+
+### Results by device Format
+
+The next result depends on the number of V4L2 planes in the device format.
+
+- If the device Format has one plane, a two-plane Buffer with a gap is rejected by the queue check with `-EINVAL` (an error that reports an invalid value or request).
+- If the device Format has two planes, the counts are equal, so the contiguity check is not performed. However, the queuing code passes only `fd` to the device and does not pass `offset`.
+
+Therefore, passing the check alone must not be taken to mean that the driver (the software that operates the device) interprets the position of the second plane correctly.
+
+### How to check and what to do
+
+Ask the supplier to confirm the following three things.
+
+1. The actual values of `fd`, `offset`, and `length` for each plane
+2. Plane count of the device Format
+3. Whether a nonzero `offset` is supported
+
+If the device Format has one plane and the Buffer has a gap, queuing is rejected. If there are two planes, decide only after also checking whether a nonzero `offset` is supported.
+
+## Checking the Buffer count
+
+This section explains the criteria for deciding whether the requested number of buffers is used as is. The result depends on the handler responsible for the camera.
+
+### Minimum count for RkISP1
+
+The number 4 is not a minimum that applies to all cameras. This value is `kRkISP1MinBufferCount` of RkISP1. RkISP1 is the name of the image processing unit built into some Rockchip chips, and of its driver.
+
+The RkISP1 path internally uses parameter buffers, which hold processing settings, and statistics buffers, which hold image statistics. A comment in the code says that 4 pairs of these two buffers are needed for smooth operation without frame drops.
+
+If you request 3 from RkISP1, configuration validation does not accept this as valid unchanged, and raises it to 4 when adjusting. A value of 4 or 5 is not adjusted by this condition. Generating the default configuration also sets 4.
+
+### Count handling in UVC
+
+The UVC path uses the `bufferCount` of the stream configuration as it is. The results of requesting buffer slots from the device are as follows.
+
+- If the driver allocates fewer than requested, it fails with `-ENOMEM` (an error meaning that buffers or memory could not be allocated).
+- It passes if the driver allocates more than requested.
+
+During import, a cache is created that records the link between buffer numbers and memory. The size of this cache is the requested count, not the number the driver allocated.
+
+### How to check
+
+Ask the supplier to confirm the supported minimum and maximum counts and the number actually allocated. If fewer are allocated than requested, a `-ENOMEM` failure occurs, so compare the requested count with the supplier's supported range.
+
+## Values usable from the completion result
+
+This section explains the criteria for deciding whether the image and additional information of a completed buffer may be used. Receiving a completion notification does not mean that both can be used.
+
+### Status value
+
+A Buffer has the image and also metadata, which is the completion information. `status` is the completion status, `sequence` is the frame sequence number, and `timestamp` is the capture time. `bytesused` is the number of bytes that the data occupies in a plane.
+
+Check `status` first. In the table below, depending on the state in the first column, you can trust only the values in the second column. The third column is how to handle the image.
+
+| `status` | Usable values | Video processing |
+| --- | --- | --- |
+| `FrameSuccess` | All fields | Can be used. |
+| `FrameError` | `status`, `sequence`, `timestamp` | It is not treated as a normal image. |
+| `FrameCancelled` | `status` | Not used. |
+| `FrameStartup` | All fields | It is recommended not to consume it. |
+
+### How to check and what to do
+
+A Buffer with a normal image has `status` equal to `FrameSuccess`. For any other status, follow the handling method in the table.
+
+Confirm with the supplier and the application owner that Buffer success is not judged only from the notification that the request has completed.
+
+### Exceptions when reading values
+
+`SensorTimestamp` is the capture time stored in the request metadata. UVC fills this item with the buffer's `timestamp` without checking `status`. So do not assume a value is valid just because it is present. Check the buffer's `status` first, then use the value.
+
+Buffer metadata is valid from the time the Buffer completes. It is no longer valid once the Buffer is reused in a new request or deleted.
+
+`bytesused` includes the padding bytes added to each line of the image (line padding). In compressed formats, this value can differ from frame to frame.
+
+## <a id="d9-vendor-failure-recovery"></a>State left after a failure and reclaim responsibility
+
+This section explains what remains at each failure point, and who must reclaim the buffers and when. The remaining state differs from point to point, so responsibility is also assigned per point.
+
+### State by failure point
+
+The cache records the link between the device's Buffer numbers (indexes) and memory, and whether each is in use. `memoryType_` is the memory type value that the device object remembers. The queue record is the list of buffers that have entered the device queue.
+
+`VIDIOC_QBUF` is a call that asks the driver to queue a buffer. `queueBuffer` is a function that registers one buffer with this call. `streamOff` is a function that stops the device's stream. The request completion notification is `requestCompleted`, and `FrameCancelled` is the status of a canceled buffer.
+
+The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.
+
+| Failure point | State that remains in UVC | Responsibilities to check |
+| --- | --- | --- |
+| Import: a cache already exists | The existing cache and `memoryType_` remain as they are. | Whoever created the existing cache must release it. |
+| Import: count request fails | There is no cache, and `memoryType_` is `DMABUF`. | Retry conditions must be defined. |
+| Stream start failed | It releases the cache and does not revert `memoryType_`. | You need to check whether the release request failed. |
+| Queuing failure (`-EINVAL` from the plane check, `VIDIOC_QBUF` error, and so on) | `queueBuffer` returns a negative value. The index taken from the cache is returned, and the cache is kept. The common processing code cancels the request. | The application must reclaim the Buffers after it receives `requestCompleted`. |
+| Stream stop failed | The cache is released, but if buffers remain in the queue, the queue record remains. `FrameCancelled` completion notifications for the remaining buffers are not raised by `streamOff`. | You must define the conditions for reclaiming Buffers without depending on completion notifications, and recovery procedures such as whether to reopen the device. Do not assume that reopening the device will recover it. |
+
+### State left at each failure point
+
+The four branches are different failures. They are not steps that happen in order.
+
+> State left at each failure point  
+> UVC buffer lifecycle · Identify failure point  
+> Error occurred  
+> Import  
+> Return without release call;  
+> existing cache or DMABUF  
+> remains  
+> Import failed  
+> Start  
+> Release cache, keep mode  
+> Stream start failed  
+> Queue  
+> Return index, keep cache  
+> Queueing failed  
+> Stop  
+> Cache released, queue records  
+> remain, no cancel notification  
+> Stop fails with buffers remaining  
+> The four branches are distinct failures, not sequential steps.  
+> v1 · UVC buffer lifecycle · Identify failure point  
+> v1 → v2 · Import  
+> v2 · UVC buffer lifecycle · Return without release call; existing cache or DMABUF remains  
+> v1 → v3 · Start  
+> v3 · UVC buffer lifecycle · Release cache, keep mode  
+> v1 → v4 · Queue  
+> v4 · UVC buffer lifecycle · Return index, keep cache  
+> v1 → v5 · Stop  
+> v5 · UVC buffer lifecycle · Cache released, queue records remain, no cancel notification
+
+### Notification order on a queuing failure
+
+A queuing failure cannot be detected from the return value of `Camera::queueRequest`. If the handler returns an error while putting a request into the device, the common processing code shared by all handlers cancels the request and sends notifications in the following order.
+
+1. It changes the Buffers that are not yet completed to the cancelled state, and sends `bufferCompleted`, the Buffer completion notification, for each Buffer.
+2. It sets the request status to `RequestCancelled`.
+3. It sends `requestCompleted` after all previously submitted requests have finished. This is because request completions are delivered in the order of submission.
+
+Therefore, even if you receive the buffer completion notification first, keep the request and the Buffer until you receive `requestCompleted` for that request. If an earlier request is still outstanding, the notification is delayed accordingly.
+
+### Cancellation on stop, and stop failure
+
+Cancellation on a queuing failure differs from cancellation by `streamOff`. If queuing fails, the common processing code cancels that request even if the stream is not stopped. On stop, `streamOff` directly cancels the buffers already queued in the device queue.
+
+UVC does not check or record the result of `streamOff`. Therefore, even if `Camera::stop`, which stops the camera, returns 0, this is not enough to conclude that the device stopped normally.
+
+In addition, `Camera::stop` checks that no requests remain before it returns. If requests remain, it may not be able to return normally.
+
+Reopening the device is not a recovery method with a guaranteed effect. Therefore, the acceptance procedure does not assume that reopening alone achieves recovery.
+
+## Actual values to obtain before acceptance
+
+This section explains the records to obtain from the supplier in order to make the acceptance decision. Knowing how the code behaves must be kept distinct from confirming the result on an actual device.
+
+Request the following values as records from a real device.
+
+1. The `fd`, `offset`, and `length` of each plane, and the number of planes in the device Format
+2. The `bufferCount` requested in the configuration, the adjusted count, and the number allocated by the driver
+3. Return values and error logs for allocation, import, start, queue registration, and stop
+4. `status`, `sequence`, `timestamp`, and `bytesused` of the completed Buffer
+
+A completed Buffer with a normal image has `status` equal to `FrameSuccess`. If queuing fails, the Buffer must be reclaimed after `requestCompleted` is received. If there is a failure record, identify the failure point and apply the reclaim responsibility for that point.
+
+If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
+
+## Before deciding to apply
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | If you check the state left at each failure point separately, you can decide who must release the cache and reclaim the Buffers, and when. |
+| Applicability conditions | This covers the UVC path. You must first agree on the buffer provider, who deletes the buffers, and who reclaims external buffers. |
+| Where to start | Ask the supplier to first confirm the per-plane `fd`, `offset`, and `length` of `FrameBuffer`, the number of planes in the device format, and whether a nonzero `offset` is supported. |
+| Success criteria | It is enough to observe that, on the normal path, `status` of the completed Buffer is `FrameSuccess`, and that, on a queuing failure, the Buffer is reclaimed after `requestCompleted` is received. |
+| Next checks | Ask the supplier to make return values and error logs distinguish which step failed: allocation, import, start, queueing, or stop. |
+
+[Start with the relevant section](#d9-vendor-failure-recovery)
+
+<a id="doc-10"></a>
+
 For Developers
 
 # CameraManager List Creation and Acquisition Failure Paths
@@ -2756,7 +3091,7 @@ The absence of the two lines alone does not tell you why `match()` did not succe
 
 `vimc` is a virtual media driver used for testing without a real camera. A record that a factory with this name was found does not mean that a `vimc` device exists.
 
-## <a id="d9-selection-acquire-fork"></a>Camera selection and acquisition failure
+## <a id="d10-selection-acquire-fork"></a>Camera selection and acquisition failure
 
 `CameraSession` first selects a camera object, and acquires it only after selecting it. The two stages have different failure messages.
 
@@ -3046,9 +3381,9 @@ However, in a program where several users share the same `Camera` object, it is 
 | Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
 | Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
 
-[Start with the relevant section](#d9-selection-acquire-fork)
+[Start with the relevant section](#d10-selection-acquire-fork)
 
-<a id="doc-10"></a>
+<a id="doc-11"></a>
 
 For Developers
 
@@ -3532,7 +3867,7 @@ If even one of the two sensors succeeds, the result is `true`. If there is no se
 
 The comment on `match()` is written as if it allows releasing directly on failure. In contrast, the comment on `acquireMediaDevice()` says not to release directly. RkISP1 leaves the release to the destructor.
 
-## <a id="d10-duplicate-camera-id"></a>Camera registration and duplicate IDs
+## <a id="d11-duplicate-camera-id"></a>Camera registration and duplicate IDs
 
 Camera registration means adding a camera created by a handler to the lists of the handler and the manager. The handler's `registerCamera()` function works in the following order.
 
@@ -3730,9 +4065,9 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 | Scope of impact | Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with `false`, later devices of the same type are not attempted in that loop. |
 | Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
 
-[Start with the relevant section](#d10-duplicate-camera-id)
+[Start with the relevant section](#d11-duplicate-camera-id)
 
-<a id="doc-11"></a>
+<a id="doc-12"></a>
 
 For Developers
 
@@ -4053,7 +4388,7 @@ The exceptions and cautions are as follows.
 
 - If another process has the device locked at registration time, the temporary acquisition fails. In this case, the camera is not registered, and there is no `PRESENT` either.
 - Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.
-- `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d11-dev-removal-branches).
+- `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d12-dev-removal-branches).
 
 ## Return value when the open fails
 
@@ -4106,7 +4441,7 @@ The exceptions and cautions are as follows.
 - The initialization function `hal_init` discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.
 - The open entry point does not check the result of `atoi`, which converts a string to a number. Therefore, a non-numeric name can be interpreted as 0.
 
-## <a id="d11-dev-removal-branches"></a>Branches for camera removal and notification
+## <a id="d12-dev-removal-branches"></a>Branches for camera removal and notification
 
 When a camera is disconnected, libcamera and the adapter each remove the camera from their own lists. However, removing an external camera from the adapter's list while there is no callback dereferences a null pointer. The result is not merely a missed notification but an invalid memory access.
 
@@ -4238,9 +4573,9 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 | Scope of impact | Even if a null check is added, the risk of deleting `CameraDevice` without checking whether it is open remains, so object lifetime must be reviewed separately. |
 | Regression tests | Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no `PRESENT` for that camera. |
 
-[Start with the relevant section](#d11-dev-removal-branches)
+[Start with the relevant section](#d12-dev-removal-branches)
 
-<a id="doc-12"></a>
+<a id="doc-13"></a>
 
 For Developers
 
@@ -4507,7 +4842,7 @@ When there are two entries, the upper limit on width drops to 2048. If there is 
 
 Both `rkisp1` and `imx8-isi` judge an empty configuration as `Invalid`.
 
-## <a id="d12-dev-rkisp1-paths"></a>Assigning the main and self paths in rkisp1
+## <a id="d13-dev-rkisp1-paths"></a>Assigning the main and self paths in rkisp1
 
 The `validate()` of `rkisp1` assigns each entry to the main path or the self path. The two paths can differ in the formats and sizes they accept.
 
@@ -5080,9 +5415,9 @@ This is the test plan for the success scenario in which the app directly request
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Start with the relevant section](#d12-dev-rkisp1-paths)
+[Start with the relevant section](#d13-dev-rkisp1-paths)
 
-<a id="doc-13"></a>
+<a id="doc-14"></a>
 
 For Developers
 
@@ -5245,7 +5580,7 @@ The conceptual model and the current implementation are not the same. `SensorCon
 
 Next, write down the bit depth and output size of the mode you want. Check that this combination is in the list of Formats that the Sensor reports.
 
-## <a id="d13-developer-sensor-apply-configuration"></a>Applying SensorConfiguration
+## <a id="d14-developer-sensor-apply-configuration"></a>Applying SensorConfiguration
 
 `applyConfiguration` is the function with which the Sensor object applies `SensorConfiguration` to the device. Storing values in a structure and applying them to the Sensor are different things.
 
@@ -5679,9 +6014,9 @@ Next, turn each of the situations below into a separate test case, and check the
 | Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
 | Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
 
-[Start with the relevant section](#d13-developer-sensor-apply-configuration)
+[Start with the relevant section](#d14-developer-sensor-apply-configuration)
 
-<a id="doc-14"></a>
+<a id="doc-15"></a>
 
 For Developers
 
@@ -5904,7 +6239,7 @@ The previous link configuration is not restored even if a later step fails. A fa
 
 `simple` changes links during initialization too. Therefore, the statement "the search does not change link state" must not be applied to the whole initialization of `simple`.
 
-## <a id="d14-dev-format-propagation-and-color-space"></a>Format propagation and value comparison
+## <a id="d15-dev-format-propagation-and-color-space"></a>Format propagation and value comparison
 
 Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.
 
@@ -6077,4 +6412,608 @@ When you test a Format that differs only in color space, distinguish between the
 | Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
 | Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
 
-[Start with the relevant section](#d14-dev-format-propagation-and-color-space)
+[Start with the relevant section](#d15-dev-format-propagation-and-color-space)
+
+<a id="doc-16"></a>
+
+For Developers
+
+# UVC Buffer Handling: Call Order and Failure Causes at Each Stage
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+UVC Buffer handling is the process in which a UVC video device, such as a webcam, sets up memory to hold images, hands it to the device, and gets it back. This chapter explains the call order, the causes of failure at each step, and the state left after a failure.
+
+<details open>
+<summary>Terms in this document: UVC, Buffer, USB, libcamera, and 14 more</summary>
+
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## The order in which one frame passes through UVC
+
+UVC is a standard that defines how video devices, such as webcams, communicate with a computer over USB. libcamera is an open-source library for handling cameras on Linux and other systems. A program receives one image, that is, one frame, through libcamera.
+
+A Buffer is memory that holds the data of one image. `FrameBuffer` is an object that holds both the memory layout of a Buffer and information about the capture result. `FrameBufferAllocator` is an optional allocator that a program uses when it creates buffers through the camera.
+
+A stream is one output through which the camera delivers video. A request is a unit of work submitted to the camera, carrying Buffers and setting values (controls) such as exposure.
+
+A pipeline handler is an object that takes care of the processing that differs by device type, and `PipelineHandlerUVC` takes care of UVC cameras. This object exchanges Buffers through a video device object. The video device object handles one V4L2 video device. V4L2 is the Kernel interface in Linux through which programs control video devices.
+
+Buffer handling involves two kinds of preparation. Exporting means taking a Buffer created by the device out as a dmabuf that can also be used elsewhere. A dmabuf is a Linux buffer object that lets a device and a Process use the same memory together. Importing means preparing the device to receive and use an existing dmabuf.
+
+The video device object remembers two values. `memoryType_` is the memory type of the buffers. `MMAP` uses buffers allocated by the driver, and `DMABUF` receives and uses dmabufs. `cache_` is a buffer cache that records, for each buffer number (index) of the device, which dmabuf is attached and whether it is in use.
+
+### Normal processing order
+
+In the UVC example that uses an allocator, one frame is processed in the following order.
+
+1. The allocator's `allocate` function exports the Buffers. The call goes through `exportFrameBuffers` and reaches `exportBuffers`. After exporting, it empties the device's Buffer management.
+2. The `start` function of the UVC handler imports Buffers with `importBuffers`. On success, the memory type becomes `DMABUF` and an empty cache is created.
+3. If there are start controls, it applies them. It then turns on video transfer (streaming) with `streamOn`.
+4. The `queueRequestDevice` function of the handler finds the Buffer in the request and applies the control values. It then registers the Buffer in the device's waiting line (queue) with `queueBuffer`.
+5. When the device finishes processing, `dequeueBuffer` dequeues the completed buffer. `bufferReady`, the notification that the buffer is ready, is emitted. `imageBufferReady` receives this notification and completes the request.
+6. When stopping, `stopDevice` turns off streaming with `streamOff`. It then releases the device's buffer management with `releaseBuffers`.
+
+### Call order for one frame in UVC
+
+This shows only the normal path of one frame, laid out serially.
+
+> UVC call order for one frame  
+> UML / Activity  
+> Allocator · Export buffers  
+> Configuration complete  
+> \[Buffers obtained\]  
+> UVC handler · Import buffers  
+> Camera start  
+> \[Success\]  
+> Video device · Stream on  
+> Import succeeded  
+> \[Success\]  
+> Video device · Queue buffer  
+> Request arrives  
+> \[Device completion\]  
+> UVC handler · Complete buffer and request  
+> Completed buffer received  
+> \[Later stop\]  
+> UVC handler · Stop and release  
+> Camera stop called  
+> Shows only the normal path of one frame, serialized.  
+> v1 · Allocator · Export buffers  
+> v1 → v2 · Buffers obtained  
+> v2 · UVC handler · Import buffers  
+> v2 → v3 · Success  
+> v3 · Video device · Stream on  
+> v3 → v4 · Success  
+> v4 · Video device · Queue buffer  
+> v4 → v5 · Device completion  
+> v5 · UVC handler · Complete buffer and request  
+> v5 → v6 · Later stop  
+> v6 · UVC handler · Stop and release
+
+### If queueing fails
+
+The program submits a request with `Camera::queueRequest`. This function hands over the request asynchronously and then returns 0 without waiting for the actual processing. Therefore, a failure in step 4 cannot be detected from this return value.
+
+If step 4 has no Buffer matching the request, `-ENOENT` is returned. `ENOENT` is the error code meaning that a required entry does not exist.
+
+When `queueRequestDevice` returns an error, the common handling function `PipelineHandler::doQueueRequest` calls `cancelRequest`. The results are as follows.
+
+- Buffers that have not yet finished move to the cancelled state, and a completion notification `bufferCompleted` is emitted for each Buffer.
+- The request state changes from pending, `RequestPending`, to cancelled, `RequestCancelled`.
+- The request completion notification `requestCompleted` is delivered in the order in which the requests were submitted. If an earlier request is still pending, `completeRequest` delays delivery.
+
+This cancellation path is separate from the path in step 6, where `streamOff` directly cancels the Buffers in the device queue.
+
+## Separation of stream configuration and Buffer allocation
+
+The stream configuration struct holds desired values such as Format, size, and Buffer count. Each Buffer holds its own memory ranges. The allocator keeps a Buffer list for each stream.
+
+`allocate` creates a new list, and `free` deletes the list. If a list for the same stream already exists, `allocate` returns `-EBUSY` and keeps the existing list. Therefore, to use the same allocator after reconfiguring with a different format or size, you must first `free` the previous list.
+
+The export function `exportBuffers` requests buffers of the `MMAP` type from the driver and creates `FrameBuffer` objects. It then requests zero buffers to clear the device's Buffer management. The exported buffers remain. Whether it succeeds or fails, this function does not create a cache and does not change `memoryType_`.
+
+### Order of Buffer export
+
+The exported buffers remain, but the device's readiness to use its queue does not.
+
+> Buffer export order  
+> UML / Activity  
+> Video device · Request MMAP buffers  
+> No existing cache  
+> \[Buffers obtained\]  
+> Video device · Create FrameBuffer  
+> Requested count obtained  
+> \[Creation succeeded\]  
+> Video device · Clear device buffer  
+> management  
+> All buffers created successfully  
+> Exported buffers remain, but device queue readiness does not.  
+> v1 · Video device · Request MMAP buffers  
+> v1 → v2 · Buffers obtained  
+> v2 · Video device · Create FrameBuffer  
+> v2 → v3 · Creation succeeded  
+> v3 · Video device · Clear device buffer management
+
+### Exception
+
+- If export returns a negative value, the allocator erases the newly created list entry.
+- For a stream that the allocator does not know, `free` returns `-EINVAL`, which means an invalid request.
+- `free` does not check whether a buffer is in use.
+
+The documentation requires allocation after the camera is configured and while it is stopped. However, the body of `allocate` has no code that directly checks the state. The comment on `free` lists `-EACCES`, which means a disallowed state, but there is no such check.
+
+`createBuffers`, which creates buffers inside the device object, returns `-EINVAL` if a cache already exists. This differs from the `-EBUSY` stated in the comment, so you should go by the implementation. For failures after that point, the return value depends on when they occur.
+
+- If the `REQBUFS` call that requests a number of buffers from the driver fails, that error is returned.
+- If the number obtained is insufficient, it returns `-ENOMEM`. `ENOMEM` is an error code meaning that memory or Buffers could not be obtained.
+- If creating the Buffers fails after they were successfully obtained, it requests 0, empties the entire output list, and then returns `-EINVAL`.
+
+The return value of the zero-count request sent after a successful export is not checked.
+
+## Plane offset and contiguity determination
+
+A plane is one memory region that holds part of the data of one image. Each plane is described by three values.
+
+- `fd` is a file descriptor, a number that refers to a dmabuf.
+- `offset` is the position of the plane in bytes from the start of that memory.
+- `length` is the length of the plane in bytes.
+
+The constructor that runs when a `FrameBuffer` is created examines the planes one by one and determines whether the memory is contiguous. Both of the following conditions are required for it to be determined contiguous.
+
+1. Each `offset` must start at 0 and equal the cumulative sum of the preceding `length` values.
+2. Every `fd` must be equal to the `fd` of the first plane or point to the same inode.
+
+An inode is a number that identifies a file object. Even a `fd` with a different number can point to the same dmabuf, so the comparison uses the inode.
+
+The result of the determination is stored in `isContiguous_`. Therefore, if `offset` is not 0, it is non-contiguous even if there is only one plane.
+
+The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is true. `length` has no default initial value, so you must fill it in.
+
+### Branches when checking a single plane
+
+This loop does not check any planes after the first mismatch.
+
+> Branch when checking one plane  
+> FrameBuffer constructor · Assert valid offset  
+> Plane iteration  
+> Mismatch  
+> Match  
+> FrameBuffer constructor ·  
+> Mark non-contiguous and break  
+> loop  
+> Accumulated offset or inode  
+> mismatch  
+> FrameBuffer constructor · Add  
+> length and continue loop  
+> Offset and buffer object match  
+> Planes after the first mismatch are not checked in this iteration.  
+> v1 · FrameBuffer constructor · Assert valid offset  
+> v1 → v2 · Mismatch  
+> v1 → v3 · Match  
+> v2 · FrameBuffer constructor · Mark non-contiguous and break loop  
+> v3 · FrameBuffer constructor · Add length and continue loop
+
+### Exception
+
+- The check stops at the first non-contiguous plane. An invalid `offset` in a later plane is not checked here.
+- The documentation states that planes must not overlap, but the constructor has no code that checks for overlap or out-of-range values.
+- The function that reads the inode returns 0 if `fd` is invalid.
+- If the `fstat` call that reads the inode fails, a log is written at Fatal, the most severe level.
+
+## Two ways to open a device, and the initial state
+
+The video device object must open the device before it handles buffers. Right after the object is created, the buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, that is, video capture using multiple planes. At this point, `memoryType_` is `MMAP`, and the operating state `state_` is `Stopped`, which means stopped.
+
+When the device is opened, `bufferType_` is set again to match the device capabilities or the argument passed in the call. The open function `open` has two forms. One opens the device without an argument, and the other takes an already open file descriptor.
+
+| Item | `open` with no arguments | `open` that takes a descriptor |
+| --- | --- | --- |
+| File descriptor | Open the device node in non-blocking mode. | Duplicates what it receives. |
+| Kernel API version | Rejects versions below 5.0.0. | This check is absent. |
+| Streaming support | If it is absent, reject. | If it is absent, reject. |
+| Buffer type | Depending on the device capabilities, it sets video or metadata input or output. | Only the specified video capture or video output is accepted. |
+
+A device node is an access point that the operating system provides so that a device can be opened. Non-blocking is a mode that does not wait when there is nothing to process right away. Metadata is information that accompanies the video.
+
+Both methods create a notifier object that reports buffer completion and leave it disabled. Then `initFormats` initializes the device's Format list. The notification is turned on when the first Buffer is queued.
+
+### Common sequence for opening a device
+
+The differences between the two ways of opening are summarized in the table in the body text.
+
+> Common device open sequence  
+> UML / Activity  
+> video device · Prepare file descriptor  
+> open call  
+> \[Success\]  
+> video device · Check device capabilities  
+> Descriptor ready  
+> \[Pass\]  
+> video device · Create disabled notifier  
+> Capability and type checks pass  
+> \[Next\]  
+> video device · Initialize format list  
+> After notifier creation  
+> The table in the text summarizes the differences between the two open  
+> methods.  
+> v1 · video device · Prepare file descriptor  
+> v1 → v2 · Success  
+> v2 · video device · Check device capabilities  
+> v2 → v3 · Pass  
+> v3 · video device · Create disabled notifier  
+> v3 → v4 · Next  
+> v4 · video device · Initialize format list
+
+### Exception
+
+A failure partway through opening returns an error. Neither of the two `open` functions contains code that closes the opened File descriptor. The destructor, which runs when the object is destroyed, calls `close`. To check which resources remain immediately after a failure, you also need to look at the implementation of `close`.
+
+## RkISP1 Buffer counts and path start
+
+RkISP1 is the name of the ISP built into some Rockchip chips, and of its driver. An ISP is a processing unit that turns raw Sensor data into usable images. The RkISP1 pipeline handler starts several components in a different way from UVC.
+
+RkISP1 has main path and self path as candidate output paths. main path starts when `isEnabled` is true. self path starts when both `hasSelfPath_` and `isEnabled` are true.
+
+### Boundary at a Buffer count of 4
+
+`bufferCount` is the number of buffers used for one stream. In configuration validation, the minimum value `kRkISP1MinBufferCount` is 4. A configuration with fewer than 4 is not accepted as valid, and it is raised to 4 during adjustment. A code comment explains that keeping this number of internal buffers allows smooth operation without frame loss.
+
+If the video is not RAW, that is, the raw Format, 4 of each internal Buffer are allocated. One is a parameter Buffer that passes setting values to the ISP, and the other is a statistics Buffer that receives video statistics.
+
+A dewarper is a device that performs tasks such as lens distortion correction after the ISP output. When this device is used, 4 internal Buffers of the ISP are exported from main path. However, the count passed when starting main path is the `bufferCount` of the main stream.
+
+### Path start
+
+Each path starts with `RkISP1Path::start`. This function imports buffers and turns on streaming. If both succeed, it sets `running_`, which records whether the path has started, to true.
+
+```
+reject if running_ is true
+import Buffers with importBuffers
+turn streaming on with streamOn
+if turning it on fails, call releaseBuffers
+on success, set running_ to true
+```
+
+### Failure handling
+
+- If `running_` is already true, `-EBUSY` is returned to prevent a duplicate start.
+- If `importBuffers` fails, it returns without a separate release.
+- If `streamOn` fails, `releaseBuffers` is called.
+
+If self path fails to start, the rollback action registered earlier stops main path.
+
+### Rollback of a self path start failure
+
+This is the case where the second start fails while both paths are active.
+
+> Rollback on self path start failure  
+> UML / Activity  
+> RkISP1 handler · Start main path  
+> main path active  
+> \[Success\]  
+> RkISP1 handler · Attempt self path start  
+> self path exists and is active  
+> \[Failure\]  
+> RkISP1 handler · Roll back main path  
+> self start fails  
+> Case where the second start fails with both paths active.  
+> v1 · RkISP1 handler · Start main path  
+> v1 → v2 · Success  
+> v2 · RkISP1 handler · Attempt self path start  
+> v2 → v3 · Failure  
+> v3 · RkISP1 handler · Roll back main path
+
+The handling of import and start failures is similar to UVC. However, RkISP1 additionally has a `running_` check and cleans up several components in reverse order.
+
+## <a id="d16-dev-import-failure"></a>Import failure and memoryType\_
+
+`importBuffers` requests a number of buffers from the driver so that the device can receive dmabufs, and creates an empty cache. This function does not allocate memory.
+
+```
+if a cache exists, return an error
+change memoryType_ to DMABUF
+request a buffer count from the driver
+if it fails or falls short, return an error
+create an empty cache of the requested size
+```
+
+It first checks whether a cache exists, and then changes `memoryType_`. This order is why the state after a failure differs.
+
+| Condition | Return value | `memoryType_` | `cache_` |
+| --- | --- | --- | --- |
+| Cache already exists | `-EINVAL` | No change | Existing cache |
+| `REQBUFS` call failure | The corresponding error | `DMABUF` | None |
+| Too few obtained | `-ENOMEM` | `DMABUF` | None |
+
+### The two branches of import failure
+
+Even for the same import failure, the remaining memoryType\_ and cache differ.
+
+> Two branches of import failure  
+> video device · Check for cache  
+> importBuffers call  
+> Conflict  
+> Request failure  
+> video device · Keep existing  
+> method and cache  
+> Cache exists  
+> video device · Only DMABUF  
+> method remains  
+> No cache and buffer request fails  
+> The same import failure can leave different memoryType\_ and cache states.  
+> v1 · video device · Check for cache  
+> v1 → v2 · Conflict  
+> v1 → v3 · Request failure  
+> v2 · video device · Keep existing method and cache  
+> v3 · video device · Only DMABUF method remains
+
+`start` of UVC returns immediately, without `releaseBuffers`, if the import fails. If applying control values or `streamOn` fails after a successful import, it calls `releaseBuffers` and returns the original error.
+
+`releaseBuffers` deletes the cache and requests 0 buffers from the driver. It does not reset `memoryType_` to `MMAP`. UVC discards the error from this release request.
+
+### Exception
+
+- If fewer are obtained than requested, it makes another request, this time for 0, and then returns `-ENOMEM`.
+- It succeeds if more are obtained than requested. In this case, the size of the cache is the number requested by the caller, not the number obtained.
+- When a cache already exists, the remaining mode may be `MMAP` or it may be `DMABUF`.
+- The documentation comment says `-EBUSY`, but the implementation returns `-EINVAL`.
+
+## Queue check order and index return
+
+`queueBuffer` is a function that registers one buffer in the device queue. To register it, one free index must be obtained from the cache. The function performs its checks in the following order.
+
+1. If the device is stopping, it returns `-ESHUTDOWN`. This error means that an operation was requested on a target that is stopping.
+2. If there is no cache, a Fatal log is written, and the return value in the code is `-ENOENT`.
+3. If there is no free index, `-ENOENT` is returned.
+4. If the Buffer has fewer planes than the device Format requires, `-EINVAL` is returned.
+5. If the number of planes differs from that of the device Format and it is non-contiguous, it returns `-EINVAL`.
+
+If the check passes, it calls `QBUF`, which hands the Buffer to the Kernel. On success, it records the Buffer in the queue record `queuedBuffers_`. If the queue was empty, it also turns on completion notification.
+
+### How the index is returned on failure
+
+A scope exit guard is an object that automatically runs a set action when execution leaves the function. If a failure occurs after an index is obtained, this guard calls `put` to give the index back. So the caller does not return the index directly. On success, the guard is released.
+
+The failures that the guard handles are as follows.
+
+- Plane check failed
+- When there are gaps between the data while merging the planes to be sent to the output device into one
+- `QBUF` failure
+
+### State transitions of a cache index
+
+On a failure after the index is acquired, the scope exit guard returns it.
+
+> Cache index state transitions  
+> Cache index · Occupied  
+> Free index lookup succeeds  
+> Failure  
+> Success  
+> Cache index · Return to free  
+> Plane check or QBUF fails  
+> Cache index · Queued to device  
+> QBUF succeeds  
+> After an index is acquired, the scope exit guard returns it on failure.  
+> v1 · Cache index · Occupied  
+> v1 → v2 · Failure  
+> v1 → v3 · Success  
+> v2 · Cache index · Return to free  
+> v3 · Cache index · Queued to device
+
+### Exceptions and cautions
+
+- If acquiring the index itself fails, the guard has not been created yet, so there is also no index to return.
+- `put` reverts only the in-use mark. It does not restore the updated plane attachments or the usage order.
+- When comparing buffers, the cache checks only `fd` and `length`, and does not check `offset`.
+- If the number of planes equals that of the device Format, contiguity is not checked. It passes the check above even if it is non-contiguous or `offset` is not 0.
+
+Registration with the `DMABUF` method passes only `fd` and does not pass `offset`. Therefore, **Passing the check does not mean that the `offset` layout can be considered applied to the device.**
+
+## Completion handling and the valid range of metadata
+
+`dequeueBuffer` takes out a buffer that has finished processing, using a kernel call named `DQBUF`. If the index taken out is in the queue record, it returns the index to the cache and deletes the queue record.
+
+Next, it writes the Buffer's metadata. Metadata here is the information that holds the completion status `status`, sequence number `sequence`, time `timestamp`, and bytes used per plane `bytesused`. If V4L2 has set the error flag, the status is `FrameError`; otherwise, it is `FrameSuccess`. The sequence number and time are recorded as well.
+
+The values that can be read differ depending on the state.
+
+| `status` | Readable range |
+| --- | --- |
+| `FrameSuccess` | All fields |
+| `FrameError` | `status`, `sequence`, `timestamp` |
+| `FrameCancelled` | `status` |
+| `FrameStartup` | All fields, and use for video is not recommended |
+
+### Completion handling order for a normal index
+
+Request completion in UVC does not mean that the Buffer succeeded.
+
+> Completion sequence for a valid index  
+> UML / Activity  
+> video device · Dequeue completed buffer  
+> Completion notification  
+> \[Valid\]  
+> video device · Clear index and queue record  
+> Index is queued  
+> \[Next\]  
+> video device · Record status and timestamp  
+> Cleanup done  
+> \[Completion signal\]  
+> UVC handler · Complete request  
+> bufferReady received  
+> UVC request completion does not imply buffer success.  
+> v1 · video device · Dequeue completed buffer  
+> v1 → v2 · Valid  
+> v2 · video device · Clear index and queue record  
+> v2 → v3 · Next  
+> v3 · video device · Record status and timestamp  
+> v3 → v4 · Completion signal  
+> v4 · UVC handler · Complete request
+
+### Exception
+
+If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
+
+`imageBufferReady` of UVC does not check `status`. This function puts `timestamp` into `SensorTimestamp`, the request's entry for the Sensor capture time, and completes the request.
+
+A successful `streamOff` raises `bufferReady` for canceled buffers too. If such a Buffer reaches this function, the function reads values that are invalid according to the documentation. Therefore, a completed request does not mean that the Buffer succeeded. The application must check the Buffer's `status` itself.
+
+## State after streamOff
+
+`streamOff` is a function that turns streaming off and cleans up the buffers left in the device queue. If the device is not streaming and the queue is also empty, it returns 0 immediately. Otherwise, it stops the watchdog timer and then asks the kernel to stop. The watchdog timer is a timer that checks whether buffer completion arrives within a set time.
+
+If the stop succeeds, processing follows this order.
+
+1. Changes the state to `Stopping`.
+2. It returns the cache occupancy of the remaining buffers, then cancels the buffers so that `bufferReady` is emitted.
+3. It clears the queue records and turns off completion notification.
+4. Changes the state to `Stopped`.
+
+The order in which canceled buffers are processed is not defined.
+
+If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
+
+### State transitions on UVC stop
+
+On the failure branch, it cannot be assumed that a normal stopped state has been reached.
+
+> UVC stop state transitions  
+> video device · Streaming with buffers queued  
+> Queueing and start succeed  
+> Success  
+> Failure  
+> video device · Normal stop  
+> STREAMOFF succeeds  
+> video device · Stop-failure  
+> state persists  
+> STREAMOFF fails  
+> UVC release  
+> video device · Queue records remain without  
+> cache  
+> releaseBuffers called  
+> The failure branch cannot be considered to have reached the normal stopped  
+> state.  
+> v1 · video device · Streaming with buffers queued  
+> v1 → v2 · Success  
+> v1 → v3 · Failure  
+> v2 · video device · Normal stop  
+> v3 · video device · Stop-failure state persists  
+> v3 → v4 · UVC release  
+> v4 · video device · Queue records remain without cache
+
+### Follow-up behavior that differs by caller
+
+`stopDevice` of UVC calls `releaseBuffers` without checking the result of `streamOff`. If the stop failed and Buffers remained in the queue, the cache is gone, and only the queue records and the previous state may remain.
+
+`RkISP1Path::stop` releases the buffers and sets `running_` to false even after logging a failure warning. If `running_` is already false, it does nothing.
+
+### Remaining risks
+
+If a remaining index completes when there is no cache, `dequeueBuffer` will call `cache_->put` without checking whether the cache exists. The same risk exists when a later `streamOff` succeeds and cleans up the remaining queue.
+
+## Processing order of cam and test scope
+
+`cam` is a program that captures video with libcamera. The output handler is an object that receives and processes completed requests in `cam`.
+
+`cam` starts capture in the following order.
+
+1. It calls `allocate` for each stream.
+2. It creates as many requests as the smallest of the per-stream allocation counts.
+3. If there is an output handler, it starts it.
+4. It starts the camera.
+5. It queues the requests.
+
+### Start order of cam
+
+Shows the normal path where an output handler exists.
+
+> cam startup sequence  
+> UML / Activity  
+> cam · Allocate buffers  
+> Configuration complete  
+> \[Success\]  
+> cam · Create requests  
+> All stream allocations succeeded  
+> \[Then\]  
+> cam · Start output processor  
+> Output processor exists  
+> \[Success\]  
+> cam · Start camera  
+> Output preparation succeeded  
+> \[Success\]  
+> cam · Queue requests  
+> Camera start succeeded  
+> Shows the normal path with an output processor.  
+> v1 · cam · Allocate buffers  
+> v1 → v2 · Success  
+> v2 · cam · Create requests  
+> v2 → v3 · Then  
+> v3 · cam · Start output processor  
+> v3 → v4 · Success  
+> v4 · cam · Start camera  
+> v4 → v5 · Success  
+> v5 · cam · Queue requests
+
+On a normal stop, the camera is stopped, the output handler is released, and then the requests and the allocator are deleted in turn.
+
+### Exception
+
+- Whatever error `allocate` produces, `cam` changes it to `-ENOMEM` and returns that. Therefore, the original cause cannot be determined from this value alone.
+- If the call that queues a request fails, it stops the camera and the output handler.
+- In completion handling, the part that reads and prints `timestamp` and `bytesused` does not check the Buffer's `status`.
+
+### Related tests
+
+| Test | Scope to check |
+| --- | --- |
+| `request_buffers` | Returned count when allocating 8 buffers |
+| `buffer_sharing` | Four exports and imports, 30-frame cycling, stop |
+| `capture`, `buffer_import` | Number of successful buffers and completed requests with the default configuration |
+| `buffer_cache` | Cache selection and return |
+| `mapped-buffer` | How a Buffer is mapped to memory addresses in the program, and how that object is moved |
+
+These tests do not check import failure, re-registration after a `QBUF` failure, stop failure, a non-zero `offset`, or metadata handling for each status.
+
+## Tests to add on the target device
+
+When you change failure handling, check the main branches with the tests below. In particular, check the following separately on the target device: the Kernel state after a failed stop, the driver's limit on the number of Buffers and its interpretation of `offset`, and resource cleanup after a failure partway through opening the device.
+
+1. Create each of these cases: a conflict with an existing cache, a failed count request, and an insufficient number of allocated buffers. Record the return value and `memoryType_`.
+2. While an earlier request is still pending, make the queueing step that follows index acquisition fail. Check the order of `bufferCompleted`, the request state, and `requestCompleted`. After receiving the request completion notification, queue the same Buffer again.
+3. Register a Buffer with a non-zero `offset` on the target device and check the image contents.
+4. Make the stop request fail, then trace the cache, the queue records, and late-arriving completions.
+
+## Before changing the code
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | Import, start, queueing, and stop are handled separately. So the failed stage lets you narrow down which cache and queue records to inspect. |
+| Code to open first | First, open `importBuffers`, which `PipelineHandlerUVC::start` calls, and check the order of the cache check, the `memoryType_` change, and the check of the acquired count. |
+| Example change | If you fix the stop failure handling, decide the condition under which `stopDevice` calls `releaseBuffers` after checking the result of `streamOff`. Then check accesses to the remaining `queuedBuffers_` and the removed `cache_`. |
+| Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
+| Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
+
+[Start with the relevant section](#d16-dev-import-failure)
