@@ -6,15 +6,17 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraHalManager notification and open flows with failure causes</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The Android camera adapter is the code that reports cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter explains the execution order of camera registration, notification, opening, and removal, the state after a failure, and the scope that has not been verified.</p>
 <details open class="page-terms">
-<summary>Terms used in this document: libcamera, Android framework, HAL, pipeline handler, and 13 more</summary>
+<summary>Terms in this document: libcamera, Android framework, HAL, thread, and 15 more</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
 <li><strong>HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
+<li><strong>Thread</strong>: A flow inside a process that runs work in order. One process can have several of them.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong>EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>

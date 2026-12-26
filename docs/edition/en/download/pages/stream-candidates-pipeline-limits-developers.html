@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Candidate Generation, Validation Order, and Stream Assignment Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This chapter covers the process of deciding and validating the configuration of the images to receive from the camera, applying it to the device, and then requesting image capture. It explains the order of creating and validating configuration candidates, the hardware-specific output assignment rules, the request processing order, the state after a failure, and the test coverage that was checked.</p>
 <details open class="page-terms">
-<summary>Terms in this document: Sensor, ISP, Raw, Format, and 17 others</summary>
+<summary>Terms in this document: Sensor, ISP, Raw, Format, and 18 others</summary>
 <ul>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
@@ -25,6 +25,7 @@
 <li><strong>ISI channel</strong>: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.</li>
 <li><strong>VC4</strong>: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.</li>
 <li><strong>PiSP</strong>: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong>mapping</strong>: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.</li>
 <li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>

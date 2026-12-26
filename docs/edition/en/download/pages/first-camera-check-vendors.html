@@ -4,60 +4,44 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../first-camera-check-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="first-camera-check-vendors.md" download="first-camera-check-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Support Criteria and Next Steps for an Empty Camera List</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>When evaluating a candidate device, its name may not appear in the supported-target table. In this case, do not exclude it immediately; classify it as requiring further verification.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>An empty camera list is a result in which not a single item appears when you ask a camera test program for the camera list. This explains the conditions for judging whether a device that gave this result is supported, the conditions that count as a first success, and what to do on failure.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, pipeline handler, API, Kernel, and 6 others</summary>
+<summary>Terms in this document: libcamera, API, Kernel, pipeline handler, and 14 more</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
-<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
+<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
+<li><strong>Thread</strong>: A flow inside a process that runs work in order. One process can have several of them.</li>
+<li><strong>Dedicated handler</strong>: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
+<li><strong>Generic handler</strong>: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.</li>
 <li><strong>IPU3</strong>: The third generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
+<li><strong>IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
+<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong>NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
 <li><strong>RK3399</strong>: A Rockchip processor model that combines computing and imaging functions on a single chip.</li>
-<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
-<li><strong>IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>plane</strong>: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.</li>
 <li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-reader-guide">Before deciding to apply</h2>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>What to check</th>
-<th>In this chapter</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Problem to solve</td>
-<td>libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs.</td>
-</tr>
-<tr>
-<td>Applicability conditions</td>
-<td>The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account.</td>
-</tr>
-<tr>
-<td>Where to start</td>
-<td>First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed.</td>
-</tr>
-<tr>
-<td>Success criteria</td>
-<td>First success is the state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been separately verified and recorded.</td>
-</tr>
-<tr>
-<td>Next checks</td>
-<td>If the list is empty, run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l</code> and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry.</td>
-</tr>
-</tbody>
-</table></div>
-<p><a href="#d1-support-scope-classification">Start with the relevant section</a></p>
+<h2 id="d1-camera-basics">Components and connections needed for the judgment</h2>
+<p>libcamera is an open source library for handling structurally complex cameras on Linux, Android, and ChromeOS. A library is a bundle of functionality that other programs take and use. libcamera provides a single API to higher-level programs. An API is a point of contact through which a program requests functionality of other software in a defined way.</p>
+<p>The Kernel, the central part of the operating system, operates the camera hardware through drivers. A driver is software in the Kernel that handles a specific device. Within libcamera, a pipeline handler takes charge of the processing that differs for each type of device. The stage in which a handler finds the devices it is to take charge of and tries to set up cameras is called matching.</p>
+<p><code>cam</code> is a command-line program that uses libcamera to query and test cameras. <code>cam</code> starts libcamera's camera manager. The camera manager (<code>CameraManager</code>) is the point of access that finds devices and manages the camera list. <code>cam</code> receives from this manager the list as of the time of the query and prints it.</p>
+<p>If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.</p>
+<p>Therefore, even if the name of a candidate device for adoption does not appear in the table of supported targets, do not exclude it right away. Classify such a device as one that needs further checking.</p>
 <h2 id="d1-empty-list-verdict">Interpreting an empty list</h2>
-<p>Running <code>cam -l</code> showed not a single camera line under <code>Available cameras:</code> and the exit code was 0, but <strong>this alone does not let you judge the device "unsupported".</strong></p>
+<p>Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that <strong>this alone is not enough to make that judgment</strong>.</p>
+<p>The check command is <code>cam -l</code>, which requests the camera list. If all is well, numbered camera entries appear under the heading <code>Available cameras:</code>. In the actual measurement, there was not a single camera line under the heading. The Exit code, the number a program returns when it ends, was 0.</p>
 <div class="highlight"><pre><span></span><code>Available cameras:
 </code></pre></div>
-<p>The example above is the list portion, excluding log lines.</p>
+<p>The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.</p>
+<p>The following table summarizes the meaning of this result. The left column is what you can learn from this result, and the right column is what you cannot.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -80,12 +64,16 @@
 </tr>
 </tbody>
 </table></div>
-<p>Exit code 0 does not mean "a camera was found". Initialization can succeed even when zero cameras are found.</p>
+<p>Exit code 0 does not mean 'a camera was found'. This is because initialization, that is, preparing the camera manager to start, can succeed even if 0 cameras are found.</p>
+<p><code>CamApp</code> in the figure below is the part that takes care of running the <code>cam</code> program. The calling thread is the flow of execution that requests the start and the query. <code>start()</code> is the function that starts the camera manager.</p>
 <h3 id="d1-fig-empty-list-verdict">cam -l: startup and list result</h3>
 <p>These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.</p>
 <pre class="mermaid"><svg data-view="branch" aria-label="cam -l: startup and list result" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 627" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="627" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">cam -l: startup and list result</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CamApp (calling thread) · Call to start()</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CamApp (calling thread) · Call to start()</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Always</text></g><g class="node" data-refs="v1&gt;v2"><title>Startup failed</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Startup failed</text></g><g class="node" data-refs="v1&gt;v3"><title>Startup OK, -l specified</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Startup OK, -l specified</text></g><g class="node" data-refs="v2"><title>CamApp (calling thread) · Startup error and failure</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CamApp (calling thread) ·</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">Startup error and failure</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Negative return value</text></g><g class="node" data-refs="v3"><title>CamApp (calling thread) · Heading and list lookup</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CamApp (calling thread) ·</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Heading and list lookup</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Startup OK, -l specified</text></g><g class="node" data-refs="v3&gt;v4"><title>No entries</title><path d="M585 327V339H207V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No entries</text></g><g class="node" data-refs="v3&gt;v5"><title>Entries present</title><path d="M585 327V339H585V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Entries present</text></g><g class="node" data-refs="v4"><title>CamApp (calling thread) · Empty list with no entries</title><rect x="26.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CamApp (calling thread) ·</text><text x="207.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">Empty list with no entries</text><text x="207.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">Zero entries printed</text></g><g class="node" data-refs="v5"><title>CamApp (calling thread) · Number and name per entry</title><rect x="404.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CamApp (calling thread) ·</text><text x="585.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">Number and name per entry</text><text x="585.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">One or more entries</text></g></g><path d="M24 518H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="542" r="3" fill="#c22e09"/><text x="47" y="547" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">These are conditional branches, not concurrent execution. The list can be</text><text x="47" y="573" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">empty even when startup succeeds, and this diagram does not show why it is</text><text x="47" y="599" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">empty.</text></svg></pre>
+<p>If the list is empty, do not conclude that the device is 'unsupported'. Go on to check the support conditions and observed results below.</p>
 <h2 id="d1-support-scope-classification">Classifying the support scope</h2>
-<p>libcamera is a library that delegates the device-specific camera processing to pipeline handlers and offers a single API to the programs above it. When you evaluate adoption, therefore, first check <strong>whether there is a handler to take on the target device</strong>.</p>
+<p>Here we determine <strong>whether there is a handler to take on the target device</strong>. libcamera leaves the processing that differs between devices to a handler, so check this first when you evaluate adoption.</p>
+<p>A Dedicated handler is a handler made separately for a specific hardware platform. A platform refers collectively to the chip and board that will use the camera, and the drivers that run on them. A Generic handler takes charge of multiple devices that can be handled in the same way.</p>
+<p>Find the name of your target device in the following table. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment. The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. The USB video class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. <code>uvcvideo</code> and <code>simple</code> in parentheses are the names of the handling that takes care of the corresponding targets.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -112,17 +100,19 @@
 </tr>
 </tbody>
 </table></div>
-<p><code>vimc</code> is a virtual driver for testing, so keep it separate from supported product targets. Success with <code>vimc</code> does not prove support for real hardware.</p>
-<p>To settle whether a device is supported, check all of the following conditions:</p>
+<p>To confirm whether a device is supported, you need to check the following conditions together. A build is the process of turning source code into executables and libraries, or the result of that process.</p>
 <ol>
 <li>Check that the target device and its kernel driver are present on the system.</li>
 <li>Check that your build includes the corresponding handler.</li>
-<li>Check for a setting that restricts the handlers (<code>pipelines_match_list</code>).</li>
+<li>Check whether there is a setting (<code>pipelines_match_list</code>) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.</li>
 <li>Check that the account running the program can access the device.</li>
 </ol>
-<p>Being listed in the documentation does not guarantee that a particular device works. The effect of access permissions on an empty list was not reproduced with this material.</p>
-<h2 id="d1-first-success-boundaries">The three boundaries of first success</h2>
-<p>First success is defined as <strong>at least one camera visible in the list, a successful acquisition and one completed frame</strong>. Record the three stages separately, because success at one stage does not guarantee success at the next.</p>
+<p>This chapter does not cover the specific methods for checking the four conditions.</p>
+<p>Being listed in the documentation does not guarantee that a particular device works. <code>vimc</code> is a virtual driver used for testing without a real camera, so keep it separate from the product support targets. Success on <code>vimc</code> does not prove support for real hardware either. The effect of access permissions on an empty list was not reproduced in this material.</p>
+<h2 id="d1-first-success-boundaries">The three stages of the first success</h2>
+<p>Here we determine whether you have reached the first success. The first success is <strong>At least one camera appears in the list, acquisition succeeds, and one frame is completed</strong>. Record the three stages separately, because success at an earlier stage does not guarantee success at the next one.</p>
+<p>Session configuration follows acquisition. Session configuration is the work of preparing the settings for receiving images from the selected camera. A stream is one output through which the camera sends images, and a default configuration is created for this output. Capture is the work of receiving images from the camera.</p>
+<p>The columns of the following table are, in order, the step, the command to run, the sign of success, and the result measured this time. <code>-c 1</code> means selecting camera number 1, and <code>--capture=1</code> means capturing one frame.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -142,32 +132,45 @@
 <tr>
 <td data-label="Stage">2. Acquisition</td>
 <td data-label="How to check"><code>cam -c 1</code></td>
-<td data-label="Success signal">In the API, <code>acquire()</code> returns 0. <code>cam</code> has no message that reports only a successful acquisition. <code>Using camera … as cam0</code> means that both acquisition and session configuration succeeded. <code>Failed to get default stream configuration</code> means that acquisition succeeded and session configuration failed.</td>
+<td data-label="Success signal">Successful acquisition</td>
 <td data-label="Measured this time">It failed at the selection stage, before acquisition was called.</td>
 </tr>
 <tr>
 <td data-label="Stage">3. Frame</td>
 <td data-label="How to check"><code>cam -c 1 --capture=1</code></td>
-<td data-label="Success signal">A completion line for one frame (code path below)</td>
+<td data-label="Success signal">Completion line for 1 frame</td>
 <td data-label="Measured this time">Not executed. No capture was made on a real device.</td>
 </tr>
 </tbody>
 </table></div>
 <p>If the list is empty, do not proceed to the capture stage.</p>
-<p>The completion line for stage 3 has the following form. This form was confirmed from the <strong>Code path</strong>, not from measured output.</p>
-<div class="highlight"><pre><span></span><code>&lt;seconds&gt;.&lt;6-digit microseconds&gt; (&lt;fps&gt; fps) cam0-stream0 seq: &lt;6-digit number&gt; bytesused: &lt;byte count&gt;
-</code></pre></div>
-<p>With multiple planes, the byte counts are separated by <code>/</code>. <code>cam0: Capture 1 frames</code> announces that capture has started, so do not count it as a completion line. A cancelled request (<code>RequestCancelled</code>) does not count as a frame completion either.</p>
-<p>Capture can fail to start even when session configuration succeeds, and no completion line may appear even after capture has started. Follow the observation table to record both cases.</p>
-<p>The first completion line proves only that one request that was not cancelled completed and was processed by <code>cam</code>. It does not prove that the image content is correct, that saving to a file or display on screen works, or that continuous capture is possible. This output path does not check the error status of the buffer either.</p>
-<p>After selecting a camera, <code>cam -c 1</code> goes on to attempt acquisition and default configuration. <code>Failed to create camera session</code> alone does not tell you whether selection, acquisition or configuration failed, so check the surrounding cause messages in the full output as well. In execution order the cause message comes first, but collecting <code>cerr</code> and <code>cout</code> together can make the order appear changed. It did appear changed in the measured run too. If configuration fails, record stage 2 in two parts as "acquisition succeeded, configuration failed". <code>Using camera …</code> is printed when the session's configuration object is ready. This output does not mean that the configuration was applied to the camera or that a frame was received.</p>
+<h3 id="d1-first-success-boundaries-part-1">Reading the acquisition result</h3>
+<p><code>cam -c 1</code> selects a camera and then attempts acquisition and default configuration. When you use the API directly in a program, success means that the acquisition function <code>acquire()</code> returns 0. <code>cam</code> has no message that reports only a successful acquisition, so use the following messages to tell them apart.</p>
+<ul>
+<li><code>Using camera … as cam0</code> means that both acquisition and session configuration succeeded.</li>
+<li><code>Failed to get default stream configuration</code> means that acquisition succeeded and session configuration failed. In this case, record step 2 split as "acquisition succeeded, configuration failed".</li>
+</ul>
+<p><code>Using camera …</code> is printed when the session's configuration object, meaning the object that holds the configuration contents, is ready. This output does not mean that the configuration was applied to the camera or that a frame was received.</p>
+<p><code>CameraSession</code> in the diagram below is an object that <code>cam</code> creates to select, acquire, and configure one camera. An ID is a name or number that distinguishes one camera from among several.</p>
 <h3 id="d1-fig-first-success-boundaries">cam -c 1: select to configure</h3>
 <p>These are conditional branches, not concurrent execution. The measured run ended at selection failure; the acquisition branches are unexecuted code paths.</p>
 <pre class="mermaid"><svg data-view="branch" aria-label="cam -c 1: select to configure" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 706" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="706" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">cam -c 1: select to configure</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraSession · Lookup by number or ID</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraSession · Lookup by number or ID</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">ID if number lookup fails</text></g><g class="node" data-refs="v1&gt;v2"><title>No object</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No object</text></g><g class="node" data-refs="v1&gt;v3"><title>Object found</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Object found</text></g><g class="node" data-refs="v2"><title>CameraSession · Selection failure message</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraSession · Selection</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">failure message</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">acquire() not called</text></g><g class="node" data-refs="v3"><title>CameraSession · Call to acquire()</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraSession · Call to</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">acquire()</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Camera object found</text></g><g class="node" data-refs="v3&gt;v4"><title>Acquisition failed</title><path d="M585 327V339H144V426m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="144" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Acquisition failed</text></g><g class="node" data-refs="v3&gt;v5"><title>Acquired, config failed</title><path d="M585 327V339H396V426m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="283.0" y="344" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="396" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Acquired, config failed</text></g><g class="node" data-refs="v3&gt;v6"><title>Acquired, config succeeded</title><path d="M585 327V339H648V426m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="535.0" y="344" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="648" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Acquired, config</text><text x="648" y="385" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">succeeded</text></g><g class="node" data-refs="v4"><title>CameraSession · Acquire failure message</title><rect x="26.0" y="429" width="236" height="126" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="144.0" y="455" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraSession ·</text><text x="144.0" y="483" text-anchor="middle" font-size="17" fill="white" font-weight="700">Acquire failure</text><text x="144.0" y="511" text-anchor="middle" font-size="17" fill="white" font-weight="700">message</text><text x="144.0" y="539" text-anchor="middle" font-size="15" fill="white" font-weight="500">Acquisition failed</text></g><g class="node" data-refs="v5"><title>CameraSession · Config failure message</title><rect x="278.0" y="429" width="236" height="152" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="455" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraSession ·</text><text x="396.0" y="483" text-anchor="middle" font-size="17" fill="white" font-weight="700">Config failure</text><text x="396.0" y="511" text-anchor="middle" font-size="17" fill="white" font-weight="700">message</text><text x="396.0" y="539" text-anchor="middle" font-size="15" fill="white" font-weight="500">Config failed after</text><text x="396.0" y="565" text-anchor="middle" font-size="15" fill="white" font-weight="500">acquire</text></g><g class="node" data-refs="v6"><title>CamApp · Using camera message</title><rect x="530.0" y="429" width="236" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="648.0" y="455" text-anchor="middle" font-size="17" fill="white" font-weight="700">CamApp · Using</text><text x="648.0" y="483" text-anchor="middle" font-size="17" fill="white" font-weight="700">camera message</text><text x="648.0" y="511" text-anchor="middle" font-size="15" fill="white" font-weight="500">Acquire and session</text><text x="648.0" y="537" text-anchor="middle" font-size="15" fill="white" font-weight="500">setup OK</text></g></g><path d="M24 597H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="621" r="3" fill="#c22e09"/><text x="47" y="626" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">These are conditional branches, not concurrent execution. The measured run</text><text x="47" y="652" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">ended at selection failure; the acquisition branches are unexecuted code</text><text x="47" y="678" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">paths.</text></svg></pre>
+<h3 id="d1-first-success-boundaries-part-2">Reading frame completion</h3>
+<p>In step 3, run <code>cam -c 1 --capture=1</code> and check that the completion line appears. The completion line has the following form. This form is not measured output. It is <strong>Code path</strong>, meaning it was confirmed by reading the code.</p>
+<div class="highlight"><pre><span></span><code>&lt;seconds&gt;.&lt;6-digit microseconds&gt; (&lt;fps&gt; fps) cam0-stream0 seq: &lt;6-digit number&gt; bytesused: &lt;byte count&gt;
+</code></pre></div>
+<p>A plane is one of the memory regions that the data of a single image is divided into. When there are multiple planes, the byte counts are separated by <code>/</code>.</p>
+<p>In capture, you submit units of work called requests to the camera. A request holds a Buffer, which is memory to hold the image, and setting values. <code>cam0: Capture 1 frames</code> is a notice that capture has started, so do not count it as a completion line. Do not count a cancelled request (<code>RequestCancelled</code>) as a frame completion either.</p>
+<p>Even if session configuration succeeds, starting capture can fail. Even after capture has started, the completion line may not appear. To record these two cases, follow the table of observed results below.</p>
+<h3 id="d1-first-success-boundaries-part-3">Exceptions and limitations</h3>
+<p>The first completion line proves only that 1 request that was not cancelled completed and that <code>cam</code> processed it. This line does not prove that the image content is correct. Nor does it prove that saving to a file, displaying on screen, or continuous capture succeeds. This output path also does not check the error status of the Buffer.</p>
+<p><code>Failed to create camera session</code> alone does not tell you which step failed: selection, acquisition, or configuration. Therefore, you also need to check the surrounding cause messages in the full output.</p>
+<p>In execution order, the cause message comes first. However, <code>cam</code> sends messages to two output channels, <code>cerr</code> and <code>cout</code>. If you collect the two channels together, the order can appear changed, and it did appear changed in the actual measurement.</p>
 <h2 id="d1-observation-next-action">Observed results and next actions</h2>
-<p>First, check the list again while keeping detailed logs.</p>
+<p>Here we decide what to do next based on the output you observed. First, check the list again while recording detailed logs. <code>LIBCAMERA_LOG_LEVELS</code> in the command below is a value that sets the libcamera log level. <code>DEBUG</code> is the level that records even internal operations in detail so that you can find the cause.</p>
 <div class="highlight"><pre><span></span><code><span class="nv">LIBCAMERA_LOG_LEVELS</span><span class="o">=</span><span class="s1">'*:DEBUG'</span><span class="w"> </span>cam<span class="w"> </span>-l
 </code></pre></div>
+<p>Find what you observed in the left column of the following table, and follow the action in the right column. '(code path)' in the table marks content that was confirmed by reading the code. A process is one running program. Ctrl-C is the key you press to stop a running <code>cam</code>.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -222,7 +225,47 @@
 </tr>
 </tbody>
 </table></div>
-<p>The order of checks above is a suggestion for narrowing down the cause, not a table that determines the cause. When you ask about support, include the command you ran, the full output, the exit code, the device model and the handlers included in the build.</p></article></section></main>
+<p>When you ask about support, send the following materials with your inquiry.</p>
+<ul>
+<li>Command run</li>
+<li>Full output</li>
+<li>Exit code</li>
+<li>Device model</li>
+<li>Handlers included in the build</li>
+</ul>
+<p>This chapter does not cover the specific methods for checking the device discovery environment, access permissions, and so on. The order of checks above is a suggestion for narrowing down the cause, not a table for determining the cause.</p>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>First success is the state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been separately verified and recorded.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the list is empty, run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l</code> and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-support-scope-classification">Start with the relevant section</a></p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

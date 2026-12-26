@@ -6,20 +6,23 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, AI, SDD, Sensor, and 16 others</summary>
+<summary>Terms in this document: libcamera, AI, SDD, Sensor, and 19 more</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
 <li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
+<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
@@ -69,12 +72,12 @@
 <h2 id="d1-vendor-path">Getting started with customer deployment</h2>
 <p>First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been verified and recorded.</p>
 <ul>
-<li><a href="../../first-camera-check-vendors.html#reader-guide">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
-<li><a href="../../pipeline-factory-handler-lifetime-vendors.html#reader-guide">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
-<li><a href="../../hotplug-exclusive-access-vendors.html#reader-guide">What should count as passing for external camera hotplug support?</a></li>
-<li><a href="../../stream-candidates-pipeline-limits-vendors.html#reader-guide">Can you promise the same stream combination when more cameras are added?</a></li>
-<li><a href="../../sensor-configuration-validation-vendors.html#reader-guide">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
-<li><a href="../../media-links-format-negotiation-vendors.html#reader-guide">What device state should be checked before retrying path setup?</a></li>
+<li><a href="../../first-camera-check-vendors.html">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
+<li><a href="../../hotplug-exclusive-access-vendors.html">What should count as passing for external camera hotplug support?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html">Can you promise the same stream combination when more cameras are added?</a></li>
+<li><a href="../../sensor-configuration-validation-vendors.html">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
+<li><a href="../../media-links-format-negotiation-vendors.html">What device state should be checked before retrying path setup?</a></li>
 </ul>
 <h2 id="d1-developer-path">Developer code navigation</h2>
 <p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>

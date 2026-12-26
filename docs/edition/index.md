@@ -31,12 +31,12 @@
 
 도입 후보 장치가 지원 범위에서 어디에 속하는지 먼저 분류하세요. 첫 성공은 `cam -l`의 카메라 항목, 획득 성공, 프레임 1개 완료를 각각 확인해 기록한 상태를 기준으로 삼습니다.
 
-- [지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?](first-camera-check-vendors.md#reader-guide)
-- [납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?](pipeline-factory-handler-lifetime-vendors.md#reader-guide)
-- [외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?](hotplug-exclusive-access-vendors.md#reader-guide)
-- [카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?](stream-candidates-pipeline-limits-vendors.md#reader-guide)
-- [새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?](sensor-configuration-validation-vendors.md#reader-guide)
-- [경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?](media-links-format-negotiation-vendors.md#reader-guide)
+- [지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?](first-camera-check-vendors.md)
+- [납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?](pipeline-factory-handler-lifetime-vendors.md)
+- [외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?](hotplug-exclusive-access-vendors.md)
+- [카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?](stream-candidates-pipeline-limits-vendors.md)
+- [새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?](sensor-configuration-validation-vendors.md)
+- [경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?](media-links-format-negotiation-vendors.md)
 
 ## 개발자 코드 탐색 {#developer-path}
 

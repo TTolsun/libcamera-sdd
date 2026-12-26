@@ -6,11 +6,12 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>pipeline handler의 센서 형식 선택·적용 순서와 실패 원인</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>센서 형식은 센서가 내보내는 영상의 크기와 데이터 표현 방식입니다. 이 장에서는 플랫폼별 처리 코드가 센서 형식을 선택하고 장치에 적용하는 순서, 적용에 실패한 뒤에 남는 상태, 시험으로 확인한 범위를 설명합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: pipeline handler, 센서, 형식, RkISP1 외 33개</summary>
+<summary>이 문서의 용어: pipeline handler, 센서, 형식, 플랫폼 외 34개</summary>
 <ul>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>센서</strong>: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
+<li><strong>플랫폼</strong>: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.</li>
 <li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>ISP</strong>: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.</li>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>

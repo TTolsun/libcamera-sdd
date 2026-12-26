@@ -4,59 +4,53 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-vendors.md" download="stream-candidates-pipeline-limits-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Conditions and Stop Criteria for Simultaneous Raw and Preview Capture</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You intend to promise the same stream combination that passed with one camera for a derivative product fitted with two cameras as well. On <code>imx8-isi</code>, increasing the number of cameras can lower the upper limit of streams available to one camera.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Receiving Raw and preview at the same time means getting the original Sensor data and the video for on-screen display together from one camera. With this content, you can determine whether the target board can support the required video combination, and at which result you should stop the adoption.</p>
 <details open class="page-terms">
-<summary>Terms in this document: Raw, Format, Sensor, YUV, and 8 more</summary>
+<summary>Terms in this document: Raw, Sensor, ISP, Format, and 12 more</summary>
 <ul>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
-<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
+<li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
 <li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
 <li><strong>RGB</strong>: A way of representing the color of each pixel by combining red, green, and blue components.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
-<li><strong>SoC</strong>: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.</li>
-<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>VC4</strong>: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.</li>
 <li><strong>PiSP</strong>: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.</li>
+<li><strong>packing</strong>: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.</li>
 <li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
 <li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-reader-guide">Before deciding to apply</h2>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>What to check</th>
-<th>In this chapter</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Problem to solve</td>
-<td>Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements.</td>
-</tr>
-<tr>
-<td>Applicability conditions</td>
-<td>The upper-limit rules concern <code>rkisp1</code> and <code>imx8-isi</code>, so you need to know the target board's platform, number of cameras, and pipe or path configuration.</td>
-</tr>
-<tr>
-<td>Where to start</td>
-<td>Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the <code>validate()</code> and <code>configure()</code> results for that combination.</td>
-</tr>
-<tr>
-<td>Success criteria</td>
-<td>The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and <code>configure()</code> returns 0.</td>
-</tr>
-<tr>
-<td>Next checks</td>
-<td>If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged.</td>
-</tr>
-</tbody>
-</table></div>
-<p><a href="#d1-vendor-stream-limits">Start with the relevant section</a></p>
-<h2 id="d1-vendor-raw-and-preview">When you want Raw and preview together</h2>
-<p>Assume a product that receives Raw video and a processed-video preview from the same camera at once. The conclusion first: neither <code>rkisp1</code> nor <code>imx8-isi</code> can configure this combination. <code>imx8-isi</code> can return two candidate entries, but it either makes both entries Raw or changes the Raw entry to a processed format.</p>
+<h2 id="d1-vendor-basics">What you need for the judgment and the order of checks</h2>
+<p>What you judge is whether the desired image combination carries through to the actual configuration.</p>
+<p>A Sensor is a component that receives light and outputs image data. An ISP is a processing unit that turns the raw data from the Sensor into usable images through steps such as color correction. The images changed in this way are processed images, and the preview is received as processed images.</p>
+<p>Raw is Sensor data before it is converted to a processed video Format. This data is in Bayer Format, with red, green, and blue pixels arranged in a fixed order.</p>
+<p>A stream is a single output through which the camera sends images. So receiving Raw and preview together requires two streams.</p>
+<p>You request an image combination from libcamera. libcamera is an open source library that handles cameras with complex structures. Within it, each pipeline handler takes care of the processing that differs by device type. <code>rkisp1</code> and <code>imx8-isi</code> are different pipeline handlers, so the same request can give different results.</p>
+<p>A request starts from a role, which is the intended use. For example, <code>Viewfinder</code> is the preview role and <code>Raw</code> is the Raw role. libcamera takes the roles and creates a configuration candidate. The candidate holds one configuration entry per stream, in order, and each entry has a Format and a size. If it cannot create a candidate, it returns <code>nullptr</code>, an empty value.</p>
+<p>Check the candidate with <code>validate()</code>. This function fixes the settings as needed and reports the status.</p>
+<ul>
+<li><code>Valid</code> is a state meaning that the settings are valid.</li>
+<li><code>Adjusted</code> is a state meaning that configuration is possible but may differ from the request.</li>
+<li><code>Invalid</code> is a state meaning that the settings are not valid.</li>
+</ul>
+<p>Finally, <code>configure()</code> applies the configuration to the camera. This function succeeds if it returns 0 and fails if it returns a negative number.</p>
+<p>In the normal case, all required streams remain, the formats and sizes are within the range the product allows, and <code>configure()</code> returns 0. To check, write down the original request, get the candidate, compare it before and after <code>validate()</code>, and then record the return value of <code>configure()</code>. This chapter does not cover how to write a program that calls these functions.</p>
+<h2 id="d1-vendor-raw-and-preview">Receiving Raw and preview at the same time</h2>
+<p>Here you judge whether Raw and preview can be received at once from the same camera. Neither <code>rkisp1</code> nor <code>imx8-isi</code> can set up this combination. <code>imx8-isi</code> may return a candidate with two entries. However, it either sets both entries to Raw or changes the Raw entry to a processed Format.</p>
+<h3 id="d1-vendor-raw-and-preview-part-1">Concepts for reading the comparison table</h3>
+<p>The ISP of <code>rkisp1</code> has output paths called the main path and the self path. The self path may or may not be present, depending on the configuration.</p>
+<p>ISI is a device in the i.MX8 family that receives video input and processes its size and Format. A pipe is a processing unit inside ISI that is connected to a Sensor input.</p>
+<p>To add an entry to the candidate, use <code>addConfiguration()</code>. Below, this is called direct addition.</p>
+<p>Processed image formats include YUV types and RGB types, which represent the color of an image. YUV represents it with one brightness value and two color difference values, and RGB represents it with red, green, and blue. <code>YUYV</code> is the name of the processed Format that the Raw entry changes to below.</p>
+<h3 id="d1-vendor-raw-and-preview-part-2">Results of the two handlers</h3>
+<p>The left column of the table is the situation to check, and the other two columns are the results from each handler. The order inside the braces is the order in which the roles are requested.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -98,37 +92,44 @@
 </tr>
 </tbody>
 </table></div>
-<p>The two-entry results for <code>imx8-isi</code> apply when the limit is 2 or more. If the limit is 1, a request with two roles yields <code>nullptr</code>, and a directly added second entry is truncated.</p>
-<p>For <code>imx8-isi</code>, also check the following exceptions.</p>
-<ul>
-<li>If the sensor outputs only Raw, the candidate for the preview role is also Raw.</li>
-<li>If the sensor has no supported Bayer format, a request for the Raw role yields <code>nullptr</code>.</li>
-<li>If processed video is the first entry and the sensor cannot produce a compatible YUV/RGB output, the result is <code>Invalid</code>.</li>
-<li>If no suitable sensor size is found within the restricted width, the result is also <code>Invalid</code>.</li>
-</ul>
-<p>If simultaneous reception is mandatory, these two configurations cannot meet the requirement. If it is not mandatory, you can consider alternating between a preview configuration and a Raw configuration. The switching time and the extent of screen interruption were not checked, so measure them on the board.</p>
-<p>Run two kinds of tests on the board.</p>
-<p><strong>Role request test</strong></p>
+<h3 id="d1-vendor-raw-and-preview-part-3">How to check on the board</h3>
+<p>On the board, run both the role request test and the direct addition test. If the results match the table above, the two streams cannot be received at the same time.</p>
+<p>The role request test, which you do first, follows this order.</p>
 <ol>
 <li>Request <code>{Viewfinder, Raw}</code> and <code>{Raw, Viewfinder}</code> separately and record whether you received a candidate.</li>
-<li>If you received a candidate, compare its entry count, formats, and sizes with the original request, entry by entry. The candidate has already been adjusted once, so even if calling <code>validate()</code> again gives <code>Valid</code>, this does not mean there was no adjustment.</li>
+<li>If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.</li>
 <li>If you get <code>nullptr</code>, move on to the direct-add test.</li>
 </ol>
-<p><strong>Direct-add test</strong></p>
+<p>The candidate is a value that has already been adjusted once. So even if calling <code>validate()</code> again gives <code>Valid</code>, this does not mean that there was no adjustment. This is why you need to compare it directly with the original request.</p>
+<p>The direct addition test, which you do next, follows this order.</p>
 <ol>
 <li>Generate a candidate with one role.</li>
 <li>Use <code>addConfiguration()</code> to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.</li>
 <li>Record the entry count, formats, and sizes before and after <code>validate()</code>, and the returned status.</li>
 <li>If the result meets the product requirements, call <code>configure()</code> and record the return value.</li>
 </ol>
-<p>The function that generates candidates returns them without checking the result of its internal validation, so you must call <code>validate()</code> even if you did not change the candidate. <code>configure()</code> validates again, and if the result is not <code>Valid</code>, it rejects with <code>-EINVAL</code>.</p>
+<p>The function that creates the candidate returns it without checking the internal validation result. Therefore, you must call <code>validate()</code> even if you did not change the candidate. <code>configure()</code> validates the settings again and, if the result is not <code>Valid</code>, rejects them with <code>-EINVAL</code>. <code>-EINVAL</code> is an error meaning that the request content is not valid.</p>
 <h3 id="d1-fig-vendor-raw-and-preview">Order of the two kinds of tests run on the board</h3>
 <p>The direct-add test still proceeds even if the role-based request returns nullptr.</p>
 <pre class="mermaid"><svg data-view="branch" aria-label="Order of the two kinds of tests run on the board" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 996" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="996" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Order of the two kinds of tests run on the board</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>Tester · Request role combinations in both orders</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Tester · A / Request role combinations in both orders</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Camera is acquired</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>Candidate exists</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Candidate exists</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>nullptr</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">nullptr</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to C</text></g><g class="node" data-refs="v2"><title>Tester · Compare candidate with original request, entry by entry</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / Compare candidate with original request, entry by entry</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Candidate received</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>After comparison recorded</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">After comparison recorded</text></g><g class="node" data-refs="v3"><title>Tester · Directly add another entry to a single-role candidate</title><rect x="24" y="386" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / Directly add another entry to a single-role candidate</text><text x="396.0" y="440" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Role request results recorded</text></g><path d="M396 456V515m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="468" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Each of the two orders</title><text x="396" y="484" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Each of the two orders</text></g><g class="node" data-refs="v4"><title>Tester · Call validate() on each configuration and compare</title><rect x="24" y="519" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="545" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / Call validate() on each configuration and compare</text><text x="396.0" y="573" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Entry added</text></g><path d="M207.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>Requirements met</title><rect x="24" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Requirements met</text><text x="207.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><path d="M585.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>Invalid or requirements not met</title><rect x="402" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Invalid or requirements not met</text><text x="585.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to F</text></g><g class="node" data-refs="v5"><title>Tester · Call configure()</title><rect x="24" y="690" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="716" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">E / Call configure()</text><text x="396.0" y="744" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Result meets product requirements</text></g><path d="M396 760V819m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="772" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v5&gt;v6"><title>Return value is not 0</title><text x="396" y="788" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Return value is not 0</text></g><g class="node" data-refs="v6"><title>Tester · Stop test for that configuration</title><rect x="24" y="823" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="849" text-anchor="middle" font-size="17" fill="white" font-weight="700">F / Stop test for that configuration</text><text x="396.0" y="877" text-anchor="middle" font-size="15" fill="white" font-weight="500">Invalid, requirements not met, or configure() failed</text></g></g><path d="M24 913H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="937" r="3" fill="#c22e09"/><text x="47" y="942" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The direct-add test still proceeds even if the role-based request returns</text><text x="47" y="968" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">nullptr.</text></svg></pre>
-<h2 id="d1-vendor-stream-limits">How to calculate the limit for your board</h2>
-<p>The limit is not determined by the platform name alone, so first check how your board is configured.</p>
-<p><code>rkisp1</code> looks for an <code>rkisp1_selfpath</code> entry in the media graph provided by the kernel. If it exists, the limit is 2; otherwise it is 1.</p>
-<p><code>imx8-isi</code> performs integer division of the pipe count by the camera count, then assigns each camera the smaller of that value and 3. The fraction is discarded. The numbers below are assumptions to show the calculation, not the specification of any particular SoC.</p>
+<h3 id="d1-vendor-raw-and-preview-part-4">What to do depending on the result</h3>
+<p>If simultaneous reception is mandatory, these two configurations cannot meet the requirement. If it is not mandatory, you can consider alternately setting a preview configuration and a Raw configuration. The switching time and the degree of screen interruption have not been checked, so they must be measured on the board. This chapter does not cover the measurement method.</p>
+<h3 id="d1-vendor-raw-and-preview-part-5">Exceptions for <code>imx8-isi</code></h3>
+<p>The two-entry results in the table apply when the limit is 2 or more. If the limit is 1, a request for two roles becomes <code>nullptr</code>, and a directly added second entry is cut off.</p>
+<p>You must also check the following cases.</p>
+<ul>
+<li>If the sensor outputs only Raw, the candidate for the preview role is also Raw.</li>
+<li>If the sensor has no supported Bayer format, a request for the Raw role yields <code>nullptr</code>.</li>
+<li>If processed video is the first entry and the sensor cannot produce a compatible YUV/RGB output, the result is <code>Invalid</code>.</li>
+<li>If no suitable sensor size is found within the restricted width, the result is also <code>Invalid</code>.</li>
+</ul>
+<h2 id="d1-vendor-stream-limits">Calculating the stream limit of the board</h2>
+<p>Here you judge the maximum number of streams that one camera on the target board can receive. The platform name alone does not determine the limit, so you must first check how the board is set up. A platform means the chip, board, and drivers that use the camera, taken together.</p>
+<h3 id="d1-vendor-stream-limits-part-1">Upper limit of <code>rkisp1</code></h3>
+<p>The Kernel is the central part of an operating system. The Kernel provides the connections between the devices that make up a camera as a media graph. <code>rkisp1</code> checks whether this graph has a <code>rkisp1_selfpath</code> entry. If it does, the limit is 2; if not, it is 1.</p>
+<h3 id="d1-vendor-stream-limits-part-2">Upper limit of <code>imx8-isi</code></h3>
+<p><code>imx8-isi</code> divides the number of pipes by the number of cameras using integer division and discards the fractional part. It assigns to each camera the smaller of that value and 3.</p>
+<p>Read the table below this way: the assumptions in the two left columns lead to the limit in the third column. The last column is what that result means. The numbers are assumptions that show how the calculation works, not the specification of a particular chip. In the table, matching is the step where a handler finds the devices it will handle and tries to set up cameras.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -171,10 +172,15 @@
 </tr>
 </tbody>
 </table></div>
-<p>Note that adding a camera can lower the limit of existing cameras. A combination that passed with one camera must be checked again on a product fitted with two cameras.</p>
-<p>Also, being within the limit only means the count condition was passed. The configuration can still be rejected because of size and format. These limits are rules of the two handlers, not a limit of libcamera as a whole.</p>
-<h2 id="d1-vendor-raspberry-pi-raw-mix">When adding Raw and processed video together directly on Raspberry Pi</h2>
-<p>The Raspberry Pi handler does not delete a directly added Raw entry and processed-video entry merely because they are mixed. <code>rkisp1</code> deletes one side for the same input, so changing platforms changes the number of remaining streams.</p>
+<h3 id="d1-vendor-stream-limits-part-3">Checks and tasks</h3>
+<p>Check whether the board has a self path, the number of pipes, and the number of cameras, and apply them to the rules above. This chapter does not cover how to find these values on the board.</p>
+<p>If the number of streams needed is greater than the limit, that combination does not pass the count condition. A result within the limit only means that it passed the count condition. The configuration can still be rejected because of size and Format.</p>
+<p>In <code>imx8-isi</code>, adding a camera can lower the upper limit of an existing camera. Therefore, a combination that passed a test with one camera must be checked again on a product fitted with two cameras.</p>
+<p>These limits are rules of the two handlers, not limits of libcamera as a whole.</p>
+<h2 id="d1-vendor-raspberry-pi-raw-mix">Raw and processed video on Raspberry Pi</h2>
+<p>Here you judge the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.</p>
+<p>Raspberry Pi camera platforms are divided into the VC4 family and PiSP according to the image processing hardware. The Raspberry Pi handler does not remove an entry just because one directly added Raw entry and one processed video entry are mixed. <code>rkisp1</code> removes one side for the same input, so changing the platform changes the number of remaining streams.</p>
+<p>The left column of the table below is the situation to check, and the other two columns are the handling on each platform. <code>Adjusted</code> and <code>Invalid</code> are statuses of <code>validate()</code>.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -201,11 +207,16 @@
 </tr>
 </tbody>
 </table></div>
+<h3 id="d1-vendor-raspberry-pi-raw-mix-part-1">Checks and tasks</h3>
+<p>On the target board, add Raw and processed video directly, then record the <code>validate()</code> status and the Format and size of each entry. Compare the recorded results with the original request entry by entry.</p>
+<h3 id="d1-vendor-raspberry-pi-raw-mix-part-2">Platform differences and exceptions</h3>
 <p>Passing the count check does not mean the configuration succeeds. If the sensor configuration does not fit or the device's format test fails, the result is <code>Invalid</code>. The size and format of processed video can also be adjusted.</p>
-<p>VC4 and PiSP correct the Raw format differently. PiSP changes Raw to a 16-bit family format. So if the customer requirements specify the Raw bit depth and packing, compare them with the values after <code>validate()</code>.</p>
-<p>The next action is to add Raw and processed video directly on the target board, then record the <code>validate()</code> status and the format and size of each entry.</p>
-<h2 id="d1-vendor-counts-and-stop">Distinguishing counts and defining stop conditions</h2>
-<p>The meaning of "two" or "four" depends on what is being counted.</p>
+<p>VC4 and PiSP adjust the Raw Format differently. PiSP changes Raw to a Format in the 16-bit family. A customer requirements document may state the Raw bit depth and packing. Bit depth is the number of bits that represent one pixel value, and packing is the way pixel values are stored in memory. If these two are stated, you must compare them with the values after <code>validate()</code>.</p>
+<h2 id="d1-vendor-counts-and-stop">Distinguishing the counts and stop conditions</h2>
+<p>Here you judge whether to accept the result or to stop applying it.</p>
+<h3 id="d1-vendor-counts-and-stop-part-1">What is counted</h3>
+<p>The meaning of "two" or "four" depends on what is being counted. A Buffer is memory that holds the data of one image. A request (<code>Request</code>) is a unit of work that holds Buffers and control values and is put into the camera's queue.</p>
+<p>The table below shows what each value counts, with examples from an assumed product.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -232,27 +243,63 @@
 </tr>
 <tr>
 <td data-label="Value">Request count</td>
-<td data-label="What is counted"><code>Request</code> objects queued for capture</td>
+<td data-label="What is counted"><code>Request</code> queued for capture</td>
 <td data-label="Example in an assumed product">Decided by the application</td>
 </tr>
 </tbody>
 </table></div>
-<p>Having 4 buffers does not mean you can receive 4 streams. Queuing several requests does not add streams either.</p>
-<p>After modifying a candidate or adding an entry, call <code>validate()</code> and compare the result with the original request. An adjusted result (<code>Adjusted</code>) means "it can be configured, but may differ from the request." <code>configure()</code> validates again, and if the result is not <code>Valid</code>, it rejects with <code>-EINVAL</code>.</p>
+<p>Having 4 buffers does not mean that you can receive 4 streams. Queuing several requests does not add streams either.</p>
+<h3 id="d1-vendor-counts-and-stop-part-2">How to check</h3>
+<p>After you modify the candidate or add entries, call <code>validate()</code> and compare the result with the original request. Even if you get <code>Adjusted</code>, you can still configure it, but it may differ from the request, so you need to check each entry.</p>
+<p><code>configure()</code> validates the settings again. The <code>Camera</code> object, which represents one camera, rejects them with <code>-EINVAL</code> if the result of this recheck is not <code>Valid</code>.</p>
+<h3 id="d1-fig-vendor-counts-and-stop">Configuration recheck during configure</h3>
+<p>In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.</p>
+<pre class="mermaid"><svg data-view="sequence" aria-label="Configuration recheck during configure" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 530" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="530" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Configuration recheck during configure</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Config</text><g class="node" data-refs="v1"><title>Camera · Call validate</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Call validate · Recheck when access is allowed</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>When the check makes an adjustment</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When the check makes an adjustment]</text></g><g class="node" data-refs="v2"><title>Config · Return Adjusted</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return Adjusted · Camera rejects its caller with</text><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">-EINVAL</text><path d="M696 341H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 336L96 341l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">In this hypothetical case, configure rechecks a configuration whose earlier</text><text x="47" y="424" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">adjustment was accepted, and gets Adjusted. Camera then rejects the</text><text x="47" y="450" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">request by returning -EINVAL to its caller. Adjusted from the first</text><text x="47" y="476" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">check is not itself a permanent failure. Valid on the recheck is only a</text><text x="47" y="502" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">precondition for applying the configuration and does not guarantee success.</text></svg></pre>
+<h3 id="d1-vendor-counts-and-stop-part-3">Stop conditions</h3>
 <p>For a product, we recommend stopping if any of the following applies.</p>
 <ol>
 <li>No candidate was received, or the status is <code>Invalid</code>.</li>
 <li>The stream configuration count is lower than required.</li>
-<li>An entry that must be Raw changed to a processed format. The same applies if an entry that must be processed became Raw.</li>
+<li>An entry that must be Raw has changed to a processed Format, or an entry that must be a processed Format has become Raw.</li>
 <li>The size or format is outside the product's allowed range.</li>
 <li><code>configure()</code> returns a nonzero value.</li>
 </ol>
-<p>Some adjustments can be acceptable, such as when only the buffer count increased, so do not decide from the status value alone; compare the original request and the result entry by entry.</p>
-<p>Do not rely only on the verification tool <code>cam</code> and its <code>--strict-formats</code> option either. This option may not catch values already changed at the candidate generation stage.</p>
-<p>The next action is to check your board's limit and fill in the product's allowed sizes and formats in the five conditions above.</p>
-<h3 id="d1-fig-vendor-counts-and-stop">Configuration recheck during configure</h3>
-<p>In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.</p>
-<pre class="mermaid"><svg data-view="sequence" aria-label="Configuration recheck during configure" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 530" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="530" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Configuration recheck during configure</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Config</text><g class="node" data-refs="v1"><title>Camera · Call validate</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Call validate · Recheck when access is allowed</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>When the check makes an adjustment</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[When the check makes an adjustment]</text></g><g class="node" data-refs="v2"><title>Config · Return Adjusted</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return Adjusted · Camera rejects its caller with</text><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">-EINVAL</text><path d="M696 341H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 336L96 341l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V363" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 369H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="393" r="3" fill="#c22e09"/><text x="47" y="398" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">In this hypothetical case, configure rechecks a configuration whose earlier</text><text x="47" y="424" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">adjustment was accepted, and gets Adjusted. Camera then rejects the</text><text x="47" y="450" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">request by returning -EINVAL to its caller. Adjusted from the first</text><text x="47" y="476" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">check is not itself a permanent failure. Valid on the recheck is only a</text><text x="47" y="502" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">precondition for applying the configuration and does not guarantee success.</text></svg></pre></article></section></main>
+<p>Some adjustments can be acceptable, such as when only the number of buffers increases. So do not judge by a single status value. Compare the original request and the result item by item.</p>
+<p>Next, check the upper limit of the board, and fill in the five conditions above with the sizes and Formats that the product allows.</p>
+<h3 id="d1-vendor-counts-and-stop-part-4">Cautions when using the verification tool</h3>
+<p><code>cam</code> is a verification tool of libcamera. The <code>--strict-formats</code> option of this tool stops progress if <code>validate()</code> adjusts the settings. However, it may not catch values that were already changed while the candidate was being created, so you must not rely on this option alone.</p>
+<h2 id="d1-reader-guide">Before deciding to apply</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The upper-limit rules concern <code>rkisp1</code> and <code>imx8-isi</code>, so you need to know the target board's platform, number of cameras, and pipe or path configuration.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the <code>validate()</code> and <code>configure()</code> results for that combination.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and <code>configure()</code> returns 0.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-stream-limits">Start with the relevant section</a></p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);
