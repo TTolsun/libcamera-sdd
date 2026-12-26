@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers the process of deciding and validating the configuration of the images to receive from the camera, applying it to the device, and then requesting image capture. It explains the order of creating and validating configuration candidates, the hardware-specific output assignment rules, the request processing order, the state after a failure, and the test coverage that was checked.
 
 <details open>
-<summary>Terms in this document: Sensor, ISP, Raw, Format, and 17 others</summary>
+<summary>Terms in this document: Sensor, ISP, Raw, Format, and 18 others</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -26,6 +26,7 @@ This chapter covers the process of deciding and validating the configuration of 
 - **ISI channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.

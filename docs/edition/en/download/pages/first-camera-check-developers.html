@@ -6,10 +6,11 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraManager List Creation and Acquisition Failure Paths</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Camera list creation and acquisition is the process of collecting the cameras a program can use, then picking one of them and obtaining the right to use it. This chapter explains the objects involved in this process, the execution order, the paths for an empty list and a failed acquisition, and who is responsible for returning the right to use.</p>
 <details open class="page-terms">
-<summary>Terms in this document: CameraManager, libcamera, Kernel, pipeline handler, and 10 more</summary>
+<summary>Terms in this document: CameraManager, libcamera, thread, Kernel, and 13 more</summary>
 <ul>
 <li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>Thread</strong>: A flow inside a process that runs work in order. One process can have several of them.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
@@ -19,8 +20,10 @@
 <li><strong>Dependency node</strong>: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.</li>
 <li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
 <li><strong>IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
+<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>Request</strong>: A unit of work that holds the buffers and control values for capture and is queued to the camera.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>

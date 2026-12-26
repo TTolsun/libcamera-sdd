@@ -7,11 +7,12 @@ English translation · human review pending. Review states below refer to the Ko
 A sensor format is the size and data representation of the image that the sensor outputs. This chapter explains the order in which the platform-specific handling code selects a sensor format and applies it to the device, the state left after applying fails, and the scope confirmed by tests.
 
 <details open>
-<summary>Terms in this document: pipeline handler, Sensor, Format, RkISP1, and 33 others</summary>
+<summary>Terms in this document: pipeline handler, Sensor, Format, platform, and 34 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.

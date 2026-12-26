@@ -6,20 +6,23 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>문서 안내</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>이 문서는 공개 libcamera를 바탕으로 AI가 생성한 비공식 SDD입니다. 설명의 기준은 libcamera v0.8.0, 커밋 <code>9b18b442</code>로 고정되어 있습니다. 터미널에서 명령을 실행할 줄 알면 읽을 수 있습니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: libcamera, AI, SDD, 센서 외 16개</summary>
+<summary>이 문서의 용어: libcamera, AI, SDD, 센서 외 19개</summary>
 <ul>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
 <li><strong>AI</strong>: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.</li>
 <li><strong>SDD</strong>: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.</li>
 <li><strong>센서</strong>: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.</li>
 <li><strong>커널</strong>: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.</li>
+<li><strong>프로세스</strong>: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.</li>
 <li><strong>API</strong>: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.</li>
 <li><strong>media link</strong>: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
+<li><strong>플랫폼</strong>: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.</li>
 <li><strong>CPU</strong>: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.</li>
 <li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>CameraManager</strong>: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.</li>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
+<li><strong>종료 코드</strong>: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.</li>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>ISI</strong>: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.</li>
@@ -69,12 +72,12 @@
 <h2 id="d1-vendor-path">고객사 적용 시작</h2>
 <p>도입 후보 장치가 지원 범위에서 어디에 속하는지 먼저 분류하세요. 첫 성공은 <code>cam -l</code>의 카메라 항목, 획득 성공, 프레임 1개 완료를 각각 확인해 기록한 상태를 기준으로 삼습니다.</p>
 <ul>
-<li><a href="../../first-camera-check-vendors.html#reader-guide">지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?</a></li>
-<li><a href="../../pipeline-factory-handler-lifetime-vendors.html#reader-guide">납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?</a></li>
-<li><a href="../../hotplug-exclusive-access-vendors.html#reader-guide">외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?</a></li>
-<li><a href="../../stream-candidates-pipeline-limits-vendors.html#reader-guide">카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?</a></li>
-<li><a href="../../sensor-configuration-validation-vendors.html#reader-guide">새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?</a></li>
-<li><a href="../../media-links-format-negotiation-vendors.html#reader-guide">경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?</a></li>
+<li><a href="../../first-camera-check-vendors.html">지원 표에 없는 장치나 빈 카메라 목록은 어떻게 판단할까요?</a></li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html">납품받은 공급사 handler의 시도 기록이 없으면 무엇을 볼까요?</a></li>
+<li><a href="../../hotplug-exclusive-access-vendors.html">외장 카메라의 핫플러그 지원은 어디까지를 합격으로 볼까요?</a></li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html">카메라가 늘어나도 같은 스트림 조합을 약속할 수 있을까요?</a></li>
+<li><a href="../../sensor-configuration-validation-vendors.html">새 센서를 도입하려면 시연 영상 외에 어떤 자료를 받아야 할까요?</a></li>
+<li><a href="../../media-links-format-negotiation-vendors.html">경로 설정 재시도 전에 장치의 어떤 상태를 확인해야 할까요?</a></li>
 </ul>
 <h2 id="d1-developer-path">개발자 코드 탐색</h2>
 <p>Debian/Ubuntu에서는 <code>g++</code>나 <code>clang</code>, <code>meson</code>(1.0.1 이상), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>와 <code>cam</code>용 <code>libevent-dev</code>를 설치하세요. <code>git clone</code>으로 받은 <code>libcamera</code>에서 <code>meson setup build</code>, <code>ninja -C build install</code> 뒤 <code>cam -l</code>로 목록을 확인하세요.</p>

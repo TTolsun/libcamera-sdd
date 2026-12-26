@@ -6,15 +6,21 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>팩토리 등록부터 match() 반복과 장치 반환까지의 추적</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>이 장이 다루는 것은 카메라 장치를 맡는 객체인 pipeline handler의 등록부터 장치 반환까지의 과정입니다. handler의 생성과 장치 검색, 점유와 잠금, 중복 ID 처리, 객체 수명, 테스트 범위를 설명합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: match, pipeline handler, ID, libcamera 외 16개</summary>
+<summary>이 문서의 용어: match, pipeline handler, ID, libcamera 외 22개</summary>
 <ul>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
 <li><strong>ID</strong>: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.</li>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
+<li><strong>스레드</strong>: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.</li>
 <li><strong>커널</strong>: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.</li>
+<li><strong>매크로</strong>: 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름입니다.</li>
+<li><strong>공유 포인터</strong>: 여러 곳에서 같은 객체를 함께 가리키는 C++의 도구입니다. 가리키는 곳이 하나라도 남아 있으면 객체가 사라지지 않습니다.</li>
 <li><strong>media link</strong>: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.</li>
 <li><strong>IPA</strong>: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.</li>
+<li><strong>환경 변수</strong>: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.</li>
+<li><strong>정규식</strong>: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.</li>
+<li><strong>프로세스</strong>: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.</li>
 <li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>ISP</strong>: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.</li>
 <li><strong>센서</strong>: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.</li>

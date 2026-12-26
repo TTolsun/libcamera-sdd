@@ -7,10 +7,11 @@ English translation · human review pending. Review states below refer to the Ko
 Camera list creation and acquisition is the process of collecting the cameras a program can use, then picking one of them and obtaining the right to use it. This chapter explains the objects involved in this process, the execution order, the paths for an empty list and a failed acquisition, and who is responsible for returning the right to use.
 
 <details open>
-<summary>Terms in this document: CameraManager, libcamera, Kernel, pipeline handler, and 10 more</summary>
+<summary>Terms in this document: CameraManager, libcamera, thread, Kernel, and 13 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
@@ -20,8 +21,10 @@ Camera list creation and acquisition is the process of collecting the cameras a 
 - **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 
 Other terms can be found in the Glossary.

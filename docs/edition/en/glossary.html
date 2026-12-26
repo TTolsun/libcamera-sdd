@@ -11,7 +11,7 @@
 </div>
 </details><p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
 <p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
-<p>Shortcuts: <a href="#term-acquisition-acquire">A</a> · <a href="#term-bayer-pattern">B</a> · <a href="#term-callback">C</a> · <a href="#term-d-phy">D</a> · <a href="#term-ebusy">E</a> · <a href="#term-facing">F</a> · <a href="#term-hal">H</a> · <a href="#term-id">I</a> · <a href="#term-lc-compliance">L</a> · <a href="#term-main-path-self-path">M</a> · <a href="#term-not_present">N</a> · <a href="#term-pad">P</a> · <a href="#term-raw">R</a> · <a href="#term-sdd">S</a> · <a href="#term-transform">T</a> · <a href="#term-udev">U</a> · <a href="#term-v4l2">V</a> · <a href="#term-weak-reference">W</a> · <a href="#term-yuv">Y</a> · <a href="#term-내부-pipe">ㄴ</a> · <a href="#term-버퍼">ㅂ</a> · <a href="#term-센서">ㅅ</a> · <a href="#term-의존-노드">ㅇ</a> · <a href="#term-커널">ㅋ</a> · <a href="#term-파일-디스크립터">ㅍ</a> · <a href="#term-하드웨어-리비전">ㅎ</a></p>
+<p>Shortcuts: <a href="#term-acquisition-acquire">A</a> · <a href="#term-bayer-pattern">B</a> · <a href="#term-callback">C</a> · <a href="#term-d-phy">D</a> · <a href="#term-ebusy">E</a> · <a href="#term-facing">F</a> · <a href="#term-hal">H</a> · <a href="#term-id">I</a> · <a href="#term-lc-compliance">L</a> · <a href="#term-main-path-self-path">M</a> · <a href="#term-not_present">N</a> · <a href="#term-packing">P</a> · <a href="#term-raw">R</a> · <a href="#term-sdd">S</a> · <a href="#term-transform">T</a> · <a href="#term-udev">U</a> · <a href="#term-v4l2">V</a> · <a href="#term-weak-reference">W</a> · <a href="#term-yuv">Y</a> · <a href="#term-경쟁-링크">ㄱ</a> · <a href="#term-내부-pipe">ㄴ</a> · <a href="#term-매크로">ㅁ</a> · <a href="#term-버퍼">ㅂ</a> · <a href="#term-상속">ㅅ</a> · <a href="#term-의존-노드">ㅇ</a> · <a href="#term-자원-비용">ㅈ</a> · <a href="#term-커널">ㅋ</a> · <a href="#term-파일-디스크립터">ㅍ</a> · <a href="#term-하드웨어-리비전">ㅎ</a></p>
 <ul>
 <li><strong id="term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
 <li><strong id="term-active-route">active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
@@ -84,6 +84,7 @@
 <li><strong id="term-mipi">MIPI</strong>: An industry group that sets standards for connections between mobile device components such as cameras and displays. The name is also used to refer to the standards that the group has set.</li>
 <li><strong id="term-not_present">NOT_PRESENT</strong>: A status value that tells the framework a camera is gone.</li>
 <li><strong id="term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
+<li><strong id="term-packing">packing</strong>: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.</li>
 <li><strong id="term-pad">pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong id="term-params">params</strong>: The device node that passes processing setting values to the RkISP1 ISP.</li>
 <li><strong id="term-params-block">params block</strong>: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.</li>
@@ -91,6 +92,7 @@
 <li><strong id="term-pisp">PiSP</strong>: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.</li>
 <li><strong id="term-pixel-array">pixel array</strong>: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.</li>
 <li><strong id="term-pixel-rate">pixel rate</strong>: The number of pixels per second used to calculate sensor output timing.</li>
+<li><strong id="term-plane">plane</strong>: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.</li>
 <li><strong id="term-preferred-pipeline-list">Preferred pipeline list</strong>: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.</li>
 <li><strong id="term-present">PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
 <li><strong id="term-raw">Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
@@ -130,16 +132,31 @@
 <li><strong id="term-weak-reference">Weak reference</strong>: A reference that points to a target but does not extend the lifetime of the target.</li>
 <li><strong id="term-wsl">WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
 <li><strong id="term-yuv">YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
+<li><strong id="term-경쟁-링크">Competing link</strong>: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.</li>
+<li><strong id="term-공유-포인터">Shared pointer</strong>: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.</li>
 <li><strong id="term-내부-pipe">Internal pipe</strong>: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.</li>
+<li><strong id="term-매크로">Macro</strong>: A name in C++ that is replaced with predefined code before compilation.</li>
 <li><strong id="term-버퍼">Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
+<li><strong id="term-범용-handler">Generic handler</strong>: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.</li>
+<li><strong id="term-보안-실행-환경">Secure execution environment</strong>: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.</li>
+<li><strong id="term-상속">Inheritance</strong>: A C++ method of creating a new class that takes on the functionality of an existing class.</li>
 <li><strong id="term-센서">Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
+<li><strong id="term-스레드">Thread</strong>: A flow inside a process that runs work in order. One process can have several of them.</li>
 <li><strong id="term-의존-노드">Dependency node</strong>: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.</li>
 <li><strong id="term-이벤트-루프">Event loop</strong>: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.</li>
+<li><strong id="term-자원-비용">Resource cost</strong>: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.</li>
+<li><strong id="term-전용-handler">Dedicated handler</strong>: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.</li>
+<li><strong id="term-정규식">Regular expression</strong>: A notation that uses symbols to describe the shape of the string you want to find.</li>
+<li><strong id="term-종료-코드">Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
 <li><strong id="term-커널">Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong id="term-파일-디스크립터">File descriptor</strong>: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.</li>
 <li><strong id="term-포매터">Formatter</strong>: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.</li>
+<li><strong id="term-프로세스">Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
+<li><strong id="term-플랫폼">Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong id="term-하드웨어-리비전">Hardware revision</strong>: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.</li>
 <li><strong id="term-형식">Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong id="term-화각">Field of view</strong>: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.</li>
+<li><strong id="term-환경-변수">Environment variable</strong>: A setting passed to a program as a name and a value when the program is run.</li>
 </ul></article><nav class="pagination" aria-label="Previous and next pages"><a class="previous" href="index.html"><small>Previous</small>← Document guide</a><a class="next" href="first-camera-check-vendors.html"><small>Next</small>Support Criteria and Next Steps for an Empty Camera List →</a></nav>
 <footer>Generated by camera-hal-sdd-generator · Automated checks are separate from human review.</footer></main>
 <aside class="page-toc"><nav aria-label="On this page"><p>On this page</p><div class="toc">

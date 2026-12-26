@@ -7,15 +7,17 @@ English translation · human review pending. Review states below refer to the Ko
 The Android camera adapter is the code that reports cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter explains the execution order of camera registration, notification, opening, and removal, the state after a failure, and the scope that has not been verified.
 
 <details open>
-<summary>Terms used in this document: libcamera, Android framework, HAL, pipeline handler, and 13 more</summary>
+<summary>Terms in this document: libcamera, Android framework, HAL, thread, and 15 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
 - **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
