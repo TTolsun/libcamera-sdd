@@ -31,7 +31,7 @@
 - **파일 디스크립터**: 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 프로그램은 이 번호로 읽기, 쓰기, 잠금을 요청합니다.
 - **lc-compliance**: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
 
-다른 용어는 용어집에서 찾을 수 있습니다.
+다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 

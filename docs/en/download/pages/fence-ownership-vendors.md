@@ -15,7 +15,7 @@ A fence is a readiness signal indicating that the work that was previously using
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

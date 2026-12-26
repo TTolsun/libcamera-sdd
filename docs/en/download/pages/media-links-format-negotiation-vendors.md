@@ -24,7 +24,7 @@ Path setup is the work of enabling the connections from the sensor, which receiv
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

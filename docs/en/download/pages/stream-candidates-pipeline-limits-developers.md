@@ -33,7 +33,7 @@ Video configuration is the work of choosing the settings for the video to receiv
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

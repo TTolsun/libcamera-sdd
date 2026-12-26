@@ -28,7 +28,7 @@ An empty camera list is a result in which not a single item appears when you ask
 - **plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
