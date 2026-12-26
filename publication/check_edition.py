@@ -1,4 +1,5 @@
 """Check release integrity and cross-language routes in the generated edition."""
+from editorial_titles import verify_titles
 import hashlib
 import json
 from html.parser import HTMLParser
@@ -59,6 +60,7 @@ def check():
             actual[path.relative_to(ROOT).as_posix()] = hashlib.sha256(content).hexdigest()
     if actual != expected:
         raise ValueError("Files or hashes differ from the release manifest")
+    verify_titles(ROOT, Path(__file__).with_name("titles.sha256").read_text("ascii").strip())
     routes = {}
     for lang, base in (("ko", ROOT), ("en", ROOT / "en")):
         pages = {p.name: Page(p, lang) for p in base.glob("*.html")}

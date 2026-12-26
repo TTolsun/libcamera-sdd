@@ -1,4 +1,4 @@
-# CameraHalManager notification and open flows with failure causes
+# Camera notification, open and removal flows with failure conditions
 
 Review copy
 
@@ -31,7 +31,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## Objects involved and the overall flow
+## Object responsibilities between libcamera and Android
 
 libcamera is software that handles cameras. The Android framework is the Android-side code that requests cameras from the adapter and receives the adapter's notifications. This adapter operates in the position of the HAL. The HAL is the hardware abstraction layer that connects the Android framework and the camera implementation.
 
@@ -67,7 +67,7 @@ When reading the code, start with the functions in the table below. `CameraManag
 | `Camera` | `acquire`, `release`, `disconnect` | Manages usage rights and the disconnected state. |
 | `PipelineHandler` | `acquire`, `release`, `disconnect` | Handles device locking and disconnection notices. |
 
-## Camera addition and the PRESENT notification
+## Conditions for camera addition and PRESENT notification
 
 When a camera is added, the adapter prepares the camera, puts it in the list, and sends `PRESENT`. To send the notification, initialization and registration in the list must succeed, and the stored callback `callbacks_` must exist.
 
@@ -85,11 +85,11 @@ On successful initialization, register in the adapter list
 If a callback exists, notify PRESENT
 ```
 
-### From addition to PRESENT
+### Add paths by init result and callback
 
 The notification at addition time has no condition that the ID be 1000 or higher.
 
-> From addition to PRESENT  
+> Add paths by init result and callback  
 > CameraManager · Add to list, then signal  
 > No duplicate ID  
 > cameraAdded  
@@ -131,7 +131,7 @@ The exceptions and cautions are as follows.
 - Without a callback, the camera stays in the list and only the notification is not sent.
 - If initialization fails, there is neither list registration nor notification.
 
-## How the integer ID and facing are determined
+## Rules for integer IDs and facing
 
 The adapter determines the integer ID and facing of an added camera. Facing is a value indicating which direction the camera is reported as: front, back, or external. ID classification and the facing decision are separate steps.
 
@@ -147,11 +147,11 @@ IDs are classified in the following order.
 
 The reason for changing the classification, as in item 3, is that a camera that libcamera reports as external may actually be built into the device. This case is common with UVC cameras built into laptops. UVC is the standard for USB video devices.
 
-### Order of ID selection
+### ID reuse and external or internal number candidates
 
 A candidate number is stored as a new mapping only if initialization succeeds.
 
-> Order of ID selection  
+> ID reuse and external or internal number candidates  
 > CameraHalManager · Look up ID string  
 > Camera added  
 > Seen before  
@@ -202,7 +202,7 @@ The exceptions and cautions are as follows.
 - The mapping between ID strings and integer IDs exists only in Process memory, and it remains even when a camera is removed. A Process is one running program. There is no guarantee that the number stays the same after you change ports or restart.
 - If initialization of the new camera fails, the mapping and the camera count are not updated.
 
-## Re-notification when the callback is registered
+## External camera re-notification on callback registration
 
 `setCallbacks` is the function that the framework calls to register callbacks with the adapter. This function stores the callbacks and then sends `PRESENT` again only for those cameras already in the list whose ID is 1000 or higher.
 
@@ -219,11 +219,11 @@ The reason for reporting again only for external cameras is written in the code'
 
 For example, if you plug in an external camera first and register the callback later, you receive the notification within the registration call.
 
-### Re-notification at registration
+### Callback storage, traversal, resend targets
 
 Callbacks are stored before the lock is taken.
 
-> Re-notification at registration  
+> Callback storage, traversal, resend targets  
 > Framework · setCallbacks call  
 > Prepare module for use  
 > Entry  
@@ -257,7 +257,7 @@ The exceptions and cautions are as follows.
 - If it overlaps with the add processing, `PRESENT` for the same camera may be sent twice. Therefore, you cannot assume that the notification arrives exactly once.
 - Registering the callback again can repeat the notifications for external cameras.
 
-## Temporary acquisition during registration and the actual open
+## Temporary registration acquire and open-time ownership
 
 `acquire` is the function that obtains the right to use a camera, and `release` is the function that returns that right. The adapter also obtains the right to use a camera when it registers it, but this is not an open.
 
@@ -272,11 +272,11 @@ On success, fill the device struct and keep the usage right
 Close: stop video processing, then return the usage right
 ```
 
-### Temporary acquisition and opening
+### Registration and open paths by acquire result
 
 The acquisition made during registration is released, and the camera is acquired again on open.
 
-> Temporary acquisition and opening  
+> Registration and open paths by acquire result  
 > CameraDevice · Temporary acquire  
 > During registration  
 > Success  
@@ -317,7 +317,7 @@ The exceptions and cautions are as follows.
 - Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.
 - `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d1-dev-removal-branches).
 
-## Return value when the open fails
+## Open-failure errors across layers
 
 If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.
 
@@ -338,11 +338,11 @@ On this path, `-EBUSY` is first created in `Camera::acquire`. The adapter's two 
 
 The figure below shows only the last step, in which `-EBUSY` arrives at the open entry point. `HAL` in the figure refers to this open entry point. `Manager` in the figure is the adapter's `CameraHalManager`, not libcamera's `CameraManager`.
 
-### Camera open returning -EBUSY
+### -EBUSY returned to the open entry point
 
 A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSERS, while other errors are passed through unchanged.
 
-> Camera open returning -EBUSY  
+> -EBUSY returned to the open entry point  
 > UML / Sequence  
 > HAL  
 > Manager  
@@ -368,7 +368,7 @@ The exceptions and cautions are as follows.
 - The initialization function `hal_init` discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.
 - The open entry point does not check the result of `atoi`, which converts a string to a number. Therefore, a non-numeric name can be interpreted as 0.
 
-## <a id="d1-dev-removal-branches"></a>Branches for camera removal and notification
+## <a id="d1-dev-removal-branches"></a>Camera removal notification conditions and deletion risks
 
 When a camera is disconnected, libcamera and the adapter each remove the camera from their own lists. However, removing an external camera from the adapter's list while there is no callback dereferences a null pointer. The result is not merely a missed notification but an invalid memory access.
 
@@ -386,11 +386,11 @@ If external, notify NOT_PRESENT without checking the callback
 Delete CameraDevice
 ```
 
-### Adapter removal branch
+### Removal by registration, class and callback
 
 It does not check whether the camera is open or running before deletion.
 
-> Adapter removal branch  
+> Removal by registration, class and callback  
 > CameraHalManager · Search list  
 > cameraRemoved received  
 > Not registered  
@@ -425,7 +425,7 @@ The exceptions and cautions are as follows.
 - Newly calling `acquire` on a disconnected `Camera` results in `-ENODEV`. In contrast, `release` is allowed even in the disconnected state. Therefore, you cannot generalize that every call fails after disconnection.
 - The handling of pending requests (video capture jobs) is marked as a remaining task.
 
-## Locking and reentrancy risks
+## Adapter lock deadlock and callback reentrancy risks
 
 While holding `mutex_`, the adapter waits for work on another Thread or calls the framework's callbacks. Because of this, there are risks of deadlock and reentrancy.
 
@@ -442,9 +442,9 @@ Calling thread: wait for the manager thread to finish the acquire work
 Result: each waits for the other
 ```
 
-### Ordering that can deadlock
+### Mutual wait between mutex\_ and blocking acquire
 
-> Ordering that can deadlock  
+> Mutual wait between mutex\_ and blocking acquire  
 > Calling thread · Acquire mutex\_  
 > Enter open  
 > Events overlap  
@@ -472,7 +472,7 @@ The second risk is reentrancy. Reentrancy is when a function of the same object 
 
 There is an exception to the deadlock sequence. The temporary acquisition during registration already runs on the `CameraManager` Thread, so the blocking call becomes a direct call. Because there is no step that waits for another Thread to finish, the temporary acquisition does not fall under the deadlock sequence above. This exception concerns deadlock; it is not an exception to the reentrancy risk.
 
-## Test coverage and tests to add
+## Existing test coverage and adapter integration tests
 
 libcamera's `hotplug-cameras` test performs an unbind on a UVC device and then a bind again, and checks that the removal signal and the addition signal from `CameraManager` are each received within 1000ms. An unbind disconnects the Kernel driver from the device, and a bind connects the device to the driver.
 
@@ -490,7 +490,7 @@ Neither of the two tests verifies the adapter's `PRESENT` notification, ID class
 
 In in-house code, you must first check whether `cameraRemoved` checks if `callbacks_` is null before calling `NOT_PRESENT`.
 
-## Before changing the code
+## Change scope and regression test for callback-free removal
 
 | What to check | In this chapter |
 | --- | --- |

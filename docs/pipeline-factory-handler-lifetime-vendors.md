@@ -1,8 +1,8 @@
-# 공급사 handler 도입의 판정 기준과 장치 인식 실패 대처
+# 공급사 handler의 도입 판정과 장치 점유 수명
 
 공급사 handler는 공급사의 카메라 장치를 맡아 카메라로 구성하는 처리 담당 코드이며, 카메라를 다루는 오픈 소스 라이브러리인 libcamera 안에서 동작합니다. 도입이 성공했다고 볼 조건, 장치가 인식되지 않을 때의 확인 사항, 장치가 반환되는 시점을 판단할 수 있도록 설명합니다.
 
-## 장치가 카메라가 되기까지의 흐름 {#handler-basics}
+## 장치 탐색에서 카메라 구성까지의 흐름 {#handler-basics}
 
 적용 여부를 판단하려면 관리자, handler, 팩토리, 장치의 관계를 알아야 합니다. 관리자는 libcamera에서 장치를 찾고 카메라 목록을 관리하는 창구이며, 이름은 `CameraManager`입니다.
 
@@ -14,7 +14,7 @@ handler는 장치 종류마다 다른 처리를 맡는 담당자이고, 정식 �
 
 `match()`가 참(true)을 반환하면 같은 팩토리의 새 handler가 다시 시도합니다. 거짓(false)을 반환하면 그 팩토리의 시도가 끝납니다.
 
-### 정상일 때의 모습과 확인 방법 {#handler-basics-part-1}
+### 매칭 성공의 로그와 카메라 ID {#handler-basics-part-1}
 
 정상이라면 공급사 handler를 시도한 기록과 성공 기록이 로그에 남고, 카메라 목록에 기대한 ID가 나타납니다. 로그는 프로그램이 남기는 동작 기록입니다. ID는 카메라 하나를 구별하는 이름입니다.
 
@@ -24,19 +24,19 @@ handler는 장치 종류마다 다른 처리를 맡는 담당자이고, 정식 �
 
 `Found` 로그는 해당 handler를 시도했다는 뜻이며, 장치를 찾았다는 뜻이 아닙니다. 성공은 `matched` 로그와 `Available cameras:` 아래의 카메라 목록으로 확인합니다.
 
-### 시도 기록이 없을 때 {#handler-basics-part-2}
+### 시도 로그 누락과 선호 목록 {#handler-basics-part-2}
 
 공급사 handler를 빌드에 포함해 납품받았는데도 로그에 시도 기록이 없을 수 있습니다. 빌드는 소스 코드를 실행 파일과 라이브러리로 만드는 과정입니다.
 
 이때는 장치 결함을 따지기 전에 시험 환경의 선호 목록부터 확인해 주십시오. 선호 목록은 시도할 handler의 이름과 순서를 정하는 설정입니다. 목록에 없는 handler는 시도되지 않기 때문입니다.
 
-## 종료 코드만으로는 부족한 합격 판정 {#same-exit-code}
+## 종료 코드 0과 카메라 ID의 합격 기준 {#same-exit-code}
 
 도입 검사의 합격 기준을 정할 때는 종료 코드 0만으로 정상이라고 판정하지 마십시오. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 시도한 handler가 서로 다르고 카메라가 하나도 없는 실행도 0으로 끝날 수 있습니다.
 
 합격 기준에는 종료 코드와 함께 **카메라 ID 목록**까지 넣으시기를 권합니다.
 
-### 선호 목록을 바꿔 시험하는 방법 {#same-exit-code-part-1}
+### 선호 목록 값별 시험 명령 {#same-exit-code-part-1}
 
 선호 목록은 환경 변수 `LIBCAMERA_PIPELINES_MATCH_LIST`로 지정할 수 있습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
 
@@ -52,13 +52,13 @@ handler는 장치 종류마다 다른 처리를 맡는 담당자이고, 정식 �
 | `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | `vimc`, `uvcvideo`, `uvcvideo` 순서 |
 | `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | 설정 파일에 목록이 있으면 그 목록, 없으면 등록된 handler 전체 |
 
-### 결과의 뜻과 할 일 {#same-exit-code-part-2}
+### matched 로그 누락의 불합격 판정 {#same-exit-code-part-2}
 
 실행할 때마다 `Found` 로그, `matched` 로그, `Available cameras:` 아래의 목록, 종료 코드를 적어 주십시오.
 
 `matched` 로그가 한 번도 없으면 어떤 `match()`도 성공하지 않았다고 해석합니다. 이때는 종료 코드가 0이어도 합격으로 판정하지 마십시오.
 
-### 결과를 기록할 때의 주의점 {#same-exit-code-part-3}
+### 설정 파일 상태의 동반 기록 {#same-exit-code-part-3}
 
 시도 범위는 설정 파일의 목록에 따라서도 달라집니다. 따라서 실행 결과와 함께 설정 파일의 상태도 남겨 두어야 결과를 비교할 수 있습니다.
 
@@ -70,7 +70,7 @@ handler는 장치 종류마다 다른 처리를 맡는 담당자이고, 정식 �
 
 정상이라면 목록을 쓰지 않거나, 목록에 공급사 handler의 등록 이름이 들어 있습니다.
 
-### 팩토리 시도 순서 {#fig-preferred-list}
+### 목록 유무와 반환값에 따른 팩토리 반복 {#fig-preferred-list}
 
 목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음 대상으로 넘어갑니다.
 
@@ -93,7 +93,7 @@ flowchart TB
   v4 -->|"false, 목록 없음"| v3
 ~~~
 
-### 현재 설정을 확인하는 방법 {#preferred-list-part-1}
+### 환경 변수와 설정 파일의 조회 경로 {#preferred-list-part-1}
 
 환경 변수를 바꾸지 말고, 응용 프로그램과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
@@ -124,7 +124,7 @@ configuration:
     - uvcvideo
 ```
 
-### 설정 상태의 뜻과 할 일 {#preferred-list-part-2}
+### 목록 상태별 팩토리 시도 동작 {#preferred-list-part-2}
 
 아래 표에서는 현재 상태와 같은 줄을 찾아 읽습니다. '동작'은 관리자가 하는 일이고, '주의할 점'은 판단할 때 놓치기 쉬운 내용입니다.
 
@@ -138,7 +138,7 @@ configuration:
 
 공급사 handler가 시도 범위에 들어 있지 않으면 목록의 이름 철자와 환경 변수의 값을 확인해 주십시오.
 
-### 예외 {#preferred-list-part-3}
+### 오타·빈 목록·보안 실행의 예외 {#preferred-list-part-3}
 
 모든 이름에 오타가 있어도 전체 시도로 되돌아가지 않습니다.
 
@@ -156,7 +156,7 @@ handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handl
 
 `REGISTER_PIPELINE_HANDLER`는 매크로, 즉 컴파일 전에 정해진 코드로 바뀌는 C++의 이름입니다. 등록하면 팩토리가 하나 만들어지고 팩토리 목록에 들어갑니다.
 
-### 확인 순서 {#vendor-registration-part-1}
+### 빌드 포함·등록 이름·카메라 ID 점검 {#vendor-registration-part-1}
 
 아래 표는 위에서부터 차례로 확인합니다. 가운데 열은 확인할 것이고, 마지막 열은 해당 항목에 문제가 있을 때 보이는 모습이나 관련 동작입니다.
 
@@ -169,7 +169,7 @@ handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handl
 
 이름이 겹치는지는 코드가 검사하지 않으므로 공급사가 관리해야 합니다.
 
-### `match()`가 지켜야 하는 반환 계약 {#vendor-registration-part-2}
+### match()의 true·false 반환 계약 {#vendor-registration-part-2}
 
 공급사의 `match()`는 반환값에 맞는 일을 해야 합니다. 관리자는 false가 반환될 때까지 새 handler를 만들어 호출을 반복하기 때문입니다.
 
@@ -177,13 +177,13 @@ handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handl
 
 카메라를 만들지 못했으면 false를 반환해야 합니다. 그러면 반복이 끝나고, 그 handler가 소멸하면서 점유한 장치를 반환합니다. 소멸은 handler가 없어지는 것을 뜻합니다.
 
-### 반복이 끝나지 않을 수 있는 경우 {#vendor-registration-part-3}
+### 반복 지속을 일으킬 수 있는 true 반환 {#vendor-registration-part-3}
 
 - 장치를 점유하지 않고 true를 반환하면, 다음 handler도 같은 조건에서 다시 true를 반환할 수 있습니다.
 - 카메라를 만들지 않고 true를 반환하면, handler가 소멸하면서 장치를 반환하므로 다음 handler가 같은 장치를 다시 점유할 수 있습니다.
 - 등록한 카메라가 중복 ID로 모두 거절되어도 같은 현상이 생길 수 있습니다.
 
-### `RkISP1`의 반환값 예시 {#vendor-registration-part-4}
+### RkISP1 handler의 실패·성공 반환 조건 {#vendor-registration-part-4}
 
 `RkISP1`은 Rockchip의 일부 칩 등에 있는 영상 처리 하드웨어(ISP)와 그 드라이버의 이름이며, 같은 이름의 handler가 있습니다. 이 handler는 sensor마다 카메라를 만듭니다. sensor는 빛을 받아 영상 데이터를 내보내는 부품입니다.
 
@@ -193,7 +193,7 @@ handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handl
 
 sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만들면 true입니다.
 
-## 장치가 잡히지 않을 때의 조건 확인 {#match-conditions}
+## 미인식 장치의 매칭 조건 {#match-conditions}
 
 자사 장치가 잡히지 않는다면 handler가 요구하는 조건과 장치의 구성이 맞는지를 판단합니다. 조건은 드라이버 이름과 entity로 정합니다. entity는 미디어 장치를 이루는 구성 요소입니다.
 
@@ -201,7 +201,7 @@ sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만
 
 정규식은 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다. handler는 entity 이름을 정확한 이름이나 정규식으로 요구합니다.
 
-### 조건표 채우기 {#match-conditions-part-1}
+### 드라이버 이름과 entity 조건표 {#match-conditions-part-1}
 
 아래 표를 위에서부터 채워 주십시오. '공통 규칙'은 판정 방식이고, 'RkISP1 예'는 한 handler의 예시입니다. 예시 값은 모든 handler의 공통 규칙이 아닙니다. '자사 값'에는 자사 장치의 내용을 적습니다.
 
@@ -216,7 +216,7 @@ sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만
 | 선택 entity | handler가 따로 판단합니다. | rkisp1_selfpath | |
 | 추가 초기화 | handler가 정합니다. | 하드웨어 리비전, 노드 열기, sensor별 카메라 생성 | |
 
-### 정규식의 순서 규칙 {#match-conditions-part-2}
+### 정규식 entity의 순서별 판정 {#match-conditions-part-2}
 
 정규식 하나마다 장치가 가진 entity 목록을 정해진 순서대로 검사합니다. 아래 표의 왼쪽 열은 이름이 일치한 entity가 나타나는 순서이고, 오른쪽 열은 판정 결과입니다.
 
@@ -227,19 +227,19 @@ sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만
 | 노드 없음 다음에 노드 있음 하나 | 노드 없는 항목을 건너뛰고 성공합니다. |
 | 노드 없는 항목만 있음 | 실패합니다. |
 
-### 조건에 맞아도 주의할 점 {#match-conditions-part-3}
+### 빈 entity 조건과 매칭 이후의 실패 {#match-conditions-part-3}
 
 필수 entity 조건과 정규식 조건이 모두 비어 있으면 드라이버 이름만으로 일치합니다. 의도하지 않은 장치를 점유하지 않도록 필요한 entity를 조건에 넣어 주십시오.
 
 장치가 조건표에 맞아도 초기화에 실패하면 카메라가 생기지 않습니다. 또한 `match()`가 성공해도 카메라 목록 등록까지 보장되지는 않습니다. 중복 ID는 거절되기 때문입니다.
 
-## 카메라를 놓은 뒤의 장치 반환 시점 {#device-release}
+## 카메라 release() 이후의 장치 반환 시점 {#device-release}
 
 응용 프로그램의 코드를 검토할 때는 카메라 사용을 끝내는 일과 handler가 장치를 반환하는 일을 구분해 주십시오. 카메라를 `release()`했다고 해서 handler가 장치를 반환하는 것은 아닙니다.
 
 목록에서 고른 카메라의 사용권을 얻는 일을 획득(`acquire`)이라고 하며, `release()`는 그 사용권을 돌려주는 함수입니다. 카메라를 사용하는 동안에는 다른 libcamera 프로세스가 쓰지 못하도록 장치에 잠금을 겁니다. 프로세스는 실행 중인 프로그램 하나입니다. 이 잠금은 같은 방식을 따르는 참여자 사이에서 유효합니다.
 
-### handler가 살아 있는 이유 {#device-release-part-1}
+### 강한 참조에 따른 handler 수명 {#device-release-part-1}
 
 참조는 다른 대상을 가리키는 연결입니다. 강한 참조는 대상이 사라지지 않게 유지하고, 약한 참조는 대상의 수명을 연장하지 않습니다.
 
@@ -249,7 +249,7 @@ sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만
 
 응용 프로그램이 `Camera`의 공유 포인터를 계속 보관하면 handler가 살아 있고 장치 점유도 유지됩니다. 공유 포인터는 강한 참조로 대상을 함께 가리키는 C++의 도구입니다.
 
-### 동작별로 풀리는 것 {#device-release-part-2}
+### release·정지·소멸의 해제 범위 {#device-release-part-2}
 
 아래 표의 가운데 열은 해당 동작으로 풀리는 것이고, 마지막 열은 그 뒤에도 남는 것입니다. 열거기는 시스템의 장치를 찾아 목록으로 관리하는 부분입니다.
 
@@ -259,11 +259,11 @@ sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만
 | `CameraManager` 정지 | 관리자가 가진 카메라 참조 | 응용이 가진 카메라 참조 |
 | handler 소멸 | 장치 점유 | 열거기가 살아 있는 동안의 장치 객체 |
 
-### 코드 검토에서 할 일 {#device-release-part-3}
+### 관리자 정지 전의 카메라 참조 해제 {#device-release-part-3}
 
 종료 절차에서는 응용이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다.
 
-### 점유와 반환의 수명 {#fig-device-release}
+### 참조 해제 순서에 따른 장치 반환 결과 {#fig-device-release}
 
 응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를 놓으면 삭제 요청이 처리되지 않아 handler와 장치 점유가 남을 수 있습니다.
 
@@ -283,7 +283,7 @@ flowchart TB
   v4 -->|"참조가 남음"| v6
 ~~~
 
-### 장치의 점유와 잠금 기간 {#view-device-release}
+### 장치 점유 기간 안의 잠금 구간 {#view-device-release}
 
 점유는 handler가 장치를 잡아 둔 동안 이어지고, 잠금은 응용이 카메라를 사용하는 동안에만 걸립니다.
 
@@ -298,13 +298,13 @@ flowchart TB
   v3 -->|"handler의 마지막 강한 참조 소멸"| v4
 ~~~
 
-## 적용을 결정하기 전에 {#reader-guide}
+## 적용 결정의 점검 조건 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
 | 해결할 문제 | 선호 목록을 사용하면 시도할 handler의 범위와 순서를 설정으로 정할 수 있습니다. |
 | 적용 조건 | 공급사 handler가 빌드에 포함되어 있고, 등록 이름이 다른 handler와 겹치지 않아야 합니다. |
-| 시작할 곳 | 응용 프로그램과 같은 실행 환경에서 `LIBCAMERA_PIPELINES_MATCH_LIST` 환경 변수와 설정 파일의 `pipelines_match_list`에 공급사 handler 이름이 있는지 확인해 주십시오. |
+| 시작할 곳 | 응용 프로그램과 같은 실행 환경에서 `LIBCAMERA_PIPELINES_MATCH_LIST` 환경 변수와 설정 파일의 `pipelines_match_list`를 확인해 실제로 적용되는 선호 목록이 있는지 살펴봐 주십시오. 목록이 정의되어 있으면 그 목록에 공급사 handler 이름이 있는지 확인해 주십시오. 목록이 없으면 기본 동작으로 등록된 팩토리를 모두 시도하므로, 이름을 넣기 위한 목록을 새로 만들지 말고 그대로 두십시오. |
 | 성공 기준 | DEBUG 로그에서 공급사 handler의 시도와 `matched` 기록을 확인하고, 카메라 목록에 기대한 ID가 나타나야 합니다. |
 | 다음 확인 | 시도 기록이 없으면 목록의 이름 철자와 환경 변수의 우선 적용 여부를 확인하고, 목록 없이 실행해도 `Found registered`에 이름이 없으면 공급사에 빌드 포함 여부를 문의해 주십시오. |
 
