@@ -8,7 +8,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
+Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -46,16 +46,19 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d1-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
+- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **ENOENT**: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.
 - **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
 - **ESHUTDOWN**: An error code indicating that an operation was requested from a target that is stopping.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
+- **eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a substitute for a fence.
 - **export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d1-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - **Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **FourCC**: A code that identifies a pixel format with four characters.
 - **Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
@@ -120,16 +123,21 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
+- **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
+- **std::unique_ptr**: A C++ smart pointer that solely owns one object.
 - **Stream**: An object representing one output through which the camera delivers video.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
 - **stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **subdev stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It is identified by a pad number and a stream number together.
-- <a id="d1-term-transform"></a>**transform**: A transform to apply to the image orientation, such as rotation or flipping.
+- **sync_file**: The way the Linux Kernel passes a fence as an fd.
+- <a id="d1-term-timeout"></a>**Timeout**: The situation in which a set waiting time passes and expires.
+- **transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
 - <a id="d1-term-udev"></a>**udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
 - **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
+- **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - <a id="d1-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.

@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-16 pages
+18 pages
 
 This copy reflects the documentation at export time. Automated checks do not imply human approval.
 
@@ -19,15 +19,17 @@ This copy reflects the documentation at export time. Automated checks do not imp
    5. [Sensor support conditions and setup failure checks for new boards](#doc-7)
    6. [State checks and retry decisions after path setup failures](#doc-8)
    7. [Buffer responsibilities and acceptance checks for missing first frames](#doc-9)
+   8. [Fence ownership by outcome and conditions for reclaiming the fence after a timeout](#doc-10)
 3. For Developers
 
-   1. [CameraManager list creation and acquisition failure paths](#doc-10)
-   2. [Tracing factory registration, match() loops and device release](#doc-11)
-   3. [Camera notification, open and removal flows with failure conditions](#doc-12)
-   4. [Candidate generation, validation order, and stream assignment failures](#doc-13)
-   5. [Pipeline handler sensor format selection, application, and failure state](#doc-14)
-   6. [Tracing route lookup, link activation, and format propagation calls](#doc-15)
-   7. [UVC buffer handling call order and stage-specific failure causes](#doc-16)
+   1. [CameraManager list creation and acquisition failure paths](#doc-11)
+   2. [Tracing factory registration, match() loops and device release](#doc-12)
+   3. [Camera notification, open and removal flows with failure conditions](#doc-13)
+   4. [Candidate generation, validation order, and stream assignment failures](#doc-14)
+   5. [Pipeline handler sensor format selection, application, and failure state](#doc-15)
+   6. [Tracing route lookup, link activation, and format propagation calls](#doc-16)
+   7. [UVC buffer handling call order and stage-specific failure causes](#doc-17)
+   8. [Conditional fence moves in addBuffer and the fence handling flow](#doc-18)
 
 <a id="doc-1"></a>
 
@@ -169,18 +171,20 @@ If you have a candidate device for adoption, you first need to classify where it
 - [When you want to bring up a new Sensor on a new board](#doc-7): You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
 - [When setting up the path from the Sensor to the video input device fails](#doc-8): You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
 - [When setting acceptance conditions for the case where the first frame does not arrive](#doc-9): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
+- [When the signal that the image memory may be used does not arrive in time](#doc-10): You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
 
 ## Execution and failure tracing for developers
 
 To narrow down a cause by following the code, read the developer chapters below.
 
-- [When the camera list is empty or acquisition fails](#doc-10): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
-- [When you need to know how a handler finds and uses devices](#doc-11): you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
-- [When there is a problem with the notification or opening of an external camera on Android](#doc-12): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
-- [When configuring or allocating the requested video output fails](#doc-13): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
-- [When the image size and data representation cannot be applied to the Sensor](#doc-14): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
-- [When Format configuration fails after the links between devices are enabled](#doc-15): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
-- [When buffer handling fails on a UVC camera](#doc-16): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
+- [When the camera list is empty or acquisition fails](#doc-11): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
+- [When you need to know how a handler finds and uses devices](#doc-12): you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
+- [When there is a problem with the notification or opening of an external camera on Android](#doc-13): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
+- [When configuring or allocating the requested video output fails](#doc-14): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
+- [When the image size and data representation cannot be applied to the Sensor](#doc-15): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
+- [When Format configuration fails after the links between devices are enabled](#doc-16): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
+- [When buffer handling fails on a UVC camera](#doc-17): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
+- [When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled](#doc-18): You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
 
 ## Source version and verification limits
 
@@ -200,7 +204,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-callback) · [D](#d2-term-d-phy) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [L](#d2-term-lc-compliance) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-packing) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [T](#d2-term-transform) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv) · [ㄱ](#d2-term-경쟁-링크) · [ㄴ](#d2-term-내부-pipe) · [ㅁ](#d2-term-매크로) · [ㅂ](#d2-term-버퍼) · [ㅅ](#d2-term-상속) · [ㅇ](#d2-term-의존-노드) · [ㅈ](#d2-term-자원-비용) · [ㅋ](#d2-term-커널) · [ㅍ](#d2-term-파일-디스크립터) · [ㅎ](#d2-term-하드웨어-리비전)
+Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-callback) · [D](#d2-term-d-phy) · [E](#d2-term-ebusy) · [F](#d2-term-facing) · [H](#d2-term-hal) · [I](#d2-term-id) · [L](#d2-term-lc-compliance) · [M](#d2-term-main-path-self-path) · [N](#d2-term-not_present) · [P](#d2-term-packing) · [R](#d2-term-raw) · [S](#d2-term-sdd) · [T](#d2-term-timeout) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv) · [ㄱ](#d2-term-경쟁-링크) · [ㄴ](#d2-term-내부-pipe) · [ㅁ](#d2-term-매크로) · [ㅂ](#d2-term-버퍼) · [ㅅ](#d2-term-상속) · [ㅇ](#d2-term-의존-노드) · [ㅈ](#d2-term-자원-비용) · [ㅋ](#d2-term-커널) · [ㅍ](#d2-term-파일-디스크립터) · [ㅎ](#d2-term-하드웨어-리비전)
 
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -238,16 +242,19 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d2-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
+- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **ENOENT**: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.
 - **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
 - **ESHUTDOWN**: An error code indicating that an operation was requested from a target that is stopping.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
+- **eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a substitute for a fence.
 - **export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - **Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **FourCC**: A code that identifies a pixel format with four characters.
 - **Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
@@ -312,16 +319,21 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
+- **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
+- **std::unique_ptr**: A C++ smart pointer that solely owns one object.
 - **Stream**: An object representing one output through which the camera delivers video.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
 - **stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **subdev stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It is identified by a pad number and a stream number together.
-- <a id="d2-term-transform"></a>**transform**: A transform to apply to the image orientation, such as rotation or flipping.
+- **sync_file**: The way the Linux Kernel passes a fence as an fd.
+- <a id="d2-term-timeout"></a>**Timeout**: The situation in which a set waiting time passes and expires.
+- **transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
 - <a id="d2-term-udev"></a>**udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
 - **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
+- **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
@@ -2666,6 +2678,356 @@ If a test result is marked skipped (SKIP), it is neither a pass nor a failure. D
 
 <a id="doc-10"></a>
 
+For Vendors
+
+# Fence ownership by outcome and conditions for reclaiming the fence after a timeout
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+A fence is a readiness signal indicating that the work that was previously using the memory holding an image has finished. With this chapter, you can determine who is responsible for handling each signal outcome and where the wait time limit applies. You can also determine the conditions under which the memory can be used again after a cancellation caused by a timeout.
+
+<details open>
+<summary>Terms in this document: Buffer, File descriptor, libcamera, EINVAL, and 1 more</summary>
+
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## Fence meaning and responsibility by outcome
+
+Responsibility for cleaning up the fence is determined by the registration result and the signal result.
+
+### Ownership relations of buffers, fences, and fds
+
+A buffer is memory that holds the data of one captured image. The application and the camera take turns using the buffer.
+
+A fence reports that "the work that was previously using this Buffer has finished." For example, the camera side waits for this signal so that the camera does not write a new image into memory that a display device is still reading.
+
+A File descriptor (fd) is an integer number that the operating system assigns to an open resource. A fence is an object that wraps one such fd.
+
+If no one is responsible for closing an fd, the resource leaks. If two parties are responsible, the same number can be closed twice. Therefore, each fence must have exactly one responsible party.
+
+### Requests and buffer registration
+
+A request is a unit of work that holds the Buffers and control values to use for capture and is queued to the camera. libcamera, the library that handles cameras, processes this request.
+
+Registration is the call with which the application attaches a buffer to a request. A fence can be passed along at this time, and the side that calls the registration function is called the caller.
+
+The registration function reports the result through its return value. `0` means success, and a negative number means failure.
+
+### Fence handling on successful registration and signal arrival
+
+In the normal case, the registration returns `0`, and the library waits for the fence signal. When the signal arrives, the library closes the fence.
+
+The wait has a time limit, and expiry after that limit passes is called a timeout. When processing of a request ends, the library calls a function that the application registered in advance, which is called the request completion callback.
+
+Reclaiming means taking out the fence left on the Buffer, so that the caller takes over responsibility for it. `releaseFence()` does this. If the Buffer has no fence, it returns null, a value that points to nothing.
+
+### Fence responsibility by registration and signal outcome
+
+Each row in the table below is one outcome. The second column is who holds the fence at that point, and the third column is what the application has to do.
+
+| Result | Holder of the fence | Application's responsibility |
+| --- | --- | --- |
+| Successful registration: return value `0`, valid fence | Buffer | The passed fence is not closed separately, and the Buffer is kept until the request completes. |
+| Failed registration: negative return value | The caller, if it was kept in a named variable | Reuses or closes the fence. |
+| Signal arrives | The library takes it from the buffer and closes it | It does not reclaim or close that fence. |
+| Timeout | An unsignaled fence remains in the buffer | Reclaims it after request completion and decides how to handle it. |
+
+When testing the situation in which all signals arrive, the expected result is that the request completes and `releaseFence()` returns null.
+
+However, the fact that one Buffer returned null must not by itself lead to the judgment that all signals have arrived. Even when only some signals arrive and the request is cancelled, a Buffer that received its signal returns null.
+
+### Fences left with the caller after failed registration or invalidity
+
+`std::move()` is a C++ feature that turns an object into one that can be moved from, and it does not perform a move by itself. Even if the application passes a fence with `std::move()`, the fence remains in the caller's variable when registration fails.
+
+Therefore, the responsible party must be determined from the return value, not from the fact that `std::move()` was used.
+
+Even if the return value is `0`, a fence that is null or invalid is not moved to the buffer.
+
+## Ownership contract based on registration return values
+
+This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.
+
+The registration call is named `Request::addBuffer()`. The fence moves to the buffer only when registration succeeds and the fence is valid.
+
+A failed call must not destroy the caller's fence, so that the caller can retry or clean it up directly.
+
+### Contract conditions for fence passing and buffer pointers
+
+It is recommended that the rules for integrating an application include the following conditions. Below, a stream means one output through which the camera delivers video, and a pointer means a value that points to an object.
+
+- The caller keeps the fence in a named variable and then passes it on.
+- The caller checks the return value and also checks whether the variable is empty.
+- The buffer pointer must not be null. The implementation does not check whether the buffer is null.
+
+### Rejection conditions for -EINVAL and -EEXIST
+
+`-EINVAL` is the case where the stream pointer is null. The implementation checks only whether the stream is null.
+
+`-EEXIST` is a value meaning that registration was rejected because of something that already exists. It is returned when a previous fence remains on the Buffer, or when the same stream already has a Buffer.
+
+### Destruction of unmoved temporary fences
+
+A temporary fence is one created directly at the call site, without being stored in a named variable. If a temporary fence is not moved, it is destroyed when that call statement ends, and if its fd was valid, the fd is closed with it.
+
+The caller cannot obtain that fence again.
+
+### Fence fate by result and passing form
+
+Who is responsible for the fence depends on the return value and on how the fence was passed.
+
+> Fence fate by result and passing form  
+> Application · Request fence registration  
+> Buffer and fence ready  
+> Registration succeeds  
+> Fails, held by name  
+> Fails, passed as  
+> temporary  
+> Buffer · Own fence  
+> Returns 0, fence  
+> valid  
+> Application · Keep  
+> fence  
+> Negative return,  
+> named variable  
+> Temporary object ·  
+> Destroyed, fd  
+> closed  
+> Negative return,  
+> temporary fence  
+> Fence responsibility depends on the return value and how the fence is  
+> passed.  
+> v1 · Application · Request fence registration  
+> v1 → v2 · Registration succeeds  
+> v1 → v3 · Fails, held by name  
+> v1 → v4 · Fails, passed as temporary  
+> v2 · Buffer · Own fence  
+> v3 · Application · Keep fence  
+> v4 · Temporary object · Destroyed, fd closed
+
+### Fence validity check limited to the fd number
+
+Here, "valid" only means that the fd number is 0 or greater. This check does not verify whether the fd is actually open or whether it is of a type that can be used as a fence.
+
+Therefore, the side that creates the fence must guarantee that it passes an fd that is open and usable as a fence.
+
+## Scope of signal waiting and timeout
+
+Explains the intervals where the `300ms` time limit applies and where it does not apply.
+
+When a request is queued to the camera, the library waits for the Buffer's fence signal before submitting the request to the device. Submitting to the device means handing the request to the camera device so that it is used for capture.
+
+A pipeline handler is the part of the library responsible for the processing that differs for each kind of device. The pipeline handler applies `300ms` to this wait.
+
+In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.
+
+The table below shows how the timer behaves for each item in the left column. A queue is a list where requests wait for their turn to be processed.
+
+| Item | Behavior |
+| --- | --- |
+| Start point | It is when the request enters the queue and starts preparing to wait. |
+| Scope of application | There is one timer per request, not one per fence. |
+| Some signals arrive | The timer is not restarted. |
+| Request without a fence | Preparation finishes immediately, without a timer. |
+
+### Device submission or cancellation by signal
+
+A single timer for one request limits the wait for all fences.
+
+> Device submission or cancellation by signal  
+> Library · Start fence wait  
+> Request with fences  
+> All signals arrive  
+> Some signals missing  
+> Library · Eligible for device  
+> submission  
+> All signals within 300 ms  
+> Library · Cancel request  
+> 300 ms expired  
+> One timer per request limits the wait for all fences.  
+> v1 · Library · Start fence wait  
+> v1 → v2 · All signals arrive  
+> v1 → v3 · Some signals missing  
+> v2 · Library · Eligible for device submission  
+> v3 · Library · Cancel request
+
+### Limits of the 300ms fence wait bound
+
+`300ms` is the upper bound of the fence wait. It does not limit the device's capture time or the time until the request completion callback.
+
+Completion callbacks follow the order in which requests were queued. A callback can therefore arrive later than the expiry time.
+
+The library determines whether a fence has signaled by whether a notification has occurred that the fence's fd is readable. There is no processing that separately queries the error state of the fence.
+
+The side that produces the signal must take responsibility for making the signal arrive within the time limit.
+
+## Observed outcomes of partial signaling and expiry
+
+This explains the state in which the request and Buffer end up when only some of the signals have arrived.
+
+Take as an example a request in which a fence is attached to each of buffers A and B of two streams. In this case, the signal for A arrives within `300ms` and the signal for B does not arrive.
+
+In this case, the whole request completes with `RequestCancelled`, which indicates a cancelled status. Even though A received its signal, it has not yet been submitted to the device, so it is cancelled as well. The same applies if the request has additional Buffers without a fence.
+
+In the table below, the left column is the item to observe, and the other two columns are the results for each Buffer.
+
+| Observed item | Buffer A | Buffer B |
+| --- | --- | --- |
+| Fence | Closed at signal time | Remains in the buffer |
+| Buffer result | Cancellation | Cancellation |
+| `releaseFence()` after completion | Null | Remaining fence |
+
+### Differing fence states of two buffers
+
+The two Buffers are cancelled together, but their remaining fences differ.
+
+> Differing fence states of two buffers  
+> Library · Close fence A  
+> Only A signaled  
+> 300 ms expired  
+> Library · Cancel both buffers  
+> Expired without B signal  
+> Check buffer A  
+> Check buffer B  
+> Application · Reclaiming A  
+> returns null  
+> After request completion  
+> Application · Reclaim fence B  
+> After request completion  
+> Both buffers are cancelled together, but their remaining fences differ.  
+> v1 · Library · Close fence A  
+> v1 → v2 · 300 ms expired  
+> v2 · Library · Cancel both buffers  
+> v2 → v3 · Check buffer A  
+> v2 → v4 · Check buffer B  
+> v3 · Application · Reclaiming A returns null  
+> v4 · Application · Reclaim fence B
+
+### Fence signals versus buffer and request completion
+
+A fence signal is not Buffer completion. The signal satisfies one of the readiness conditions for submission to the device.
+
+The library sends a buffer completion notification when it finishes processing one buffer. When this notification arrives first, the request may still be in `RequestPending`, the state in which it is still being processed.
+
+Therefore, the rule is that the fence is retrieved after the request completion callback.
+
+### Unsignaled fences retained after camera stop cancellation
+
+Even when waiting requests are cancelled because the camera is stopped, fences that have not signaled remain on the Buffer. Therefore, the reclaim procedure must not be placed only in timeout handling; it must also be placed in cancellation handling.
+
+## <a id="d10-vendor-recovery"></a>Conditions for fence release and buffer re-registration
+
+This explains the conditions for reusing a cancelled request's Buffer in the next capture.
+
+The library does not close an unsignaled fence and leaves it in the buffer. The application decides how to handle the remaining fence.
+
+### Order of fence release and re-registration
+
+1. Checks the cancellation status in the request completion callback.
+2. The buffer pointer is kept separately.
+3. `releaseFence()` is called on each Buffer. If the result is not null, responsibility for that fence passes to the caller.
+4. Checks whether the earlier work has finished, or decides whether to pass the same fence again to the next registration.
+5. Add the Buffer to a request whose corresponding stream is empty, and check the return value. In the normal case, `0` is returned.
+
+### Ownership transfer of the remaining fence
+
+Reclaiming is a transfer of responsibility. Confirming that the memory is safe to use is a separate step.
+
+> Ownership transfer of the remaining fence  
+> UML / Activity  
+> Application · Confirm cancel completion  
+> Request completion callback  
+> \[After completion\]  
+> Application · Retrieve via releaseFence  
+> Fence remains  
+> \[Ownership acquired\]  
+> Application · Decide handling  
+> Review prior work state  
+> \[Wait method settled\]  
+> Application · Re-add to empty request  
+> Decide buffer reuse  
+> Retrieval transfers responsibility; verifying memory-use safety is a  
+> separate step.  
+> v1 · Application · Confirm cancel completion  
+> v1 → v2 · After completion  
+> v2 · Application · Retrieve via releaseFence  
+> v2 → v3 · Ownership acquired  
+> v3 · Application · Decide handling  
+> v3 → v4 · Wait method settled  
+> v4 · Application · Re-add to empty request
+
+### Release, closing, and safety confirmation
+
+The three operations are different from one another. The table below shows the scope of what each operation means.
+
+| Behavior | Meaning |
+| --- | --- |
+| Reclaiming | Responsibility moves from the Buffer to the caller. The fd remains open. |
+| Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
+| Safety check | Determines whether the earlier work has finished using the Buffer. |
+
+Reclaiming or closing the fence does not make the memory safe to use. If the signal has not arrived, earlier work may still be using the Buffer.
+
+### Re-registration conditions rejected with -EEXIST
+
+If registration of a Buffer cancelled by a timeout is rejected with `-EEXIST`, the first thing to check is whether the previous fence still remains on the Buffer. Adding it again without reclaiming the fence returns this value.
+
+Even after reclaiming, adding to a request that still has a Buffer on the same stream also returns `-EEXIST`.
+
+### Reuse conditions for requests with fences
+
+`reuse()` is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default `reuse()`, which empties the Buffers, or is newly created.
+
+`ReuseBuffers` is an option value that lets a request be used again while keeping the previously added Buffer. This approach does not go through the fence check, so the contract is that it is not used.
+
+## Observable results in integration tests
+
+This explains the test situations and expected results that can be used to judge whether the fence integration is working correctly.
+
+Integration tests check externally visible results instead of the library's internal state. In the table below, the left column is the situation to create, and the right column is the expected result.
+
+| Situation | Result to check |
+| --- | --- |
+| Duplicate stream registration | `-EEXIST` is returned, and the fence remains in the caller's variable. |
+| All signals arrive | The request completes, and `releaseFence()` returns null. |
+| Expiry after some signals | The request is cancelled, and a fence is reclaimed only from the Buffer that had not been signaled. |
+| Adding again without reclaiming | `-EEXIST` is returned. |
+| Adding to an empty request after reclaiming | `0` is returned. |
+
+This must be confirmed by actually running it with the fence type and device configuration in use.
+
+### Coverage of the bundled test code
+
+The scope of the fence test code provided with it is narrow. This code is written to check the cancelled status of an expired request and the reclaiming of the remaining fence.
+
+Registration failure, partial signals, and re-registration are not checked. In the path that receives a signal, the code attaches no fence.
+
+The presence of a check in the test code is different from that check having been run and passed on the target device.
+
+## Adoption conditions and success criteria for post-timeout fence release
+
+| What to check | In this chapter |
+| --- | --- |
+| Problem to solve | Deciding who retrieves and handles an unsignaled fence can reduce missed and duplicate resource cleanup when a cancelled buffer is reused. |
+| Applicability conditions | The application must keep the Buffer pointer, keep the Buffer alive until it receives the request completion callback, and only then reclaim the fence. |
+| Where to start | The integration contract specifies that the cancellation status is checked in the request completion callback, then `releaseFence()` is called on each Buffer, and the caller takes charge of any non-null return value. |
+| Success criteria | After reclaiming the fence and confirming that the earlier work has finished using the Buffer, observe whether `0` is returned when the Buffer is registered with a request whose corresponding stream is empty. |
+| Next checks | If `-EEXIST` is still returned after reclaiming, check whether a Buffer remains on the same stream of the request and whether `ReuseBuffers` was used. |
+
+[Start with the relevant section](#d10-vendor-recovery)
+
+<a id="doc-11"></a>
+
 For Developers
 
 # CameraManager list creation and acquisition failure paths
@@ -3097,7 +3459,7 @@ The absence of the two lines alone does not tell you why `match()` did not succe
 
 `vimc` is a virtual media driver used for testing without a real camera. A record that a factory with this name was found does not mean that a `vimc` device exists.
 
-## <a id="d10-selection-acquire-fork"></a>Camera object selection and access acquisition failure
+## <a id="d11-selection-acquire-fork"></a>Camera object selection and access acquisition failure
 
 `CameraSession` first selects a camera object, and acquires it only after selecting it. The two stages have different failure messages.
 
@@ -3387,9 +3749,9 @@ However, in a program where several users share the same `Camera` object, it is 
 | Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
 | Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
 
-[Start with the relevant section](#d10-selection-acquire-fork)
+[Start with the relevant section](#d11-selection-acquire-fork)
 
-<a id="doc-11"></a>
+<a id="doc-12"></a>
 
 For Developers
 
@@ -3873,7 +4235,7 @@ If even one of the two sensors succeeds, the result is `true`. If there is no se
 
 The comment on `match()` is written as if it allows releasing directly on failure. In contrast, the comment on `acquireMediaDevice()` says not to release directly. RkISP1 leaves the release to the destructor.
 
-## <a id="d11-duplicate-camera-id"></a>Camera registration and duplicate IDs
+## <a id="d12-duplicate-camera-id"></a>Camera registration and duplicate IDs
 
 Camera registration means adding a camera created by a handler to the lists of the handler and the manager. The handler's `registerCamera()` function works in the following order.
 
@@ -4071,9 +4433,9 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 | Scope of impact | Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with `false`, later devices of the same type are not attempted in that loop. |
 | Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
 
-[Start with the relevant section](#d11-duplicate-camera-id)
+[Start with the relevant section](#d12-duplicate-camera-id)
 
-<a id="doc-12"></a>
+<a id="doc-13"></a>
 
 For Developers
 
@@ -4394,7 +4756,7 @@ The exceptions and cautions are as follows.
 
 - If another process has the device locked at registration time, the temporary acquisition fails. In this case, the camera is not registered, and there is no `PRESENT` either.
 - Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.
-- `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d12-dev-removal-branches).
+- `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d13-dev-removal-branches).
 
 ## Open-failure errors across layers
 
@@ -4447,7 +4809,7 @@ The exceptions and cautions are as follows.
 - The initialization function `hal_init` discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.
 - The open entry point does not check the result of `atoi`, which converts a string to a number. Therefore, a non-numeric name can be interpreted as 0.
 
-## <a id="d12-dev-removal-branches"></a>Camera removal notification conditions and deletion risks
+## <a id="d13-dev-removal-branches"></a>Camera removal notification conditions and deletion risks
 
 When a camera is disconnected, libcamera and the adapter each remove the camera from their own lists. However, removing an external camera from the adapter's list while there is no callback dereferences a null pointer. The result is not merely a missed notification but an invalid memory access.
 
@@ -4579,9 +4941,9 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 | Scope of impact | Even if a null check is added, the risk of deleting `CameraDevice` without checking whether it is open remains, so object lifetime must be reviewed separately. |
 | Regression tests | Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no `PRESENT` for that camera. |
 
-[Start with the relevant section](#d12-dev-removal-branches)
+[Start with the relevant section](#d13-dev-removal-branches)
 
-<a id="doc-13"></a>
+<a id="doc-14"></a>
 
 For Developers
 
@@ -4851,7 +5213,7 @@ When there are two entries, the upper limit on width drops to 2048. If there is 
 
 Both `rkisp1` and `imx8-isi` judge an empty configuration as `Invalid`.
 
-## <a id="d13-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
+## <a id="d14-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
 
 The `validate()` of `rkisp1` assigns each entry to the main path or the self path. The two paths can differ in the formats and sizes they accept.
 
@@ -5423,9 +5785,9 @@ This is the test plan for the success scenario in which the app directly request
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Start with the relevant section](#d13-dev-rkisp1-paths)
+[Start with the relevant section](#d14-dev-rkisp1-paths)
 
-<a id="doc-14"></a>
+<a id="doc-15"></a>
 
 For Developers
 
@@ -5588,7 +5950,7 @@ The conceptual model and the current implementation are not the same. `SensorCon
 
 Next, write down the bit depth and output size of the mode you want. Check that this combination is in the list of Formats that the Sensor reports.
 
-## <a id="d14-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
+## <a id="d15-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
 
 `applyConfiguration` is the function with which the Sensor object applies `SensorConfiguration` to the device. Storing values in a structure and applying them to the Sensor are different things.
 
@@ -6022,9 +6384,9 @@ Next, turn each of the situations below into a separate test case, and check the
 | Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
 | Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
 
-[Start with the relevant section](#d14-developer-sensor-apply-configuration)
+[Start with the relevant section](#d15-developer-sensor-apply-configuration)
 
-<a id="doc-15"></a>
+<a id="doc-16"></a>
 
 For Developers
 
@@ -6251,7 +6613,7 @@ The previous link configuration is not restored even if a later step fails. A fa
 
 `simple` changes links during initialization too. Therefore, the statement "the search does not change link state" must not be applied to the whole initialization of `simple`.
 
-## <a id="d15-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
+## <a id="d16-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
 
 Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.
 
@@ -6424,9 +6786,9 @@ When you test a Format that differs only in color space, distinguish between the
 | Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
 | Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
 
-[Start with the relevant section](#d15-dev-format-propagation-and-color-space)
+[Start with the relevant section](#d16-dev-format-propagation-and-color-space)
 
-<a id="doc-16"></a>
+<a id="doc-17"></a>
 
 For Developers
 
@@ -6761,7 +7123,7 @@ This is the case where the second start fails while both paths are active.
 
 The handling of import and start failures is similar to UVC. However, RkISP1 additionally has a `running_` check and cleans up several components in reverse order.
 
-## <a id="d16-dev-import-failure"></a>Import failures and memoryType\_
+## <a id="d17-dev-import-failure"></a>Import failures and memoryType\_
 
 `importBuffers` requests a number of buffers from the driver so that the device can receive dmabufs, and creates an empty cache. This function does not allocate memory.
 
@@ -7049,4 +7411,367 @@ When you change failure handling, check the main branches with the tests below. 
 | Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
 | Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
 
-[Start with the relevant section](#d16-dev-import-failure)
+[Start with the relevant section](#d17-dev-import-failure)
+
+<a id="doc-18"></a>
+
+For Developers
+
+# Conditional fence moves in addBuffer and the fence handling flow
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+A fence is an object that wraps, in a File descriptor (a number that refers to a file or device opened by a program, hereafter fd), a ready signal indicating that earlier work has finished. For fences attached to video Buffers, this chapter explains the registration conditions, the processing order of signaling and expiry, the ownership responsibility for each outcome, and what the tests check.
+
+<details open>
+<summary>Terms in this document: File descriptor, Buffer, libcamera, Thread</summary>
+
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+## Objects around a fence and the normal flow
+
+libcamera is an open source library for handling cameras on Linux and other systems. An application is a program that uses this library to receive images. A Buffer is memory that holds the data of one captured image, and in the code a `FrameBuffer` object represents it.
+
+A stream is one output through which the camera delivers images. A request is a unit of work that holds the buffers and control values used for capture and is placed in the camera's queue (a line of items waiting their turn). Its name in code is `Request`.
+
+The application registers a Buffer with the request for each stream and, if needed, attaches a fence to the Buffer as well. The name of the fence in code is `Fence`. A pipeline handler is an object that performs the processing suited to the type of device. It waits for the fence signal and then passes the request to the device. This chapter calls passing it to the device device submission.
+
+The order of normal operation is as follows.
+
+1. The application creates a fence from the fd.
+2. When a Buffer is registered with a request, the fence moves into the Buffer.
+3. The application places the request in the camera's queue.
+4. When the fence is signaled, the library closes the fence.
+5. When all fences are signaled, the request is submitted to the device according to queue order.
+6. When processing finishes, the application receives the request completion callback (a function registered in advance that is called when a state changes).
+
+## Buffer registration checks and conditional move
+
+`addBuffer()` of a `Request` object is a function that takes a stream, a Buffer, and an optional fence, and registers the Buffer in the request. It returns `0` on success, and returns a negative error value when it rejects the call.
+
+### Order of checks and registration
+
+1. If the stream pointer `stream` is null (a value that points to no object), it returns the error `-EINVAL`, which means that a value is invalid.
+2. If a fence remains on the Buffer, it returns the error `-EEXIST`, which means rejection because an entry already exists.
+3. If the same stream already exists in `bufferMap_`, where a request holds the buffer for each stream, it returns `-EEXIST`.
+4. It sets the request on the Buffer and inserts the Buffer into `pending_`, the collection of buffers that have not completed.
+5. If the fence is not null and has a valid fd, the fence is moved with the Buffer's `setFence()` function. After that, `0` is returned.
+
+The reason for checking for a remaining fence is to avoid waiting on a stale fence, as the code comment states. In the case of rejection, `bufferMap_`, `pending_`, and the fence are not changed.
+
+```
+if stream is null, reject with EINVAL
+if a fence remains on the Buffer, reject with EEXIST
+if the same stream is already registered, reject with EEXIST
+register the Buffer in the request
+if the fence is valid, move it into the Buffer
+return 0
+```
+
+### Conditions for ownership transfer
+
+`std::unique_ptr` is a C++ smart pointer that solely owns one object. The type of the fence argument of `addBuffer()` is `std::unique_ptr<Fence> &&`. The `std::move()` used when passing a value here is only a cast that permits a move, and does not move anything by itself.
+
+The actual move happens only when execution reaches `setFence(std::move(fence))` inside the function. Therefore, if the caller receives `-EEXIST`, the caller's `fence` variable is not emptied and continues to own the fence.
+
+### addBuffer rejection and acceptance paths
+
+Successfully adding a Buffer and moving the fence are separate conditions.
+
+> addBuffer rejection and acceptance paths  
+> Request · Check input  
+> addBuffer call  
+> No stream  
+> Existing entry  
+> Checks pass  
+> Request · Return  
+> EINVAL  
+> Null stream  
+> Request · Return  
+> EEXIST  
+> Remaining fence or  
+> duplicate stream  
+> Request · Register  
+> buffer  
+> All three checks pass  
+> isValid true  
+> No fence or invalid  
+> FrameBuffer · Own fence,  
+> return 0  
+> Valid fence  
+> Request · Return 0 without  
+> move  
+> Null or invalid fence  
+> Successful buffer registration and fence transfer are separate conditions.  
+> v1 · Request · Check input  
+> v1 → v2 · No stream  
+> v1 → v3 · Existing entry  
+> v1 → v4 · Checks pass  
+> v2 · Request · Return EINVAL  
+> v3 · Request · Return EEXIST  
+> v4 · Request · Register buffer  
+> v4 → v5 · isValid true  
+> v4 → v6 · No fence or invalid  
+> v5 · FrameBuffer · Own fence, return 0  
+> v6 · Request · Return 0 without move
+
+### Cases without a move and input limitations
+
+If a temporary object created with `std::make_unique<Fence>()` in the call argument position is not moved, it is destroyed when the full expression ends, and a valid fd is closed.
+
+`0` can be returned even when a null or invalid fence is passed. In that case, the Buffer is processed without fence watching.
+
+The comment describes `-EINVAL` as the case where the Buffer does not reference a valid stream, but the implementation filters out only the case where `stream` is null. There is no null check for the Buffer pointer `buffer`.
+
+A request stores only the pointer to a Buffer. Therefore, the caller must keep the Buffer alive until the request completion callback.
+
+If `setFence()` is moved ahead of the checks, the caller loses ownership even on a failed call. If the `isValid()` condition that checks the validity of the fence is changed, the owner after `0` is returned becomes different.
+
+## Fence monitoring and the request timer
+
+`PipelineHandler` is the base class of pipeline handlers. `queueRequest()` of this class puts the request into the waiting queue `waitingRequests_` and calls `prepare(300ms)`. `prepare()` is a function that sets up the fence wait so that the request becomes ready to be handed to the device.
+
+### Notifier and timer creation
+
+1. For each Buffer in `pending_` that has a fence, it creates an `EventNotifier`. This object is a notifier that reports when a read event occurs on the fd.
+2. If there are no watchers, it sets the ready state `prepared_` and immediately emits the `prepared` signal, which announces that preparation is complete. The time value is not used in this case.
+3. If there are watchers and the time value is not `0ms`, it starts a `Timer`, which gives notice when the set time has passed.
+
+`prepare()` returns without blocking the calling Thread (a flow that runs tasks in order) to wait for a signal. The timer is created in `prepare()`, not in the constructor, in order to bind it to the pipeline handler Thread.
+
+```
+add request to waiting queue
+create watcher for each buffer with fence
+if no watcher, notify ready immediately
+if watchers exist, start 300ms timer
+return without waiting for signal
+```
+
+### Monitoring branches in prepare
+
+The timer starts only when there is a watcher.
+
+> Monitoring branches in prepare  
+> PipelineHandler · prepare call  
+> Pass 300ms  
+> No fence  
+> Fence present  
+> Request · Emit prepared  
+> immediately  
+> No watcher  
+> Request · Wait for signals and  
+> Timer  
+> Watcher exists  
+> Timer starts only when a watcher exists.  
+> v1 · PipelineHandler · prepare call  
+> v1 → v2 · No fence  
+> v1 → v3 · Fence present  
+> v2 · Request · Emit prepared immediately  
+> v3 · Request · Wait for signals and Timer
+
+The `prepared` signal is connected to the `doQueueRequests()` function. This function processes requests in queue order, and stops if the request at the front is not ready.
+
+### Scope of the timeout
+
+There is one timer per request, and it does not restart even if only some fences are signaled. `300ms` applies only to the fence wait, not to device processing time.
+
+If `0ms` is passed to `prepare()`, there is no timer. In this case, it waits until the fence is signaled or the request is cancelled.
+
+When moving the place where the timer is created, the executing Thread must be reviewed as well. Changing the time value also changes the contract with the side that produces the fence signal.
+
+## State changes on signal, expiry, and cancellation
+
+A watched request emits the `prepared` signal when the last fence is signaled or the timer expires.
+
+### Signaled fences
+
+`notifierActivated()` is a function that handles the one corresponding Buffer when a notifier signals.
+
+1. The Buffer's `releaseFence()` function takes out the fence. The return value is discarded, so the fence is destroyed and the fd is closed.
+2. The corresponding watcher is removed.
+3. If watchers remain, it returns while keeping the timer.
+4. If it is the last signal, it removes the timer and emits `prepared`.
+
+A fence signal does not reduce the number of Buffers in `pending_`. The `completeBuffer()` function handles Buffer completion separately.
+
+### Expired timeouts
+
+`timeout()` is a function that runs when the timer expires. It deletes the notifiers, goes through `cancel()`, which cancels the request, and emits `prepared`.
+
+`doCancelRequest()`, which `cancel()` calls, cancels every Buffer in `pending_` and emits the `bufferCompleted` signal for each Buffer. This includes Buffers whose fence has already signaled and Buffers without a fence.
+
+### Timing of final request status
+
+`cancel()` immediately performs the Buffer cancellation described earlier and emits the `bufferCompleted` signal. It then leaves the cancellation mark `cancelled_` on the request and clears `pending_`, the notifiers, and the timer. However, this function does not finalize the completion state of the request. The completion state is finalized in the following order.
+
+1. `doQueueRequests()` takes requests out in queue order.
+2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
+3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
+
+Therefore, expiry handling and finalization of the status can happen at different times.
+
+### Completion paths for signal and expiry
+
+Expiry handling and finalization of the request status can happen at different times.
+
+> Completion paths for signal and expiry  
+> Request · Watch fence  
+> EventNotifier registration  
+> Last signal  
+> Timeout  
+> Request · Close fences,  
+> prepared  
+> All signals arrived  
+> Request · Cancel buffers,  
+> prepared  
+> Timer expiry  
+> Skip device submission  
+> PipelineHandler · Finalize RequestCancelled  
+> Cancelled request's queue turn  
+> Timeout handling and request status finalization can occur at different  
+> times.  
+> v1 · Request · Watch fence  
+> v1 → v2 · Last signal  
+> v1 → v3 · Timeout  
+> v2 · Request · Close fences, prepared  
+> v3 · Request · Cancel buffers, prepared  
+> v3 → v4 · Skip device submission  
+> v4 · PipelineHandler · Finalize RequestCancelled
+
+### Remaining fences by cancellation cause
+
+The `stop()` function, which stops capture, also does not call `releaseFence()` when it cancels pending requests. So a fence that was not signaled remains in the Buffer.
+
+In contrast, a request canceled because submission to the device failed has already finished waiting on its fences. Do not judge from the canceled status alone whether a fence remains; check the return value of `releaseFence()`.
+
+## Fence retrieval and request reuse
+
+Reclaiming means that the application takes out the fence remaining in the Buffer. The `releaseFence()` of `FrameBuffer` transfers the fence's `std::unique_ptr` to the caller. Calling it again returns null.
+
+### Ownership of return values and fds
+
+`UniqueFD` is an object that solely owns one fd and closes it when destroyed. A fence keeps its fd in this object. Responsibility for closing the fd differs as follows, depending on which function is used.
+
+| Code | Result |
+| --- | --- |
+| Return value of `releaseFence()` kept | The caller owns the fence. |
+| Return value of `releaseFence()` discarded | The fence is destroyed and the fd is closed. |
+| `Fence::release()` | It returns a `UniqueFD`, and the fd is closed when that object is destroyed. |
+| `UniqueFD::release()` | The integer fd is handed over without being closed, so the caller must close it. |
+| `fd().get()` | It is a borrowed number, so it must not be closed separately. |
+
+Reclaiming does not signal the fence. Nor is there any guarantee that earlier work has finished using the Buffer. To wait again, the reclaimed fence can be passed to a new registration.
+
+`releaseFence()` has no check that prevents taking back a fence from a Buffer that is still waiting. It must be called after the request has completed, so that an fd being watched is not closed.
+
+### Reuse modes
+
+`reuse()` is a function that reinitializes a completed request object so that it can be used again.
+
+The default `reuse()` empties `bufferMap_`. The application therefore keeps the Buffer pointers beforehand and calls `addBuffer()` again. A Buffer with a remaining fence must be reclaimed first before it can be added.
+
+`ReuseBuffers` is an option value that says to keep using the previous Buffers. When this value is given, the Buffers go back into `pending_` without `addBuffer()`. A remaining fence is watched again in the next `prepare()`.
+
+### Fence checks by reuse mode
+
+ReuseBuffers does not go through the leftover-fence check in addBuffer.
+
+> Fence checks by reuse mode  
+> Application · Select reuse  
+> Buffer with leftover fence  
+> Buffer list cleared  
+> Buffer list kept  
+> Application · Retrieve, then  
+> addBuffer  
+> Default reuse  
+> Request · Re-add buffers  
+> without check  
+> ReuseBuffers  
+> Fence remains  
+> Request · Rewatch leftover fence  
+> Next prepare without retrieval  
+> ReuseBuffers bypasses addBuffer's leftover fence check.  
+> v1 · Application · Select reuse  
+> v1 → v2 · Buffer list cleared  
+> v1 → v3 · Buffer list kept  
+> v2 · Application · Retrieve, then addBuffer  
+> v3 · Request · Re-add buffers without check  
+> v3 → v4 · Fence remains  
+> v4 · Request · Rewatch leftover fence
+
+### Restrictions on using ReuseBuffers
+
+After `ReuseBuffers`, a Buffer for the same stream is already present. So even if `addBuffer()` is called after the fence is taken back, the caller receives `-EEXIST`. A code comment also advises against using this value when fences are used.
+
+Adding fence release to `reuse()` changes when the fd is closed and who is responsible for closing it.
+
+## Fence owner by outcome
+
+The owner of the fence is determined by the results of registration and waiting.
+
+| Result | Code location | Owner | Responsibility for closing and reclaiming |
+| --- | --- | --- | --- |
+| Addition succeeds | `setFence()` in `addBuffer()` | Buffer | Processing moves on to the library's wait handling. |
+| Addition fails | Early return from `addBuffer()` | Object passed as an argument | The caller cleans up. A temporary object is destroyed automatically. |
+| Signal | `notifierActivated()` | None | The library takes it out with `releaseFence()` and closes it. |
+| Expiry | `timeout()` | Buffer | The application reclaims it. |
+
+Ownership moves in two stages. First, when the fence is created, the fd moves from `UniqueFD` to the fence. Even if registration fails afterward, the fd does not return to the original `UniqueFD`.
+
+Next, if the addition succeeds and the fence is valid, the fence's `std::unique_ptr` is moved into the Buffer. Copying and moving the `Fence` object itself are prohibited.
+
+The project's object ownership rules advise holding the object to be transferred in `std::unique_ptr` where possible and passing it with `std::move()`. However, `addBuffer()` moves it conditionally, so the state after the call must be checked.
+
+## <a id="d18-dev-fence-test"></a>Coverage of the fence test code
+
+`FenceTest` is a test class that checks fence handling. It creates two `eventfd` instances as stand-ins for fences. An `eventfd` is a Linux fd that produces a read event when a value is written to it.
+
+The expiry scenario is written to check the following items.
+
+- `addBuffer()` returns `0`.
+- The status of the expired request is `RequestCancelled`.
+- `releaseFence()` returns a valid fence.
+- The reclaimed fd number is the same as the original one.
+
+### Branch not reached by the signal scenario
+
+The signal scenario does not go through the intended path. The cause lies in the completion numbers used by the two scenarios. A completion number counts, starting from 1, the order in which a request completed.
+
+The test stores the number of buffers in `nbuffers_`. `expiredRequestId_`, the completion number at which expiry is checked, has the same value as `nbuffers_`. `signalledRequestId_`, the completion number at which the signal is checked, is twice that value.
+
+The code that attaches the fence is inside the `requestRequeue()` function, which queues a request again. This code attaches the fence when the completion number is `signalledRequestId_ - nbuffers_`. Evaluating this value gives `nbuffers_`, so it is equal to `expiredRequestId_`.
+
+However, the test's request completion callback performs the expiry check and returns from the function immediately if the completion number is `expiredRequestId_`. `requestRequeue()` is not called for this number. Therefore, at the moment when the condition for attaching a fence holds, the code that checks that condition does not run.
+
+As a result, the second fd, `eventFd2_`, is not moved into a fence, and the test's timer only writes a value to that fd. So even if this test passes after the signal handling is fixed, it is hard to consider the modified path verified.
+
+When modifying signal handling, first strengthen the test so that it reaches the branch that attaches the fence, and strengthen the assertions (code that checks whether an expected condition holds) that check the completion count.
+
+### Other test limitations
+
+`requestRequeue()` does not check the return values of `addBuffer()` and `queueRequest()`.
+
+The test's loop does not check the completion count, even when it ends because of the time limit. Therefore, a passing result alone does not show that the expiry check was performed.
+
+It does not check addition failure, temporary objects, the case where only some fences are signaled, cancellation due to stopping, re-adding, or `ReuseBuffers`.
+
+## Fence handling change impact and regression tests
+
+| What to check | In this chapter |
+| --- | --- |
+| Effects of dividing responsibilities | The library closes a fence whose signal has arrived, and a fence that receives no signal before expiry remains on the Buffer. Therefore, close errors and missed reclamation can be checked separately for each path. |
+| Code to open first | First check the order in which `notifierActivated()` closes the fence and deletes the notifier, and then look at the fence attachment condition in `FenceTest`. |
+| Example change | Before changing signal handling, fix the condition so that the test reaches the fence attachment branch, and add assertions that check the return values of `addBuffer()` and `queueRequest()` and the completion count. |
+| Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
+| Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
+
+[Start with the relevant section](#d18-dev-fence-test)

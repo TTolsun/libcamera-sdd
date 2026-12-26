@@ -1,0 +1,357 @@
+<!doctype html>
+<html data-sdd-page-copy lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fence ownership by outcome and conditions for reclaiming the fence after a timeout</title><link rel="stylesheet" href="../../../assets/reading.css?v=336595ef43"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../fence-ownership-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="fence-ownership-vendors.md" download="fence-ownership-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>Fence ownership by outcome and conditions for reclaiming the fence after a timeout</h1><div class="page-state"><span class="review-state">Review copy</span></div>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A fence is a readiness signal indicating that the work that was previously using the memory holding an image has finished. With this chapter, you can determine who is responsible for handling each signal outcome and where the wait time limit applies. You can also determine the conditions under which the memory can be used again after a cancellation caused by a timeout.</p>
+<details open class="page-terms">
+<summary>Terms in this document: Buffer, File descriptor, libcamera, EINVAL, and 1 more</summary>
+<ul>
+<li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
+<li><strong>File descriptor</strong>: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.</li>
+<li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
+<li><strong>EEXIST</strong>: The error code used when an operation is rejected because of an item that already exists.</li>
+</ul>
+<p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
+</details>
+<h2 id="d1-vendor-fence-responsibility">Fence meaning and responsibility by outcome</h2>
+<p>Responsibility for cleaning up the fence is determined by the registration result and the signal result.</p>
+<h3 id="d1-vendor-fence-responsibility-part-1">Ownership relations of buffers, fences, and fds</h3>
+<p>A buffer is memory that holds the data of one captured image. The application and the camera take turns using the buffer.</p>
+<p>A fence reports that "the work that was previously using this Buffer has finished." For example, the camera side waits for this signal so that the camera does not write a new image into memory that a display device is still reading.</p>
+<p>A File descriptor (fd) is an integer number that the operating system assigns to an open resource. A fence is an object that wraps one such fd.</p>
+<p>If no one is responsible for closing an fd, the resource leaks. If two parties are responsible, the same number can be closed twice. Therefore, each fence must have exactly one responsible party.</p>
+<h3 id="d1-vendor-fence-responsibility-part-2">Requests and buffer registration</h3>
+<p>A request is a unit of work that holds the Buffers and control values to use for capture and is queued to the camera. libcamera, the library that handles cameras, processes this request.</p>
+<p>Registration is the call with which the application attaches a buffer to a request. A fence can be passed along at this time, and the side that calls the registration function is called the caller.</p>
+<p>The registration function reports the result through its return value. <code>0</code> means success, and a negative number means failure.</p>
+<h3 id="d1-vendor-fence-responsibility-part-3">Fence handling on successful registration and signal arrival</h3>
+<p>In the normal case, the registration returns <code>0</code>, and the library waits for the fence signal. When the signal arrives, the library closes the fence.</p>
+<p>The wait has a time limit, and expiry after that limit passes is called a timeout. When processing of a request ends, the library calls a function that the application registered in advance, which is called the request completion callback.</p>
+<p>Reclaiming means taking out the fence left on the Buffer, so that the caller takes over responsibility for it. <code>releaseFence()</code> does this. If the Buffer has no fence, it returns null, a value that points to nothing.</p>
+<h3 id="d1-vendor-fence-responsibility-part-4">Fence responsibility by registration and signal outcome</h3>
+<p>Each row in the table below is one outcome. The second column is who holds the fence at that point, and the third column is what the application has to do.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Holder of the fence</th>
+<th>Application's responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Result">Successful registration: return value <code>0</code>, valid fence</td>
+<td data-label="Holder of the fence">Buffer</td>
+<td data-label="Application&#x27;s responsibility">The passed fence is not closed separately, and the Buffer is kept until the request completes.</td>
+</tr>
+<tr>
+<td data-label="Result">Failed registration: negative return value</td>
+<td data-label="Holder of the fence">The caller, if it was kept in a named variable</td>
+<td data-label="Application&#x27;s responsibility">Reuses or closes the fence.</td>
+</tr>
+<tr>
+<td data-label="Result">Signal arrives</td>
+<td data-label="Holder of the fence">The library takes it from the buffer and closes it</td>
+<td data-label="Application&#x27;s responsibility">It does not reclaim or close that fence.</td>
+</tr>
+<tr>
+<td data-label="Result">Timeout</td>
+<td data-label="Holder of the fence">An unsignaled fence remains in the buffer</td>
+<td data-label="Application&#x27;s responsibility">Reclaims it after request completion and decides how to handle it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>When testing the situation in which all signals arrive, the expected result is that the request completes and <code>releaseFence()</code> returns null.</p>
+<p>However, the fact that one Buffer returned null must not by itself lead to the judgment that all signals have arrived. Even when only some signals arrive and the request is cancelled, a Buffer that received its signal returns null.</p>
+<h3 id="d1-vendor-fence-responsibility-part-5">Fences left with the caller after failed registration or invalidity</h3>
+<p><code>std::move()</code> is a C++ feature that turns an object into one that can be moved from, and it does not perform a move by itself. Even if the application passes a fence with <code>std::move()</code>, the fence remains in the caller's variable when registration fails.</p>
+<p>Therefore, the responsible party must be determined from the return value, not from the fact that <code>std::move()</code> was used.</p>
+<p>Even if the return value is <code>0</code>, a fence that is null or invalid is not moved to the buffer.</p>
+<h2 id="d1-vendor-registration-contract">Ownership contract based on registration return values</h2>
+<p>This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.</p>
+<p>The registration call is named <code>Request::addBuffer()</code>. The fence moves to the buffer only when registration succeeds and the fence is valid.</p>
+<p>A failed call must not destroy the caller's fence, so that the caller can retry or clean it up directly.</p>
+<h3 id="d1-vendor-registration-contract-part-1">Contract conditions for fence passing and buffer pointers</h3>
+<p>It is recommended that the rules for integrating an application include the following conditions. Below, a stream means one output through which the camera delivers video, and a pointer means a value that points to an object.</p>
+<ul>
+<li>The caller keeps the fence in a named variable and then passes it on.</li>
+<li>The caller checks the return value and also checks whether the variable is empty.</li>
+<li>The buffer pointer must not be null. The implementation does not check whether the buffer is null.</li>
+</ul>
+<h3 id="d1-vendor-registration-contract-part-2">Rejection conditions for -EINVAL and -EEXIST</h3>
+<p><code>-EINVAL</code> is the case where the stream pointer is null. The implementation checks only whether the stream is null.</p>
+<p><code>-EEXIST</code> is a value meaning that registration was rejected because of something that already exists. It is returned when a previous fence remains on the Buffer, or when the same stream already has a Buffer.</p>
+<h3 id="d1-vendor-registration-contract-part-3">Destruction of unmoved temporary fences</h3>
+<p>A temporary fence is one created directly at the call site, without being stored in a named variable. If a temporary fence is not moved, it is destroyed when that call statement ends, and if its fd was valid, the fd is closed with it.</p>
+<p>The caller cannot obtain that fence again.</p>
+<h3 id="d1-fig-vendor-registration-contract">Fence fate by result and passing form</h3>
+<p>Who is responsible for the fence depends on the return value and on how the fence was passed.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Fence fate by result and passing form" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 505" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="505" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Fence fate by result and passing form</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Application · Request fence registration</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Application · Request fence registration</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Buffer and fence ready</text></g><g class="node" data-refs="v1&gt;v2"><title>Registration succeeds</title><path d="M396 152V164H144V251m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="144" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Registration succeeds</text></g><g class="node" data-refs="v1&gt;v3"><title>Fails, held by name</title><path d="M396 152V164H396V251m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="283.0" y="169" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Fails, held by name</text></g><g class="node" data-refs="v1&gt;v4"><title>Fails, passed as temporary</title><path d="M396 152V164H648V251m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="535.0" y="169" width="226" height="52" rx="0" fill="white" stroke="none"/><text x="648" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Fails, passed as</text><text x="648" y="210" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">temporary</text></g><g class="node" data-refs="v2"><title>Buffer · Own fence</title><rect x="26.0" y="254" width="236" height="96" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="144.0" y="280" text-anchor="middle" font-size="17" fill="white" font-weight="700">Buffer · Own fence</text><text x="144.0" y="308" text-anchor="middle" font-size="15" fill="white" font-weight="500">Returns 0, fence</text><text x="144.0" y="334" text-anchor="middle" font-size="15" fill="white" font-weight="500">valid</text></g><g class="node" data-refs="v3"><title>Application · Keep fence</title><rect x="278.0" y="254" width="236" height="124" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="280" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · Keep</text><text x="396.0" y="308" text-anchor="middle" font-size="17" fill="white" font-weight="700">fence</text><text x="396.0" y="336" text-anchor="middle" font-size="15" fill="white" font-weight="500">Negative return,</text><text x="396.0" y="362" text-anchor="middle" font-size="15" fill="white" font-weight="500">named variable</text></g><g class="node" data-refs="v4"><title>Temporary object · Destroyed, fd closed</title><rect x="530.0" y="254" width="236" height="152" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="648.0" y="280" text-anchor="middle" font-size="17" fill="white" font-weight="700">Temporary object ·</text><text x="648.0" y="308" text-anchor="middle" font-size="17" fill="white" font-weight="700">Destroyed, fd</text><text x="648.0" y="336" text-anchor="middle" font-size="17" fill="white" font-weight="700">closed</text><text x="648.0" y="364" text-anchor="middle" font-size="15" fill="white" font-weight="500">Negative return,</text><text x="648.0" y="390" text-anchor="middle" font-size="15" fill="white" font-weight="500">temporary fence</text></g></g><path d="M24 422H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="446" r="3" fill="#c22e09"/><text x="47" y="451" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Fence responsibility depends on the return value and how the fence is</text><text x="47" y="477" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">passed.</text></svg></pre>
+<h3 id="d1-vendor-registration-contract-part-4">Fence validity check limited to the fd number</h3>
+<p>Here, "valid" only means that the fd number is 0 or greater. This check does not verify whether the fd is actually open or whether it is of a type that can be used as a fence.</p>
+<p>Therefore, the side that creates the fence must guarantee that it passes an fd that is open and usable as a fence.</p>
+<h2 id="d1-vendor-wait-timeout">Scope of signal waiting and timeout</h2>
+<p>Explains the intervals where the <code>300ms</code> time limit applies and where it does not apply.</p>
+<p>When a request is queued to the camera, the library waits for the Buffer's fence signal before submitting the request to the device. Submitting to the device means handing the request to the camera device so that it is used for capture.</p>
+<p>A pipeline handler is the part of the library responsible for the processing that differs for each kind of device. The pipeline handler applies <code>300ms</code> to this wait.</p>
+<p>In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.</p>
+<p>The table below shows how the timer behaves for each item in the left column. A queue is a list where requests wait for their turn to be processed.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start point</td>
+<td>It is when the request enters the queue and starts preparing to wait.</td>
+</tr>
+<tr>
+<td>Scope of application</td>
+<td>There is one timer per request, not one per fence.</td>
+</tr>
+<tr>
+<td>Some signals arrive</td>
+<td>The timer is not restarted.</td>
+</tr>
+<tr>
+<td>Request without a fence</td>
+<td>Preparation finishes immediately, without a timer.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d1-fig-vendor-wait-timeout">Device submission or cancellation by signal</h3>
+<p>A single timer for one request limits the wait for all fences.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Device submission or cancellation by signal" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 400" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="400" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Device submission or cancellation by signal</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Library · Start fence wait</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Library · Start fence wait</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Request with fences</text></g><g class="node" data-refs="v1&gt;v2"><title>All signals arrive</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">All signals arrive</text></g><g class="node" data-refs="v1&gt;v3"><title>Some signals missing</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Some signals missing</text></g><g class="node" data-refs="v2"><title>Library · Eligible for device submission</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">Library · Eligible for device</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">submission</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">All signals within 300 ms</text></g><g class="node" data-refs="v3"><title>Library · Cancel request</title><rect x="404.0" y="229" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">Library · Cancel request</text><text x="585.0" y="283" text-anchor="middle" font-size="15" fill="white" font-weight="500">300 ms expired</text></g></g><path d="M24 343H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="367" r="3" fill="#c22e09"/><text x="47" y="372" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">One timer per request limits the wait for all fences.</text></svg></pre>
+<h3 id="d1-vendor-wait-timeout-part-1">Limits of the 300ms fence wait bound</h3>
+<p><code>300ms</code> is the upper bound of the fence wait. It does not limit the device's capture time or the time until the request completion callback.</p>
+<p>Completion callbacks follow the order in which requests were queued. A callback can therefore arrive later than the expiry time.</p>
+<p>The library determines whether a fence has signaled by whether a notification has occurred that the fence's fd is readable. There is no processing that separately queries the error state of the fence.</p>
+<p>The side that produces the signal must take responsibility for making the signal arrive within the time limit.</p>
+<h2 id="d1-vendor-partial-signal">Observed outcomes of partial signaling and expiry</h2>
+<p>This explains the state in which the request and Buffer end up when only some of the signals have arrived.</p>
+<p>Take as an example a request in which a fence is attached to each of buffers A and B of two streams. In this case, the signal for A arrives within <code>300ms</code> and the signal for B does not arrive.</p>
+<p>In this case, the whole request completes with <code>RequestCancelled</code>, which indicates a cancelled status. Even though A received its signal, it has not yet been submitted to the device, so it is cancelled as well. The same applies if the request has additional Buffers without a fence.</p>
+<p>In the table below, the left column is the item to observe, and the other two columns are the results for each Buffer.</p>
+<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Observed item</th>
+<th>Buffer A</th>
+<th>Buffer B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td data-label="Observed item">Fence</td>
+<td data-label="Buffer A">Closed at signal time</td>
+<td data-label="Buffer B">Remains in the buffer</td>
+</tr>
+<tr>
+<td data-label="Observed item">Buffer result</td>
+<td data-label="Buffer A">Cancellation</td>
+<td data-label="Buffer B">Cancellation</td>
+</tr>
+<tr>
+<td data-label="Observed item"><code>releaseFence()</code> after completion</td>
+<td data-label="Buffer A">Null</td>
+<td data-label="Buffer B">Remaining fence</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d1-fig-vendor-partial-signal">Differing fence states of two buffers</h3>
+<p>The two Buffers are cancelled together, but their remaining fences differ.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Differing fence states of two buffers" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 547" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="547" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Differing fence states of two buffers</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Library · Close fence A</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Library · Close fence A</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Only A signaled</text></g><g class="node" data-refs="v1&gt;v2"><title>300 ms expired</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">300 ms expired</text></g><g class="node" data-refs="v2"><title>Library · Cancel both buffers</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Library · Cancel both buffers</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Expired without B signal</text></g><g class="node" data-refs="v2&gt;v3"><title>Check buffer A</title><path d="M396 299V311H207V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Check buffer A</text></g><g class="node" data-refs="v2&gt;v4"><title>Check buffer B</title><path d="M396 299V311H585V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="316" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Check buffer B</text></g><g class="node" data-refs="v3"><title>Application · Reclaiming A returns null</title><rect x="26.0" y="376" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="402" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · Reclaiming A</text><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">returns null</text><text x="207.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">After request completion</text></g><g class="node" data-refs="v4"><title>Application · Reclaim fence B</title><rect x="404.0" y="376" width="362" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="402" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · Reclaim fence B</text><text x="585.0" y="430" text-anchor="middle" font-size="15" fill="white" font-weight="500">After request completion</text></g></g><path d="M24 490H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="514" r="3" fill="#c22e09"/><text x="47" y="519" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Both buffers are cancelled together, but their remaining fences differ.</text></svg></pre>
+<h3 id="d1-vendor-partial-signal-part-1">Fence signals versus buffer and request completion</h3>
+<p>A fence signal is not Buffer completion. The signal satisfies one of the readiness conditions for submission to the device.</p>
+<p>The library sends a buffer completion notification when it finishes processing one buffer. When this notification arrives first, the request may still be in <code>RequestPending</code>, the state in which it is still being processed.</p>
+<p>Therefore, the rule is that the fence is retrieved after the request completion callback.</p>
+<h3 id="d1-vendor-partial-signal-part-2">Unsignaled fences retained after camera stop cancellation</h3>
+<p>Even when waiting requests are cancelled because the camera is stopped, fences that have not signaled remain on the Buffer. Therefore, the reclaim procedure must not be placed only in timeout handling; it must also be placed in cancellation handling.</p>
+<h2 id="d1-vendor-recovery">Conditions for fence release and buffer re-registration</h2>
+<p>This explains the conditions for reusing a cancelled request's Buffer in the next capture.</p>
+<p>The library does not close an unsignaled fence and leaves it in the buffer. The application decides how to handle the remaining fence.</p>
+<h3 id="d1-vendor-recovery-part-1">Order of fence release and re-registration</h3>
+<ol>
+<li>Checks the cancellation status in the request completion callback.</li>
+<li>The buffer pointer is kept separately.</li>
+<li><code>releaseFence()</code> is called on each Buffer. If the result is not null, responsibility for that fence passes to the caller.</li>
+<li>Checks whether the earlier work has finished, or decides whether to pass the same fence again to the next registration.</li>
+<li>Add the Buffer to a request whose corresponding stream is empty, and check the return value. In the normal case, <code>0</code> is returned.</li>
+</ol>
+<h3 id="d1-fig-vendor-recovery">Ownership transfer of the remaining fence</h3>
+<p>Reclaiming is a transfer of responsibility. Confirming that the memory is safe to use is a separate step.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="Ownership transfer of the remaining fence" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 739" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="739" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Ownership transfer of the remaining fence</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Application · Confirm cancel completion</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Application · Confirm cancel completion</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Request completion callback</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>After completion</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[After completion]</text></g><g class="node" data-refs="v2"><title>Application · Retrieve via releaseFence</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Application · Retrieve via releaseFence</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Fence remains</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Ownership acquired</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Ownership acquired]</text></g><g class="node" data-refs="v3"><title>Application · Decide handling</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Application · Decide handling</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Review prior work state</text></g><path d="M396 477V532m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Wait method settled</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Wait method settled]</text></g><g class="node" data-refs="v4"><title>Application · Re-add to empty request</title><rect x="136" y="534" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="559" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Application · Re-add to empty request</text><text x="396" y="587" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Decide buffer reuse</text></g><path d="M396 600V623m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="635" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 628l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 656H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="680" r="3" fill="#c22e09"/><text x="47" y="685" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Retrieval transfers responsibility; verifying memory-use safety is a</text><text x="47" y="711" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">separate step.</text></svg></pre>
+<h3 id="d1-vendor-recovery-part-2">Release, closing, and safety confirmation</h3>
+<p>The three operations are different from one another. The table below shows the scope of what each operation means.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Behavior</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reclaiming</td>
+<td>Responsibility moves from the Buffer to the caller. The fd remains open.</td>
+</tr>
+<tr>
+<td>Close</td>
+<td>This cleans up the caller's fd. It is not an operation that sends a signal.</td>
+</tr>
+<tr>
+<td>Safety check</td>
+<td>Determines whether the earlier work has finished using the Buffer.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reclaiming or closing the fence does not make the memory safe to use. If the signal has not arrived, earlier work may still be using the Buffer.</p>
+<h3 id="d1-vendor-recovery-part-3">Re-registration conditions rejected with -EEXIST</h3>
+<p>If registration of a Buffer cancelled by a timeout is rejected with <code>-EEXIST</code>, the first thing to check is whether the previous fence still remains on the Buffer. Adding it again without reclaiming the fence returns this value.</p>
+<p>Even after reclaiming, adding to a request that still has a Buffer on the same stream also returns <code>-EEXIST</code>.</p>
+<h3 id="d1-vendor-recovery-part-4">Reuse conditions for requests with fences</h3>
+<p><code>reuse()</code> is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default <code>reuse()</code>, which empties the Buffers, or is newly created.</p>
+<p><code>ReuseBuffers</code> is an option value that lets a request be used again while keeping the previously added Buffer. This approach does not go through the fence check, so the contract is that it is not used.</p>
+<h2 id="d1-vendor-verification">Observable results in integration tests</h2>
+<p>This explains the test situations and expected results that can be used to judge whether the fence integration is working correctly.</p>
+<p>Integration tests check externally visible results instead of the library's internal state. In the table below, the left column is the situation to create, and the right column is the expected result.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Result to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Duplicate stream registration</td>
+<td><code>-EEXIST</code> is returned, and the fence remains in the caller's variable.</td>
+</tr>
+<tr>
+<td>All signals arrive</td>
+<td>The request completes, and <code>releaseFence()</code> returns null.</td>
+</tr>
+<tr>
+<td>Expiry after some signals</td>
+<td>The request is cancelled, and a fence is reclaimed only from the Buffer that had not been signaled.</td>
+</tr>
+<tr>
+<td>Adding again without reclaiming</td>
+<td><code>-EEXIST</code> is returned.</td>
+</tr>
+<tr>
+<td>Adding to an empty request after reclaiming</td>
+<td><code>0</code> is returned.</td>
+</tr>
+</tbody>
+</table></div>
+<p>This must be confirmed by actually running it with the fence type and device configuration in use.</p>
+<h3 id="d1-vendor-verification-part-1">Coverage of the bundled test code</h3>
+<p>The scope of the fence test code provided with it is narrow. This code is written to check the cancelled status of an expired request and the reclaiming of the remaining fence.</p>
+<p>Registration failure, partial signals, and re-registration are not checked. In the path that receives a signal, the code attaches no fence.</p>
+<p>The presence of a check in the test code is different from that check having been run and passed on the target device.</p>
+<h2 id="d1-reader-guide">Adoption conditions and success criteria for post-timeout fence release</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
+<thead>
+<tr>
+<th>What to check</th>
+<th>In this chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problem to solve</td>
+<td>Deciding who retrieves and handles an unsignaled fence can reduce missed and duplicate resource cleanup when a cancelled buffer is reused.</td>
+</tr>
+<tr>
+<td>Applicability conditions</td>
+<td>The application must keep the Buffer pointer, keep the Buffer alive until it receives the request completion callback, and only then reclaim the fence.</td>
+</tr>
+<tr>
+<td>Where to start</td>
+<td>The integration contract specifies that the cancellation status is checked in the request completion callback, then <code>releaseFence()</code> is called on each Buffer, and the caller takes charge of any non-null return value.</td>
+</tr>
+<tr>
+<td>Success criteria</td>
+<td>After reclaiming the fence and confirming that the earlier work has finished using the Buffer, observe whether <code>0</code> is returned when the Buffer is registered with a request whose corresponding stream is empty.</td>
+</tr>
+<tr>
+<td>Next checks</td>
+<td>If <code>-EEXIST</code> is still returned after reclaiming, check whether a Buffer remains on the same stream of the request and whether <code>ReuseBuffers</code> was used.</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="#d1-vendor-recovery">Start with the relevant section</a></p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>
