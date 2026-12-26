@@ -4,10 +4,10 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/edition.yml"
-      - "publication/check_edition.py"
+      - "publication/**"
   push:
     branches: [main]
-    paths: ["docs/**", "publication/check_edition.py", ".github/workflows/edition.yml"]
+    paths: ["docs/**", "publication/**", ".github/workflows/edition.yml"]
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,6 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             /docs/
-            /publication/check_edition.py
+            /publication/
           sparse-checkout-cone-mode: false
       - run: python3 publication/check_edition.py

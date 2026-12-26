@@ -12,22 +12,22 @@ This copy reflects the documentation at export time. Automated checks do not imp
    2. [Glossary](#doc-2)
 2. For Vendors
 
-   1. [Support Criteria and Next Steps for an Empty Camera List](#doc-3)
-   2. [Vendor Handler Adoption Criteria and Fixes for Undetected Devices](#doc-4)
-   3. [External camera alert and classification rules, open-failure handling](#doc-5)
-   4. [Conditions and Stop Criteria for Simultaneous Raw and Preview Capture](#doc-6)
-   5. [Sensor Support Conditions and Setup Failure Checks for New Boards](#doc-7)
-   6. [State Checks and Retry Decisions After Path Setup Failures](#doc-8)
-   7. [Buffer Responsibilities and Acceptance Checks for Missing First Frames](#doc-9)
+   1. [Support criteria and next steps for an empty camera list](#doc-3)
+   2. [Vendor handler adoption checks and device claim lifetime](#doc-4)
+   3. [External camera notification, classification, and open-failure handling](#doc-5)
+   4. [Conditions and stop criteria for simultaneous Raw and preview capture](#doc-6)
+   5. [Sensor support conditions and setup failure checks for new boards](#doc-7)
+   6. [State checks and retry decisions after path setup failures](#doc-8)
+   7. [Buffer responsibilities and acceptance checks for missing first frames](#doc-9)
 3. For Developers
 
-   1. [CameraManager List Creation and Acquisition Failure Paths](#doc-10)
-   2. [Tracing Factory Registration, match() Loops and Device Release](#doc-11)
-   3. [CameraHalManager notification and open flows with failure causes](#doc-12)
-   4. [Candidate Generation, Validation Order, and Stream Assignment Failures](#doc-13)
-   5. [Pipeline Handler Sensor Format Selection, Apply Order, and Failures](#doc-14)
-   6. [Tracing Route Lookup, Link Activation, and Format Propagation Calls](#doc-15)
-   7. [UVC Buffer Handling: Call Order and Failure Causes at Each Stage](#doc-16)
+   1. [CameraManager list creation and acquisition failure paths](#doc-10)
+   2. [Tracing factory registration, match() loops and device release](#doc-11)
+   3. [Camera notification, open and removal flows with failure conditions](#doc-12)
+   4. [Candidate generation, validation order, and stream assignment failures](#doc-13)
+   5. [Pipeline handler sensor format selection, application, and failure state](#doc-14)
+   6. [Tracing route lookup, link activation, and format propagation calls](#doc-15)
+   7. [UVC buffer handling call order and stage-specific failure causes](#doc-16)
 
 <a id="doc-1"></a>
 
@@ -66,7 +66,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Camera hardware differences that libcamera hides
+## Hardware abstraction and support conditions
 
 A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The `ISP` is a processing unit that turns raw Sensor data into usable images.
 
@@ -85,7 +85,7 @@ However, this does not mean that every device is supported. Support depends on c
 - pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.
 - Build configuration: settings chosen at build time. The build is the process that turns source code into executables and libraries.
 
-## Camera features available to apps
+## Application features and integration paths
 
 Apps that use libcamera get the following features.
 
@@ -104,7 +104,7 @@ There are also paths that connect without calling libcamera directly.
 
 The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.
 
-## Parts that make up the product
+## Camera management, device handling and image algorithms
 
 libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.
 
@@ -118,7 +118,7 @@ The parts connect as follows.
 
 Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
 
-## First things to try: installation and first run
+## Installation and first-frame verification
 
 You can follow along if you know how to run commands in a terminal. The steps below are based on Debian/Ubuntu.
 
@@ -154,7 +154,9 @@ For your first success, check the following three things in turn and use the rec
 2. Acquiring that camera succeeds.
 3. One frame is completed.
 
-## Chapters for customer teams
+[Detailed acquisition and frame completion checks](#d3-first-success-boundaries)
+
+## Adoption and support decisions for customers
 
 To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.
 
@@ -168,7 +170,7 @@ If you have a candidate device for adoption, you first need to classify where it
 - [When setting up the path from the Sensor to the video input device fails](#doc-8): You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
 - [When setting acceptance conditions for the case where the first frame does not arrive](#doc-9): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
 
-## Chapters for developers
+## Execution and failure tracing for developers
 
 To narrow down a cause by following the code, read the developer chapters below.
 
@@ -180,7 +182,7 @@ To narrow down a cause by following the code, read the developer chapters below.
 - [When Format configuration fails after the links between devices are enabled](#doc-15): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
 - [When buffer handling fails on a UVC camera](#doc-16): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
 
-## Basis of this document
+## Source version and verification limits
 
 This document is based on public libcamera v0.8.0, commit `9b18b442`. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.
 
@@ -360,7 +362,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 
 For Vendors
 
-# Support Criteria and Next Steps for an Empty Camera List
+# Support criteria and next steps for an empty camera list
 
 Review copy
 
@@ -394,7 +396,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Components and connections needed for the judgment
+## Roles of cam, camera manager and handlers
 
 libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
 
@@ -408,7 +410,7 @@ Inside libcamera, a pipeline handler takes care of the processing that differs f
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
 
-## Interpreting an empty list
+## Empty list versus unsupported device
 
 Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
 
@@ -426,11 +428,11 @@ The number a program returns when it ends is called the Exit code. Even if `cam`
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
-### cam -l: startup and list result
+### cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
 
-> cam -l: startup and list result  
+> cam -l startup and list results  
 > CamApp (calling thread) · Call to start()  
 > Always  
 > Startup failed  
@@ -464,7 +466,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 
 If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
 
-## <a id="d3-support-scope-classification"></a>Classifying the support scope
+## <a id="d3-support-scope-classification"></a>Documented handler coverage by device
 
 Here we determine **whether there is a handler to take on the target device**. libcamera leaves the processing that differs between devices to a handler, so check this first when you evaluate adoption.
 
@@ -491,7 +493,7 @@ To confirm whether a device is supported, you need to check the following condit
 
 Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
 
-## The three stages of the first success
+## <a id="d3-first-success-boundaries"></a>Success criteria for listing, acquisition and frames
 
 Here, you judge whether you have reached first success. First success means the following: **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Success in an earlier step does not guarantee success in the next step, so the three steps must be recorded separately.
 
@@ -507,7 +509,7 @@ The columns of the table below are, in order, the step, the command to run, and 
 
 If the list is empty, do not proceed to the capture stage.
 
-### Reading the acquisition result
+### Messages separating acquisition from configuration failure
 
 `cam -c 1` selects a camera and then attempts acquisition and default configuration. When you use the API directly in a program, success means that the acquisition function `acquire()` returns 0. `cam` has no message that reports only a successful acquisition, so use the following messages to tell them apart.
 
@@ -518,11 +520,11 @@ If the list is empty, do not proceed to the capture stage.
 
 `CameraSession` in the diagram below is an object that `cam` creates to select, acquire, and configure one camera. An ID is a name or number that distinguishes one camera from among several.
 
-### cam -c 1: select to configure
+### cam -c 1 selection, acquisition and configuration
 
 These are branches selected according to a condition, not concurrent execution.
 
-> cam -c 1: select to configure  
+> cam -c 1 selection, acquisition and configuration  
 > CameraSession · Lookup by number or ID  
 > ID if number lookup fails  
 > No object  
@@ -563,7 +565,7 @@ These are branches selected according to a condition, not concurrent execution.
 > v5 · CameraSession · Config failure message  
 > v6 · CamApp · Using camera message
 
-### Reading frame completion
+### Completion line for a captured frame
 
 In capture, you put a unit of work called a request into the camera. A request holds a Buffer, which is memory for holding video, and setting values.
 
@@ -579,7 +581,7 @@ The number of bytes follows `bytesused:`. A plane is one of the memory regions t
 
 Capture can fail to start even if session configuration succeeds. A completion line may also fail to appear even after capture has started. Record these two cases according to the observed results.
 
-### Exceptions and limitations
+### Limits of completion and failure messages
 
 The first completion line proves only that 1 request that was not cancelled completed and that `cam` processed it. This line does not prove that the image content is correct. It also does not prove that saving to a file, displaying on screen, or continuous capture succeeded. This output process does not check the error status of the buffer either.
 
@@ -587,7 +589,7 @@ The first completion line proves only that 1 request that was not cancelled comp
 
 In execution order, the cause message comes first. However, `cam` sends messages through two output streams, `cerr` and `cout`. If you collect the two streams together, the order may appear to be different.
 
-## Observed results and next actions
+## Follow-up actions by observed output
 
 Here, you decide what to do next according to the output you observed.
 
@@ -623,7 +625,7 @@ When you ask about support, send the following materials with your inquiry.
 
 The order of checks above is a suggestion for narrowing down the cause. It is not a table for determining the cause.
 
-## Before deciding to apply
+## Adoption conditions and success criteria
 
 | What to check | In this chapter |
 | --- | --- |
@@ -639,7 +641,7 @@ The order of checks above is a suggestion for narrowing down the cause. It is no
 
 For Vendors
 
-# Vendor Handler Adoption Criteria and Fixes for Undetected Devices
+# Vendor handler adoption checks and device claim lifetime
 
 Review copy
 
@@ -662,10 +664,10 @@ A vendor handler is the processing code that takes charge of the vendor's camera
 - **Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
@@ -674,7 +676,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## The flow from a device to a camera
+## From device discovery to camera setup
 
 To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
 
@@ -686,7 +688,7 @@ Here, a device means a media device. Media devices are provided by the Kernel, t
 
 If `match()` returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.
 
-### Normal appearance and how to check
+### Logs and camera IDs for a successful match
 
 If everything is normal, the log keeps a record that the vendor handler was tried and a record of success, and the expected ID appears in the camera list. A log is a record of actions that a program leaves. An ID is a name that distinguishes one camera.
 
@@ -696,19 +698,19 @@ The check uses a command-line program called `cam`. The command below turns on l
 
 The `Found` log means that the handler was tried. It does not mean that a device was found. Confirm success with the `matched` log and the camera list under `Available cameras:`.
 
-### When there is no record of an attempt
+### Missing attempt logs and the preference list
 
 Even if you received a delivery with the vendor handler included in the build, the log may show no record of an attempt. A build is the process of turning source code into executables and libraries.
 
 In this case, first check the preference list of the test environment before looking for a device fault. The preference list is a setting that defines the names and order of the handlers to try. This is because handlers that are not on the list are not tried.
 
-## A pass verdict for which the Exit code alone is not enough
+## Pass criteria with exit code 0 and camera IDs
 
 When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
 
 We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
 
-### How to test by changing the preference list
+### Test commands for preference list values
 
 The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
 
@@ -724,17 +726,17 @@ The left column of the table is the command to run, and the right column is the 
 | `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | Order: `vimc`, `uvcvideo`, `uvcvideo` |
 | `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | The list in the configuration file if there is one; otherwise, all registered handlers |
 
-### Meaning of the result and what to do
+### Failure verdict for missing matched logs
 
 For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
 
 If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
 
-### Cautions when recording results
+### Configuration file state in test records
 
 The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
 
-## <a id="d4-preferred-list"></a>Scope of attempts set by the preference list
+## <a id="d4-preferred-list"></a>Attempt scope set by the preference list
 
 What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, **the scope of attempts itself narrows to the list.**
 
@@ -742,11 +744,11 @@ The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_L
 
 In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
 
-### Factory attempt order
+### Factory iteration by list presence and return value
 
 If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.
 
-> Factory attempt order  
+> Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
 > Manager start  
 > List exists  
@@ -796,7 +798,7 @@ If there is a list, only the names in the list are tried. On either path, match(
 > v4 → v3 · false, no list  
 > v5 · Manager · End the search.
 
-### How to check the current settings
+### Environment variable and configuration file lookup
 
 Do not change any Environment variable, and check in the order below, in the same execution environment as the application.
 
@@ -827,7 +829,7 @@ configuration:
     - uvcvideo
 ```
 
-### Meaning of each configuration state and what to do
+### Factory attempts for each list state
 
 In the table below, find and read the row that matches the current state. 'Action' is what the manager does, and 'Caution' is what is easy to miss when judging.
 
@@ -841,7 +843,7 @@ In the table below, find and read the row that matches the current state. 'Actio
 
 If the vendor handler is not within the range of attempts, check the spelling of the names in the list and the value of the Environment variable.
 
-### Exception
+### Exceptions for typos, empty lists and secure execution
 
 Even if every name has a typo, it does not fall back to trying all of them.
 
@@ -851,7 +853,7 @@ If a user configuration file exists, the search does not move on to the system c
 
 In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.
 
-## Registration and return conditions of a vendor handler
+## Vendor handler registration and return conditions
 
 Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
 
@@ -859,7 +861,7 @@ For a handler to be eligible to be tried, its name must be registered. A handler
 
 `REGISTER_PIPELINE_HANDLER` is a Macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one factory, which is added to the factory list.
 
-### Check order
+### Build inclusion, registration name and camera ID checks
 
 Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.
 
@@ -872,7 +874,7 @@ Check the table below in order from the top. The middle column is what to check.
 
 The code does not check whether names collide, so the vendor must manage this.
 
-### The return contract that `match()` must honor
+### The true and false return contract of match()
 
 The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.
 
@@ -880,13 +882,13 @@ To succeed and return true, the handler must acquire the devices it needs, then 
 
 If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
 
-### Cases where the repetition may not end
+### True returns that can prolong retries indefinitely
 
 - If it returns true without reserving a device, the next handler may return true again under the same conditions.
 - If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
 - The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
 
-### Example return values of `RkISP1`
+### Failure and success returns in the RkISP1 handler
 
 `RkISP1` is the name of the image processing hardware (ISP) found in some Rockchip chips, among others, and of its driver. There is a handler with the same name. This handler creates a camera for each sensor. A sensor is a component that receives light and outputs image data.
 
@@ -896,7 +898,7 @@ It also returns false if node initialization fails. A node is an access point th
 
 It is false if not even one sensor camera is created, and true if one or more are created.
 
-## Checking conditions when a device is not picked up
+## Matching conditions for undetected devices
 
 If your device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. An entity is a component that makes up a media device.
 
@@ -904,7 +906,7 @@ A device node is an access point that the operating system provides so that an e
 
 A Regular expression is a notation that uses symbols to describe the pattern of the string to find. A handler requires entity names as exact names or Regular expressions.
 
-### Filling in the condition table
+### Driver name and entity condition table
 
 Fill in the table below from the top. 'Common rule' is how the decision is made, and 'RkISP1 example' is an example from one handler. The example values are not common rules for all handlers. In 'Your value', write the details of your own device.
 
@@ -919,7 +921,7 @@ A required entity is one that must be present, and an optional entity is one tha
 | Optional entities | The handler decides separately. | rkisp1_selfpath |  |
 | Additional initialization | Defined by the handler. | Hardware revision, node opening, camera creation per sensor |  |
 
-### Order rules for regular expressions
+### Regex entity results by encounter order
 
 For each Regular expression, the device's entity list is examined in a fixed order. The left column of the table below is the order in which entities with matching names appear, and the right column is the decision result.
 
@@ -930,19 +932,19 @@ For each Regular expression, the device's entity list is examined in a fixed ord
 | One without a node followed by one with a node | Skips the item without a node and succeeds. |
 | Only items without nodes | Fails. |
 
-### Cautions even when the conditions are met
+### Empty entity conditions and failures after matching
 
 If both the required entity conditions and the regular expression conditions are empty, a match is made on the driver name alone. Include the necessary entities in the conditions so that unintended devices are not reserved.
 
 Even if a device satisfies the condition table, no camera is created if initialization fails. Also, even if `match()` succeeds, registration in the camera list is not guaranteed. This is because a duplicate ID is rejected.
 
-## When the device is returned after the camera is released
+## Device return timing after camera release()
 
 When you review application code, distinguish between ending the use of a camera and the handler returning its devices. Doing `release()` on a camera does not mean that the handler returns its devices.
 
 Obtaining the right to use a camera chosen from the list is called acquisition (`acquire`), and `release()` is the function that gives that right back. While a camera is in use, its devices are locked so that other libcamera processes cannot use them. A Process is one running program. This lock is effective among participants that follow the same method.
 
-### Why the handler stays alive
+### Handler lifetime through strong references
 
 A reference is a link that points to another object. A strong reference keeps the object from disappearing, and a weak reference does not extend the object's lifetime.
 
@@ -952,7 +954,7 @@ Therefore, if not even one live `Camera` exists, the handler is destroyed when t
 
 If the application keeps holding a Shared pointer to `Camera`, the handler stays alive and it continues to hold the device. A Shared pointer is a C++ tool that points to an object jointly through a strong reference.
 
-### What each operation releases
+### Resources freed by release, stop and destruction
 
 In the table below, the middle column is what that action releases, and the last column is what still remains afterward. The enumerator is the part that finds the system's devices and manages them as a list.
 
@@ -962,15 +964,15 @@ In the table below, the middle column is what that action releases, and the last
 | `CameraManager` stop | Camera references held by the manager | Camera references held by the application |
 | Handler destruction | Device reservation | Device objects, while the enumerator is alive |
 
-### What to do in code review
+### Camera reference release before manager stop
 
 In the shutdown procedure, we recommend that you first release the camera references held by the application, and then stop the manager.
 
-### Lifetime of reservation and return
+### Device return outcome by reference release order
 
 You must stop the manager after releasing all of the application's camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler may remain and keep holding the device.
 
-> Lifetime of reservation and return  
+> Device return outcome by reference release order  
 > handler · A / Reserves the device and registers the camera.  
 > match() succeeds  
 > Camera use  
@@ -1012,11 +1014,11 @@ You must stop the manager after releasing all of the application's camera refere
 > v5 · handler · Returns the reserved devices on destruction.  
 > v6 · Application · The reference is released late, so the return is not guaranteed.
 
-### Device claim and lock periods
+### Lock period within the device claim
 
 The device hold lasts for as long as the handler keeps the device, and the lock is applied only while the application is using the camera.
 
-> Device claim and lock periods  
+> Lock period within the device claim  
 > UML / Activity  
 > Handler · Claim the device  
 > During device matching, not yet locked  
@@ -1042,13 +1044,13 @@ The device hold lasts for as long as the handler keeps the device, and the lock 
 > v3 → v4 · Last strong handler reference disappears  
 > v4 · Handler · Release the device claim
 
-## Before deciding to apply
+## Checks for the adoption decision
 
 | What to check | In this chapter |
 | --- | --- |
 | Problem to solve | Using a preference list lets you configure which handlers are attempted and in what order. |
 | Applicability conditions | The vendor handler must be included in the build, and its registered name must not collide with that of another handler. |
-| Where to start | In the same execution environment as the application, check whether the vendor handler name appears in the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and in `pipelines_match_list` in the configuration file. |
+| Where to start | In the same runtime environment as the application, check the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and `pipelines_match_list` in the configuration file to see whether a preferred list is actually in effect. If a list is defined, check that it includes the vendor handler name. If there is no list, all registered factories are tried by default, so leave it unset instead of creating a new list just to add the name. |
 | Success criteria | Check the DEBUG log for the vendor handler's attempt and the `matched` record; the expected ID must appear in the camera list. |
 | Next checks | If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from `Found registered` when run without the list, ask the vendor whether it is included in the build. |
 
@@ -1058,7 +1060,7 @@ The device hold lasts for as long as the handler keeps the device, and the lock 
 
 For Vendors
 
-# External camera alert and classification rules, open-failure handling
+# External camera notification, classification, and open-failure handling
 
 Review copy
 
@@ -1067,14 +1069,15 @@ English translation · human review pending. Review states below refer to the Ko
 External camera notification and classification is the behavior in which the camera connection code for Android divides cameras into external and internal ones and tells Android that a camera exists. Based on this, you can decide whether to offer external cameras and the scope of concurrent use. It also explains how to check normal operation and how to handle an open failure.
 
 <details open>
-<summary>Terms in this document: libcamera, Android framework, HAL, ID, and 4 more</summary>
+<summary>Terms in this document: Android framework, libcamera, HAL, ID, and 5 more</summary>
 
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Resource cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
+- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 
@@ -1082,11 +1085,11 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Structure and flow needed for the decision
+## Notification and opening structure for external cameras
 
 What the product must decide is whether to offer external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document only says 'hotplug support', you must separately define how far counts as passing.
 
-### Related components
+### Callback relationship between adapter and framework
 
 libcamera is an open-source library that handles cameras with complex structures. The Android framework is the system code in Android that sits between apps and the camera implementation side.
 
@@ -1096,7 +1099,7 @@ A callback is a function registered in advance with a request to call it when th
 
 `PRESENT` is a notification that a camera is present. `NOT_PRESENT` is a notification that a camera is gone.
 
-### From connection to opening
+### From camera registration to exclusive acquisition
 
 A camera identifier is the name libcamera uses to distinguish cameras. A HAL ID is the number the adapter assigns to a camera. Internal camera numbers start at 0, and external camera numbers start at 1000.
 
@@ -1111,7 +1114,7 @@ In a normal connection of an external camera, both receipt of `PRESENT` and a su
 
 Cameras connected before the callbacks are registered are handled differently depending on whether they are external or internal. If an external camera remains in the list, the adapter reports `PRESENT` when the callbacks are registered. No notification is sent for internal cameras at this time. This is because internal cameras are considered to already exist when the Android framework loads the adapter.
 
-## <a id="d5-vendor-requirement-levels"></a>Required, optional, and unconfirmed
+## <a id="d5-vendor-requirement-levels"></a>Requirement levels for hotplug and camera use
 
 This section explains how to distinguish, among the customer's requests, the items that are requirements from the items to be decided in the product. A Process is one running program. A configuration file is a file that records values such as the camera location, and it contains per-camera setting entries.
 
@@ -1125,7 +1128,7 @@ The table below is a starting point for comparison with customer requirements. '
 | Optional (product decision) | Concurrent use of multiple cameras | You must first define the situations in which cameras are used together in the product. |
 | Unconfirmed | Actual concurrent operation of the desired camera combination | This must be checked on the target device. |
 
-### Cautions for concurrent use
+### Shared hardware and limits of reported concurrency values
 
 Cameras may share the same hardware path that processes images. While one Process is using such a camera, another Process may be unable to acquire it. Even then, the other Process can still query the camera list.
 
@@ -1133,11 +1136,11 @@ The adapter reports camera information that includes 'devices that cannot be use
 
 The public adapter leaves the list of devices that cannot be used together empty and reports the Resource cost as 0. It puts the same values in every camera, so you must not use these values to conclude that concurrent use is possible.
 
-## The difference between notification and opening
+## PRESENT notification versus successful opening
 
 This section explains the difference between receipt of `PRESENT` and a successful open, and how to check each. `PRESENT` is a notification that the camera has been registered in the list, and it does not guarantee that opening succeeds. Opening the camera right after receiving the notification can still fail, so an open failure after the notification must also be handled.
 
-### Conditions for the notification
+### Registration conditions for PRESENT delivery
 
 Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.
 
@@ -1147,7 +1150,7 @@ If acquisition or initialization fails, the camera is not added to the list and 
 
 If a callback already exists at registration, it receives `PRESENT` immediately. An external camera registered before the callback receives `PRESENT` when the callback is registered, if the camera is still in the list. Therefore, the notification is not missed merely because the camera was connected first.
 
-### Why opening can fail separately
+### Open-time checks of callback, camera list, and access
 
 When the adapter receives an open request, it checks the following conditions again.
 
@@ -1157,11 +1160,11 @@ When the adapter receives an open request, it checks the following conditions ag
 
 If any one of these conditions is not met after the notification is received, the adapter returns an error.
 
-### Open results after notification
+### Notification timing and open outcomes
 
 If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
 
-> Open results after notification  
+> Notification timing and open outcomes  
 > Adapter · External camera registration  
 > Acquire and init succeed  
 > Callback exists  
@@ -1196,23 +1199,23 @@ If acquisition or initialization fails during registration, there is no notifica
 > v5 · Adapter · Open succeeds  
 > v6 · Adapter · Return error
 
-### How to check and what to do
+### Separate tests for notification and opening
 
 Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
 
 If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code is a value that tells you what kind of failure the request had.
 
-### Handling after an open failure
+### Product behavior for open failures after notification
 
 The product behavior must include the case where opening fails after the notification is received. The product must decide whether to retry and how to inform the user.
 
-## Exceptions to internal/external classification
+## Internal and external classification by location and configuration
 
 This section explains the conditions and exceptions under which a camera is handled as external or internal. USB is a standard for connecting a computer and peripheral devices. A camera connected over USB is not always handled as external.
 
 UVC is a standard that defines how video devices such as webcams communicate over USB. Some cameras are reported as external even though they are fixed to the device, such as a UVC camera built into a laptop. The code description states that the intent is to specify the location in the configuration file to correct such cases.
 
-### Classification of a new camera
+### New camera registration by location and configuration
 
 A new camera is a camera that has not yet been successfully registered in the current process. An internal candidate is a camera being considered for registration as an internal camera. A new camera with no location information at all is also handled as an internal candidate.
 
@@ -1229,11 +1232,11 @@ In the table below, the 'Situation' column is the state of the device's report a
 
 Even if the configuration file is invalid, the module `init` returns success (0). The error code does not reveal this, so you must check for the `HAL configuration file is not valid` log.
 
-### Classification at camera registration
+### Registration paths by ID history, location
 
 A previously seen camera is not reclassified, and even when registration is attempted, there is no notification if initialization fails.
 
-> Classification at camera registration  
+> Registration paths by ID history, location  
 > Adapter · Check camera identifier  
 > Config file not invalid  
 > Seen identifier  
@@ -1275,25 +1278,25 @@ A previously seen camera is not reclassified, and even when registration is atte
 > v5 · Adapter · Try internal registration  
 > v6 · Adapter · Do not register
 
-### How to check and what to do
+### Location configuration and registration checks for internal cameras
 
 If there is a camera to be treated as built-in, check the location entry in the configuration file with the development team. It is normal if the camera is registered as shown in the results in the table. If it is registered differently or there is no notification, check the configuration entry and the log.
 
-### When the device report and the configuration differ
+### Precedence between reported and configured locations
 
 If the device reports front or back and the configured value differs, the adapter uses the value reported by the device. The warning log left in this case is `Camera location does not match configuration file`. The configured value takes precedence when the device reports external.
 
-### When reconnecting
+### IDs, classification, and notifications on reconnection
 
 If a camera reconnects with the same camera identifier within the same process, it keeps its previous ID and classification. If there is a callback and re-registration succeeds, a `PRESENT` notification is sent even for a built-in camera.
 
 A camera classified as built-in does not increase the number of cameras reported by the adapter again, even when it reconnects. Removing a built-in camera does not send a `NOT_PRESENT` notification, and the reported number of cameras does not decrease either.
 
-## First checks and next action
+## Notification and opening failure diagnosis and release risks
 
 This section explains the information to secure first when there is no notification or opening fails, and the risks to review before release.
 
-### When the notification does not arrive
+### Registration logs for missing notifications
 
 Check whether the following logs are present. Each log tells you at which stage registration stopped.
 
@@ -1301,7 +1304,7 @@ Check whether the following logs are present. Each log tells you at which stage 
 - `Failed to initialize camera`: Camera initialization failed, so adding to the list and notification were skipped.
 - `HAL configuration file is not valid`: The configuration file is invalid and internal initialization was aborted. Even then, the module `init` returns success (0).
 
-### When opening fails
+### Checks by open error code
 
 Collect both the error code at the time of failure and the log just before it. The left column of the table below is the value the adapter returned for the open request, and the right column is what to check first.
 
@@ -1313,7 +1316,7 @@ Collect both the error code at the time of failure and the log just before it. T
 
 Do not conclude from the value `-EUSERS` alone that another app is using the camera. This is because several causes are converted to the same value.
 
-### Next action
+### Test records from connection through reconnection
 
 Ask the development team to run connection, notification, open, disconnection, and reconnection once, in that order, on the target product. Ask them to record the following items for each connection.
 
@@ -1324,14 +1327,14 @@ Ask the development team to run connection, notification, open, disconnection, a
 
 For the HAL ID to appear in the log, you must enable the HAL's Debug log. The Debug log is a record that captures details down to the internal operation of the program.
 
-### Risks to review before release
+### Risks of removal before callback registration or during use
 
 The following two risks must be reviewed before release.
 
 - If an external camera is disconnected before the notification callback is registered, the code has a path that performs an invalid memory access.
 - Safe shutdown when an open camera is disconnected is marked as remaining implementation work.
 
-## Before deciding to apply
+## Applicability and acceptance criteria for external camera support
 
 | What to check | In this chapter |
 | --- | --- |
@@ -1347,7 +1350,7 @@ The following two risks must be reviewed before release.
 
 For Vendors
 
-# Conditions and Stop Criteria for Simultaneous Raw and Preview Capture
+# Conditions and stop criteria for simultaneous Raw and preview capture
 
 Review copy
 
@@ -1356,7 +1359,7 @@ English translation · human review pending. Review states below refer to the Ko
 Receiving Raw and preview simultaneously means getting both the original sensor data and the image for on-screen display at once from a single camera. The sensor is the component that receives light and outputs image data, and the original data is called Raw. This section explains the criteria for judging whether the target board supports this image combination and when to stop applying it.
 
 <details open>
-<summary>Terms in this document: Raw, Sensor, ISP, Format, and 12 more</summary>
+<summary>Terms in this document: Raw, Sensor, ISP, Format, and 14 more</summary>
 
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -1364,6 +1367,7 @@ Receiving Raw and preview simultaneously means getting both the original sensor 
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
@@ -1373,13 +1377,14 @@ Receiving Raw and preview simultaneously means getting both the original sensor 
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## What you need for the judgment and the order of checks
+## Configuration stages and checks for stream combinations
 
 What is being determined is whether the desired video combination carries through to an actual camera configuration.
 
@@ -1414,13 +1419,13 @@ Check in the following order.
 3. Compare the configuration before and after calling `validate()`.
 4. Record the return value of `configure()`.
 
-## Receiving Raw and preview at the same time
+## Simultaneous Raw and preview restrictions on rkisp1 and imx8-isi
 
 Here we determine whether Raw and preview can be received at once from the same camera. The conclusion is that neither `rkisp1` nor `imx8-isi` can configure this combination.
 
 `imx8-isi` can return a candidate with two entries. However, it either makes both entries Raw or changes the Raw entry to a processed image format. So you must not conclude from the number of entries alone that simultaneous reception works.
 
-### Concepts for reading the comparison table
+### Output paths, ISI pipes, and video formats
 
 The ISP of `rkisp1` has output paths called the main path and the self path. The self path may or may not be present, depending on the configuration.
 
@@ -1432,7 +1437,7 @@ Formats for processed video include YUV types and RGB types. YUV represents colo
 
 `YUYV` is the name of one processed image format, and it is the format that Raw entries change to in the table.
 
-### Results of the two handlers
+### Adjustments by request order and addition method
 
 The left column of the table is the situation to check, and the other two columns are the results from each handler. The order inside the braces is the order in which the roles are requested.
 
@@ -1445,7 +1450,7 @@ The left column of the table is the situation to check, and the other two column
 | Added directly, Raw first | Only the one Raw entry remains | The format and size of all later entries are matched to Raw |
 | Additional constraint | Each path accepts different formats and sizes | With 2 or more entries, input width is limited to 2048 |
 
-### How to check on the board
+### Board tests for role requests and direct additions
 
 On the board, run both the role request test and the direct addition test. If the results match the table above, the two streams cannot be received at the same time.
 
@@ -1468,11 +1473,11 @@ Even if you did not change the candidate, you must call `validate()`. This is be
 
 `configure()` validates the configuration again. If the result is not `Valid`, it rejects it with `-EINVAL`. `-EINVAL` is an error meaning that the request content is incorrect.
 
-### Order of the two kinds of tests run on the board
+### Test paths by candidate and check results
 
 The direct-add test still proceeds even if the role-based request returns nullptr.
 
-> Order of the two kinds of tests run on the board  
+> Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  
 > Camera is acquired  
 > Candidate exists  
@@ -1512,13 +1517,13 @@ The direct-add test still proceeds even if the role-based request returns nullpt
 > v5 → v6 · Return value is not 0  
 > v6 · Tester · Stop test for that configuration
 
-### What to do depending on the result
+### Responses based on the need for simultaneous capture
 
 If simultaneous reception is mandatory, these two setups cannot meet the requirement.
 
 If it is not mandatory, you can consider alternating between setting the preview configuration and the Raw configuration. In that case, the switching time and the extent of the interruption on screen must be measured on the board.
 
-### Exceptions for `imx8-isi`
+### Stream limit and sensor output exceptions on imx8-isi
 
 The two-entry results in the table are the results when the stream limit is 2 or more. If the limit is 1, a request with two roles becomes `nullptr`, and a directly added second entry is cut off.
 
@@ -1529,19 +1534,19 @@ You must also check the following cases.
 - If processed video is the first entry and the sensor cannot produce a compatible YUV/RGB output, the result is `Invalid`.
 - If no suitable sensor size is found within the restricted width, the result is also `Invalid`.
 
-## <a id="d6-vendor-stream-limits"></a>Calculating the stream limit of the board
+## <a id="d6-vendor-stream-limits"></a>Per-camera stream limits by board configuration
 
 Here we determine the maximum number of streams that one camera on the target board can receive.
 
 The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform is a term that refers to the chip, board and drivers that use the camera, taken together. A driver is software that operates hardware.
 
-### Upper limit of `rkisp1`
+### rkisp1 limit by self path availability
 
 The Kernel is the central part of the operating system. The Kernel provides the connections between the devices that make up a camera as a media graph.
 
 `rkisp1` checks whether this graph has a `rkisp1_selfpath` entry. If it does, the upper limit is 2; if not, it is 1.
 
-### Upper limit of `imx8-isi`
+### imx8-isi allocation by pipe and camera counts
 
 `imx8-isi` divides the number of pipes by the number of cameras using integer division and discards the fractional part. It assigns to each camera the smaller of that value and 3.
 
@@ -1557,7 +1562,7 @@ In the table, matching is the step where a handler finds the devices it will tak
 | 8 | 3 | 2 | 6 are assigned and 2 are assigned to no camera |
 | 2 | 3 | None | More cameras than pipes, so device matching fails |
 
-### Checks and tasks
+### Scope of count checks and multi-camera retesting
 
 Check whether the board has a self path, the number of pipes and the number of cameras, and apply them to the rule above.
 
@@ -1567,7 +1572,7 @@ In `imx8-isi`, adding a camera can lower the upper limit of an existing camera. 
 
 These limits are rules of the two handlers, not limits of libcamera as a whole.
 
-## Raw and processed video on Raspberry Pi
+## Raw and processed stream mixing on Raspberry Pi
 
 Here you judge the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
 
@@ -1583,11 +1588,11 @@ In the table below, the left column is the situation to check, and the other two
 | Count exceeded | Truncates later entries and marks `Adjusted` | `Invalid` with 2 or more Raw or 3 or more processed video |
 | Raw size and format | No Raw entry remains if processed video is first | May be changed to match the sensor format |
 
-### Checks and tasks
+### Requested and resulting mixed configurations
 
 On the target board, add Raw and processed images directly. Then record the `validate()` status and the format and size of each entry. Compare the recorded results with the original request, entry by entry.
 
-### Platform differences and exceptions
+### Raw adjustments and failure conditions on VC4 and PiSP
 
 Passing the count check does not mean the configuration succeeds. If the sensor configuration does not fit or the device's format test fails, the result is `Invalid`. The size and format of processed video can also be adjusted.
 
@@ -1595,11 +1600,11 @@ VC4 and PiSP adjust the Raw format differently. PiSP changes Raw to a 16-bit fam
 
 A customer requirements document may specify the Raw bit depth and packing. Bit depth is the number of bits that represent one pixel value. Packing is the way pixel values are stored in memory. If the document includes these two, you must compare them with the values after `validate()`.
 
-## Distinguishing the counts and stop conditions
+## Count meanings and adoption stop decisions
 
 Here you judge whether to accept the result or to stop applying it.
 
-### What is counted
+### Role, stream configuration, buffer, and Request counts
 
 The meaning of "two" or "four" depends on what is being counted.
 
@@ -1616,17 +1621,17 @@ The table below shows what each value counts, with examples from an assumed prod
 
 Having 4 buffers does not mean you can receive 4 streams. Adding several `Request` objects does not increase the number of streams either.
 
-### How to check
+### validate result comparison and configure revalidation
 
 After modifying the candidate or adding an entry, call `validate()` and compare the result with the original request. `Adjusted` means that it can be configured but may differ from the request, so each entry must be checked.
 
 `configure()` validates the settings again. The `Camera` object, which represents one camera, rejects them with `-EINVAL` if the result of this recheck is not `Valid`.
 
-### Configuration recheck during configure
+### Configuration adjustment and Adjusted result on recheck
 
 In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.
 
-> Configuration recheck during configure  
+> Configuration adjustment and Adjusted result on recheck  
 > UML / Sequence  
 > Camera  
 > Config  
@@ -1643,7 +1648,7 @@ In this hypothetical case, configure rechecks a configuration whose earlier adju
 > v1 → v2 · When the check makes an adjustment  
 > v2 · Config · Return Adjusted
 
-### Stop conditions
+### Stop criteria for stream results and configure failures
 
 For a product, we recommend stopping if any of the following applies.
 
@@ -1657,13 +1662,13 @@ Some adjustments can be acceptable, such as when only the number of buffers incr
 
 Next, check the upper limit of the board, and fill in the five conditions above with the sizes and Formats that the product allows.
 
-### Cautions when using the verification tool
+### Limits of the --strict-formats check
 
 `cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
 
 However, it may fail to catch values that had already changed at the candidate creation step. So you must not rely on this option alone.
 
-## Before deciding to apply
+## Adoption checks for the target board
 
 | What to check | In this chapter |
 | --- | --- |
@@ -1679,7 +1684,7 @@ However, it may fail to catch values that had already changed at the candidate c
 
 For Vendors
 
-# Sensor Support Conditions and Setup Failure Checks for New Boards
+# Sensor support conditions and setup failure checks for new boards
 
 Review copy
 
@@ -1699,9 +1704,9 @@ A Sensor adoption check verifies whether the Sensor, the part that turns light i
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **bit depth**: The number of bits used to represent one pixel value.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **Field of view**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
@@ -1716,7 +1721,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## What you need for the adoption decision, and the order of checks
+## Readiness items and check order for sensor adoption
 
 This section explains the preparation items needed for the adoption decision, the relationships between the items, and the order of checking them.
 
@@ -1742,7 +1747,7 @@ The check order is as follows.
 4. Check the tuning file for the target platform.
 5. Check the required resolution and frame rate.
 
-## Meaning and limits of the support list
+## Scope of the supported sensor list
 
 This section explains what you can conclude when a sensor name is in the support list.
 
@@ -1770,7 +1775,7 @@ Even if you find the name in the list, check each of the five inspection items a
 
 The guidance says that Sensors not on the list can also be added if the Linux Kernel supports them. The amount of work required in that case must be checked separately.
 
-## <a id="d7-vendor-driver-requirements"></a>Driver checks and rejection of sensor initialization
+## <a id="d7-vendor-driver-requirements"></a>Missing driver information and sensor initialization failure
 
 This section explains how to determine whether the driver provides the information that libcamera needs to initialize the Sensor. Even a driver that has produced images with another program cannot be assumed to be safe. This is because libcamera has to read more information than just the Format.
 
@@ -1797,11 +1802,11 @@ If everything is normal, `CameraSensorRaw` reads the default crop area and the c
 
 If even one control is missing, an error is returned. In this case, a message saying that the Kernel driver needs to be fixed is left in the log. A log is a record of operations that a program leaves. Initialization also fails if either of the two crop regions cannot be read.
 
-### Driver checks in the RAW sensor implementation
+### RAW sensor crop query and control checks
 
 If the area query or mandatory control check fails, sensor initialization does not proceed.
 
-> Driver checks in the RAW sensor implementation  
+> RAW sensor crop query and control checks  
 > CameraSensorRaw · Query crop areas  
 > Initializing  
 > Query OK  
@@ -1847,7 +1852,7 @@ There is a difference between the documentation and the implementation. The driv
 
 There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no placement information, this implementation logs a warning and sets an error value. If it cannot read the areas, it substitutes default values.
 
-## Preparing gain conversion and image quality tuning
+## Sensor-specific gain conversion and platform-specific tuning
 
 This section explains what to prepare for brightness and image quality beyond the mandatory controls. Having a control, interpreting its value correctly, and tuning image quality are separate preparation items.
 
@@ -1867,7 +1872,7 @@ In the table below, the left column lists the items to review, and the right col
 
 Check for the helper and the tuning file by Sensor model name in the libcamera version you will use. Even if the files exist, you must evaluate image quality on the target board.
 
-## How far crop and binning requests are reflected
+## Effective scope of sensor mode requests
 
 This section explains whether you can assume that the requested sensor mode is selected as is.
 
@@ -1885,11 +1890,11 @@ Next, `applyConfiguration` of the Sensor implementation applies the configuratio
 
 If there is a properly matching format, the sensor implementation attempts to set the flips and the format. If the basic checks fail or there is no matching format, it returns `-EINVAL`. This value is an error meaning that the passed value or request is invalid.
 
-### How a sensor configuration is applied as a format
+### Bit depth and size matching to apply format
 
 Format selection matches the bit depth and output size, and does not reflect the analog crop or downscaling factors.
 
-> How a sensor configuration is applied as a format  
+> Bit depth and size matching to apply format  
 > Sensor implementation · Basic validity check  
 > Request configuration apply  
 > Pass  
@@ -1933,7 +1938,7 @@ Raspberry Pi uses the largest RAW output as the reference. If there is no RAW ou
 
 RkISP1 is the name of an ISP, and of its driver, found in some Rockchip chips and other hardware. An ISP is a processing unit that turns raw Sensor data into usable images. In libcamera, the pipeline handler of the same name is in charge of this ISP. This handler selects the Sensor Format after it assigns the paths through which images will be output.
 
-## Values that determine frame time
+## Frame time from blanking and pixel rate
 
 This section explains whether modes with the same output size can be assumed to have the same frame rate.
 
@@ -1961,11 +1966,11 @@ In this example, skipping and digital crop do not change the size. So the output
 
 fps means the number of frames per second.
 
-### Frame time calculation for an assumed mode
+### Frame time for assumed crop and binning mode
 
 This calculation assumes that there is no separate digital crop.
 
-> Frame time calculation for an assumed mode  
+> Frame time for assumed crop and binning mode  
 > UML / Activity  
 > Reviewer · Assume crop 3840×2160  
 > Hypothetical values  
@@ -1993,7 +1998,7 @@ Therefore, read the current `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, and `V4L2_CID_
 
 Take care when reading the Sensor timing information that `CameraSensorRaw` creates. The total length range in this information is built from the minimum and maximum blanking values. It does not represent the blanking currently in effect.
 
-## Passing configuration validation and failing to apply it
+## Differences between validation success and applied results
 
 This section explains whether a result that passed configuration validation can be regarded as successfully applied.
 
@@ -2003,11 +2008,11 @@ This section explains whether a result that passed configuration validation can 
 
 If it is `Valid`, it then calls `configure` of the pipeline handler. If this fails, that error value is passed on as is.
 
-### Applying configuration after validation
+### Camera validation and pipeline apply errors
 
 Even after validation passes, the pipeline apply stage can return a separate error.
 
-> Applying configuration after validation  
+> Camera validation and pipeline apply errors  
 > Camera · Call validate  
 > Access state check passed  
 > Valid  
@@ -2046,7 +2051,7 @@ The RkISP1 pipeline handler configures the links before the Sensor. A link is a 
 
 Raspberry Pi releases the Buffers before it configures the Sensor. A Buffer is memory that holds the data of one image. It also clears the `External` mark that was attached to the video outputs. No code that restores these after a failure is visible, so the released and cleared state may remain.
 
-## Comparing calculated values with the actual device
+## Measured checks of applied settings and frame time
 
 This section explains what to check, and in what order, when the calculated frame time differs from the value on the actual device. Before doubting the formula, first check that the conditions used in the calculation were actually applied to the device.
 
@@ -2056,11 +2061,11 @@ This section explains what to check, and in what order, when the calculated fram
 4. Read the current horizontal and vertical blanking and the pixel rate, then recalculate the frame time.
 5. Measure the interval between consecutive frames and compare it with the calculated value.
 
-### Comparing the actual device with calculated values
+### From request records to frame interval measurement
 
 This is the order of comparison to perform during adoption.
 
-> Comparing the actual device with calculated values  
+> From request records to frame interval measurement  
 > UML / Activity  
 > Reviewer · Record requested values  
 > After mode selection  
@@ -2090,7 +2095,7 @@ Also recording conditions that can affect the frame length, such as the exposure
 
 The `camera-sensor` test in libcamera cannot be used as evidence to confirm that the Sensor configuration is applied. This is because the test code has no `applyConfiguration` call. Therefore, confirm that the Sensor configuration is applied on the target board, following the order above.
 
-## Before deciding to apply
+## Conditions and success criteria for sensor adoption
 
 | What to check | In this chapter |
 | --- | --- |
@@ -2106,7 +2111,7 @@ The `camera-sensor` test in libcamera cannot be used as evidence to confirm that
 
 For Vendors
 
-# State Checks and Retry Decisions After Path Setup Failures
+# State checks and retry decisions after path setup failures
 
 Review copy
 
@@ -2136,7 +2141,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## What makes up a path and its normal state
+## Camera path components and conditions for a normal state
 
 The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.
 
@@ -2152,11 +2157,11 @@ To judge the result as correct, the required links must be enabled. The format r
 
 If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
-## Checking candidates, routes, links, and Formats
+## Candidate paths checked against actual device state
 
 What you need to decide here is whether the result that a path was found also matches the actual device state.
 
-### Difference between candidate paths and actual connections
+### Candidate paths versus link activation
 
 The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.
 
@@ -2168,11 +2173,11 @@ If, at the sink pad the search reached, only the route toward A is active, A is 
 
 If the search does not obtain an active route starting from that sink pad, all source pads become candidates. Therefore, inactive routes are not always excluded from the candidates.
 
-### Candidates by route query result
+### Link candidate selection from active formatter routes
 
 Illustrative configuration. Candidate selection is independent of whether links are enabled.
 
-> Candidates by route query result  
+> Link candidate selection from active formatter routes  
 > MediaPipeline · Query formatter active routes  
 > Formatter reached via a sink pad  
 > Only A active  
@@ -2193,7 +2198,7 @@ Illustrative configuration. Candidate selection is independent of whether links 
 > v2 · MediaPipeline · Only link A selected as candidate  
 > v3 · MediaPipeline · Expand both links A and B as candidates
 
-### Normal result and when to read it
+### Timing of ISI route, link and format setup
 
 ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.
 
@@ -2205,7 +2210,7 @@ If applying the routing table fails, camera acquisition also fails. If there is 
 
 Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
 
-### Three values to check
+### Route, link, and actual format criteria
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
 
@@ -2223,13 +2228,13 @@ The first column of the table below is the value to check, and the second column
 
 The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
 
-### Separate check of the color space
+### Color space omitted from format propagation checks
 
 The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.
 
 If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
 
-### Exceptions and cautions
+### Special cases in route fallback and color space conversion
 
 In the following cases, the search treats all source pads as candidates. The result is the same even if other sink pads have active routes.
 
@@ -2244,11 +2249,11 @@ V4L2 is the kernel interface that programs on Linux use to control video devices
 
 RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
 
-## <a id="d8-vendor-retry-and-test-trust"></a>Checks before retrying, and test results
+## <a id="d8-vendor-retry-and-test-trust"></a>Retry conditions and test coverage after setup failure
 
 What you need to decide here is whether it is acceptable to retry the same settings as they are.
 
-### State left after a failure
+### Partially applied settings and cached link state
 
 Assume that, in the earlier configuration example, the link on the Sensor side was enabled, but a failure occurred at the link on the `crossbar` side. `initLinks`, which enables the links in turn, returns an error without disabling the links it enabled earlier.
 
@@ -2258,7 +2263,7 @@ libcamera keeps its own stored copy of the link state. This stored value is call
 
 The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only `flags()` cannot reveal a device state that another party has changed.
 
-### Check order before retrying
+### Failure stage identification and device state requery
 
 Check in the following order.
 
@@ -2267,11 +2272,11 @@ Check in the following order.
 3. Compare the queried link state with the `flags()` values.
 4. Check how the handler you use treats links on retry.
 
-### Check order before retrying
+### Kernel query, cache check, recovery review
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
 
-> Check order before retrying  
+> Kernel query, cache check, recovery review  
 > UML / Activity  
 > Developer · Check failed step and return  
 > value  
@@ -2297,7 +2302,7 @@ A recommended inspection order, not a recovery procedure that the code performs 
 > v3 → v4 · Review recovery method  
 > v4 · Developer · Check how handler resets links
 
-### Meaning of the result and what to do
+### Recovery from mismatched cached and device link states
 
 `initLinks` skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only `initLinks` may not enable that link again.
 
@@ -2307,7 +2312,7 @@ This method uses `disableLinks` to disable all changeable links, which brings th
 
 However, `disableLinks` applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.
 
-### How to read the test results
+### Test-specific coverage and unexecuted checks
 
 Each test checks a different scope, so trust a test result only within that scope. For example, the `color-space` test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.
 
@@ -2319,13 +2324,13 @@ On your own company's board, you should make each of the following three a separ
 - Inactive route
 - Format that differs only in color space
 
-### Differences between handlers and cautions about configuration failure
+### Handler-specific residual state and limits of object state
 
 The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
 
 If `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
 
-## Before deciding to apply
+## Conditions and success criteria for path adoption
 
 | What to check | In this chapter |
 | --- | --- |
@@ -2341,7 +2346,7 @@ If `configure` fails, the state of the camera object is not updated. Even if the
 
 For Vendors
 
-# Buffer Responsibilities and Acceptance Checks for Missing First Frames
+# Buffer responsibilities and acceptance checks for missing first frames
 
 Review copy
 
@@ -2350,7 +2355,7 @@ English translation · human review pending. Review states below refer to the Ko
 A frame buffer is the memory that holds the data for one image captured by the camera. When applying this buffer to a UVC camera, which follows the communication standard for video devices such as USB webcams, you can determine the acceptance conditions, the responsibility for reclaiming buffers after a failure, and the actual values to request from the supplier.
 
 <details open>
-<summary>Terms in this document: Buffer, USB, UVC, Format, and 4 more</summary>
+<summary>Terms in this document: Buffer, USB, UVC, Format, and 5 more</summary>
 
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
@@ -2358,6 +2363,7 @@ A frame buffer is the memory that holds the data for one image captured by the c
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
 
@@ -2365,11 +2371,11 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Conditions required up to receiving the first frame
+## Prerequisites and buffer responsibility for first-frame waiting
 
 This section explains the conditions under which you can wait for the first frame after configuration succeeds, and who is responsible for the Buffers. A frame is a single captured video image.
 
-### Relationship between configuration and buffers
+### Stream configuration versus buffer memory
 
 The application is the program that uses the camera. A stream is one output through which the camera sends out video. The application first sets the stream's resolution and pixel Format (the way pixels are represented as data).
 
@@ -2379,7 +2385,7 @@ Successful configuration means that the Format, size, and Buffer count have been
 
 A separate Buffer object called `FrameBuffer` holds the actual memory location. Video data is stored in one or more memory regions, and these regions are called planes. Each plane has `fd`, `offset`, and `length`. `fd` is a number that refers to the memory, `offset` is the start position within that memory, and `length` is the length of the region.
 
-### Order in the normal case
+### UVC slot preparation, stream start and buffer queuing
 
 The `UVC handler` is in charge of UVC cameras. A handler is a libcamera component that does the processing suited to a type of device, and libcamera is a library for working with cameras.
 
@@ -2391,11 +2397,11 @@ To wait for the first frame, the following three steps must succeed in order.
 
 `FrameBufferAllocator` is an optional allocator that an application can use to create buffers. Even when you use buffers created by this allocator, UVC only prepares the requested number of `DMABUF` slots at start. `DMABUF` is a method where the device receives and uses memory shared through an `fd`. Each buffer's `fd` is passed when the buffer is queued. So even if allocation and start succeed, a problem with a buffer itself can show up at queueing.
 
-### Conditions up to waiting for the first frame
+### Buffers and stream start needed for queuing
 
 You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.
 
-> Conditions before waiting for first frame  
+> Buffers and stream start needed for queuing  
 > Application · A / Apply configuration  
 > After camera acquired  
 > Format finalized  
@@ -2427,13 +2433,13 @@ You can wait for the first frame only after buffer allocation and stream start a
 > v4 → v5 · Success  
 > v5 · UVC handler · Pass fd and queue
 
-### How to check
+### Return values and error logs by stage
 
 A request is a unit of work that holds the Buffers and control values to use for capture. The application submits a request with `Camera::queueRequest`. Even if this function returns 0, it does not mean that queueing to the device succeeded. This is because the function passes the request to the handler side for processing and returns immediately.
 
 Ask the supplier for the return values and error logs of allocation, import, start, and queueing. Each step must succeed before you can wait for the first frame. If there is a record of a failure, identify at which step it failed.
 
-### Responsibilities to decide first
+### Owners of buffer supply, deletion and reclamation
 
 First settle the following three things with the supplier.
 
@@ -2441,11 +2447,11 @@ First settle the following three things with the supplier.
 2. It determines who deletes the buffers. The application owns the buffers that the allocator created. A Buffer that has been queued and has not yet completed must not be deleted. The allocator's release function `free` does not check whether a Buffer is in use, so the application must enforce this itself.
 3. Decide who reclaims external Buffers. This must be stated in the supplier-side contract.
 
-## Checking the plane layout
+## Plane layouts acceptable to the device
 
 This section explains how to determine whether the device can accept the plane layout of a Buffer.
 
-### How to read the layout
+### Contiguity by first offset, lengths and shared memory
 
 Multiple planes can use the same `fd` and separate their positions with `offset`. The planes of `FrameBuffer` correspond to the color components of the pixel Format. The number of V4L2 planes that the device Format requires can differ from this. V4L2 is the interface through which programs on Linux work with video devices.
 
@@ -2458,13 +2464,13 @@ The table below is a simplified example of 640×480 video with a brightness comp
 | Layout with gaps | 0 | 10 | 0 | 307200 | 307200 |
 | Layout with gaps | 1 | 10 | 311296 | 153600 | 464896 |
 
-The adjacent layout is judged contiguous because the second `offset` equals the first `length`. The layout with a gap is judged non-contiguous because 4096 bytes are left empty. The result of this judgment is stored in the Buffer. Being non-contiguous alone does not make Buffer creation fail.
+Planes are judged contiguous only if the first plane's `offset` is 0 and each later plane's `offset` equals the sum of the `length` values of all preceding planes. Each plane's `fd` must also be the same as the first plane's `fd`, or, if they differ, the two `fd` values must have the same inode. An inode is a number that identifies the object that `fd` refers to, so even if the `fd` values differ, they count as the same memory when the inode is the same. The adjacent layout is judged contiguous because the first `offset` is 0, the second `offset` equals the first `length`, and both planes refer to the same memory. The layout with a gap is judged non-contiguous because 4096 bytes are left empty. The result of this check is stored in the buffer. Non-contiguity alone does not make buffer creation fail.
 
-### Example of a plane layout with gaps within the same fd 10
+### Memory positions of planes and a gap within one fd
 
 The connecting lines do not show processing order or time order. They show the order of memory positions within the same fd 10. Plane 1 ends at 464896. These values are illustrative examples and were not measured on a real device.
 
-> Example plane layout with gap in same fd 10  
+> Memory positions of planes and a gap within one fd  
 > UML / Activity  
 > Plane 0 · offset 0  
 > length 307200  
@@ -2483,7 +2489,7 @@ The connecting lines do not show processing order or time order. They show the o
 > v2 → v3 · Adjacent in memory  
 > v3 · Plane 1 · offset 311296
 
-### Results by device Format
+### V4L2 plane-count checks and offset forwarding limits
 
 The next result depends on the number of V4L2 planes in the device format.
 
@@ -2492,7 +2498,7 @@ The next result depends on the number of V4L2 planes in the device format.
 
 Therefore, passing the check alone must not be taken to mean that the driver (the software that operates the device) interprets the position of the second plane correctly.
 
-### How to check and what to do
+### Vendor confirmation of plane values and offset support
 
 Ask the supplier to confirm the following three things.
 
@@ -2502,11 +2508,11 @@ Ask the supplier to confirm the following three things.
 
 If the device Format has one plane and the Buffer has a gap, queuing is rejected. If there are two planes, decide only after also checking whether a nonzero `offset` is supported.
 
-## Checking the Buffer count
+## Requested buffer count handling by handler
 
 This section explains the criteria for deciding whether the requested number of buffers is used as is. The result depends on the handler responsible for the camera.
 
-### Minimum count for RkISP1
+### RkISP1 minimum of four buffers
 
 The number 4 is not a minimum that applies to all cameras. This value is `kRkISP1MinBufferCount` of RkISP1. RkISP1 is the name of the image processing unit built into some Rockchip chips, and of its driver.
 
@@ -2514,7 +2520,7 @@ The RkISP1 path internally uses parameter buffers, which hold processing setting
 
 If you request 3 from RkISP1, configuration validation does not accept this as valid unchanged, and raises it to 4 when adjusting. A value of 4 or 5 is not adjusted by this condition. Generating the default configuration also sets 4.
 
-### Count handling in UVC
+### UVC requested count and driver allocation
 
 The UVC path uses the `bufferCount` of the stream configuration as it is. The results of requesting buffer slots from the device are as follows.
 
@@ -2523,15 +2529,15 @@ The UVC path uses the `bufferCount` of the stream configuration as it is. The re
 
 During import, a cache is created that records the link between buffer numbers and memory. The size of this cache is the requested count, not the number the driver allocated.
 
-### How to check
+### Comparison with the vendor-supported count range
 
 Ask the supplier to confirm the supported minimum and maximum counts and the number actually allocated. If fewer are allocated than requested, a `-ENOMEM` failure occurs, so compare the requested count with the supplier's supported range.
 
-## Values usable from the completion result
+## Usability conditions for completed image data and metadata
 
 This section explains the criteria for deciding whether the image and additional information of a completed buffer may be used. Receiving a completion notification does not mean that both can be used.
 
-### Status value
+### Valid fields and image handling by status
 
 A Buffer has the image and also metadata, which is the completion information. `status` is the completion status, `sequence` is the frame sequence number, and `timestamp` is the capture time. `bytesused` is the number of bytes that the data occupies in a plane.
 
@@ -2544,13 +2550,13 @@ Check `status` first. In the table below, depending on the state in the first co
 | `FrameCancelled` | `status` | Not used. |
 | `FrameStartup` | All fields | It is recommended not to consume it. |
 
-### How to check and what to do
+### Request completion versus buffer success
 
 A Buffer with a normal image has `status` equal to `FrameSuccess`. For any other status, follow the handling method in the table.
 
 Confirm with the supplier and the application owner that Buffer success is not judged only from the notification that the request has completed.
 
-### Exceptions when reading values
+### Timestamp validity, metadata lifetime and bytesused scope
 
 `SensorTimestamp` is the capture time stored in the request metadata. UVC fills this item with the buffer's `timestamp` without checking `status`. So do not assume a value is valid just because it is present. Check the buffer's `status` first, then use the value.
 
@@ -2558,11 +2564,11 @@ Buffer metadata is valid from the time the Buffer completes. It is no longer val
 
 `bytesused` includes the padding bytes added to each line of the image (line padding). In compressed formats, this value can differ from frame to frame.
 
-## <a id="d9-vendor-failure-recovery"></a>State left after a failure and reclaim responsibility
+## <a id="d9-vendor-failure-recovery"></a>Residual state and buffer reclamation after failures
 
 This section explains what remains at each failure point, and who must reclaim the buffers and when. The remaining state differs from point to point, so responsibility is also assigned per point.
 
-### State by failure point
+### Cache, queue record and notification duties by failure point
 
 The cache records the link between the device's Buffer numbers (indexes) and memory, and whether each is in use. `memoryType_` is the memory type value that the device object remembers. The queue record is the list of buffers that have entered the device queue.
 
@@ -2578,11 +2584,11 @@ The table below shows, in order, the failure point, the state left in UVC at tha
 | Queuing failure (`-EINVAL` from the plane check, `VIDIOC_QBUF` error, and so on) | `queueBuffer` returns a negative value. The index taken from the cache is returned, and the cache is kept. The common processing code cancels the request. | The application must reclaim the Buffers after it receives `requestCompleted`. |
 | Stream stop failed | The cache is released, but if buffers remain in the queue, the queue record remains. `FrameCancelled` completion notifications for the remaining buffers are not raised by `streamOff`. | You must define the conditions for reclaiming Buffers without depending on completion notifications, and recovery procedures such as whether to reopen the device. Do not assume that reopening the device will recover it. |
 
-### State left at each failure point
+### Leftover state on import/start/queue/stop
 
 The four branches are different failures. They are not steps that happen in order.
 
-> State left at each failure point  
+> Leftover state on import/start/queue/stop  
 > UVC buffer lifecycle · Identify failure point  
 > Error occurred  
 > Import  
@@ -2611,7 +2617,7 @@ The four branches are different failures. They are not steps that happen in orde
 > v1 → v5 · Stop  
 > v5 · UVC buffer lifecycle · Cache released, queue records remain, no cancel notification
 
-### Notification order on a queuing failure
+### Buffer and request completion notices after queuing failure
 
 A queuing failure cannot be detected from the return value of `Camera::queueRequest`. If the handler returns an error while putting a request into the device, the common processing code shared by all handlers cancels the request and sends notifications in the following order.
 
@@ -2621,7 +2627,7 @@ A queuing failure cannot be detected from the return value of `Camera::queueRequ
 
 Therefore, even if you receive the buffer completion notification first, keep the request and the Buffer until you receive `requestCompleted` for that request. If an earlier request is still outstanding, the notification is delayed accordingly.
 
-### Cancellation on stop, and stop failure
+### streamOff cancellation scope and stop-failure recovery limits
 
 Cancellation on a queuing failure differs from cancellation by `streamOff`. If queuing fails, the common processing code cancels that request even if the stream is not stopped. On stop, `streamOff` directly cancels the buffers already queued in the device queue.
 
@@ -2631,7 +2637,7 @@ In addition, `Camera::stop` checks that no requests remain before it returns. If
 
 Reopening the device is not a recovery method with a guaranteed effect. Therefore, the acceptance procedure does not assume that reopening alone achieves recovery.
 
-## Actual values to obtain before acceptance
+## Real-device records required for acceptance
 
 This section explains the records to obtain from the supplier in order to make the acceptance decision. Knowing how the code behaves must be kept distinct from confirming the result on an actual device.
 
@@ -2646,7 +2652,7 @@ A completed Buffer with a normal image has `status` equal to `FrameSuccess`. If 
 
 If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
 
-## Before deciding to apply
+## Agreements and success criteria for adoption
 
 | What to check | In this chapter |
 | --- | --- |
@@ -2662,7 +2668,7 @@ If a test result is marked skipped (SKIP), it is neither a pass nor a failure. D
 
 For Developers
 
-# CameraManager List Creation and Acquisition Failure Paths
+# CameraManager list creation and acquisition failure paths
 
 Review copy
 
@@ -2692,7 +2698,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## The participants and how they are connected
+## Object relationships for camera discovery, registration, and use
 
 `CameraManager` is the entry point object through which a program makes its first request to libcamera. libcamera is an open source library for handling cameras. This object finds devices and manages the camera list.
 
@@ -2712,7 +2718,7 @@ When a handler finds a device to take charge of, it creates a `Camera` object an
 
 The `CameraSession` object is responsible for choosing one camera and using it.
 
-## Order of normal operation
+## Normal flow from manager startup to shutdown
 
 Normal operation begins with starting the manager. If the start succeeds, the program reads the list and selects a camera.
 
@@ -2731,17 +2737,17 @@ Shut down: stop the manager last
 
 Here, an ID is a name that distinguishes one camera from other cameras.
 
-## Initialization notification and query timing
+## Initialization notification and list query timing
 
 `start()` is the function that starts the manager. The thread that calls this function is different from the manager thread that initializes the devices.
 
 So `start()` waits for a notification that initialization has finished. This is to keep the calling thread from reading the list too early.
 
-### Initialization completion notification
+### Notification between the calling and manager threads
 
 The management Thread in the diagram below refers to the manager Thread.
 
-> Initialization completion notification  
+> Notification between the calling and manager threads  
 > UML / Sequence  
 > Caller  
 > Manager  
@@ -2772,17 +2778,17 @@ A successful `start()` does not mean that all devices are ready. A device that b
 
 Therefore, a program that must not miss added devices should also consider the `cameraAdded` notification. With this notification, a function connected in advance is called when a camera is added. That function should not do work that blocks for a long time.
 
-## Paths that produce an empty camera list
+## Conditions for an empty camera list
 
 `cameras()` is the function that returns the manager's camera list. This function does not search for devices again. It only copies the current list while holding a lock.
 
 Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
 
-### Output path for an empty camera list
+### Empty-list output after successful startup
 
 If the manager starts successfully, `CamApp` prints the list heading and then prints the items of the copy one by one.
 
-> Output path for an empty camera list  
+> Empty-list output after successful startup  
 > UML / Activity  
 > CamApp · Camera manager startup  
 > Successful start call during initialization  
@@ -2815,11 +2821,11 @@ In contrast, `createPipelineHandlers()`, which carries out handler matching, has
 
 The manager Thread stores the result of `init()` in a value called `status_`, and sends the notification after releasing the lock. The calling Thread finishes waiting and reads this value.
 
-### Boundaries up to an empty list
+### Camera list initialization, query, and shutdown flow
 
 Even if the start succeeds, the list is empty if there is no registered camera. This diagram is a code path.
 
-> Startup wait and enumeration  
+> Startup wait and device enumeration  
 > 01 CamApp caller thread · Call start()  
 > Always  
 > Calling thread waits  
@@ -2863,7 +2869,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 
 The function that attempts matching is `match()`. The manager takes one factory, creates a new handler on each attempt, and calls this function. If `true` is returned, it creates yet another handler and tries again. If `false` is returned, it ends the loop for that factory.
 
-> Handler matching and registration  
+> Handler matching and camera registration  
 > 04 manager thread · A / Repeat match() attempts  
 > Scan OK, factory exists  
 > Register camera  
@@ -2905,7 +2911,7 @@ After the notification, the manager thread behaves differently depending on the 
 
 The calling thread calls `exit()` when it requests the manager thread to exit, and `wait()` when it waits for it to end. It calls them inside `start()` when initialization has failed, and inside `CameraManager::stop()` during normal shutdown.
 
-> Initialization result handling  
+> Execution branches by initialization result  
 > 06 manager thread · Set, unlock, then notify  
 > Fail -ENODEV, success 0  
 > Completion condition met  
@@ -2957,7 +2963,7 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 
 If initialization fails, the error is printed after confirming that the manager thread has ended.
 
-> Initialization failure path  
+> Thread exit and error output on init failure  
 > 08 manager thread · Notify,  
 > cleanup(), exit  
 > Init failed, has scanner  
@@ -2978,7 +2984,7 @@ If initialization fails, the error is printed after confirming that the manager 
 
 If it succeeds and `-l` was specified, it prints the number and name for each item of the copy.
 
-> Camera list output  
+> List copy and entry output  
 > UML / Activity  
 > 11 CamApp caller thread · Print list heading  
 > Init OK, -l given  
@@ -3005,7 +3011,7 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 
 When an exit request is received, `exec()` ends, and the manager thread runs `cleanup()` and then terminates.
 
-> Run and shutdown after success  
+> Shutdown request handling in the manager thread  
 > 14 manager thread · Notify,  
 > then run exec()  
 > Initialization succeeded  
@@ -3038,7 +3044,7 @@ This table does not cover all causes. An empty list alone does not tell you whic
 
 There is one more caveat for the UVC handler. If initialization of a candidate device fails and `match()` returns `false`, the loop for the `uvcvideo` factory ends. Later UVC candidates are therefore not tried in that call.
 
-## Registered handlers and an empty list
+## Handler factory discovery logs and an empty list
 
 DEBUG is a log level that records the program's internal behavior in detail. Logs at this level may show handler names even though there is not a single camera.
 
@@ -3050,11 +3056,11 @@ Available cameras:
 
 This result is not a contradiction. `Found registered` is a record that a factory that can be tried was found, and it is logged before `match()` is called. This message is printed on the path where no preference list, which sets the names and order of the handlers to try, is configured.
 
-### Factory discovery versus camera registration
+### From UVC factory discovery to match success
 
 For a camera to come into existence, several steps must succeed even after the factory is found. Inside `match()`, the UVC handler takes charge of the device, initializes the data, and then requests camera registration.
 
-> Factory discovery versus camera registration  
+> From UVC factory discovery to match success  
 > UML / Activity  
 > CameraManager · Registered UVC factory  
 > discovery  
@@ -3091,7 +3097,7 @@ The absence of the two lines alone does not tell you why `match()` did not succe
 
 `vimc` is a virtual media driver used for testing without a real camera. A record that a factory with this name was found does not mean that a `vimc` device exists.
 
-## <a id="d10-selection-acquire-fork"></a>Camera selection and acquisition failure
+## <a id="d10-selection-acquire-fork"></a>Camera object selection and access acquisition failure
 
 `CameraSession` first selects a camera object, and acquires it only after selecting it. The two stages have different failure messages.
 
@@ -3121,11 +3127,11 @@ If session creation fails, `CamApp` prints `Failed to create camera session` and
 
 The destructor of `CameraSession` calls `release()`, which gives back the right of use, if there is a camera object in `camera_`.
 
-### Where selection failure and acquisition failure diverge
+### Selection, acquisition, and configuration failure branches
 
 The acquisition branch is a code path.
 
-> Camera selection and acquire call  
+> Camera lookup and acquire call  
 > 01 CameraSession · Find by number or ID  
 > Try ID if number fails  
 > No object  
@@ -3157,7 +3163,7 @@ The acquisition branch is a code path.
 > v5 · 13 CamApp · Print error, -EINVAL  
 > v4 · 04 Camera · Check connection, state
 
-> State check and device acquisition  
+> State checks and handler device acquisition  
 > 04 Camera · A / Check connection, state  
 > Always  
 > Rejected by checks  
@@ -3201,7 +3207,7 @@ The acquisition branch is a code path.
 > v5 · 07 PipelineHandler · Unlock media devices  
 > v6 · 08 PipelineHandler · ++useCount\_, return true
 
-> Acquisition result handling  
+> Follow-up processing by acquisition result  
 > 07 PipelineHandler · Unlock  
 > media devices  
 > Lock fail/acq fail at 0  
@@ -3237,7 +3243,7 @@ The acquisition branch is a code path.
 > v6 · 13 CamApp · Print error, -EINVAL  
 > v5 · 11 CameraSession · Create, apply, validate
 
-> Configuration and session validity  
+> Stream configuration results and session cleanup  
 > 11 CameraSession · A / Create, apply, validate  
 > Acquisition succeeded  
 > Configuration failed  
@@ -3293,7 +3299,7 @@ Therefore, `-EBUSY` alone cannot establish that another Process has occupied the
 
 A number in the list is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, even if you have already obtained an object from the list, a later successful acquisition is not guaranteed.
 
-## Right of use and responsibility for release
+## Camera access stages and release responsibility
 
 Three stages can each be called "occupancy", so do not mix them up.
 
@@ -3371,7 +3377,7 @@ The destructor of `CameraSession` calls `release()` based on whether a camera ob
 
 However, in a program where several users share the same `Camera` object, it is safer to design it so that the side that failed to acquire does not call release.
 
-## Before changing the code
+## Checks for changing acquisition error logs
 
 | What to check | In this chapter |
 | --- | --- |
@@ -3387,7 +3393,7 @@ However, in a program where several users share the same `Camera` object, it is 
 
 For Developers
 
-# Tracing Factory Registration, match() Loops and Device Release
+# Tracing factory registration, match() loops and device release
 
 Review copy
 
@@ -3429,9 +3435,9 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Objects involved and the overall flow
+## Handler-related objects and processing flow
 
-### Objects and their connections
+### Roles of the manager, enumerator and handler
 
 libcamera is a library that handles cameras. Within it, the object that finds devices and manages the camera list is `CameraManager`, called the manager below. The manager works on a dedicated thread. A thread is a flow that runs tasks in order inside a running program.
 
@@ -3445,7 +3451,7 @@ The object in charge of the handling that differs for each device type is the pi
 
 When the handler finds a device to take on, it creates a `Camera` object. The application uses the camera through this object.
 
-### Order of normal operation
+### Normal flow of registration, use and release
 
 1. The factory is registered in the factory list.
 2. The manager enumerates devices. Enumeration is the task of examining the system's devices and making a list of them.
@@ -3478,13 +3484,13 @@ Placing device-specific processing in handlers follows the design intent of sepa
 
 However, using a static variable does not guarantee the registration order **between** factories. Duplicate factory names are not checked either.
 
-### Factory registration and later lookup
+### Handler creation by registration and lookup
 
 How the manager later looks up the registered factories depends on the settings. The setting value that lists the names and order of the handlers to try is called the priority list below.
 
 If there is a priority list, factories are looked up by the names in the list. If there is no list, all factories are tried in registration order. The figure below shows only the path with a priority list.
 
-> Factory registration and later lookup  
+> Handler creation by registration and lookup  
 > UML / Activity  
 > Static factory · Request self-registration  
 > When the static object is constructed  
@@ -3535,11 +3541,11 @@ After one factory is selected, the manager attempts matching. Matching is the st
 
 Repeated matching means repeatedly creating a new handler from the same factory and matching with it. When a match fails once, the repetition ends, and processing moves to the next name or the next factory.
 
-### Factory selection
+### Attempt paths with or without a preference list
 
 When repeated matching ends, the next name or next factory is tried. The path with a list does not fall back to the all-factories path.
 
-> Factory selection  
+> Attempt paths with or without a preference list  
 > Manager · Check list value  
 > Enumeration OK  
 > Present  
@@ -3586,7 +3592,7 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 
 `init()` returns 0 even if no matching succeeds.
 
-## Repeated matching
+## Repeated matching with new handlers
 
 Matching is performed by the handler's `match()` function, which returns the result as `true` or `false`.
 
@@ -3609,11 +3615,11 @@ The typical flow is as follows.
 
 The reason for repeating is written in a source comment. If there are several devices for the same pipeline, the intent is to create one handler per device to handle them.
 
-### Repetition and exit
+### Retry or exit based on the match() result
 
 There is no upper limit on the number of iterations.
 
-> Repetition and exit  
+> Retry or exit based on the match() result  
 > Factory · A / Create new handler  
 > Factory selected  
 > Call  
@@ -3660,11 +3666,11 @@ The object that holds the search conditions is `DeviceMatch`. The conditions are
 3. For each regular expression, the entities are checked one by one. A match on only part of the name counts as a match.
 4. If everything passes, the result is `true`.
 
-### Device decision
+### Branches for busy, driver and entity checks
 
 If there are no more candidates, the search result is nullptr.
 
-> Device decision  
+> Branches for busy, driver and entity checks  
 > Enumerator · Check  
 > reservation  
 > Candidate exists  
@@ -3712,7 +3718,7 @@ The last rule applies even if the second entity has no node. This is because it 
 | Only no node | Fails because there is no valid match |
 | Has node, has node | Fails with a duplicate match error |
 
-## Reservation and locking
+## Device reservation and process locking
 
 Acquisition and locking have similar names but are different steps. Acquisition means leaving a mark during matching that the device is in use. Locking means preventing use by another Process when a camera is acquired. A Process is one running program.
 
@@ -3720,7 +3726,7 @@ The function in charge of acquisition is `MediaDevice::acquire()`. This function
 
 The function in charge of locking is `MediaDevice::lock()`. This function places a lock between Processes. It uses the `lockf` function, which locks or unlocks a file or device.
 
-### Acquisition during matching
+### Device reservation during matching
 
 `acquireMediaDevice()` acquires the device found by the search. Only a successfully acquired device is kept in the handler's device list. When the handler is destroyed, the destructor calls the device's `release()` to release the acquisition.
 
@@ -3739,11 +3745,11 @@ Do the camera-specific preparation with acquireDevice()
 
 If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
 
-### Camera acquisition
+### Locking and camera preparation by use count
 
 If it fails on first use, the locks are released; if already in use, the existing locks are kept.
 
-> Camera acquisition  
+> Locking and camera preparation by use count  
 > handler · A / Check use count  
 > State check passed  
 > First use  
@@ -3780,11 +3786,11 @@ If it fails on first use, the locks are released; if already in use, the existin
 > v4 · handler · Increment use count  
 > v5 · handler · Return failure
 
-### Release
+### Unlocking on the final camera release
 
 When the application calls `Camera::release()`, `PipelineHandler::release()` runs only for an acquired camera. The lock is released only on the last release, where `useCount_` was 1. Even then, the claim is kept.
 
-### Exception
+### Limits of lock checks and failure return values
 
 `busy()`, which reads the claim mark, does not check the lock. Therefore, the device search does not check for locks held by other processes.
 
@@ -3794,7 +3800,7 @@ On a running camera, `Camera::release()` returns `-EBUSY`.
 
 The `-EBUSY` returned by `Camera::acquire()` does not pin down the cause. The same value can result if the camera state check rejects the call or if `acquireDevice()` fails.
 
-## RkISP1 branches
+## RkISP1 match success conditions
 
 `PipelineHandlerRkISP1` is the handler in charge of rkisp1 devices. This handler's `match()` does not return `true` just by finding a device; it must create at least one camera.
 
@@ -3818,11 +3824,11 @@ The Hardware revision in step 2 is a value that indicates the version of the har
 
 The last function in the table, `createCamera()`, creates the camera for one sensor. If it succeeds to the end, it creates a `Camera` that has the sensor's ID. An ID is a name or number that distinguishes a target. It then calls the `registerCamera()` function, which registers the camera, and returns 0.
 
-### RkISP1 decision
+### Common initialization and per-sensor creation outcomes
 
 Common initialization includes checking the revision, opening nodes, and initializing paths.
 
-> RkISP1 decision  
+> Common initialization and per-sensor creation outcomes  
 > RkISP1 · Device reservation  
 > Call match  
 > Failure  
@@ -3879,11 +3885,11 @@ A virtual handler with no claimed device skips step 2.
 
 On the manager thread, `addCamera()` locks the mutex that protects the list and compares camera IDs. If the ID is new, it stores the camera in the list. After that, it unlocks the mutex and emits the `cameraAdded` signal.
 
-### Duplicate ID branch
+### ID check and return without a result
 
 Neither branch reports the result to the handler.
 
-> Duplicate ID branch  
+> ID check and return without a result  
 > Manager · Compare ID  
 > Call registerCamera  
 > New ID  
@@ -3906,11 +3912,11 @@ Neither branch reports the result to the handler.
 > v3 → v4 · Return  
 > v4 · handler · Proceed, result unknown
 
-### Call and return for a duplicate ID
+### Rejected duplicate cameras and apparent success
 
 If the ID is a duplicate, `addCamera()` only logs an error and returns.
 
-> Call and return for a duplicate ID  
+> Rejected duplicate cameras and apparent success  
 > UML / Sequence  
 > Handler  
 > Manager  
@@ -3952,11 +3958,11 @@ The handler records the camera weakly, so no circular ownership arises between t
 
 The deleter of `Camera` checks the current thread. If it is the thread the camera belongs to, it deletes the camera immediately. Otherwise, it uses `deleteLater()` to request that the owning thread delete it later. This method is deferred deletion.
 
-### Deletion path
+### Thread-dependent deletion and handler reference release
 
 If another camera still holds the same handler, the device is not returned.
 
-> Deletion path  
+> Thread-dependent deletion and handler reference release  
 > Deleter · Check thread  
 > Last camera reference released  
 > Same  
@@ -3984,7 +3990,7 @@ If another camera still holds the same handler, the device is not returned.
 > v4 → v5 · If last  
 > v5 · handler · Return device
 
-### From last reference to device return
+### From manager stop to device return
 
 The `cleanup()` function, which cleans up the manager, works in the following order.
 
@@ -3995,7 +4001,7 @@ The `cleanup()` function, which cleans up the manager, works in the following or
 
 According to a source comment, this order is intended to ensure that all cameras are deleted before the enumerator deletes the media devices. The Event loop is not running at this point, so deferred deletion must be processed directly. An Event loop is a repeated task in which a thread takes arriving events and messages one by one and processes them.
 
-> From last reference to device return  
+> From manager stop to device return  
 > UML / Activity  
 > Handler · Claim the device  
 > Obtained during device matching  
@@ -4033,7 +4039,7 @@ A camera that still has external references is not deleted even by this procedur
 
 When a device is disconnected, the handler's `disconnect()` function notifies the cameras of the disconnection. This function moves the list of weak references into a local vector and then iterates over it. According to the comment, this is to avoid accessing the member again, because the handler can be destroyed during the iteration.
 
-## Test coverage
+## Coverage of duplicate ID, device initialization and hotplug tests
 
 Having a test is different from having verified a risk. The table below distinguishes what each test checks.
 
@@ -4055,7 +4061,7 @@ The fake handler of `CameraIdTest` does not use a media device, and returns `fal
 
 Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. root privileges are the highest administrator privileges on Linux, which allow changing all settings and devices of the system.
 
-## Before changing the code
+## Impact and regression testing of duplicate ID changes
 
 | What to check | In this chapter |
 | --- | --- |
@@ -4071,7 +4077,7 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 
 For Developers
 
-# CameraHalManager notification and open flows with failure causes
+# Camera notification, open and removal flows with failure conditions
 
 Review copy
 
@@ -4104,7 +4110,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Objects involved and the overall flow
+## Object responsibilities between libcamera and Android
 
 libcamera is software that handles cameras. The Android framework is the Android-side code that requests cameras from the adapter and receives the adapter's notifications. This adapter operates in the position of the HAL. The HAL is the hardware abstraction layer that connects the Android framework and the camera implementation.
 
@@ -4140,7 +4146,7 @@ When reading the code, start with the functions in the table below. `CameraManag
 | `Camera` | `acquire`, `release`, `disconnect` | Manages usage rights and the disconnected state. |
 | `PipelineHandler` | `acquire`, `release`, `disconnect` | Handles device locking and disconnection notices. |
 
-## Camera addition and the PRESENT notification
+## Conditions for camera addition and PRESENT notification
 
 When a camera is added, the adapter prepares the camera, puts it in the list, and sends `PRESENT`. To send the notification, initialization and registration in the list must succeed, and the stored callback `callbacks_` must exist.
 
@@ -4158,11 +4164,11 @@ On successful initialization, register in the adapter list
 If a callback exists, notify PRESENT
 ```
 
-### From addition to PRESENT
+### Add paths by init result and callback
 
 The notification at addition time has no condition that the ID be 1000 or higher.
 
-> From addition to PRESENT  
+> Add paths by init result and callback  
 > CameraManager · Add to list, then signal  
 > No duplicate ID  
 > cameraAdded  
@@ -4204,7 +4210,7 @@ The exceptions and cautions are as follows.
 - Without a callback, the camera stays in the list and only the notification is not sent.
 - If initialization fails, there is neither list registration nor notification.
 
-## How the integer ID and facing are determined
+## Rules for integer IDs and facing
 
 The adapter determines the integer ID and facing of an added camera. Facing is a value indicating which direction the camera is reported as: front, back, or external. ID classification and the facing decision are separate steps.
 
@@ -4220,11 +4226,11 @@ IDs are classified in the following order.
 
 The reason for changing the classification, as in item 3, is that a camera that libcamera reports as external may actually be built into the device. This case is common with UVC cameras built into laptops. UVC is the standard for USB video devices.
 
-### Order of ID selection
+### ID reuse and external or internal number candidates
 
 A candidate number is stored as a new mapping only if initialization succeeds.
 
-> Order of ID selection  
+> ID reuse and external or internal number candidates  
 > CameraHalManager · Look up ID string  
 > Camera added  
 > Seen before  
@@ -4275,7 +4281,7 @@ The exceptions and cautions are as follows.
 - The mapping between ID strings and integer IDs exists only in Process memory, and it remains even when a camera is removed. A Process is one running program. There is no guarantee that the number stays the same after you change ports or restart.
 - If initialization of the new camera fails, the mapping and the camera count are not updated.
 
-## Re-notification when the callback is registered
+## External camera re-notification on callback registration
 
 `setCallbacks` is the function that the framework calls to register callbacks with the adapter. This function stores the callbacks and then sends `PRESENT` again only for those cameras already in the list whose ID is 1000 or higher.
 
@@ -4292,11 +4298,11 @@ The reason for reporting again only for external cameras is written in the code'
 
 For example, if you plug in an external camera first and register the callback later, you receive the notification within the registration call.
 
-### Re-notification at registration
+### Callback storage, traversal, resend targets
 
 Callbacks are stored before the lock is taken.
 
-> Re-notification at registration  
+> Callback storage, traversal, resend targets  
 > Framework · setCallbacks call  
 > Prepare module for use  
 > Entry  
@@ -4330,7 +4336,7 @@ The exceptions and cautions are as follows.
 - If it overlaps with the add processing, `PRESENT` for the same camera may be sent twice. Therefore, you cannot assume that the notification arrives exactly once.
 - Registering the callback again can repeat the notifications for external cameras.
 
-## Temporary acquisition during registration and the actual open
+## Temporary registration acquire and open-time ownership
 
 `acquire` is the function that obtains the right to use a camera, and `release` is the function that returns that right. The adapter also obtains the right to use a camera when it registers it, but this is not an open.
 
@@ -4345,11 +4351,11 @@ On success, fill the device struct and keep the usage right
 Close: stop video processing, then return the usage right
 ```
 
-### Temporary acquisition and opening
+### Registration and open paths by acquire result
 
 The acquisition made during registration is released, and the camera is acquired again on open.
 
-> Temporary acquisition and opening  
+> Registration and open paths by acquire result  
 > CameraDevice · Temporary acquire  
 > During registration  
 > Success  
@@ -4390,7 +4396,7 @@ The exceptions and cautions are as follows.
 - Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.
 - `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d12-dev-removal-branches).
 
-## Return value when the open fails
+## Open-failure errors across layers
 
 If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.
 
@@ -4411,11 +4417,11 @@ On this path, `-EBUSY` is first created in `Camera::acquire`. The adapter's two 
 
 The figure below shows only the last step, in which `-EBUSY` arrives at the open entry point. `HAL` in the figure refers to this open entry point. `Manager` in the figure is the adapter's `CameraHalManager`, not libcamera's `CameraManager`.
 
-### Camera open returning -EBUSY
+### -EBUSY returned to the open entry point
 
 A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSERS, while other errors are passed through unchanged.
 
-> Camera open returning -EBUSY  
+> -EBUSY returned to the open entry point  
 > UML / Sequence  
 > HAL  
 > Manager  
@@ -4441,7 +4447,7 @@ The exceptions and cautions are as follows.
 - The initialization function `hal_init` discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.
 - The open entry point does not check the result of `atoi`, which converts a string to a number. Therefore, a non-numeric name can be interpreted as 0.
 
-## <a id="d12-dev-removal-branches"></a>Branches for camera removal and notification
+## <a id="d12-dev-removal-branches"></a>Camera removal notification conditions and deletion risks
 
 When a camera is disconnected, libcamera and the adapter each remove the camera from their own lists. However, removing an external camera from the adapter's list while there is no callback dereferences a null pointer. The result is not merely a missed notification but an invalid memory access.
 
@@ -4459,11 +4465,11 @@ If external, notify NOT_PRESENT without checking the callback
 Delete CameraDevice
 ```
 
-### Adapter removal branch
+### Removal by registration, class and callback
 
 It does not check whether the camera is open or running before deletion.
 
-> Adapter removal branch  
+> Removal by registration, class and callback  
 > CameraHalManager · Search list  
 > cameraRemoved received  
 > Not registered  
@@ -4498,7 +4504,7 @@ The exceptions and cautions are as follows.
 - Newly calling `acquire` on a disconnected `Camera` results in `-ENODEV`. In contrast, `release` is allowed even in the disconnected state. Therefore, you cannot generalize that every call fails after disconnection.
 - The handling of pending requests (video capture jobs) is marked as a remaining task.
 
-## Locking and reentrancy risks
+## Adapter lock deadlock and callback reentrancy risks
 
 While holding `mutex_`, the adapter waits for work on another Thread or calls the framework's callbacks. Because of this, there are risks of deadlock and reentrancy.
 
@@ -4515,9 +4521,9 @@ Calling thread: wait for the manager thread to finish the acquire work
 Result: each waits for the other
 ```
 
-### Ordering that can deadlock
+### Mutual wait between mutex\_ and blocking acquire
 
-> Ordering that can deadlock  
+> Mutual wait between mutex\_ and blocking acquire  
 > Calling thread · Acquire mutex\_  
 > Enter open  
 > Events overlap  
@@ -4545,7 +4551,7 @@ The second risk is reentrancy. Reentrancy is when a function of the same object 
 
 There is an exception to the deadlock sequence. The temporary acquisition during registration already runs on the `CameraManager` Thread, so the blocking call becomes a direct call. Because there is no step that waits for another Thread to finish, the temporary acquisition does not fall under the deadlock sequence above. This exception concerns deadlock; it is not an exception to the reentrancy risk.
 
-## Test coverage and tests to add
+## Existing test coverage and adapter integration tests
 
 libcamera's `hotplug-cameras` test performs an unbind on a UVC device and then a bind again, and checks that the removal signal and the addition signal from `CameraManager` are each received within 1000ms. An unbind disconnects the Kernel driver from the device, and a bind connects the device to the driver.
 
@@ -4563,7 +4569,7 @@ Neither of the two tests verifies the adapter's `PRESENT` notification, ID class
 
 In in-house code, you must first check whether `cameraRemoved` checks if `callbacks_` is null before calling `NOT_PRESENT`.
 
-## Before changing the code
+## Change scope and regression test for callback-free removal
 
 | What to check | In this chapter |
 | --- | --- |
@@ -4579,7 +4585,7 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 
 For Developers
 
-# Candidate Generation, Validation Order, and Stream Assignment Failures
+# Candidate generation, validation order, and stream assignment failures
 
 Review copy
 
@@ -4588,11 +4594,11 @@ English translation · human review pending. Review states below refer to the Ko
 Video configuration is the work of choosing the settings for the video to receive from the camera, validating them, and applying them to the device. This chapter covers video configuration and the capture requests that follow it. It explains the order of creating and validating configuration candidates, the hardware-specific rules for assigning outputs, the order of request processing, the state after a failure, and the test coverage.
 
 <details open>
-<summary>Terms in this document: Sensor, ISP, Raw, Format, and 16 others</summary>
+<summary>Terms in this document: Raw, Sensor, ISP, Format, and 19 more</summary>
 
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
@@ -4608,22 +4614,25 @@ Video configuration is the work of choosing the settings for the video to receiv
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
+- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
+- **vimc**: A virtual media driver used for testing without a physical camera.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Objects involved and the overall order
+## Stream configuration objects and application order
 
-### Video data
+### Raw and processed image data
 
 A camera's sensor is the part that receives light and outputs image data. An ISP is a processing unit that turns the sensor's raw data into a usable image through steps such as color correction and noise reduction. This chapter calls an image converted in this way a processed image.
 
 Raw is the sensor's Bayer data before it is converted to a processed video format. Bayer refers to the way red, green, and blue pixels are arranged on the sensor.
 
-### Objects and their connections
+### Links between Camera, stream configurations, and handlers
 
 libcamera is the camera software that provides the objects in this chapter. The object an application calls when it works with one camera is `Camera`.
 
@@ -4639,7 +4648,7 @@ The `rkisp1` handler in this chapter manages an ISP that has output paths called
 
 The ISI is a device in the i.MX8 family that takes video input and processes its size and Format. The `imx8-isi` handler is in charge of this device.
 
-### Order of normal operation
+### Steps from camera acquisition to request queuing
 
 ```
 Acquire the right to use the camera
@@ -4660,11 +4669,11 @@ The step of obtaining the right to use is called acquisition. The `acquire()` fu
 2. `Adjusted` means that values were changed.
 3. `Invalid` means that the configuration cannot be accepted.
 
-## Order of creating and selecting candidates
+## Generation and selection of role-based configurations
 
 `generateConfiguration()` is a function that takes a list of roles and creates candidate configurations. The returned object is not a finalized configuration but a candidate to start from. Creating a candidate, editing the settings directly, and validating and applying them are separate steps.
 
-### Processing by `Camera` and the handler
+### Camera prechecks and handler candidate generation
 
 `generateConfiguration()` of `Camera` first checks the camera state. It then checks the number of roles.
 
@@ -4674,7 +4683,7 @@ The handler is called only after this check passes. Therefore, the check in `Cam
 
 `rkisp1` and `imx8-isi` call `validate()` internally after creating the candidate, and discard the returned status. So the returned object may already have adjustments applied. An object that is `Invalid` may also be returned.
 
-### Order in which `cam` tries the candidates
+### Role retries and candidate acceptance in cam
 
 `cam` is a program that takes command-line options, configures a camera, and captures. Among them, the stream option is where you write the role and settings of each stream you want.
 
@@ -4684,11 +4693,11 @@ The handler is called only after this check passes. Therefore, the check in `Cam
 4. After the video orientation option and the stream options are applied to the candidate, `validate()` is called.
 5. If the result is `Invalid`, it stops. If it is `Adjusted`, it stops only when the `--strict-formats` option is present.
 
-### Which candidates does cam accept?
+### Branches from role-list trials to configuration storage
 
 With stream options there is one role list, and Raw is not retried.
 
-> Which candidates does cam accept?  
+> Branches from role-list trials to configuration storage  
 > cam · A / Decide role lists  
 > No options: Viewfinder, then Raw  
 > Try one list  
@@ -4729,7 +4738,7 @@ With stream options there is one role list, and Raw is not retried.
 > v5 · cam · Keep configuration  
 > v6 · cam · Stop
 
-### Exceptions and cautions
+### Empty role lists and hidden format adjustments
 
 Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration, and this is not a failure.
 
@@ -4743,11 +4752,11 @@ For example, on `imx8-isi`, a Raw request can change into a candidate with a pro
 
 `cam` may also be built to support the display output option `--display`. With this option, it allows only one `Viewfinder` stream.
 
-## Adding a configuration directly and revalidation in configure
+## Validation of added configurations and configure rechecks
 
 `addConfiguration()` is a function that adds an entry directly to the configuration object. It appends to the end of the list without any check. So you can still build by hand a combination for which a role request gives no candidate. That combination is judged in `validate()`.
 
-### Order for configuring it yourself
+### Preserving requests and accepting adjusted results
 
 When building a configuration directly, we recommend the following order.
 
@@ -4757,7 +4766,7 @@ When building a configuration directly, we recommend the following order.
 4. The accepted object is validated again to check that the result is `Valid`.
 5. Call `configure()` on the acquired camera and check the return value.
 
-### Processing in `configure()`
+### State checks and Valid-only revalidation
 
 `configure()` is the function that applies a validated configuration to the device. It first checks the camera state. If the camera is disconnected, it returns a `-ENODEV` error. If the state does not allow configuration, such as before acquisition, the error is `-EACCES`.
 
@@ -4769,11 +4778,11 @@ The libcamera handler writing guide explains that `validate()` must not trust it
 
 If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete.
 
-### Where does configure reject?
+### Rejection paths and active stream updates in configure
 
 Adjusted is subject to review in the application's validate, but is rejected in configure.
 
-> Where does configure reject?  
+> Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
 > Acquired camera  
 > State check  
@@ -4815,7 +4824,7 @@ Adjusted is subject to review in the application's validate, but is rejected in 
 > v5 · Camera · Update active streams  
 > v6 · Camera · Return error
 
-### Result for a Raw entry that you added yourself
+### Added Raw entry outcomes by hardware and first entry
 
 If you directly add a Raw entry to the preview candidate, the outcome differs as follows.
 
@@ -4830,7 +4839,7 @@ In `imx8-isi`, the preview candidate for a Sensor that outputs only Bayer data c
 
 When there are two entries, the upper limit on width drops to 2048. If there is no suitable Sensor size at that point, the result is `Invalid`.
 
-### Failure points and what to check
+### Errors and checks for configure failures
 
 | Failure point | Result | What to check |
 | --- | --- | --- |
@@ -4842,13 +4851,13 @@ When there are two entries, the upper limit on width drops to 2048. If there is 
 
 Both `rkisp1` and `imx8-isi` judge an empty configuration as `Invalid`.
 
-## <a id="d13-dev-rkisp1-paths"></a>Assigning the main and self paths in rkisp1
+## <a id="d13-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
 
 The `validate()` of `rkisp1` assigns each entry to the main path or the self path. The two paths can differ in the formats and sizes they accept.
 
 The order of entries does not directly determine their paths. When candidates are created from roles, the first entry is based on the main path and the second entry on the self path. `validate()` decides the final assignment again.
 
-### Number of paths
+### Self path availability and concurrent output limit
 
 The operating system represents the connections between the devices that make up a camera as a graph called a media device. One component of this graph is called an entity.
 
@@ -4856,7 +4865,7 @@ If there is an entity named `rkisp1_selfpath`, 2 paths are available. If not, th
 
 The function that creates a camera is `createCamera()`. This function registers the streams of both paths with the camera even if there is no self path. Therefore, a size of 2 for `streams()` does not mean that the two streams can be received together.
 
-### Entry cleanup
+### Limit truncation and Raw mixing removal
 
 `validate()` first tidies the list. The Sensor configuration that appears here is a set of settings with which the application specifies things such as the Sensor's bit depth or output size. Bit depth is the number of bits that represent one pixel value.
 
@@ -4868,7 +4877,7 @@ The reason for number 3 is that Raw and processed images cannot be captured at t
 
 Truncation to the upper limit comes before Raw cleanup. So if you put in `[YUV, Raw, YUV]` when there are two paths, the third is cut first. Then Raw is removed and only one `YUV` remains. So even if you put in two processed images and one Raw, only one processed image may remain. If you put in `[Raw, YUV]`, only Raw remains.
 
-### Evaluation order and assignment
+### Entry evaluation order and path adjustment attempts
 
 If there are two entries and the first entry fits both paths, evaluation starts with the second entry. This is because the first entry can also be handled on whichever path the second entry does not use. If both entries fit either path, the second gets the main path and the first gets the self path.
 
@@ -4883,11 +4892,11 @@ If all remaining paths reject it, the result is `Invalid`. No code undoes the ea
 
 An entry with a buffer count below 4 does not pass an attempt without adjustment. In an attempt with adjustment, the buffer count is raised to 4 and the result is `Adjusted`.
 
-### How does rkisp1 assign paths?
+### Path acceptance, adjustment, and rejection branches
 
 If there are two entries and the first fits both paths, the second entry is evaluated first.
 
-> How does rkisp1 assign paths?  
+> Path acceptance, adjustment, and rejection branches  
 > validate · A / Count and Raw cleanup  
 > Based on first entry format  
 > Remaining entries  
@@ -4928,7 +4937,7 @@ If there are two entries and the first fits both paths, the second entry is eval
 > v5 → v3 · Next entry exists  
 > v6 · validate · Return Invalid
 
-### Exception: when a dewarper is used
+### Adjustment checks with a dewarper
 
 The dewarper is a device that processes the video again after the ISP output, for purposes such as lens distortion correction. For processed images that use the dewarper, different decision criteria apply in attempts 1 and 2 above. This chapter calls these two attempts the attempts without adjustment.
 
@@ -4942,7 +4951,7 @@ An attempt in which the path judges an entry as `Invalid` fails even if the dewa
 
 One failed attempt does not immediately make the configuration `Invalid`. It moves on to the next attempt in the order above. In attempts 3 and 4, which allow adjustment, an attempt does not fail because the dewarper output was adjusted.
 
-### Cases where a role request is rejected
+### Role request rejection by count and Raw mixing
 
 Where the rejection happens and what is logged depend on the number of roles and the number of paths. The table below assumes requests that have passed the camera state check.
 
@@ -4962,7 +4971,7 @@ A code comment in `configure()` explains that the i.MX8MP, one of the i.MX8 fami
 
 `imx8-isi` first fixes the upper limit on the number of streams per camera, before it checks configuration combinations. It is fixed at the matching stage. Matching is the stage where the handler finds the devices it will take charge of and configures the camera.
 
-### How pipes are divided among cameras
+### Per-camera pipe share and stream limit
 
 A pipe is the unit in the ISI that receives and processes a stream's buffers. Each camera's share is the number of pipes divided by the number of cameras, using integer division.
 
@@ -4970,7 +4979,7 @@ The object that holds the data of one camera is `ISICameraData`. This object cre
 
 The crossbar is a switching device that connects multiple sensor inputs to ISI pipes. For each camera, the handler picks a non-overlapping start position for the crossbar outputs and registers the routes. If there are more cameras than pipes, matching fails.
 
-### Validation that depends on the first entry
+### Raw and YUV validation by first entry format
 
 The `validate()` of `imx8-isi` cuts off the entries that exceed the limit and marks the result as `Adjusted`. It then selects the validation method based on the format of the first remaining entry. So changing the order of the entries changes the result.
 
@@ -4986,18 +4995,17 @@ A media bus code is a value that represents the data Format exchanged between th
 
 If any value changes, the result is `Adjusted`. Streams are associated in entry order.
 
-### Size limits and sensor size selection
+### Multistream width limit and sensor size selection
 
 If there are two or more entries, the upper limit of the input width becomes 2048. The size limit applies to width and height separately. So if you request a large size, only the width may be reduced while the height stays the same. You therefore need to check the aspect ratio as well.
 
 The sensor size is chosen within the code that matches the format of the first entry. The first size encountered in the list that is at least the width and height of the largest request and within the width limit is selected.
 
-### How does imx8-isi validate depending on the first entry?
+### Format adjustment and sensor size checks by first entry
 
 The order of entries determines whether the Raw path or the processed-image path is taken.
 
-> How does imx8-isi validate depending on the first  
-> entry?  
+> Format adjustment and sensor size checks by first entry  
 > validate · A / Count and width limits  
 > 2048 if two or more  
 > First entry Raw  
@@ -5043,7 +5051,7 @@ The order of entries determines whether the Raw path or the processed-image path
 > v5 · validate · Valid or Adjusted  
 > v6 · validate · Return Invalid
 
-### Exceptions and cautions
+### The 2048 width limit and Raw candidate fallback
 
 If two streams are requested and the sensor's output widths are all greater than 2048, there is no suitable size, so the result is `Invalid`.
 
@@ -5051,13 +5059,13 @@ When candidates are created from roles, there are cases where a processed video 
 
 Applying the 2048 limit when there are two or more entries is based on the i.MX8MP, which has 2 channels. A channel is a hardware unit inside the ISI that processes video input. This point remains in the code as a to-do comment. So do not generalize the same conclusion to chips with more channels.
 
-## Raspberry Pi's decision on Raw mixing
+## Raw and processed stream mixing on Raspberry Pi
 
 This chapter divides the Raspberry Pi camera Platform into VC4 and PiSP. VC4 is a family of video processing hardware in some models, and PiSP is the video processing hardware of the Raspberry Pi 5.
 
 One directly added Raw entry and one processed video entry pass the count checks of both Platforms. This check does not remove entries, so it differs from `rkisp1`, which removes Raw.
 
-### Order of checks
+### Sensor format selection and platform check order
 
 The judgment uses `validate()`, which is common to both Platforms. Inside this function, `platformValidate()`, which performs the Platform-specific checks, is called.
 
@@ -5069,11 +5077,11 @@ The judgment uses `validate()`, which is common to both Platforms. Inside this f
 
 Because of number 3, adding a Raw entry can change how the Sensor Format is selected.
 
-### Raspberry Pi validation of mixed configurations
+### Per-check accept/reject for mixed configs
 
 A mix of Raw and processed streams can pass the count check and still be rejected by a later check.
 
-> Raspberry Pi validation of mixed configurations  
+> Per-check accept/reject for mixed configs  
 > validate · Basic checks  
 > Configuration and sensor  
 > configuration  
@@ -5116,7 +5124,7 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > v5 · validate · Valid or Adjusted  
 > v6 · validate · Invalid
 
-### Exceptions and differences
+### Unvalidated candidates and role-specific buffer defaults
 
 The size and format of Raw can change to fit the sensor format and platform constraints, in which case the result is `Adjusted`. If the later format test on the device fails, the result is `Invalid`.
 
@@ -5126,11 +5134,11 @@ The initial buffer count also differs by role: `Raw` is 2, `StillCapture` is 1, 
 
 The VC4 code comment says one Raw "or" two processed images. However, the count check condition itself does not reject a mix of 1 Raw and processed images.
 
-## Request queue and buffer count
+## Request queue limits and stream buffer counts
 
 A `Request` is a unit of work that holds the Buffers and control values used for capture and is put into the camera queue. This chapter also calls it a request. The number of requests handled after configuration is complete is a value separate from the number of streams.
 
-### Order in which requests go to the device
+### Device dispatch by readiness and queue order
 
 An application can queue as many requests as it wants. The handler puts the requests in a waiting queue and sends the ones that are ready to the device in the order they were queued. If the request at the front is not ready, later requests do not overtake it.
 
@@ -5144,11 +5152,11 @@ It takes out the front request and sends it to the device
 If delivery fails, it cancels that request
 ```
 
-### When do queued requests go to the device?
+### Wait-queue to device dispatch conditions
 
 The number of queued requests can differ from the number of requests being processed by the device.
 
-> When do queued requests go to the device?  
+> Wait-queue to device dispatch conditions  
 > Application · A / Request queueing  
 > App decides the count  
 > Accept  
@@ -5174,7 +5182,7 @@ The number of queued requests can differ from the number of requests being proce
 > v3 → v4 · Ready, capacity available  
 > v4 · Device · Process request
 
-### Limit and number of buffers
+### Request limits and bufferCount by handler
 
 The number of buffers used for one stream is given by a setting value called `bufferCount`.
 
@@ -5182,7 +5190,7 @@ The number of buffers used for one stream is given by a setting value called `bu
 
 `imx8-isi` does not set a separate request limit in its constructor. It sets the candidate's `bufferCount` to 4, but the processed image validation has no minimum value check. When Buffers are exported and imported, each stream's `bufferCount` is used as it is.
 
-### Preparation failure and start failure
+### Request cancellation and partial stream start failure
 
 A request that fails during preparation or delivery to the device is cancelled.
 
@@ -5194,7 +5202,7 @@ A request that fails during preparation or delivery to the device is cancelled.
 
 One request holds the buffer with the same index from each stream. In streams with more buffers, the leftover buffers are not placed in these requests.
 
-### Start order
+### Setup from buffer allocation to initial queuing
 
 A sink is an object that receives completed requests from `cam` and processes them. For example, it is created when the screen output or file option is used.
 
@@ -5203,7 +5211,7 @@ A sink is an object that receives completed requests from `cam` and processes th
 3. Start the sink, then start the camera.
 4. Queue the requests. On failure here, stop the camera and the sink.
 
-### Checks after completion
+### Cancellation, capture limit, and sink retention checks
 
 In `cam`, you can set a limit on the number of captures. The signal sent when this limit is reached is `captureDone`.
 
@@ -5224,11 +5232,11 @@ The call in the last row of the table makes the request be reused while keeping 
 
 Requests held by the sink are also included in the completion count. So the termination signal is sent even if the sink holds the last request.
 
-### cam completion check and request reuse
+### Stop signal and requeue branches for completed requests
 
 The limit check comes before the held-request check, and the queueing limit is also checked when queueing again.
 
-> cam completion check and request reuse  
+> Stop signal and requeue branches for completed requests  
 > cam · A / Queue request  
 > Queue count within limit  
 > Completion notification  
@@ -5263,7 +5271,7 @@ The limit check comes before the held-request check, and the queueing limit is a
 > v5 · cam · Attempt reuse and queueing  
 > v5 → v1 · Queue count below limit
 
-### Number of times queued, and exceptions
+### Queue count limit and unchecked return values
 
 The number of times `cam` has queued a request is `queueCount_`. This is a different value from `captureCount_`, which counts completions.
 
@@ -5271,15 +5279,15 @@ When the number of times queued reaches the limit, `queueRequest()` of `cam` que
 
 The return value of queuing it again is not checked. The queued count is also increased before it is known whether passing to the device succeeded. When investigating a drop in the number of requests, check these two points.
 
-## Partial failure of buffer delivery in imx8-isi
+## Partial buffer delivery failure in imx8-isi
 
 `imx8-isi` queues the buffers in one request to the per-stream pipes, one after another. It returns immediately on the first failure.
 
-### Normal completion
+### Buffer completion and request completion condition
 
 Normal completion arrives for each Buffer. The function that receives a completed Buffer is `bufferReady()`, and it finds the request that the Buffer belongs to. Request completion is reported when the last Buffer has completed. Therefore, the arrival of the Buffer of one stream alone does not finish the request.
 
-### Value used to find a pipe
+### Crossbar source offset and pipe index
 
 The start position that each camera uses in the crossbar is stored in `xbarSourceOffset_`. This value is the number of previously registered cameras multiplied by the number of streams per camera.
 
@@ -5287,17 +5295,17 @@ The `pipeIndex()` function obtains the number of the pipe that a stream will use
 
 The crossbar routes for all cameras are applied together when the device is acquired while the use count is 0. If applying them fails, the acquisition fails. Therefore, a product that uses two cameras must verify concurrent capture in addition to the results of testing one camera at a time.
 
-### State after a failure partway through
+### Return timing of already delivered buffers
 
 The function that puts in buffers one by one has no code that takes back the buffers put in earlier.
 
 According to the description of the common handler, a request that fails to be passed to the device is cancelled. To find out when the buffers already in the device are returned in this case, a fault injection test is needed that makes passing the second of the two streams fail.
 
-### Request buffer delivery and partial failure
+### Sequential buffer delivery and first-failure return
 
 Even when an error is returned, previously accepted buffers can remain in the device.
 
-> Request buffer delivery and partial failure  
+> Sequential buffer delivery and first-failure return  
 > handler · A / Deliver next buffer  
 > Request's per-stream buffers  
 > Success  
@@ -5325,11 +5333,11 @@ Even when an error is returned, previously accepted buffers can remain in the de
 > v3 · handler · Return error  
 > v4 · handler · Wait for request completion
 
-## Coverage of the written tests and the next tests
+## Existing test coverage and additional board tests
 
 Each test written in libcamera checks a different scope. When you judge a test result, you must also check that scope.
 
-### Tests that are written
+### Limits of configuration tests on vimc
 
 | Test | Checks written | Not covered |
 | --- | --- | --- |
@@ -5345,7 +5353,7 @@ The target of these three tests is `vimc`. This is a virtual media driver used f
 
 The `camera-sensor` test also checks the `vimc` sensor. What it checks is the code, size, resolution, and the selection by `getFormat()`; it does not cover the pipeline's stream decisions.
 
-### Capture test of `lc-compliance`
+### Role combinations and capture coverage in lc-compliance
 
 `lc-compliance` is a command-line program that tests whether a camera behaves as libcamera expects. The capture tests are as follows.
 
@@ -5358,7 +5366,7 @@ The `camera-sensor` test also checks the `vimc` sensor. What it checks is the co
 
 For a role combination that received no candidate, capture behavior is not verified. Therefore, such a result must not be regarded as confirming support for that combination.
 
-### Tests to run next
+### Viewfinder–Raw and concurrent camera verification
 
 Test on one target board in the following order.
 
@@ -5367,11 +5375,11 @@ Test on one target board in the following order.
 
 For a product with two cameras, completion when both cameras are used at the same time must also be checked.
 
-### Board test order for two roles
+### From candidate request to manual comparison
 
 This is the test plan for the success scenario in which the app directly requests Viewfinder and Raw and receives a candidate. The purpose is to compare the request with the result. If there is no candidate, run a separate test that builds the configuration by hand.
 
-> Board test order for two roles  
+> From candidate request to manual comparison  
 > UML / Activity  
 > Test app · Request a two-role candidate  
 > Request Viewfinder and Raw on an acquired camera  
@@ -5405,7 +5413,7 @@ This is the test plan for the success scenario in which the app directly request
 > v4 → v5 · When the result is Valid  
 > v5 · Test app · Compare the configure result
 
-## Before changing the code
+## Impact and regression tests for rkisp1 cleanup changes
 
 | What to check | In this chapter |
 | --- | --- |
@@ -5421,7 +5429,7 @@ This is the test plan for the success scenario in which the app directly request
 
 For Developers
 
-# Pipeline Handler Sensor Format Selection, Apply Order, and Failures
+# Pipeline handler sensor format selection, application, and failure state
 
 Review copy
 
@@ -5464,8 +5472,8 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
 - **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
@@ -5475,7 +5483,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## The participants and the normal order of operation
+## Responsibilities from stream request to sensor setup
 
 A Sensor is a component that converts light into pixel values and outputs image data. An application is a program that uses this camera. libcamera sits between the application and the Sensor. libcamera is an open source library for handling cameras with a complex structure.
 
@@ -5506,7 +5514,7 @@ Otherwise: call setFormat on the Sensor object with the chosen Format
 Remaining device setup: the order differs by platform
 ```
 
-## Who decides the Sensor mode
+## Sensor mode decision ownership
 
 A Sensor mode is the conditions of the frames that the Sensor outputs. A frame is a single image.
 
@@ -5518,7 +5526,7 @@ Who decides the sensor mode depends on the situation.
 - If this group is not filled in, the pipeline handler looks at the requested streams and chooses the sensor format.
 - In either case, the Kernel driver finally receives and determines the actual format. A Kernel driver is a program in the core part of the operating system that operates the hardware.
 
-### Sensor conceptual model
+### Reference model for pixel cropping and reduction
 
 The official documentation explains that it provides a common reference model so that applications can control the Sensor precisely. This model produces the image in the following order.
 
@@ -5528,11 +5536,11 @@ The official documentation explains that it provides a common reference model so
 4. The digital crop cuts out a part of the downscaled data again.
 5. The sensor outputs the result.
 
-### Processing order in the sensor conceptual model
+### Image area changes from pixel array to frame output
 
 This is the conceptual model from the official documentation. It does not mean that the current applyConfiguration sets every stage.
 
-> Processing order in the sensor conceptual model  
+> Image area changes from pixel array to frame output  
 > UML / Activity  
 > Sensor · Prepare pixel array  
 > Conceptual model  
@@ -5562,7 +5570,7 @@ This is the conceptual model from the official documentation. It does not mean t
 
 We will use numbers assumed for explanation. From a 4000×3000 pixel array, analog crop selects 3840×2160. Applying 2×2 binning to this gives 1920×1080. Without digital crop, this size is the output.
 
-### Frame time
+### Frame time from blanking and pixel rate
 
 The frame time is calculated as `line length × frame length ÷ pixel rate`. The pixel rate is the number of pixels per second.
 
@@ -5572,7 +5580,7 @@ The frame length is the output height plus `VBLANK`. `VBLANK` is the vertical bl
 
 Assume that `HBLANK` is 280, `VBLANK` is 45, and the pixel rate is 148,500,000 pixels per second. In this case, `2200 × 1125 ÷ 148,500,000` is 1/60 second (about 16.67 ms).
 
-### Caution
+### Scope differences between the conceptual model and implementation
 
 The numbers above are not measurements of a particular Sensor. The pixel rate formula in the official documentation applies only to D-PHY. D-PHY is a physical layer standard for exchanging video signals between a camera and a chip.
 
@@ -5580,11 +5588,11 @@ The conceptual model and the current implementation are not the same. `SensorCon
 
 Next, write down the bit depth and output size of the mode you want. Check that this combination is in the list of Formats that the Sensor reports.
 
-## <a id="d14-developer-sensor-apply-configuration"></a>Applying SensorConfiguration
+## <a id="d14-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
 
 `applyConfiguration` is the function with which the Sensor object applies `SensorConfiguration` to the device. Storing values in a structure and applying them to the Sensor are different things.
 
-### Checking configuration values
+### Field checks performed by isValid
 
 The `SensorConfiguration::isValid` function checks whether the configuration has been filled in. It checks only the following.
 
@@ -5593,7 +5601,7 @@ The `SensorConfiguration::isValid` function checks whether the configuration has
 
 It does not check `analogCrop`, whether the Sensor supports the configuration, or whether the calculations between the values are correct. The class comment records, as a todo, the direction that all fields should be required to be filled in. This must be distinguished from the current behavior of the function.
 
-### Apply order
+### Format setup from bit depth and output size
 
 There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSensorLegacy`. The apply functions of the two classes work in the same order.
 
@@ -5604,11 +5612,11 @@ There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSe
 
 If the three preceding steps do not yield a valid configuration or candidate, `-EINVAL` is returned. `EINVAL` is the name of the error meaning that a value or request is not valid.
 
-### Apply order in applyConfiguration
+### Setup and error paths by format availability
 
 If flip is not supported, the format is set without setting flip. An isValid failure also yields -EINVAL.
 
-> Apply order in applyConfiguration  
+> Setup and error paths by format availability  
 > CameraSensor · Check configuration  
 > isValid  
 > Valid  
@@ -5638,13 +5646,13 @@ If flip is not supported, the format is set without setting flip. An isValid fai
 
 The values that the apply function uses from the configuration are `bitDepth` and `outputSize`. The flip direction is received as a separate `transform` argument. A transform is a conversion applied to the orientation of the image, such as rotation or flipping.
 
-### Validation results and apply results
+### Format selection differences between validation and application
 
 If a sensor configuration exists, `configure` on both platforms passes a pointer to the format variable to `applyConfiguration`. If applying succeeds, that variable is overwritten with the result that the apply function selected again using the bit depth and the exact size.
 
 Validation uses a selection function, either `getFormat` or `findBestFormat`. Because the selection rules differ, do not assume that the code chosen during validation is the same as the code that is applied.
 
-### Exception
+### Mismatch between successful return and applied format
 
 - The `break` in the size search ends only the inner loop. If several codes support the same size, the last code in the list remains.
 - `V4L2Subdevice::setFormat` can return 0 even when the driver returns a changed size or code. The apply function does not compare the returned values against the request again.
@@ -5654,11 +5662,11 @@ Therefore, you must not conclude from a return value of 0 alone that the request
 
 When comparing codes, the effect of flip must be taken into account. On some Sensors, applying a flip changes the Bayer order, and the code may change as well. A source comment in `CameraSensorRaw` states that returning the actually applied Format is meaningful when an orientation transform has changed the Bayer order. Therefore, a difference in code alone is not enough to decide whether it is an error.
 
-## Path Formats and Sensor Formats on RkISP1
+## RkISP1 output path and sensor format selection
 
 The ISP in RkISP1 has output paths called the main path and the self path. The two paths may accept different Formats and sizes.
 
-### Full validation
+### Stream combination validation and path assignment
 
 The `RkISP1CameraConfiguration::validate` function validates the entire RkISP1 stream configuration. It works in the following order.
 
@@ -5667,7 +5675,7 @@ The `RkISP1CameraConfiguration::validate` function validates the entire RkISP1 s
 3. If Raw and processed images are mixed, the configuration is adjusted to match the kind of the first stream. Raw is the Sensor's Bayer data before the ISP converts it into a processed image Format. The two kinds cannot be captured at the same time.
 4. A path is assigned to each stream.
 
-### Path validation
+### Raw candidate selection and size checks in RkISP1Path
 
 The object that handles one output path is `RkISP1Path`. The `validate` function of this object checks the list of Formats supported by the path one by one from the front. While doing so, it both looks for the requested Format and collects Raw candidates. A Raw candidate is a Format that can be chosen instead when the requested Raw Format cannot be used.
 
@@ -5692,11 +5700,11 @@ On the other hand, if the requested Raw Format does not meet the conditions abov
 
 A replacement for an unsupported Raw request is chosen from the Raw candidates. If there is a sensor configuration, these candidates are only the formats that match its bit depth. So if you give a 10-bit sensor configuration and request a 12-bit Raw stream, it may not fail immediately. The path may change it to a 10-bit Raw format and return `Adjusted`.
 
-### Sensor configuration validation in the RkISP1 path
+### Raw candidate, size checks to format trial
 
 Only the case with a sensor configuration is shown. A failed tryFormat call also yields Invalid.
 
-> Sensor configuration validation in the RkISP1 path  
+> Raw candidate, size checks to format trial  
 > RkISP1Path · Select RAW candidate  
 > Sensor configuration present  
 > Absent  
@@ -5728,7 +5736,7 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 
 The sensor lookup uses `getFormat` of the sensor object. If the sensor implementation is `CameraSensorRaw`, this function does not search only for the exactly matching size. Among sizes at or above the request, it picks one with a close aspect ratio and a small area difference. So if a sensor configuration exists, the path compares the lookup result with `outputSize` again.
 
-### Sensor Format for the whole configuration
+### Shared sensor format based on path sizes
 
 After path assignment is finished, the Sensor Format is chosen once for the whole configuration. If the first stream is Raw, the code of that Format is used. Otherwise, all Raw codes are taken as candidates.
 
@@ -5740,7 +5748,7 @@ The upper size limit is the maximum resolution of the main path. If the queried 
 
 With a Sensor configuration, `configure` does not use the Format chosen here as the applied code. `applyConfiguration` overwrites it with the value it chooses again, so do not assume the two codes are the same.
 
-### Exception
+### Edge cases in size lists, format lists, and Raw candidates
 
 `RkISP1Path::filterSensorResolution` is a function that filters out Sensor sizes that exceed the ISP limit of the path. It then returns the last item of the remaining list.
 
@@ -5752,7 +5760,7 @@ Even when a processed image Format is requested while a Sensor configuration is 
 
 Next, check which stream's size is reflected at the places where `accumulatedSensorSize` is updated.
 
-## Sensor Format validation on Raspberry Pi
+## Score-based sensor format validation on Raspberry Pi
 
 The `RPiCameraConfiguration::validate` function validates the Raspberry Pi stream configuration. It first determines the reference bit depth and size in the following order of priority.
 
@@ -5770,11 +5778,11 @@ Next, it adjusts the Bayer order of the Raw stream to match the orientation tran
 
 Finally, it calls `tryFormat` on the video node. The returned result is reflected in the stream configuration.
 
-### Raspberry Pi validation order
+### Flow from reference selection to video node trial
 
 This is the main order of the success path. RAW Bayer order adjustment takes place before platformValidate.
 
-> Raspberry Pi validation order  
+> Flow from reference selection to video node trial  
 > UML / Activity  
 > Validate configuration · Choose reference:  
 > sensor configuration, then largest RAW, then  
@@ -5805,7 +5813,7 @@ This is the main order of the success path. RAW Bayer order adjustment takes pla
 > v4 → v5 · Stream trial  
 > v5 · video device · tryFormat and update
 
-### Differences with and without a Sensor configuration
+### Matching rules and applied format with or without SensorConfiguration
 
 With a Sensor configuration, the bit depth and size of the chosen Format must exactly match the configuration. If they differ, the result is `Invalid`. Without a configuration, this comparison is not performed. So validation can pass even if the Sensor does not have the exact same size.
 
@@ -5813,7 +5821,7 @@ Without a configuration, `configure` passes the Format chosen by score to the Se
 
 With a configuration, the code chosen by score does not determine the applied code. This is because `configure` overwrites it with the value that `applyConfiguration` chooses again. The two selection rules differ, so do not assume the codes are the same.
 
-### Exception
+### Score ties and omission of frame rate
 
 If scores are equal, the candidate evaluated later remains. The score in this function has no frame rate term. The frame rate is the number of frames produced per second.
 
@@ -5821,7 +5829,7 @@ Raw streams and output streams are kept in separate lists. When you change the b
 
 Next, look at `Format` and `Score` in the validation log to check which candidate was selected and why.
 
-## Trying and applying a format
+## Differences between tryFormat trials and setFormat application
 
 `tryFormat` is a call that tries out a Format. `setFormat` is a call that changes the device state. Therefore, even if validation returns `Valid`, `configure` can still return an error.
 
@@ -5833,11 +5841,11 @@ Next, look at `Format` and `Score` in the validation log to check which candidat
 
 `stride` is the number of bytes from the start of one image line to the start of the next line. A fourcc is a four-character code that identifies a pixel Format.
 
-### Conditions of the public functions
+### Valid-only precondition in Camera::configure
 
 `Camera::configure` clears each stream association and then calls `validate`. If the result is not `Valid`, it rejects even `Adjusted` with `-EINVAL`. Therefore, the application should first call `validate` directly and check the adjusted values.
 
-### Exception
+### Application errors not exposed by validation
 
 RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. Whether the result is `Adjusted` is also decided by comparing the configuration set before the trial with the original request.
 
@@ -5849,7 +5857,7 @@ Because flip is set first, if the subsequent Format setting fails, only the flip
 
 Next, look at the logs first, and distinguish errors in the `validate` result from errors in the device setup inside `configure`.
 
-## Apply order and failure states on RkISP1
+## RkISP1 link, sensor, and path setup with failure state
 
 The function that applies the validated configuration to the RkISP1 devices is `PipelineHandlerRkISP1::configure`. It sets up the links before the Sensor. A link is a connection that joins the data connection points of devices to each other.
 
@@ -5860,11 +5868,11 @@ The application order is as follows.
 3. It sets up the Internal pipe and the ISP. The Internal pipe is the set of devices and links that image data passes through from the Sensor to the ISP.
 4. Configure the path for each stream. A main path that uses the dewarper configures the dewarper first.
 
-### RkISP1 apply order
+### Sensor success and failure flows after link setup
 
 By the time the sensor step fails, the link setup stage has already passed.
 
-> RkISP1 apply order  
+> Sensor success and failure flows after link setup  
 > pipeline · initLinks  
 > Enter configure  
 > Sensor after links  
@@ -5892,7 +5900,7 @@ By the time the sensor step fails, the link setup stage has already passed.
 > v4 → v5 · Format propagation  
 > v5 · RkISP1Path · Configure paths
 
-### State left after a failure
+### Residual link and resizer settings by failure stage
 
 Even if the Sensor step fails, no code is visible in this function that reverts the links changed earlier. So you cannot assume the device is as it was before the call.
 
@@ -5902,7 +5910,7 @@ Within one path, the resizer is configured and then the video node is configured
 
 Next, find the last success log and check at which stage it stopped: Sensor, ISP, or path. Also check the link states in the media graph, which shows how devices and links are connected.
 
-## Apply order and failure states on Raspberry Pi
+## Raspberry Pi buffer, sensor, and bridge setup with failure state
 
 The function that applies the Raspberry Pi configuration to the devices is `PipelineHandlerBase::configure`. It releases the Buffers before it touches the Sensor. A Buffer is memory that holds the data of one image.
 
@@ -5914,11 +5922,11 @@ At the same point, it also clears the `External` stream flag. The order after th
 4. The properties and control information are updated. A control is an item that reads or changes a setting value of the driver.
 5. It sets up the links and pad Formats of the bridge device. The bridge is an intermediate device that carries image data between the Sensor and the image receiver. A pad is a connection point where data enters or leaves a device.
 
-### Application order on Raspberry Pi
+### Flow from buffer cleanup to bridge setup
 
 Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, setFormat is called.
 
-> Application order on Raspberry Pi  
+> Flow from buffer cleanup to bridge setup  
 > pipeline · Clean up buffers/flags  
 > Enter configure  
 > Apply after cleanup  
@@ -5952,7 +5960,7 @@ Buffer cleanup comes before applying the sensor settings, and bridge configurati
 > v5 → v6 · Final configuration  
 > v6 · bridge · Link/pad setup
 
-### State left after a failure
+### Buffer and bridge state by failure stage
 
 Whichever step fails, no code is seen that restores the released Buffers or the cleared flags. Therefore, you must not assume that the previous Buffers can still be used after a failure.
 
@@ -5964,11 +5972,11 @@ RkISP1 stops when the Sensor return value is negative, while Raspberry Pi stops 
 
 Next, check that the code after a failure does not reuse previous Buffers. Also review the flow that performs configuration and Buffer allocation again.
 
-## Sensor requirements and test coverage
+## Integration requirements and test coverage for new sensors
 
 When you integrate a new Sensor, you need to look separately at the driver requirements and at what the tests check. Even if a Sensor is in the supported list, that does not tell you its validation status on each Platform.
 
-### Driver requirements
+### Selection API support and required control conditions
 
 The official documentation describes driver requirements with the aim of providing a consistent Sensor interface. It states that the Selection API, which queries or sets rectangle areas, is optional and is expected to become mandatory in the future.
 
@@ -5977,7 +5985,7 @@ The conditions in the implementation can be stricter.
 - `CameraSensorRaw` fails with `-EINVAL` if any one of the `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, and `VBLANK` controls is missing. It also fails if it cannot read the crop information of the pixel array.
 - `CameraSensorLegacy` logs a Debug message if there is no rotation control. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
 
-### Checking a new Sensor
+### Driver, properties, tuning file, and video condition checks
 
 For a new sensor, record each of the following items as **Confirmed**, **Unconfirmed**, or **Not applicable**.
 
@@ -5990,12 +5998,12 @@ For a new sensor, record each of the following items as **Confirmed**, **Unconfi
 
 `CameraSensorHelper` converts between the Sensor's gain setting code and the actual multiplier, in both directions. Gain is the multiplier that amplifies the Sensor signal. A tuning file is a file that holds values for adjusting image processing.
 
-### Test coverage
+### Coverage of camera-sensor and bayer-format tests
 
 - The `camera-sensor` test uses the Sensor of `vimc`, a virtual media driver. It compares the model name, codes, sizes, resolution, and the selection made by `getFormat`, and if there is a lens device, it also checks the focus setting.
 - The `bayer-format` test checks the handling of Bayer Formats and does not check application to the Sensor.
 
-### Test cases to create separately
+### Additional tests for size, control, and application failures
 
 Next, turn each of the situations below into a separate test case, and check the return value and the state left behind.
 
@@ -6004,7 +6012,7 @@ Next, turn each of the situations below into a separate test case, and check the
 - Applying fails after the test succeeds.
 - On RkISP1, all Sensor sizes exceed the path limits, so the size list becomes empty.
 
-## Before changing the code
+## Impact and regression tests for applied-format checks
 
 | What to check | In this chapter |
 | --- | --- |
@@ -6020,7 +6028,7 @@ Next, turn each of the situations below into a separate test case, and check the
 
 For Developers
 
-# Tracing Route Lookup, Link Activation, and Format Propagation Calls
+# Tracing route lookup, link activation, and format propagation calls
 
 Review copy
 
@@ -6029,30 +6037,34 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
 
 <details open>
-<summary>Terms in this document: media link, format, sensor, formatter, and 12 more</summary>
+<summary>Terms in this document: media link, Format, Sensor, ISI, and 16 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - **video node**: A V4L2 device node that a program opens to exchange video data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## Devices involved and processing order
+## Connection elements and processing order from sensor to ISI
 
 A sensor is a component that receives light and outputs video data. In the example configuration of this chapter, the sensor, the formatter, and the `crossbar` are connected in that order.
 
@@ -6073,11 +6085,11 @@ In `imx8-isi`, the operation proceeds in the following order.
 3. The links are enabled at the configuration stage, where the camera is set up.
 4. Next, the format is set starting at the sensor and passed on to the downstream devices. This is called format propagation.
 
-## Path search and active routes
+## Sensor path search and active routes
 
 Path search is the task of finding the connections from the Sensor to the target device. The data path found this way is stored in a `MediaPipeline` object.
 
-### Normal operation
+### Calls from path recording to format propagation
 
 `match` is a function that finds the devices a handler will manage and tries to set up cameras. In `imx8-isi`, this function calls the path search function `MediaPipeline::init` for each Sensor. This call finds and records the path from the Sensor to the `crossbar`.
 
@@ -6095,11 +6107,11 @@ configure: set the Sensor Format
 configure: propagate the Format
 ```
 
-### imx8-isi discovery, acquisition and configuration order
+### imx8-isi discovery, acquisition, and configuration order
 
 This is the call order in the configuration example, going through the first acquisition.
 
-> imx8-isi discovery, acquisition and configuration order  
+> imx8-isi discovery, acquisition, and configuration order  
 > UML / Activity  
 > PipelineHandlerISI · Discover and record  
 > path in match  
@@ -6129,7 +6141,7 @@ This is the call order in the configuration example, going through the first acq
 > v4 → v5 · Success  
 > v5 · MediaPipeline · Propagate format from first link
 
-### Search method
+### Breadth-first search using active routes
 
 The search is breadth-first: it examines devices in order, starting with the nearest ones. It therefore finds the path with the fewest devices.
 
@@ -6150,7 +6162,7 @@ When routes are compared, only the sink pad number and the `ACTIVE` flag, which 
 
 The order of the candidates narrowed by routes follows the order of the routing table. When two paths have the same number of devices, the one that first recorded which device came before each device remains.
 
-### Routes of the `crossbar`
+### Collection and application timing of crossbar routes
 
 The search ends when it reaches the `crossbar`. Therefore, the routes of the `crossbar` itself are not used to select candidates.
 
@@ -6158,7 +6170,7 @@ After a successful search, `match` adds the active route entry for the `crossbar
 
 The call that applies this to the device is `crossbar_->setRouting`. `acquireDevice` makes this call when no camera is currently acquired in this handler. That is, when `useCount()`, which reports the number in use, is 0. A code comment states that routing for all available Sensors is enabled at once.
 
-### Exceptions and cautions
+### Route error handling and implementation limits
 
 - If there is a route but it points to the wrong side, only that side is searched. Even if the target is not reached, the discarded candidates are not examined again.
 - If no path is found, `MediaPipeline::init` returns a `-ENOLINK` error. `match` skips that sensor. That camera is not registered, so acquisition and configuration do not follow either.
@@ -6167,11 +6179,11 @@ The call that applies this to the device is `crossbar_->setRouting`. `acquireDev
 - If the same device enters the search queue twice through different sink pads, a combination that does not correspond to an actual route could be recorded.
 - The `routedSourcePads` of `simple` behaves differently from the common implementation. When it encounters an invalid source pad, it only logs a warning and adds a null pointer to the list.
 
-## Enabling links and the state after a failure
+## Link activation and partial failure state
 
 Link enabling is the task of turning on the links of the recorded path. The example configuration has a first link from the sensor to the formatter and a second link from the formatter to the `crossbar`.
 
-### Normal operation
+### Sequential activation of disabled links
 
 `PipelineHandlerISI::configure`, the configuration function of `imx8-isi`, calls `initLinks`. This function processes the links in turn, starting from the sensor side.
 
@@ -6179,7 +6191,7 @@ The library stores whether a link is enabled as a flag. If the stored flag alrea
 
 `MediaDevice::setupLink` requests the actual change from the Kernel. The Kernel is the central part of the operating system. The stored flag is updated only if this request succeeds.
 
-### On failure
+### Link state after a failed kernel request
 
 If the Kernel request fails, a value of the form `-errno`, which is the error number with a negative sign, is returned. The flags of that link stay as they were. If the failure occurs on the second link, the state is as follows.
 
@@ -6189,11 +6201,11 @@ If the Kernel request fails, a value of the form `-errno`, which is the error nu
 
 This function does not disable other links that compete for the same device.
 
-### When the second link fails
+### First link left enabled after second-link failure
 
 A failure case in the illustrative configuration. No automatic recovery step is visible.
 
-> When the second link fails  
+> First link left enabled after second-link failure  
 > UML / Activity  
 > MediaPipeline · First link enabled  
 > successfully  
@@ -6213,7 +6225,7 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 > v2 → v3 · Stop immediately  
 > v3 · PipelineHandlerISI · Return error, first link left enabled
 
-### State check
+### Rereading actual link state from the kernel
 
 After a failure, do not judge from the stored flag alone. Query the device again. The following procedure is suggested.
 
@@ -6221,7 +6233,7 @@ After a failure, do not judge from the stored flag alone. Query the device again
 2. Query the current state with a tool such as `media-ctl -p`, which reads the connections between devices anew from the kernel.
 3. Starting with the link on the sensor side, each link is checked for `ENABLED` in path order. Other links that should have been disabled are checked as well.
 
-### Differences in other handlers
+### Link switching order in rkisp1 and simple
 
 The `configure` of **`rkisp1`** calls `initLinks`, which this handler has separately as its own. The processing order is as follows.
 
@@ -6239,11 +6251,11 @@ The previous link configuration is not restored even if a later step fails. A fa
 
 `simple` changes links during initialization too. Therefore, the statement "the search does not change link state" must not be applied to the whole initialization of `simple`.
 
-## <a id="d15-dev-format-propagation-and-color-space"></a>Format propagation and value comparison
+## <a id="d15-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
 
 Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.
 
-### Normal operation
+### Link-by-link propagation and checking of the sensor format
 
 `imx8-isi` first sets the Sensor Format with `sensor->setFormat`. It then runs `MediaPipeline::configure`.
 
@@ -6264,7 +6276,7 @@ For the first link, the sensor configuration result is requested on the sink pad
 
 A call that passes only a pad number is forwarded as a call for stream 0. This 0 is a stream number inside the device. It does not refer to a video output of the camera. In this case, the default for the configuration target is `ActiveFormat`, which applies to the actual state instead of only testing.
 
-### Comparison result
+### Code or size mismatches and color space differences
 
 A color space is information that defines how colors are interpreted and the range of their values. Differences in code and size and differences in color space are handled differently, as follows.
 
@@ -6272,11 +6284,11 @@ A color space is information that defines how colors are interpreted and the ran
 - If only the color space differs, processing continues without an error. If there is a next link, the color space value is newly overwritten when the next source pad is read.
 - The color space returned from the last link is not overwritten and remains in the `format` variable. `imx8-isi` uses this value again as the requested value when configuring the first ISI sink pad.
 
-### Two outcomes of format comparison
+### Continuation or EINVAL return after format comparison
 
 The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
 
-> Two outcomes of format comparison  
+> Continuation or EINVAL return after format comparison  
 > MediaPipeline · Set format on sink pad  
 > setFormat call succeeds  
 > Match  
@@ -6297,25 +6309,25 @@ The first link uses the sensor setup result as the request. If there is no next 
 > v2 · MediaPipeline · Allow color space difference and continue  
 > v3 · MediaPipeline · Leave adjusted format, return EINVAL
 
-### Color space request
+### Color space in kernel requests and the CSC flag
 
 `setFormat` applies the `colorSpace` value to the kernel request only when the value is present. The flag for color space conversion (CSC) is set only for source pads. Therefore, sink pad requests do not carry this flag.
 
 If the value read is `V4L2_COLORSPACE_DEFAULT`, `colorSpace` is left empty.
 
-### All ISI sink pad settings
+### Follow-up setup of all ISI sink pads
 
 After the common propagation ends, `imx8-isi` sets the Format on all ISI sink pads that belong to the camera. According to a code comment, the `crossbar` output links cannot be changed. As a result, even the ISI processing paths (pipes) of unused outputs are included in the connections. All of them are set in order to avoid a link validation failure when video streaming starts.
 
 Here, the same `format` variable is used for every pipe in turn. The adjusted results are not compared, so a value changed at one pipe becomes the requested value for the next pipe. No value comparison is visible either in the subsequent ISI source pad configuration or in the configuration on the image capture side.
 
-### Differences in `simple`
+### Format checks and the video node exception in simple
 
 `simple` propagates formats with its own function, `setupFormats`, and compares only the code and size. The configuration target follows the `whence` value received as an argument. `configure` calls this function with `ActiveFormat` after `setupLinks`.
 
 The device that receives video at the end of the path is called a video node. If the sink side is a video node classified as `MEDIA_ENT_F_IO_V4L`, the format setting and comparison used for components inside a device are skipped.
 
-## State that remains after a configuration failure
+## Settings left after configuration failure
 
 If a failure occurs in the format stage, you need to check not only the segment where the error occurred but also the settings already changed before it. In the example, if the size was adjusted on the second link and this caused a failure, the following state may remain.
 
@@ -6326,17 +6338,17 @@ If a failure occurs in the format stage, you need to check not only the segment 
 
 No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.
 
-### Upper-level caller
+### Object state and supplied settings after Camera::configure fails
 
 The object that represents one camera is `Camera`. The `configure` function of this object is the higher-level function that calls the configuration function of the handler. If the handler returns failure, this higher-level function ends immediately. Therefore, the `activeStreams_` list, the `configuration_` value of each stream, and the camera state are not updated.
 
 In contrast, the configuration that the caller passed to `Camera::configure` cannot be regarded as unchanged. The stream pointers in this configuration are cleared early in the call and then go through validation. So do not assume that the pointer values after a failure are the original values.
 
-### Order in which failure reaches upper callers
+### Propagation of a format mismatch error to Camera
 
 Not updating state is different from restoring the hardware.
 
-> Order in which failure reaches upper callers  
+> Propagation of a format mismatch error to Camera  
 > UML / Activity  
 > MediaPipeline · Return format mismatch error  
 > Code or size differs  
@@ -6355,13 +6367,13 @@ Not updating state is different from restoring the hardware.
 > v2 → v3 · Propagate error  
 > v3 · Camera · Return without updating camera state
 
-### `imx8-isi`
+### Timing of enabledStreams\_ updates in imx8-isi
 
 `enabledStreams_` is a list of video outputs that `imx8-isi` manages. This list is cleared after all ISI sink setup is finished. The per-stream setup is then repeated.
 
 Therefore, if a failure occurs in the steps from link activation through ISI sink setup, the previous list remains as it was. If a failure occurs during the repeated per-stream setup, the list is either empty or holds only the streams that succeeded.
 
-### `simple`
+### Residual formats and crop state in simple
 
 `simple` calls link setup and format setup in turn, and returns immediately when it receives a negative result. At the point where `setupFormats` fails, the links are already set up.
 
@@ -6369,20 +6381,20 @@ In this case, the update of `ScalerCropMaximum` is not reached. This value is a 
 
 `setupFormats` configures the Sensor first. Therefore, if a failure occurs during `ActiveFormat` propagation, the Sensor setting and the Formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink Format also remains. No recovery handling is visible in this code.
 
-### `rkisp1`
+### Raw and dewarper flags retained in rkisp1
 
 `rkisp1` also uses the same common propagation. This handler updates the `isRaw_` value after setting up the links. This value indicates whether the requested output is Raw, meaning unprocessed sensor data.
 
 `usesDewarper_`, which is updated together, indicates whether to use the device that corrects image distortion. The sensor is configured after that. Therefore, even if `pipe_.configure`, the common propagation, fails, the two values are not reverted.
 
-### Points to test yourself
+### Verifying capture start and kernel formats after failure
 
 If you change code that depends on the state after a failure, you must directly test the following two things.
 
 - Test how it behaves when `start`, which starts capture, is called after configuration has failed.
 - Test whether the Kernel keeps the Format after a failure.
 
-## What the tests cover
+## Existing test coverage and gaps in path handling
 
 The table below shows what the related test code checks. The vimc in the table is a virtual driver used for testing without a real camera.
 
@@ -6402,7 +6414,7 @@ Therefore, when you change the following behaviors, do not judge from the result
 
 When you test a Format that differs only in color space, distinguish between the expected results. The current code proceeds without an error, so do not expect `-EINVAL`. A test that expects `-EINVAL` applies only after the code is changed to treat a color space difference as a failure too.
 
-## Before changing the code
+## Impact and regression tests for color space check changes
 
 | What to check | In this chapter |
 | --- | --- |
@@ -6418,7 +6430,7 @@ When you test a Format that differs only in color space, distinguish between the
 
 For Developers
 
-# UVC Buffer Handling: Call Order and Failure Causes at Each Stage
+# UVC buffer handling call order and stage-specific failure causes
 
 Review copy
 
@@ -6452,7 +6464,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-## The order in which one frame passes through UVC
+## Buffer movement for one UVC frame
 
 UVC is a standard that defines how video devices, such as webcams, communicate with a computer over USB. libcamera is an open-source library for handling cameras on Linux and other systems. A program receives one image, that is, one frame, through libcamera.
 
@@ -6466,7 +6478,7 @@ Buffer handling involves two kinds of preparation. Exporting means taking a Buff
 
 The video device object remembers two values. `memoryType_` is the memory type of the buffers. `MMAP` uses buffers allocated by the driver, and `DMABUF` receives and uses dmabufs. `cache_` is a buffer cache that records, for each buffer number (index) of the device, which dmabuf is attached and whether it is in use.
 
-### Normal processing order
+### From buffer export to release after stop
 
 In the UVC example that uses an allocator, one frame is processed in the following order.
 
@@ -6477,11 +6489,11 @@ In the UVC example that uses an allocator, one frame is processed in the followi
 5. When the device finishes processing, `dequeueBuffer` dequeues the completed buffer. `bufferReady`, the notification that the buffer is ready, is emitted. `imageBufferReady` receives this notification and completes the request.
 6. When stopping, `stopDevice` turns off streaming with `streamOff`. It then releases the device's buffer management with `releaseBuffers`.
 
-### Call order for one frame in UVC
+### Serial allocator, handler, video calls
 
 This shows only the normal path of one frame, laid out serially.
 
-> UVC call order for one frame  
+> Serial allocator, handler, video calls  
 > UML / Activity  
 > Allocator · Export buffers  
 > Configuration complete  
@@ -6513,7 +6525,7 @@ This shows only the normal path of one frame, laid out serially.
 > v5 → v6 · Later stop  
 > v6 · UVC handler · Stop and release
 
-### If queueing fails
+### Request cancellation after queueing failure
 
 The program submits a request with `Camera::queueRequest`. This function hands over the request asynchronously and then returns 0 without waiting for the actual processing. Therefore, a failure in step 4 cannot be detected from this return value.
 
@@ -6527,7 +6539,7 @@ When `queueRequestDevice` returns an error, the common handling function `Pipeli
 
 This cancellation path is separate from the path in step 6, where `streamOff` directly cancels the Buffers in the device queue.
 
-## Separation of stream configuration and Buffer allocation
+## Separation of stream configuration and buffer allocation
 
 The stream configuration struct holds desired values such as Format, size, and Buffer count. Each Buffer holds its own memory ranges. The allocator keeps a Buffer list for each stream.
 
@@ -6535,11 +6547,11 @@ The stream configuration struct holds desired values such as Format, size, and B
 
 The export function `exportBuffers` requests buffers of the `MMAP` type from the driver and creates `FrameBuffer` objects. It then requests zero buffers to clear the device's Buffer management. The exported buffers remain. Whether it succeeds or fails, this function does not create a cache and does not change `memoryType_`.
 
-### Order of Buffer export
+### Device buffer bookkeeping cleared after export
 
 The exported buffers remain, but the device's readiness to use its queue does not.
 
-> Buffer export order  
+> Device buffer bookkeeping cleared after export  
 > UML / Activity  
 > Video device · Request MMAP buffers  
 > No existing cache  
@@ -6557,7 +6569,7 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > v2 → v3 · Creation succeeded  
 > v3 · Video device · Clear device buffer management
 
-### Exception
+### Allocation and release checks and creation failures
 
 - If export returns a negative value, the allocator erases the newly created list entry.
 - For a stream that the allocator does not know, `free` returns `-EINVAL`, which means an invalid request.
@@ -6573,7 +6585,7 @@ The documentation requires allocation after the camera is configured and while i
 
 The return value of the zero-count request sent after a successful export is not checked.
 
-## Plane offset and contiguity determination
+## Plane offsets and contiguity detection
 
 A plane is one memory region that holds part of the data of one image. Each plane is described by three values.
 
@@ -6592,38 +6604,59 @@ The result of the determination is stored in `isContiguous_`. Therefore, if `off
 
 The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is true. `length` has no default initial value, so you must fill it in.
 
-### Branches when checking a single plane
+### Plane contiguity: offset and memory checks
 
 This loop does not check any planes after the first mismatch.
 
-> Branch when checking one plane  
-> FrameBuffer constructor · Assert valid offset  
-> Plane iteration  
-> Mismatch  
-> Match  
-> FrameBuffer constructor ·  
-> Mark non-contiguous and break  
-> loop  
-> Accumulated offset or inode  
-> mismatch  
-> FrameBuffer constructor · Add  
-> length and continue loop  
-> Offset and buffer object match  
-> Planes after the first mismatch are not checked in this iteration.  
-> v1 · FrameBuffer constructor · Assert valid offset  
-> v1 → v2 · Mismatch  
-> v1 → v3 · Match  
-> v2 · FrameBuffer constructor · Mark non-contiguous and break loop  
-> v3 · FrameBuffer constructor · Add length and continue loop
+> Plane contiguity: offset and memory checks  
+> FrameBuffer · A / Assert offset is not invalid  
+> Plane loop  
+> Valid offset  
+> B / Compare offset with running sum (starts at 0)  
+> Valid offset  
+> Matches running sum  
+> Go to C  
+> Differs from running sum  
+> Go to E  
+> C / Compare fd with first fd  
+> Matches running sum  
+> Different fd  
+> Go to D  
+> Same fd  
+> Go to F  
+> D / Compare inode with first fd  
+> Different fd  
+> Different inode  
+> Go to E  
+> Same inode  
+> Go to F  
+> E / Mark non-contiguous and stop loop  
+> Differs from running sum / Different inode  
+> F / Add length, move to next plane  
+> Same fd / Same inode  
+> The loop stops at the first mismatch.  
+> v1 · FrameBuffer · Assert offset is not invalid  
+> v1 → v2 · Valid offset  
+> v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
+> v2 → v3 · Matches running sum  
+> v2 → v5 · Differs from running sum  
+> v3 · FrameBuffer · Compare fd with first fd  
+> v3 → v4 · Different fd  
+> v3 → v6 · Same fd  
+> v4 · FrameBuffer · Compare inode with first fd  
+> v4 → v5 · Different inode  
+> v4 → v6 · Same inode  
+> v5 · FrameBuffer · Mark non-contiguous and stop loop  
+> v6 · FrameBuffer · Add length, move to next plane
 
-### Exception
+### Early exit and validation gaps in plane checks
 
 - The check stops at the first non-contiguous plane. An invalid `offset` in a later plane is not checked here.
 - The documentation states that planes must not overlap, but the constructor has no code that checks for overlap or out-of-range values.
 - The function that reads the inode returns 0 if `fd` is invalid.
 - If the `fstat` call that reads the inode fails, a log is written at Fatal, the most severe level.
 
-## Two ways to open a device, and the initial state
+## Two device open methods and initial state
 
 The video device object must open the device before it handles buffers. Right after the object is created, the buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, that is, video capture using multiple planes. At this point, `memoryType_` is `MMAP`, and the operating state `state_` is `Stopped`, which means stopped.
 
@@ -6640,11 +6673,11 @@ A device node is an access point that the operating system provides so that a de
 
 Both methods create a notifier object that reports buffer completion and leave it disabled. Then `initFormats` initializes the device's Format list. The notification is turned on when the first Buffer is queued.
 
-### Common sequence for opening a device
+### From file descriptor setup to format initialization
 
 The differences between the two ways of opening are summarized in the table in the body text.
 
-> Common device open sequence  
+> From file descriptor setup to format initialization  
 > UML / Activity  
 > video device · Prepare file descriptor  
 > open call  
@@ -6667,17 +6700,17 @@ The differences between the two ways of opening are summarized in the table in t
 > v3 → v4 · Next  
 > v4 · video device · Initialize format list
 
-### Exception
+### File descriptor cleanup after open failure
 
 A failure partway through opening returns an error. Neither of the two `open` functions contains code that closes the opened File descriptor. The destructor, which runs when the object is destroyed, calls `close`. To check which resources remain immediately after a failure, you also need to look at the implementation of `close`.
 
-## RkISP1 Buffer counts and path start
+## RkISP1 buffer counts and path startup
 
 RkISP1 is the name of the ISP built into some Rockchip chips, and of its driver. An ISP is a processing unit that turns raw Sensor data into usable images. The RkISP1 pipeline handler starts several components in a different way from UVC.
 
 RkISP1 has main path and self path as candidate output paths. main path starts when `isEnabled` is true. self path starts when both `hasSelfPath_` and `isEnabled` are true.
 
-### Boundary at a Buffer count of 4
+### Minimum buffer count and ISP internal buffers
 
 `bufferCount` is the number of buffers used for one stream. In configuration validation, the minimum value `kRkISP1MinBufferCount` is 4. A configuration with fewer than 4 is not accepted as valid, and it is raised to 4 during adjustment. A code comment explains that keeping this number of internal buffers allows smooth operation without frame loss.
 
@@ -6685,7 +6718,7 @@ If the video is not RAW, that is, the raw Format, 4 of each internal Buffer are 
 
 A dewarper is a device that performs tasks such as lens distortion correction after the ISP output. When this device is used, 4 internal Buffers of the ISP are exported from main path. However, the count passed when starting main path is the `bufferCount` of the main stream.
 
-### Path start
+### Buffer import and streaming in RkISP1Path::start
 
 Each path starts with `RkISP1Path::start`. This function imports buffers and turns on streaming. If both succeed, it sets `running_`, which records whether the path has started, to true.
 
@@ -6697,7 +6730,7 @@ if turning it on fails, call releaseBuffers
 on success, set running_ to true
 ```
 
-### Failure handling
+### Duplicate start rejection and startup failure cleanup
 
 - If `running_` is already true, `-EBUSY` is returned to prevent a duplicate start.
 - If `importBuffers` fails, it returns without a separate release.
@@ -6705,11 +6738,11 @@ on success, set running_ to true
 
 If self path fails to start, the rollback action registered earlier stops main path.
 
-### Rollback of a self path start failure
+### Main path stop after self path startup failure
 
 This is the case where the second start fails while both paths are active.
 
-> Rollback on self path start failure  
+> Main path stop after self path startup failure  
 > UML / Activity  
 > RkISP1 handler · Start main path  
 > main path active  
@@ -6728,7 +6761,7 @@ This is the case where the second start fails while both paths are active.
 
 The handling of import and start failures is similar to UVC. However, RkISP1 additionally has a `running_` check and cleans up several components in reverse order.
 
-## <a id="d16-dev-import-failure"></a>Import failure and memoryType\_
+## <a id="d16-dev-import-failure"></a>Import failures and memoryType\_
 
 `importBuffers` requests a number of buffers from the driver so that the device can receive dmabufs, and creates an empty cache. This function does not allocate memory.
 
@@ -6748,11 +6781,11 @@ It first checks whether a cache exists, and then changes `memoryType_`. This ord
 | `REQBUFS` call failure | The corresponding error | `DMABUF` | None |
 | Too few obtained | `-ENOMEM` | `DMABUF` | None |
 
-### The two branches of import failure
+### Memory type and cache state by failure cause
 
 Even for the same import failure, the remaining memoryType\_ and cache differ.
 
-> Two branches of import failure  
+> Memory type and cache state by failure cause  
 > video device · Check for cache  
 > importBuffers call  
 > Conflict  
@@ -6774,7 +6807,7 @@ Even for the same import failure, the remaining memoryType\_ and cache differ.
 
 `releaseBuffers` deletes the cache and requests 0 buffers from the driver. It does not reset `memoryType_` to `MMAP`. UVC discards the error from this release request.
 
-### Exception
+### Boundary conditions for allocated count and existing cache
 
 - If fewer are obtained than requested, it makes another request, this time for 0, and then returns `-ENOMEM`.
 - It succeeds if more are obtained than requested. In this case, the size of the cache is the number requested by the caller, not the number obtained.
@@ -6793,7 +6826,7 @@ Even for the same import failure, the remaining memoryType\_ and cache differ.
 
 If the check passes, it calls `QBUF`, which hands the Buffer to the Kernel. On success, it records the Buffer in the queue record `queuedBuffers_`. If the queue was empty, it also turns on completion notification.
 
-### How the index is returned on failure
+### Scope guard index return on failure
 
 A scope exit guard is an object that automatically runs a set action when execution leaves the function. If a failure occurs after an index is obtained, this guard calls `put` to give the index back. So the caller does not return the index directly. On success, the guard is released.
 
@@ -6803,11 +6836,11 @@ The failures that the guard handles are as follows.
 - When there are gaps between the data while merging the planes to be sent to the output device into one
 - `QBUF` failure
 
-### State transitions of a cache index
+### Cache index return and device queueing
 
 On a failure after the index is acquired, the scope exit guard returns it.
 
-> Cache index state transitions  
+> Cache index return and device queueing  
 > Cache index · Occupied  
 > Free index lookup succeeds  
 > Failure  
@@ -6823,7 +6856,7 @@ On a failure after the index is acquired, the scope exit guard returns it.
 > v2 · Cache index · Return to free  
 > v3 · Cache index · Queued to device
 
-### Exceptions and cautions
+### Limits of cache recovery and plane validation
 
 - If acquiring the index itself fails, the guard has not been created yet, so there is also no index to return.
 - `put` reverts only the in-use mark. It does not restore the updated plane attachments or the usage order.
@@ -6832,7 +6865,7 @@ On a failure after the index is acquired, the scope exit guard returns it.
 
 Registration with the `DMABUF` method passes only `fd` and does not pass `offset`. Therefore, **Passing the check does not mean that the `offset` layout can be considered applied to the device.**
 
-## Completion handling and the valid range of metadata
+## Completion handling and metadata validity
 
 `dequeueBuffer` takes out a buffer that has finished processing, using a kernel call named `DQBUF`. If the index taken out is in the queue record, it returns the index to the cache and deletes the queue record.
 
@@ -6847,11 +6880,11 @@ The values that can be read differ depending on the state.
 | `FrameCancelled` | `status` |
 | `FrameStartup` | All fields, and use for video is not recommended |
 
-### Completion handling order for a normal index
+### From completed buffer cleanup to request completion
 
 Request completion in UVC does not mean that the Buffer succeeded.
 
-> Completion sequence for a valid index  
+> From completed buffer cleanup to request completion  
 > UML / Activity  
 > video device · Dequeue completed buffer  
 > Completion notification  
@@ -6873,7 +6906,7 @@ Request completion in UVC does not mean that the Buffer succeeded.
 > v3 → v4 · Completion signal  
 > v4 · UVC handler · Complete request
 
-### Exception
+### Dequeue failures and unchecked buffer status in UVC
 
 If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
 
@@ -6881,7 +6914,7 @@ If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBu
 
 A successful `streamOff` raises `bufferReady` for canceled buffers too. If such a Buffer reaches this function, the function reads values that are invalid according to the documentation. Therefore, a completed request does not mean that the Buffer succeeded. The application must check the Buffer's `status` itself.
 
-## State after streamOff
+## Buffer and queue state by streamOff result
 
 `streamOff` is a function that turns streaming off and cleans up the buffers left in the device queue. If the device is not streaming and the queue is also empty, it returns 0 immediately. Otherwise, it stops the watchdog timer and then asks the kernel to stop. The watchdog timer is a timer that checks whether buffer completion arrives within a set time.
 
@@ -6896,11 +6929,11 @@ The order in which canceled buffers are processed is not defined.
 
 If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
 
-### State transitions on UVC stop
+### State transitions through stop results and UVC release
 
 On the failure branch, it cannot be assumed that a normal stopped state has been reached.
 
-> UVC stop state transitions  
+> State transitions through stop results and UVC release  
 > video device · Streaming with buffers queued  
 > Queueing and start succeed  
 > Success  
@@ -6924,17 +6957,17 @@ On the failure branch, it cannot be assumed that a normal stopped state has been
 > v3 → v4 · UVC release  
 > v4 · video device · Queue records remain without cache
 
-### Follow-up behavior that differs by caller
+### Post-stop handling in UVC and RkISP1
 
 `stopDevice` of UVC calls `releaseBuffers` without checking the result of `streamOff`. If the stop failed and Buffers remained in the queue, the cache is gone, and only the queue records and the previous state may remain.
 
 `RkISP1Path::stop` releases the buffers and sets `running_` to false even after logging a failure warning. If `running_` is already false, it does nothing.
 
-### Remaining risks
+### Unsafe cache access for indices left after release
 
 If a remaining index completes when there is no cache, `dequeueBuffer` will call `cache_->put` without checking whether the cache exists. The same risk exists when a later `streamOff` succeeds and cleans up the remaining queue.
 
-## Processing order of cam and test scope
+## cam processing order and test coverage
 
 `cam` is a program that captures video with libcamera. The output handler is an object that receives and processes completed requests in `cam`.
 
@@ -6946,11 +6979,11 @@ If a remaining index completes when there is no cache, `dequeueBuffer` will call
 4. It starts the camera.
 5. It queues the requests.
 
-### Start order of cam
+### From buffer allocation to request queueing
 
 Shows the normal path where an output handler exists.
 
-> cam startup sequence  
+> From buffer allocation to request queueing  
 > UML / Activity  
 > cam · Allocate buffers  
 > Configuration complete  
@@ -6979,13 +7012,13 @@ Shows the normal path where an output handler exists.
 
 On a normal stop, the camera is stopped, the output handler is released, and then the requests and the allocator are deleted in turn.
 
-### Exception
+### Error conversion and missing buffer status checks in cam
 
 - Whatever error `allocate` produces, `cam` changes it to `-ENOMEM` and returns that. Therefore, the original cause cannot be determined from this value alone.
 - If the call that queues a request fails, it stops the camera and the output handler.
 - In completion handling, the part that reads and prints `timestamp` and `bytesused` does not check the Buffer's `status`.
 
-### Related tests
+### Coverage and exclusions of buffer-related tests
 
 | Test | Scope to check |
 | --- | --- |
@@ -6997,7 +7030,7 @@ On a normal stop, the camera is stopped, the output handler is released, and the
 
 These tests do not check import failure, re-registration after a `QBUF` failure, stop failure, a non-zero `offset`, or metadata handling for each status.
 
-## Tests to add on the target device
+## Buffer failure boundary tests on target devices
 
 When you change failure handling, check the main branches with the tests below. In particular, check the following separately on the target device: the Kernel state after a failed stop, the driver's limit on the number of Buffers and its interpretation of `offset`, and resource cleanup after a failure partway through opening the device.
 
@@ -7006,7 +7039,7 @@ When you change failure handling, check the main branches with the tests below. 
 3. Register a Buffer with a non-zero `offset` on the target device and check the image contents.
 4. Make the stop request fail, then trace the cache, the queue records, and late-arriving completions.
 
-## Before changing the code
+## Review scope for buffer failure handling changes
 
 | What to check | In this chapter |
 | --- | --- |

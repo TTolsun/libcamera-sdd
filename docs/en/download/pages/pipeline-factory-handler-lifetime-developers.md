@@ -1,4 +1,4 @@
-# Tracing Factory Registration, match() Loops and Device Release
+# Tracing factory registration, match() loops and device release
 
 Review copy
 
@@ -40,9 +40,9 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## Objects involved and the overall flow
+## Handler-related objects and processing flow
 
-### Objects and their connections
+### Roles of the manager, enumerator and handler
 
 libcamera is a library that handles cameras. Within it, the object that finds devices and manages the camera list is `CameraManager`, called the manager below. The manager works on a dedicated thread. A thread is a flow that runs tasks in order inside a running program.
 
@@ -56,7 +56,7 @@ The object in charge of the handling that differs for each device type is the pi
 
 When the handler finds a device to take on, it creates a `Camera` object. The application uses the camera through this object.
 
-### Order of normal operation
+### Normal flow of registration, use and release
 
 1. The factory is registered in the factory list.
 2. The manager enumerates devices. Enumeration is the task of examining the system's devices and making a list of them.
@@ -89,13 +89,13 @@ Placing device-specific processing in handlers follows the design intent of sepa
 
 However, using a static variable does not guarantee the registration order **between** factories. Duplicate factory names are not checked either.
 
-### Factory registration and later lookup
+### Handler creation by registration and lookup
 
 How the manager later looks up the registered factories depends on the settings. The setting value that lists the names and order of the handlers to try is called the priority list below.
 
 If there is a priority list, factories are looked up by the names in the list. If there is no list, all factories are tried in registration order. The figure below shows only the path with a priority list.
 
-> Factory registration and later lookup  
+> Handler creation by registration and lookup  
 > UML / Activity  
 > Static factory · Request self-registration  
 > When the static object is constructed  
@@ -146,11 +146,11 @@ After one factory is selected, the manager attempts matching. Matching is the st
 
 Repeated matching means repeatedly creating a new handler from the same factory and matching with it. When a match fails once, the repetition ends, and processing moves to the next name or the next factory.
 
-### Factory selection
+### Attempt paths with or without a preference list
 
 When repeated matching ends, the next name or next factory is tried. The path with a list does not fall back to the all-factories path.
 
-> Factory selection  
+> Attempt paths with or without a preference list  
 > Manager · Check list value  
 > Enumeration OK  
 > Present  
@@ -197,7 +197,7 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 
 `init()` returns 0 even if no matching succeeds.
 
-## Repeated matching
+## Repeated matching with new handlers
 
 Matching is performed by the handler's `match()` function, which returns the result as `true` or `false`.
 
@@ -220,11 +220,11 @@ The typical flow is as follows.
 
 The reason for repeating is written in a source comment. If there are several devices for the same pipeline, the intent is to create one handler per device to handle them.
 
-### Repetition and exit
+### Retry or exit based on the match() result
 
 There is no upper limit on the number of iterations.
 
-> Repetition and exit  
+> Retry or exit based on the match() result  
 > Factory · A / Create new handler  
 > Factory selected  
 > Call  
@@ -271,11 +271,11 @@ The object that holds the search conditions is `DeviceMatch`. The conditions are
 3. For each regular expression, the entities are checked one by one. A match on only part of the name counts as a match.
 4. If everything passes, the result is `true`.
 
-### Device decision
+### Branches for busy, driver and entity checks
 
 If there are no more candidates, the search result is nullptr.
 
-> Device decision  
+> Branches for busy, driver and entity checks  
 > Enumerator · Check  
 > reservation  
 > Candidate exists  
@@ -323,7 +323,7 @@ The last rule applies even if the second entity has no node. This is because it 
 | Only no node | Fails because there is no valid match |
 | Has node, has node | Fails with a duplicate match error |
 
-## Reservation and locking
+## Device reservation and process locking
 
 Acquisition and locking have similar names but are different steps. Acquisition means leaving a mark during matching that the device is in use. Locking means preventing use by another Process when a camera is acquired. A Process is one running program.
 
@@ -331,7 +331,7 @@ The function in charge of acquisition is `MediaDevice::acquire()`. This function
 
 The function in charge of locking is `MediaDevice::lock()`. This function places a lock between Processes. It uses the `lockf` function, which locks or unlocks a file or device.
 
-### Acquisition during matching
+### Device reservation during matching
 
 `acquireMediaDevice()` acquires the device found by the search. Only a successfully acquired device is kept in the handler's device list. When the handler is destroyed, the destructor calls the device's `release()` to release the acquisition.
 
@@ -350,11 +350,11 @@ Do the camera-specific preparation with acquireDevice()
 
 If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
 
-### Camera acquisition
+### Locking and camera preparation by use count
 
 If it fails on first use, the locks are released; if already in use, the existing locks are kept.
 
-> Camera acquisition  
+> Locking and camera preparation by use count  
 > handler · A / Check use count  
 > State check passed  
 > First use  
@@ -391,11 +391,11 @@ If it fails on first use, the locks are released; if already in use, the existin
 > v4 · handler · Increment use count  
 > v5 · handler · Return failure
 
-### Release
+### Unlocking on the final camera release
 
 When the application calls `Camera::release()`, `PipelineHandler::release()` runs only for an acquired camera. The lock is released only on the last release, where `useCount_` was 1. Even then, the claim is kept.
 
-### Exception
+### Limits of lock checks and failure return values
 
 `busy()`, which reads the claim mark, does not check the lock. Therefore, the device search does not check for locks held by other processes.
 
@@ -405,7 +405,7 @@ On a running camera, `Camera::release()` returns `-EBUSY`.
 
 The `-EBUSY` returned by `Camera::acquire()` does not pin down the cause. The same value can result if the camera state check rejects the call or if `acquireDevice()` fails.
 
-## RkISP1 branches
+## RkISP1 match success conditions
 
 `PipelineHandlerRkISP1` is the handler in charge of rkisp1 devices. This handler's `match()` does not return `true` just by finding a device; it must create at least one camera.
 
@@ -429,11 +429,11 @@ The Hardware revision in step 2 is a value that indicates the version of the har
 
 The last function in the table, `createCamera()`, creates the camera for one sensor. If it succeeds to the end, it creates a `Camera` that has the sensor's ID. An ID is a name or number that distinguishes a target. It then calls the `registerCamera()` function, which registers the camera, and returns 0.
 
-### RkISP1 decision
+### Common initialization and per-sensor creation outcomes
 
 Common initialization includes checking the revision, opening nodes, and initializing paths.
 
-> RkISP1 decision  
+> Common initialization and per-sensor creation outcomes  
 > RkISP1 · Device reservation  
 > Call match  
 > Failure  
@@ -490,11 +490,11 @@ A virtual handler with no claimed device skips step 2.
 
 On the manager thread, `addCamera()` locks the mutex that protects the list and compares camera IDs. If the ID is new, it stores the camera in the list. After that, it unlocks the mutex and emits the `cameraAdded` signal.
 
-### Duplicate ID branch
+### ID check and return without a result
 
 Neither branch reports the result to the handler.
 
-> Duplicate ID branch  
+> ID check and return without a result  
 > Manager · Compare ID  
 > Call registerCamera  
 > New ID  
@@ -517,11 +517,11 @@ Neither branch reports the result to the handler.
 > v3 → v4 · Return  
 > v4 · handler · Proceed, result unknown
 
-### Call and return for a duplicate ID
+### Rejected duplicate cameras and apparent success
 
 If the ID is a duplicate, `addCamera()` only logs an error and returns.
 
-> Call and return for a duplicate ID  
+> Rejected duplicate cameras and apparent success  
 > UML / Sequence  
 > Handler  
 > Manager  
@@ -563,11 +563,11 @@ The handler records the camera weakly, so no circular ownership arises between t
 
 The deleter of `Camera` checks the current thread. If it is the thread the camera belongs to, it deletes the camera immediately. Otherwise, it uses `deleteLater()` to request that the owning thread delete it later. This method is deferred deletion.
 
-### Deletion path
+### Thread-dependent deletion and handler reference release
 
 If another camera still holds the same handler, the device is not returned.
 
-> Deletion path  
+> Thread-dependent deletion and handler reference release  
 > Deleter · Check thread  
 > Last camera reference released  
 > Same  
@@ -595,7 +595,7 @@ If another camera still holds the same handler, the device is not returned.
 > v4 → v5 · If last  
 > v5 · handler · Return device
 
-### From last reference to device return
+### From manager stop to device return
 
 The `cleanup()` function, which cleans up the manager, works in the following order.
 
@@ -606,7 +606,7 @@ The `cleanup()` function, which cleans up the manager, works in the following or
 
 According to a source comment, this order is intended to ensure that all cameras are deleted before the enumerator deletes the media devices. The Event loop is not running at this point, so deferred deletion must be processed directly. An Event loop is a repeated task in which a thread takes arriving events and messages one by one and processes them.
 
-> From last reference to device return  
+> From manager stop to device return  
 > UML / Activity  
 > Handler · Claim the device  
 > Obtained during device matching  
@@ -644,7 +644,7 @@ A camera that still has external references is not deleted even by this procedur
 
 When a device is disconnected, the handler's `disconnect()` function notifies the cameras of the disconnection. This function moves the list of weak references into a local vector and then iterates over it. According to the comment, this is to avoid accessing the member again, because the handler can be destroyed during the iteration.
 
-## Test coverage
+## Coverage of duplicate ID, device initialization and hotplug tests
 
 Having a test is different from having verified a risk. The table below distinguishes what each test checks.
 
@@ -666,7 +666,7 @@ The fake handler of `CameraIdTest` does not use a media device, and returns `fal
 
 Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. root privileges are the highest administrator privileges on Linux, which allow changing all settings and devices of the system.
 
-## Before changing the code
+## Impact and regression testing of duplicate ID changes
 
 | What to check | In this chapter |
 | --- | --- |

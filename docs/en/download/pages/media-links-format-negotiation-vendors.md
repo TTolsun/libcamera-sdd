@@ -1,4 +1,4 @@
-# State Checks and Retry Decisions After Path Setup Failures
+# State checks and retry decisions after path setup failures
 
 Review copy
 
@@ -28,7 +28,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## What makes up a path and its normal state
+## Camera path components and conditions for a normal state
 
 The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.
 
@@ -44,11 +44,11 @@ To judge the result as correct, the required links must be enabled. The format r
 
 If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
-## Checking candidates, routes, links, and Formats
+## Candidate paths checked against actual device state
 
 What you need to decide here is whether the result that a path was found also matches the actual device state.
 
-### Difference between candidate paths and actual connections
+### Candidate paths versus link activation
 
 The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.
 
@@ -60,11 +60,11 @@ If, at the sink pad the search reached, only the route toward A is active, A is 
 
 If the search does not obtain an active route starting from that sink pad, all source pads become candidates. Therefore, inactive routes are not always excluded from the candidates.
 
-### Candidates by route query result
+### Link candidate selection from active formatter routes
 
 Illustrative configuration. Candidate selection is independent of whether links are enabled.
 
-> Candidates by route query result  
+> Link candidate selection from active formatter routes  
 > MediaPipeline · Query formatter active routes  
 > Formatter reached via a sink pad  
 > Only A active  
@@ -85,7 +85,7 @@ Illustrative configuration. Candidate selection is independent of whether links 
 > v2 · MediaPipeline · Only link A selected as candidate  
 > v3 · MediaPipeline · Expand both links A and B as candidates
 
-### Normal result and when to read it
+### Timing of ISI route, link and format setup
 
 ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.
 
@@ -97,7 +97,7 @@ If applying the routing table fails, camera acquisition also fails. If there is 
 
 Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
 
-### Three values to check
+### Route, link, and actual format criteria
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
 
@@ -115,13 +115,13 @@ The first column of the table below is the value to check, and the second column
 
 The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
 
-### Separate check of the color space
+### Color space omitted from format propagation checks
 
 The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.
 
 If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
 
-### Exceptions and cautions
+### Special cases in route fallback and color space conversion
 
 In the following cases, the search treats all source pads as candidates. The result is the same even if other sink pads have active routes.
 
@@ -136,11 +136,11 @@ V4L2 is the kernel interface that programs on Linux use to control video devices
 
 RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
 
-## <a id="d1-vendor-retry-and-test-trust"></a>Checks before retrying, and test results
+## <a id="d1-vendor-retry-and-test-trust"></a>Retry conditions and test coverage after setup failure
 
 What you need to decide here is whether it is acceptable to retry the same settings as they are.
 
-### State left after a failure
+### Partially applied settings and cached link state
 
 Assume that, in the earlier configuration example, the link on the Sensor side was enabled, but a failure occurred at the link on the `crossbar` side. `initLinks`, which enables the links in turn, returns an error without disabling the links it enabled earlier.
 
@@ -150,7 +150,7 @@ libcamera keeps its own stored copy of the link state. This stored value is call
 
 The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only `flags()` cannot reveal a device state that another party has changed.
 
-### Check order before retrying
+### Failure stage identification and device state requery
 
 Check in the following order.
 
@@ -159,11 +159,11 @@ Check in the following order.
 3. Compare the queried link state with the `flags()` values.
 4. Check how the handler you use treats links on retry.
 
-### Check order before retrying
+### Kernel query, cache check, recovery review
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
 
-> Check order before retrying  
+> Kernel query, cache check, recovery review  
 > UML / Activity  
 > Developer · Check failed step and return  
 > value  
@@ -189,7 +189,7 @@ A recommended inspection order, not a recovery procedure that the code performs 
 > v3 → v4 · Review recovery method  
 > v4 · Developer · Check how handler resets links
 
-### Meaning of the result and what to do
+### Recovery from mismatched cached and device link states
 
 `initLinks` skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only `initLinks` may not enable that link again.
 
@@ -199,7 +199,7 @@ This method uses `disableLinks` to disable all changeable links, which brings th
 
 However, `disableLinks` applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.
 
-### How to read the test results
+### Test-specific coverage and unexecuted checks
 
 Each test checks a different scope, so trust a test result only within that scope. For example, the `color-space` test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.
 
@@ -211,13 +211,13 @@ On your own company's board, you should make each of the following three a separ
 - Inactive route
 - Format that differs only in color space
 
-### Differences between handlers and cautions about configuration failure
+### Handler-specific residual state and limits of object state
 
 The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
 
 If `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
 
-## Before deciding to apply
+## Conditions and success criteria for path adoption
 
 | What to check | In this chapter |
 | --- | --- |

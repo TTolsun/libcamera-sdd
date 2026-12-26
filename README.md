@@ -11,11 +11,11 @@
 
 ## 2장 팩토리 선택과 핸들러 수명
 
-[For Vendors · 공급사 handler 도입의 판정 기준과 장치 인식 실패 대처](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) · [For Developers · 팩토리 등록부터 match() 반복과 장치 반환까지의 추적](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html)
+[For Vendors · 공급사 handler의 도입 판정과 장치 점유 수명](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) · [For Developers · 팩토리 등록부터 match() 반복과 장치 반환까지의 추적](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html)
 
 ## 3장 외장 카메라 알림과 배타 사용
 
-[For Vendors · 외장 카메라 알림·분류 조건과 열기 실패 대처](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) · [For Developers · CameraHalManager 알림·열기 흐름과 실패 원인](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html)
+[For Vendors · 외장 카메라 알림·분류 조건과 열기 실패 대처](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) · [For Developers · 카메라 알림·열기·제거의 실행 흐름과 실패 조건](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html)
 
 ## 4장 스트림 후보와 파이프라인 한계
 
@@ -23,7 +23,7 @@
 
 ## 5장 센서 설정과 검증·적용의 순서
 
-[For Vendors · 새 보드 센서 도입의 지원 조건과 설정 실패 점검](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) · [For Developers · pipeline handler의 센서 형식 선택·적용 순서와 실패 원인](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html)
+[For Vendors · 새 보드 센서 도입의 지원 조건과 설정 실패 점검](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) · [For Developers · pipeline handler의 센서 형식 선택·적용과 실패 후 상태](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html)
 
 ## 6장 링크 활성화와 형식 협상
 
@@ -40,9 +40,12 @@
 [생성기](https://github.com/TTolsun/camera-hal-sdd-generator)의 Python 환경에서 검토한 한영 원고와 그림으로 별도 스테이징 폴더를 빌드합니다. 생성기의 `src`를 `PYTHONPATH`에 지정하고 이 저장소 루트에서 실행합니다.
 
 ```sh
+python -m sdd.edition_review titles "$STAGE" "$TITLES" "$LINKS" --groups "$MENU_GROUPS" > publication/titles.new && mv publication/titles.new publication/titles.sha256
 python -m sdd.publish_site "$GENERATOR/examples/libcamera/publication.json" . --stage "$STAGE"
 python publication/check_edition.py
 ```
+
+MENU_GROUPS는 검토한 메뉴 그룹 이름의 한영 배열 파일입니다. TITLES와 LINKS에는 독립 검토를 마친 한영 제목 목록과 그림 순서 파일의 경로를 지정합니다. 목록과 소스 근거는 내부에 보관합니다. 검증이 성공한 경우에만 지문을 반영합니다. 게시 검사 모듈은 생성기의 src/sdd/editorial_titles.py와 같은 버전을 사용합니다.
 
 PR의 검사를 통과한 뒤 병합하면 GitHub Pages가 `main`의 `docs/`를 발행합니다. 배포 후 같은 환경에서 다음 명령으로 첫 응답과 전체 산출물을 대조합니다.
 

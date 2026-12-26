@@ -2,7 +2,7 @@
 
 Raw와 미리보기의 동시 수신은 카메라 한 대에서 센서의 원본 데이터와 화면 표시용 영상을 한 번에 받는 것입니다. 센서는 빛을 받아 영상 데이터를 내보내는 부품이며, 원본 데이터를 Raw라고 합니다. 여기에서 대상 보드의 영상 조합 지원 여부와 적용 중단 조건을 판단하는 기준을 설명합니다.
 
-## 판단에 필요한 것과 확인 순서 {#vendor-basics}
+## 영상 조합의 설정 단계와 확인 순서 {#vendor-basics}
 
 판단 대상은 원하는 영상 조합이 실제 카메라 설정까지 이어지는지입니다.
 
@@ -37,13 +37,13 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 스
 3. `validate()`를 호출하기 전과 후의 설정을 비교합니다.
 4. `configure()`의 반환값을 기록합니다.
 
-## Raw와 미리보기의 동시 수신 {#vendor-raw-and-preview}
+## rkisp1·imx8-isi의 Raw·미리보기 동시 구성 제약 {#vendor-raw-and-preview}
 
 여기에서는 같은 카메라에서 Raw와 미리보기를 한 번에 받을 수 있는지를 판단합니다. 결론은 `rkisp1`과 `imx8-isi` 모두 이 조합을 구성할 수 없다는 것입니다.
 
 `imx8-isi`는 항목이 두 개인 후보를 돌려줄 수 있습니다. 그러나 두 항목을 모두 Raw로 맞추거나 Raw 항목을 처리 영상 형식으로 바꿉니다. 따라서 항목 수만 보고 동시 수신이 된다고 판단하면 안 됩니다.
 
-### 비교표를 읽기 위한 개념 {#vendor-raw-and-preview-part-1}
+### 출력 경로, ISI 파이프와 영상 형식 {#vendor-raw-and-preview-part-1}
 
 `rkisp1`의 ISP에는 main 경로와 self 경로라는 출력 경로가 있습니다. self 경로는 구성에 따라 있을 수도 있고 없을 수도 있습니다.
 
@@ -55,7 +55,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하�
 
 `YUYV`는 처리 영상 형식 하나의 이름이며, 표에서 Raw 항목이 바뀌는 형식입니다.
 
-### 두 handler의 결과 {#vendor-raw-and-preview-part-2}
+### 요청 순서와 추가 방식별 조정 결과 {#vendor-raw-and-preview-part-2}
 
 표의 왼쪽 열은 확인할 상황이며, 나머지 두 열은 각 handler의 결과입니다. 중괄호 안의 순서는 역할을 요청하는 순서입니다.
 
@@ -68,7 +68,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하�
 | 직접 추가하고 Raw가 첫 항목 | Raw 항목 하나만 남습니다 | 뒤 항목의 형식과 크기가 모두 Raw에 맞춰집니다 |
 | 추가 제약 | 경로마다 받을 수 있는 형식과 크기가 다릅니다 | 항목이 2개 이상이면 입력 폭이 2048로 제한됩니다 |
 
-### 보드에서 확인하는 방법 {#vendor-raw-and-preview-part-3}
+### 역할 요청과 직접 추가의 보드 시험 {#vendor-raw-and-preview-part-3}
 
 보드에서는 역할 요청 시험과 직접 추가 시험을 모두 진행합니다. 위 표와 같은 결과가 나오면 두 스트림의 동시 수신은 되지 않는 것입니다.
 
@@ -91,7 +91,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하�
 
 `configure()`는 설정을 다시 검증합니다. 결과가 `Valid`가 아니면 `-EINVAL`로 거절합니다. `-EINVAL`은 요청 내용이 올바르지 않다는 오류입니다.
 
-### 보드에서 진행하는 두 종류의 시험 순서 {#fig-vendor-raw-and-preview}
+### 후보 유무와 검사 결과에 따른 시험 분기 {#fig-vendor-raw-and-preview}
 
 역할 요청이 nullptr이어도 직접 추가 시험은 이어서 진행합니다.
 
@@ -112,13 +112,13 @@ flowchart TB
   v5 -->|"반환값이 0이 아님"| v6
 ~~~
 
-### 결과에 따라 할 일 {#vendor-raw-and-preview-part-4}
+### 동시 수신의 필수 여부에 따른 대응 {#vendor-raw-and-preview-part-4}
 
 동시 수신이 필수라면 이 두 구성으로는 요구를 충족할 수 없습니다.
 
 필수가 아니라면 미리보기 구성과 Raw 구성을 번갈아 설정하는 방안을 검토할 수 있습니다. 이때 전환 시간과 화면이 끊기는 정도는 보드에서 측정해야 합니다.
 
-### `imx8-isi`의 예외 {#vendor-raw-and-preview-part-5}
+### imx8-isi의 스트림 상한·센서 출력 예외 {#vendor-raw-and-preview-part-5}
 
 표의 두 항목 결과는 스트림 상한이 2 이상일 때의 결과입니다. 상한이 1이면 역할 두 개의 요청은 `nullptr`이 되고, 직접 추가한 둘째 항목은 잘립니다.
 
@@ -129,19 +129,19 @@ flowchart TB
 - 처리 영상이 첫 항목인데 센서가 호환되는 YUV/RGB 출력을 만들 수 없으면 `Invalid`가 됩니다.
 - 제한된 폭 안에서 알맞은 센서 크기를 찾지 못해도 `Invalid`가 됩니다.
 
-## 보드의 스트림 상한 계산 {#vendor-stream-limits}
+## 보드 구성별 카메라당 스트림 상한 {#vendor-stream-limits}
 
 여기에서는 대상 보드의 카메라 한 대가 스트림을 최대 몇 개 받을 수 있는지를 판단합니다.
 
 상한은 플랫폼 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. 플랫폼은 카메라를 사용하는 칩, 보드, 드라이버를 묶어 가리키는 말입니다. 드라이버는 하드웨어를 움직이는 소프트웨어입니다.
 
-### `rkisp1`의 상한 {#vendor-stream-limits-part-1}
+### self 경로 유무에 따른 rkisp1 상한 {#vendor-stream-limits-part-1}
 
 커널은 운영체제의 중심 부분입니다. 커널은 카메라를 이루는 장치들의 연결 관계를 미디어 그래프로 제공합니다.
 
 `rkisp1`은 이 그래프에 `rkisp1_selfpath` 항목이 있는지를 봅니다. 있으면 상한이 2이고, 없으면 1입니다.
 
-### `imx8-isi`의 상한 {#vendor-stream-limits-part-2}
+### 파이프·카메라 수에 따른 imx8-isi 배정 {#vendor-stream-limits-part-2}
 
 `imx8-isi`는 파이프 수를 카메라 수로 정수 나눗셈하며 소수점 아래는 버립니다. 그 값과 3 가운데 작은 값을 카메라마다 배정합니다.
 
@@ -157,7 +157,7 @@ flowchart TB
 | 8 | 3 | 2 | 6개를 배정하고 2개는 어느 카메라에도 배정하지 않습니다 |
 | 2 | 3 | 없음 | 카메라가 파이프보다 많아 장치 matching이 실패합니다 |
 
-### 확인과 할 일 {#vendor-stream-limits-part-3}
+### 개수 판정의 범위와 다중 카메라 재확인 {#vendor-stream-limits-part-3}
 
 보드의 self 경로 유무, 파이프 수, 카메라 수를 확인해 위 규칙에 넣습니다.
 
@@ -167,7 +167,7 @@ flowchart TB
 
 이 상한들은 두 handler의 규칙이며 libcamera 전체의 한계가 아닙니다.
 
-## Raspberry Pi의 Raw와 처리 영상 {#vendor-raspberry-pi-raw-mix}
+## Raspberry Pi의 Raw·처리 영상 혼합 {#vendor-raspberry-pi-raw-mix}
 
 여기에서는 Raspberry Pi에서 Raw 항목과 처리 영상 항목을 직접 함께 넣었을 때의 결과를 판단합니다.
 
@@ -183,11 +183,11 @@ Raspberry Pi handler는 직접 추가한 Raw 항목 하나와 처리 영상 항�
 | 개수 초과 | 뒤 항목을 잘라 `Adjusted`로 만듭니다 | Raw가 2개 이상이거나 처리 영상이 3개 이상이면 `Invalid`입니다 |
 | Raw의 크기와 형식 | 처리 영상이 첫 항목이면 Raw 항목이 남지 않습니다 | 센서 형식에 맞춰 바뀔 수 있습니다 |
 
-### 확인과 할 일 {#vendor-raspberry-pi-raw-mix-part-1}
+### 혼합 설정의 요청·결과 비교 {#vendor-raspberry-pi-raw-mix-part-1}
 
 대상 보드에서 Raw와 처리 영상을 직접 추가합니다. 그다음 `validate()` 상태와 항목별 형식 및 크기를 기록합니다. 기록한 결과는 원래 요청과 항목별로 비교합니다.
 
-### 플랫폼별 차이와 예외 {#vendor-raspberry-pi-raw-mix-part-2}
+### VC4·PiSP의 Raw 조정과 실패 조건 {#vendor-raspberry-pi-raw-mix-part-2}
 
 개수 검사 통과가 구성 성공을 뜻하지는 않습니다. 센서 설정이 맞지 않거나 장치의 형식 시험이 실패하면 `Invalid`가 됩니다. 처리 영상의 크기와 형식도 조정될 수 있습니다.
 
@@ -195,11 +195,11 @@ Raw의 형식은 VC4와 PiSP가 다르게 고칩니다. PiSP는 Raw를 16비트 
 
 고객 요구서에는 Raw의 비트 깊이와 packing이 적혀 있을 수 있습니다. 비트 깊이는 화소 값 하나를 나타내는 비트 수입니다. packing은 화소 값을 메모리에 담는 방식입니다. 이 두 가지가 요구서에 있다면 `validate()` 뒤의 값과 비교해야 합니다.
 
-## 개수의 구별과 중단 조건 {#vendor-counts-and-stop}
+## 개수의 의미와 적용 중단 판단 {#vendor-counts-and-stop}
 
 여기에서는 결과를 받아들일지 적용을 중단할지를 판단합니다.
 
-### 세는 대상 {#vendor-counts-and-stop-part-1}
+### 역할·스트림 설정·버퍼·Request 수 {#vendor-counts-and-stop-part-1}
 
 "두 개"나 "네 개"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.
 
@@ -216,13 +216,13 @@ Raw의 형식은 VC4와 PiSP가 다르게 고칩니다. PiSP는 Raw를 16비트 
 
 버퍼가 4개라고 해서 스트림을 4개 받을 수 있는 것은 아닙니다. `Request`를 여러 개 넣어도 스트림은 늘지 않습니다.
 
-### 확인 방법 {#vendor-counts-and-stop-part-2}
+### validate 결과 비교와 configure 재검증 {#vendor-counts-and-stop-part-2}
 
 후보를 수정하거나 항목을 추가한 뒤에는 `validate()`를 호출해 결과를 원래 요청과 비교합니다. `Adjusted`는 구성할 수는 있지만 요청과 다를 수 있다는 뜻이므로 항목별 확인이 필요합니다.
 
 `configure()`는 설정을 다시 검증합니다. 카메라 하나를 나타내는 `Camera` 객체는 이 재검사의 결과가 `Valid`가 아니면 `-EINVAL`로 거절합니다.
 
-### configure의 설정 재검사 {#fig-vendor-counts-and-stop}
+### 재검사의 설정 조정과 Adjusted 반환 {#fig-vendor-counts-and-stop}
 
 앞서 조정을 수용한 설정을 configure가 다시 검사했을 때 Adjusted가 나오는 가정 사례입니다. 이때 Camera는 호출자에게 -EINVAL을 반환해 거절합니다. 앞선 첫 검사의 Adjusted 자체는 영구 실패가 아닙니다. 재검사의 Valid는 설정을 적용하기 위한 전제일 뿐이며 성공을 보장하지 않습니다.
 
@@ -233,7 +233,7 @@ flowchart TB
   v1 -->|"검사에서 조정이 발생한 경우"| v2
 ~~~
 
-### 중단 조건 {#vendor-counts-and-stop-part-3}
+### 스트림 결과와 configure 실패의 중단 기준 {#vendor-counts-and-stop-part-3}
 
 제품에서는 다음 가운데 하나라도 해당하면 중단하도록 정하는 것을 권합니다.
 
@@ -247,13 +247,13 @@ flowchart TB
 
 다음으로 보드의 상한을 확인하고, 위 다섯 조건에 제품의 허용 크기와 형식을 채워 넣습니다.
 
-### 검증 도구를 사용할 때의 주의점 {#vendor-counts-and-stop-part-4}
+### --strict-formats 검사의 한계 {#vendor-counts-and-stop-part-4}
 
 `cam`은 libcamera의 검증 도구입니다. 이 도구의 `--strict-formats` 옵션은 `validate()`가 설정을 조정하면 진행을 막습니다.
 
 그러나 후보를 만드는 단계에서 이미 바뀐 값은 잡아내지 못할 수 있습니다. 따라서 이 옵션에만 기대어서는 안 됩니다.
 
-## 적용을 결정하기 전에 {#reader-guide}
+## 대상 보드의 적용 판단 항목 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|

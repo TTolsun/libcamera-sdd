@@ -1,4 +1,4 @@
-# Vendor Handler Adoption Criteria and Fixes for Undetected Devices
+# Vendor handler adoption checks and device claim lifetime
 
 Review copy
 
@@ -21,10 +21,10 @@ A vendor handler is the processing code that takes charge of the vendor's camera
 - **Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
@@ -33,7 +33,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## The flow from a device to a camera
+## From device discovery to camera setup
 
 To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
 
@@ -45,7 +45,7 @@ Here, a device means a media device. Media devices are provided by the Kernel, t
 
 If `match()` returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.
 
-### Normal appearance and how to check
+### Logs and camera IDs for a successful match
 
 If everything is normal, the log keeps a record that the vendor handler was tried and a record of success, and the expected ID appears in the camera list. A log is a record of actions that a program leaves. An ID is a name that distinguishes one camera.
 
@@ -55,19 +55,19 @@ The check uses a command-line program called `cam`. The command below turns on l
 
 The `Found` log means that the handler was tried. It does not mean that a device was found. Confirm success with the `matched` log and the camera list under `Available cameras:`.
 
-### When there is no record of an attempt
+### Missing attempt logs and the preference list
 
 Even if you received a delivery with the vendor handler included in the build, the log may show no record of an attempt. A build is the process of turning source code into executables and libraries.
 
 In this case, first check the preference list of the test environment before looking for a device fault. The preference list is a setting that defines the names and order of the handlers to try. This is because handlers that are not on the list are not tried.
 
-## A pass verdict for which the Exit code alone is not enough
+## Pass criteria with exit code 0 and camera IDs
 
 When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
 
 We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
 
-### How to test by changing the preference list
+### Test commands for preference list values
 
 The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
 
@@ -83,17 +83,17 @@ The left column of the table is the command to run, and the right column is the 
 | `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | Order: `vimc`, `uvcvideo`, `uvcvideo` |
 | `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | The list in the configuration file if there is one; otherwise, all registered handlers |
 
-### Meaning of the result and what to do
+### Failure verdict for missing matched logs
 
 For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
 
 If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
 
-### Cautions when recording results
+### Configuration file state in test records
 
 The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
 
-## <a id="d1-preferred-list"></a>Scope of attempts set by the preference list
+## <a id="d1-preferred-list"></a>Attempt scope set by the preference list
 
 What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, **the scope of attempts itself narrows to the list.**
 
@@ -101,11 +101,11 @@ The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_L
 
 In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
 
-### Factory attempt order
+### Factory iteration by list presence and return value
 
 If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.
 
-> Factory attempt order  
+> Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
 > Manager start  
 > List exists  
@@ -155,7 +155,7 @@ If there is a list, only the names in the list are tried. On either path, match(
 > v4 → v3 · false, no list  
 > v5 · Manager · End the search.
 
-### How to check the current settings
+### Environment variable and configuration file lookup
 
 Do not change any Environment variable, and check in the order below, in the same execution environment as the application.
 
@@ -186,7 +186,7 @@ configuration:
     - uvcvideo
 ```
 
-### Meaning of each configuration state and what to do
+### Factory attempts for each list state
 
 In the table below, find and read the row that matches the current state. 'Action' is what the manager does, and 'Caution' is what is easy to miss when judging.
 
@@ -200,7 +200,7 @@ In the table below, find and read the row that matches the current state. 'Actio
 
 If the vendor handler is not within the range of attempts, check the spelling of the names in the list and the value of the Environment variable.
 
-### Exception
+### Exceptions for typos, empty lists and secure execution
 
 Even if every name has a typo, it does not fall back to trying all of them.
 
@@ -210,7 +210,7 @@ If a user configuration file exists, the search does not move on to the system c
 
 In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.
 
-## Registration and return conditions of a vendor handler
+## Vendor handler registration and return conditions
 
 Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
 
@@ -218,7 +218,7 @@ For a handler to be eligible to be tried, its name must be registered. A handler
 
 `REGISTER_PIPELINE_HANDLER` is a Macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one factory, which is added to the factory list.
 
-### Check order
+### Build inclusion, registration name and camera ID checks
 
 Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.
 
@@ -231,7 +231,7 @@ Check the table below in order from the top. The middle column is what to check.
 
 The code does not check whether names collide, so the vendor must manage this.
 
-### The return contract that `match()` must honor
+### The true and false return contract of match()
 
 The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.
 
@@ -239,13 +239,13 @@ To succeed and return true, the handler must acquire the devices it needs, then 
 
 If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
 
-### Cases where the repetition may not end
+### True returns that can prolong retries indefinitely
 
 - If it returns true without reserving a device, the next handler may return true again under the same conditions.
 - If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
 - The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
 
-### Example return values of `RkISP1`
+### Failure and success returns in the RkISP1 handler
 
 `RkISP1` is the name of the image processing hardware (ISP) found in some Rockchip chips, among others, and of its driver. There is a handler with the same name. This handler creates a camera for each sensor. A sensor is a component that receives light and outputs image data.
 
@@ -255,7 +255,7 @@ It also returns false if node initialization fails. A node is an access point th
 
 It is false if not even one sensor camera is created, and true if one or more are created.
 
-## Checking conditions when a device is not picked up
+## Matching conditions for undetected devices
 
 If your device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. An entity is a component that makes up a media device.
 
@@ -263,7 +263,7 @@ A device node is an access point that the operating system provides so that an e
 
 A Regular expression is a notation that uses symbols to describe the pattern of the string to find. A handler requires entity names as exact names or Regular expressions.
 
-### Filling in the condition table
+### Driver name and entity condition table
 
 Fill in the table below from the top. 'Common rule' is how the decision is made, and 'RkISP1 example' is an example from one handler. The example values are not common rules for all handlers. In 'Your value', write the details of your own device.
 
@@ -278,7 +278,7 @@ A required entity is one that must be present, and an optional entity is one tha
 | Optional entities | The handler decides separately. | rkisp1_selfpath |  |
 | Additional initialization | Defined by the handler. | Hardware revision, node opening, camera creation per sensor |  |
 
-### Order rules for regular expressions
+### Regex entity results by encounter order
 
 For each Regular expression, the device's entity list is examined in a fixed order. The left column of the table below is the order in which entities with matching names appear, and the right column is the decision result.
 
@@ -289,19 +289,19 @@ For each Regular expression, the device's entity list is examined in a fixed ord
 | One without a node followed by one with a node | Skips the item without a node and succeeds. |
 | Only items without nodes | Fails. |
 
-### Cautions even when the conditions are met
+### Empty entity conditions and failures after matching
 
 If both the required entity conditions and the regular expression conditions are empty, a match is made on the driver name alone. Include the necessary entities in the conditions so that unintended devices are not reserved.
 
 Even if a device satisfies the condition table, no camera is created if initialization fails. Also, even if `match()` succeeds, registration in the camera list is not guaranteed. This is because a duplicate ID is rejected.
 
-## When the device is returned after the camera is released
+## Device return timing after camera release()
 
 When you review application code, distinguish between ending the use of a camera and the handler returning its devices. Doing `release()` on a camera does not mean that the handler returns its devices.
 
 Obtaining the right to use a camera chosen from the list is called acquisition (`acquire`), and `release()` is the function that gives that right back. While a camera is in use, its devices are locked so that other libcamera processes cannot use them. A Process is one running program. This lock is effective among participants that follow the same method.
 
-### Why the handler stays alive
+### Handler lifetime through strong references
 
 A reference is a link that points to another object. A strong reference keeps the object from disappearing, and a weak reference does not extend the object's lifetime.
 
@@ -311,7 +311,7 @@ Therefore, if not even one live `Camera` exists, the handler is destroyed when t
 
 If the application keeps holding a Shared pointer to `Camera`, the handler stays alive and it continues to hold the device. A Shared pointer is a C++ tool that points to an object jointly through a strong reference.
 
-### What each operation releases
+### Resources freed by release, stop and destruction
 
 In the table below, the middle column is what that action releases, and the last column is what still remains afterward. The enumerator is the part that finds the system's devices and manages them as a list.
 
@@ -321,15 +321,15 @@ In the table below, the middle column is what that action releases, and the last
 | `CameraManager` stop | Camera references held by the manager | Camera references held by the application |
 | Handler destruction | Device reservation | Device objects, while the enumerator is alive |
 
-### What to do in code review
+### Camera reference release before manager stop
 
 In the shutdown procedure, we recommend that you first release the camera references held by the application, and then stop the manager.
 
-### Lifetime of reservation and return
+### Device return outcome by reference release order
 
 You must stop the manager after releasing all of the application's camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler may remain and keep holding the device.
 
-> Lifetime of reservation and return  
+> Device return outcome by reference release order  
 > handler · A / Reserves the device and registers the camera.  
 > match() succeeds  
 > Camera use  
@@ -371,11 +371,11 @@ You must stop the manager after releasing all of the application's camera refere
 > v5 · handler · Returns the reserved devices on destruction.  
 > v6 · Application · The reference is released late, so the return is not guaranteed.
 
-### Device claim and lock periods
+### Lock period within the device claim
 
 The device hold lasts for as long as the handler keeps the device, and the lock is applied only while the application is using the camera.
 
-> Device claim and lock periods  
+> Lock period within the device claim  
 > UML / Activity  
 > Handler · Claim the device  
 > During device matching, not yet locked  
@@ -401,13 +401,13 @@ The device hold lasts for as long as the handler keeps the device, and the lock 
 > v3 → v4 · Last strong handler reference disappears  
 > v4 · Handler · Release the device claim
 
-## Before deciding to apply
+## Checks for the adoption decision
 
 | What to check | In this chapter |
 | --- | --- |
 | Problem to solve | Using a preference list lets you configure which handlers are attempted and in what order. |
 | Applicability conditions | The vendor handler must be included in the build, and its registered name must not collide with that of another handler. |
-| Where to start | In the same execution environment as the application, check whether the vendor handler name appears in the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and in `pipelines_match_list` in the configuration file. |
+| Where to start | In the same runtime environment as the application, check the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and `pipelines_match_list` in the configuration file to see whether a preferred list is actually in effect. If a list is defined, check that it includes the vendor handler name. If there is no list, all registered factories are tried by default, so leave it unset instead of creating a new list just to add the name. |
 | Success criteria | Check the DEBUG log for the vendor handler's attempt and the `matched` record; the expected ID must appear in the camera list. |
 | Next checks | If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from `Found registered` when run without the list, ask the vendor whether it is included in the build. |
 

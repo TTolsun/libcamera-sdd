@@ -2,7 +2,7 @@
 
 경로 설정은 빛을 받아 영상 데이터를 내보내는 센서부터 영상 입력 장치까지의 연결을 켜고, 구간마다 데이터의 크기와 표현 방식을 맞추는 작업입니다. 여기에서는 설정 결과를 정상으로 볼 조건, 실패한 뒤 재시도하기 전의 확인 사항, 시험 결과를 믿을 수 있는 범위를 설명합니다.
 
-## 경로를 이루는 것과 정상 상태 {#vendor-path-overview}
+## 카메라 경로의 구성 요소와 정상 조건 {#vendor-path-overview}
 
 센서가 내보낸 영상 데이터는 여러 장치를 차례로 지나 영상 입력 장치에 도착합니다. 장치에서 데이터가 들어오거나 나가는 연결 지점을 패드라고 합니다. 들어오는 쪽은 싱크 패드이고, 나가는 쪽은 소스 패드입니다.
 
@@ -18,11 +18,11 @@ libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러�
 
 경로 설정이 한 번 실패한 뒤 다시 시도해도 필요한 링크가 꺼져 있을 수 있습니다. 그러므로 재시도 횟수를 늘리기 전에 장치의 실제 상태를 확인해야 합니다.
 
-## 후보, 라우트, 링크, 형식의 확인 {#vendor-candidate-and-active-route}
+## 후보 경로와 실제 장치 상태의 대조 {#vendor-candidate-and-active-route}
 
 여기에서 판단할 것은 경로를 찾았다는 결과가 실제 장치 상태와도 맞는지입니다.
 
-### 후보 경로와 실제 연결의 차이 {#vendor-candidate-and-active-route-part-1}
+### 후보 경로와 링크 활성화의 구분 {#vendor-candidate-and-active-route-part-1}
 
 다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 이 예시에서는 센서가 포매터에 연결되어 있습니다. 포매터는 경로 중간에서 화소 데이터의 형식을 맞추는 장치입니다.
 
@@ -34,7 +34,7 @@ libcamera에서 센서부터 목표 장치까지의 경로를 찾아 기록하�
 
 탐색이 그 싱크 패드에서 출발하는 활성 라우트를 얻지 못하면 모든 소스 패드가 후보가 됩니다. 따라서 비활성 라우트가 항상 후보에서 제외되는 것은 아닙니다.
 
-### 라우트 조회 결과에 따른 후보 {#fig-vendor-candidate-and-active-route}
+### 포매터 활성 라우트에 따른 링크 후보 선택 {#fig-vendor-candidate-and-active-route}
 
 구성 예시입니다. 후보 선택은 링크가 켜졌는지와 관계가 없습니다.
 
@@ -47,7 +47,7 @@ flowchart TB
   v1 -->|"이 싱크의 활성 라우트를 얻지 못함"| v3
 ~~~
 
-### 정상 결과와 읽는 시점 {#vendor-candidate-and-active-route-part-2}
+### ISI 라우트, 링크, 형식의 확정 시점 {#vendor-candidate-and-active-route-part-2}
 
 ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 장치입니다. ISI를 맡는 handler에서는 장치 상태가 세 시점에 나누어 정해집니다.
 
@@ -59,7 +59,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하�
 
 따라서 `crossbar`의 라우트는 획득이 성공한 뒤에 읽어 판정합니다. 링크와 형식은 `configure`가 성공한 뒤에 읽어 판정합니다. `configure` 전에 링크가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
 
-### 확인할 세 가지 값 {#vendor-candidate-and-active-route-part-3}
+### 라우트, 링크, 실제 형식의 판정 항목 {#vendor-candidate-and-active-route-part-3}
 
 커널은 운영체제의 중심 부분이며 드라이버를 통해 하드웨어를 움직입니다. `media-ctl -p`처럼 커널에 다시 조회하는 방법을 쓰면 실제 링크 상태를 알 수 있습니다.
 
@@ -77,13 +77,13 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하�
 
 기대하는 결과는 필요한 경로가 이어져 있고 형식이 요구와 맞는 것입니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.
 
-### 색 공간의 별도 확인 {#vendor-candidate-and-active-route-part-4}
+### 형식 전달에서 빠지는 색 공간 비교 {#vendor-candidate-and-active-route-part-4}
 
 형식을 차례로 전달하는 공통 처리는 코드와 크기만 비교합니다. 따라서 색 공간이 달라도 통과합니다.
 
 요구하는 색 공간이 있다면 패드마다 형식을 읽어 비교해야 합니다. 이때 읽는 대상은 장치에 적용 중인 형식이며, 코드에서는 `ActiveFormat`으로 가리킵니다.
 
-### 예외와 주의점 {#vendor-candidate-and-active-route-part-5}
+### 라우트 후보 확장과 색 공간 변환의 특수 조건 {#vendor-candidate-and-active-route-part-5}
 
 다음 경우에는 탐색이 모든 소스 패드를 후보로 삼습니다. 다른 싱크 패드에 활성 라우트가 있어도 결과는 같습니다.
 
@@ -98,11 +98,11 @@ V4L2는 Linux에서 프로그램이 영상 장치를 제어할 때 사용하는 
 
 RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcamera가 알 수 없는 코드에 기본값이 아닌 색 공간이 붙어 있으면, libcamera는 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.
 
-## 재시도 전 확인과 시험 결과 {#vendor-retry-and-test-trust}
+## 설정 실패 후 재시도 조건과 시험 범위 {#vendor-retry-and-test-trust}
 
 여기에서 판단할 것은 같은 설정을 그대로 다시 시도해도 되는지입니다.
 
-### 실패 뒤에 남는 상태 {#vendor-retry-and-test-trust-part-1}
+### 부분 적용된 설정과 링크 상태 캐시 {#vendor-retry-and-test-trust-part-1}
 
 앞의 구성 예시에서 센서 쪽 링크는 켜졌는데 `crossbar` 쪽 링크에서 실패했다고 가정하겠습니다. 링크를 차례로 켜는 `initLinks`는 먼저 켠 링크를 끄지 않고 오류를 반환합니다.
 
@@ -112,7 +112,7 @@ libcamera는 링크 상태를 따로 저장해 두며, 이 저장된 값을 여�
 
 캐시는 libcamera가 링크를 켜거나 끄는 데 성공할 때 갱신됩니다. 그러므로 `flags()`만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.
 
-### 재시도 전 확인 순서 {#vendor-retry-and-test-trust-part-2}
+### 실패 단계 식별과 장치 상태 재조회 {#vendor-retry-and-test-trust-part-2}
 
 다음 순서로 확인하십시오.
 
@@ -121,7 +121,7 @@ libcamera는 링크 상태를 따로 저장해 두며, 이 저장된 값을 여�
 3. 조회한 링크 상태를 `flags()` 값과 비교합니다.
 4. 사용하는 handler가 재시도 때 링크를 어떻게 다루는지 확인합니다.
 
-### 재시도 전 확인 순서 {#fig-vendor-retry-and-test-trust}
+### 커널 조회, 캐시 대조, 복구 검토의 순서 {#fig-vendor-retry-and-test-trust}
 
 권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.
 
@@ -136,7 +136,7 @@ flowchart TB
   v3 -->|"복구 방법 검토"| v4
 ~~~
 
-### 결과의 뜻과 할 일 {#vendor-retry-and-test-trust-part-3}
+### 캐시와 장치의 링크 상태 불일치 복구 {#vendor-retry-and-test-trust-part-3}
 
 `initLinks`는 캐시에 켜짐으로 기록된 링크를 건너뜁니다. 그러므로 캐시는 켜짐인데 장치는 꺼짐이면, `initLinks`만 재시도해서는 그 링크가 다시 켜지지 않을 수 있습니다.
 
@@ -146,7 +146,7 @@ flowchart TB
 
 다만 `disableLinks`는 media device 전체에 적용됩니다. media device는 커널이 관련 장치와 연결을 묶어 관리하는 미디어 장치입니다. 따라서 같은 media device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
 
-### 시험 결과를 읽는 방법 {#vendor-retry-and-test-trust-part-5}
+### 시험별 검증 범위와 미수행 항목 {#vendor-retry-and-test-trust-part-5}
 
 시험마다 확인하는 범위가 다르므로, 시험 결과는 그 범위 안에서만 믿어야 합니다. 예를 들어 `color-space` 시험은 색 공간 값과 문자열 사이의 변환만 검사합니다. 이 시험은 패드 사이에서 형식을 맞추는 과정을 검사하지 않습니다.
 
@@ -158,13 +158,13 @@ flowchart TB
 - 비활성 라우트
 - 색 공간만 다른 형식
 
-### handler별 차이와 설정 실패의 주의점 {#vendor-retry-and-test-trust-part-4}
+### handler별 잔여 상태와 객체 상태의 한계 {#vendor-retry-and-test-trust-part-4}
 
 handler마다 실패 뒤에 남는 상태가 다릅니다. 예를 들어 `simple` handler는 경쟁 링크를 끄면서 경로를 설정합니다. 경쟁 링크는 사용할 경로의 장치에 이어져 있지만 그 경로에는 쓰지 않는 링크입니다.
 
 `configure`가 실패하면 카메라 객체의 상태는 갱신되지 않습니다. 이전 상태가 설정 완료를 뜻하는 Configured였더라도 하드웨어가 이전 구성으로 돌아갔다는 뜻은 아닙니다.
 
-## 적용을 결정하기 전에 {#reader-guide}
+## 경로 채택 판단을 위한 조건과 성공 기준 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
