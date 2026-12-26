@@ -2,7 +2,7 @@
 
 [새 한글판](https://ttolsun.github.io/libcamera-sdd/) · [English edition](https://ttolsun.github.io/libcamera-sdd/en/)
 
-공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 7장 **버퍼 플레인과 임포트 실패**까지 발행합니다.
+공개 libcamera를 기준으로 다시 쓰는 문서입니다. 현재 8장 **펜스 등록과 소유권 이동**까지 발행합니다.
 
 - [For Vendors · 빈 카메라 목록의 지원 판단 조건과 대처](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)에서 장치가 보이지 않을 때 도입 판단에 필요한 증거를 확인하세요.
 - [For Developers · CameraManager 목록 생성과 획득 실패 경로](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)에서 장치 선택과 사용권 획득이 실패하는 경로를 따라가세요.
@@ -32,6 +32,10 @@
 ## 7장 버퍼 플레인과 임포트 실패
 
 [For Vendors · 첫 프레임 미수신에 대비한 버퍼 책임과 인수 확인 조건](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) · [For Developers · UVC 버퍼 처리의 호출 순서와 단계별 실패 원인](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html)
+
+## 8장 펜스 등록과 소유권 이동
+
+[For Vendors · 펜스 결과별 책임과 타임아웃 뒤 회수 조건](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html) · [For Developers · addBuffer의 조건부 이동과 펜스 처리 흐름](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)
 
 ## 발행 절차
 
