@@ -23,6 +23,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**What is needed to wait for the first frame after UVC camera configuration succeeds?**
+
+[From Camera Discovery to Capture Start · Start capture](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Buffers and stream start needed for queuing](#d1-fig-vendor-first-frame)
+
 ## Prerequisites and buffer responsibility for first-frame waiting
 
 This section explains the conditions under which you can wait for the first frame after configuration succeeds, and who is responsible for the Buffers. A frame is a single captured video image.
@@ -49,9 +53,11 @@ To wait for the first frame, the following three steps must succeed in order.
 
 `FrameBufferAllocator` is an optional allocator that an application can use to create buffers. Even when you use buffers created by this allocator, UVC only prepares the requested number of `DMABUF` slots at start. `DMABUF` is a method where the device receives and uses memory shared through an `fd`. Each buffer's `fd` is passed when the buffer is queued. So even if allocation and start succeed, a problem with a buffer itself can show up at queueing.
 
-### Buffers and stream start needed for queuing
+### <a id="d1-fig-vendor-first-frame"></a>Buffers and stream start needed for queuing
 
 You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.
+
+Buffers must be allocated, import slots prepared and the stream started successfully. Passing the fd and queuing must then succeed before the first frame can be awaited.
 
 > Buffers and stream start needed for queuing  
 > Application · A / Apply configuration  

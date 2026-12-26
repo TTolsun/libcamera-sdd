@@ -32,6 +32,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**Should testing stop if there is no candidate for the preview and Raw combination?**
+
+[From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
+
 ## Configuration stages and checks for stream combinations
 
 What is being determined is whether the desired video combination carries through to an actual camera configuration.
@@ -121,9 +125,11 @@ Even if you did not change the candidate, you must call `validate()`. This is be
 
 `configure()` validates the configuration again. If the result is not `Valid`, it rejects it with `-EINVAL`. `-EINVAL` is an error meaning that the request content is incorrect.
 
-### Test paths by candidate and check results
+### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
 The direct-add test still proceeds even if the role-based request returns nullptr.
+
+Even if the role combination request returns nullptr, if candidates for all required individual roles can be obtained, directly add an entry from one candidate to the other and test both orders. If a required individual role candidate is also nullptr, this direct-addition test cannot be performed. If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration. The direct-addition path in the diagram below also applies only when candidates for all required individual roles have been obtained.
 
 > Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  

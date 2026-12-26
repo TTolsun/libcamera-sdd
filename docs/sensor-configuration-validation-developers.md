@@ -2,6 +2,11 @@
 
 센서 형식은 센서가 내보내는 영상의 크기와 데이터 표현 방식입니다. 이 장에서는 플랫폼별 처리 코드의 센서 형식 선택과 적용 순서, 적용에 실패한 뒤에 남는 상태, 새 센서의 요구사항과 시험 범위를 설명합니다.
 
+**센서 형식 후보가 없거나 flip을 지원하지 않으면 어떻게 되나요?**
+
+[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [형식 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
+{: .chapter-route}
+
 ## 스트림 요청에서 센서 설정까지의 담당 흐름 {#developer-sensor-format-overview}
 
 센서는 빛을 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다. 애플리케이션은 이 카메라를 사용하는 프로그램입니다. 애플리케이션과 센서 사이에는 libcamera가 있습니다. libcamera는 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
@@ -119,6 +124,8 @@ frame length는 출력 높이에 `VBLANK`를 더한 값입니다. `VBLANK`는 �
 ### 형식 후보 유무에 따른 설정과 오류 분기 {#fig-developer-sensor-apply-configuration}
 
 flip을 지원하지 않으면 flip 설정 없이 형식을 설정합니다. isValid 실패도 -EINVAL입니다.
+
+유효한 설정에서 요청한 bit depth에 맞는 code와 정확한 출력 크기의 후보가 없으면 -EINVAL을 반환합니다. flip을 지원하지 않으면 flip 설정 없이 형식을 설정합니다. setFormat이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 형식이 그곳에 반환됩니다. flip으로 Bayer 순서와 code가 바뀔 수도 있습니다.
 
 ~~~mermaid
 flowchart TB

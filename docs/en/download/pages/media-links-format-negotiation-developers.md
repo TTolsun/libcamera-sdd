@@ -7,14 +7,16 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
 
 <details open>
-<summary>Terms in this document: media link, Format, Sensor, ISI, and 16 more</summary>
+<summary>Terms in this document: media link, format, pad, API, and 17 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
@@ -23,7 +25,6 @@ This chapter covers how to find data paths between the devices that make up a ca
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - **video node**: A V4L2 device node that a program opens to exchange video data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
@@ -33,6 +34,10 @@ This chapter covers how to find data paths between the devices that make up a ca
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**When does MediaPipeline return an error if the sink pad format changes?**
+
+[Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Continuation or -EINVAL return after format comparison](#d1-fig-dev-format-propagation-and-color-space)
 
 ## Connection elements and processing order from sensor to ISI
 
@@ -54,6 +59,35 @@ In `imx8-isi`, the operation proceeds in the following order.
 2. The routes of `crossbar` are applied at the acquisition stage, where the right to use the camera is obtained.
 3. The links are enabled at the configuration stage, where the camera is set up.
 4. Next, the format is set starting at the sensor and passed on to the downstream devices. This is called format propagation.
+
+### Image Data Path
+
+> Image Data Path  
+> Output image data  
+> The sensor receives light and outputs image data.  
+> 1  
+> Sensor  
+> Adjust format in the formatter  
+> When present the formatter adjusts the pixel data  
+> format along the path.  
+> 2  
+> Middle  
+> Connect paths in the crossbar  
+> The crossbar connects the sensor input to an ISI  
+> processing path.  
+> 3  
+> Switch  
+> Process size and format in ISI  
+> ISI receives the image input and processes its size  
+> and format.  
+> 4  
+> Process  
+> The formatter may be absent depending on the product configuration. The  
+> rows show the order of connected devices.  
+> v1 · Sensor · Output image data · The sensor receives light and outputs image data.  
+> v2 v1 → v2 · Middle · Adjust format in the formatter · When present the formatter adjusts the pixel data format along the path. · v1\>v2  
+> v3 v2 → v3 · Switch · Connect paths in the crossbar · The crossbar connects the sensor input to an ISI processing path. · v2\>v3  
+> v4 v3 → v4 · Process · Process size and format in ISI · ISI receives the image input and processes its size and format. · v3\>v4
 
 ## Sensor path search and active routes
 
@@ -131,6 +165,57 @@ Call the links on the side of the two source pads of the Formatter A and B. If o
 When routes are compared, only the sink pad number and the `ACTIVE` flag, which marks a route as active, are checked. The stream number attached to a route is not checked.
 
 The order of the candidates narrowed by routes follows the order of the routing table. When two paths have the same number of devices, the one that first recorded which device came before each device remains.
+
+### Formatter Link Candidate Selection
+
+> Formatter Link Candidate Selection  
+> Check devices from the sensor outward  
+> Examine all sensor source pads and check routes from  
+> the incoming sink pad on each subsequent device.  
+> 1  
+> Discover  
+> A only · Only  
+> link A is a  
+> candidate  
+> If only the  
+> formatter route on  
+> side A is active  
+> only link A  
+> becomes a  
+> candidate.  
+> Both · Links A  
+> and B are  
+> candidates  
+> Both links become  
+> candidates if both  
+> sides are inactive  
+> or if opening the  
+> device or querying  
+> routes fails.  
+> Both · Support  
+> and numbering  
+> exceptions  
+> Both links also  
+> become candidates  
+> if the stream  
+> feature is  
+> unsupported or the  
+> source pad number  
+> is invalid.  
+> 2  
+> Shortest path  
+> Link enablement is not checked. If paths have the same  
+> number of devices the path whose earlier device was  
+> recorded first is retained.  
+> 3  
+> Select  
+> After the common discovery step A only and both are alternative cases  
+> rather than sequential steps.  
+> v1 · Discover · Check devices from the sensor outward · Examine all sensor source pads and check routes from the incoming sink pad on each subsequent device.  
+> v2 v1 → v2 · A only · Only link A is a candidate · If only the formatter route on side A is active only link A becomes a candidate. · v1\>v2  
+> v3 v1 → v3 · Both · Links A and B are candidates · Both links become candidates if both sides are inactive or if opening the device or querying routes fails. · v1\>v3  
+> v4 v1 → v4 · Both · Support and numbering exceptions · Both links also become candidates if the stream feature is unsupported or the source pad number is invalid. · v1\>v4  
+> v5 · v2 → v5 · v3 → v5 · v4 → v5 · Select · Shortest path · Link enablement is not checked. If paths have the same number of devices the path whose earlier device was recorded first is retained. · v2\>v5 · v3\>v5 · v4\>v5
 
 ### Collection and application timing of crossbar routes
 
@@ -254,11 +339,13 @@ A color space is information that defines how colors are interpreted and the ran
 - If only the color space differs, processing continues without an error. If there is a next link, the color space value is newly overwritten when the next source pad is read.
 - The color space returned from the last link is not overwritten and remains in the `format` variable. `imx8-isi` uses this value again as the requested value when configuring the first ISI sink pad.
 
-### Continuation or EINVAL return after format comparison
+### <a id="d1-fig-dev-format-propagation-and-color-space"></a>Continuation or -EINVAL return after format comparison
 
 The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
 
-> Continuation or EINVAL return after format comparison  
+After setFormat succeeds, if the code or size differs, it leaves the adjusted format in place and returns -EINVAL. If the code and size match, it continues even if the color space differs.
+
+> Continuation or -EINVAL return after format comparison  
 > MediaPipeline · Set format on sink pad  
 > setFormat call succeeds  
 > Match  
@@ -268,7 +355,7 @@ The first link uses the sensor setup result as the request. If there is no next 
 > Code and size both match  
 > MediaPipeline · Leave  
 > adjusted format, return  
-> EINVAL  
+> -EINVAL  
 > Code or size differs  
 > The first link uses the sensor setup result as the request. If there is no  
 > next link, the returned color space remains in format and is used in  
@@ -277,7 +364,7 @@ The first link uses the sensor setup result as the request. If there is no next 
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
 > v2 · MediaPipeline · Allow color space difference and continue  
-> v3 · MediaPipeline · Leave adjusted format, return EINVAL
+> v3 · MediaPipeline · Leave adjusted format, return -EINVAL
 
 ### Color space in kernel requests and the CSC flag
 

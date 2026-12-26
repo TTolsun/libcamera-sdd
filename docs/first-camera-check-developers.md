@@ -2,6 +2,11 @@
 
 카메라 목록 생성과 획득은 프로그램이 사용할 수 있는 카메라를 모으고, 그중 하나를 골라 사용권을 얻는 과정입니다. 이 장에서는 참여 객체와 실행 순서, 빈 목록과 획득 실패의 경로, 사용권 반환의 책임을 설명합니다.
 
+**UVC factory 발견 로그가 있는데 목록은 왜 비어 있을까요?**
+
+[카메라 발견부터 촬영 시작까지 · 핸들러 매칭](index.md#fig-discovery) · [UVC factory 발견에서 매칭 성공까지](#view-registered-handler-paradox)
+{: .chapter-route}
+
 ## 카메라 발견·등록·사용의 객체 관계 {#participants}
 
 `CameraManager`는 프로그램이 libcamera에 처음 요청을 보내는 창구 객체입니다. libcamera는 카메라를 다루기 위한 오픈 소스 라이브러리입니다. 이 객체는 장치를 찾고 카메라 목록을 관리합니다.
@@ -21,6 +26,19 @@ handler는 맡을 장치를 찾으면 `Camera` 객체를 만들어 manager의 �
 `cam`은 libcamera를 사용해 카메라를 다루는 프로그램입니다. 이 프로그램의 전체 실행은 `CamApp`이라는 객체가 진행합니다.
 
 카메라 한 대를 고르고 사용하는 일은 `CameraSession` 객체가 맡습니다.
+
+### 발견과 등록의 책임 {#map-participants}
+
+~~~mermaid
+flowchart TB
+  v1["handler"]
+  v2["Camera"]
+  v3["CameraManager"]
+  v4["탐색기"]
+  v1 -->|"생성한다"| v2
+  v1 -->|"카메라를 등록한다"| v3
+  v3 -->|"장치 탐색을 맡긴다"| v4
+~~~
 
 ## manager 시작부터 종료까지의 정상 흐름 {#normal-flow}
 
@@ -218,6 +236,8 @@ Available cameras:
 ### UVC factory 발견에서 매칭 성공까지 {#view-registered-handler-paradox}
 
 카메라가 생기려면 factory를 찾은 뒤에도 여러 단계가 성공해야 합니다. UVC handler는 `match()` 안에서 장치를 맡고 데이터를 초기화한 다음 카메라 등록을 요청합니다.
+
+factory 발견은 카메라 등록과 다른 단계입니다. 장치 확보나 초기화에 실패하면 등록 전에 false를 반환하고 중복 ID는 목록에 추가되지 않습니다.
 
 ~~~mermaid
 flowchart TB

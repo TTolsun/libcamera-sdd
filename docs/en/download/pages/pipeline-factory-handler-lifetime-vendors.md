@@ -33,6 +33,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**If there is a preference list, are other handlers tried too?**
+
+[From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
+
 ## From device discovery to camera setup
 
 To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
@@ -44,6 +48,28 @@ The manager selects a factory, creates a new handler, and then calls `match()`. 
 Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.
 
 If `match()` returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.
+
+### Device Discovery Responsibilities
+
+> Device Discovery Responsibilities  
+> Responsibility  
+> Responsibility  
+> Media device  
+> handler  
+> Factory  
+> Camera manager  
+> Selects and requests creation  
+> Creates a new object  
+> Finds and acquires  
+> The connections show responsibilities including creation and ownership as  
+> well as calls.  
+> v4 · Media device  
+> v3 · handler  
+> v2 · Factory  
+> v1 · Camera manager  
+> v1 → v2 · Selects and requests creation  
+> v2 → v3 · Creates a new object  
+> v3 → v4 · Finds and acquires
 
 ### Logs and camera IDs for a successful match
 
@@ -101,9 +127,11 @@ The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_L
 
 In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
 
-### Factory iteration by list presence and return value
+### <a id="d1-fig-preferred-list"></a>Factory iteration by list presence and return value
 
 If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.
+
+If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when match() returns false.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  

@@ -7,9 +7,10 @@ English translation · human review pending. Review states below refer to the Ko
 A fence is a readiness signal indicating that the work that was previously using the memory holding an image has finished. With this chapter, you can determine who is responsible for handling each signal outcome and where the wait time limit applies. You can also determine the conditions under which the memory can be used again after a cancellation caused by a timeout.
 
 <details open>
-<summary>Terms in this document: Buffer, File descriptor, libcamera, EINVAL, and 1 more</summary>
+<summary>Terms in this document: buffer, FrameBuffer, file descriptor, libcamera, and 2 more</summary>
 
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
@@ -18,6 +19,10 @@ A fence is a readiness signal indicating that the work that was previously using
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**What happens to the fences if time expires after only buffer A has signaled?**
+
+[Configuration and Request Lifetimes · FrameBuffer](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Differing fence states of two buffers](#d1-fig-vendor-partial-signal)
 
 ## Fence meaning and responsibility by outcome
 
@@ -205,9 +210,11 @@ In the table below, the left column is the item to observe, and the other two co
 | Buffer result | Cancellation | Cancellation |
 | `releaseFence()` after completion | Null | Remaining fence |
 
-### Differing fence states of two buffers
+### <a id="d1-fig-vendor-partial-signal"></a>Differing fence states of two buffers
 
 The two Buffers are cancelled together, but their remaining fences differ.
+
+Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together. After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions.
 
 > Differing fence states of two buffers  
 > Library · Close fence A  

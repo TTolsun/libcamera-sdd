@@ -37,6 +37,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**Can configure() reject a configuration after validate() adjustments were accepted?**
+
+[From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Rejection paths and active stream updates in configure](#d1-fig-dev-configure-revalidation)
+
 ## Stream configuration objects and application order
 
 ### Raw and processed image data
@@ -191,9 +195,11 @@ The libcamera handler writing guide explains that `validate()` must not trust it
 
 If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete.
 
-### Rejection paths and active stream updates in configure
+### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
 Adjusted is subject to review in the application's validate, but is rejected in configure.
+
+Camera validates again in configure() and accepts only Valid. It returns an error if revalidation returns Adjusted or Invalid.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  

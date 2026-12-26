@@ -2,6 +2,11 @@
 
 이 장이 다루는 것은 장치 종류별 처리를 맡는 객체가 등록되고 만들어진 뒤 장치를 점유했다가 반환하기까지의 과정입니다. 객체의 생성과 장치 검색, 점유와 잠금, 중복 ID 처리, 객체 수명, 테스트 범위를 설명합니다.
 
+**match()가 성공한 뒤에도 handler를 새로 만드는 이유는 무엇인가요?**
+
+[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#fig-match-loop)
+{: .chapter-route}
+
 ## handler 관련 객체와 처리 흐름 {#overview}
 
 ### 관리자·열거기·handler의 역할 관계 {#overview-part-1}
@@ -143,6 +148,8 @@ flowchart TB
 ### match() 반환값에 따른 재시도와 종료 {#fig-match-loop}
 
 반복 횟수의 상한은 없습니다.
+
+match()가 true를 반환하면 새 handler를 만들어 다시 시도하고 false에서 반복을 끝냅니다. 반복 횟수에는 상한이 없습니다.
 
 ~~~mermaid
 flowchart TB
