@@ -21,6 +21,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **bit depth**: The number of bits used to represent one pixel value.
 - **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
+- **buffer cache**: A data structure that records the association between V4L2 buffer indexes and dmabufs, and whether they are in use.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d1-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
 - **Camera list (snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
@@ -42,11 +43,16 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **digital crop**: Cropping a region again from the downscaled image data.
+- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d1-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **ENOENT**: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.
 - **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
+- **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
+- **ESHUTDOWN**: An error code indicating that an operation was requested from a target that is stopping.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
+- **export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - **EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d1-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - **Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
@@ -54,11 +60,16 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **FourCC**: A code that identifies a pixel format with four characters.
 - **Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
 - **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
 - <a id="d1-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d1-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
 - **immutable link**: A link whose enabled state cannot be changed from user space.
+- **import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
+- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -79,6 +90,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **MediaDevice**: An object that represents one kernel media device inside libcamera.
 - **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
 - **MIPI**: An industry group that sets standards for connections between mobile device components such as cameras and displays. The name is also used to refer to the standards that the group has set.
+- **MMAP**: A memory method that uses buffers allocated by the V4L2 driver.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d1-term-packing"></a>**packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
@@ -104,6 +116,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
+- **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.

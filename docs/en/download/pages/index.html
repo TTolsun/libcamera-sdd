@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 10 others</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 13 more</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
@@ -14,10 +14,13 @@
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
-<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
 <li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
+<li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
@@ -25,31 +28,36 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-product-overview">What the product does</h2>
-<p>A program that wants to use a camera asks libcamera for the camera list and receives it. It then picks one camera and obtains the right to use it. This step is called acquiring.</p>
-<p>After acquiring the camera, the program sets up the video it will receive and requests capture. One frame is complete when one requested image has finished processing and returned to the program.</p>
-<p>This work is complex because several pieces of hardware must be controlled together. For example, a Sensor receives light and outputs image data, and a receiver interprets the signal sent by the Sensor. The <code>ISP</code> is a processing unit that turns raw Sensor data into usable images.</p>
-<p>The design goal of libcamera is to hide these hardware differences and give programs a consistent way to use cameras.</p>
+<h2 id="d1-product-overview">Camera hardware differences that libcamera hides</h2>
+<p>A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The <code>ISP</code> is a processing unit that turns raw Sensor data into usable images.</p>
+<p>The arrangement of this hardware differs from device to device, so device-specific processing is often needed. libcamera is designed to hide the differences in hardware and give programs that use cameras a consistent way to use them. This page calls such programs apps.</p>
+<p>For example, an app that wants to receive one image follows this order.</p>
+<ol>
+<li>Request the list of cameras from libcamera and receive it.</li>
+<li>Choose one camera and obtain the right to use it. This step is called acquisition.</li>
+<li>Decide the settings for the images to receive and request a capture.</li>
+<li>Receive the requested image when it comes back after processing has finished. This state is described as one frame being completed.</li>
+</ol>
 <p>However, this does not mean that every device is supported. Support depends on conditions specific to each device. For example, there are the following conditions.</p>
 <ul>
 <li>Kernel driver: code in the central part of the operating system that operates the hardware.</li>
 <li>pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.</li>
-<li>Build configuration: the settings chosen when libcamera was built.</li>
+<li>Build configuration: settings chosen at build time. The build is the process that turns source code into executables and libraries.</li>
 </ul>
-<h2 id="d1-key-features">What a program can do</h2>
-<p>The following features are provided to programs that use libcamera.</p>
+<h2 id="d1-key-features">Camera features available to apps</h2>
+<p>Apps that use libcamera get the following features.</p>
 <ul>
 <li>Check which cameras are on the system. If the Kernel device supports it, you are also notified when a camera is connected or disconnected.</li>
-<li>Only one process, meaning one running program, can use a given camera at a time.</li>
-<li>Receive several video outputs from one camera at the same time. Each one of these outputs is called a stream.</li>
-<li>Specify capture settings for each frame.</li>
+<li>Only one Process, that is, one running program, uses a given camera at a time.</li>
+<li>Receive several image outputs at the same time from one camera, within the limits the system allows. Each of these outputs is called a stream.</li>
+<li>Specify capture settings for each image. How far they can be applied depends on the capabilities of the hardware and the software beneath it.</li>
 <li>Query which features the camera supports.</li>
 <li>It uses <code>3A</code> algorithms. <code>3A</code> refers to auto exposure, auto white balance, and auto focus.</li>
 </ul>
 <p>There are also paths that connect without calling libcamera directly.</p>
 <ul>
-<li><code>GStreamer</code>: used in a framework that builds processing by connecting steps such as video capture and transmission.</li>
-<li><code>V4L2</code> compatibility layer: used by existing programs that used <code>V4L2</code>, the Linux Kernel interface for video devices.</li>
+<li><code>GStreamer</code>: used in this framework, where you connect processing stages, such as receiving video and transmitting it.</li>
+<li><code>V4L2</code> compatibility layer: used by existing apps that used <code>V4L2</code>, the Linux Kernel interface for video devices.</li>
 <li><code>Android Camera HAL</code>: used in the layer that links Android system code and the camera implementation.</li>
 </ul>
 <p>The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.</p>
@@ -57,40 +65,13 @@
 <p>libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.</p>
 <p>The parts connect as follows.</p>
 <ol>
-<li><code>CameraManager</code> is the entry point through which a program first uses libcamera, and it manages the camera list.</li>
+<li><code>CameraManager</code> is the entry point through which an app first uses libcamera. It manages the camera list and, if the Kernel device supports it, reports connection and disconnection.</li>
 <li>A <code>pipeline handler</code> finds the devices it is responsible for and configures them as a camera. Finding the devices to be responsible for is called matching.</li>
-<li>The program requests acquisition, configuration, and capture through the <code>Camera</code> it picked from the list.</li>
-<li>A device's pipeline, that is, the path along which image data is processed through several pieces of hardware, is set up and run by the <code>pipeline handler</code>.</li>
-<li>On platforms that need it, the <code>IPA</code> controls the <code>ISP</code> with algorithms such as <code>3A</code>. Platform is a term that refers to the chip, board, and drivers together.</li>
+<li>The app requests acquisition, configuration, and capture through the <code>Camera</code> it chose from the list. A <code>Camera</code> represents one camera and provides the API, the point of contact through which the app requests features.</li>
+<li>The path along which image data is processed through several pieces of hardware is called a pipeline. The <code>pipeline handler</code> configures and runs this path.</li>
+<li>On a Platform that needs it, the <code>IPA</code> controls the <code>ISP</code> with algorithms such as <code>3A</code>. An <code>IPA</code> is a module of image processing algorithms that calculates image quality settings, and Platform is a term that refers to the chip, board, and drivers together.</li>
 </ol>
-<p>The table below lets you look up responsibilities by component name. The left column is the component, and the right column is that component's responsibility.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Component</th>
-<th>Responsibility</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>CameraManager</code></td>
-<td>Enumerates and manages cameras, and reports connection and disconnection if the kernel device supports it.</td>
-</tr>
-<tr>
-<td><code>Camera</code></td>
-<td>It provides the API (the point of contact through which a program requests features) used to acquire, configure, and capture from individual cameras.</td>
-</tr>
-<tr>
-<td><code>pipeline handler</code></td>
-<td>Matches devices, and handles configuration and execution of the device-specific pipeline.</td>
-</tr>
-<tr>
-<td><code>IPA</code></td>
-<td>On platforms that need it, uses algorithms such as <code>3A</code> to control the <code>ISP</code>.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Not every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the CPU, the computer's central processing unit, controls the <code>ISP</code>. A Sensor with a built-in <code>ISP</code> is not controlled by the <code>IPA</code> module.</p>
+<p>Not every request passes through all of the components above. In particular, <code>IPA</code> is needed only on a Platform where the CPU, the central processing unit of the computer, controls the <code>ISP</code>. A Sensor with a built-in <code>ISP</code> is not controlled by an <code>IPA</code> module.</p>
 <h2 id="d1-first-steps">First things to try: installation and first run</h2>
 <p>You can follow along if you know how to run commands in a terminal. The steps below are based on Debian/Ubuntu.</p>
 <ol>
@@ -122,8 +103,8 @@
 <li>One frame is completed.</li>
 </ol>
 <h2 id="d1-vendor-path">Chapters for customer teams</h2>
-<p>To judge whether to adopt a device or whether it is supported, read the customer-use chapters below. The customer-use chapters cover the conditions for judgment and what to do on failure. The developer chapters on the same topics trace the code execution order and causes of failure.</p>
-<p>If you have a candidate device for adoption, you must first classify where that device falls within the supported scope.</p>
+<p>To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.</p>
+<p>If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read <a href="../../first-camera-check-vendors.html">The chapter on the camera list and the supported scope</a> in the list below first.</p>
 <ul>
 <li><a href="../../first-camera-check-vendors.html">When the camera list is empty, so you cannot tell whether it is supported</a>: You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.</li>
 <li><a href="../../pipeline-factory-handler-lifetime-vendors.html">When you want to adopt a handler made by a vendor</a>: You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.</li>
@@ -131,16 +112,18 @@
 <li><a href="../../stream-candidates-pipeline-limits-vendors.html">When you need to receive both raw images and images for on-screen display</a>: You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.</li>
 <li><a href="../../sensor-configuration-validation-vendors.html">When you want to bring up a new Sensor on a new board</a>: You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.</li>
 <li><a href="../../media-links-format-negotiation-vendors.html">When setting up the path from the Sensor to the video input device fails</a>: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.</li>
+<li><a href="../../buffer-planes-import-vendors.html">When setting acceptance conditions for the case where the first frame does not arrive</a>: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.</li>
 </ul>
 <h2 id="d1-developer-path">Chapters for developers</h2>
 <p>To narrow down a cause by following the code, read the developer chapters below.</p>
 <ul>
 <li><a href="../../first-camera-check-developers.html">When the camera list is empty or acquisition fails</a>: You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.</li>
-<li><a href="../../pipeline-factory-handler-lifetime-developers.html">When you need to know how a handler finds and uses devices</a>: You can trace the process from handler registration and creation through to acquiring and releasing devices. You can also check what happens when the ID, the name that identifies a camera, is duplicated.</li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html">When you need to know how a handler finds and uses devices</a>: you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.</li>
 <li><a href="../../hotplug-exclusive-access-developers.html">When there is a problem with the notification or opening of an external camera on Android</a>: You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.</li>
 <li><a href="../../stream-candidates-pipeline-limits-developers.html">When configuring or allocating the requested video output fails</a>: You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.</li>
 <li><a href="../../sensor-configuration-validation-developers.html">When the image size and data representation cannot be applied to the Sensor</a>: You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.</li>
 <li><a href="../../media-links-format-negotiation-developers.html">When Format configuration fails after the links between devices are enabled</a>: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.</li>
+<li><a href="../../buffer-planes-import-developers.html">When buffer handling fails on a UVC camera</a>: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.</li>
 </ul>
 <h2 id="d1-document-basis">Basis of this document</h2>
 <p>This document is based on public libcamera v0.8.0, commit <code>9b18b442</code>. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.</p></article></section></main>

@@ -19,6 +19,7 @@
 <li><strong id="d1-term-binning">binning</strong>: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.</li>
 <li><strong id="d1-term-bit-depth">bit depth</strong>: The number of bits used to represent one pixel value.</li>
 <li><strong id="d1-term-bridge">bridge</strong>: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.</li>
+<li><strong id="d1-term-buffer-cache">buffer cache</strong>: A data structure that records the association between V4L2 buffer indexes and dmabufs, and whether they are in use.</li>
 <li><strong id="d1-term-buffercount">bufferCount</strong>: A configuration value giving the number of buffers to use for one stream.</li>
 <li><strong id="d1-term-callback">Callback</strong>: A function registered in advance to be called when a state change occurs.</li>
 <li><strong id="d1-term-camera-list-snapshot">Camera list (snapshot)</strong>: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.</li>
@@ -40,11 +41,16 @@
 <li><strong id="d1-term-devicematch">DeviceMatch</strong>: A search condition that describes the wanted media device by driver name and entity conditions.</li>
 <li><strong id="d1-term-dewarper">dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong id="d1-term-digital-crop">digital crop</strong>: Cropping a region again from the downscaled image data.</li>
+<li><strong id="d1-term-dmabuf">dmabuf</strong>: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.</li>
 <li><strong id="d1-term-dw100">DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong id="d1-term-ebusy">EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong id="d1-term-einval">EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
+<li><strong id="d1-term-enoent">ENOENT</strong>: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.</li>
 <li><strong id="d1-term-enolink">ENOLINK</strong>: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.</li>
+<li><strong id="d1-term-enomem">ENOMEM</strong>: An error code indicating that the required memory or Buffer could not be obtained.</li>
+<li><strong id="d1-term-eshutdown">ESHUTDOWN</strong>: An error code indicating that an operation was requested from a target that is stopping.</li>
 <li><strong id="d1-term-eusers">EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
+<li><strong id="d1-term-export">export</strong>: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.</li>
 <li><strong id="d1-term-external">EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong id="d1-term-facing">Facing</strong>: A value indicating whether a camera is reported as front, back, or external.</li>
 <li><strong id="d1-term-factory-registration">Factory registration</strong>: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.</li>
@@ -52,11 +58,16 @@
 <li><strong id="d1-term-fourcc">FourCC</strong>: A code that identifies a pixel format with four characters.</li>
 <li><strong id="d1-term-frame-completion">Frame completion</strong>: The state in which one requested image has finished processing and has been returned to the program.</li>
 <li><strong id="d1-term-frame-length">frame length</strong>: The total length of one frame, in lines. It is the sum of the output height and VBLANK.</li>
+<li><strong id="d1-term-framebuffer">FrameBuffer</strong>: An object that has both the layout of the planes holding a frame and the completion metadata.</li>
+<li><strong id="d1-term-framebufferallocator">FrameBufferAllocator</strong>: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.</li>
+<li><strong id="d1-term-framemetadata">FrameMetadata</strong>: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.</li>
 <li><strong id="d1-term-hal">HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
 <li><strong id="d1-term-hblank">HBLANK</strong>: The horizontal blanking added after the visible pixels in one line.</li>
 <li><strong id="d1-term-hotplug">Hotplug</strong>: Connecting or disconnecting a device while the system is running.</li>
 <li><strong id="d1-term-id">ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong id="d1-term-immutable-link">immutable link</strong>: A link whose enabled state cannot be changed from user space.</li>
+<li><strong id="d1-term-import">import</strong>: The operation that prepares buffer management so that the device can receive and use existing dmabufs.</li>
+<li><strong id="d1-term-inode">inode</strong>: a number that identifies a file object. It is used to compare whether different fds point to the same object.</li>
 <li><strong id="d1-term-ipa">IPA</strong>: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.</li>
 <li><strong id="d1-term-ipu3">IPU3</strong>: The third generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
 <li><strong id="d1-term-ipu6">IPU6</strong>: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.</li>
@@ -77,6 +88,7 @@
 <li><strong id="d1-term-mediadevice">MediaDevice</strong>: An object that represents one kernel media device inside libcamera.</li>
 <li><strong id="d1-term-meson">Meson</strong>: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.</li>
 <li><strong id="d1-term-mipi">MIPI</strong>: An industry group that sets standards for connections between mobile device components such as cameras and displays. The name is also used to refer to the standards that the group has set.</li>
+<li><strong id="d1-term-mmap">MMAP</strong>: A memory method that uses buffers allocated by the V4L2 driver.</li>
 <li><strong id="d1-term-not_present">NOT_PRESENT</strong>: A status value that tells the framework a camera is gone.</li>
 <li><strong id="d1-term-nxp">NXP</strong>: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.</li>
 <li><strong id="d1-term-packing">packing</strong>: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.</li>
@@ -102,6 +114,7 @@
 <li><strong id="d1-term-sdd">SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong id="d1-term-selection-api">Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
 <li><strong id="d1-term-sensorconfiguration">SensorConfiguration</strong>: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.</li>
+<li><strong id="d1-term-skip">SKIP</strong>: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.</li>
 <li><strong id="d1-term-skipping">skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
 <li><strong id="d1-term-soc">SoC</strong>: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.</li>
 <li><strong id="d1-term-stats">stats</strong>: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.</li>
