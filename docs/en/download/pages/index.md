@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.
 
 <details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 13 more</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 22 others</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -18,12 +18,21 @@ libcamera is an open source library for working with structurally complex camera
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
-- **ID**: A name or number assigned to distinguish one particular item from others.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 
@@ -82,6 +91,130 @@ The parts connect as follows.
 5. On a Platform that needs it, the `IPA` controls the `ISP` with algorithms such as `3A`. An `IPA` is a module of image processing algorithms that calculates image quality settings, and Platform is a term that refers to the chip, board, and drivers together.
 
 Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
+
+### Camera control and image data architecture
+
+When the first frame is missing, you need to narrow down where progress stopped between the app and the camera hardware. The diagram below separates the control path that carries commands from the data result that places an image in a buffer.
+
+> Camera control and image data architecture  
+> Control  
+> Optional  
+> Image data  
+> App  
+> Requests and receives  
+> CameraManager  
+> Lists and finds cameras  
+> Camera  
+> Configure and capture API  
+> Pipeline Handler  
+> Runs device-specific work  
+> IPA  
+> Optional image algorithms  
+> V4L2 driver  
+> Kernel device control  
+> Camera hardware  
+> Produces image data  
+> FrameBuffer  
+> Memory for image data  
+> lists cameras  
+> configure and capture  
+> delegates  
+> optional link  
+> V4L2 control  
+> drives  
+> captured image  
+> DMA lets a device exchange data with memory without the CPU copying  
+> each piece. The image arrow into the buffer shows only the result. It  
+> does not imply direct DMA or zero-copy.  
+> v1 · App  
+> v2 · CameraManager  
+> v3 · Camera  
+> v4 · Pipeline Handler  
+> v5 · IPA  
+> v6 · V4L2 driver  
+> v7 · Camera hardware  
+> v8 · FrameBuffer  
+> v1 → v2 · lists cameras  
+> v1 → v3 · configure and capture  
+> v3 → v4 · delegates  
+> v4 → v5 · optional link  
+> v4 → v6 · V4L2 control  
+> v6 → v7 · drives  
+> v7 → v8 · captured image
+
+The app uses only the library's public API, the Pipeline Handler inside the library deals with device differences, and the kernel controls the device below. An IPA is needed only with an ISP (image processor) controlled by the host CPU, so missing IPA activity alone does not indicate a fault. Start at the first entry point, CameraManager, to check camera lookup, then check Camera acquisition, configuration and buffer submission. Read only the parts that cover the stage where progress stopped.
+
+### UVC single-frame request and completion
+
+UVC (USB Video Class) is a standard for video devices such as USB cameras. This normal case follows an app sending a Request, a capture request with one unfenced buffer, to the single stream of a running UVC camera. When the first frame is missing, treat request acceptance, device submission, buffer retrieval and request completion as separate checkpoints.
+
+> UVC single-frame request and completion  
+> Buffer link  
+> Control  
+> Image data  
+> Notification  
+> 1  
+> App  
+> Request  
+> attaches a buffer  
+> 2  
+> App  
+> Camera  
+> queues the request  
+> 3  
+> Camera  
+> Pipeline Handler  
+> hands off asynchronously  
+> 4  
+> Pipeline Handler  
+> V4L2 driver  
+> queues the buffer  
+> 5  
+> Camera hardware  
+> FrameBuffer  
+> image ends up in buffer  
+> 6  
+> V4L2 driver  
+> Pipeline Handler  
+> dequeue, then bufferReady  
+> 7  
+> Pipeline Handler  
+> Camera  
+> completes the request  
+> 8  
+> Camera  
+> App  
+> signals completion  
+> This diagram summarizes the normal path for one buffer without a fence.  
+> A fence is a synchronization signal that tells when a buffer may be used.  
+> DMA lets a device exchange data with memory without the CPU copying  
+> each piece. The image arrow does not imply direct DMA. The completion  
+> arrows do not imply direct function calls.  
+> v1 → v2 v1 v2 · attaches a buffer · App · Request  
+> v1 → v3 v3 · queues the request · Camera  
+> v3 → v4 v4 · hands off asynchronously · Pipeline Handler  
+> v4 → v5 v5 · queues the buffer · V4L2 driver  
+> v6 → v7 v6 v7 · image ends up in buffer · Camera hardware · FrameBuffer  
+> v5 → v4 · dequeue, then bufferReady  
+> v4 → v3 · completes the request  
+> v3 → v1 · signals completion
+
+A return value of 0 from queueRequest means asynchronous processing was handed off, not that device submission or capture succeeded. The bufferCompleted and requestCompleted signals differ, and even after notification the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
+
+Without a notification, check request preparation and buffer submission, then whether V4L2VideoDevice retrieved the processed buffer by dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal. Resubmitting a completed Request requires it to be Pending again with a usable buffer.
+
+Use the table below to find chapters for your area.
+
+| Component | For Vendors | For Developers |
+| --- | --- | --- |
+| CameraManager | First support check | Camera listing and acquisition |
+| Pipeline Handler | Vendor handler adoption | Handler matching and acquisition |
+| CameraManager | External camera notification and opening | Camera notification and opening |
+| Camera | Concurrent stream combinations | Stream candidate validation |
+| Camera hardware | New sensor conditions | Sensor format selection and application |
+| V4L2 driver | Path setup and retries | Link activation and format propagation |
+| FrameBuffer | dmabuf supply and reclamation | Buffer handling |
+| FrameBuffer | Dividing fence responsibilities | Fence ownership and reclamation |
 
 ## Installation and first-frame verification
 
