@@ -2586,7 +2586,9 @@ The four branches are different failures. They are not steps that happen in orde
 > UVC buffer lifecycle · Identify failure point  
 > Error occurred  
 > Import  
-> Skip pre-import cleanup  
+> Return without release call;  
+> existing cache or DMABUF  
+> remains  
 > Import failed  
 > Start  
 > Release cache, keep mode  
@@ -2601,7 +2603,7 @@ The four branches are different failures. They are not steps that happen in orde
 > The four branches are distinct failures, not sequential steps.  
 > v1 · UVC buffer lifecycle · Identify failure point  
 > v1 → v2 · Import  
-> v2 · UVC buffer lifecycle · Skip pre-import cleanup  
+> v2 · UVC buffer lifecycle · Return without release call; existing cache or DMABUF remains  
 > v1 → v3 · Start  
 > v3 · UVC buffer lifecycle · Release cache, keep mode  
 > v1 → v4 · Queue  
