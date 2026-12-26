@@ -6,7 +6,7 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-transform) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 - **active route**: 한 subdev 내부에서 싱크 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 라우트입니다.
@@ -44,16 +44,19 @@
 - **dmabuf**: 장치와 프로세스 사이에서 같은 메모리를 파일 디스크립터로 공유하는 리눅스의 버퍼 객체입니다.
 - **DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 하드웨어 장치의 모델 이름입니다.
 - <a id="d1-term-ebusy"></a>**EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
+- **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **ENOENT**: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 버퍼나 빈 인덱스가 없을 때 사용합니다.
 - **ENOLINK**: \`MediaPipeline::init\`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
 - **ESHUTDOWN**: 정지 중인 대상에 작업을 요청했음을 나타내는 오류 코드입니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
+- **eventfd**: 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd이며, 시험에서 펜스 대용으로 씁니다.
 - **export**: 장치가 만든 버퍼를 다른 곳에서 쓸 수 있도록 dmabuf로 내보내는 작업입니다.
 - **EXTERNAL**: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
 - <a id="d1-term-facing"></a>**Facing**: 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다.
 - **Factory registration**: 담당자를 만들 수 있는 명단에 이름이 올라 있는 상태입니다. 명단에 이름이 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
+- **Fence**: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 객체입니다.
 - **flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 Bayer 순서가 바뀔 수 있습니다.
 - **FourCC**: 픽셀 형식을 네 문자로 식별하는 코드입니다.
 - **Frame completion**: 캡처를 요청한 영상 한 장이 처리를 마치고 프로그램에 돌아온 상태입니다.
@@ -118,16 +121,21 @@
 - **skipping**: 인접한 일부 화소를 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
 - **SoC**: 프로세서와 ISP, 영상 입력 장치 같은 여러 기능을 칩 하나에 모은 부품입니다. System on Chip의 약자입니다.
 - **stats**: RkISP1의 ISP가 만든 영상 통계를 받는 장치 노드입니다. IPA는 이 통계를 보고 다음 설정값을 계산합니다.
+- **std::move**: 객체를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
+- **std::unique_ptr**: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
 - **Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다.
 - **StreamRole**: 미리보기, 녹화, 정지 영상, Raw처럼 원하는 용도를 알려 주는 값입니다.
 - **stride**: 메모리에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 바이트 수입니다.
 - **subdev**: 센서처럼 영상 장치를 구성하는 부품을 사용자 공간에서 개별로 제어하도록 드러낸 V4L2 장치입니다.
 - **subdev stream**: subdev의 패드 하나를 지나는 데이터 흐름을 구별하는 단위입니다. 패드 번호와 stream 번호를 묶어 가리킵니다.
-- <a id="d1-term-transform"></a>**transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
+- **sync_file**: Linux 커널이 펜스를 fd로 전달하는 방식입니다.
+- <a id="d1-term-timeout"></a>**Timeout**: 정해 둔 대기 시간이 지나 만료되는 상황입니다.
+- **transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
 - **TryFormat**: 활성 상태를 바꾸지 않고 subdev가 어떤 형식을 받아들이는지 시험하는 설정 방식입니다.
 - **tuning file**: 특정 센서와 플랫폼의 영상 처리를 조정하는 값을 담은 파일입니다.
 - <a id="d1-term-udev"></a>**udev**: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 노드를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
 - **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
+- **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 객체입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - <a id="d1-term-v4l2"></a>**V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.

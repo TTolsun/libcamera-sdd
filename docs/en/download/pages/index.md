@@ -134,6 +134,7 @@ If you have a candidate device for adoption, you first need to classify where it
 - When you want to bring up a new Sensor on a new board: You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
 - When setting up the path from the Sensor to the video input device fails: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
 - When setting acceptance conditions for the case where the first frame does not arrive: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
+- When the signal that the image memory may be used does not arrive in time: You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
 
 ## Execution and failure tracing for developers
 
@@ -146,6 +147,7 @@ To narrow down a cause by following the code, read the developer chapters below.
 - When the image size and data representation cannot be applied to the Sensor: You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
 - When Format configuration fails after the links between devices are enabled: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
 - When buffer handling fails on a UVC camera: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
+- When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled: You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
 
 ## Source version and verification limits
 

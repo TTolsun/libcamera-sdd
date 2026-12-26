@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Glossary</h1><div class="page-state"><span class="review-state">Review copy</span></div>
 <p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p><strong>A collection of the meanings of the abbreviations and domain terms that appear in the documents.</strong></p>
 <p>Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.</p>
-<p>Shortcuts: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-d-phy">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-lc-compliance">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-packing">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-transform">T</a> · <a href="#d1-term-udev">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a> · <a href="#d1-term-경쟁-링크">ㄱ</a> · <a href="#d1-term-내부-pipe">ㄴ</a> · <a href="#d1-term-매크로">ㅁ</a> · <a href="#d1-term-버퍼">ㅂ</a> · <a href="#d1-term-상속">ㅅ</a> · <a href="#d1-term-의존-노드">ㅇ</a> · <a href="#d1-term-자원-비용">ㅈ</a> · <a href="#d1-term-커널">ㅋ</a> · <a href="#d1-term-파일-디스크립터">ㅍ</a> · <a href="#d1-term-하드웨어-리비전">ㅎ</a></p>
+<p>Shortcuts: <a href="#d1-term-acquisition-acquire">A</a> · <a href="#d1-term-bayer-pattern">B</a> · <a href="#d1-term-callback">C</a> · <a href="#d1-term-d-phy">D</a> · <a href="#d1-term-ebusy">E</a> · <a href="#d1-term-facing">F</a> · <a href="#d1-term-hal">H</a> · <a href="#d1-term-id">I</a> · <a href="#d1-term-lc-compliance">L</a> · <a href="#d1-term-main-path-self-path">M</a> · <a href="#d1-term-not_present">N</a> · <a href="#d1-term-packing">P</a> · <a href="#d1-term-raw">R</a> · <a href="#d1-term-sdd">S</a> · <a href="#d1-term-timeout">T</a> · <a href="#d1-term-udev">U</a> · <a href="#d1-term-v4l2">V</a> · <a href="#d1-term-weak-reference">W</a> · <a href="#d1-term-yuv">Y</a> · <a href="#d1-term-경쟁-링크">ㄱ</a> · <a href="#d1-term-내부-pipe">ㄴ</a> · <a href="#d1-term-매크로">ㅁ</a> · <a href="#d1-term-버퍼">ㅂ</a> · <a href="#d1-term-상속">ㅅ</a> · <a href="#d1-term-의존-노드">ㅇ</a> · <a href="#d1-term-자원-비용">ㅈ</a> · <a href="#d1-term-커널">ㅋ</a> · <a href="#d1-term-파일-디스크립터">ㅍ</a> · <a href="#d1-term-하드웨어-리비전">ㅎ</a></p>
 <ul>
 <li><strong id="d1-term-acquisition-acquire">Acquisition (acquire)</strong>: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.</li>
 <li><strong id="d1-term-active-route">active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
@@ -44,16 +44,19 @@
 <li><strong id="d1-term-dmabuf">dmabuf</strong>: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.</li>
 <li><strong id="d1-term-dw100">DW100</strong>: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.</li>
 <li><strong id="d1-term-ebusy">EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
+<li><strong id="d1-term-eexist">EEXIST</strong>: The error code used when an operation is rejected because of an item that already exists.</li>
 <li><strong id="d1-term-einval">EINVAL</strong>: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.</li>
 <li><strong id="d1-term-enoent">ENOENT</strong>: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.</li>
 <li><strong id="d1-term-enolink">ENOLINK</strong>: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.</li>
 <li><strong id="d1-term-enomem">ENOMEM</strong>: An error code indicating that the required memory or Buffer could not be obtained.</li>
 <li><strong id="d1-term-eshutdown">ESHUTDOWN</strong>: An error code indicating that an operation was requested from a target that is stopping.</li>
 <li><strong id="d1-term-eusers">EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
+<li><strong id="d1-term-eventfd">eventfd</strong>: A Linux fd that produces a read event when a value is written to it. Tests use it as a substitute for a fence.</li>
 <li><strong id="d1-term-export">export</strong>: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.</li>
 <li><strong id="d1-term-external">EXTERNAL</strong>: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.</li>
 <li><strong id="d1-term-facing">Facing</strong>: A value indicating whether a camera is reported as front, back, or external.</li>
 <li><strong id="d1-term-factory-registration">Factory registration</strong>: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.</li>
+<li><strong id="d1-term-fence">Fence</strong>: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.</li>
 <li><strong id="d1-term-flip">flip</strong>: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.</li>
 <li><strong id="d1-term-fourcc">FourCC</strong>: A code that identifies a pixel format with four characters.</li>
 <li><strong id="d1-term-frame-completion">Frame completion</strong>: The state in which one requested image has finished processing and has been returned to the program.</li>
@@ -118,16 +121,21 @@
 <li><strong id="d1-term-skipping">skipping</strong>: A method that reduces image size by skipping some adjacent pixels without reading them.</li>
 <li><strong id="d1-term-soc">SoC</strong>: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.</li>
 <li><strong id="d1-term-stats">stats</strong>: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.</li>
+<li><strong id="d1-term-std-move">std::move</strong>: A cast that turns an object into one that can be moved from. It does not perform the move by itself.</li>
+<li><strong id="d1-term-std-unique_ptr">std::unique_ptr</strong>: A C++ smart pointer that solely owns one object.</li>
 <li><strong id="d1-term-stream">Stream</strong>: An object representing one output through which the camera delivers video.</li>
 <li><strong id="d1-term-streamrole">StreamRole</strong>: A value stating the intended use, such as preview, recording, still image, or Raw.</li>
 <li><strong id="d1-term-stride">stride</strong>: The number of bytes in memory from the start of one image line to the start of the next.</li>
 <li><strong id="d1-term-subdev">subdev</strong>: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.</li>
 <li><strong id="d1-term-subdev-stream">subdev stream</strong>: A unit that distinguishes a data flow passing through one pad of a subdev. It is identified by a pad number and a stream number together.</li>
+<li><strong id="d1-term-sync_file">sync_file</strong>: The way the Linux Kernel passes a fence as an fd.</li>
+<li><strong id="d1-term-timeout">Timeout</strong>: The situation in which a set waiting time passes and expires.</li>
 <li><strong id="d1-term-transform">transform</strong>: A transform to apply to the image orientation, such as rotation or flipping.</li>
 <li><strong id="d1-term-tryformat">TryFormat</strong>: A configuration mode that tries which format a subdev accepts without changing the active state.</li>
 <li><strong id="d1-term-tuning-file">tuning file</strong>: A file containing values that tune image processing for a particular sensor and platform.</li>
 <li><strong id="d1-term-udev">udev</strong>: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.</li>
 <li><strong id="d1-term-unbind">unbind</strong>: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.</li>
+<li><strong id="d1-term-uniquefd">UniqueFD</strong>: An object that solely owns one fd and closes it when destroyed.</li>
 <li><strong id="d1-term-usb">USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong id="d1-term-uvc">UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 <li><strong id="d1-term-v4l2">V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
