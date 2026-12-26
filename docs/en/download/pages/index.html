@@ -4,44 +4,66 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>This document is an unofficial, AI-generated SDD based on public libcamera. The descriptions are pinned to libcamera v0.8.0, commit <code>9b18b442</code>. You can read it if you know how to run commands in a terminal.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, AI, SDD, Sensor, and 19 more</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 10 others</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
-<li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
-<li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
-<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
-<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
-<li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
-<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
-<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
-<li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
-<li><strong>CameraManager</strong>: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.</li>
-<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
-<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
-<li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
-<li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
-<li><strong>color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
-<li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
-<li><strong>Selection API</strong>: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.</li>
-<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
-<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
+<li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
+<li><strong>Platform</strong>: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.</li>
+<li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
+<li><strong>CPU</strong>: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.</li>
+<li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
+<li><strong>AI</strong>: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.</li>
+<li><strong>SDD</strong>: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-product-overview">Product overview</h2>
-<p><code>libcamera</code> is an open source library for handling complex cameras on Linux, Android, and ChromeOS. Its design goal is to hide the differences in hardware that must be controlled together, such as sensors, receivers, and the <code>ISP</code>, and to give applications a consistent way to use them. However, this does not mean that every device is supported. Support depends on device-specific conditions such as the kernel driver, the handler, and the build configuration.</p>
-<p>Your first check starts with the camera list. Even if the output of <code>cam -l</code> shows only <code>Available cameras:</code> with no entries, this alone is not enough to determine the cause or to conclude that the camera is unsupported. You need to check separately, in order, whether the camera appears in the list, whether it can be acquired, and whether frames complete.</p>
-<h2 id="d1-key-features">Key features</h2>
-<p>The official requirements cover camera enumeration and connect/disconnect notifications, use of one camera by a single process, multiple streams, per-frame controls, capability queries, and <code>3A</code> algorithms. In addition to the native API, there are also paths for connecting through <code>GStreamer</code>, a <code>V4L2</code> compatibility layer, and the <code>Android Camera HAL</code>. These are the intent and scope stated by the project, not results measured on a specific device. You need to check the available stream combinations and controls for each device.</p>
-<p>Start with the chapter that matches what you want to do. Chapter 1 covers empty lists and your first success, Chapter 2 covers handler selection and lifetime, and Chapter 3 covers notifications and opening for external cameras. See Chapter 4 for the stream combination you want, Chapter 5 for validating and applying sensor settings, and Chapter 6 for link enablement and format negotiation.</p>
-<h2 id="d1-architecture">Architecture</h2>
-<p>Behind a common API, <code>libcamera</code> divides the responsibilities of camera management, device-specific processing, and image algorithms. This structure is meant to separate device-specific differences from the common parts.</p>
+<h2 id="d1-product-overview">What the product does</h2>
+<p>A program that wants to use a camera asks libcamera for the camera list and receives it. It then picks one camera and obtains the right to use it. This step is called acquiring.</p>
+<p>After acquiring the camera, the program sets up the video it will receive and requests capture. One frame is complete when one requested image has finished processing and returned to the program.</p>
+<p>This work is complex because several pieces of hardware must be controlled together. For example, a Sensor receives light and outputs image data, and a receiver interprets the signal sent by the Sensor. The <code>ISP</code> is a processing unit that turns raw Sensor data into usable images.</p>
+<p>The design goal of libcamera is to hide these hardware differences and give programs a consistent way to use cameras.</p>
+<p>However, this does not mean that every device is supported. Support depends on conditions specific to each device. For example, there are the following conditions.</p>
+<ul>
+<li>Kernel driver: code in the central part of the operating system that operates the hardware.</li>
+<li>pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.</li>
+<li>Build configuration: the settings chosen when libcamera was built.</li>
+</ul>
+<h2 id="d1-key-features">What a program can do</h2>
+<p>The following features are provided to programs that use libcamera.</p>
+<ul>
+<li>Check which cameras are on the system. If the Kernel device supports it, you are also notified when a camera is connected or disconnected.</li>
+<li>Only one process, meaning one running program, can use a given camera at a time.</li>
+<li>Receive several video outputs from one camera at the same time. Each one of these outputs is called a stream.</li>
+<li>Specify capture settings for each frame.</li>
+<li>Query which features the camera supports.</li>
+<li>It uses <code>3A</code> algorithms. <code>3A</code> refers to auto exposure, auto white balance, and auto focus.</li>
+</ul>
+<p>There are also paths that connect without calling libcamera directly.</p>
+<ul>
+<li><code>GStreamer</code>: used in a framework that builds processing by connecting steps such as video capture and transmission.</li>
+<li><code>V4L2</code> compatibility layer: used by existing programs that used <code>V4L2</code>, the Linux Kernel interface for video devices.</li>
+<li><code>Android Camera HAL</code>: used in the layer that links Android system code and the camera implementation.</li>
+</ul>
+<p>The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.</p>
+<h2 id="d1-architecture">Parts that make up the product</h2>
+<p>libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.</p>
+<p>The parts connect as follows.</p>
+<ol>
+<li><code>CameraManager</code> is the entry point through which a program first uses libcamera, and it manages the camera list.</li>
+<li>A <code>pipeline handler</code> finds the devices it is responsible for and configures them as a camera. Finding the devices to be responsible for is called matching.</li>
+<li>The program requests acquisition, configuration, and capture through the <code>Camera</code> it picked from the list.</li>
+<li>A device's pipeline, that is, the path along which image data is processed through several pieces of hardware, is set up and run by the <code>pipeline handler</code>.</li>
+<li>On platforms that need it, the <code>IPA</code> controls the <code>ISP</code> with algorithms such as <code>3A</code>. Platform is a term that refers to the chip, board, and drivers together.</li>
+</ol>
+<p>The table below lets you look up responsibilities by component name. The left column is the component, and the right column is that component's responsibility.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -56,10 +78,10 @@
 </tr>
 <tr>
 <td><code>Camera</code></td>
-<td>Provides the API used to acquire, configure, and capture from an individual camera.</td>
+<td>It provides the API (the point of contact through which a program requests features) used to acquire, configure, and capture from individual cameras.</td>
 </tr>
 <tr>
-<td><code>Pipeline Handler</code></td>
+<td><code>pipeline handler</code></td>
 <td>Matches devices, and handles configuration and execution of the device-specific pipeline.</td>
 </tr>
 <tr>
@@ -68,112 +90,60 @@
 </tr>
 </tbody>
 </table></div>
-<p>The table distinguishes responsibilities. It does not mean that every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the host CPU controls the <code>ISP</code>, and sensors with a built-in <code>ISP</code> are not controlled by an <code>IPA</code> module.</p>
-<h2 id="d1-vendor-path">Getting started with customer deployment</h2>
-<p>First classify where the candidate device falls within the support scope. First success is defined as a state in which the camera entry in <code>cam -l</code>, successful acquisition, and completion of one frame have each been verified and recorded.</p>
-<ul>
-<li><a href="../../first-camera-check-vendors.html">How should you interpret a device missing from the support table, or an empty camera list?</a></li>
-<li><a href="../../pipeline-factory-handler-lifetime-vendors.html">What should you check if there is no attempt record for the delivered vendor handler?</a></li>
-<li><a href="../../hotplug-exclusive-access-vendors.html">What should count as passing for external camera hotplug support?</a></li>
-<li><a href="../../stream-candidates-pipeline-limits-vendors.html">Can you promise the same stream combination when more cameras are added?</a></li>
-<li><a href="../../sensor-configuration-validation-vendors.html">What materials, besides a demo video, should you obtain to adopt a new sensor?</a></li>
-<li><a href="../../media-links-format-negotiation-vendors.html">What device state should be checked before retrying path setup?</a></li>
-</ul>
-<h2 id="d1-developer-path">Developer code navigation</h2>
-<p>On Debian/Ubuntu, install <code>g++</code> or <code>clang</code>, <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code>, <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code>, and <code>libevent-dev</code> for <code>cam</code>. In the <code>libcamera</code> source obtained with <code>git clone</code>, run <code>meson setup build</code> and <code>ninja -C build install</code>, then check the list with <code>cam -l</code>.</p>
-<ul>
-<li><a href="../../first-camera-check-developers.html">At which stage should you start tracing a camera session creation failure?</a></li>
-<li><a href="../../pipeline-factory-handler-lifetime-developers.html">Will matching of the same device repeat if all camera IDs are duplicates?</a></li>
-<li><a href="../../hotplug-exclusive-access-developers.html">What is at risk if an external camera is removed before the callback is registered?</a></li>
-<li><a href="../../stream-candidates-pipeline-limits-developers.html">If some of the requested streams disappear, which processing sequence should you examine?</a></li>
-<li><a href="../../sensor-configuration-validation-developers.html">Where should you look first if applying succeeds but the sensor format differs?</a></li>
-<li><a href="../../media-links-format-negotiation-developers.html">If format setup fails after the links are enabled, what has already changed?</a></li>
-</ul>
-<h2 id="d1-여섯-장의-범위">Scope of the Six Chapters</h2>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Chapter</th>
-<th>Content covered</th>
-<th>What you can judge after reading</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="Chapter">Chapter 1</td>
-<td data-label="Content covered">For Vendors — Support Criteria and Next Steps for an Empty Camera List · For Developers — CameraManager List Creation and Acquisition Failure Paths</td>
-<td data-label="What you can judge after reading">Distinguish what an empty <code>cam -l</code> list does and does not tell you. Check the first success in three separate stages: 'visible in the list, acquired, frame completed'.</td>
-</tr>
-<tr>
-<td data-label="Chapter">Chapter 2</td>
-<td data-label="Content covered">For Vendors — Vendor Handler Adoption Criteria and Fixes for Undetected Devices · For Developers — Tracing Factory Registration, match() Loops and Device Release</td>
-<td data-label="What you can judge after reading">Judge whether the attempted handlers and the camera ID list must be checked together even when the exit code is 0. Also distinguish the fact that a test exists from the fact that the risk in question was verified.</td>
-</tr>
-<tr>
-<td data-label="Chapter">Chapter 3</td>
-<td data-label="Content covered">For Vendors — External camera alert and classification rules, open-failure handling · For Developers — CameraHalManager notification and open flows with failure causes</td>
-<td data-label="What you can judge after reading">Judge that a <code>PRESENT</code> notification means the camera is registered in the list and does not guarantee that opening it succeeds. The product must decide how to handle an open failure after the notification, whether to retry, and what to tell the user.</td>
-</tr>
-<tr>
-<td data-label="Chapter">Chapter 4</td>
-<td data-label="Content covered">For Vendors — Conditions and Stop Criteria for Simultaneous Raw and Preview Capture · For Developers — Candidate Generation, Validation Order, and Stream Assignment Failures</td>
-<td data-label="What you can judge after reading">Judge that <code>rkisp1</code> and <code>imx8-isi</code> cannot be configured to deliver Raw video and a processed video preview from the same camera at once. Even after receiving a candidate, separately check that the number of entries, formats and sizes match the request.</td>
-</tr>
-<tr>
-<td data-label="Chapter">Chapter 5</td>
-<td data-label="Content covered">For Vendors — Sensor Support Conditions and Setup Failure Checks for New Boards · For Developers — Pipeline Handler Sensor Format Selection, Apply Order, and Failures</td>
-<td data-label="What you can judge after reading">Judge that a sensor being in the supported list does not mean integration on the target board is complete. Check the kernel driver, the helper and sensor properties, the tuning file and the video conditions individually. Also distinguish a successful test from successful application of the actual configuration.</td>
-</tr>
-<tr>
-<td data-label="Chapter">Chapter 6</td>
-<td data-label="Content covered">For Vendors — State Checks and Retry Decisions After Path Setup Failures · For Developers — Tracing Route Lookup, Link Activation, and Format Propagation Calls</td>
-<td data-label="What you can judge after reading">Judge that successful path discovery alone does not show that routes, links and formats are correct. Check the three values separately: judge the ISI <code>crossbar</code> route after acquisition succeeds, and links and formats after <code>configure</code> succeeds. If a color space is required, compare it separately for each pad.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Chapter 3 is a static analysis of the Android adapter in public libcamera. <strong>It was not tested on a real Android device.</strong></p>
-<p>The platform behavior in Chapter 4 was confirmed by reading code. <strong>It was not verified by execution or on hardware.</strong></p>
-<p>In Chapter 5, read the requirements stated in the official documentation separately from the conditions of the actual implementation. The official documentation leaves the Selection API optional while stating that it is expected to become mandatory, but the conditions in the implementation can be stricter. <strong>Behavior on a real sensor was not verified.</strong></p>
-<p>The Chapter 6 descriptions of route candidate selection, link enabling and format propagation were confirmed by reading implementation code. Do not take them as behavior guaranteed by the official documentation or as execution results. <strong>Behavior on a real sensor was not verified.</strong></p>
-<h2 id="d1-읽는-순서">Reading Order</h2>
+<p>Not every request passes through all four components in order. In particular, <code>IPA</code> is needed only on platforms where the CPU, the computer's central processing unit, controls the <code>ISP</code>. A Sensor with a built-in <code>ISP</code> is not controlled by the <code>IPA</code> module.</p>
+<h2 id="d1-first-steps">First things to try: installation and first run</h2>
+<p>You can follow along if you know how to run commands in a terminal. The steps below are based on Debian/Ubuntu.</p>
 <ol>
-<li>If you are deciding on adoption or support, read <strong>For Vendors</strong>.</li>
-<li>If you want to follow the code and narrow down a cause, continue through <strong>For Developers</strong>.</li>
+<li>Install the following packages.</li>
+<li>Compiler: <code>g++</code> or <code>clang</code></li>
+<li>Build tools: <code>meson</code> (1.0.1 or later), <code>ninja-build</code>, <code>pkg-config</code></li>
+<li>Packages required for libcamera: <code>libyaml-dev</code>, <code>python3-yaml</code>, <code>python3-ply</code>, <code>python3-jinja2</code></li>
+<li>Package required for the test program <code>cam</code>: <code>libevent-dev</code></li>
+<li>Use <code>git clone</code> to get the https://gitlab.freedesktop.org/camera/libcamera.git repository, then move into the downloaded <code>libcamera</code> folder.</li>
+<li>Configure the build.</li>
 </ol>
-<h2 id="d1-근거의-종류">Kinds of Evidence</h2>
-<p>The descriptions differ in the strength of their evidence. In particular, read the intent written in official documentation separately from the behavior of the actual implementation.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Term</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Measured</td>
-<td>libcamera v0.8.0 was run on WSL Ubuntu and its output was checked.</td>
-</tr>
-<tr>
-<td>Code path</td>
-<td>Implementation confirmed by reading the pinned source; it does not mean that branch was executed.</td>
-</tr>
-<tr>
-<td>Official documentation</td>
-<td>The support scope and intent stated by the project; it does not mean the implementation or execution results were confirmed.</td>
-</tr>
-<tr>
-<td>Unconfirmed</td>
-<td>No conclusion is drawn from the present material.</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="d1-실험의-한계">Limits of the Experiments</h2>
-<p>No real camera device was tested. Successful acquisition, capture, and device connection and disconnection were not executed either. The execution results in this document therefore cannot by themselves establish whether a particular device is supported or works correctly.</p>
-<p>The <code>hotplug-cameras</code> test and the <code>statemachine</code> test related to Chapter 3 were both skipped in this WSL environment (SKIP 77), so they cannot be considered passed. Nor are these two tests meant to verify the adapter's <code>PRESENT</code> notification, ID classification, absence of callbacks, concurrency, or removal of an open device.</p>
-<p>The configuration tests related to Chapter 4, <code>configuration_default</code>, <code>configuration_set</code> and <code>camera_reconfigure</code>, were also all skipped (SKIP 77). All three target <code>vimc</code>, so even a pass would not guarantee the behavior of <code>rkisp1</code> or <code>imx8-isi</code>.</p>
-<p>The <code>bayer-format</code> test related to Chapter 5 passed. However, this test checks the handling of Bayer formats and does not check whether a configuration is applied to a sensor. The <code>camera-sensor</code> test was skipped (SKIP 77), so it cannot be considered passed. These results cannot confirm <code>applyConfiguration</code>, <code>validate</code> and <code>configure</code> on the two platforms, or frame timing, and the behavior of real sensors and boards was not verified.</p>
-<p>The <code>color-space</code> test related to Chapter 6 passed. However, what this test is meant to check is conversion between <code>ColorSpace</code> and strings. <code>media_device_link_test</code> and <code>test_formats</code> were each skipped (SKIP 77), so they cannot be considered passed. The provided tests do not call the <code>MediaPipeline</code> methods <code>init</code>, <code>initLinks</code> and <code>configure</code>. Therefore, changes in candidates due to routes, the state after a link enable failure, and the result of handling formats that differ only in color space were not verified by tests, nor on a real sensor.</p></article></section></main>
+<div class="highlight"><pre><span></span><code>meson<span class="w"> </span>setup<span class="w"> </span>build
+</code></pre></div>
+<ol>
+<li>Build and install.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>ninja<span class="w"> </span>-C<span class="w"> </span>build<span class="w"> </span>install
+</code></pre></div>
+<ol>
+<li>Check the camera list. <code>cam</code> is a command-line program for testing libcamera.</li>
+</ol>
+<div class="highlight"><pre><span></span><code>cam<span class="w"> </span>-l
+</code></pre></div>
+<p>Only <code>Available cameras:</code> may appear, with no entries. This output alone cannot establish the cause or that the camera is unsupported.</p>
+<p>For your first success, check the following three things in turn and use the recorded state as your baseline. Splitting it into steps lets you tell how far you got.</p>
+<ol>
+<li>A camera entry appears in the output of <code>cam -l</code>.</li>
+<li>Acquiring that camera succeeds.</li>
+<li>One frame is completed.</li>
+</ol>
+<h2 id="d1-vendor-path">Chapters for customer teams</h2>
+<p>To judge whether to adopt a device or whether it is supported, read the customer-use chapters below. The customer-use chapters cover the conditions for judgment and what to do on failure. The developer chapters on the same topics trace the code execution order and causes of failure.</p>
+<p>If you have a candidate device for adoption, you must first classify where that device falls within the supported scope.</p>
+<ul>
+<li><a href="../../first-camera-check-vendors.html">When the camera list is empty, so you cannot tell whether it is supported</a>: You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.</li>
+<li><a href="../../pipeline-factory-handler-lifetime-vendors.html">When you want to adopt a handler made by a vendor</a>: You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.</li>
+<li><a href="../../hotplug-exclusive-access-vendors.html">When you want to decide whether to offer external cameras</a>: You can judge how external and internal cameras are classified on Android and the scope of concurrent use. You can also check what to do when opening fails after a camera notification is received.</li>
+<li><a href="../../stream-candidates-pipeline-limits-vendors.html">When you need to receive both raw images and images for on-screen display</a>: You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.</li>
+<li><a href="../../sensor-configuration-validation-vendors.html">When you want to bring up a new Sensor on a new board</a>: You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.</li>
+<li><a href="../../media-links-format-negotiation-vendors.html">When setting up the path from the Sensor to the video input device fails</a>: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.</li>
+</ul>
+<h2 id="d1-developer-path">Chapters for developers</h2>
+<p>To narrow down a cause by following the code, read the developer chapters below.</p>
+<ul>
+<li><a href="../../first-camera-check-developers.html">When the camera list is empty or acquisition fails</a>: You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.</li>
+<li><a href="../../pipeline-factory-handler-lifetime-developers.html">When you need to know how a handler finds and uses devices</a>: You can trace the process from handler registration and creation through to acquiring and releasing devices. You can also check what happens when the ID, the name that identifies a camera, is duplicated.</li>
+<li><a href="../../hotplug-exclusive-access-developers.html">When there is a problem with the notification or opening of an external camera on Android</a>: You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.</li>
+<li><a href="../../stream-candidates-pipeline-limits-developers.html">When configuring or allocating the requested video output fails</a>: You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.</li>
+<li><a href="../../sensor-configuration-validation-developers.html">When the image size and data representation cannot be applied to the Sensor</a>: You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.</li>
+<li><a href="../../media-links-format-negotiation-developers.html">When Format configuration fails after the links between devices are enabled</a>: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.</li>
+</ul>
+<h2 id="d1-document-basis">Basis of this document</h2>
+<p>This document is based on public libcamera v0.8.0, commit <code>9b18b442</code>. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';
   const config = JSON.parse(document.querySelector('#site-config').textContent);

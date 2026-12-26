@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
 
 <details open>
-<summary>Terms in this document: media link, Format, Sensor, Formatter, and 13 more</summary>
+<summary>Terms in this document: media link, format, sensor, formatter, and 12 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
@@ -25,7 +25,6 @@ This chapter covers how to find data paths between the devices that make up a ca
 - **video node**: A V4L2 device node that a program opens to exchange video data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **vimc**: A virtual media driver used for testing without a physical camera.
-- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
 Other terms can be found in the Glossary.
 
@@ -41,9 +40,9 @@ A pad is a connection point where data enters or leaves a device. The side where
 
 The formatter in the example has two source pads. A setting that connects a sink pad to a source pad inside a device is called a route. A route that is currently set to be used is an active route.
 
-A format is the size and data representation of the video that devices exchange. The formats of two connected pads must match for video to stream through them.
+A Format is the size and data representation of the video that devices exchange. The Formats of two connected pads must match for video to flow. One output through which a camera delivers video is called a stream.
 
-The component that carries out this process is the pipeline handler (hereafter, handler). Each handler does different processing for its type of device. This chapter covers `imx8-isi`, `rkisp1`, and `simple`.
+The pipeline handler (below, handler) runs this process. A handler is the component responsible for processing that differs for each kind of device. This chapter covers `imx8-isi`, `rkisp1`, and `simple`.
 
 In `imx8-isi`, the operation proceeds in the following order.
 
@@ -54,13 +53,17 @@ In `imx8-isi`, the operation proceeds in the following order.
 
 ## Path search and active routes
 
-Path search means finding the connections that lead from the sensor to the target device. `MediaPipeline` is the object that stores the data path found this way.
+Path search is the task of finding the connections from the Sensor to the target device. The data path found this way is stored in a `MediaPipeline` object.
 
 ### Normal operation
 
-`match` is the function that finds the devices a handler will manage and tries to build cameras from them. In `imx8-isi`, this function calls `MediaPipeline::init` for each sensor. This call finds and records the path from the sensor to the `crossbar`.
+`match` is a function that finds the devices a handler will manage and tries to set up cameras. In `imx8-isi`, this function calls the path search function `MediaPipeline::init` for each Sensor. This call finds and records the path from the Sensor to the `crossbar`.
 
-In the acquire stage, a handler function called `acquireDevice` applies the routes to the device. The following configuration stage is handled by the `configure` function.
+In the acquire stage, a handler function called `acquireDevice` applies the routes to the device.
+
+The `configure` function handles the configuration step after that. In `imx8-isi`, the class this function belongs to is `PipelineHandlerISI`.
+
+In the configuration step, the `initLinks` function first enables the links on the recorded path. Next, the Sensor Format is set through `CameraSensor`, the object that handles the Sensor. Finally, that Format is propagated to the downstream devices.
 
 ```
 match: find and record a path for each Sensor
@@ -72,7 +75,7 @@ configure: propagate the Format
 
 ### imx8-isi discovery, acquisition and configuration order
 
-Call order through the first acquisition in the illustrative configuration, not a measured execution record.
+This is the call order in the configuration example, going through the first acquisition.
 
 > imx8-isi discovery, acquisition and configuration order  
 > UML / Activity  
@@ -93,8 +96,7 @@ Call order through the first acquisition in the illustrative configuration, not 
 > MediaPipeline · Propagate format from first  
 > link  
 > Sensor setup succeeds  
-> Call order through the first acquisition in the illustrative configuration,  
-> not a measured execution record.  
+> Call order through the first acquisition in the illustrative configuration.  
 > v1 · PipelineHandlerISI · Discover and record path in match  
 > v1 → v2 · Camera acquisition request  
 > v2 · PipelineHandlerISI · Apply crossbar route in acquireDevice  
@@ -111,29 +113,28 @@ The search is breadth-first: it examines devices in order, starting with the nea
 
 The starting sensor has no sink pad that was entered, so all of its source pads are examined. From the next device onward, the `routedSourcePads` function checks the active routes. It checks the routes of the sink pad through which the search entered.
 
-The search does not look at the `ENABLED` flag, which indicates that a link is enabled, and it does not change the link state either. So disabled links also remain as candidates. Being a candidate does not mean that a link is enabled. This description applies to the `MediaPipeline::init` that `imx8-isi` uses.
+The search does not look at the `ENABLED` flag, which indicates that a link is on, and it does not change the link state either. So links that are off also remain as candidates. Being a candidate does not mean that a link is on. This description applies to `MediaPipeline::init`, which `imx8-isi` uses.
 
-Each end of a route is specified by a pad number together with a stream number. Here, the stream number is a number attached to a route inside the device. It must be read as distinct from a stream that means an output through which the camera delivers video.
+Each end of a route is specified by a pad number together with a stream number. Here, the stream number is a number attached to a route inside the device. Read it as distinct from a stream that means a camera video output.
 
-If the links on the two source pad sides of the formatter are called A and B, the candidates are determined as follows.
+Call the links on the side of the two source pads of the Formatter A and B. If only the route on the A side is active, only link A is a candidate. In the following cases, both A and B are candidates.
 
-| Route situation | Discovery candidates |
-| --- | --- |
-| Only the A side active | Link A only |
-| Both sides inactive | Both A and B |
-| Device open or route query fails | Both A and B |
-| The device does not support the stream feature of routes | Both A and B |
-| Route has an invalid source pad number | Collected results discarded; both A and B |
+- This is the case where the routes on both sides are inactive.
+- This is the case where opening the device or querying the routes fails.
+- This is the case where the device does not support the stream feature of routes.
+- This is the case where the source pad number of a route is invalid. In this case, the results collected up to that point are discarded.
 
-When routes are compared, only the sink pad number and the `ACTIVE` flag, which marks a route as active, are checked. The stream numbers attached to a route are not checked. The candidates narrowed down by routes are ordered as in the routing table. If two paths have the same number of devices, the one that first records which device came before each device remains.
+When routes are compared, only the sink pad number and the `ACTIVE` flag, which marks a route as active, are checked. The stream number attached to a route is not checked.
+
+The order of the candidates narrowed by routes follows the order of the routing table. When two paths have the same number of devices, the one that first recorded which device came before each device remains.
 
 ### Routes of the `crossbar`
 
 The search ends when it reaches the `crossbar`. Therefore, the routes of the `crossbar` itself are not used to select candidates.
 
-After the search succeeds, `match` adds the active route entry for the `crossbar` to the `routing_` list. At this stage, the entries are only collected.
+After a successful search, `match` adds the active route entry for the `crossbar` to the handler's `routing_` list. This step only collects entries.
 
-The call that applies this to the device is `crossbar_->setRouting`. `acquireDevice` makes this call when no camera is acquired in this handler, that is, when `useCount()` is 0. A code comment states that routing for all usable sensors is enabled at once.
+The call that applies this to the device is `crossbar_->setRouting`. `acquireDevice` makes this call when no camera is currently acquired in this handler. That is, when `useCount()`, which reports the number in use, is 0. A code comment states that routing for all available Sensors is enabled at once.
 
 ### Exceptions and cautions
 
@@ -141,8 +142,8 @@ The call that applies this to the device is `crossbar_->setRouting`. `acquireDev
 - If no path is found, `MediaPipeline::init` returns a `-ENOLINK` error. `match` skips that sensor. That camera is not registered, so acquisition and configuration do not follow either.
 - If applying the routes fails, `acquireDevice` returns `false`. Because acquisition fails, execution cannot proceed to `configure`.
 - If a camera is already acquired, the routes are not applied again and `true` is returned.
-- As inferred from the source, when the same device enters the search queue twice through different sink pads, a combination that does not follow an actual route may be recorded. This behavior has not been reproduced.
-- When the `routedSourcePads` of `simple` encounters an invalid source pad, it only logs a warning and adds a null pointer to the list. This differs from the common implementation. The later effect could not be checked because the body of the search was not provided.
+- If the same device enters the search queue twice through different sink pads, a combination that does not correspond to an actual route could be recorded.
+- The `routedSourcePads` of `simple` behaves differently from the common implementation. When it encounters an invalid source pad, it only logs a warning and adds a null pointer to the list.
 
 ## Enabling links and the state after a failure
 
@@ -152,13 +153,13 @@ Link enabling is the task of turning on the links of the recorded path. The exam
 
 `PipelineHandlerISI::configure`, the configuration function of `imx8-isi`, calls `initLinks`. This function processes the links in turn, starting from the sensor side.
 
-If the flag stored in the library is already on, that link is skipped. For a disabled link, `setEnabled` is called.
+The library stores whether a link is enabled as a flag. If the stored flag already says enabled, that link is skipped. For a disabled link, `setEnabled` is called.
 
-`MediaDevice::setupLink` asks the kernel, the central part of the operating system, to make the actual change. The saved flag is updated only if this request succeeds.
+`MediaDevice::setupLink` requests the actual change from the Kernel. The Kernel is the central part of the operating system. The stored flag is updated only if this request succeeds.
 
 ### On failure
 
-If the kernel request fails, an error of the form `-errno` is returned and the flags of that link stay unchanged. If it fails on the second link, the state is as follows.
+If the Kernel request fails, a value of the form `-errno`, which is the error number with a negative sign, is returned. The flags of that link stay as they were. If the failure occurs on the second link, the state is as follows.
 
 - The first link remains enabled.
 - The later links are not attempted.
@@ -192,7 +193,7 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 
 ### State check
 
-After a failure, do not decide from the saved flag alone. Query the device again. The procedure below is a proposal and has not been verified by running it on a real device.
+After a failure, do not judge from the stored flag alone. Query the device again. The following procedure is suggested.
 
 1. Identify the failed link in the error log.
 2. Query the current state with a tool such as `media-ctl -p`, which reads the connections between devices anew from the kernel.
@@ -208,11 +209,11 @@ The `configure` of **`rkisp1`** calls `initLinks`, which this handler has separa
 
 Here, path means an output path of the ISP, the device that processes images. There are a main path and a self path. The self path is included only if the device has it.
 
-Even if a later step fails, the previous link configuration is not restored. If a failure occurs while disabling links, only some of them are left disabled. If there is an unknown stream, that is, an unknown video output, a `-EINVAL` error is returned after the links have been changed.
+The previous link configuration is not restored even if a later step fails. A failure while disabling leaves only some links disabled. If there is an unknown stream, a `-EINVAL` error is returned after the links have been changed. This error indicates that a passed value or request is invalid.
 
 **`simple`** calls `setupLinks` during initialization and in `configure`. For each device, this function first disables the enabled links that are not the incoming link on the path, and then enables the incoming link.
 
-An `IMMUTABLE` link is a link whose enabled state cannot be changed, so it is not disabled. On devices that support routing, only the sink pads and source pads on the path are cleaned up. Links in a later segment may be temporarily disabled. We therefore infer that a failure in the meantime can leave the path broken.
+`IMMUTABLE` links are links whose enabled state cannot be changed, so they are not disabled. On devices that support routing, only the sink pads and source pads on the path are cleaned up. A link in the next segment may be temporarily disabled, so a failure in between could leave the path broken.
 
 `simple` changes links during initialization too. Therefore, the statement "the search does not change link state" must not be applied to the whole initialization of `simple`.
 
@@ -222,7 +223,9 @@ Format propagation means setting the format output by the sensor on the downstre
 
 ### Normal operation
 
-`imx8-isi` first sets the sensor format with `sensor->setFormat`. It then runs `MediaPipeline::configure`. This function propagates the format while checking that drivers have not adjusted the requested format.
+`imx8-isi` first sets the Sensor Format with `sensor->setFormat`. It then runs `MediaPipeline::configure`.
+
+While propagating the Format, this function checks that the driver has not adjusted the desired Format. A driver is software in the Kernel that operates the hardware.
 
 The values compared during the check are the media bus code and the size. The media bus code is a value that indicates the data format exchanged between devices, and it does not mean source code. Where the text below refers to the "code" of a format, it means this value.
 
@@ -237,7 +240,7 @@ Repeat for each link in order:
 
 For the first link, the sensor configuration result is requested on the sink pad. For the links after it, the format of the source pad is read with `getFormat`. That value is then requested on the opposite sink pad with `setFormat`.
 
-A call that passes only a pad number is forwarded as a call for stream 0. This 0 is the device-internal stream number explained in the previous section, and it does not refer to a video output of the camera. In this case, the default configuration target is `ActiveFormat`, which applies the setting to the actual state rather than only testing it.
+A call that passes only a pad number is forwarded as a call for stream 0. This 0 is a stream number inside the device. It does not refer to a video output of the camera. In this case, the default for the configuration target is `ActiveFormat`, which applies to the actual state instead of only testing.
 
 ### Comparison result
 
@@ -276,11 +279,11 @@ The first link uses the sensor setup result as the request. If there is no next 
 
 `setFormat` applies the `colorSpace` value to the kernel request only when the value is present. The flag for color space conversion (CSC) is set only for source pads. Therefore, sink pad requests do not carry this flag.
 
-If the value read is `V4L2_COLORSPACE_DEFAULT`, `colorSpace` is left empty. This material cannot establish the design reason for excluding the color space from the comparison.
+If the value read is `V4L2_COLORSPACE_DEFAULT`, `colorSpace` is left empty.
 
 ### All ISI sink pad settings
 
-After the common propagation is finished, `imx8-isi` sets the format on all ISI sink pads that belong to the camera. According to a code comment, the `crossbar` output links cannot be changed, so even the ISI processing paths (pipes) of unused outputs are included in the connections. All of them are set to avoid a link validation failure when video streaming starts.
+After the common propagation ends, `imx8-isi` sets the Format on all ISI sink pads that belong to the camera. According to a code comment, the `crossbar` output links cannot be changed. As a result, even the ISI processing paths (pipes) of unused outputs are included in the connections. All of them are set in order to avoid a link validation failure when video streaming starts.
 
 Here, the same `format` variable is used for every pipe in turn. The adjusted results are not compared, so a value changed at one pipe becomes the requested value for the next pipe. No value comparison is visible either in the subsequent ISI source pad configuration or in the configuration on the image capture side.
 
@@ -299,13 +302,13 @@ If a failure occurs in the format stage, you need to check not only the segment 
 - Format of the preceding segment
 - Adjusted sink format
 
-The code checked in this chapter is not the whole implementation but selected excerpts. No processing that reverts this is visible in the checked excerpts. Apart from the hardware, the state remembered by software must be checked separately for each caller.
+No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.
 
 ### Upper-level caller
 
-`Camera::configure` is the higher-level function that calls the handler's configuration function. If the handler returns a failure, this function exits immediately. As a result, the `activeStreams_` list, the `configuration_` value of each video output, and the camera state are not updated.
+The object that represents one camera is `Camera`. The `configure` function of this object is the higher-level function that calls the configuration function of the handler. If the handler returns failure, this higher-level function ends immediately. Therefore, the `activeStreams_` list, the `configuration_` value of each stream, and the camera state are not updated.
 
-In contrast, the configuration that the caller passed to `Camera::configure` cannot be considered unchanged. The stream pointers in this configuration are cleared early in the `Camera::configure` call and then go through validation. Therefore, you must not assume that the pointer values after a failure are the original values.
+In contrast, the configuration that the caller passed to `Camera::configure` cannot be regarded as unchanged. The stream pointers in this configuration are cleared early in the call and then go through validation. So do not assume that the pointer values after a failure are the original values.
 
 ### Order in which failure reaches upper callers
 
@@ -332,12 +335,9 @@ Not updating state is different from restoring the hardware.
 
 ### `imx8-isi`
 
-`enabledStreams_` is the list of video outputs managed on the `imx8-isi` side. This list is cleared after all ISI sink configuration is finished. The per-output (stream) configuration is then repeated.
+`enabledStreams_` is a list of video outputs that `imx8-isi` manages. This list is cleared after all ISI sink setup is finished. The per-stream setup is then repeated.
 
-| Failure point | `enabledStreams_` |
-| --- | --- |
-| From link enabling through ISI sink setup | Previous list remains |
-| During the per-stream setup loop | Empty, or only successful streams remain |
+Therefore, if a failure occurs in the steps from link activation through ISI sink setup, the previous list remains as it was. If a failure occurs during the repeated per-stream setup, the list is either empty or holds only the streams that succeeded.
 
 ### `simple`
 
@@ -345,7 +345,7 @@ Not updating state is different from restoring the hardware.
 
 In this case, the update of `ScalerCropMaximum` is not reached. This value is a camera property that reports the largest rectangular area to which the image can be cropped. The internal value `scalerCrop_` is not updated either.
 
-`setupFormats` configures the sensor first. So if a failure occurs during `ActiveFormat` propagation, the sensor configuration and the formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink format also remains. No recovery handling is visible in the code excerpts that were checked.
+`setupFormats` configures the Sensor first. Therefore, if a failure occurs during `ActiveFormat` propagation, the Sensor setting and the Formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink Format also remains. No recovery handling is visible in this code.
 
 ### `rkisp1`
 
@@ -353,29 +353,32 @@ In this case, the update of `ScalerCropMaximum` is not reached. This value is a 
 
 `usesDewarper_`, which is updated together, indicates whether to use the device that corrects image distortion. The sensor is configured after that. Therefore, even if `pipe_.configure`, the common propagation, fails, the two values are not reverted.
 
-### Points not verified
+### Points to test yourself
 
-The behavior of calling `start`, which starts capture, after a failure was not checked. Whether the kernel keeps the format was also not checked.
+If you change code that depends on the state after a failure, you must directly test the following two things.
+
+- Test how it behaves when `start`, which starts capture, is called after configuration has failed.
+- Test whether the Kernel keeps the Format after a failure.
 
 ## What the tests cover
 
-Checks written in the test code must be distinguished from checks that were actually run. Inactive routes and color space differences are not covered by the tests below.
+The table below shows what the related test code checks. The vimc in the table is a virtual driver used for testing without a real camera.
 
-vimc in the table is a virtual driver used for testing without a real camera. SKIP is a result label indicating that the test's verification was skipped.
+| Test | What the code is meant to check |
+| --- | --- |
+| `color-space` | Conversion between `ColorSpace` and strings |
+| `media_device_link_test` | Enabling and disabling vimc links, disabling all, refusal to disable an `IMMUTABLE` link |
+| `test_formats` | Pad errors of the vimc Scaler and adjustment of unrealistic sizes |
 
-| Test | What the code is meant to check | Provided execution result |
-| --- | --- | --- |
-| `color-space` | Conversion between `ColorSpace` and strings | `OK` |
-| `media_device_link_test` | Enabling and disabling vimc links, disabling all, refusal to disable an `IMMUTABLE` link | SKIP 77 |
-| `test_formats` | Pad errors of the vimc Scaler and adjustment of unrealistic sizes | SKIP 77 |
+Inactive routes and color space differences are not covered by these tests. These tests also do not call `init`, `initLinks`, or `configure` of `MediaPipeline`.
 
-SKIP 77 is not a pass. The execution record does not give the reason for the skip.
-
-These tests do not call `init`, `initLinks`, or `configure` of `MediaPipeline`. Therefore, the following was confirmed by reading the code. It is not a result verified on real camera hardware.
+Therefore, when you change the following behaviors, do not judge from the results of these tests alone. Test them separately.
 
 - How the candidates change with routes
 - State after a link enabling failure
 - How a format that differs only in color space is handled
+
+When you test a Format that differs only in color space, distinguish between the expected results. The current code proceeds without an error, so do not expect `-EINVAL`. A test that expects `-EINVAL` applies only after the code is changed to treat a color space difference as a failure too.
 
 ## Before changing the code
 

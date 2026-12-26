@@ -4,41 +4,40 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../media-links-format-negotiation-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="media-links-format-negotiation-vendors.md" download="media-links-format-negotiation-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>State Checks and Retry Decisions After Path Setup Failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Path setup is the task of enabling the connections from the Sensor to the video input device and matching the data Format on each segment. This section explains the conditions for regarding the setup result as normal, what to check before retrying after a failure, and the extent to which test results can be trusted.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Path setup is the work of enabling the connections from the sensor, which receives light and outputs image data, to the video input device. It also matches the data size and representation on each segment. This section explains the conditions for treating the setup result as correct, what to check before retrying after a failure, and how far the test results can be trusted.</p>
 <details open class="page-terms">
-<summary>Terms in this document: Sensor, Format, pad, media link, and 10 more</summary>
+<summary>Terms in this document: Sensor, pad, media link, active route, and 10 more</summary>
 <ul>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
-<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>pad</strong>: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.</li>
 <li><strong>media link</strong>: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.</li>
 <li><strong>active route</strong>: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>Formatter</strong>: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>color space</strong>: Information that defines the color primaries, transfer function, YCbCr encoding and value range.</li>
+<li><strong>V4L2</strong>: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.</li>
 <li><strong>RGB</strong>: A way of representing the color of each pixel by combining red, green, and blue components.</li>
 <li><strong>Competing link</strong>: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.</li>
-<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
 <h2 id="d1-vendor-path-overview">What makes up a path and its normal state</h2>
-<p>A Sensor is a component that receives light and outputs image data. This data passes through several devices in turn and arrives at the video input device.</p>
-<p>A connection point where data enters or leaves a device is called a pad. The incoming side is a sink pad, and the outgoing side is a source pad.</p>
+<p>The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.</p>
 <p>A link is a connection between a source pad of one device and a sink pad of another device. A link has an enabled or disabled state.</p>
 <p>A route is a setting that connects a sink pad and a source pad within one device. A route that is currently set to be connected is called an active route.</p>
 <p>A Format is the size and data representation that devices must match when they exchange video. Video can be sent only when the Formats of the two connected pads match.</p>
 <p>libcamera is an open source library for handling cameras on Linux and other systems. The part of libcamera that handles the processing for each device type is called a pipeline handler, or handler for short.</p>
-<p>To judge the result as normal, the required links must be enabled. The Format read back from each pad must also match the requirement. However, these values are determined at different times, so you must read them at the appropriate time.</p>
-<p>After path setup fails once, a required link may remain disabled even if you try again. In this case, check the actual state of the device before increasing the number of retries.</p>
+<p>To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.</p>
+<p>If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.</p>
 <h2 id="d1-vendor-candidate-and-active-route">Checking candidates, routes, links, and Formats</h2>
 <p>What you need to decide here is whether the result that a path was found also matches the actual device state.</p>
 <h3 id="d1-vendor-candidate-and-active-route-part-1">Difference between candidate paths and actual connections</h3>
-<p>The following is an example configuration for explanation, not a real board. The Sensor is connected to the Formatter. The Formatter is a device in the middle of the path that matches the Format of the pixel data.</p>
-<p><code>crossbar</code> is a switching device that connects multiple Sensor inputs to video processing channels. In the example, the two source pads of the Formatter are connected to <code>crossbar</code> by link A and link B, respectively.</p>
+<p>The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.</p>
+<p>A <code>crossbar</code> is a switching device that connects several sensor inputs to video processing paths. The formatter in the example has two source pads. The two pads are connected to the <code>crossbar</code> by link A and link B, respectively.</p>
 <p>In libcamera, the part that finds and records the path from the Sensor to the target device is <code>MediaPipeline</code>. The connections examined during this process are called candidate paths.</p>
 <p>If, at the sink pad the search reached, only the route toward A is active, A is the only candidate. That does not mean the A link is enabled. Even if you enable the A link and request a Format, there is no guarantee that the device accepts that Format as is.</p>
 <p>If the search does not obtain an active route starting from that sink pad, all source pads become candidates. Therefore, inactive routes are not always excluded from the candidates.</p>
@@ -48,15 +47,17 @@
 <h3 id="d1-vendor-candidate-and-active-route-part-2">Normal result and when to read it</h3>
 <p>ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.</p>
 <ol>
-<li>In the <code>match</code> step, which finds devices, the path is recorded and the route table to apply to the <code>crossbar</code> is created. The processing of <code>MediaPipeline</code>, which records the path, does not change links or routes. In this step, the route table is not written to the <code>crossbar</code> device.</li>
-<li>Obtaining the right to use a camera is called acquisition. On the first acquisition, <code>setRouting</code> applies the route table to the device.</li>
-<li>In the <code>configure</code> step, which configures the camera, the links are first enabled with <code>initLinks</code>. Then the Sensor Format is set and passed on in order to the devices downstream.</li>
+<li>In the <code>match</code> stage, which finds the devices, the path is recorded and a routing table is created. The routing table is the list of routes to apply to the <code>crossbar</code>. The <code>MediaPipeline</code> processing that records the path does not change links or routes. At this stage, the routing table is not written to the <code>crossbar</code> device.</li>
+<li>Obtaining the right to use a camera is called acquisition. The routing table is applied to the device at the first acquisition.</li>
+<li>In the <code>configure</code> stage, which configures the camera, the links are enabled first. Then the sensor format is set and passed on to the following devices in turn.</li>
 </ol>
-<p>If <code>setRouting</code> fails, camera acquisition also fails. If there is already an acquired camera, the route table is not applied again.</p>
-<p>Therefore, read and judge the <code>crossbar</code> routes after acquisition succeeds. Read and judge the links and Formats after <code>configure</code> succeeds. The fact that a link is disabled before <code>configure</code> is not enough on its own to judge it a defect.</p>
+<p>If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.</p>
+<p>Therefore, read and judge the routes of the <code>crossbar</code> after acquisition succeeds. Read and judge the links and formats after <code>configure</code> succeeds. The mere fact that a link is disabled before <code>configure</code> is not enough to judge it a defect.</p>
 <h3 id="d1-vendor-candidate-and-active-route-part-3">Three values to check</h3>
 <p>The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as <code>media-ctl -p</code>, can reveal the actual link state.</p>
-<p>In the table below, the first column is the value to check, and the second column is what to look at in that value. A link's flags are markers that show the state of the link. <code>MEDIA_LNK_FL_ENABLED</code> indicates the enabled state. <code>MEDIA_LNK_FL_IMMUTABLE</code> indicates that a program cannot change the enabled state. The Format code is a value that indicates how the data is represented. The color space is information that defines things such as the color reference and the range of values.</p>
+<p>An indicator of the state of a link is called a flag. The <code>MEDIA_LNK_FL_ENABLED</code> flag indicates that the link is enabled. The <code>MEDIA_LNK_FL_IMMUTABLE</code> flag indicates that a program cannot change the enabled state.</p>
+<p>A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.</p>
+<p>The first column of the table below is the value to check, and the second column is what to look for in that value.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -79,10 +80,10 @@
 </tr>
 </tbody>
 </table></div>
-<p>The expected result is that the required path is connected and the Format matches the requirements. If the result differs, do not judge it as normal even if the path search succeeded. This chapter does not cover the specific method for querying routes.</p>
+<p>The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.</p>
 <h3 id="d1-vendor-candidate-and-active-route-part-4">Separate check of the color space</h3>
 <p>The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.</p>
-<p>If there is a required color space, you must read it for each pad with <code>ActiveFormat</code>, which refers to the Format currently applied on the device, and compare.</p>
+<p>If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as <code>ActiveFormat</code>.</p>
 <h3 id="d1-vendor-candidate-and-active-route-part-5">Exceptions and cautions</h3>
 <p>In the following cases, the search treats all source pads as candidates. The result is the same even if other sink pads have active routes.</p>
 <ul>
@@ -92,14 +93,15 @@
 <li>When the source pad number of a route is wrong</li>
 </ul>
 <p>Therefore, you must not judge that the routes are correct solely from the fact that the path search succeeded.</p>
-<p>If the driver returns <code>V4L2_COLORSPACE_DEFAULT</code> as the color space, libcamera's <code>colorSpace</code> becomes <code>std::nullopt</code>, the state with no value. If a color space other than the default is attached to a code that libcamera does not know, it logs a warning and converts it assuming RGB encoding. RGB is a way of representing color with red, green, and blue.</p>
+<p>V4L2 is the kernel interface that programs on Linux use to control video devices. If the driver returns <code>V4L2_COLORSPACE_DEFAULT</code> as the color space, libcamera's color space value is left empty (<code>std::nullopt</code>).</p>
+<p>RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.</p>
 <h2 id="d1-vendor-retry-and-test-trust">Checks before retrying, and test results</h2>
 <p>What you need to decide here is whether it is acceptable to retry the same settings as they are.</p>
 <h3 id="d1-vendor-retry-and-test-trust-part-1">State left after a failure</h3>
 <p>Assume that, in the earlier configuration example, the link on the Sensor side was enabled, but a failure occurred at the link on the <code>crossbar</code> side. <code>initLinks</code>, which enables the links in turn, returns an error without disabling the links it enabled earlier.</p>
-<p>Even when passing on the Format fails, no handling that reverts already applied settings is visible. Therefore, a failure does not mean restoration to the original state.</p>
-<p>libcamera stores the link state separately, and we will call this stored value the cache. <code>flags()</code> returns the link state in the cache without querying the device again.</p>
-<p>The cache is updated when a <code>setEnabled</code> call that enables or disables a link succeeds. Therefore, checking only <code>flags()</code> cannot reveal device state that another party has changed.</p>
+<p>A failure can also occur while the format is being passed along. In this case, the <code>MediaPipeline</code> processing that passes the format along in turn returns an error without reverting the settings already applied. Therefore, a failure does not mean the original state has been restored.</p>
+<p>libcamera keeps its own stored copy of the link state. This stored value is called the cache here. <code>flags()</code> returns the cached link state without querying the device again.</p>
+<p>The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only <code>flags()</code> cannot reveal a device state that another party has changed.</p>
 <h3 id="d1-vendor-retry-and-test-trust-part-2">Check order before retrying</h3>
 <p>Check in the following order.</p>
 <ol>
@@ -108,53 +110,26 @@
 <li>Compare the queried link state with the <code>flags()</code> values.</li>
 <li>Check how the handler you use treats links on retry.</li>
 </ol>
-<p>This chapter does not cover how to read the <code>flags()</code> value directly.</p>
 <h3 id="d1-fig-vendor-retry-and-test-trust">Check order before retrying</h3>
 <p>A recommended inspection order, not a recovery procedure that the code performs automatically.</p>
 <pre class="mermaid"><svg data-view="timeline" aria-label="Check order before retrying" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 823" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="823" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Check order before retrying</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Developer · Check failed step and return value</title><rect x="136" y="165" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Check failed step and return</text><text x="396" y="218" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">value</text><text x="396" y="246" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Configure call fails</text></g><path d="M396 259V314m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="267" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Re-query device</title><text x="396" y="284" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Re-query device]</text></g><g class="node" data-refs="v2"><title>Developer · Re-query links, routes and formats from kernel</title><rect x="136" y="316" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="341" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Re-query links, routes and</text><text x="396" y="369" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">formats from kernel</text><text x="396" y="397" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Failed step identified</text></g><path d="M396 410V465m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="418" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Compare cache</title><text x="396" y="435" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Compare cache]</text></g><g class="node" data-refs="v3"><title>Developer · Compare queried link state with flags() cache</title><rect x="136" y="467" width="520" height="94" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="492" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Compare queried link state with</text><text x="396" y="520" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">flags() cache</text><text x="396" y="548" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Actual device state known</text></g><path d="M396 561V616m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="569" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Review recovery method</title><text x="396" y="586" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Review recovery method]</text></g><g class="node" data-refs="v4"><title>Developer · Check how handler resets links</title><rect x="136" y="618" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="643" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Developer · Check how handler resets links</text><text x="396" y="671" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Cache/device agreement known</text></g><path d="M396 684V707m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="719" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 712l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 740H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="764" r="3" fill="#c22e09"/><text x="47" y="769" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A recommended inspection order, not a recovery procedure that the code</text><text x="47" y="795" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">performs automatically.</text></svg></pre>
 <h3 id="d1-vendor-retry-and-test-trust-part-3">Meaning of the result and what to do</h3>
-<p><code>initLinks</code> skips links recorded as enabled in the cache. So if the cache says enabled but the device is disabled, it is inferred that retrying <code>initLinks</code> alone will not enable that link again.</p>
-<p>The action to consider in this case is the approach of the <code>rkisp1</code> handler. This handler is in charge of Rockchip's image processing device.</p>
-<p>This approach uses <code>disableLinks</code> to disable all changeable links so that the device state and the cache match, and then enables the required links again.</p>
+<p><code>initLinks</code> skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only <code>initLinks</code> may not enable that link again.</p>
+<p>In this case, review the approach of the <code>rkisp1</code> handler. This handler is responsible for Rockchip's image processing device.</p>
+<p>This method uses <code>disableLinks</code> to disable all changeable links, which brings the device state and the cache into agreement, and then enables the required links again.</p>
 <p>However, <code>disableLinks</code> applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.</p>
-<h3 id="d1-vendor-retry-and-test-trust-part-4">Differences between handlers and cautions about configuration failure</h3>
-<p>The <code>simple</code> handler sets up a path while disabling competing links. A competing link is a link that is connected to a device on the path to be used but is not used by that path. As this shows, the state left after a failure differs from handler to handler.</p>
-<p>Even if <code>configure</code> fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration is complete, this does not mean that the hardware has returned to the previous configuration.</p>
 <h3 id="d1-vendor-retry-and-test-trust-part-5">How to read the test results</h3>
-<p>SKIP indicates that verification was skipped because a required condition was not met. It is not a pass. The columns of the table below are, in order, the test name, the execution result, and the scope of what that result tells you.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Test</th>
-<th>Result</th>
-<th>What can be known</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="Test"><code>color-space</code></td>
-<td data-label="Result"><code>OK</code></td>
-<td data-label="What can be known">Only the conversion between color space values and strings is checked. Format negotiation between pads is not checked.</td>
-</tr>
-<tr>
-<td data-label="Test"><code>media_device_link_test</code></td>
-<td data-label="Result">SKIP 77</td>
-<td data-label="What can be known">Changing link flags was not verified in this run.</td>
-</tr>
-<tr>
-<td data-label="Test"><code>test_formats</code></td>
-<td data-label="Result">SKIP 77</td>
-<td data-label="What can be known">The size adjustment was not verified in this run.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Real camera hardware has not been verified either. Therefore, on your own board, you need to make each of the following three a separate test item.</p>
+<p>Each test checks a different scope, so trust a test result only within that scope. For example, the <code>color-space</code> test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.</p>
+<p>If the required conditions are not met, a test may be unable to perform its check. Such a result must not be treated as a pass. For example, if <code>media_device_link_test</code>, which checks link flag changes, cannot perform its check, that behavior is unverified. The same applies to <code>test_formats</code>, which checks size adjustment.</p>
+<p>On your own company's board, you should make each of the following three a separate test item.</p>
 <ul>
 <li>Activation failure</li>
 <li>Inactive route</li>
 <li>Format that differs only in color space</li>
 </ul>
-<p>This chapter does not cover the specific way to run these tests.</p>
+<h3 id="d1-vendor-retry-and-test-trust-part-4">Differences between handlers and cautions about configuration failure</h3>
+<p>The state left after a failure differs from handler to handler. For example, the <code>simple</code> handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.</p>
+<p>If <code>configure</code> fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.</p>
 <h2 id="d1-reader-guide">Before deciding to apply</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>

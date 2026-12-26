@@ -4,25 +4,25 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Path setup is the task of enabling the connections from the Sensor to the video input device and matching the data Format on each segment. This section explains the conditions for regarding the setup result as normal, what to check before retrying after a failure, and the extent to which test results can be trusted.
+Path setup is the work of enabling the connections from the sensor, which receives light and outputs image data, to the video input device. It also matches the data size and representation on each segment. This section explains the conditions for treating the setup result as correct, what to check before retrying after a failure, and how far the test results can be trusted.
 
 <details open>
-<summary>Terms in this document: Sensor, Format, pad, media link, and 10 more</summary>
+<summary>Terms in this document: Sensor, pad, media link, active route, and 10 more</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
-- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 
 Other terms can be found in the Glossary.
 
@@ -30,9 +30,7 @@ Other terms can be found in the Glossary.
 
 ## What makes up a path and its normal state
 
-A Sensor is a component that receives light and outputs image data. This data passes through several devices in turn and arrives at the video input device.
-
-A connection point where data enters or leaves a device is called a pad. The incoming side is a sink pad, and the outgoing side is a source pad.
+The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.
 
 A link is a connection between a source pad of one device and a sink pad of another device. A link has an enabled or disabled state.
 
@@ -42,9 +40,9 @@ A Format is the size and data representation that devices must match when they e
 
 libcamera is an open source library for handling cameras on Linux and other systems. The part of libcamera that handles the processing for each device type is called a pipeline handler, or handler for short.
 
-To judge the result as normal, the required links must be enabled. The Format read back from each pad must also match the requirement. However, these values are determined at different times, so you must read them at the appropriate time.
+To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.
 
-After path setup fails once, a required link may remain disabled even if you try again. In this case, check the actual state of the device before increasing the number of retries.
+If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
 ## Checking candidates, routes, links, and Formats
 
@@ -52,9 +50,9 @@ What you need to decide here is whether the result that a path was found also ma
 
 ### Difference between candidate paths and actual connections
 
-The following is an example configuration for explanation, not a real board. The Sensor is connected to the Formatter. The Formatter is a device in the middle of the path that matches the Format of the pixel data.
+The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.
 
-`crossbar` is a switching device that connects multiple Sensor inputs to video processing channels. In the example, the two source pads of the Formatter are connected to `crossbar` by link A and link B, respectively.
+A `crossbar` is a switching device that connects several sensor inputs to video processing paths. The formatter in the example has two source pads. The two pads are connected to the `crossbar` by link A and link B, respectively.
 
 In libcamera, the part that finds and records the path from the Sensor to the target device is `MediaPipeline`. The connections examined during this process are called candidate paths.
 
@@ -91,19 +89,23 @@ Illustrative configuration. Candidate selection is independent of whether links 
 
 ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.
 
-1. In the `match` step, which finds devices, the path is recorded and the route table to apply to the `crossbar` is created. The processing of `MediaPipeline`, which records the path, does not change links or routes. In this step, the route table is not written to the `crossbar` device.
-2. Obtaining the right to use a camera is called acquisition. On the first acquisition, `setRouting` applies the route table to the device.
-3. In the `configure` step, which configures the camera, the links are first enabled with `initLinks`. Then the Sensor Format is set and passed on in order to the devices downstream.
+1. In the `match` stage, which finds the devices, the path is recorded and a routing table is created. The routing table is the list of routes to apply to the `crossbar`. The `MediaPipeline` processing that records the path does not change links or routes. At this stage, the routing table is not written to the `crossbar` device.
+2. Obtaining the right to use a camera is called acquisition. The routing table is applied to the device at the first acquisition.
+3. In the `configure` stage, which configures the camera, the links are enabled first. Then the sensor format is set and passed on to the following devices in turn.
 
-If `setRouting` fails, camera acquisition also fails. If there is already an acquired camera, the route table is not applied again.
+If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.
 
-Therefore, read and judge the `crossbar` routes after acquisition succeeds. Read and judge the links and Formats after `configure` succeeds. The fact that a link is disabled before `configure` is not enough on its own to judge it a defect.
+Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
 
 ### Three values to check
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
 
-In the table below, the first column is the value to check, and the second column is what to look at in that value. A link's flags are markers that show the state of the link. `MEDIA_LNK_FL_ENABLED` indicates the enabled state. `MEDIA_LNK_FL_IMMUTABLE` indicates that a program cannot change the enabled state. The Format code is a value that indicates how the data is represented. The color space is information that defines things such as the color reference and the range of values.
+An indicator of the state of a link is called a flag. The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled. The `MEDIA_LNK_FL_IMMUTABLE` flag indicates that a program cannot change the enabled state.
+
+A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.
+
+The first column of the table below is the value to check, and the second column is what to look for in that value.
 
 | Values to check | What to look at |
 | --- | --- |
@@ -111,13 +113,13 @@ In the table below, the first column is the value to check, and the second colum
 | Link state | Two flags of a link between devices |
 | Actual Format | Code, size, and color space read back from each pad |
 
-The expected result is that the required path is connected and the Format matches the requirements. If the result differs, do not judge it as normal even if the path search succeeded. This chapter does not cover the specific method for querying routes.
+The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
 
 ### Separate check of the color space
 
 The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.
 
-If there is a required color space, you must read it for each pad with `ActiveFormat`, which refers to the Format currently applied on the device, and compare.
+If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
 
 ### Exceptions and cautions
 
@@ -130,7 +132,9 @@ In the following cases, the search treats all source pads as candidates. The res
 
 Therefore, you must not judge that the routes are correct solely from the fact that the path search succeeded.
 
-If the driver returns `V4L2_COLORSPACE_DEFAULT` as the color space, libcamera's `colorSpace` becomes `std::nullopt`, the state with no value. If a color space other than the default is attached to a code that libcamera does not know, it logs a warning and converts it assuming RGB encoding. RGB is a way of representing color with red, green, and blue.
+V4L2 is the kernel interface that programs on Linux use to control video devices. If the driver returns `V4L2_COLORSPACE_DEFAULT` as the color space, libcamera's color space value is left empty (`std::nullopt`).
+
+RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
 
 ## <a id="d1-vendor-retry-and-test-trust"></a>Checks before retrying, and test results
 
@@ -140,11 +144,11 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 Assume that, in the earlier configuration example, the link on the Sensor side was enabled, but a failure occurred at the link on the `crossbar` side. `initLinks`, which enables the links in turn, returns an error without disabling the links it enabled earlier.
 
-Even when passing on the Format fails, no handling that reverts already applied settings is visible. Therefore, a failure does not mean restoration to the original state.
+A failure can also occur while the format is being passed along. In this case, the `MediaPipeline` processing that passes the format along in turn returns an error without reverting the settings already applied. Therefore, a failure does not mean the original state has been restored.
 
-libcamera stores the link state separately, and we will call this stored value the cache. `flags()` returns the link state in the cache without querying the device again.
+libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
 
-The cache is updated when a `setEnabled` call that enables or disables a link succeeds. Therefore, checking only `flags()` cannot reveal device state that another party has changed.
+The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only `flags()` cannot reveal a device state that another party has changed.
 
 ### Check order before retrying
 
@@ -154,8 +158,6 @@ Check in the following order.
 2. Check the actual link state by a method that queries the kernel again, such as `media-ctl -p`. Query routes and active formats again from the device as well.
 3. Compare the queried link state with the `flags()` values.
 4. Check how the handler you use treats links on retry.
-
-This chapter does not cover how to read the `flags()` value directly.
 
 ### Check order before retrying
 
@@ -189,37 +191,31 @@ A recommended inspection order, not a recovery procedure that the code performs 
 
 ### Meaning of the result and what to do
 
-`initLinks` skips links recorded as enabled in the cache. So if the cache says enabled but the device is disabled, it is inferred that retrying `initLinks` alone will not enable that link again.
+`initLinks` skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only `initLinks` may not enable that link again.
 
-The action to consider in this case is the approach of the `rkisp1` handler. This handler is in charge of Rockchip's image processing device.
+In this case, review the approach of the `rkisp1` handler. This handler is responsible for Rockchip's image processing device.
 
-This approach uses `disableLinks` to disable all changeable links so that the device state and the cache match, and then enables the required links again.
+This method uses `disableLinks` to disable all changeable links, which brings the device state and the cache into agreement, and then enables the required links again.
 
 However, `disableLinks` applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.
 
-### Differences between handlers and cautions about configuration failure
-
-The `simple` handler sets up a path while disabling competing links. A competing link is a link that is connected to a device on the path to be used but is not used by that path. As this shows, the state left after a failure differs from handler to handler.
-
-Even if `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration is complete, this does not mean that the hardware has returned to the previous configuration.
-
 ### How to read the test results
 
-SKIP indicates that verification was skipped because a required condition was not met. It is not a pass. The columns of the table below are, in order, the test name, the execution result, and the scope of what that result tells you.
+Each test checks a different scope, so trust a test result only within that scope. For example, the `color-space` test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.
 
-| Test | Result | What can be known |
-| --- | --- | --- |
-| `color-space` | `OK` | Only the conversion between color space values and strings is checked. Format negotiation between pads is not checked. |
-| `media_device_link_test` | SKIP 77 | Changing link flags was not verified in this run. |
-| `test_formats` | SKIP 77 | The size adjustment was not verified in this run. |
+If the required conditions are not met, a test may be unable to perform its check. Such a result must not be treated as a pass. For example, if `media_device_link_test`, which checks link flag changes, cannot perform its check, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment.
 
-Real camera hardware has not been verified either. Therefore, on your own board, you need to make each of the following three a separate test item.
+On your own company's board, you should make each of the following three a separate test item.
 
 - Activation failure
 - Inactive route
 - Format that differs only in color space
 
-This chapter does not cover the specific way to run these tests.
+### Differences between handlers and cautions about configuration failure
+
+The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
+
+If `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
 
 ## Before deciding to apply
 
