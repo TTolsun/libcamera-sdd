@@ -4,15 +4,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A frame buffer is the memory that holds the data for one image captured by the camera. When applying this buffer to a UVC camera, which follows the communication standard for video devices such as USB webcams, you can determine the acceptance conditions, the responsibility for reclaiming buffers after a failure, and the actual values to request from the supplier.
+Consider a UVC webcam that configures successfully but never delivers its first frame. Testing and troubleshooting depend on who supplies the buffer for a frame and when that buffer is reclaimed.
 
 <details open>
-<summary>Terms in this document: Buffer, USB, UVC, Format, and 5 more</summary>
+<summary>Terms in this document: Buffer, UVC, Format, bufferCount, and 7 more</summary>
 
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
+- **stride**: The number of bytes in memory from the start of one image line to the start of the next.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
@@ -23,9 +25,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+Even with the same two-plane buffer, queue registration is rejected if the device format requires one plane and there is a gap between the planes. If the device format requires two planes, the buffer can pass the continuity check, but the plane offsets are not passed to the device, so you must also check the actual image and device support.
+
 **What is needed to wait for the first frame after UVC camera configuration succeeds?**
 
 [From Camera Discovery to Capture Start · Start capture](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Buffers and stream start needed for queuing](#d1-fig-vendor-first-frame)
+
+[Queue checks and index return by plane count](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-queue-index)
 
 ## Prerequisites and buffer responsibility for first-frame waiting
 
@@ -37,9 +43,7 @@ The application is the program that uses the camera. A stream is one output thro
 
 Successful configuration means that the Format, size, and Buffer count have been decided. It does not mean that the memory to hold the image has been passed to the device. So the first frame may not arrive even if configuration succeeds.
 
-`StreamConfiguration` holds the stream's settings. It includes `bufferCount`, the number of Buffers. It also has `stride`, the spacing in bytes that one line of video occupies in memory. `frameSize`, which gives the frame size, is there too.
-
-A separate Buffer object called `FrameBuffer` holds the actual memory location. Video data is stored in one or more memory regions, and these regions are called planes. Each plane has `fd`, `offset`, and `length`. `fd` is a number that refers to the memory, `offset` is the start position within that memory, and `length` is the length of the region.
+StreamConfiguration holds bufferCount, the number of buffers; stride, the byte distance between rows; and frameSize, the size of a frame. A separate FrameBuffer points to the actual memory. Each plane that holds part of the image data has an fd identifying its memory, an offset specifying its start, and a length specifying its size.
 
 ### UVC slot preparation, stream start and buffer queuing
 
@@ -122,7 +126,7 @@ The table below is a simplified example of 640×480 video with a brightness comp
 | Layout with gaps | 0 | 10 | 0 | 307200 | 307200 |
 | Layout with gaps | 1 | 10 | 311296 | 153600 | 464896 |
 
-Planes are judged contiguous only if the first plane's `offset` is 0 and each later plane's `offset` equals the sum of the `length` values of all preceding planes. Each plane's `fd` must also be the same as the first plane's `fd`, or, if they differ, the two `fd` values must have the same inode. An inode is a number that identifies the object that `fd` refers to, so even if the `fd` values differ, they count as the same memory when the inode is the same. The adjacent layout is judged contiguous because the first `offset` is 0, the second `offset` equals the first `length`, and both planes refer to the same memory. The layout with a gap is judged non-contiguous because 4096 bytes are left empty. The result of this check is stored in the buffer. Non-contiguity alone does not make buffer creation fail.
+For a buffer to be considered contiguous, the first offset must be 0, and each subsequent offset must equal the sum of the preceding lengths. All fd values must be the same or have the same inode identifying the same memory object. A layout with adjacent planes meets these conditions, but a layout with a 4096-byte gap is non-contiguous. The result is stored in the buffer, and creation does not fail solely because the buffer is non-contiguous.
 
 ### Memory positions of planes and a gap within one fd
 
@@ -185,7 +189,7 @@ The UVC path uses the `bufferCount` of the stream configuration as it is. The re
 - If the driver allocates fewer than requested, it fails with `-ENOMEM` (an error meaning that buffers or memory could not be allocated).
 - It passes if the driver allocates more than requested.
 
-During import, a cache is created that records the link between buffer numbers and memory. The size of this cache is the requested count, not the number the driver allocated.
+If import succeeds, space is created for the requested number of entries that map buffer indices to memory.
 
 ### Comparison with the vendor-supported count range
 
@@ -306,7 +310,7 @@ Request the following values as records from a real device.
 3. Return values and error logs for allocation, import, start, queue registration, and stop
 4. `status`, `sequence`, `timestamp`, and `bytesused` of the completed Buffer
 
-A completed Buffer with a normal image has `status` equal to `FrameSuccess`. If queuing fails, the Buffer must be reclaimed after `requestCompleted` is received. If there is a failure record, identify the failure point and apply the reclaim responsibility for that point.
+If a failure is recorded, identify where it occurred and apply the previously assigned responsibility for reclaiming resources. If queue registration fails, reclaim the buffer after receiving requestCompleted.
 
 If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
 

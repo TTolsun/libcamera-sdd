@@ -1,0 +1,22 @@
+[
+  "index.html",
+  "glossary.html",
+  "first-camera-check-vendors.html",
+  "first-camera-check-developers.html",
+  "pipeline-factory-handler-lifetime-vendors.html",
+  "pipeline-factory-handler-lifetime-developers.html",
+  "hotplug-exclusive-access-vendors.html",
+  "hotplug-exclusive-access-developers.html",
+  "stream-candidates-pipeline-limits-vendors.html",
+  "stream-candidates-pipeline-limits-developers.html",
+  "sensor-configuration-validation-vendors.html",
+  "sensor-configuration-validation-developers.html",
+  "media-links-format-negotiation-vendors.html",
+  "media-links-format-negotiation-developers.html",
+  "buffer-planes-import-vendors.html",
+  "buffer-planes-import-developers.html",
+  "fence-ownership-vendors.html",
+  "fence-ownership-developers.html",
+  "request-queue-completion-vendors.html",
+  "request-queue-completion-developers.html"
+]

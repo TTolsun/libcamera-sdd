@@ -4,12 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-The Android camera adapter is the code that announces the cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter describes the execution order of camera registration, notification, opening, and removal, the state after a failure, the risks of concurrent execution, and the test coverage.
+When an external camera is disconnected, libcamera removes it from its list and signals the Android adapter. The same disconnection can lead to different outcomes depending on whether the camera is registered in the adapter list and whether a callback is present.
 
 <details open>
-<summary>Terms in this document: libcamera, HAL, Android framework, thread, and 13 more</summary>
+<summary>Terms in this document: libcamera, CameraManager, HAL, Android framework, and 13 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
@@ -22,22 +23,25 @@ The Android camera adapter is the code that announces the cameras found by libca
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
 - **bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
+CameraHalManager::cameraRemoved returns immediately if the camera is absent from the adapter list. However, if a registered external camera is present and there is no callback, it dereferences a null pointer without checking it, resulting in undefined behavior. Even after CameraManager::Private::removeCamera removes the camera from its list, an application may still hold a reference to the Camera, so removal from the list alone does not mean the object’s lifetime has ended.
+
 **What happens if an external camera is disconnected before callbacks are registered?**
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 
+[Product test records from connection through reconnection and conditions for pre-release checks](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html#vendor-first-checks)
+
 ## Object responsibilities between libcamera and Android
 
-libcamera is software that handles cameras. The Android framework is the Android-side code that requests cameras from the adapter and receives the adapter's notifications. This adapter operates in the position of the HAL. The HAL is the hardware abstraction layer that connects the Android framework and the camera implementation.
+First, let’s see which objects manage the list and notifications in the adapter between the Android framework and libcamera.
 
 The object that manages the camera list in libcamera is `CameraManager`. This object works on a dedicated Thread. A Thread is a flow that executes tasks in order within a running program.
 
@@ -361,9 +365,7 @@ A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSE
 > v1 → v2 · Device open yields -EBUSY  
 > v2 · Manager · Return -EBUSY
 
-Use by other libcamera Processes that follow the same locking method is blocked by device locks. When the handler is first acquired, all related media devices are locked. A media device is an object that represents a media device of the Kernel, and the Kernel is the central part of the operating system. The reason for locking is to prevent other libcamera Processes from using the same device at the same time. This lock is effective among participants that follow the same method.
-
-Locking uses the `lockf` function, which places a lock on a file or device. The lock fails if the File descriptor (a number that refers to a file or device opened by a program) is invalid or if the `lockf` call fails. Within the same process, the acquisition count `useCount_` is shared, and the last `release` releases the lock.
+Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count useCount\_ is shared, and the lock is released on the final release.
 
 The exceptions and cautions are as follows.
 

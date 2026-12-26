@@ -4,21 +4,22 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Receiving Raw and preview simultaneously means getting both the original sensor data and the image for on-screen display at once from a single camera. The sensor is the component that receives light and outputs image data, and the original data is called Raw. This section explains the criteria for judging whether the target board supports this image combination and when to stop applying it.
+During board testing, a request for preview and Raw together may return no configuration candidate. Raw is the original image data from the sensor. This chapter examines when a product that needs both images at the same time can continue testing and when it must stop pursuing the configuration.
 
 <details open>
-<summary>Terms in this document: Raw, Sensor, ISP, Format, and 14 more</summary>
+<summary>Terms in this document: Raw, Sensor, RkISP1, ISP, and 14 more</summary>
 
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
@@ -26,15 +27,18 @@ Receiving Raw and preview simultaneously means getting both the original sensor 
 - **packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
+In rkisp1, even if a combined role request is rejected, you can continue with additional tests if you obtain a candidate for each role separately. Even if you add processed video and Raw directly to a configuration with two paths, validation removes either Raw or processed video according to the first entry if the preliminary checks pass. A product that requires both outputs at the same time must not adopt the configuration merely because a candidate can be created.
+
 **Should testing stop if there is no candidate for the preview and Raw combination?**
 
 [From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
+
+[Candidate rejection for combined roles and removal of a directly added Raw entry](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
 
 ## Configuration stages and checks for stream combinations
 
@@ -121,9 +125,7 @@ Next, run the direct-addition test in the following order.
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-Even if you did not change the candidate, you must call `validate()`. This is because the function that creates the candidate returns it without checking the internal validation result.
-
-`configure()` validates the configuration again. If the result is not `Valid`, it rejects it with `-EINVAL`. `-EINVAL` is an error meaning that the request content is incorrect.
+Even if you have not changed the candidate, you must call validate() and check the result. If the camera state check passes, configure() validates it again and rejects any result other than Valid with -EINVAL, indicating an invalid request.
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
@@ -277,9 +279,7 @@ Having 4 buffers does not mean you can receive 4 streams. Adding several `Reques
 
 ### validate result comparison and configure revalidation
 
-After modifying the candidate or adding an entry, call `validate()` and compare the result with the original request. `Adjusted` means that it can be configured but may differ from the request, so each entry must be checked.
-
-`configure()` validates the settings again. The `Camera` object, which represents one camera, rejects them with `-EINVAL` if the result of this recheck is not `Valid`.
+If validate() returns Adjusted, compare the changed entries with the original request to determine whether they meet the product requirements.
 
 ### Configuration adjustment and Adjusted result on recheck
 

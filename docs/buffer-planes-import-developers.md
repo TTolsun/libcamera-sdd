@@ -1,19 +1,21 @@
 # UVC 버퍼 처리의 호출 순서와 단계별 실패 원인
 
-UVC 버퍼 처리는 웹캠 같은 UVC 영상 장치가 영상을 담을 메모리를 마련하고, 장치에 맡기고, 돌려받는 과정입니다. 이 장에서는 그 호출 순서, 단계별 실패 원인, 실패한 뒤에 남는 상태를 설명합니다.
+UVC 촬영을 멈출 때 큐에 남은 버퍼가 있다면 정지 과정의 완료 처리에서 어떤 자원에 접근하는지 확인해야 합니다. 버퍼를 내보내고 가져오는 단계부터 인덱스를 빌리고 반환하는 단계까지 상태를 따라가 보겠습니다.
+
+importBuffers는 기존 캐시가 있으면 메모리 방식을 바꾸기 전에 실패하지만, 버퍼 개수 요청이 실패하면 캐시 없이 DMABUF 방식이 남습니다. 두 실패를 구별하려면 반환값과 memoryType_뿐 아니라 호출 전 캐시 존재 여부와 실패 기록도 확인해야 합니다.
 
 **UVC에서 `STREAMOFF`가 실패한 뒤 버퍼를 해제하면 어떤 상태가 남나요?**
 
 [UVC의 한 프레임 요청과 완료 · Pipeline Handler](index.md#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#fig-dev-streamoff-state)
 {: .chapter-route}
 
+[실제 장치 인수에 필요한 버퍼 배치와 실패 기록](buffer-planes-import-vendors.md#vendor-acceptance-values)
+
 ## UVC 한 프레임의 버퍼 이동 {#dev-uvc-one-frame}
 
 UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
 
-버퍼는 영상 한 장의 데이터를 담는 메모리입니다. `FrameBuffer`는 버퍼의 메모리 배치와 촬영 결과 정보를 함께 가지는 객체입니다. `FrameBufferAllocator`는 프로그램이 카메라를 통해 버퍼를 만들 때 쓰는 선택적 할당기입니다.
-
-스트림은 카메라가 영상을 내보내는 출력 하나입니다. 요청은 버퍼와 노출 같은 설정 값(제어값)을 담아 카메라에 넣는 작업 단위입니다.
+FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 요청은 그 출력에 쓸 버퍼와 제어값을 담는 작업 단위입니다.
 
 pipeline handler는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 video 장치 객체를 통해 버퍼를 주고받습니다. video 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
 
@@ -193,9 +195,7 @@ RkISP1에는 출력 경로 후보로 main path와 self path가 있습니다. mai
 
 ### 최소 버퍼 수와 ISP 내부 버퍼 {#dev-path-start-part-1}
 
-`bufferCount`는 스트림 하나에 쓸 버퍼 수입니다. 설정 검증에서 최소값 `kRkISP1MinBufferCount`는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고, 조정할 때 4로 올립니다. 코드의 주석은 이 수의 내부 버퍼를 두면 프레임 손실 없이 원활하게 동작한다고 설명합니다.
-
-영상이 원시 형식인 RAW가 아니면 내부 버퍼를 4개씩 할당합니다. 하나는 ISP에 설정값을 전달하는 파라미터 버퍼이고, 다른 하나는 영상 통계를 받는 통계 버퍼입니다.
+bufferCount는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 파라미터 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
 
 dewarper는 ISP 출력 뒤에서 렌즈 왜곡 보정 등을 하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 main path에서 내보냅니다. 그러나 main path를 시작할 때 넘기는 개수는 main 스트림의 `bufferCount`입니다.
 
@@ -356,9 +356,7 @@ flowchart TB
 
 `DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
-UVC의 `imageBufferReady`는 `status`를 확인하지 않습니다. 이 함수는 `timestamp`를 요청의 센서 촬영 시각 항목인 `SensorTimestamp`에 넣고 요청을 완료합니다.
-
-성공한 `streamOff`는 취소한 버퍼에도 `bufferReady`를 발생시킵니다. 그 버퍼가 이 함수에 도달하면 문서상 무효인 값을 읽게 됩니다. 그러므로 요청이 완료되었다고 해서 버퍼가 성공한 것은 아닙니다. 응용 프로그램은 버퍼의 `status`를 직접 확인해야 합니다.
+UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 요청의 SensorTimestamp에 넣은 뒤 요청을 완료합니다. 성공한 streamOff가 취소 버퍼에 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 되므로 응용은 요청 완료와 별도로 버퍼의 status를 확인해야 합니다.
 
 ## streamOff 결과에 따른 버퍼와 큐 상태 {#dev-streamoff-state}
 

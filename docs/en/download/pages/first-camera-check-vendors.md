@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-An empty camera list is a result in which not a single item appears when you ask a camera test program for the camera list. This explains the conditions for judging whether a device that gave this result is supported, the conditions that count as a first success, and what to do on failure.
+During a camera test, you may request a list and find no devices. Before halting adoption, let’s separate what has been confirmed from what still needs investigation.
 
 <details open>
 <summary>Terms in this document: libcamera, API, Kernel, pipeline handler, and 14 more</summary>
@@ -32,17 +32,17 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+The next test differs depending on whether the list is empty or contains an entry that cannot be acquired. For an empty list, first check whether the device and handler are ready. For an acquisition failure, preserve the error message for the selected camera. Appearing in the list does not guarantee that exclusive access can be acquired.
+
 **Does an empty list from cam -l mean the device is unsupported?**
 
 [From Camera Discovery to Capture Start · Camera register](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
+[Trace the code paths for camera selection and acquisition failures](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#selection-acquire-fork)
+
 ## Roles of cam, camera manager and handlers
 
-libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
-
-libcamera provides a single API to higher-level programs. An API is a point of contact where a program requests the functions of other software in a defined way.
-
-The kernel operates the camera hardware through a driver. The kernel is the central part of the operating system, and a driver is software in the kernel that handles a particular device.
+libcamera is an open source library for working with cameras on Linux, Android, and other platforms. It provides an API, a common interface through which programs request functionality. The kernel, the core of the operating system, controls the hardware through device-specific drivers.
 
 Inside libcamera, a pipeline handler takes care of the processing that differs for each kind of device. Below, it is called a handler for short. The step in which a handler finds the device it is responsible for and tries to set up a camera is called matching.
 
@@ -80,9 +80,7 @@ Available cameras:
 
 The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.
 
-What this result tells you is that the camera manager started and that the list was empty at the time of the query. This result alone does not tell you the connection state of the device, whether the hardware is supported, or why the list is empty.
-
-The number a program returns when it ends is called the Exit code. Even if `cam` ends without an error and returns Exit code 0, that does not mean 'a camera was found'. This is because the camera manager's startup preparation can succeed even when 0 cameras are found.
+This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 

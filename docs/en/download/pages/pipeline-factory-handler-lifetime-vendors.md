@@ -4,27 +4,25 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A vendor handler is the processing code that takes charge of the vendor's camera device and configures it as a camera. It runs inside libcamera, an open source library that handles cameras. The explanation is meant to let you determine the conditions for considering the adoption successful, what to check when the device is not recognized, and when the device is returned.
+A camera may not appear in the list of a product that includes a vendor handler. First check whether that handler was actually tried to distinguish a configuration issue from a device matching failure.
 
 <details open>
-<summary>Terms in this document: libcamera, pipeline handler, Kernel, ID, and 15 others</summary>
+<summary>Terms in this document: Exit code, ID, libcamera, pipeline handler, and 13 more</summary>
 
+- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **ID**: A name or number assigned to distinguish one particular item from others.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **Environment variable**: A setting passed to a program as a name and a value when the program is run.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
-- **Macro**: A name in C++ that is replaced with predefined code before compilation.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
+- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
@@ -33,17 +31,19 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+Imagine comparing two runs on the same device with a defined preference list: one excludes the vendor's name and the other includes it. When the name is absent, that handler is not selected through the list. Both runs may exit with code 0, so check the attempt and success logs together with the expected camera ID when deciding whether the test passes.
+
 **If there is a preference list, are other handlers tried too?**
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
+
+[Assessment of device occupancy, drivers, and entities when device discovery returns no results](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#device-match)
 
 ## From device discovery to camera setup
 
 To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
 
-A handler is in charge of processing that differs by device type. Its formal name is pipeline handler. A factory creates a new handler of a set name. If a factory is registered, the handler can be created, but this does not mean that it has found a device to manage.
-
-The manager selects a factory, creates a new handler, and then calls `match()`. `match()` is the function that finds the devices the handler will take charge of and tries to configure cameras.
+A pipeline handler handles a particular type of device, and a factory creates new instances of that handler. Registering a factory does not mean a device has been found. The manager calls match() on a handler it creates to attempt device discovery and camera configuration.
 
 Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.
 
@@ -242,9 +242,7 @@ In a secure execution environment, environment variables may not be read. A secu
 
 Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
 
-For a handler to be eligible to be tried, its name must be registered. A handler is built by receiving the features of a base framework called `PipelineHandler` (Inheritance). That implementation uses `REGISTER_PIPELINE_HANDLER` to register the handler and its name.
-
-`REGISTER_PIPELINE_HANDLER` is a Macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one factory, which is added to the factory list.
+A vendor handler must inherit from PipelineHandler and be registered with a name using REGISTER_PIPELINE_HANDLER to be considered for matching. Registration adds a factory that creates the handler to the list.
 
 ### Build inclusion, registration name and camera ID checks
 
@@ -275,13 +273,7 @@ If it could not create a camera, it must return false. Then the loop ends, and t
 
 ### Failure and success returns in the RkISP1 handler
 
-`RkISP1` is the name of the image processing hardware (ISP) found in some Rockchip chips, among others, and of its driver. There is a handler with the same name. This handler creates a camera for each sensor. A sensor is a component that receives light and outputs image data.
-
-The `RkISP1` handler returns false if it cannot acquire a device that meets the conditions. It is also false if checking the Hardware revision, a version value of the hardware, fails.
-
-It also returns false if node initialization fails. A node is an access point that a program opens to use a device.
-
-It is false if not even one sensor camera is created, and true if one or more are created.
+The RkISP1 handler returns false if it cannot acquire a matching device, verify its hardware revision, or initialize its device nodes. It attempts to create a camera for each sensor, which receives light and produces image data, and returns true if it creates at least one.
 
 ## Matching conditions for undetected devices
 
@@ -331,13 +323,7 @@ Obtaining the right to use a camera chosen from the list is called acquisition (
 
 ### Handler lifetime through strong references
 
-A reference is a link that points to another object. A strong reference keeps the object from disappearing, and a weak reference does not extend the object's lifetime.
-
-A `Camera` represents one camera. The manager's camera list holds a strong reference to the `Camera`, and the `Camera` holds a strong reference to the handler that created it. In the other direction, the handler holds only a weak reference to the camera.
-
-Therefore, if not even one live `Camera` exists, the handler is destroyed when that iteration ends.
-
-If the application keeps holding a Shared pointer to `Camera`, the handler stays alive and it continues to hold the device. A Shared pointer is a C++ tool that points to an object jointly through a strong reference.
+The manager's camera list and shared pointers held by an application are strong references that keep a Camera alive. A Camera also holds a strong reference to the handler that created it, so an application that retains a reference can keep the device acquired. The handler is destroyed and releases the device only when its last strong reference disappears.
 
 ### Resources freed by release, stop and destruction
 

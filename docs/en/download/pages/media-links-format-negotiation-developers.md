@@ -4,21 +4,22 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
+If configuration fails after a path has been found, examine the search result and the settings left on the device separately. This chapter follows the calls from recording the path through applying links and formats to distinguish the points where failure can occur.
 
 <details open>
-<summary>Terms in this document: media link, format, pad, API, and 17 more</summary>
+<summary>Terms in this document: media link, Format, Sensor, pad, and 18 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
@@ -35,9 +36,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+During imx8-isi configuration, if MediaPipeline::initLinks fails on the second link, the first link remains enabled and sensor format configuration is not reached. By contrast, if MediaPipeline::configure detects a size adjustment on a sink pad, it returns an error while leaving already applied formats in place. The state you need to query again therefore depends on where configuration failed.
+
 **When does MediaPipeline return an error if the sink pad format changes?**
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Continuation or -EINVAL return after format comparison](#d1-fig-dev-format-propagation-and-color-space)
+
+[Comparison of device state and link cache before retrying](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-vendors.html#vendor-retry-and-test-trust)
 
 ## Connection elements and processing order from sensor to ISI
 
@@ -95,13 +100,7 @@ Path search is the task of finding the connections from the Sensor to the target
 
 ### Calls from path recording to format propagation
 
-`match` is a function that finds the devices a handler will manage and tries to set up cameras. In `imx8-isi`, this function calls the path search function `MediaPipeline::init` for each Sensor. This call finds and records the path from the Sensor to the `crossbar`.
-
-In the acquire stage, a handler function called `acquireDevice` applies the routes to the device.
-
-The `configure` function handles the configuration step after that. In `imx8-isi`, the class this function belongs to is `PipelineHandlerISI`.
-
-In the configuration step, the `initLinks` function first enables the links on the recorded path. Next, the Sensor Format is set through `CameraSensor`, the object that handles the Sensor. Finally, that Format is propagated to the downstream devices.
+The match operation in imx8-isi calls MediaPipeline::init for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use. PipelineHandlerISI::configure then enables the links through initLinks, sets the sensor format through CameraSensor, and propagates it to the downstream devices.
 
 ```
 match: find and record a path for each Sensor
@@ -397,9 +396,7 @@ No handling that reverts this is visible in this code. Apart from the hardware, 
 
 ### Object state and supplied settings after Camera::configure fails
 
-The object that represents one camera is `Camera`. The `configure` function of this object is the higher-level function that calls the configuration function of the handler. If the handler returns failure, this higher-level function ends immediately. Therefore, the `activeStreams_` list, the `configuration_` value of each stream, and the camera state are not updated.
-
-In contrast, the configuration that the caller passed to `Camera::configure` cannot be regarded as unchanged. The stream pointers in this configuration are cleared early in the call and then go through validation. So do not assume that the pointer values after a failure are the original values.
+If the handler fails in Camera::configure, the activeStreams\_ list, each stream's configuration\_ value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
 
 ### Propagation of a format mismatch error to Camera
 

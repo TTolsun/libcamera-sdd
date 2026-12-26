@@ -4,15 +4,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A fence is a readiness signal indicating that the work that was previously using the memory holding an image has finished. With this chapter, you can determine who is responsible for handling each signal outcome and where the wait time limit applies. You can also determine the conditions under which the memory can be used again after a cancellation caused by a timeout.
+Imagine needing to return an image buffer to the camera while the display device is still reading it. A fence passes a readiness signal that indicates the earlier operation has finished, coordinating the two devices' use of the buffer.
 
 <details open>
-<summary>Terms in this document: buffer, FrameBuffer, file descriptor, libcamera, and 2 more</summary>
+<summary>Terms in this document: Buffer, FrameBuffer, File descriptor, libcamera, and 4 more</summary>
 
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 
@@ -20,9 +22,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+Consider a request with two buffers, each carrying a valid fence. The results of reclaiming the fences after completion differ depending on whether both signals are handled or the wait expires after only one is handled. In the latter case, even though the request is cancelled, reclaiming the fence from the buffer whose signal was handled returns null. Checking only one buffer can therefore cause you to overlook responsibility for the fence remaining on the other buffer.
+
 **What happens to the fences if time expires after only buffer A has signaled?**
 
 [Configuration and Request Lifetimes · FrameBuffer](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Differing fence states of two buffers](#d1-fig-vendor-partial-signal)
+
+[Timing difference between signal handling and confirmation of request cancellation after expiry](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-signal-cancel)
 
 ## Fence meaning and responsibility by outcome
 
@@ -30,13 +36,7 @@ Responsibility for cleaning up the fence is determined by the registration resul
 
 ### Ownership relations of buffers, fences, and fds
 
-A buffer is memory that holds the data of one captured image. The application and the camera take turns using the buffer.
-
-A fence reports that "the work that was previously using this Buffer has finished." For example, the camera side waits for this signal so that the camera does not write a new image into memory that a display device is still reading.
-
-A File descriptor (fd) is an integer number that the operating system assigns to an open resource. A fence is an object that wraps one such fd.
-
-If no one is responsible for closing an fd, the resource leaks. If two parties are responsible, the same number can be closed twice. Therefore, each fence must have exactly one responsible party.
+A buffer is memory that holds image data, and a fence is a signal that indicates an earlier use has finished. The file descriptor wrapped by a fence is a number that identifies an operating system resource. One party must be responsible for cleanup so the descriptor is neither left open nor closed twice.
 
 ### Requests and buffer registration
 
@@ -71,9 +71,7 @@ However, the fact that one Buffer returned null must not by itself lead to the j
 
 ### Fences left with the caller after failed registration or invalidity
 
-`std::move()` is a C++ feature that turns an object into one that can be moved from, and it does not perform a move by itself. Even if the application passes a fence with `std::move()`, the fence remains in the caller's variable when registration fails.
-
-Therefore, the responsible party must be determined from the return value, not from the fact that `std::move()` was used.
+std::move() is a C++ expression that permits a move, but it does not move anything by itself. If you pass a named fence variable, the caller still owns that fence after registration fails. Even if registration succeeds, an invalid fence is not moved, so check both the return value and the fence's validity.
 
 Even if the return value is `0`, a fence that is null or invalid is not moved to the buffer.
 
@@ -81,9 +79,7 @@ Even if the return value is `0`, a fence that is null or invalid is not moved to
 
 This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.
 
-The registration call is named `Request::addBuffer()`. The fence moves to the buffer only when registration succeeds and the fence is valid.
-
-A failed call must not destroy the caller's fence, so that the caller can retry or clean it up directly.
+The buffer takes ownership of the fence only when Request::addBuffer() succeeds and the fence is valid. If registration fails, the caller can reuse or clean up the retained fence.
 
 ### Contract conditions for fence passing and buffer pointers
 
@@ -305,9 +301,7 @@ Reclaiming or closing the fence does not make the memory safe to use. If the sig
 
 ### Re-registration conditions rejected with -EEXIST
 
-If registration of a Buffer cancelled by a timeout is rejected with `-EEXIST`, the first thing to check is whether the previous fence still remains on the Buffer. Adding it again without reclaiming the fence returns this value.
-
-Even after reclaiming, adding to a request that still has a Buffer on the same stream also returns `-EEXIST`.
+If registration is rejected with -EEXIST, check whether a previous fence remains on the buffer. Even after reclaiming it, the same error is returned if the request already has a buffer registered for the same stream.
 
 ### Reuse conditions for requests with fences
 

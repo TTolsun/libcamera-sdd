@@ -4,19 +4,21 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-UVC Buffer handling is the process in which a UVC video device, such as a webcam, sets up memory to hold images, hands it to the device, and gets it back. This chapter explains the call order, the causes of failure at each step, and the state left after a failure.
+If buffers remain queued when UVC capture is stopped, check which resources the completion handler accesses during the stop operation. Follow the state from exporting and importing buffers through borrowing and returning indices.
 
 <details open>
-<summary>Terms in this document: UVC, Buffer, USB, libcamera, and 14 more</summary>
+<summary>Terms in this document: UVC, Buffer, dmabuf, USB, and 17 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
@@ -25,6 +27,7 @@ UVC Buffer handling is the process in which a UVC video device, such as a webcam
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 
@@ -32,17 +35,19 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+If a cache already exists, importBuffers fails before changing the memory type. If the buffer count request fails, however, the DMABUF memory type remains in place without a cache. To distinguish these failures, inspect the return value and memoryType\_ as well as whether a cache existed before the call and the failure log.
+
 **What state remains if buffers are released after `STREAMOFF` fails on UVC?**
 
 [UVC single-frame request and completion · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [State transitions through stop results and UVC release](#d1-fig-dev-streamoff-state)
+
+[Buffer layout and failure records for acceptance testing on an actual device](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-acceptance-values)
 
 ## Buffer movement for one UVC frame
 
 UVC is a standard that defines how video devices, such as webcams, communicate with a computer over USB. libcamera is an open-source library for handling cameras on Linux and other systems. A program receives one image, that is, one frame, through libcamera.
 
-A Buffer is memory that holds the data of one image. `FrameBuffer` is an object that holds both the memory layout of a Buffer and information about the capture result. `FrameBufferAllocator` is an optional allocator that a program uses when it creates buffers through the camera.
-
-A stream is one output through which the camera delivers video. A request is a unit of work submitted to the camera, carrying Buffers and setting values (controls) such as exposure.
+FrameBuffer holds the memory layout and capture result for one frame, and FrameBufferAllocator can optionally create buffers. A stream is one image output, and a request is a unit of work containing the buffer and controls to use for that output.
 
 A pipeline handler is an object that takes care of the processing that differs by device type, and `PipelineHandlerUVC` takes care of UVC cameras. This object exchanges Buffers through a video device object. The video device object handles one V4L2 video device. V4L2 is the Kernel interface in Linux through which programs control video devices.
 
@@ -284,9 +289,7 @@ RkISP1 has main path and self path as candidate output paths. main path starts w
 
 ### Minimum buffer count and ISP internal buffers
 
-`bufferCount` is the number of buffers used for one stream. In configuration validation, the minimum value `kRkISP1MinBufferCount` is 4. A configuration with fewer than 4 is not accepted as valid, and it is raised to 4 during adjustment. A code comment explains that keeping this number of internal buffers allows smooth operation without frame loss.
-
-If the video is not RAW, that is, the raw Format, 4 of each internal Buffer are allocated. One is a parameter Buffer that passes setting values to the ISP, and the other is a statistics Buffer that receives video statistics.
+bufferCount is the number of buffers for one stream, and kRkISP1MinBufferCount is 4 during configuration validation. A setting below 4 is not accepted as valid and is raised to 4 when adjusted. For non-RAW images, four parameter buffers for passing configuration values and four buffers for receiving statistics are allocated.
 
 A dewarper is a device that performs tasks such as lens distortion correction after the ISP output. When this device is used, 4 internal Buffers of the ISP are exported from main path. However, the count passed when starting main path is the `bufferCount` of the main stream.
 
@@ -482,9 +485,7 @@ Request completion in UVC does not mean that the Buffer succeeded.
 
 If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
 
-`imageBufferReady` of UVC does not check `status`. This function puts `timestamp` into `SensorTimestamp`, the request's entry for the Sensor capture time, and completes the request.
-
-A successful `streamOff` raises `bufferReady` for canceled buffers too. If such a Buffer reaches this function, the function reads values that are invalid according to the documentation. Therefore, a completed request does not mean that the Buffer succeeded. The application must check the Buffer's `status` itself.
+UVC's imageBufferReady puts timestamp into the request's SensorTimestamp and completes the request without checking status. If bufferReady sent by a successful streamOff for a cancelled buffer reaches this function, it reads an invalid timestamp, so the application must check the buffer's status separately from request completion.
 
 ## Buffer and queue state by streamOff result
 
