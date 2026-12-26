@@ -2,6 +2,11 @@
 
 영상 구성은 카메라에서 받을 영상의 설정을 정하고 검증해 장치에 적용하는 일입니다. 이 장에서는 영상 구성과 그 뒤의 캡처 요청을 대상으로, 설정 후보의 생성과 검증 순서, 하드웨어별 출력 배정 규칙, 요청 처리 순서, 실패한 뒤의 상태, 시험 범위를 설명합니다.
 
+**validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?**
+
+[카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [configure의 거절 분기와 활성 스트림 갱신](#fig-dev-configure-revalidation)
+{: .chapter-route}
+
 ## 스트림 설정의 객체 관계와 적용 순서 {#dev-basic-parts}
 
 ### Raw와 처리 영상의 데이터 구분 {#dev-basic-parts-part-1}
@@ -135,6 +140,8 @@ libcamera의 handler 작성 안내는 `validate()`가 입력을 신뢰하지 않
 ### configure의 거절 분기와 활성 스트림 갱신 {#fig-dev-configure-revalidation}
 
 Adjusted는 애플리케이션의 validate에서는 검토 대상이지만 configure에서는 거절 대상입니다.
+
+Camera는 configure()에서 다시 검증하며 Valid만 통과시킵니다. 재검증 결과가 Adjusted 또는 Invalid이면 오류를 반환합니다.
 
 ~~~mermaid
 flowchart TB

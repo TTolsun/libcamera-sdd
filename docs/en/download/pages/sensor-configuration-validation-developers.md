@@ -13,6 +13,8 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -29,7 +31,6 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **transform**: A transform to apply to the image orientation, such as rotation or flipping.
@@ -45,12 +46,15 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**What happens if there is no sensor format candidate or flip is unsupported?**
+
+[Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Setup and error paths by format availability](#d1-fig-developer-sensor-apply-configuration)
 
 ## Responsibilities from stream request to sensor setup
 
@@ -181,9 +185,11 @@ There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSe
 
 If the three preceding steps do not yield a valid configuration or candidate, `-EINVAL` is returned. `EINVAL` is the name of the error meaning that a value or request is not valid.
 
-### Setup and error paths by format availability
+### <a id="d1-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
 
 If flip is not supported, the format is set without setting flip. An isValid failure also yields -EINVAL.
+
+For a valid configuration, the function returns -EINVAL if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip. Even if setFormat succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
 
 > Setup and error paths by format availability  
 > CameraSensor · Check configuration  

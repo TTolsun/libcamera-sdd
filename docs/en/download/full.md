@@ -140,134 +140,158 @@ The parts connect as follows.
 
 Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
 
-### Connection Paths from Apps to Cameras
+### <a id="d1-fig-stack"></a>Connection Paths from Apps to Cameras
 
 When first connecting to a camera, you may be unsure which interface to use. Which path to libcamera should you choose for an existing app?
 
 > Connection Paths from Apps to Cameras  
 > Control  
 > Optional  
-> Apps and Connections  
+> User space · App-specific entry route options  
+> Kernel space  
 > C++ app  
-> libcamera  
-> Uses public C++ API  
 > Python app  
-> Python bindings  
-> Uses Python bindings  
-> Python bindings  
-> libcamera  
-> Connects to public API  
 > V4L2 app  
+> GStreamer  
+> app  
+> Android  
+> framework  
+> Python  
+> bindings  
 > V4L2 compat  
-> Accesses video devices  
-> V4L2 compat  
-> libcamera  
-> Routes compatible access  
-> GStreamer app  
-> GStreamer elem  
-> Uses capture element  
-> GStreamer elem  
-> libcamera  
-> Connects camera capture  
-> Android framework  
+> GStreamer  
+> elem  
 > Android HAL  
-> Uses camera HAL  
-> Android HAL  
-> libcamera  
-> Connects camera management  
-> User-Space and Kernel Boundary  
 > libcamera  
 > Media Device  
-> Controls media devices  
-> libcamera  
 > Video Device  
-> Controls video devices  
-> libcamera  
 > V4L2 Subdev  
+> Uses public  
+> C++ API  
+> Uses Python  
+> bindings  
+> Connects to  
+> public API  
+> Accesses video  
+> devices  
+> Routes  
+> compatible  
+> access  
+> Uses capture  
+> element  
+> Connects  
+> camera capture  
+> Uses camera  
+> HAL  
+> Connects  
+> camera  
+> management  
+> Controls media devices  
+> Controls video devices  
 > Controls subdevices  
 > The diagram shows connection options and does not mean that every  
 > component is installed. The upper V4L2 compatibility layer and the lower  
 > kernel driver interfaces sit at different boundaries.  
-> v1 → v2 v1 v2 · Uses public C++ API · C++ app · libcamera  
-> v3 → v4 v3 v4 · Uses Python bindings · Python app · Python bindings  
+> v1 · C++ app  
+> v3 · Python app  
+> v5 · V4L2 app  
+> v7 · GStreamer app  
+> v9 · Android framework  
+> v4 · Python bindings  
+> v6 · V4L2 compat  
+> v8 · GStreamer elem  
+> v10 · Android HAL  
+> v2 · libcamera  
+> v11 · Media Device  
+> v12 · Video Device  
+> v13 · V4L2 Subdev  
+> v1 → v2 · Uses public C++ API  
+> v3 → v4 · Uses Python bindings  
 > v4 → v2 · Connects to public API  
-> v5 → v6 v5 v6 · Accesses video devices · V4L2 app · V4L2 compat  
+> v5 → v6 · Accesses video devices  
 > v6 → v2 · Routes compatible access  
-> v7 → v8 v7 v8 · Uses capture element · GStreamer app · GStreamer elem  
+> v7 → v8 · Uses capture element  
 > v8 → v2 · Connects camera capture  
-> v9 → v10 v9 v10 · Uses camera HAL · Android framework · Android HAL  
+> v9 → v10 · Uses camera HAL  
 > v10 → v2 · Connects camera management  
-> v2 → v11 v11 · Controls media devices · Media Device  
-> v2 → v12 v12 · Controls video devices · Video Device  
-> v2 → v13 v13 · Controls subdevices · V4L2 Subdev
+> v2 → v11 · Controls media devices  
+> v2 → v12 · Controls video devices  
+> v2 → v13 · Controls subdevices
 
 For a C++ app, start with the public C++ interface. For a Python app, check CameraManager in the optional Python bindings. To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through LD_PRELOAD when starting the target process. The compatibility layer aims to support functionality at the level of UVC cameras used for video conferencing, where possible, so it does not guarantee every V4L2 feature or app behavior. GStreamer apps use a capture element, while the Android camera framework uses the Android HAL, a hardware abstraction layer. The compatibility layer compares device numbers with the SystemDevices property of each Camera and selects the first match, so take care with mappings when multiple cameras share a node. Below libcamera, devices are controlled across the user-space and kernel boundary through the Media Controller, V4L2 Video Device, and V4L2 Subdev interfaces.
 
-### Public API and Device Responsibilities
+### <a id="d1-fig-architecture"></a>Public API and Device Responsibilities
 
 A camera may appear in the list without delivering its first frame. Which component handles device-specific behavior behind the public interface?
 
 > Public API and Device Responsibilities  
 > Control  
 > Optional  
-> Public Interface and Common Processing  
+> API, core & isolation  
+> Devices and connections  
 > App  
 > Public API  
-> Uses camera features  
-> Public API  
 > CameraManager  
-> Manages camera list  
-> Public API  
 > Camera  
-> Accesses config and capture  
-> CameraManager  
 > Manager thread  
-> Starts manager thread  
-> CameraManager  
-> Pipeline Handler  
-> Creates device handler  
-> Camera  
+> IPA manager  
+> IPA process  
+> isolation  
 > Common core  
-> Handles common processing  
-> Common core  
-> Pipeline Handler  
-> Delegates device handling  
-> Device Handling and Optional Isolation  
 > Pipeline Handler  
 > Support classes  
-> Uses shared support  
-> Pipeline Handler  
 > V4L2 driver  
-> Controls kernel devices  
-> Pipeline Handler  
 > IPA  
+> Uses camera features  
+> Manages camera list  
+> Accesses config and  
+> capture  
+> Starts manager  
+> thread  
+> Creates device  
+> handler  
+> Handles common  
+> processing  
+> Delegates device  
+> handling  
+> Uses shared support  
+> Controls kernel devices  
 > Integrates image algorithm  
-> CameraManager  
-> IPA manager  
-> Initializes IPA manager  
-> IPA manager  
-> Process isolation  
-> Execution Mode by Signature  
-> and Isolation  
+> Initializes IPA  
+> manager  
+> Signature + forced  
+> isolation set mode  
 > The diagram shows responsibilities and conditional connections. Not  
 > every arrow represents a direct function call. An IPA module's origin  
 > alone does not determine where it runs.  
-> v1 → v2 v1 v2 · Uses camera features · App · Public API  
-> v2 → v3 v3 · Manages camera list · CameraManager  
-> v2 → v4 v4 · Accesses config and capture · Camera  
-> v3 → v5 v5 · Starts manager thread · Manager thread  
-> v3 → v6 v6 · Creates device handler · Pipeline Handler  
-> v4 → v7 v7 · Handles common processing · Common core  
+> v1 · App  
+> v2 · Public API  
+> v3 · CameraManager  
+> v4 · Camera  
+> v5 · Manager thread  
+> v11 · IPA manager  
+> v12 · IPA process isolation  
+> v7 · Common core  
+> v6 · Pipeline Handler  
+> v8 · Support classes  
+> v9 · V4L2 driver  
+> v10 · IPA  
+> v1 → v2 · Uses camera features  
+> v2 → v3 · Manages camera list  
+> v2 → v4 · Accesses config and capture  
+> v3 → v5 · Starts manager thread  
+> v3 → v6 · Creates device handler  
+> v4 → v7 · Handles common processing  
 > v7 → v6 · Delegates device handling  
-> v6 → v8 v8 · Uses shared support · Support classes  
-> v6 → v9 v9 · Controls kernel devices · V4L2 driver  
-> v6 → v10 v10 · Integrates image algorithm · IPA  
-> v3 → v11 v11 · Initializes IPA manager · IPA manager  
-> v11 → v12 v12 · Execution Mode by Signature and Isolation · Process isolation
+> v6 → v8 · Uses shared support  
+> v6 → v9 · Controls kernel devices  
+> v6 → v10 · Integrates image algorithm  
+> v3 → v11 · Initializes IPA manager  
+> v11 → v12 · Signature + forced isolation set mode
 
 First, examine CameraManager::start and CameraManager::cameras, which manage the camera list. Then examine the configuration and request submission of Camera, which represents an individual camera. The common core delegates processing to a device-specific PipelineHandler, while support classes help with common tasks such as kernel interfaces and buffer management. CameraManager handles initialization and events on a separate thread. IPA, which implements image processing algorithms, is integrated when a host-controlled image processing device is needed. IPAManager::createIPA selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC. IPA creation fails if the proxy cannot be loaded.
 
-### Configuration and Request Lifetimes
+### <a id="d1-fig-objects"></a>Configuration and Request Lifetimes
 
 After creating a capture request, you may be unsure which buffers to keep and for how long. What do configurations, streams, and requests reference?
 
@@ -332,7 +356,7 @@ After creating a capture request, you may be unsure which buffers to keep and fo
 
 Call Camera::generateConfiguration on a Camera obtained through CameraManager::cameras. Validate the StreamConfiguration entries in the CameraConfiguration, then inspect the applied Stream objects. The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream, so keep the buffers alive until the request completes. FrameBufferAllocator is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed. The supported Controls and Properties of a Camera remain constant for its lifetime. A request's Controls and Metadata contain per-request values, while a FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted. Return cameras before stopping CameraManager. After it stops, do not assume its resources remain valid.
 
-### From Camera Discovery to Capture Start
+### <a id="d1-fig-discovery"></a>From Camera Discovery to Capture Start
 
 A device may appear in the camera list without delivering its first frame. How can you tell how far it progressed after discovery?
 
@@ -399,7 +423,7 @@ A device may appear in the camera list without delivering its first frame. How c
 
 Examine device enumeration by CameraManager::start and matching and registration by PipelineHandler, then check the result of exclusive acquisition through Camera::acquire. Acquisition can fail if another user has already acquired the camera or if a camera served by the same handler is in use by another libcamera instance. A camera appearing in the list does not guarantee the right to use it. If a preferred handler list exists, only the handlers in that list are tried in order, so an empty list or unknown names also affect discovery. After creating a candidate with Camera::generateConfiguration, check the result returned by CameraConfiguration::validate. Valid means it is valid without changes, Adjusted means it is valid after adjustment, and Invalid means it cannot be adjusted. With Adjusted, values may change or streams may be removed, so check whether the result meets the app's needs. Then check the return values of Camera::configure, buffer preparation, and Camera::start in sequence. Camera::configure accepts only a fully valid configuration, and even a configuration that passes validation can fail when applied. For example, validation for UVC, the USB video device standard, limits the configuration to one stream and briefly opens the device to test the format if needed. Discovery or candidate generation alone therefore does not guarantee successful configuration. When a request is submitted, Camera::queueRequest checks the camera that created it, its pending state, the original control map, its buffers, and the active streams.
 
-### UVC single-frame request and completion
+### <a id="d1-fig-frame"></a>UVC single-frame request and completion
 
 UVC (USB Video Class) is a standard for video devices such as USB cameras. This normal case follows an app sending a Request, a capture request with one unfenced buffer, to the single stream of a running UVC camera. When the first frame is missing, treat request acceptance, device submission, buffer retrieval and request completion as separate checkpoints.
 
@@ -836,6 +860,10 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
+**Does an empty list from cam -l mean the device is unsupported?**
+
+[From Camera Discovery to Capture Start · Camera register](#d1-fig-discovery) · [cam -l startup and list results](#d3-fig-empty-list-verdict)
+
 ## Roles of cam, camera manager and handlers
 
 libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
@@ -849,6 +877,24 @@ Inside libcamera, a pipeline handler takes care of the processing that differs f
 `cam` is a command-line program that uses libcamera to query and test cameras. `cam` first starts the camera manager (`CameraManager`). The camera manager is the point of contact that finds devices and manages the camera list. `cam` gets the list as of the time of the query from this manager and prints it.
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
+
+### Camera Discovery Responsibilities
+
+> Camera Discovery Responsibilities  
+> Responsibility  
+> Responsibility  
+> handler  
+> Camera manager  
+> cam  
+> Starts and lists cameras  
+> Handles each device  
+> The connections show the division of responsibilities described here  
+> rather than call order.  
+> v3 · handler  
+> v2 · Camera manager  
+> v1 · cam  
+> v1 → v2 · Starts and lists cameras  
+> v2 → v3 · Handles each device
 
 ## Empty list versus unsupported device
 
@@ -868,9 +914,11 @@ The number a program returns when it ends is called the Exit code. Even if `cam`
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
-### cam -l startup and list results
+### <a id="d3-fig-empty-list-verdict"></a>cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
+
+The list can be empty even if startup succeeds. The diagram alone does not explain why.
 
 > cam -l startup and list results  
 > CamApp (calling thread) · Call to start()  
@@ -1116,6 +1164,10 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
+**If there is a preference list, are other handlers tried too?**
+
+[From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [Factory iteration by list presence and return value](#d4-fig-preferred-list)
+
 ## From device discovery to camera setup
 
 To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
@@ -1127,6 +1179,28 @@ The manager selects a factory, creates a new handler, and then calls `match()`. 
 Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.
 
 If `match()` returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.
+
+### Device Discovery Responsibilities
+
+> Device Discovery Responsibilities  
+> Responsibility  
+> Responsibility  
+> Media device  
+> handler  
+> Factory  
+> Camera manager  
+> Selects and requests creation  
+> Creates a new object  
+> Finds and acquires  
+> The connections show responsibilities including creation and ownership as  
+> well as calls.  
+> v4 · Media device  
+> v3 · handler  
+> v2 · Factory  
+> v1 · Camera manager  
+> v1 → v2 · Selects and requests creation  
+> v2 → v3 · Creates a new object  
+> v3 → v4 · Finds and acquires
 
 ### Logs and camera IDs for a successful match
 
@@ -1184,9 +1258,11 @@ The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_L
 
 In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
 
-### Factory iteration by list presence and return value
+### <a id="d4-fig-preferred-list"></a>Factory iteration by list presence and return value
 
 If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.
+
+If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when match() returns false.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
@@ -1509,21 +1585,25 @@ English translation · human review pending. Review states below refer to the Ko
 External camera notification and classification is the behavior in which the camera connection code for Android divides cameras into external and internal ones and tells Android that a camera exists. Based on this, you can decide whether to offer external cameras and the scope of concurrent use. It also explains how to check normal operation and how to handle an open failure.
 
 <details open>
-<summary>Terms in this document: Android framework, libcamera, HAL, ID, and 5 more</summary>
+<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
 
+- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
+- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Resource cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
-- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**Can an external camera fail to open after a PRESENT notification?**
+
+[Connection Paths from Apps to Cameras · Android HAL](#d1-fig-stack) · [Notification timing and open outcomes](#d5-fig-vendor-present-not-open)
 
 ## Notification and opening structure for external cameras
 
@@ -1600,9 +1680,11 @@ When the adapter receives an open request, it checks the following conditions ag
 
 If any one of these conditions is not met after the notification is received, the adapter returns an error.
 
-### Notification timing and open outcomes
+### <a id="d5-fig-vendor-present-not-open"></a>Notification timing and open outcomes
 
 If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
+
+An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  
@@ -1824,6 +1906,10 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
+**Should testing stop if there is no candidate for the preview and Raw combination?**
+
+[From Camera Discovery to Capture Start · Config validation](#d1-fig-discovery) · [Test paths by candidate and check results](#d6-fig-vendor-raw-and-preview)
+
 ## Configuration stages and checks for stream combinations
 
 What is being determined is whether the desired video combination carries through to an actual camera configuration.
@@ -1913,9 +1999,11 @@ Even if you did not change the candidate, you must call `validate()`. This is be
 
 `configure()` validates the configuration again. If the result is not `Valid`, it rejects it with `-EINVAL`. `-EINVAL` is an error meaning that the request content is incorrect.
 
-### Test paths by candidate and check results
+### <a id="d6-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
 The direct-add test still proceeds even if the role-based request returns nullptr.
+
+Even if the role combination request returns nullptr, if candidates for all required individual roles can be obtained, directly add an entry from one candidate to the other and test both orders. If a required individual role candidate is also nullptr, this direct-addition test cannot be performed. If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration. The direct-addition path in the diagram below also applies only when candidates for all required individual roles have been obtained.
 
 > Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  
@@ -2160,6 +2248,10 @@ A Sensor adoption check verifies whether the Sensor, the part that turns light i
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What should I check if the calculated frame interval differs from the measured value?**
+
+[From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [From request records to frame interval measurement](#d7-fig-vendor-device-comparison)
 
 ## Readiness items and check order for sensor adoption
 
@@ -2501,9 +2593,11 @@ This section explains what to check, and in what order, when the calculated fram
 4. Read the current horizontal and vertical blanking and the pixel rate, then recalculate the frame time.
 5. Measure the interval between consecutive frames and compare it with the calculated value.
 
-### From request records to frame interval measurement
+### <a id="d7-fig-vendor-device-comparison"></a>From request records to frame interval measurement
 
 This is the order of comparison to perform during adoption.
+
+Check the requested values and the applied format and regions, then recalculate using the current timing values. Measure the frame interval during video output and compare it with the calculation.
 
 > From request records to frame interval measurement  
 > UML / Activity  
@@ -2560,9 +2654,10 @@ English translation · human review pending. Review states below refer to the Ko
 Path setup is the work of enabling the connections from the sensor, which receives light and outputs image data, to the video input device. It also matches the data size and representation on each segment. This section explains the conditions for treating the setup result as correct, what to check before retrying after a failure, and how far the test results can be trusted.
 
 <details open>
-<summary>Terms in this document: Sensor, pad, media link, active route, and 10 more</summary>
+<summary>Terms in this document: sensor, kernel, pad, media link, and 10 more</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -2571,7 +2666,6 @@ Path setup is the work of enabling the connections from the sensor, which receiv
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
@@ -2580,6 +2674,10 @@ Path setup is the work of enabling the connections from the sensor, which receiv
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What should I check before retrying a failed path configuration?**
+
+[From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [Kernel query, cache check, recovery review](#d8-fig-vendor-retry-and-test-trust)
 
 ## Camera path components and conditions for a normal state
 
@@ -2650,6 +2748,43 @@ If applying the routing table fails, camera acquisition also fails. If there is 
 
 Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
 
+### Route and Format Application
+
+> Route and Format Application  
+> Record paths and build the table  
+> Links and routes are not changed and the route table  
+> is not written to the device at this point.  
+> 1  
+> Discover  
+> First · Apply the table on  
+> first acquisition  
+> If applying the route table  
+> fails camera acquisition also  
+> fails.  
+> Later · Camera already  
+> acquired  
+> If a camera is already  
+> acquired the route table is  
+> not applied again.  
+> 2  
+> Set links and formats  
+> Links are enabled first and the sensor format is  
+> passed to downstream devices.  
+> 3  
+> Configure  
+> Determine state after success  
+> Routes are checked after successful acquisition and  
+> links and formats after successful configuration.  
+> 4  
+> Check  
+> The first and subsequent acquisition cases are alternatives rather than  
+> sequential steps.  
+> v1 · Discover · Record paths and build the table · Links and routes are not changed and the route table is not written to the device at this point.  
+> v2 v1 → v2 · First · Apply the table on first acquisition · If applying the route table fails camera acquisition also fails. · v1\>v2  
+> v3 v1 → v3 · Later · Camera already acquired · If a camera is already acquired the route table is not applied again. · v1\>v3  
+> v4 · v2 → v4 · v3 → v4 · Configure · Set links and formats · Links are enabled first and the sensor format is passed to downstream devices. · v2\>v4 · v3\>v4  
+> v5 v4 → v5 · Check · Determine state after success · Routes are checked after successful acquisition and links and formats after successful configuration. · v4\>v5
+
 ### Route, link, and actual format criteria
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
@@ -2712,9 +2847,11 @@ Check in the following order.
 3. Compare the queried link state with the `flags()` values.
 4. Check how the handler you use treats links on retry.
 
-### Kernel query, cache check, recovery review
+### <a id="d8-fig-vendor-retry-and-test-trust"></a>Kernel query, cache check, recovery review
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
+
+Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the flags() cache, then check how the handler resets links.
 
 > Kernel query, cache check, recovery review  
 > UML / Activity  
@@ -2811,6 +2948,10 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
+**What is needed to wait for the first frame after UVC camera configuration succeeds?**
+
+[From Camera Discovery to Capture Start · Start capture](#d1-fig-discovery) · [Buffers and stream start needed for queuing](#d9-fig-vendor-first-frame)
+
 ## Prerequisites and buffer responsibility for first-frame waiting
 
 This section explains the conditions under which you can wait for the first frame after configuration succeeds, and who is responsible for the Buffers. A frame is a single captured video image.
@@ -2837,9 +2978,11 @@ To wait for the first frame, the following three steps must succeed in order.
 
 `FrameBufferAllocator` is an optional allocator that an application can use to create buffers. Even when you use buffers created by this allocator, UVC only prepares the requested number of `DMABUF` slots at start. `DMABUF` is a method where the device receives and uses memory shared through an `fd`. Each buffer's `fd` is passed when the buffer is queued. So even if allocation and start succeed, a problem with a buffer itself can show up at queueing.
 
-### Buffers and stream start needed for queuing
+### <a id="d9-fig-vendor-first-frame"></a>Buffers and stream start needed for queuing
 
 You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.
+
+Buffers must be allocated, import slots prepared and the stream started successfully. Passing the fd and queuing must then succeed before the first frame can be awaited.
 
 > Buffers and stream start needed for queuing  
 > Application · A / Apply configuration  
@@ -3117,9 +3260,10 @@ English translation · human review pending. Review states below refer to the Ko
 A fence is a readiness signal indicating that the work that was previously using the memory holding an image has finished. With this chapter, you can determine who is responsible for handling each signal outcome and where the wait time limit applies. You can also determine the conditions under which the memory can be used again after a cancellation caused by a timeout.
 
 <details open>
-<summary>Terms in this document: Buffer, File descriptor, libcamera, EINVAL, and 1 more</summary>
+<summary>Terms in this document: buffer, FrameBuffer, file descriptor, libcamera, and 2 more</summary>
 
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
@@ -3128,6 +3272,10 @@ A fence is a readiness signal indicating that the work that was previously using
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What happens to the fences if time expires after only buffer A has signaled?**
+
+[Configuration and Request Lifetimes · FrameBuffer](#d1-fig-objects) · [Differing fence states of two buffers](#d10-fig-vendor-partial-signal)
 
 ## Fence meaning and responsibility by outcome
 
@@ -3315,9 +3463,11 @@ In the table below, the left column is the item to observe, and the other two co
 | Buffer result | Cancellation | Cancellation |
 | `releaseFence()` after completion | Null | Remaining fence |
 
-### Differing fence states of two buffers
+### <a id="d10-fig-vendor-partial-signal"></a>Differing fence states of two buffers
 
 The two Buffers are cancelled together, but their remaining fences differ.
+
+Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together. After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions.
 
 > Differing fence states of two buffers  
 > Library · Close fence A  
@@ -3467,15 +3617,15 @@ English translation · human review pending. Review states below refer to the Ko
 Camera list creation and acquisition is the process of gathering the cameras that a program can use, then choosing one of them and obtaining the right to use it. This chapter explains the participating objects and the execution order, the paths for an empty list and a failed acquisition, and the responsibility for returning the right to use.
 
 <details open>
-<summary>Terms in this document: CameraManager, libcamera, Thread, Kernel, and 10 more</summary>
+<summary>Terms in this document: CameraManager, UVC, libcamera, thread, and 10 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
 - **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
@@ -3487,6 +3637,10 @@ Camera list creation and acquisition is the process of gathering the cameras tha
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**Why is the list empty when the log shows that the UVC factory was found?**
+
+[From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [From UVC factory discovery to match success](#d11-view-registered-handler-paradox)
 
 ## Object relationships for camera discovery, registration, and use
 
@@ -3507,6 +3661,28 @@ When a handler finds a device to take charge of, it creates a `Camera` object an
 `cam` is a program that uses libcamera to handle cameras. An object called `CamApp` drives the entire execution of this program.
 
 The `CameraSession` object is responsible for choosing one camera and using it.
+
+### Discovery and Registration Responsibilities
+
+> Discovery and Registration Responsibilities  
+> Responsibility  
+> Responsibility  
+> Camera  
+> Enumerator  
+> CameraManager  
+> handler  
+> creates  
+> registers cameras with  
+> delegates device discovery to  
+> The connections show discovery and registration responsibilities rather  
+> than call order.  
+> v2 · Camera  
+> v4 · Enumerator  
+> v3 · CameraManager  
+> v1 · handler  
+> v1 → v2 · creates  
+> v1 → v3 · registers cameras with  
+> v3 → v4 · delegates device discovery to
 
 ## Normal flow from manager startup to shutdown
 
@@ -3846,9 +4022,11 @@ Available cameras:
 
 This result is not a contradiction. `Found registered` is a record that a factory that can be tried was found, and it is logged before `match()` is called. This message is printed on the path where no preference list, which sets the names and order of the handlers to try, is configured.
 
-### From UVC factory discovery to match success
+### <a id="d11-view-registered-handler-paradox"></a>From UVC factory discovery to match success
 
 For a camera to come into existence, several steps must succeed even after the factory is found. Inside `match()`, the UVC handler takes charge of the device, initializes the data, and then requests camera registration.
+
+Finding the factory is separate from registering a camera. If device acquisition or initialization fails, false is returned before registration. A duplicate ID is not added to the list.
 
 > From UVC factory discovery to match success  
 > UML / Activity  
@@ -4192,10 +4370,11 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers the process from the point where the objects in charge of handling each device type are registered and created, through acquiring devices, until returning them. It explains object creation and device search, acquisition and locking, duplicate ID handling, object lifetime, and test coverage.
 
 <details open>
-<summary>Terms in this document: match, ID, libcamera, Thread and 22 others</summary>
+<summary>Terms in this document: match, ID, API, libcamera, and 23 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -4224,6 +4403,10 @@ This chapter covers the process from the point where the objects in charge of ha
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**Why create another handler after match() succeeds?**
+
+[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Retry or exit based on the match() result](#d12-fig-match-loop)
 
 ## Handler-related objects and processing flow
 
@@ -4405,9 +4588,11 @@ The typical flow is as follows.
 
 The reason for repeating is written in a source comment. If there are several devices for the same pipeline, the intent is to create one handler per device to handle them.
 
-### Retry or exit based on the match() result
+### <a id="d12-fig-match-loop"></a>Retry or exit based on the match() result
 
 There is no upper limit on the number of iterations.
+
+When match() returns true, a new handler is created and tried again. The loop ends when it returns false. There is no limit on the number of iterations.
 
 > Retry or exit based on the match() result  
 > Factory · A / Create new handler  
@@ -4876,11 +5061,11 @@ English translation · human review pending. Review states below refer to the Ko
 The Android camera adapter is the code that announces the cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter describes the execution order of camera registration, notification, opening, and removal, the state after a failure, the risks of concurrent execution, and the test coverage.
 
 <details open>
-<summary>Terms in this document: libcamera, Android framework, HAL, Thread, and 13 more</summary>
+<summary>Terms in this document: libcamera, HAL, Android framework, thread, and 13 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -4899,6 +5084,10 @@ The Android camera adapter is the code that announces the cameras found by libca
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What happens if an external camera is disconnected before callbacks are registered?**
+
+[Connection Paths from Apps to Cameras · Android HAL](#d1-fig-stack) · [Removal by registration, class and callback](#d13-fig-dev-removal-branches)
 
 ## Object responsibilities between libcamera and Android
 
@@ -5255,9 +5444,11 @@ If external, notify NOT_PRESENT without checking the callback
 Delete CameraDevice
 ```
 
-### Removal by registration, class and callback
+### <a id="d13-fig-dev-removal-branches"></a>Removal by registration, class and callback
 
 It does not check whether the camera is open or running before deletion.
+
+If the external camera is registered in the CameraHalManager list, a null pointer is dereferenced when no callback is set. If it is not in the list, the function returns immediately.
 
 > Removal by registration, class and callback  
 > CameraHalManager · Search list  
@@ -5414,6 +5605,10 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
+**Can configure() reject a configuration after validate() adjustments were accepted?**
+
+[From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [Rejection paths and active stream updates in configure](#d14-fig-dev-configure-revalidation)
+
 ## Stream configuration objects and application order
 
 ### Raw and processed image data
@@ -5568,9 +5763,11 @@ The libcamera handler writing guide explains that `validate()` must not trust it
 
 If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete.
 
-### Rejection paths and active stream updates in configure
+### <a id="d14-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
 Adjusted is subject to review in the application's validate, but is rejected in configure.
+
+Camera validates again in configure() and accepts only Valid. It returns an error if revalidation returns Adjusted or Invalid.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
@@ -6234,6 +6431,8 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -6250,7 +6449,6 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **transform**: A transform to apply to the image orientation, such as rotation or flipping.
@@ -6266,12 +6464,15 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What happens if there is no sensor format candidate or flip is unsupported?**
+
+[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Setup and error paths by format availability](#d15-fig-developer-sensor-apply-configuration)
 
 ## Responsibilities from stream request to sensor setup
 
@@ -6402,9 +6603,11 @@ There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSe
 
 If the three preceding steps do not yield a valid configuration or candidate, `-EINVAL` is returned. `EINVAL` is the name of the error meaning that a value or request is not valid.
 
-### Setup and error paths by format availability
+### <a id="d15-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
 
 If flip is not supported, the format is set without setting flip. An isValid failure also yields -EINVAL.
+
+For a valid configuration, the function returns -EINVAL if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip. Even if setFormat succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
 
 > Setup and error paths by format availability  
 > CameraSensor · Check configuration  
@@ -6827,14 +7030,16 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers how to find data paths between the devices that make up a camera, enable the connections, and match the data formats. It explains the call order of this process, the state left after a failure, and the scope that the tests check.
 
 <details open>
-<summary>Terms in this document: media link, Format, Sensor, ISI, and 16 more</summary>
+<summary>Terms in this document: media link, format, pad, API, and 17 more</summary>
 
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
@@ -6843,7 +7048,6 @@ This chapter covers how to find data paths between the devices that make up a ca
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - **video node**: A V4L2 device node that a program opens to exchange video data.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
@@ -6853,6 +7057,10 @@ This chapter covers how to find data paths between the devices that make up a ca
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**When does MediaPipeline return an error if the sink pad format changes?**
+
+[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Continuation or -EINVAL return after format comparison](#d16-fig-dev-format-propagation-and-color-space)
 
 ## Connection elements and processing order from sensor to ISI
 
@@ -6874,6 +7082,35 @@ In `imx8-isi`, the operation proceeds in the following order.
 2. The routes of `crossbar` are applied at the acquisition stage, where the right to use the camera is obtained.
 3. The links are enabled at the configuration stage, where the camera is set up.
 4. Next, the format is set starting at the sensor and passed on to the downstream devices. This is called format propagation.
+
+### Image Data Path
+
+> Image Data Path  
+> Output image data  
+> The sensor receives light and outputs image data.  
+> 1  
+> Sensor  
+> Adjust format in the formatter  
+> When present the formatter adjusts the pixel data  
+> format along the path.  
+> 2  
+> Middle  
+> Connect paths in the crossbar  
+> The crossbar connects the sensor input to an ISI  
+> processing path.  
+> 3  
+> Switch  
+> Process size and format in ISI  
+> ISI receives the image input and processes its size  
+> and format.  
+> 4  
+> Process  
+> The formatter may be absent depending on the product configuration. The  
+> rows show the order of connected devices.  
+> v1 · Sensor · Output image data · The sensor receives light and outputs image data.  
+> v2 v1 → v2 · Middle · Adjust format in the formatter · When present the formatter adjusts the pixel data format along the path. · v1\>v2  
+> v3 v2 → v3 · Switch · Connect paths in the crossbar · The crossbar connects the sensor input to an ISI processing path. · v2\>v3  
+> v4 v3 → v4 · Process · Process size and format in ISI · ISI receives the image input and processes its size and format. · v3\>v4
 
 ## Sensor path search and active routes
 
@@ -6951,6 +7188,57 @@ Call the links on the side of the two source pads of the Formatter A and B. If o
 When routes are compared, only the sink pad number and the `ACTIVE` flag, which marks a route as active, are checked. The stream number attached to a route is not checked.
 
 The order of the candidates narrowed by routes follows the order of the routing table. When two paths have the same number of devices, the one that first recorded which device came before each device remains.
+
+### Formatter Link Candidate Selection
+
+> Formatter Link Candidate Selection  
+> Check devices from the sensor outward  
+> Examine all sensor source pads and check routes from  
+> the incoming sink pad on each subsequent device.  
+> 1  
+> Discover  
+> A only · Only  
+> link A is a  
+> candidate  
+> If only the  
+> formatter route on  
+> side A is active  
+> only link A  
+> becomes a  
+> candidate.  
+> Both · Links A  
+> and B are  
+> candidates  
+> Both links become  
+> candidates if both  
+> sides are inactive  
+> or if opening the  
+> device or querying  
+> routes fails.  
+> Both · Support  
+> and numbering  
+> exceptions  
+> Both links also  
+> become candidates  
+> if the stream  
+> feature is  
+> unsupported or the  
+> source pad number  
+> is invalid.  
+> 2  
+> Shortest path  
+> Link enablement is not checked. If paths have the same  
+> number of devices the path whose earlier device was  
+> recorded first is retained.  
+> 3  
+> Select  
+> After the common discovery step A only and both are alternative cases  
+> rather than sequential steps.  
+> v1 · Discover · Check devices from the sensor outward · Examine all sensor source pads and check routes from the incoming sink pad on each subsequent device.  
+> v2 v1 → v2 · A only · Only link A is a candidate · If only the formatter route on side A is active only link A becomes a candidate. · v1\>v2  
+> v3 v1 → v3 · Both · Links A and B are candidates · Both links become candidates if both sides are inactive or if opening the device or querying routes fails. · v1\>v3  
+> v4 v1 → v4 · Both · Support and numbering exceptions · Both links also become candidates if the stream feature is unsupported or the source pad number is invalid. · v1\>v4  
+> v5 · v2 → v5 · v3 → v5 · v4 → v5 · Select · Shortest path · Link enablement is not checked. If paths have the same number of devices the path whose earlier device was recorded first is retained. · v2\>v5 · v3\>v5 · v4\>v5
 
 ### Collection and application timing of crossbar routes
 
@@ -7074,11 +7362,13 @@ A color space is information that defines how colors are interpreted and the ran
 - If only the color space differs, processing continues without an error. If there is a next link, the color space value is newly overwritten when the next source pad is read.
 - The color space returned from the last link is not overwritten and remains in the `format` variable. `imx8-isi` uses this value again as the requested value when configuring the first ISI sink pad.
 
-### Continuation or EINVAL return after format comparison
+### <a id="d16-fig-dev-format-propagation-and-color-space"></a>Continuation or -EINVAL return after format comparison
 
 The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
 
-> Continuation or EINVAL return after format comparison  
+After setFormat succeeds, if the code or size differs, it leaves the adjusted format in place and returns -EINVAL. If the code and size match, it continues even if the color space differs.
+
+> Continuation or -EINVAL return after format comparison  
 > MediaPipeline · Set format on sink pad  
 > setFormat call succeeds  
 > Match  
@@ -7088,7 +7378,7 @@ The first link uses the sensor setup result as the request. If there is no next 
 > Code and size both match  
 > MediaPipeline · Leave  
 > adjusted format, return  
-> EINVAL  
+> -EINVAL  
 > Code or size differs  
 > The first link uses the sensor setup result as the request. If there is no  
 > next link, the returned color space remains in format and is used in  
@@ -7097,7 +7387,7 @@ The first link uses the sensor setup result as the request. If there is no next 
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
 > v2 · MediaPipeline · Allow color space difference and continue  
-> v3 · MediaPipeline · Leave adjusted format, return EINVAL
+> v3 · MediaPipeline · Leave adjusted format, return -EINVAL
 
 ### Color space in kernel requests and the CSC flag
 
@@ -7253,6 +7543,10 @@ UVC Buffer handling is the process in which a UVC video device, such as a webcam
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**What state remains if buffers are released after `STREAMOFF` fails on UVC?**
+
+[UVC single-frame request and completion · Pipeline Handler](#d1-fig-frame) · [State transitions through stop results and UVC release](#d17-fig-dev-streamoff-state)
 
 ## Buffer movement for one UVC frame
 
@@ -7719,9 +8013,11 @@ The order in which canceled buffers are processed is not defined.
 
 If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
 
-### State transitions through stop results and UVC release
+### <a id="d17-fig-dev-streamoff-state"></a>State transitions through stop results and UVC release
 
 On the failure branch, it cannot be assumed that a normal stopped state has been reached.
+
+If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fails, calling releaseBuffers while the stop failure state persists removes the cache but does not clear those queue records. In this case, the queue cannot be considered to have reached a normal stopped state. The remaining queue records shown in the diagram below correspond to this condition.
 
 > State transitions through stop results and UVC release  
 > video device · Streaming with buffers queued  
@@ -7854,16 +8150,21 @@ English translation · human review pending. Review states below refer to the Ko
 A fence is an object that wraps, in a File descriptor (a number that refers to a file or device opened by a program, hereafter fd), a ready signal indicating that earlier work has finished. For fences attached to video Buffers, this chapter explains the registration conditions, the processing order of signaling and expiry, the ownership responsibility for each outcome, and what the tests check.
 
 <details open>
-<summary>Terms in this document: File descriptor, Buffer, libcamera, Thread</summary>
+<summary>Terms in this document: file descriptor, buffer, Request, libcamera, and 1 more</summary>
 
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 
 Other terms can be found in the [Glossary](#doc-2).
 
 </details>
+
+**When is a request finalized as cancelled after a fence wait expires?**
+
+[Configuration and Request Lifetimes · Request](#d1-fig-objects) · [Completion paths for signal and expiry](#d18-fig-dev-signal-cancel)
 
 ## Objects around a fence and the normal flow
 
@@ -8047,9 +8348,11 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 
 Therefore, expiry handling and finalization of the status can happen at different times.
 
-### Completion paths for signal and expiry
+### <a id="d18-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.
+
+On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and RequestCancelled is finalized. These can occur at different times.
 
 > Completion paths for signal and expiry  
 > Request · Watch fence  

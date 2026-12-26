@@ -5,10 +5,11 @@
 이 장이 다루는 것은 장치 종류별 처리를 맡는 객체가 등록되고 만들어진 뒤 장치를 점유했다가 반환하기까지의 과정입니다. 객체의 생성과 장치 검색, 점유와 잠금, 중복 ID 처리, 객체 수명, 테스트 범위를 설명합니다.
 
 <details open>
-<summary>이 문서의 용어: match, ID, libcamera, 스레드 외 22개</summary>
+<summary>이 문서의 용어: match, ID, API, libcamera 외 23개</summary>
 
 - **match**: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
@@ -37,6 +38,10 @@
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
+
+**match()가 성공한 뒤에도 handler를 새로 만드는 이유는 무엇인가요?**
+
+[공개 API와 장치별 처리의 책임 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#d1-fig-match-loop)
 
 ## handler 관련 객체와 처리 흐름
 
@@ -176,9 +181,11 @@ flowchart TB
 
 반복하는 이유는 소스 주석에 적혀 있습니다. 같은 pipeline의 장치가 여러 개이면 장치마다 handler를 하나씩 만들어 처리하려는 것입니다.
 
-### match() 반환값에 따른 재시도와 종료
+### <a id="d1-fig-match-loop"></a>match() 반환값에 따른 재시도와 종료
 
 반복 횟수의 상한은 없습니다.
+
+match()가 true를 반환하면 새 handler를 만들어 다시 시도하고 false에서 반복을 끝냅니다. 반복 횟수에는 상한이 없습니다.
 
 ```mermaid
 flowchart TB

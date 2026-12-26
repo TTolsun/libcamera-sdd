@@ -30,6 +30,10 @@ UVC 버퍼 처리는 웹캠 같은 UVC 영상 장치가 영상을 담을 메모�
 
 </details>
 
+**UVC에서 `STREAMOFF`가 실패한 뒤 버퍼를 해제하면 어떤 상태가 남나요?**
+
+[UVC의 한 프레임 요청과 완료 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
+
 ## UVC 한 프레임의 버퍼 이동
 
 UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
@@ -398,9 +402,11 @@ UVC의 `imageBufferReady`는 `status`를 확인하지 않습니다. 이 함수�
 
 정지에 실패하면 오류를 반환합니다. 상태, 큐 기록, 캐시 점유, 완료 알림은 호출 전 그대로 남습니다. 취소 신호도 발생하지 않습니다.
 
-### 정지 결과와 UVC 해제에 따른 상태 전이
+### <a id="d1-fig-dev-streamoff-state"></a>정지 결과와 UVC 해제에 따른 상태 전이
 
 실패 갈래에서는 정상 정지 상태에 도달했다고 볼 수 없습니다.
+
+`STREAMOFF` 실패 당시 큐에 기록된 버퍼가 남아 있고 캐시가 있는 경우, 정지 실패 상태에서 releaseBuffers가 호출되면 캐시는 없어지지만 해당 큐 기록은 정리되지 않습니다. 이 경우 정상 정지 상태에 도달했다고 볼 수 없습니다. 아래 그림의 큐 기록 잔존은 이 조건에 해당합니다.
 
 ```mermaid
 flowchart TB

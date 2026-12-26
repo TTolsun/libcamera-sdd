@@ -35,6 +35,10 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+**What should I check if the calculated frame interval differs from the measured value?**
+
+[From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
+
 ## Readiness items and check order for sensor adoption
 
 This section explains the preparation items needed for the adoption decision, the relationships between the items, and the order of checking them.
@@ -375,9 +379,11 @@ This section explains what to check, and in what order, when the calculated fram
 4. Read the current horizontal and vertical blanking and the pixel rate, then recalculate the frame time.
 5. Measure the interval between consecutive frames and compare it with the calculated value.
 
-### From request records to frame interval measurement
+### <a id="d1-fig-vendor-device-comparison"></a>From request records to frame interval measurement
 
 This is the order of comparison to perform during adoption.
+
+Check the requested values and the applied format and regions, then recalculate using the current timing values. Measure the frame interval during video output and compare it with the calculation.
 
 > From request records to frame interval measurement  
 > UML / Activity  

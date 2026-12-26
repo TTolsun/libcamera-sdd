@@ -7,10 +7,11 @@ English translation · human review pending. Review states below refer to the Ko
 This chapter covers the process from the point where the objects in charge of handling each device type are registered and created, through acquiring devices, until returning them. It explains object creation and device search, acquisition and locking, duplicate ID handling, object lifetime, and test coverage.
 
 <details open>
-<summary>Terms in this document: match, ID, libcamera, Thread and 22 others</summary>
+<summary>Terms in this document: match, ID, API, libcamera, and 23 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -39,6 +40,10 @@ This chapter covers the process from the point where the objects in charge of ha
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**Why create another handler after match() succeeds?**
+
+[Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Retry or exit based on the match() result](#d1-fig-match-loop)
 
 ## Handler-related objects and processing flow
 
@@ -220,9 +225,11 @@ The typical flow is as follows.
 
 The reason for repeating is written in a source comment. If there are several devices for the same pipeline, the intent is to create one handler per device to handle them.
 
-### Retry or exit based on the match() result
+### <a id="d1-fig-match-loop"></a>Retry or exit based on the match() result
 
 There is no upper limit on the number of iterations.
+
+When match() returns true, a new handler is created and tried again. The loop ends when it returns false. There is no limit on the number of iterations.
 
 > Retry or exit based on the match() result  
 > Factory · A / Create new handler  

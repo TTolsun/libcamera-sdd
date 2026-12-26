@@ -7,21 +7,25 @@ English translation · human review pending. Review states below refer to the Ko
 External camera notification and classification is the behavior in which the camera connection code for Android divides cameras into external and internal ones and tells Android that a camera exists. Based on this, you can decide whether to offer external cameras and the scope of concurrent use. It also explains how to check normal operation and how to handle an open failure.
 
 <details open>
-<summary>Terms in this document: Android framework, libcamera, HAL, ID, and 5 more</summary>
+<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
 
+- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
+- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Resource cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
-- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**Can an external camera fail to open after a PRESENT notification?**
+
+[Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
 
 ## Notification and opening structure for external cameras
 
@@ -98,9 +102,11 @@ When the adapter receives an open request, it checks the following conditions ag
 
 If any one of these conditions is not met after the notification is received, the adapter returns an error.
 
-### Notification timing and open outcomes
+### <a id="d1-fig-vendor-present-not-open"></a>Notification timing and open outcomes
 
 If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
+
+An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  

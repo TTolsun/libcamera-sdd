@@ -7,15 +7,15 @@ English translation · human review pending. Review states below refer to the Ko
 Camera list creation and acquisition is the process of gathering the cameras that a program can use, then choosing one of them and obtaining the right to use it. This chapter explains the participating objects and the execution order, the paths for an empty list and a failed acquisition, and the responsibility for returning the right to use.
 
 <details open>
-<summary>Terms in this document: CameraManager, libcamera, Thread, Kernel, and 10 more</summary>
+<summary>Terms in this document: CameraManager, UVC, libcamera, thread, and 10 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
 - **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
@@ -27,6 +27,10 @@ Camera list creation and acquisition is the process of gathering the cameras tha
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+**Why is the list empty when the log shows that the UVC factory was found?**
+
+[From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From UVC factory discovery to match success](#d1-view-registered-handler-paradox)
 
 ## Object relationships for camera discovery, registration, and use
 
@@ -47,6 +51,28 @@ When a handler finds a device to take charge of, it creates a `Camera` object an
 `cam` is a program that uses libcamera to handle cameras. An object called `CamApp` drives the entire execution of this program.
 
 The `CameraSession` object is responsible for choosing one camera and using it.
+
+### Discovery and Registration Responsibilities
+
+> Discovery and Registration Responsibilities  
+> Responsibility  
+> Responsibility  
+> Camera  
+> Enumerator  
+> CameraManager  
+> handler  
+> creates  
+> registers cameras with  
+> delegates device discovery to  
+> The connections show discovery and registration responsibilities rather  
+> than call order.  
+> v2 · Camera  
+> v4 · Enumerator  
+> v3 · CameraManager  
+> v1 · handler  
+> v1 → v2 · creates  
+> v1 → v3 · registers cameras with  
+> v3 → v4 · delegates device discovery to
 
 ## Normal flow from manager startup to shutdown
 
@@ -386,9 +412,11 @@ Available cameras:
 
 This result is not a contradiction. `Found registered` is a record that a factory that can be tried was found, and it is logged before `match()` is called. This message is printed on the path where no preference list, which sets the names and order of the handlers to try, is configured.
 
-### From UVC factory discovery to match success
+### <a id="d1-view-registered-handler-paradox"></a>From UVC factory discovery to match success
 
 For a camera to come into existence, several steps must succeed even after the factory is found. Inside `match()`, the UVC handler takes charge of the device, initializes the data, and then requests camera registration.
+
+Finding the factory is separate from registering a camera. If device acquisition or initialization fails, false is returned before registration. A duplicate ID is not added to the list.
 
 > From UVC factory discovery to match success  
 > UML / Activity  
