@@ -36,7 +36,7 @@ This chapter covers the process from the point where the objects in charge of ha
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
 - **root privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

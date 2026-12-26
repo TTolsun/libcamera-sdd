@@ -25,7 +25,7 @@ Android 카메라 어댑터는 libcamera가 찾은 카메라를 Android에 알�
 - **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
 - **bind**: 장치를 커널 드라이버에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 
-다른 용어는 용어집에서 찾을 수 있습니다.
+다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 

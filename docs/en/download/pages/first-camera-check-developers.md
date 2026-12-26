@@ -24,7 +24,7 @@ Camera list creation and acquisition is the process of gathering the cameras tha
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

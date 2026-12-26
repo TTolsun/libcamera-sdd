@@ -34,7 +34,7 @@
 - **Hotplug**: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 - **root 권한**: Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 
-다른 용어는 용어집에서 찾을 수 있습니다.
+다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
