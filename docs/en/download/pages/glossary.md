@@ -104,7 +104,6 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
-- **SKIP**: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **SoC**: A component that gathers several functions, such as a processor, an ISP, and video input devices, into a single chip. It is short for System on Chip.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
@@ -127,7 +126,6 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **video node**: A V4L2 device node that a program opens to exchange video data.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - <a id="d1-term-weak-reference"></a>**Weak reference**: A reference that points to a target but does not extend the lifetime of the target.
-- **WSL**: A Microsoft feature that lets users run a Linux environment and its programs within Windows.
 - <a id="d1-term-yuv"></a>**YUV**: A way of representing image color as one brightness component and two color difference components.
 - <a id="d1-term-경쟁-링크"></a>**Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.

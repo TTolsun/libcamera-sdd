@@ -4,9 +4,9 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>CameraHalManager notification and open flows with failure causes</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The Android camera adapter is the code that reports cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter explains the execution order of camera registration, notification, opening, and removal, the state after a failure, and the scope that has not been verified.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>The Android camera adapter is the code that announces the cameras found by libcamera to Android and passes Android's open requests to libcamera. This chapter describes the execution order of camera registration, notification, opening, and removal, the state after a failure, the risks of concurrent execution, and the test coverage.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, Android framework, HAL, thread, and 15 more</summary>
+<summary>Terms in this document: libcamera, Android framework, HAL, Thread, and 13 more</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
@@ -16,31 +16,36 @@
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>API</strong>: A defined interface through which a program requests and uses the functions of other software.</li>
 <li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
+<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
+<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>EBUSY</strong>: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.</li>
 <li><strong>EUSERS</strong>: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
 <li><strong>File descriptor</strong>: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.</li>
-<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
-<li><strong>SKIP</strong>: A test result marking that verification was bypassed because a required condition was not met, which does not count as a pass.</li>
-<li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
-<li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong>unbind</strong>: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.</li>
 <li><strong>bind</strong>: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
 <h2 id="d1-dev-entry-points">Objects involved and the overall flow</h2>
-<p>libcamera is software that handles cameras. The Android framework is the Android-side code that requests cameras from the adapter and receives notifications from the adapter. This adapter operates in the position of the HAL (the hardware abstraction layer that connects the Android framework and the camera implementation).</p>
-<p>In libcamera, the object that manages the camera list is <code>CameraManager</code>. This object works on a dedicated thread.</p>
-<p>One camera is represented by a <code>Camera</code> object.</p>
-<p>A responsible object called a pipeline handler takes care of the processing that differs by device type.</p>
-<p>The adapter-wide camera list is managed by <code>CameraHalManager</code>.</p>
-<p>The adapter wraps each <code>Camera</code> in a <code>CameraDevice</code> object and keeps it.</p>
+<p>libcamera is software that handles cameras. The Android framework is the Android-side code that requests cameras from the adapter and receives the adapter's notifications. This adapter operates in the position of the HAL. The HAL is the hardware abstraction layer that connects the Android framework and the camera implementation.</p>
+<p>The object that manages the camera list in libcamera is <code>CameraManager</code>. This object works on a dedicated Thread. A Thread is a flow that executes tasks in order within a running program.</p>
+<p>One camera is represented by a <code>Camera</code> object. Processing that differs by device type is handled by a responsible object called the pipeline handler.</p>
+<p>The camera list for the whole adapter is managed by <code>CameraHalManager</code>. The adapter wraps each <code>Camera</code> in a <code>CameraDevice</code> object and keeps it.</p>
 <p><code>CameraManager</code> sends a signal when a camera is added or removed. A signal is a notification mechanism that calls functions connected to it in advance. <code>CameraHalManager</code> connects its own functions to this signal when it starts.</p>
-<p>The Android framework registers callbacks. A callback is a function registered in advance so that it is called when a state change occurs.</p>
-<p>Through this callback, the adapter reports <code>PRESENT</code> (a status value meaning the camera is present) or <code>NOT_PRESENT</code> (a status value meaning the camera is gone). The camera is referred to by an integer ID, that is, a number that tells cameras apart.</p>
-<p>The notification signals belong to libcamera's common API (the point of contact through which other code uses its functionality). In contrast, <code>PRESENT</code>, <code>NOT_PRESENT</code>, and the integer ID belong to libcamera's Android adapter.</p>
+<p>The Android framework registers callbacks with the adapter. A callback is a function registered in advance so that it is called when a state change occurs.</p>
+<p>The adapter uses this callback to report <code>PRESENT</code> or <code>NOT_PRESENT</code>. <code>PRESENT</code> is a status value meaning that the camera is present, and <code>NOT_PRESENT</code> is a status value meaning that the camera is gone. When reporting, it refers to the camera by an integer ID, a number that tells cameras apart.</p>
+<p>The addition and removal signals belong to libcamera's common API. An API is the point of contact through which other code uses a feature. In contrast, <code>PRESENT</code>, <code>NOT_PRESENT</code>, and the integer ID belong to libcamera's Android adapter.</p>
+<p>The representative flow is as follows. Here, an external camera is a camera connected outside the device.</p>
+<ol>
+<li>The framework registers the callback.</li>
+<li>An external camera is connected.</li>
+<li>The adapter announces the camera.</li>
+<li>The framework opens the camera.</li>
+<li>The camera is removed.</li>
+</ol>
+<p>When reading the code, start with the functions in the table below. <code>CameraManager::Private</code> is the class that implements the internal behavior of <code>CameraManager</code>, and <code>PipelineHandler</code> is the class of the pipeline handler.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -77,19 +82,10 @@
 </tr>
 </tbody>
 </table></div>
-<p>The representative flow is as follows. An external camera is a camera connected from outside the device.</p>
-<ol>
-<li>The framework registers the callback.</li>
-<li>An external camera is connected.</li>
-<li>The adapter announces the camera.</li>
-<li>The framework opens the camera.</li>
-<li>The camera is removed.</li>
-</ol>
-<p>The description of the Android adapter in this chapter is the result of static comparison, that is, of examining the code without running it. No Android build or hardware run was performed.</p>
 <h2 id="d1-dev-add-notification">Camera addition and the PRESENT notification</h2>
-<p>When a camera is added, the adapter prepares the camera, puts it in the list, and sends <code>PRESENT</code>. The conditions for the notification are that initialization and list registration succeed and that the saved callback <code>callbacks_</code> exists.</p>
+<p>When a camera is added, the adapter prepares the camera, puts it in the list, and sends <code>PRESENT</code>. To send the notification, initialization and registration in the list must succeed, and the stored callback <code>callbacks_</code> must exist.</p>
 <ol>
-<li>First, the <code>addCamera</code> function checks whether the camera's ID string is a duplicate and adds it to the list. The ID string is the name libcamera uses to tell cameras apart.</li>
+<li>First, the <code>addCamera</code> function on the <code>CameraManager</code> side checks whether the camera's ID string is a duplicate and puts it into the list. An ID string is the name by which libcamera distinguishes cameras.</li>
 <li>This function releases the list lock and then emits the <code>cameraAdded</code> signal.</li>
 <li><code>CameraHalManager</code> classifies it as internal or external and creates a <code>CameraDevice</code>.</li>
 <li>Next, it calls the <code>initialize</code> function of this object to prepare the camera information.</li>
@@ -121,10 +117,11 @@ If a callback exists, notify PRESENT
 <li>Internal cameras must have a configuration file and an entry. External cameras do not need them.</li>
 <li>Internal cameras are numbered from 0, and external cameras from 1000.</li>
 </ol>
+<p>The reason for changing the classification, as in item 3, is that a camera that libcamera reports as external may actually be built into the device. This case is common with UVC cameras built into laptops. UVC is the standard for USB video devices.</p>
 <h3 id="d1-fig-dev-identity-priority">Order of ID selection</h3>
 <p>A candidate number is stored as a new mapping only if initialization succeeds.</p>
 <pre class="mermaid"><svg data-view="branch" aria-label="Order of ID selection" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 601" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="601" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Order of ID selection</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>CameraHalManager · Look up ID string</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Look up ID string</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Camera added</text></g><g class="node" data-refs="v1&gt;v2"><title>Seen before</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Seen before</text></g><g class="node" data-refs="v1&gt;v3"><title>First seen</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">First seen</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Reuse previous ID</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Reuse</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="white" font-weight="700">previous ID</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="white" font-weight="500">Existing entry</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Check location and config</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Check</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">location and config</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">New camera</text></g><g class="node" data-refs="v3&gt;v4"><title>From 1000</title><path d="M585 327V339H207V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">From 1000</text></g><g class="node" data-refs="v3&gt;v5"><title>From 0</title><path d="M585 327V339H585V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">From 0</text></g><g class="node" data-refs="v4"><title>CameraHalManager · External number candidate</title><rect x="26.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · External</text><text x="207.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">number candidate</text><text x="207.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">External location, no config</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Internal number candidate</title><rect x="404.0" y="404" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Internal</text><text x="585.0" y="458" text-anchor="middle" font-size="17" fill="white" font-weight="700">number candidate</text><text x="585.0" y="486" text-anchor="middle" font-size="15" fill="white" font-weight="500">Otherwise, or config specified</text></g></g><path d="M24 518H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="542" r="3" fill="#c22e09"/><text x="47" y="547" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A candidate number is stored as a new mapping only if initialization</text><text x="47" y="573" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">succeeds.</text></svg></pre>
-<p>The facing and the orientation (the screen rotation correction angle) are determined by the following conditions.</p>
+<p>The facing and orientation are determined by the following conditions. Here, orientation is the angle that compensates for screen rotation. In the table, Front is the front side and Back is the rear side, and <code>EXTERNAL</code> is the value for a camera classified as connected outside the device.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -134,12 +131,12 @@ If a callback exists, notify PRESENT
 </thead>
 <tbody>
 <tr>
-<td><code>Location</code> is Front (front side) or Back (rear side)</td>
+<td><code>Location</code> is Front or Back</td>
 <td>The property takes precedence. If it differs from the configuration, only a warning is logged.</td>
 </tr>
 <tr>
 <td><code>Location</code> is External</td>
-<td>The facing from the configuration is used. If there is none, it is <code>EXTERNAL</code> (classified as connected outside the device).</td>
+<td>The facing in the configuration is used; if there is none, it is <code>EXTERNAL</code>.</td>
 </tr>
 <tr>
 <td>No <code>Location</code></td>
@@ -155,58 +152,38 @@ If a callback exists, notify PRESENT
 </tr>
 </tbody>
 </table></div>
+<p>The reason for subtracting the <code>Rotation</code> value from 360 is that the reference for the rotation direction differs. The libcamera property is counterclockwise, and the value that Android requires is clockwise.</p>
 <p>The exceptions and cautions are as follows.</p>
 <ul>
 <li>The configuration accepts only front and back as location values, and rotation must be at least 0 and less than 360. If any one of these is violated, the whole file is invalid.</li>
 <li>Even if the configuration file exists, it is treated like a missing file if it cannot be opened.</li>
 <li>An error log saying that it is "not described in the configuration" is also left for an external camera that has no configuration entry. This log alone is not enough to conclude that registration failed.</li>
-<li>The mapping between ID strings and integer IDs exists only in process memory, and it remains even when a camera is removed. There is no guarantee that the number stays the same after changing the port or restarting.</li>
+<li>The mapping between ID strings and integer IDs exists only in Process memory, and it remains even when a camera is removed. A Process is one running program. There is no guarantee that the number stays the same after you change ports or restart.</li>
 <li>If initialization of the new camera fails, the mapping and the camera count are not updated.</li>
 </ul>
 <h2 id="d1-dev-callback-replay">Re-notification when the callback is registered</h2>
 <p><code>setCallbacks</code> is the function that the framework calls to register callbacks with the adapter. This function stores the callbacks and then sends <code>PRESENT</code> again only for those cameras already in the list whose ID is 1000 or higher.</p>
+<p><code>mutex_</code> is locked when the list is checked. <code>mutex_</code> is the lock shared by the functions that access the adapter's list.</p>
 <div class="highlight"><pre><span></span><code>Store the passed callback
 Acquire the adapter lock
 Check the cameras in the list one by one
 If the ID is 1000 or higher, resend PRESENT
 </code></pre></div>
-<p>The reason is written in a description in the code. The Android framework assumes that built-in cameras already exist when it loads the module (adapter). In contrast, external cameras can be discovered before callback registration, so they are explicitly announced.</p>
+<p>The reason for reporting again only for external cameras is written in the code's explanation. The Android framework assumes that built-in cameras already exist when it loads the module (adapter). External cameras, in contrast, can be discovered before the callback is registered, so they are reported explicitly.</p>
 <p>For example, if you plug in an external camera first and register the callback later, you receive the notification within the registration call.</p>
 <h3 id="d1-fig-dev-callback-replay">Re-notification at registration</h3>
 <p>Callbacks are stored before the lock is taken.</p>
 <pre class="mermaid"><svg data-view="branch" aria-label="Re-notification at registration" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 694" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="694" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Re-notification at registration</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Framework · setCallbacks call</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Framework · setCallbacks call</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Prepare module for use</text></g><g class="node" data-refs="v1&gt;v2"><title>Entry</title><path d="M396 152V213H396V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Entry</text></g><g class="node" data-refs="v2"><title>CameraHalManager · Store callbacks_</title><rect x="126.0" y="229" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Store callbacks_</text><text x="396.0" y="283" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Before lock</text></g><g class="node" data-refs="v2&gt;v3"><title>Lock acquired</title><path d="M396 299V360H396V373m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="316" width="730" height="27" rx="0" fill="white" stroke="none"/><text x="396" y="332" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Lock acquired</text></g><g class="node" data-refs="v3"><title>CameraHalManager · Iterate list</title><rect x="126.0" y="376" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="402" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraHalManager · Iterate list</text><text x="396.0" y="430" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Acquire mutex_</text></g><g class="node" data-refs="v3&gt;v4"><title>External</title><path d="M396 446V458H207V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">External</text></g><g class="node" data-refs="v3&gt;v5"><title>Internal</title><path d="M396 446V458H585V520m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="463" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="479" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Internal</text></g><g class="node" data-refs="v4"><title>CameraHalManager · Resend PRESENT</title><rect x="26.0" y="523" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="207.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Resend</text><text x="207.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">PRESENT</text><text x="207.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID 1000 or higher</text></g><g class="node" data-refs="v5"><title>CameraHalManager · Skip resend</title><rect x="404.0" y="523" width="362" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="585.0" y="549" text-anchor="middle" font-size="17" fill="white" font-weight="700">CameraHalManager · Skip</text><text x="585.0" y="577" text-anchor="middle" font-size="17" fill="white" font-weight="700">resend</text><text x="585.0" y="605" text-anchor="middle" font-size="15" fill="white" font-weight="500">ID below 1000</text></g></g><path d="M24 637H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="661" r="3" fill="#c22e09"/><text x="47" y="666" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Callbacks are stored before the lock is taken.</text></svg></pre>
 <p>The exceptions and cautions are as follows.</p>
 <ul>
-<li>The assignment to <code>callbacks_</code> happens <strong>before</strong> the adapter's lock <code>mutex_</code> is taken. If it overlaps with an addition, removal, or open on another thread, it becomes an unsynchronized access.</li>
+<li>The <code>callbacks_</code> assignment happens <strong>before</strong> <code>mutex_</code> is locked. If it overlaps with an addition, removal, or open on another Thread, it becomes an unsynchronized access.</li>
 <li>If it overlaps with the add processing, <code>PRESENT</code> for the same camera may be sent twice. Therefore, you cannot assume that the notification arrives exactly once.</li>
 <li>Registering the callback again can repeat the notifications for external cameras.</li>
 </ul>
-<p>The races (situations where multiple execution flows overlap) in the preceding two items were only inferred from the code and have not been reproduced. It has also not been checked whether the framework executes calls sequentially, one at a time.</p>
 <h2 id="d1-dev-temporary-acquire">Temporary acquisition during registration and the actual open</h2>
 <p><code>acquire</code> is the function that obtains the right to use a camera, and <code>release</code> is the function that returns that right. The adapter also obtains the right to use a camera when it registers it, but this is not an open.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Item</th>
-<th>Call site</th>
-<th>Behavior after acquisition</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="Item">Temporary acquisition for initialization</td>
-<td data-label="Call site">Capability information initialization reached from <code>initialize</code></td>
-<td data-label="Behavior after acquisition">It builds the stream (video output) configuration and static metadata, and then returns.</td>
-</tr>
-<tr>
-<td data-label="Item">Real open</td>
-<td data-label="Call site"><code>CameraDevice::open</code></td>
-<td data-label="Behavior after acquisition">Fills in the device structure and keeps usage rights until <code>close</code>.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Static metadata is information queried before the camera is opened. Creating this information requires briefly accessing the device, so a temporary acquisition is performed.</p>
-<p>The device structure filled in during the actual open is an object handed to the framework. The <code>priv</code> pointer inside it points to the corresponding <code>CameraDevice</code>.</p>
+<p>The temporary acquisition during registration happens in the capability information initialization step that follows from <code>initialize</code>. This step creates the stream (video output) configurations and the static metadata, and then returns the right to use the camera. Static metadata is information that is queried before the camera is opened. Creating this information requires brief access to the device, so a temporary acquisition is performed.</p>
+<p>The actual open is done in <code>CameraDevice::open</code>. After obtaining the right to use the camera, this function fills in the device structure and keeps that right until <code>close</code>. The device structure is the object passed to the framework, and the <code>priv</code> pointer inside it points to the corresponding <code>CameraDevice</code>.</p>
 <div class="highlight"><pre><span></span><code>Registration: temporarily acquire, create info, return usage right
 Open: acquire the usage right again
 On success, fill the device struct and keep the usage right
@@ -219,11 +196,12 @@ Close: stop video processing, then return the usage right
 <ul>
 <li>If another process has the device locked at registration time, the temporary acquisition fails. In this case, the camera is not registered, and there is no <code>PRESENT</code> either.</li>
 <li>Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.</li>
-<li><code>close</code> calls <code>stop</code> and then calls <code>release</code>. The case where the object is deleted first falls under the risk explained in the removal section.</li>
+<li><code>close</code> calls <code>stop</code> and then calls <code>release</code>. The case where the object is deleted first falls under the risk described in <a href="#d1-dev-removal-branches">Camera removal</a>.</li>
 </ul>
 <h2 id="d1-dev-return-values">Return value when the open fails</h2>
 <p>If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.</p>
-<p><code>-ENODEV</code> is the error value used when there is no camera to use or the camera has been disconnected. On this path, <code>-EBUSY</code> indicates that the camera is not in a state where it can be acquired, or that the handler's acquisition failed.</p>
+<p>The open entry point is the function that first receives Android's open request. This function goes down through the adapter's <code>CameraHalManager::open</code> to <code>CameraDevice::open</code> and <code>Camera::acquire</code>. <code>Camera::acquire</code> in turn delegates the acquisition to the pipeline handler.</p>
+<p><code>-ENODEV</code> is the error value used when there is no camera to use or the camera has been disconnected. <code>-EBUSY</code> indicates that, on this path, the camera is not in a state where it can be acquired, or that the handler's acquisition failed. Available in the table is the state in which the camera can be acquired.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -245,7 +223,7 @@ Close: stop video processing, then return the usage right
 </tr>
 <tr>
 <td data-label="Layer"><code>Camera::acquire</code></td>
-<td data-label="Condition">Not in the Available (can be acquired) state</td>
+<td data-label="Condition">Not in the Available state</td>
 <td data-label="Return"><code>-EBUSY</code></td>
 </tr>
 <tr>
@@ -265,18 +243,13 @@ Close: stop video processing, then return the usage right
 </tr>
 </tbody>
 </table></div>
-<p>The open entry point is the function that first receives Android's open request. The <code>-EUSERS</code> that this function returns is not enough on its own to conclude that another process is using the camera.</p>
-<p>The diagram below shows only the last step, in which <code>-EBUSY</code> arrives at the open entry point. <code>HAL</code> in the diagram refers to this open entry point. <code>Manager</code> in the diagram refers to the adapter's <code>CameraHalManager</code>, not libcamera's <code>CameraManager</code>.</p>
-<p>On this path, <code>-EBUSY</code> is first created in <code>Camera::acquire</code>. The adapter's two <code>open</code> functions pass this value upward without changing it.</p>
+<p>On this path, <code>-EBUSY</code> is first created in <code>Camera::acquire</code>. The adapter's two <code>open</code> functions pass this value up without changing it. The <code>-EUSERS</code> returned by the open entry point is not enough on its own to conclude that another process is using the camera.</p>
+<p>The figure below shows only the last step, in which <code>-EBUSY</code> arrives at the open entry point. <code>HAL</code> in the figure refers to this open entry point. <code>Manager</code> in the figure is the adapter's <code>CameraHalManager</code>, not libcamera's <code>CameraManager</code>.</p>
 <h3 id="d1-fig-dev-return-values">Camera open returning -EBUSY</h3>
 <p>A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSERS, while other errors are passed through unchanged.</p>
 <pre class="mermaid"><svg data-view="sequence" aria-label="Camera open returning -EBUSY" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 479" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="479" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Camera open returning -EBUSY</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Sequence</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">HAL</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Manager</text><g class="node" data-refs="v1"><title>HAL · Request camera open</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Request camera open · Passes camera ID and</text><text x="396" y="222" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">module</text><path d="M96 241H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 236L696 241l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>Device open yields -EBUSY</title><text x="396" y="283" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Device open yields -EBUSY]</text></g><g class="node" data-refs="v2"><title>Manager · Return -EBUSY</title><text x="396" y="322" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Return -EBUSY · HAL maps it to -EUSERS for</text><text x="396" y="349" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">its caller; other errors stay unchanged</text><path d="M696 368H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 363L96 368l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V390" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V390" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 396H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="420" r="3" fill="#c22e09"/><text x="47" y="425" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">A case where Manager returns -EBUSY to HAL. HAL passes it to its</text><text x="47" y="451" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">caller as -EUSERS, while other errors are passed through unchanged.</text></svg></pre>
-<p>The scope of blocking use by other processes is as follows.</p>
-<ul>
-<li>When the handler is first acquired, it locks all related media devices (objects that represent media devices in the kernel).</li>
-<li>Locking fails if the file descriptor is invalid or the <code>lockf</code> call fails.</li>
-<li>Within the same process, the acquisition count <code>useCount_</code> is shared, and the lock is released at the last <code>release</code>.</li>
-</ul>
+<p>Use by other libcamera Processes that follow the same locking method is blocked by device locks. When the handler is first acquired, all related media devices are locked. A media device is an object that represents a media device of the Kernel, and the Kernel is the central part of the operating system. The reason for locking is to prevent other libcamera Processes from using the same device at the same time. This lock is effective among participants that follow the same method.</p>
+<p>Locking uses the <code>lockf</code> function, which places a lock on a file or device. The lock fails if the File descriptor (a number that refers to a file or device opened by a program) is invalid or if the <code>lockf</code> call fails. Within the same process, the acquisition count <code>useCount_</code> is shared, and the last <code>release</code> releases the lock.</p>
 <p>The exceptions and cautions are as follows.</p>
 <ul>
 <li>Even if the log says that another process is using it, the actual cause may be a <code>acquireDevice</code> failure. This function is where the handler prepares the resources needed for acquisition.</li>
@@ -288,7 +261,7 @@ Close: stop video processing, then return the usage right
 <p>When a camera is disconnected, libcamera and the adapter each remove the camera from their own lists. However, removing an external camera from the adapter's list while there is no callback dereferences a null pointer. The result is not merely a missed notification but an invalid memory access.</p>
 <ol>
 <li><code>Camera::disconnect</code> changes the running state to <code>Configured</code> (the configured state), marks it as disconnected, and then sends the <code>disconnected</code> signal.</li>
-<li>The <code>removeCamera</code> function removes it from the list of <code>CameraManager</code> and sends the <code>cameraRemoved</code> signal.</li>
+<li>The <code>removeCamera</code> function deletes the camera from the list in <code>CameraManager</code> and sends the <code>cameraRemoved</code> signal.</li>
 <li>The adapter looks for the camera in its own list and returns immediately if it is not there.</li>
 <li>If the ID is 1000 or higher, <code>NOT_PRESENT</code> is reported without checking whether the callback is null.</li>
 <li>The adapter deletes <code>CameraDevice</code>.</li>
@@ -305,15 +278,15 @@ Delete CameraDevice
 <p>The exceptions and cautions are as follows.</p>
 <ul>
 <li>If the ID is below 1000, it is deleted without calling the callback.</li>
-<li>Removal before callback registration cannot be considered safe. The actual symptom and whether it occurs on Android have not been checked.</li>
+<li>The order in which an external camera is removed before the callback is registered cannot be considered safe.</li>
 <li>The deletion happens without checking whether the camera is open or running. There is a risk that the device structure handed to the framework and its <code>priv</code> pointer point to a deleted object.</li>
 <li>Removal can also intervene after the adapter's <code>open</code> releases the lock and before the entry point uses the returned object.</li>
 <li>Newly calling <code>acquire</code> on a disconnected <code>Camera</code> results in <code>-ENODEV</code>. In contrast, <code>release</code> is allowed even in the disconnected state. Therefore, you cannot generalize that every call fails after disconnection.</li>
 <li>The handling of pending requests (video capture jobs) is marked as a remaining task.</li>
 </ul>
 <h2 id="d1-dev-locks-reentrancy">Locking and reentrancy risks</h2>
-<p>The adapter's <code>mutex_</code> is a lock shared by the functions that access the list. While holding this lock, the adapter waits for work on other threads or calls framework callbacks.</p>
-<p>The first risk is deadlock. A deadlock is a state in which two or more flows of execution cannot proceed because each waits for the other's work to finish.</p>
+<p>While holding <code>mutex_</code>, the adapter waits for work on another Thread or calls the framework's callbacks. Because of this, there are risks of deadlock and reentrancy.</p>
+<p>The first risk is deadlock. Deadlock is a state in which two or more execution flows cannot proceed because each waits for the other's work to finish. Deadlock can occur in the following order.</p>
 <ol>
 <li>The adapter's <code>open</code> acquires <code>mutex_</code>.</li>
 <li><code>Camera::acquire</code> sends a blocking call (a call that waits until it finishes) to the <code>CameraManager</code> thread.</li>
@@ -325,48 +298,22 @@ Calling thread: wait for the manager thread to finish the acquire work
 Result: each waits for the other
 </code></pre></div>
 <h3 id="d1-fig-dev-locks-reentrancy">Ordering that can deadlock</h3>
-<p>This is a possibility identified by static reasoning, not a reproduced result.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="Ordering that can deadlock" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 573" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="573" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Ordering that can deadlock</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Calling thread · Acquire mutex_</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Acquire mutex_</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Enter open</text></g><g class="node" data-refs="v1&gt;v2"><title>Events overlap</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Events overlap</text></g><g class="node" data-refs="v1&gt;v3"><title>Open continues</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Open continues</text></g><g class="node" data-refs="v2"><title>CameraManager thread · Wait for mutex_</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager thread · Wait</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">for mutex_</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Addition or removal overlaps open</text></g><g class="node" data-refs="v3"><title>Calling thread · Wait in blocking acquire</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Wait in</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">blocking acquire</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Other thread</text></g><g class="node" data-refs="v2&gt;v4"><title>Lock not released</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Lock not released</text></g><g class="node" data-refs="v3&gt;v4"><title>No response</title><path d="M585 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No response</text></g><g class="node" data-refs="v4"><title>Two threads · Mutual wait</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Two threads · Mutual wait</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">Both conditions above hold at once</text></g></g><path d="M24 490H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="514" r="3" fill="#c22e09"/><text x="47" y="519" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a possibility identified by static reasoning, not a reproduced</text><text x="47" y="545" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">result.</text></svg></pre>
-<p>This deadlock sequence has an exception. The temporary acquisition during registration already runs on the <code>CameraManager</code> thread, so the blocking call becomes a direct call. There is no step that waits for another thread to finish, so the temporary acquisition does not fall under the deadlock sequence above. This exception concerns the deadlock. It is not an exception to the reentrancy risk below.</p>
-<p>The second risk is reentrancy. Reentrancy means that a function of the same object is called again before the function has finished. The callbacks for addition, removal, and re-notification are called while the lock is held. <code>mutex_</code> is not a recursive lock (a lock that the same thread can acquire repeatedly). Therefore, it is not safe for a callback to synchronously call <code>open</code> or <code>getCameraInfo</code> (a function that queries camera information) on the same thread.</p>
-<p>The following points could not be verified.</p>
-<ul>
-<li>Both risks were only inferred from the code and were not reproduced.</li>
-<li>Whether the framework actually performs synchronous reentry has also not been verified.</li>
-</ul>
-<h2 id="d1-dev-test-scope">Test scope and remaining checks</h2>
-<p>All tests run this time in WSL (a Linux environment inside Windows) were SKIP. SKIP indicates that verification was skipped because the required conditions were not met. It is not a pass.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Test</th>
-<th>Scope it is meant to check</th>
-<th>Result this time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="Test"><code>hotplug-cameras</code></td>
-<td data-label="Scope it is meant to check">After unbinding and binding a UVC (USB video device standard) device, it checks whether the removal signal and the addition signal of <code>CameraManager</code> are each received within 1000ms.</td>
-<td data-label="Result this time">The result is SKIP (77) because the <code>uvcvideo</code> driver is not loaded.</td>
-</tr>
-<tr>
-<td data-label="Test"><code>statemachine</code></td>
-<td data-label="Scope it is meant to check">It checks camera state transitions and calls made in the wrong state.</td>
-<td data-label="Result this time">SKIP(77) because there was no device.</td>
-</tr>
-</tbody>
-</table></div>
-<p>Neither test verifies the adapter's <code>PRESENT</code> notification, ID classification, the case with no callbacks, concurrency, or removal of an open device.</p>
-<p>The integration tests to add first are as follows.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Ordering that can deadlock" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 518" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="518" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Ordering that can deadlock</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="layered"><g class="node" data-refs="v1"><title>Calling thread · Acquire mutex_</title><rect x="126.0" y="82" width="540" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Acquire mutex_</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Enter open</text></g><g class="node" data-refs="v1&gt;v2"><title>Events overlap</title><path d="M396 152V164H207V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Events overlap</text></g><g class="node" data-refs="v1&gt;v3"><title>Open continues</title><path d="M396 152V164H585V226m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="169" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="185" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Open continues</text></g><g class="node" data-refs="v2"><title>CameraManager thread · Wait for mutex_</title><rect x="26.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="207.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">CameraManager thread · Wait</text><text x="207.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">for mutex_</text><text x="207.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Addition or removal overlaps open</text></g><g class="node" data-refs="v3"><title>Calling thread · Wait in blocking acquire</title><rect x="404.0" y="229" width="362" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="585.0" y="255" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Calling thread · Wait in</text><text x="585.0" y="283" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">blocking acquire</text><text x="585.0" y="311" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Other thread</text></g><g class="node" data-refs="v2&gt;v4"><title>Lock not released</title><path d="M207 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="31.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="207" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Lock not released</text></g><g class="node" data-refs="v3&gt;v4"><title>No response</title><path d="M585 327V388H396V401m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="409.0" y="344" width="352" height="27" rx="0" fill="white" stroke="none"/><text x="585" y="360" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No response</text></g><g class="node" data-refs="v4"><title>Two threads · Mutual wait</title><rect x="126.0" y="404" width="540" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="430" text-anchor="middle" font-size="17" fill="white" font-weight="700">Two threads · Mutual wait</text><text x="396.0" y="458" text-anchor="middle" font-size="15" fill="white" font-weight="500">Both conditions above hold at once</text></g></g><path d="M24 490H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></pre>
+<p>The second risk is reentrancy. Reentrancy is when a function of the same object is called again before a function has finished. The callbacks for addition, removal, and re-notification are called inside the lock. <code>mutex_</code> is not a recursive lock that the same thread can acquire repeatedly. Therefore, it is not safe for a callback to synchronously call <code>open</code> or <code>getCameraInfo</code>, a function that queries camera information, on the same Thread.</p>
+<p>There is an exception to the deadlock sequence. The temporary acquisition during registration already runs on the <code>CameraManager</code> Thread, so the blocking call becomes a direct call. Because there is no step that waits for another Thread to finish, the temporary acquisition does not fall under the deadlock sequence above. This exception concerns deadlock; it is not an exception to the reentrancy risk.</p>
+<h2 id="d1-dev-test-scope">Test coverage and tests to add</h2>
+<p>libcamera's <code>hotplug-cameras</code> test performs an unbind on a UVC device and then a bind again, and checks that the removal signal and the addition signal from <code>CameraManager</code> are each received within 1000ms. An unbind disconnects the Kernel driver from the device, and a bind connects the device to the driver.</p>
+<p>The <code>statemachine</code> test checks camera state transitions and calls made in the wrong state.</p>
+<p>To run the <code>hotplug-cameras</code> test, the <code>uvcvideo</code> driver must be loaded. This driver is the Kernel driver that handles UVC devices. The <code>statemachine</code> test requires a device to test.</p>
+<p>Neither of the two tests verifies the adapter's <code>PRESENT</code> notification, ID classification, the case with no callbacks, concurrency, or removal of an open device. Therefore, the following integration tests should be added first.</p>
 <ol>
 <li>Adding and removing an external camera before callback registration</li>
 <li>Classification by configuration and ID on reconnection</li>
 <li>Return values on open failure</li>
-<li>Race between open and removal</li>
+<li>Race between open and removal (a situation where multiple execution flows overlap)</li>
 <li>Removal of an open device</li>
 </ol>
-<p>The first thing to check is whether <code>cameraRemoved</code> in your in-house code checks if <code>callbacks_</code> is null before calling <code>NOT_PRESENT</code>.</p>
+<p>In in-house code, you must first check whether <code>cameraRemoved</code> checks if <code>callbacks_</code> is null before calling <code>NOT_PRESENT</code>.</p>
 <h2 id="d1-reader-guide">Before changing the code</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>

@@ -4,9 +4,9 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Vendor Handler Adoption Criteria and Fixes for Undetected Devices</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A vendor handler is processing code that takes charge of the vendor's camera device and configures it as a camera. It runs inside libcamera, an open source library that handles cameras. This part explains the conditions for judging the adoption successful, what to check when the device is not recognized, and when the device is released.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A vendor handler is the processing code that takes charge of the vendor's camera device and configures it as a camera. It runs inside libcamera, an open source library that handles cameras. The explanation is meant to let you determine the conditions for considering the adoption successful, what to check when the device is not recognized, and when the device is returned.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, pipeline handler, Kernel, ID, and 17 others</summary>
+<summary>Terms in this document: libcamera, pipeline handler, Kernel, ID, and 15 others</summary>
 <ul>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
@@ -15,17 +15,15 @@
 <li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
 <li><strong>Environment variable</strong>: A setting passed to a program as a name and a value when the program is run.</li>
 <li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
-<li><strong>vimc</strong>: A virtual media driver used for testing without a physical camera.</li>
-<li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
-<li><strong>WSL</strong>: A Microsoft feature that lets users run a Linux environment and its programs within Windows.</li>
-<li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
 <li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>Secure execution environment</strong>: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.</li>
 <li><strong>Inheritance</strong>: A C++ method of creating a new class that takes on the functionality of an existing class.</li>
 <li><strong>Macro</strong>: A name in C++ that is replaced with predefined code before compilation.</li>
+<li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
 <li><strong>Hardware revision</strong>: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.</li>
 <li><strong>Regular expression</strong>: A notation that uses symbols to describe the shape of the string you want to find.</li>
+<li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
 <li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>Shared pointer</strong>: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.</li>
 <li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
@@ -33,131 +31,82 @@
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
 <h2 id="d1-handler-basics">The flow from a device to a camera</h2>
-<p>To judge whether this applies, you need to know how the manager, factory, handler, and device are related. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is <code>CameraManager</code>.</p>
+<p>To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is <code>CameraManager</code>.</p>
 <p>A handler is in charge of processing that differs by device type. Its formal name is pipeline handler. A factory creates a new handler of a set name. If a factory is registered, the handler can be created, but this does not mean that it has found a device to manage.</p>
-<p>The manager picks a factory and creates a new handler. It then calls the handler's <code>match()</code>. <code>match()</code> is a function that finds the device for the handler to manage and tries to configure a camera.</p>
-<p>Here, a device means a media device provided by the Kernel, the central part of the operating system. A handler acquires the device it will use. Acquiring means reserving the device for its own exclusive use so that other handlers skip it.</p>
+<p>The manager selects a factory, creates a new handler, and then calls <code>match()</code>. <code>match()</code> is the function that finds the devices the handler will take charge of and tries to configure cameras.</p>
+<p>Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.</p>
 <p>If <code>match()</code> returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.</p>
-<h3 id="d1-handler-basics-part-1">What normal looks like</h3>
+<h3 id="d1-handler-basics-part-1">Normal appearance and how to check</h3>
 <p>If everything is normal, the log keeps a record that the vendor handler was tried and a record of success, and the expected ID appears in the camera list. A log is a record of actions that a program leaves. An ID is a name that distinguishes one camera.</p>
 <p>The check uses a command-line program called <code>cam</code>. The command below turns on logging at the <code>DEBUG</code> level, which also records internal behavior, prints the camera list, and then shows the Exit code. The Exit code is the number that a program returns when it finishes.</p>
 <p><code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></p>
 <p>The <code>Found</code> log means that the handler was tried. It does not mean that a device was found. Confirm success with the <code>matched</code> log and the camera list under <code>Available cameras:</code>.</p>
 <h3 id="d1-handler-basics-part-2">When there is no record of an attempt</h3>
-<p>Even if you received a delivery with the vendor handler included in the build, the acceptance inspection log may show no trace of an attempt. A build is the process of turning source code into executables and libraries. In this case, check the preference list of the test environment first, before suspecting a device defect. The preference list is a setting that defines the names and order of the handlers to try.</p>
+<p>Even if you received a delivery with the vendor handler included in the build, the log may show no record of an attempt. A build is the process of turning source code into executables and libraries.</p>
+<p>In this case, first check the preference list of the test environment before looking for a device fault. The preference list is a setting that defines the names and order of the handlers to try. This is because handlers that are not on the list are not tried.</p>
 <h2 id="d1-same-exit-code">A pass verdict for which the Exit code alone is not enough</h2>
-<p>This is an experiment to check whether Exit code 0 alone is enough to judge a run as normal. Usually, 0 means that the program finished without errors. However, all five runs ended with 0, yet the handlers they tried differed from one another.</p>
-<p>The experiment used the environment variable <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>. An environment variable is a setting passed to a program as a name and a value when it runs, and this variable specifies the preference list.</p>
-<h3 id="d1-same-exit-code-part-1">How to run</h3>
-<ol>
-<li>Use a <code>cam</code> executable that you built yourself. This chapter does not cover how to build it.</li>
-<li>Run the commands in the table below in order from the top. Each command sets the environment variable anew.</li>
-<li>For each run, record the <code>Found</code> logs, the <code>matched</code> logs, the list under <code>Available cameras:</code>, and the exit code.</li>
-</ol>
-<p>Each row of the table is one run. 'Observed attempts' are the handlers confirmed in the log, and 'Cameras' is the list of cameras that was printed. <code>uvcvideo</code> is the handler in charge of USB video class cameras. <code>vimc</code> is the name of a virtual media driver used for testing without a real camera; in the table, it refers to the handler with the same name.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
+<p>When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.</p>
+<p>We recommend including <strong>camera ID list</strong> in the acceptance criteria, along with the exit code.</p>
+<h3 id="d1-same-exit-code-part-1">How to test by changing the preference list</h3>
+<p>The preference list can be specified with the Environment variable <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>. An Environment variable is a setting passed as a name and a value when a program is run.</p>
+<p>In the command below, <code>uvcvideo</code> is the handler for USB video class cameras. <code>vimc</code> is the handler for a virtual media driver used for testing without a real camera. A driver is software that the Kernel uses to operate hardware. <code>invalid</code> is a value for testing a name that is not registered.</p>
+<p>The left column of the table is the command to run, and the right column is the expected range of attempts. Run them in order from the top. The two handlers must be included in the build to be tried.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
-<th>Order</th>
 <th>Command</th>
-<th>Observed attempts</th>
-<th>Cameras</th>
-<th>Exit code</th>
+<th>Expected range of attempts</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="Order">1</td>
-<td data-label="Command"><code>unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="Observed attempts">Registered uvcvideo, vimc</td>
-<td data-label="Cameras">None</td>
-<td data-label="Exit code">0</td>
+<td><code>unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>All registered handlers if the configuration file has no list</td>
 </tr>
 <tr>
-<td data-label="Order">2</td>
-<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="Observed attempts">No attempt logs</td>
-<td data-label="Cameras">None</td>
-<td data-label="Exit code">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>No attempt</td>
 </tr>
 <tr>
-<td data-label="Order">3</td>
-<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="Observed attempts">uvcvideo</td>
-<td data-label="Cameras">None</td>
-<td data-label="Exit code">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td><code>uvcvideo</code></td>
 </tr>
 <tr>
-<td data-label="Order">4</td>
-<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="Observed attempts">vimc, uvcvideo, uvcvideo</td>
-<td data-label="Cameras">None</td>
-<td data-label="Exit code">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>Order: <code>vimc</code>, <code>uvcvideo</code>, <code>uvcvideo</code></td>
 </tr>
 <tr>
-<td data-label="Order">5</td>
-<td data-label="Command"><code>LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="Observed attempts">Registered uvcvideo, vimc</td>
-<td data-label="Cameras">None</td>
-<td data-label="Exit code">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>The list in the configuration file if there is one; otherwise, all registered handlers</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="d1-same-exit-code-part-2">Meaning of the result and what to do</h3>
-<p>In the unfiltered log output, the camera list was empty in all five runs. The <code>matched</code> log also never appeared. Therefore, we interpret that no <code>match()</code> succeeded in these runs.</p>
-<p>For adoption testing, we recommend including the <strong>camera ID list</strong> in the pass criteria along with the exit code.</p>
-<h3 id="d1-same-exit-code-part-3">Limitations of this experiment</h3>
-<p>'Category' is the kind of limitation, and 'Description' explains it. <code>WSL</code> is a feature that runs Linux inside Windows. <code>RkISP1</code> is the name of the image processing hardware (ISP) found in some Rockchip chips and others, and of its driver. A handler with the same name exists.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Item</th>
-<th>Details</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Execution environment</td>
-<td>WSL Ubuntu with no physical camera.</td>
-</tr>
-<tr>
-<td>What cannot be compared</td>
-<td>It was not confirmed whether the number of cameras changes with the list.</td>
-</tr>
-<tr>
-<td>What was not recorded</td>
-<td>The state of the configuration files was not recorded separately.</td>
-</tr>
-<tr>
-<td>Not tested</td>
-<td>RkISP1 and actual vendor devices were not run.</td>
-</tr>
-</tbody>
-</table></div>
+<p>For each run, write down the <code>Found</code> log, the <code>matched</code> log, the list under <code>Available cameras:</code>, and the Exit code.</p>
+<p>If the <code>matched</code> log never appears, interpret this as meaning that no <code>match()</code> succeeded. In this case, do not judge it as a pass even if the Exit code is 0.</p>
+<h3 id="d1-same-exit-code-part-3">Cautions when recording results</h3>
+<p>The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.</p>
 <h2 id="d1-preferred-list">Scope of attempts set by the preference list</h2>
 <p>What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, <strong>the scope of attempts itself narrows to the list.</strong></p>
-<p>The list is specified with the environment variable <code>LIBCAMERA_PIPELINES_MATCH_LIST</code> or the <code>pipelines_match_list</code> entry in the configuration file. If the environment variable has a value, it takes precedence over the list in the configuration file. In the normal case, either no list is used or the list contains the registered name of the vendor handler.</p>
+<p>The list is specified with the Environment variable <code>LIBCAMERA_PIPELINES_MATCH_LIST</code> or the <code>pipelines_match_list</code> item in the configuration file. If the Environment variable has a value, it takes priority over the list in the configuration file.</p>
+<p>In the normal case, either no list is used, or the list contains the registered name of the vendor handler.</p>
 <h3 id="d1-fig-preferred-list">Factory attempt order</h3>
-<p>If a list exists, only the names in the list are tried. On either path, match() must return false before moving to the next target. The repetition on true is a result of reading the source and was not observed by execution.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="Factory attempt order" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1019" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1019" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Factory attempt order</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="return-map"><g class="node" data-refs="v1"><title>Manager · Check the preference list value.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · A / Check the preference list value.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Manager start</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>List exists</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">List exists</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>No list</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No list</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to C</text></g><g class="node" data-refs="v2"><title>Manager · Find the next name in the list.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / Find the next name in the list.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">List value set</text></g><path d="M144.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v2"><title>Skip unknown name</title><rect x="24" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Skip unknown name</text><text x="144.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to B</text></g><path d="M396.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v4"><title>Known name</title><rect x="276" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Known name</text><text x="396.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><path d="M648.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v5"><title>No names left</title><rect x="528" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No names left</text><text x="648.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><g class="node" data-refs="v3"><title>Manager · Pick the next registered factory.</title><rect x="24" y="424" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="450" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / Pick the next registered factory.</text><text x="396.0" y="478" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">No list value</text></g><path d="M207.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v4"><title>Factory present</title><rect x="24" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Factory present</text><text x="207.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><path d="M585.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v5"><title>No factories left</title><rect x="402" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No factories left</text><text x="585.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><g class="node" data-refs="v4"><title>Manager · Create a new handler with the selected factory, then call match().</title><rect x="24" y="595" width="744" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="621" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / Create a new handler with the selected factory, then call</text><text x="396.0" y="649" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">match().</text><text x="396.0" y="677" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Factory selection</text></g><path d="M144.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v4"><title>Repeat if true</title><rect x="24" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Repeat if true</text><text x="144.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to D</text></g><path d="M396.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v2"><title>false, list exists</title><rect x="276" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, list exists</text><text x="396.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to B</text></g><path d="M648.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v3"><title>false, no list</title><rect x="528" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, no list</text><text x="648.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to C</text></g><g class="node" data-refs="v5"><title>Manager · End the search.</title><rect x="24" y="794" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="820" text-anchor="middle" font-size="17" fill="white" font-weight="700">E / End the search.</text><text x="396.0" y="848" text-anchor="middle" font-size="15" fill="white" font-weight="500">No targets left</text></g></g><path d="M24 884H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="908" r="3" fill="#c22e09"/><text x="47" y="913" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">If a list exists, only the names in the list are tried. On either path,</text><text x="47" y="939" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">match() must return false before moving to the next target. The repetition</text><text x="47" y="965" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">on true is a result of reading the source and was not observed by</text><text x="47" y="991" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">execution.</text></svg></pre>
+<p>If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Factory attempt order" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 967" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="967" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Factory attempt order</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="return-map"><g class="node" data-refs="v1"><title>Manager · Check the preference list value.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · A / Check the preference list value.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Manager start</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>List exists</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">List exists</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>No list</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No list</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to C</text></g><g class="node" data-refs="v2"><title>Manager · Find the next name in the list.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / Find the next name in the list.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">List value set</text></g><path d="M144.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v2"><title>Skip unknown name</title><rect x="24" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Skip unknown name</text><text x="144.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to B</text></g><path d="M396.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v4"><title>Known name</title><rect x="276" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Known name</text><text x="396.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><path d="M648.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v5"><title>No names left</title><rect x="528" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No names left</text><text x="648.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><g class="node" data-refs="v3"><title>Manager · Pick the next registered factory.</title><rect x="24" y="424" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="450" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / Pick the next registered factory.</text><text x="396.0" y="478" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">No list value</text></g><path d="M207.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v4"><title>Factory present</title><rect x="24" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Factory present</text><text x="207.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><path d="M585.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v5"><title>No factories left</title><rect x="402" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">No factories left</text><text x="585.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><g class="node" data-refs="v4"><title>Manager · Create a new handler with the selected factory, then call match().</title><rect x="24" y="595" width="744" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="621" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / Create a new handler with the selected factory, then call</text><text x="396.0" y="649" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">match().</text><text x="396.0" y="677" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Factory selection</text></g><path d="M144.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v4"><title>Repeat if true</title><rect x="24" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Repeat if true</text><text x="144.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to D</text></g><path d="M396.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v2"><title>false, list exists</title><rect x="276" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, list exists</text><text x="396.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to B</text></g><path d="M648.0 693v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v3"><title>false, no list</title><rect x="528" y="711" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="732" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, no list</text><text x="648.0" y="757" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Back to C</text></g><g class="node" data-refs="v5"><title>Manager · End the search.</title><rect x="24" y="794" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="820" text-anchor="middle" font-size="17" fill="white" font-weight="700">E / End the search.</text><text x="396.0" y="848" text-anchor="middle" font-size="15" fill="white" font-weight="500">No targets left</text></g></g><path d="M24 884H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="908" r="3" fill="#c22e09"/><text x="47" y="913" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">If a list exists, only the names in the list are tried. On either path,</text><text x="47" y="939" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">match() must return false before moving to the next target.</text></svg></pre>
 <h3 id="d1-preferred-list-part-1">How to check the current settings</h3>
 <p>Do not change any Environment variable, and check in the order below, in the same execution environment as the application.</p>
 <ol>
-<li>Run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code> to see which method was used for the attempts. If <code>Found listed</code> appears, the attempts followed the list. If <code>Found registered</code> appears, all registered factories were tried. If neither appears, check whether none of the names in the list is registered.</li>
+<li>Run <code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code> to see which method was used for the attempts. <code>Found listed</code> means that the attempts used the list, and <code>Found registered</code> means that all registered factories were tried. If neither appears, check whether none of the names in the list are registered.</li>
 <li>Run <code>printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?</code> to see the state of the environment variable. If it is not set, the exit code is 1. If it is an empty string, an empty line is printed and the exit code is 0.</li>
 <li>Check the user configuration file <code>$XDG_CONFIG_HOME/libcamera/configuration.yaml</code>. <code>XDG_CONFIG_HOME</code> is an environment variable that sets the location of the user configuration file. If this variable is not set, check <code>~/.config/libcamera/configuration.yaml</code>.</li>
 <li>If there is no user configuration file, check the system configuration file. The user configuration file is also not read if <code>XDG_CONFIG_HOME</code> is an empty string.</li>
 </ol>
-<p>In the build we checked, system configuration files are looked for in the order below. The second file is checked when the first file does not exist.</p>
-<ol>
-<li><code>/usr/local/etc/libcamera/configuration.yaml</code></li>
-<li><code>/usr/local/share/libcamera/configuration.yaml</code></li>
-</ol>
+<p>The location of the system configuration file depends on the build's install location settings (<code>prefix</code>, <code>sysconfdir</code>, <code>datadir</code>). For example, a build that uses the <code>etc</code> and <code>share</code> directories under the install location searches in the following order. First, it checks <code>libcamera/configuration.yaml</code> under <code>etc</code>. If this file does not exist, it checks <code>libcamera/configuration.yaml</code> under <code>share</code>.</p>
 <p>If the first file exists, the search does not move on to the second file, even if opening or parsing fails or <code>version</code> is not 1.</p>
-<p>These paths depend on the install location settings of the build (<code>prefix</code>, <code>sysconfdir</code>, <code>datadir</code>). Therefore, use the command below to query the generated configuration of the build that produced the libcamera your application uses. If the build directory is not <code>build</code>, you must change the path in the command.</p>
+<p>To find the actual location, use the command below to query the generated configuration of the build that produced the libcamera used by the application. If the build directory is not <code>build</code>, you must change the path written in the command.</p>
 <div class="highlight"><pre><span></span><code>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"LIBCAMERA_(SYSCONF|DATA)_DIR"</span><span class="w"> </span>build/config.h
 </code></pre></div>
-<p>First check <code>configuration.yaml</code> under the printed <code>LIBCAMERA_SYSCONF_DIR</code>; if that file is missing, check <code>configuration.yaml</code> under <code>LIBCAMERA_DATA_DIR</code>.</p>
+<p>First check <code>configuration.yaml</code> under the printed <code>LIBCAMERA_SYSCONF_DIR</code>. If that file does not exist, check <code>configuration.yaml</code> under <code>LIBCAMERA_DATA_DIR</code>.</p>
 <p>Write the configuration file in the format below.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="nt">configuration</span><span class="p">:</span>
@@ -165,7 +114,7 @@
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vimc</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uvcvideo</span>
 </code></pre></div>
-<h3 id="d1-preferred-list-part-2">Meaning of the setting states</h3>
+<h3 id="d1-preferred-list-part-2">Meaning of each configuration state and what to do</h3>
 <p>In the table below, find and read the row that matches the current state. 'Action' is what the manager does, and 'Caution' is what is easy to miss when judging.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
@@ -203,145 +152,72 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="d1-preferred-list-part-3">Exceptions and measured results</h3>
+<p>If the vendor handler is not within the range of attempts, check the spelling of the names in the list and the value of the Environment variable.</p>
+<h3 id="d1-preferred-list-part-3">Exception</h3>
 <p>Even if every name has a typo, it does not fall back to trying all of them.</p>
+<p>On the other hand, if the list in the configuration file is <code>[]</code>, with not even one name, and the Environment variable has no value, all registered factories are tried. Even in this case, if the Environment variable has a value, that value is followed.</p>
 <p>If a user configuration file exists, the search does not move on to the system configuration file, even if parsing fails or <code>version</code> is not 1. In that case, check the <code>Configuration</code> error logs.</p>
 <p>In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.</p>
-<p>The table below shows results measured with temporary configuration files. The first two columns are the specified values, and the last column is the handlers actually tried. <code>[]</code> is an empty list with no names at all.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>List in configuration file</th>
-<th>Environment variable</th>
-<th>Handlers tried</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="List in configuration file"><code>[vimc]</code></td>
-<td data-label="Environment variable">Unset or empty string</td>
-<td data-label="Handlers tried">vimc</td>
-</tr>
-<tr>
-<td data-label="List in configuration file"><code>[vimc]</code></td>
-<td data-label="Environment variable"><code>uvcvideo</code></td>
-<td data-label="Handlers tried">uvcvideo</td>
-</tr>
-<tr>
-<td data-label="List in configuration file"><code>[]</code></td>
-<td data-label="Environment variable">Unset or empty string</td>
-<td data-label="Handlers tried">Registered uvcvideo, vimc</td>
-</tr>
-<tr>
-<td data-label="List in configuration file"><code>[]</code></td>
-<td data-label="Environment variable"><code>uvcvideo</code></td>
-<td data-label="Handlers tried">uvcvideo</td>
-</tr>
-</tbody>
-</table></div>
-<p>In this experiment, an empty list in the configuration file led to all being tried. This experiment is separate from the five runs that compared Exit codes, and it does not tell us the state of the configuration file at that time.</p>
 <h2 id="d1-vendor-registration">Registration and return conditions of a vendor handler</h2>
-<p>For a vendor handler to be eligible for an attempt, its name must be registered. The handler is built by taking over the features of a base framework called <code>PipelineHandler</code> (inheritance). Its implementation uses <code>REGISTER_PIPELINE_HANDLER</code> to register the handler and its name.</p>
-<p>Here, <code>REGISTER_PIPELINE_HANDLER</code> is a macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one <code>PipelineHandlerFactory</code> factory, and it is added to the factory list.</p>
+<p>Here, you determine whether the vendor handler can be a candidate for an attempt and whether <code>match()</code> returns correctly.</p>
+<p>For a handler to be eligible to be tried, its name must be registered. A handler is built by receiving the features of a base framework called <code>PipelineHandler</code> (Inheritance). That implementation uses <code>REGISTER_PIPELINE_HANDLER</code> to register the handler and its name.</p>
+<p><code>REGISTER_PIPELINE_HANDLER</code> is a Macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one factory, which is added to the factory list.</p>
 <h3 id="d1-vendor-registration-part-1">Check order</h3>
-<p>Check the table below in order from the top. The last column is what you see, or the related behavior, when there is a problem with that item.</p>
+<p>Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
 <th>Check order</th>
 <th>What to check</th>
-<th>Symptom on failure</th>
+<th>Related views and behavior</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td data-label="Check order">1</td>
 <td data-label="What to check">Check that the handler is included in the build.</td>
-<td data-label="Symptom on failure">The name does not appear in the <code>Found registered</code> logs even when run without a list.</td>
+<td data-label="Related views and behavior">The name does not appear in the <code>Found registered</code> logs even when run without a list.</td>
 </tr>
 <tr>
 <td data-label="Check order">2</td>
 <td data-label="What to check">Check that the registered name does not collide with another handler.</td>
-<td data-label="Symptom on failure">Name lookup picks only the first matching factory.</td>
+<td data-label="Related views and behavior">Name lookup picks only the first matching factory.</td>
 </tr>
 <tr>
 <td data-label="Check order">3</td>
 <td data-label="What to check">If you use a preference list, check that the same name is in it.</td>
-<td data-label="Symptom on failure">It is passed over with no attempt log.</td>
+<td data-label="Related views and behavior">It is passed over with no attempt log.</td>
 </tr>
 <tr>
 <td data-label="Check order">4</td>
 <td data-label="What to check">Check the <code>matched</code> log and the camera ID.</td>
-<td data-label="Symptom on failure">It may have been tried, but no device met the conditions or initialization failed.</td>
+<td data-label="Related views and behavior">It may have been tried, but no device met the conditions or initialization failed.</td>
 </tr>
 </tbody>
 </table></div>
-<p>The code does not check whether names collide, so the vendor must manage this. This chapter does not cover how to add a handler to the build configuration.</p>
+<p>The code does not check whether names collide, so the vendor must manage this.</p>
 <h3 id="d1-vendor-registration-part-2">The return contract that <code>match()</code> must honor</h3>
 <p>The vendor's <code>match()</code> must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.</p>
-<p>In the table below, the middle column is the handler's responsibility, and the last column is what happens after the return. Destruction means that the handler ceases to exist.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Return value</th>
-<th>What the handler must do</th>
-<th>What happens next</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="Return value">true</td>
-<td data-label="What the handler must do">Reserve the required devices, then create and register the cameras.</td>
-<td data-label="What happens next">A new handler from the same factory tries again.</td>
-</tr>
-<tr>
-<td data-label="Return value">false</td>
-<td data-label="What the handler must do">Report that it could not create a camera.</td>
-<td data-label="What happens next">The repetition ends, and the handler releases its reserved devices as it is destroyed.</td>
-</tr>
-</tbody>
-</table></div>
+<p>To succeed and return true, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.</p>
+<p>If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.</p>
 <h3 id="d1-vendor-registration-part-3">Cases where the repetition may not end</h3>
 <ul>
 <li>If it returns true without reserving a device, the next handler may return true again under the same conditions.</li>
 <li>If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.</li>
-<li>The same may happen if every registered camera is rejected as a duplicate ID. This is an interpretation of the source and was not confirmed by execution.</li>
+<li>The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.</li>
 </ul>
-<h3 id="d1-vendor-registration-part-4">Examples and verification scope</h3>
-<p>In this experimental build, the only names seen in the registration log were <code>uvcvideo</code> and <code>vimc</code>.</p>
-<p>The table below shows the values that the <code>RkISP1</code> handler returns in each situation. A 'node' is an access point that a program opens to use a device, and the 'Hardware revision' is the version value of the hardware. The sensor in 'sensor camera' is a component that receives light and outputs image data.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
-<thead>
-<tr>
-<th>Situation</th>
-<th>Return value of <code>match()</code></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>It could not reserve a device meeting the conditions.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>Hardware revision check or node initialization failed.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>It could not create any sensor camera.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>It created at least one sensor camera.</td>
-<td>true</td>
-</tr>
-</tbody>
-</table></div>
-<p>This table is the result of reading the source. The success path of <code>RkISP1</code> was not measured.</p>
+<h3 id="d1-vendor-registration-part-4">Example return values of <code>RkISP1</code></h3>
+<p><code>RkISP1</code> is the name of the image processing hardware (ISP) found in some Rockchip chips, among others, and of its driver. There is a handler with the same name. This handler creates a camera for each sensor. A sensor is a component that receives light and outputs image data.</p>
+<p>The <code>RkISP1</code> handler returns false if it cannot acquire a device that meets the conditions. It is also false if checking the Hardware revision, a version value of the hardware, fails.</p>
+<p>It also returns false if node initialization fails. A node is an access point that a program opens to use a device.</p>
+<p>It is false if not even one sensor camera is created, and true if one or more are created.</p>
 <h2 id="d1-match-conditions">Checking conditions when a device is not picked up</h2>
-<p>If your company's device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. A driver is software the Kernel uses to operate hardware, and an entity is a component that makes up a media device.</p>
-<p>A device node is an access point that the operating system provides so that an entity can be opened and used. A regular expression is a notation that uses symbols to describe the shape of the string to find.</p>
+<p>If your device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. An entity is a component that makes up a media device.</p>
+<p>A device node is an access point that the operating system provides so that an entity can be opened and used. Below, 'node' means a device node.</p>
+<p>A Regular expression is a notation that uses symbols to describe the pattern of the string to find. A handler requires entity names as exact names or Regular expressions.</p>
 <h3 id="d1-match-conditions-part-1">Filling in the condition table</h3>
-<p>Fill in the table below from the top. 'Common rule' is how the decision is made, and 'RkISP1 example' is an example from one handler. The example values are not common rules for all handlers. In 'Our value', write the details of your company's device. This chapter does not cover how to find those values.</p>
+<p>Fill in the table below from the top. 'Common rule' is how the decision is made, and 'RkISP1 example' is an example from one handler. The example values are not common rules for all handlers. In 'Your value', write the details of your own device.</p>
+<p>A required entity is one that must be present, and an optional entity is one that the handler decides on separately. Additional initialization is the further preparation the handler performs after the conditions are met.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -391,7 +267,7 @@
 </tbody>
 </table></div>
 <h3 id="d1-match-conditions-part-2">Order rules for regular expressions</h3>
-<p>For each regular expression, the list of entities that the device has is checked in the given order. In the table below, the left column is the order in which entities with matching names appear, and the right column is the decision result. 'Node' means a device node.</p>
+<p>For each Regular expression, the device's entity list is examined in a fixed order. The left column of the table below is the order in which entities with matching names appear, and the right column is the decision result.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>
 <tr>
@@ -422,12 +298,13 @@
 <p>If both the required entity conditions and the regular expression conditions are empty, a match is made on the driver name alone. Include the necessary entities in the conditions so that unintended devices are not reserved.</p>
 <p>Even if a device satisfies the condition table, no camera is created if initialization fails. Also, even if <code>match()</code> succeeds, registration in the camera list is not guaranteed. This is because a duplicate ID is rejected.</p>
 <h2 id="d1-device-release">When the device is returned after the camera is released</h2>
-<p>In application code review, distinguish between finishing use of a camera and a handler returning a device. Calling <code>release()</code> on a camera does not mean that the handler returns the device.</p>
-<p>Obtaining the right to use a camera chosen from the list is called acquiring it (<code>acquire</code>), and <code>release()</code> is the function that gives that right back. While a camera is in use, a lock is placed on the device so that other libcamera processes cannot use it. A process is one running program.</p>
+<p>When you review application code, distinguish between ending the use of a camera and the handler returning its devices. Doing <code>release()</code> on a camera does not mean that the handler returns its devices.</p>
+<p>Obtaining the right to use a camera chosen from the list is called acquisition (<code>acquire</code>), and <code>release()</code> is the function that gives that right back. While a camera is in use, its devices are locked so that other libcamera processes cannot use them. A Process is one running program. This lock is effective among participants that follow the same method.</p>
 <h3 id="d1-device-release-part-1">Why the handler stays alive</h3>
 <p>A reference is a link that points to another object. A strong reference keeps the object from disappearing, and a weak reference does not extend the object's lifetime.</p>
 <p>A <code>Camera</code> represents one camera. The manager's camera list holds a strong reference to the <code>Camera</code>, and the <code>Camera</code> holds a strong reference to the handler that created it. In the other direction, the handler holds only a weak reference to the camera.</p>
-<p>Therefore, if not a single <code>Camera</code> is alive, the handler is destroyed when that iteration ends. If the application keeps holding a shared pointer to the <code>Camera</code>, the handler stays alive and the device also remains occupied. A shared pointer is a C++ tool that points to a target jointly with others through strong references.</p>
+<p>Therefore, if not even one live <code>Camera</code> exists, the handler is destroyed when that iteration ends.</p>
+<p>If the application keeps holding a Shared pointer to <code>Camera</code>, the handler stays alive and it continues to hold the device. A Shared pointer is a C++ tool that points to an object jointly through a strong reference.</p>
 <h3 id="d1-device-release-part-2">What each operation releases</h3>
 <p>In the table below, the middle column is what that action releases, and the last column is what still remains afterward. The enumerator is the part that finds the system's devices and manages them as a list.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
@@ -457,12 +334,13 @@
 </tbody>
 </table></div>
 <h3 id="d1-device-release-part-3">What to do in code review</h3>
-<p>In the shutdown procedure, we recommend that the application first release the camera references it holds, and only then stop the manager. This result comes from reading the source and has not been tested by running it.</p>
+<p>In the shutdown procedure, we recommend that you first release the camera references held by the application, and then stop the manager.</p>
 <h3 id="d1-fig-device-release">Lifetime of reservation and return</h3>
-<p>The manager must be stopped only after the application has released all of its camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler and the device reservation may remain. This section was checked only in the source and was not tested by execution.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="Lifetime of reservation and return" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1087" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1087" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Lifetime of reservation and return</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>handler · Reserves the device and registers the camera.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · A / Reserves the device and registers the camera.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() succeeds</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>Camera use</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Camera use</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v4"><title>Exit without use</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Exit without use</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><g class="node" data-refs="v2"><title>Camera · Takes an inter-process lock.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · B / Takes an inter-process lock.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application&#x27;s acquire() succeeds</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Use ended</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Use ended</text></g><g class="node" data-refs="v3"><title>Camera · release() unlocks the lock. The device reservation remains.</title><rect x="24" y="386" width="744" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · C / release() unlocks the lock. The device reservation</text><text x="396.0" y="440" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">remains.</text><text x="396.0" y="468" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Last use released</text></g><path d="M396 484V543m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="496" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Manager stop</title><text x="396" y="512" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Manager stop</text></g><g class="node" data-refs="v4"><title>Manager · Releases its own camera references while stopping.</title><rect x="24" y="547" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="573" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · D / Releases its own camera references while stopping.</text><text x="396.0" y="601" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application calls stop()</text></g><path d="M207.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>References released first</title><rect x="24" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References released first</text><text x="207.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><path d="M585.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>References remain</title><rect x="402" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References remain</text><text x="585.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to F</text></g><g class="node" data-refs="v5"><title>handler · Returns the reserved devices on destruction.</title><rect x="24" y="718" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="744" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · E / Returns the reserved devices on destruction.</text><text x="396.0" y="772" text-anchor="middle" font-size="15" fill="white" font-weight="500">Application holds no camera references</text></g><g class="node" data-refs="v6"><title>Application · The reference is released late, so the return is not guaranteed.</title><rect x="24" y="808" width="744" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="834" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · F / The reference is released late, so the return</text><text x="396.0" y="862" text-anchor="middle" font-size="17" fill="white" font-weight="700">is not guaranteed.</text><text x="396.0" y="890" text-anchor="middle" font-size="15" fill="white" font-weight="500">Reference kept at stop</text></g></g><path d="M24 926H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="950" r="3" fill="#c22e09"/><text x="47" y="955" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The manager must be stopped only after the application has released all of</text><text x="47" y="981" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">its camera references. If the last reference is released after the stop,</text><text x="47" y="1007" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">the deletion request is not processed, so the handler and the device</text><text x="47" y="1033" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">reservation may remain. This section was checked only in the source and was</text><text x="47" y="1059" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">not tested by execution.</text></svg></pre>
+<p>You must stop the manager after releasing all of the application's camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler may remain and keep holding the device.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="Lifetime of reservation and return" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 1061" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="1061" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Lifetime of reservation and return</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>handler · Reserves the device and registers the camera.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · A / Reserves the device and registers the camera.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() succeeds</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>Camera use</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Camera use</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to B</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v4"><title>Exit without use</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Exit without use</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to D</text></g><g class="node" data-refs="v2"><title>Camera · Takes an inter-process lock.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · B / Takes an inter-process lock.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application&#x27;s acquire() succeeds</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Use ended</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Use ended</text></g><g class="node" data-refs="v3"><title>Camera · release() unlocks the lock. The device reservation remains.</title><rect x="24" y="386" width="744" height="98" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · C / release() unlocks the lock. The device reservation</text><text x="396.0" y="440" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">remains.</text><text x="396.0" y="468" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Last use released</text></g><path d="M396 484V543m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="496" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Manager stop</title><text x="396" y="512" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">Manager stop</text></g><g class="node" data-refs="v4"><title>Manager · Releases its own camera references while stopping.</title><rect x="24" y="547" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="573" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Manager · D / Releases its own camera references while stopping.</text><text x="396.0" y="601" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">Application calls stop()</text></g><path d="M207.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>References released first</title><rect x="24" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References released first</text><text x="207.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to E</text></g><path d="M585.0 617v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>References remain</title><rect x="402" y="635" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="656" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">References remain</text><text x="585.0" y="681" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">Go to F</text></g><g class="node" data-refs="v5"><title>handler · Returns the reserved devices on destruction.</title><rect x="24" y="718" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="744" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · E / Returns the reserved devices on destruction.</text><text x="396.0" y="772" text-anchor="middle" font-size="15" fill="white" font-weight="500">Application holds no camera references</text></g><g class="node" data-refs="v6"><title>Application · The reference is released late, so the return is not guaranteed.</title><rect x="24" y="808" width="744" height="98" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="834" text-anchor="middle" font-size="17" fill="white" font-weight="700">Application · F / The reference is released late, so the return</text><text x="396.0" y="862" text-anchor="middle" font-size="17" fill="white" font-weight="700">is not guaranteed.</text><text x="396.0" y="890" text-anchor="middle" font-size="15" fill="white" font-weight="500">Reference kept at stop</text></g></g><path d="M24 926H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="950" r="3" fill="#c22e09"/><text x="47" y="955" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">The manager must be stopped only after the application has released all of</text><text x="47" y="981" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">its camera references. If the last reference is released after the stop,</text><text x="47" y="1007" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">the deletion request is not processed, so the handler and the device</text><text x="47" y="1033" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">reservation may remain.</text></svg></pre>
 <h3 id="d1-view-device-release">Device claim and lock periods</h3>
-<pre class="mermaid"><svg data-view="timeline" aria-label="Device claim and lock periods" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 816" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="816" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Device claim and lock periods</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Handler · Claim the device</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Claim the device</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During device matching, not yet locked</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Application acquires the camera</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Application acquires the camera]</text></g><g class="node" data-refs="v2"><title>Handler · Lock the device</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Lock the device</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">First camera acquisition</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Last use is released</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last use is released]</text></g><g class="node" data-refs="v3"><title>Handler · Unlock the device</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Unlock the device</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">The claim remains</text></g><path d="M396 477V557m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="51" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Last strong handler reference disappears</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last strong handler reference</text><text x="396" y="527" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">disappears]</text></g><g class="node" data-refs="v4"><title>Handler · Release the device claim</title><rect x="136" y="559" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="584" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Release the device claim</text><text x="396" y="612" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During handler destruction</text></g><path d="M396 625V648m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="660" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 653l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 681H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="705" r="3" fill="#c22e09"/><text x="47" y="710" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a normal single-camera case, not a measurement. A claim means the</text><text x="47" y="736" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">handler holds the device, while a lock keeps other libcamera processes from</text><text x="47" y="762" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">using it during camera use. Unlocking does not end the claim, which lasts</text><text x="47" y="788" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">until the handler is destroyed.</text></svg></pre>
+<p>The device hold lasts for as long as the handler keeps the device, and the lock is applied only while the application is using the camera.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="Device claim and lock periods" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 816" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="816" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">Device claim and lock periods</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / Activity</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>Handler · Claim the device</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Claim the device</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During device matching, not yet locked</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>Application acquires the camera</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Application acquires the camera]</text></g><g class="node" data-refs="v2"><title>Handler · Lock the device</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Lock the device</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">First camera acquisition</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>Last use is released</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last use is released]</text></g><g class="node" data-refs="v3"><title>Handler · Unlock the device</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Unlock the device</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">The claim remains</text></g><path d="M396 477V557m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="51" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>Last strong handler reference disappears</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[Last strong handler reference</text><text x="396" y="527" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">disappears]</text></g><g class="node" data-refs="v4"><title>Handler · Release the device claim</title><rect x="136" y="559" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="584" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Handler · Release the device claim</text><text x="396" y="612" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">During handler destruction</text></g><path d="M396 625V648m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="660" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 653l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 681H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="705" r="3" fill="#c22e09"/><text x="47" y="710" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">This is a normal single-camera case. A claim means the handler holds the</text><text x="47" y="736" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">device, while a lock keeps other libcamera processes from using it during</text><text x="47" y="762" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">camera use. Unlocking does not end the claim, which lasts until the handler</text><text x="47" y="788" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">is destroyed.</text></svg></pre>
 <h2 id="d1-reader-guide">Before deciding to apply</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Table"><table>
 <thead>

@@ -4,9 +4,9 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>공급사 handler 도입의 판정 기준과 장치 인식 실패 대처</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><p>공급사 handler는 공급사의 카메라 장치를 맡아 카메라로 구성하는 처리 담당 코드이며, 카메라를 다루는 오픈 소스 라이브러리인 libcamera 안에서 동작합니다. 여기에서는 도입이 성공했다고 볼 조건, 장치가 인식되지 않을 때의 확인 사항, 장치가 반환되는 시점을 설명합니다.</p>
+<article><p>공급사 handler는 공급사의 카메라 장치를 맡아 카메라로 구성하는 처리 담당 코드이며, 카메라를 다루는 오픈 소스 라이브러리인 libcamera 안에서 동작합니다. 도입이 성공했다고 볼 조건, 장치가 인식되지 않을 때의 확인 사항, 장치가 반환되는 시점을 판단할 수 있도록 설명합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: libcamera, pipeline handler, 커널, ID 외 17개</summary>
+<summary>이 문서의 용어: libcamera, pipeline handler, 커널, ID 외 15개</summary>
 <ul>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
@@ -15,17 +15,15 @@
 <li><strong>종료 코드</strong>: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.</li>
 <li><strong>환경 변수</strong>: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.</li>
 <li><strong>USB</strong>: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.</li>
-<li><strong>vimc</strong>: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.</li>
-<li><strong>ISP</strong>: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.</li>
-<li><strong>WSL</strong>: Windows 안에서 Linux 환경과 프로그램을 실행할 수 있게 하는 Microsoft의 기능입니다.</li>
-<li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>match</strong>: handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
 <li><strong>보안 실행 환경</strong>: 실행 파일을 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 보안을 위해 일부 기능을 제한하는 상태입니다. 이때 libcamera는 일부 환경 변수를 읽지 않을 수 있습니다. Android처럼 이 상태를 검사하지 않는 환경에서는 평소처럼 읽습니다.</li>
 <li><strong>상속</strong>: 이미 있는 클래스의 기능을 물려받아 새 클래스를 만드는 C++의 방법입니다.</li>
 <li><strong>매크로</strong>: 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름입니다.</li>
+<li><strong>ISP</strong>: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.</li>
 <li><strong>하드웨어 리비전</strong>: 하드웨어의 버전을 나타내는 값입니다. 미디어 장치에서 읽으며, 값의 형식은 드라이버마다 다릅니다.</li>
 <li><strong>정규식</strong>: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.</li>
+<li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>프로세스</strong>: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.</li>
 <li><strong>공유 포인터</strong>: 여러 곳에서 같은 객체를 함께 가리키는 C++의 도구입니다. 가리키는 곳이 하나라도 남아 있으면 객체가 사라지지 않습니다.</li>
 <li><strong>DEBUG</strong>: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.</li>
@@ -33,113 +31,68 @@
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
 <h2 id="d1-handler-basics">장치가 카메라가 되기까지의 흐름</h2>
-<p>적용 여부를 판단하려면 관리자, 팩토리, handler, 장치의 관계를 알아야 합니다. 관리자는 libcamera에서 장치를 찾고 카메라 목록을 관리하는 창구이며, 이름은 <code>CameraManager</code>입니다.</p>
+<p>적용 여부를 판단하려면 관리자, handler, 팩토리, 장치의 관계를 알아야 합니다. 관리자는 libcamera에서 장치를 찾고 카메라 목록을 관리하는 창구이며, 이름은 <code>CameraManager</code>입니다.</p>
 <p>handler는 장치 종류마다 다른 처리를 맡는 담당자이고, 정식 이름은 pipeline handler입니다. 팩토리는 정해진 이름의 handler를 새로 만들어 주는 것입니다. 팩토리가 등록되어 있으면 handler를 만들 수 있지만, 맡을 장치를 찾았다는 뜻은 아닙니다.</p>
-<p>관리자는 팩토리를 골라 새 handler를 만듭니다. 그리고 handler의 <code>match()</code>를 호출합니다. <code>match()</code>는 handler가 맡을 장치를 찾아 카메라를 구성해 보는 함수입니다.</p>
-<p>여기에서 장치는 운영체제의 중심 부분인 커널이 제공하는 미디어 장치를 말합니다. handler는 쓸 장치를 점유합니다. 점유란 장치를 자신만 쓰겠다고 잡아 두어 다른 handler가 건너뛰게 하는 일입니다.</p>
+<p>관리자는 팩토리를 골라 새 handler를 만든 뒤 <code>match()</code>를 호출합니다. <code>match()</code>는 handler가 맡을 장치를 찾아 카메라를 구성해 보는 함수입니다.</p>
+<p>여기에서 장치는 미디어 장치를 말합니다. 미디어 장치는 운영체제의 중심 부분인 커널이 제공합니다. handler는 쓸 장치를 점유합니다. 점유란 장치를 자신만 쓰겠다고 잡아 두어 다른 handler가 건너뛰게 하는 일입니다.</p>
 <p><code>match()</code>가 참(true)을 반환하면 같은 팩토리의 새 handler가 다시 시도합니다. 거짓(false)을 반환하면 그 팩토리의 시도가 끝납니다.</p>
-<h3 id="d1-handler-basics-part-1">정상일 때의 모습</h3>
+<h3 id="d1-handler-basics-part-1">정상일 때의 모습과 확인 방법</h3>
 <p>정상이라면 공급사 handler를 시도한 기록과 성공 기록이 로그에 남고, 카메라 목록에 기대한 ID가 나타납니다. 로그는 프로그램이 남기는 동작 기록입니다. ID는 카메라 하나를 구별하는 이름입니다.</p>
 <p>확인에는 <code>cam</code>이라는 명령행 프로그램을 사용합니다. 아래 명령은 내부 동작까지 기록하는 <code>DEBUG</code> 수준의 로그를 켜고 카메라 목록을 출력한 뒤, 종료 코드를 보여 줍니다. 종료 코드는 프로그램이 끝나면서 돌려주는 숫자입니다.</p>
 <p><code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></p>
 <p><code>Found</code> 로그는 해당 handler를 시도했다는 뜻이며, 장치를 찾았다는 뜻이 아닙니다. 성공은 <code>matched</code> 로그와 <code>Available cameras:</code> 아래의 카메라 목록으로 확인합니다.</p>
 <h3 id="d1-handler-basics-part-2">시도 기록이 없을 때</h3>
-<p>공급사 handler를 빌드에 포함해 납품받았는데도 검수 로그에 시도 흔적이 없을 수 있습니다. 빌드는 소스 코드를 실행 파일과 라이브러리로 만드는 과정입니다. 이때는 장치 결함을 따지기 전에 시험 환경의 선호 목록부터 확인해야 합니다. 선호 목록은 시도할 handler의 이름과 순서를 정하는 설정입니다.</p>
+<p>공급사 handler를 빌드에 포함해 납품받았는데도 로그에 시도 기록이 없을 수 있습니다. 빌드는 소스 코드를 실행 파일과 라이브러리로 만드는 과정입니다.</p>
+<p>이때는 장치 결함을 따지기 전에 시험 환경의 선호 목록부터 확인해 주십시오. 선호 목록은 시도할 handler의 이름과 순서를 정하는 설정입니다. 목록에 없는 handler는 시도되지 않기 때문입니다.</p>
 <h2 id="d1-same-exit-code">종료 코드만으로는 부족한 합격 판정</h2>
-<p>종료 코드 0만으로 정상이라고 판정할 수 있는지를 확인한 실험입니다. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 다섯 번의 실행은 모두 0으로 끝났지만 시도한 handler는 서로 달랐습니다.</p>
-<p>실험에는 환경 변수 <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>를 사용했습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정이며, 이 변수는 선호 목록을 지정합니다.</p>
-<h3 id="d1-same-exit-code-part-1">실행 방법</h3>
-<ol>
-<li>직접 빌드한 <code>cam</code> 실행 파일을 사용합니다. 빌드하는 방법은 이 장에서 다루지 않습니다.</li>
-<li>아래 표의 명령을 위에서부터 차례로 실행합니다. 각 명령은 환경 변수를 새로 정합니다.</li>
-<li>실행할 때마다 <code>Found</code> 로그, <code>matched</code> 로그, <code>Available cameras:</code> 아래의 목록, 종료 코드를 적습니다.</li>
-</ol>
-<p>표의 한 줄은 한 번의 실행입니다. '관찰한 시도'는 로그에서 확인한 handler이고, '카메라'는 출력된 카메라 목록입니다. <code>uvcvideo</code>는 USB 비디오 클래스 카메라를 맡는 handler입니다. <code>vimc</code>는 실제 카메라 없이 시험하는 가상 미디어 드라이버의 이름이며, 표에서는 같은 이름의 handler를 가리킵니다.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
+<p>도입 검사의 합격 기준을 정할 때는 종료 코드 0만으로 정상이라고 판정하지 마십시오. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 시도한 handler가 서로 다르고 카메라가 하나도 없는 실행도 0으로 끝날 수 있습니다.</p>
+<p>합격 기준에는 종료 코드와 함께 <strong>카메라 ID 목록</strong>까지 넣으시기를 권합니다.</p>
+<h3 id="d1-same-exit-code-part-1">선호 목록을 바꿔 시험하는 방법</h3>
+<p>선호 목록은 환경 변수 <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>로 지정할 수 있습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.</p>
+<p>아래 명령의 <code>uvcvideo</code>는 USB 비디오 클래스 카메라를 맡는 handler입니다. <code>vimc</code>는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 handler입니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 소프트웨어입니다. <code>invalid</code>는 등록되지 않은 이름을 시험하기 위한 값입니다.</p>
+<p>표의 왼쪽 열은 실행할 명령이고, 오른쪽 열은 기대하는 시도 범위입니다. 위에서부터 차례로 실행해 주십시오. 두 handler는 빌드에 포함되어 있어야 시도됩니다.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
 <thead>
 <tr>
-<th>순서</th>
 <th>실행 명령</th>
-<th>관찰한 시도</th>
-<th>카메라</th>
-<th>종료 코드</th>
+<th>기대하는 시도 범위</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td data-label="순서">1</td>
-<td data-label="실행 명령"><code>unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="관찰한 시도">등록된 uvcvideo, vimc</td>
-<td data-label="카메라">없음</td>
-<td data-label="종료 코드">0</td>
+<td><code>unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>설정 파일에 목록이 없으면 등록된 handler 전체</td>
 </tr>
 <tr>
-<td data-label="순서">2</td>
-<td data-label="실행 명령"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="관찰한 시도">시도 로그 없음</td>
-<td data-label="카메라">없음</td>
-<td data-label="종료 코드">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>시도 없음</td>
 </tr>
 <tr>
-<td data-label="순서">3</td>
-<td data-label="실행 명령"><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="관찰한 시도">uvcvideo</td>
-<td data-label="카메라">없음</td>
-<td data-label="종료 코드">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td><code>uvcvideo</code></td>
 </tr>
 <tr>
-<td data-label="순서">4</td>
-<td data-label="실행 명령"><code>LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="관찰한 시도">vimc, uvcvideo, uvcvideo</td>
-<td data-label="카메라">없음</td>
-<td data-label="종료 코드">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td><code>vimc</code>, <code>uvcvideo</code>, <code>uvcvideo</code> 순서</td>
 </tr>
 <tr>
-<td data-label="순서">5</td>
-<td data-label="실행 명령"><code>LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
-<td data-label="관찰한 시도">등록된 uvcvideo, vimc</td>
-<td data-label="카메라">없음</td>
-<td data-label="종료 코드">0</td>
+<td><code>LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code></td>
+<td>설정 파일에 목록이 있으면 그 목록, 없으면 등록된 handler 전체</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="d1-same-exit-code-part-2">결과의 뜻과 할 일</h3>
-<p>로그를 거르지 않은 출력에서 카메라 목록은 다섯 번 모두 비어 있었습니다. <code>matched</code> 로그도 한 번도 없었습니다. 따라서 이번 실행에서는 어떤 <code>match()</code>도 성공하지 않았다고 해석합니다.</p>
-<p>도입 검사에서는 종료 코드와 함께 <strong>카메라 ID 목록</strong>까지 합격 기준에 넣으시기를 권합니다.</p>
-<h3 id="d1-same-exit-code-part-3">이 실험의 한계</h3>
-<p>'구분'은 한계의 종류이고 '내용'은 그 설명입니다. <code>WSL</code>은 Windows 안에서 Linux를 실행하는 기능입니다. <code>RkISP1</code>은 Rockchip의 일부 칩 등에 있는 영상 처리 하드웨어(ISP)와 그 드라이버의 이름이며, 같은 이름의 handler가 있습니다.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
-<thead>
-<tr>
-<th>구분</th>
-<th>내용</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>실행 환경</td>
-<td>WSL Ubuntu이며 실물 카메라가 없었습니다.</td>
-</tr>
-<tr>
-<td>비교할 수 없는 것</td>
-<td>목록에 따라 카메라 수가 달라지는지는 확인하지 못했습니다.</td>
-</tr>
-<tr>
-<td>기록하지 않은 것</td>
-<td>설정 파일의 상태를 따로 남기지 않았습니다.</td>
-</tr>
-<tr>
-<td>미시험</td>
-<td>RkISP1과 실제 공급사 장치는 실행하지 않았습니다.</td>
-</tr>
-</tbody>
-</table></div>
+<p>실행할 때마다 <code>Found</code> 로그, <code>matched</code> 로그, <code>Available cameras:</code> 아래의 목록, 종료 코드를 적어 주십시오.</p>
+<p><code>matched</code> 로그가 한 번도 없으면 어떤 <code>match()</code>도 성공하지 않았다고 해석합니다. 이때는 종료 코드가 0이어도 합격으로 판정하지 마십시오.</p>
+<h3 id="d1-same-exit-code-part-3">결과를 기록할 때의 주의점</h3>
+<p>시도 범위는 설정 파일의 목록에 따라서도 달라집니다. 따라서 실행 결과와 함께 설정 파일의 상태도 남겨 두어야 결과를 비교할 수 있습니다.</p>
 <h2 id="d1-preferred-list">선호 목록이 정하는 시도 범위</h2>
 <p>여기에서 판단할 것은 현재 설정에서 공급사 handler가 시도되는지입니다. 선호 목록은 우선순위만 정하는 설정이 아닙니다. 목록이 있으면 <strong>시도 범위 자체가 목록으로 좁아집니다.</strong></p>
-<p>목록은 환경 변수 <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>나 설정 파일의 <code>pipelines_match_list</code> 항목으로 지정합니다. 환경 변수에 값이 있으면 설정 파일의 목록보다 우선합니다. 정상이라면 목록을 쓰지 않거나, 목록에 공급사 handler의 등록 이름이 들어 있습니다.</p>
+<p>목록은 환경 변수 <code>LIBCAMERA_PIPELINES_MATCH_LIST</code>나 설정 파일의 <code>pipelines_match_list</code> 항목으로 지정합니다. 환경 변수에 값이 있으면 설정 파일의 목록보다 우선합니다.</p>
+<p>정상이라면 목록을 쓰지 않거나, 목록에 공급사 handler의 등록 이름이 들어 있습니다.</p>
 <h3 id="d1-fig-preferred-list">팩토리 시도 순서</h3>
-<p>목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음 대상으로 넘어갑니다. true의 반복은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="팩토리 시도 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 939" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="939" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">팩토리 시도 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="return-map"><g class="node" data-refs="v1"><title>관리자 · 선호 목록 값을 확인합니다.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">관리자 · A / 선호 목록 값을 확인합니다.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">관리자 시작</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>목록 있음</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">목록 있음</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>목록 없음</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">목록 없음</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 이동</text></g><g class="node" data-refs="v2"><title>관리자 · 목록의 다음 이름을 찾습니다.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / 목록의 다음 이름을 찾습니다.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">목록 값 있음</text></g><path d="M144.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v2"><title>모르는 이름 건너뛰기</title><rect x="24" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">모르는 이름 건너뛰기</text><text x="144.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 돌아감</text></g><path d="M396.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v4"><title>아는 이름</title><rect x="276" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">아는 이름</text><text x="396.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><path d="M648.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v5"><title>남은 이름 없음</title><rect x="528" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">남은 이름 없음</text><text x="648.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><g class="node" data-refs="v3"><title>관리자 · 등록된 다음 팩토리를 고릅니다.</title><rect x="24" y="424" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="450" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / 등록된 다음 팩토리를 고릅니다.</text><text x="396.0" y="478" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">목록 값 없음</text></g><path d="M207.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v4"><title>팩토리 있음</title><rect x="24" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">팩토리 있음</text><text x="207.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><path d="M585.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v5"><title>남은 팩토리 없음</title><rect x="402" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">남은 팩토리 없음</text><text x="585.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><g class="node" data-refs="v4"><title>관리자 · 선택한 팩토리로 새 handler를 만든 뒤 match()를 호출합니다.</title><rect x="24" y="595" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="621" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / 선택한 팩토리로 새 handler를 만든 뒤 match()를 호출합니다.</text><text x="396.0" y="649" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">팩토리 선택</text></g><path d="M144.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v4"><title>true면 반복</title><rect x="24" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">true면 반복</text><text x="144.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 돌아감</text></g><path d="M396.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v2"><title>false, 목록 있음</title><rect x="276" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, 목록 있음</text><text x="396.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 돌아감</text></g><path d="M648.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v3"><title>false, 목록 없음</title><rect x="528" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, 목록 없음</text><text x="648.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 돌아감</text></g><g class="node" data-refs="v5"><title>관리자 · 탐색을 마칩니다.</title><rect x="24" y="766" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="792" text-anchor="middle" font-size="17" fill="white" font-weight="700">E / 탐색을 마칩니다.</text><text x="396.0" y="820" text-anchor="middle" font-size="15" fill="white" font-weight="500">남은 대상 없음</text></g></g><path d="M24 856H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="880" r="3" fill="#c22e09"/><text x="47" y="885" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음</text><text x="47" y="911" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">대상으로 넘어갑니다. true의 반복은 소스를 읽은 결과이며 실행으로 관찰하지 않았습니다.</text></svg><code hidden>flowchart TB
+<p>목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음 대상으로 넘어갑니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="팩토리 시도 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 939" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="939" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">팩토리 시도 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="return-map"><g class="node" data-refs="v1"><title>관리자 · 선호 목록 값을 확인합니다.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">관리자 · A / 선호 목록 값을 확인합니다.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">관리자 시작</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>목록 있음</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">목록 있음</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>목록 없음</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">목록 없음</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 이동</text></g><g class="node" data-refs="v2"><title>관리자 · 목록의 다음 이름을 찾습니다.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / 목록의 다음 이름을 찾습니다.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">목록 값 있음</text></g><path d="M144.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v2"><title>모르는 이름 건너뛰기</title><rect x="24" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">모르는 이름 건너뛰기</text><text x="144.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 돌아감</text></g><path d="M396.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v4"><title>아는 이름</title><rect x="276" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">아는 이름</text><text x="396.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><path d="M648.0 323v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v2&gt;v5"><title>남은 이름 없음</title><rect x="528" y="341" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="362" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">남은 이름 없음</text><text x="648.0" y="387" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><g class="node" data-refs="v3"><title>관리자 · 등록된 다음 팩토리를 고릅니다.</title><rect x="24" y="424" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="450" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / 등록된 다음 팩토리를 고릅니다.</text><text x="396.0" y="478" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">목록 값 없음</text></g><path d="M207.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v4"><title>팩토리 있음</title><rect x="24" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">팩토리 있음</text><text x="207.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><path d="M585.0 494v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v3&gt;v5"><title>남은 팩토리 없음</title><rect x="402" y="512" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="533" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">남은 팩토리 없음</text><text x="585.0" y="558" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><g class="node" data-refs="v4"><title>관리자 · 선택한 팩토리로 새 handler를 만든 뒤 match()를 호출합니다.</title><rect x="24" y="595" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="621" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / 선택한 팩토리로 새 handler를 만든 뒤 match()를 호출합니다.</text><text x="396.0" y="649" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">팩토리 선택</text></g><path d="M144.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v4"><title>true면 반복</title><rect x="24" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="144.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">true면 반복</text><text x="144.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 돌아감</text></g><path d="M396.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v2"><title>false, 목록 있음</title><rect x="276" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="396.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, 목록 있음</text><text x="396.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 돌아감</text></g><path d="M648.0 665v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v3"><title>false, 목록 없음</title><rect x="528" y="683" width="240" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="648.0" y="704" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">false, 목록 없음</text><text x="648.0" y="729" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 돌아감</text></g><g class="node" data-refs="v5"><title>관리자 · 탐색을 마칩니다.</title><rect x="24" y="766" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="792" text-anchor="middle" font-size="17" fill="white" font-weight="700">E / 탐색을 마칩니다.</text><text x="396.0" y="820" text-anchor="middle" font-size="15" fill="white" font-weight="500">남은 대상 없음</text></g></g><path d="M24 856H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="880" r="3" fill="#c22e09"/><text x="47" y="885" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">목록이 있으면 목록의 이름만 시도합니다. 어느 경로에서든 match()가 false를 반환해야 다음</text><text x="47" y="911" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">대상으로 넘어갑니다.</text></svg><code hidden>flowchart TB
   v1[&quot;관리자 · 선호 목록 값을 확인합니다.&quot;]
   v2[&quot;관리자 · 목록의 다음 이름을 찾습니다.&quot;]
   v3[&quot;관리자 · 등록된 다음 팩토리를 고릅니다.&quot;]
@@ -158,21 +111,17 @@
 <h3 id="d1-preferred-list-part-1">현재 설정을 확인하는 방법</h3>
 <p>환경 변수를 바꾸지 말고, 응용 프로그램과 같은 실행 환경에서 아래 순서로 확인해 주십시오.</p>
 <ol>
-<li><code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code>를 실행해 어떤 방식으로 시도했는지 봅니다. <code>Found listed</code>가 보이면 목록으로 시도한 것이고, <code>Found registered</code>가 보이면 등록된 팩토리 전체를 시도한 것입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.</li>
+<li><code>LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?</code>를 실행해 어떤 방식으로 시도했는지 봅니다. <code>Found listed</code>는 목록으로 시도했다는 뜻이고, <code>Found registered</code>는 등록된 팩토리 전체를 시도했다는 뜻입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.</li>
 <li><code>printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?</code>를 실행해 환경 변수의 상태를 봅니다. 설정하지 않았으면 종료 코드가 1입니다. 빈 문자열이면 빈 줄이 출력되고 종료 코드가 0입니다.</li>
 <li>사용자 설정 파일 <code>$XDG_CONFIG_HOME/libcamera/configuration.yaml</code>을 확인합니다. <code>XDG_CONFIG_HOME</code>은 사용자 설정 파일의 위치를 정하는 환경 변수입니다. 이 변수가 설정되어 있지 않으면 <code>~/.config/libcamera/configuration.yaml</code>을 확인합니다.</li>
 <li>사용자 설정 파일이 없으면 시스템 설정 파일을 확인합니다. <code>XDG_CONFIG_HOME</code>이 빈 문자열이어도 사용자 설정 파일은 읽지 않습니다.</li>
 </ol>
-<p>확인한 빌드에서는 시스템 설정 파일을 아래 순서로 찾습니다. 두 번째 파일은 첫 번째 파일이 없을 때 확인합니다.</p>
-<ol>
-<li><code>/usr/local/etc/libcamera/configuration.yaml</code></li>
-<li><code>/usr/local/share/libcamera/configuration.yaml</code></li>
-</ol>
+<p>시스템 설정 파일의 위치는 빌드의 설치 위치 설정(<code>prefix</code>, <code>sysconfdir</code>, <code>datadir</code>)에 따라 달라집니다. 예를 들어 설치 위치 아래의 <code>etc</code>와 <code>share</code> 디렉터리를 사용하는 빌드는 다음 순서로 찾습니다. 먼저 <code>etc</code> 아래의 <code>libcamera/configuration.yaml</code>을 확인합니다. 이 파일이 없으면 <code>share</code> 아래의 <code>libcamera/configuration.yaml</code>을 확인합니다.</p>
 <p>첫 번째 파일이 있으면, 열기나 해석에 실패하거나 <code>version</code>이 1이 아니어도 두 번째 파일로 넘어가지 않습니다.</p>
-<p>이 경로는 빌드의 설치 위치 설정(<code>prefix</code>, <code>sysconfdir</code>, <code>datadir</code>)에 따라 달라집니다. 따라서 응용 프로그램이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 <code>build</code>가 아니면 명령에 적힌 경로를 바꿔야 합니다.</p>
+<p>실제 위치를 알려면 응용 프로그램이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 <code>build</code>가 아니면 명령에 적힌 경로를 바꿔야 합니다.</p>
 <div class="highlight"><pre><span></span><code>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"LIBCAMERA_(SYSCONF|DATA)_DIR"</span><span class="w"> </span>build/config.h
 </code></pre></div>
-<p>출력된 <code>LIBCAMERA_SYSCONF_DIR</code> 아래의 <code>configuration.yaml</code>을 먼저 확인하고, 그 파일이 없으면 <code>LIBCAMERA_DATA_DIR</code> 아래의 <code>configuration.yaml</code>을 확인합니다.</p>
+<p>출력된 <code>LIBCAMERA_SYSCONF_DIR</code> 아래의 <code>configuration.yaml</code>을 먼저 확인합니다. 그 파일이 없으면 <code>LIBCAMERA_DATA_DIR</code> 아래의 <code>configuration.yaml</code>을 확인합니다.</p>
 <p>설정 파일은 아래 형식으로 작성합니다.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="nt">configuration</span><span class="p">:</span>
@@ -180,7 +129,7 @@
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vimc</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">uvcvideo</span>
 </code></pre></div>
-<h3 id="d1-preferred-list-part-2">설정 상태의 뜻</h3>
+<h3 id="d1-preferred-list-part-2">설정 상태의 뜻과 할 일</h3>
 <p>아래 표에서는 현재 상태와 같은 줄을 찾아 읽습니다. '동작'은 관리자가 하는 일이고, '주의할 점'은 판단할 때 놓치기 쉬운 내용입니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
 <thead>
@@ -218,145 +167,72 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="d1-preferred-list-part-3">예외와 실측 결과</h3>
+<p>공급사 handler가 시도 범위에 들어 있지 않으면 목록의 이름 철자와 환경 변수의 값을 확인해 주십시오.</p>
+<h3 id="d1-preferred-list-part-3">예외</h3>
 <p>모든 이름에 오타가 있어도 전체 시도로 되돌아가지 않습니다.</p>
+<p>반면 설정 파일의 목록이 이름이 하나도 없는 <code>[]</code>이고 환경 변수에 값이 없으면, 등록된 팩토리를 모두 시도합니다. 이때도 환경 변수에 값이 있으면 그 값을 따릅니다.</p>
 <p>사용자 설정 파일이 있으면, 해석에 실패하거나 <code>version</code>이 1이 아니어도 시스템 설정 파일로 넘어가지 않습니다. 이때는 <code>Configuration</code> 오류 로그를 확인해 주십시오.</p>
 <p>보안 실행 환경에서는 환경 변수를 읽지 않을 수 있습니다. 보안 실행 환경은 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 일부 기능을 제한하는 상태입니다.</p>
-<p>아래 표는 임시 설정 파일로 실측한 결과입니다. 앞의 두 열은 지정한 값이고, 마지막 열은 실제로 시도한 handler입니다. <code>[]</code>는 이름이 하나도 없는 빈 목록입니다.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
-<thead>
-<tr>
-<th>설정 파일의 목록</th>
-<th>환경 변수</th>
-<th>시도한 handler</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="설정 파일의 목록"><code>[vimc]</code></td>
-<td data-label="환경 변수">없음 또는 빈 문자열</td>
-<td data-label="시도한 handler">vimc</td>
-</tr>
-<tr>
-<td data-label="설정 파일의 목록"><code>[vimc]</code></td>
-<td data-label="환경 변수"><code>uvcvideo</code></td>
-<td data-label="시도한 handler">uvcvideo</td>
-</tr>
-<tr>
-<td data-label="설정 파일의 목록"><code>[]</code></td>
-<td data-label="환경 변수">없음 또는 빈 문자열</td>
-<td data-label="시도한 handler">등록된 uvcvideo, vimc</td>
-</tr>
-<tr>
-<td data-label="설정 파일의 목록"><code>[]</code></td>
-<td data-label="환경 변수"><code>uvcvideo</code></td>
-<td data-label="시도한 handler">uvcvideo</td>
-</tr>
-</tbody>
-</table></div>
-<p>이번 실험에서 설정 파일의 빈 목록은 전체 시도로 이어졌습니다. 이 실험은 종료 코드를 비교한 다섯 번의 실행과 별개이며, 그때의 설정 파일 상태를 알려 주지는 않습니다.</p>
 <h2 id="d1-vendor-registration">공급사 handler의 등록과 반환 조건</h2>
-<p>공급사 handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handler는 <code>PipelineHandler</code>라는 기본 틀의 기능을 물려받는 방식(상속)으로 만듭니다. 그 구현에서 <code>REGISTER_PIPELINE_HANDLER</code>를 사용해 handler와 이름을 등록합니다.</p>
-<p>여기에서 <code>REGISTER_PIPELINE_HANDLER</code>는 매크로, 즉 컴파일 전에 정해진 코드로 바뀌는 C++의 이름입니다. 등록하면 <code>PipelineHandlerFactory</code> 팩토리가 하나 만들어지고 팩토리 목록에 들어갑니다.</p>
+<p>여기에서는 공급사 handler가 시도 대상이 될 수 있는지와 <code>match()</code>가 올바르게 반환하는지를 판단합니다.</p>
+<p>handler가 시도 대상이 되려면 이름이 등록되어야 합니다. handler는 <code>PipelineHandler</code>라는 기본 틀의 기능을 물려받는 방식(상속)으로 만듭니다. 그 구현에서는 <code>REGISTER_PIPELINE_HANDLER</code>를 사용해 handler와 이름을 등록합니다.</p>
+<p><code>REGISTER_PIPELINE_HANDLER</code>는 매크로, 즉 컴파일 전에 정해진 코드로 바뀌는 C++의 이름입니다. 등록하면 팩토리가 하나 만들어지고 팩토리 목록에 들어갑니다.</p>
 <h3 id="d1-vendor-registration-part-1">확인 순서</h3>
-<p>아래 표는 위에서부터 차례로 확인합니다. 마지막 열은 해당 항목에 문제가 있을 때 보이는 모습이나 관련 동작입니다.</p>
+<p>아래 표는 위에서부터 차례로 확인합니다. 가운데 열은 확인할 것이고, 마지막 열은 해당 항목에 문제가 있을 때 보이는 모습이나 관련 동작입니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
 <thead>
 <tr>
 <th>확인 순서</th>
 <th>확인할 것</th>
-<th>실패하면 보이는 모습</th>
+<th>관련 모습과 동작</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td data-label="확인 순서">1</td>
 <td data-label="확인할 것">handler가 빌드에 포함되었는지 확인합니다.</td>
-<td data-label="실패하면 보이는 모습">목록 없이 실행해도 <code>Found registered</code> 로그에 이름이 없습니다.</td>
+<td data-label="관련 모습과 동작">목록 없이 실행해도 <code>Found registered</code> 로그에 이름이 없습니다.</td>
 </tr>
 <tr>
 <td data-label="확인 순서">2</td>
 <td data-label="확인할 것">등록 이름이 다른 handler와 겹치지 않는지 확인합니다.</td>
-<td data-label="실패하면 보이는 모습">이름 검색은 처음 일치한 팩토리만 고릅니다.</td>
+<td data-label="관련 모습과 동작">이름 검색은 처음 일치한 팩토리만 고릅니다.</td>
 </tr>
 <tr>
 <td data-label="확인 순서">3</td>
 <td data-label="확인할 것">선호 목록을 쓴다면 같은 이름을 넣었는지 확인합니다.</td>
-<td data-label="실패하면 보이는 모습">시도 로그 없이 지나갑니다.</td>
+<td data-label="관련 모습과 동작">시도 로그 없이 지나갑니다.</td>
 </tr>
 <tr>
 <td data-label="확인 순서">4</td>
 <td data-label="확인할 것"><code>matched</code> 로그와 카메라 ID를 확인합니다.</td>
-<td data-label="실패하면 보이는 모습">시도는 했지만 조건에 맞는 장치가 없거나 초기화에 실패한 것일 수 있습니다.</td>
+<td data-label="관련 모습과 동작">시도는 했지만 조건에 맞는 장치가 없거나 초기화에 실패한 것일 수 있습니다.</td>
 </tr>
 </tbody>
 </table></div>
-<p>이름이 겹치는지는 코드가 검사하지 않으므로 공급사가 관리해야 합니다. 빌드 설정에 handler를 추가하는 방법은 이 장에서 다루지 않습니다.</p>
+<p>이름이 겹치는지는 코드가 검사하지 않으므로 공급사가 관리해야 합니다.</p>
 <h3 id="d1-vendor-registration-part-2"><code>match()</code>가 지켜야 하는 반환 계약</h3>
 <p>공급사의 <code>match()</code>는 반환값에 맞는 일을 해야 합니다. 관리자는 false가 반환될 때까지 새 handler를 만들어 호출을 반복하기 때문입니다.</p>
-<p>아래 표의 가운데 열은 handler의 책임이고, 마지막 열은 반환 뒤에 일어나는 일입니다. 소멸은 handler가 없어지는 것을 뜻합니다.</p>
-<div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
-<thead>
-<tr>
-<th>반환값</th>
-<th>handler가 해야 하는 일</th>
-<th>그다음 동작</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td data-label="반환값">true</td>
-<td data-label="handler가 해야 하는 일">필요한 장치를 점유하고, 카메라를 만들어 등록합니다.</td>
-<td data-label="그다음 동작">같은 팩토리의 새 handler가 다시 시도합니다.</td>
-</tr>
-<tr>
-<td data-label="반환값">false</td>
-<td data-label="handler가 해야 하는 일">카메라를 만들지 못했음을 알립니다.</td>
-<td data-label="그다음 동작">반복이 끝나고, 그 handler가 소멸하면서 점유한 장치를 반환합니다.</td>
-</tr>
-</tbody>
-</table></div>
+<p>성공해서 true를 반환하려면 handler가 필요한 장치를 점유하고, 카메라를 만들어 등록해야 합니다. 그러면 같은 팩토리의 새 handler가 다시 시도합니다.</p>
+<p>카메라를 만들지 못했으면 false를 반환해야 합니다. 그러면 반복이 끝나고, 그 handler가 소멸하면서 점유한 장치를 반환합니다. 소멸은 handler가 없어지는 것을 뜻합니다.</p>
 <h3 id="d1-vendor-registration-part-3">반복이 끝나지 않을 수 있는 경우</h3>
 <ul>
 <li>장치를 점유하지 않고 true를 반환하면, 다음 handler도 같은 조건에서 다시 true를 반환할 수 있습니다.</li>
 <li>카메라를 만들지 않고 true를 반환하면, handler가 소멸하면서 장치를 반환하므로 다음 handler가 같은 장치를 다시 점유할 수 있습니다.</li>
-<li>등록한 카메라가 중복 ID로 모두 거절되어도 같은 현상이 생길 수 있습니다. 이는 소스를 해석한 결과이며 실행으로 확인하지 않았습니다.</li>
+<li>등록한 카메라가 중복 ID로 모두 거절되어도 같은 현상이 생길 수 있습니다.</li>
 </ul>
-<h3 id="d1-vendor-registration-part-4">예시와 확인 범위</h3>
-<p>이번 실험 빌드에서 등록 로그에 보인 이름은 <code>uvcvideo</code>와 <code>vimc</code>뿐이었습니다.</p>
-<p>아래 표는 <code>RkISP1</code> handler가 상황별로 반환하는 값입니다. '노드'는 프로그램이 장치를 열어 사용하는 접근 지점이고, '하드웨어 리비전'은 하드웨어의 버전 값입니다. 'sensor 카메라'의 sensor는 빛을 받아 영상 데이터를 내보내는 부품입니다.</p>
-<div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
-<thead>
-<tr>
-<th>상황</th>
-<th><code>match()</code>의 반환값</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>조건에 맞는 장치를 점유하지 못했습니다.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>하드웨어 리비전 확인이나 노드 초기화에 실패했습니다.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>sensor 카메라를 하나도 만들지 못했습니다.</td>
-<td>false</td>
-</tr>
-<tr>
-<td>sensor 카메라를 하나 이상 만들었습니다.</td>
-<td>true</td>
-</tr>
-</tbody>
-</table></div>
-<p>이 표는 소스를 읽은 결과입니다. <code>RkISP1</code>의 성공 경로는 실측하지 않았습니다.</p>
+<h3 id="d1-vendor-registration-part-4"><code>RkISP1</code>의 반환값 예시</h3>
+<p><code>RkISP1</code>은 Rockchip의 일부 칩 등에 있는 영상 처리 하드웨어(ISP)와 그 드라이버의 이름이며, 같은 이름의 handler가 있습니다. 이 handler는 sensor마다 카메라를 만듭니다. sensor는 빛을 받아 영상 데이터를 내보내는 부품입니다.</p>
+<p><code>RkISP1</code> handler는 조건에 맞는 장치를 점유하지 못하면 false를 반환합니다. 하드웨어의 버전 값인 하드웨어 리비전의 확인에 실패해도 false입니다.</p>
+<p>노드 초기화에 실패해도 false를 반환합니다. 노드는 프로그램이 장치를 열어 사용하는 접근 지점입니다.</p>
+<p>sensor 카메라를 하나도 만들지 못하면 false이고, 하나 이상 만들면 true입니다.</p>
 <h2 id="d1-match-conditions">장치가 잡히지 않을 때의 조건 확인</h2>
-<p>자사 장치가 잡히지 않는다면 handler가 요구하는 조건과 장치의 구성이 맞는지를 판단합니다. 조건은 드라이버 이름과 entity로 정합니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 소프트웨어이고, entity는 미디어 장치를 이루는 구성 요소입니다.</p>
-<p>장치 노드는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다. 정규식은 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.</p>
+<p>자사 장치가 잡히지 않는다면 handler가 요구하는 조건과 장치의 구성이 맞는지를 판단합니다. 조건은 드라이버 이름과 entity로 정합니다. entity는 미디어 장치를 이루는 구성 요소입니다.</p>
+<p>장치 노드는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다. 아래에서 '노드'는 장치 노드를 뜻합니다.</p>
+<p>정규식은 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다. handler는 entity 이름을 정확한 이름이나 정규식으로 요구합니다.</p>
 <h3 id="d1-match-conditions-part-1">조건표 채우기</h3>
-<p>아래 표를 위에서부터 채워 주십시오. '공통 규칙'은 판정 방식이고, 'RkISP1 예'는 한 handler의 예시입니다. 예시 값은 모든 handler의 공통 규칙이 아닙니다. '자사 값'에는 자사 장치의 내용을 적습니다. 그 값을 알아내는 방법은 이 장에서 다루지 않습니다.</p>
+<p>아래 표를 위에서부터 채워 주십시오. '공통 규칙'은 판정 방식이고, 'RkISP1 예'는 한 handler의 예시입니다. 예시 값은 모든 handler의 공통 규칙이 아닙니다. '자사 값'에는 자사 장치의 내용을 적습니다.</p>
+<p>필수 entity는 반드시 있어야 하는 것이고, 선택 entity는 handler가 따로 판단하는 것입니다. 추가 초기화는 조건이 맞은 뒤에 handler가 더 하는 준비 작업입니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
 <thead>
 <tr>
@@ -406,7 +282,7 @@
 </tbody>
 </table></div>
 <h3 id="d1-match-conditions-part-2">정규식의 순서 규칙</h3>
-<p>정규식 하나마다 장치가 가진 entity 목록을 정해진 순서대로 검사합니다. 아래 표의 왼쪽 열은 이름이 일치한 entity가 나타나는 순서이고, 오른쪽 열은 판정 결과입니다. '노드'는 장치 노드를 뜻합니다.</p>
+<p>정규식 하나마다 장치가 가진 entity 목록을 정해진 순서대로 검사합니다. 아래 표의 왼쪽 열은 이름이 일치한 entity가 나타나는 순서이고, 오른쪽 열은 판정 결과입니다.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
 <thead>
 <tr>
@@ -437,12 +313,13 @@
 <p>필수 entity 조건과 정규식 조건이 모두 비어 있으면 드라이버 이름만으로 일치합니다. 의도하지 않은 장치를 점유하지 않도록 필요한 entity를 조건에 넣어 주십시오.</p>
 <p>장치가 조건표에 맞아도 초기화에 실패하면 카메라가 생기지 않습니다. 또한 <code>match()</code>가 성공해도 카메라 목록 등록까지 보장되지는 않습니다. 중복 ID는 거절되기 때문입니다.</p>
 <h2 id="d1-device-release">카메라를 놓은 뒤의 장치 반환 시점</h2>
-<p>응용 프로그램의 코드 검토에서는 카메라 사용을 끝내는 일과 handler가 장치를 반환하는 일을 구분해 주십시오. 카메라를 <code>release()</code>했다고 해서 handler가 장치를 반환하는 것은 아닙니다.</p>
-<p>목록에서 고른 카메라의 사용권을 얻는 일을 획득(<code>acquire</code>)이라고 하며, <code>release()</code>는 그 사용권을 돌려주는 함수입니다. 카메라를 사용하는 동안에는 다른 libcamera 프로세스가 쓰지 못하도록 장치에 잠금을 겁니다. 프로세스는 실행 중인 프로그램 하나입니다.</p>
+<p>응용 프로그램의 코드를 검토할 때는 카메라 사용을 끝내는 일과 handler가 장치를 반환하는 일을 구분해 주십시오. 카메라를 <code>release()</code>했다고 해서 handler가 장치를 반환하는 것은 아닙니다.</p>
+<p>목록에서 고른 카메라의 사용권을 얻는 일을 획득(<code>acquire</code>)이라고 하며, <code>release()</code>는 그 사용권을 돌려주는 함수입니다. 카메라를 사용하는 동안에는 다른 libcamera 프로세스가 쓰지 못하도록 장치에 잠금을 겁니다. 프로세스는 실행 중인 프로그램 하나입니다. 이 잠금은 같은 방식을 따르는 참여자 사이에서 유효합니다.</p>
 <h3 id="d1-device-release-part-1">handler가 살아 있는 이유</h3>
 <p>참조는 다른 대상을 가리키는 연결입니다. 강한 참조는 대상이 사라지지 않게 유지하고, 약한 참조는 대상의 수명을 연장하지 않습니다.</p>
 <p><code>Camera</code>는 카메라 하나를 나타냅니다. 관리자의 카메라 목록은 <code>Camera</code>를 강하게 참조하고, <code>Camera</code>는 자신을 만든 handler를 강하게 참조합니다. 반대로 handler는 카메라를 약하게만 참조합니다.</p>
-<p>따라서 살아 있는 <code>Camera</code>가 하나도 없으면 handler는 해당 반복이 끝날 때 소멸합니다. 응용 프로그램이 <code>Camera</code>의 공유 포인터를 계속 보관하면 handler가 살아 있고 장치 점유도 유지됩니다. 공유 포인터는 강한 참조로 대상을 함께 가리키는 C++의 도구입니다.</p>
+<p>따라서 살아 있는 <code>Camera</code>가 하나도 없으면 handler는 해당 반복이 끝날 때 소멸합니다.</p>
+<p>응용 프로그램이 <code>Camera</code>의 공유 포인터를 계속 보관하면 handler가 살아 있고 장치 점유도 유지됩니다. 공유 포인터는 강한 참조로 대상을 함께 가리키는 C++의 도구입니다.</p>
 <h3 id="d1-device-release-part-2">동작별로 풀리는 것</h3>
 <p>아래 표의 가운데 열은 해당 동작으로 풀리는 것이고, 마지막 열은 그 뒤에도 남는 것입니다. 열거기는 시스템의 장치를 찾아 목록으로 관리하는 부분입니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
@@ -472,10 +349,10 @@
 </tbody>
 </table></div>
 <h3 id="d1-device-release-part-3">코드 검토에서 할 일</h3>
-<p>종료 절차에서는 응용이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다. 이 내용은 소스를 읽은 결과이며 실행으로 시험하지 않았습니다.</p>
+<p>종료 절차에서는 응용이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다.</p>
 <h3 id="d1-fig-device-release">점유와 반환의 수명</h3>
-<p>응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를 놓으면 삭제 요청이 처리되지 않아 handler와 장치 점유가 남을 수 있습니다. 소스만 확인한 구간이며 실행으로 시험하지 않았습니다.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="점유와 반환의 수명" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 979" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="979" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">점유와 반환의 수명</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>handler · 장치를 점유하고 카메라를 등록합니다.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · A / 장치를 점유하고 카메라를 등록합니다.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() 성공</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>카메라 사용</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">카메라 사용</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v4"><title>사용 없이 종료</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">사용 없이 종료</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><g class="node" data-refs="v2"><title>Camera · 프로세스 사이의 잠금을 겁니다.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · B / 프로세스 사이의 잠금을 겁니다.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">응용의 acquire() 성공</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>사용 종료</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">사용 종료</text></g><g class="node" data-refs="v3"><title>Camera · release()로 잠금을 풉니다. 점유는 남습니다.</title><rect x="24" y="386" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · C / release()로 잠금을 풉니다. 점유는 남습니다.</text><text x="396.0" y="440" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">마지막 사용 해제</text></g><path d="M396 456V515m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="468" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>관리자 정지</title><text x="396" y="484" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">관리자 정지</text></g><g class="node" data-refs="v4"><title>관리자 · 정지하며 자신의 카메라 참조를 놓습니다.</title><rect x="24" y="519" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="545" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">관리자 · D / 정지하며 자신의 카메라 참조를 놓습니다.</text><text x="396.0" y="573" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">응용의 stop() 호출</text></g><path d="M207.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>참조를 먼저 놓음</title><rect x="24" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">참조를 먼저 놓음</text><text x="207.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><path d="M585.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>참조가 남음</title><rect x="402" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">참조가 남음</text><text x="585.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">F로 이동</text></g><g class="node" data-refs="v5"><title>handler · 소멸하며 점유한 장치를 반환합니다.</title><rect x="24" y="690" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="716" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · E / 소멸하며 점유한 장치를 반환합니다.</text><text x="396.0" y="744" text-anchor="middle" font-size="15" fill="white" font-weight="500">응용의 카메라 참조 없음</text></g><g class="node" data-refs="v6"><title>응용 · 참조를 늦게 놓아 반환이 보장되지 않습니다.</title><rect x="24" y="780" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="806" text-anchor="middle" font-size="17" fill="white" font-weight="700">응용 · F / 참조를 늦게 놓아 반환이 보장되지 않습니다.</text><text x="396.0" y="834" text-anchor="middle" font-size="15" fill="white" font-weight="500">정지 때 참조 보관</text></g></g><path d="M24 870H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="894" r="3" fill="#c22e09"/><text x="47" y="899" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를</text><text x="47" y="925" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">놓으면 삭제 요청이 처리되지 않아 handler와 장치 점유가 남을 수 있습니다. 소스만 확인한</text><text x="47" y="951" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">구간이며 실행으로 시험하지 않았습니다.</text></svg><code hidden>flowchart TB
+<p>응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를 놓으면 삭제 요청이 처리되지 않아 handler와 장치 점유가 남을 수 있습니다.</p>
+<pre class="mermaid"><svg data-view="branch" aria-label="점유와 반환의 수명" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 953" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="953" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">점유와 반환의 수명</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>handler · 장치를 점유하고 카메라를 등록합니다.</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · A / 장치를 점유하고 카메라를 등록합니다.</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">match() 성공</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>카메라 사용</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">카메라 사용</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v4"><title>사용 없이 종료</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">사용 없이 종료</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">D로 이동</text></g><g class="node" data-refs="v2"><title>Camera · 프로세스 사이의 잠금을 겁니다.</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · B / 프로세스 사이의 잠금을 겁니다.</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">응용의 acquire() 성공</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>사용 종료</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">사용 종료</text></g><g class="node" data-refs="v3"><title>Camera · release()로 잠금을 풉니다. 점유는 남습니다.</title><rect x="24" y="386" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">Camera · C / release()로 잠금을 풉니다. 점유는 남습니다.</text><text x="396.0" y="440" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">마지막 사용 해제</text></g><path d="M396 456V515m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="468" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>관리자 정지</title><text x="396" y="484" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">관리자 정지</text></g><g class="node" data-refs="v4"><title>관리자 · 정지하며 자신의 카메라 참조를 놓습니다.</title><rect x="24" y="519" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="545" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">관리자 · D / 정지하며 자신의 카메라 참조를 놓습니다.</text><text x="396.0" y="573" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">응용의 stop() 호출</text></g><path d="M207.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>참조를 먼저 놓음</title><rect x="24" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">참조를 먼저 놓음</text><text x="207.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><path d="M585.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>참조가 남음</title><rect x="402" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">참조가 남음</text><text x="585.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">F로 이동</text></g><g class="node" data-refs="v5"><title>handler · 소멸하며 점유한 장치를 반환합니다.</title><rect x="24" y="690" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="716" text-anchor="middle" font-size="17" fill="white" font-weight="700">handler · E / 소멸하며 점유한 장치를 반환합니다.</text><text x="396.0" y="744" text-anchor="middle" font-size="15" fill="white" font-weight="500">응용의 카메라 참조 없음</text></g><g class="node" data-refs="v6"><title>응용 · 참조를 늦게 놓아 반환이 보장되지 않습니다.</title><rect x="24" y="780" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="806" text-anchor="middle" font-size="17" fill="white" font-weight="700">응용 · F / 참조를 늦게 놓아 반환이 보장되지 않습니다.</text><text x="396.0" y="834" text-anchor="middle" font-size="15" fill="white" font-weight="500">정지 때 참조 보관</text></g></g><path d="M24 870H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="894" r="3" fill="#c22e09"/><text x="47" y="899" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를</text><text x="47" y="925" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">놓으면 삭제 요청이 처리되지 않아 handler와 장치 점유가 남을 수 있습니다.</text></svg><code hidden>flowchart TB
   v1[&quot;handler · 장치를 점유하고 카메라를 등록합니다.&quot;]
   v2[&quot;Camera · 프로세스 사이의 잠금을 겁니다.&quot;]
   v3[&quot;Camera · release#40;#41;로 잠금을 풉니다. 점유는 남습니다.&quot;]
@@ -489,7 +366,8 @@
   v4 --&gt;|&quot;참조를 먼저 놓음&quot;| v5
   v4 --&gt;|&quot;참조가 남음&quot;| v6</code></pre>
 <h3 id="d1-view-device-release">장치의 점유와 잠금 기간</h3>
-<pre class="mermaid"><svg data-view="timeline" aria-label="장치의 점유와 잠금 기간" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 765" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="765" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">장치의 점유와 잠금 기간</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 활동 다이어그램</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>handler · 장치 점유</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 점유</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">장치 매칭 중이며 아직 잠금 없음</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>응용이 카메라 사용 획득</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[응용이 카메라 사용 획득]</text></g><g class="node" data-refs="v2"><title>handler · 장치 잠금</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 잠금</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">첫 카메라 사용 획득</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>마지막 사용 반환</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[마지막 사용 반환]</text></g><g class="node" data-refs="v3"><title>handler · 장치 잠금 해제</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 잠금 해제</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">점유는 계속 유지</text></g><path d="M396 477V532m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>handler의 마지막 강한 참조 소멸</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[handler의 마지막 강한 참조 소멸]</text></g><g class="node" data-refs="v4"><title>handler · 장치 점유 해제</title><rect x="136" y="534" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="559" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 점유 해제</text><text x="396" y="587" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">handler 소멸 과정</text></g><path d="M396 600V623m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="635" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 628l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 656H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="680" r="3" fill="#c22e09"/><text x="47" y="685" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">카메라 한 개의 정상 사례이며 실측한 결과가 아닙니다. 점유는 handler가 장치를 확보한</text><text x="47" y="711" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">상태이고, 잠금은 카메라를 사용하는 동안 다른 libcamera 프로세스의 사용을 막는 장치입니다.</text><text x="47" y="737" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">잠금을 풀어도 점유는 handler가 소멸할 때까지 유지됩니다.</text></svg><code hidden>flowchart TB
+<p>점유는 handler가 장치를 잡아 둔 동안 이어지고, 잠금은 응용이 카메라를 사용하는 동안에만 걸립니다.</p>
+<pre class="mermaid"><svg data-view="timeline" aria-label="장치의 점유와 잠금 기간" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 765" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="765" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">장치의 점유와 잠금 기간</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 활동 다이어그램</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>handler · 장치 점유</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 점유</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">장치 매칭 중이며 아직 잠금 없음</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>응용이 카메라 사용 획득</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[응용이 카메라 사용 획득]</text></g><g class="node" data-refs="v2"><title>handler · 장치 잠금</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 잠금</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">첫 카메라 사용 획득</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>마지막 사용 반환</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[마지막 사용 반환]</text></g><g class="node" data-refs="v3"><title>handler · 장치 잠금 해제</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 잠금 해제</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">점유는 계속 유지</text></g><path d="M396 477V532m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="485" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>handler의 마지막 강한 참조 소멸</title><text x="396" y="502" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[handler의 마지막 강한 참조 소멸]</text></g><g class="node" data-refs="v4"><title>handler · 장치 점유 해제</title><rect x="136" y="534" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="559" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">handler · 장치 점유 해제</text><text x="396" y="587" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">handler 소멸 과정</text></g><path d="M396 600V623m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="635" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 628l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 656H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="680" r="3" fill="#c22e09"/><text x="47" y="685" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">카메라 한 개의 정상 사례입니다. 점유는 handler가 장치를 확보한 상태이고, 잠금은 카메라를</text><text x="47" y="711" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">사용하는 동안 다른 libcamera 프로세스의 사용을 막는 장치입니다. 잠금을 풀어도 점유는</text><text x="47" y="737" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">handler가 소멸할 때까지 유지됩니다.</text></svg><code hidden>flowchart TB
   v1[&quot;handler · 장치 점유&quot;]
   v2[&quot;handler · 장치 잠금&quot;]
   v3[&quot;handler · 장치 잠금 해제&quot;]
