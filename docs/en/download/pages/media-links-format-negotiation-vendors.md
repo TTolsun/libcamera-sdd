@@ -4,33 +4,38 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Path setup is the work of enabling the connections from the sensor, which receives light and outputs image data, to the video input device. It also matches the data size and representation on each segment. This section explains the conditions for treating the setup result as correct, what to check before retrying after a failure, and how far the test results can be trusted.
+If no video appears after you reconfigure a camera path, first check the state an earlier failure left the device in. This chapter distinguishes candidate paths from actual connections and examines the conditions for adopting a path and testing it again.
 
 <details open>
-<summary>Terms in this document: sensor, kernel, pad, media link, and 10 more</summary>
+<summary>Terms in this document: color space, Format, pad, Kernel, and 11 more</summary>
 
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
+Even when two tests use the same code and size, one may have a color space different from the requested one. Common format propagation does not return an error for a color space difference alone, so you must read and compare the color space of each pad separately from checking whether configuration succeeded.
+
 **What should I check before retrying a failed path configuration?**
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Kernel query, cache check, recovery review](#d1-fig-vendor-retry-and-test-trust)
+
+[Handling branches for code and size mismatches and color space differences](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)
 
 ## Camera path components and conditions for a normal state
 
@@ -58,11 +63,7 @@ The following is an example configuration for explanation, not a real board. In 
 
 A `crossbar` is a switching device that connects several sensor inputs to video processing paths. The formatter in the example has two source pads. The two pads are connected to the `crossbar` by link A and link B, respectively.
 
-In libcamera, the part that finds and records the path from the Sensor to the target device is `MediaPipeline`. The connections examined during this process are called candidate paths.
-
-If, at the sink pad the search reached, only the route toward A is active, A is the only candidate. That does not mean the A link is enabled. Even if you enable the A link and request a Format, there is no guarantee that the device accepts that Format as is.
-
-If the search does not obtain an active route starting from that sink pad, all source pads become candidates. Therefore, inactive routes are not always excluded from the candidates.
+A candidate path found by MediaPipeline is different from a path that is actually enabled. If only the route toward A is active at the sink pad reached by the search, only A becomes a candidate. If no active route can be obtained, all source pads become candidates. Even if you enable the link to A, you must separately check whether the device accepts the requested format unchanged.
 
 ### Link candidate selection from active formatter routes
 
@@ -183,9 +184,7 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 ### Partially applied settings and cached link state
 
-Assume that, in the earlier configuration example, the link on the Sensor side was enabled, but a failure occurred at the link on the `crossbar` side. `initLinks`, which enables the links in turn, returns an error without disabling the links it enabled earlier.
-
-A failure can also occur while the format is being passed along. In this case, the `MediaPipeline` processing that passes the format along in turn returns an error without reverting the settings already applied. Therefore, a failure does not mean the original state has been restored.
+In the example, if enabling the link on the crossbar side fails after the link on the sensor side has been enabled, the earlier link remains enabled. A failure during format propagation also leaves settings that have already been applied in place, so failure does not mean the original state has been restored.
 
 libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
 

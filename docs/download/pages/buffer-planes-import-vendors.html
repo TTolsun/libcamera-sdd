@@ -4,14 +4,16 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../buffer-planes-import-vendors.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="buffer-planes-import-vendors.md" download="buffer-planes-import-vendors.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>첫 프레임 미수신에 대비한 버퍼 책임과 인수 확인 조건</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><p>프레임 버퍼는 카메라가 촬영한 영상 한 장의 데이터를 담는 메모리입니다. USB 웹캠 같은 영상 장치의 통신 표준인 UVC 카메라에 이 버퍼를 적용할 때의 인수 조건, 실패 뒤의 버퍼 회수 책임, 공급사에 요청할 실제 값을 판단할 수 있습니다.</p>
+<article><p>UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 생각해 보겠습니다. 영상 한 장을 담을 버퍼를 누가 공급하고 언제 회수할지에 따라 시험과 장애 대응이 달라집니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: 버퍼, USB, UVC, 형식 외 5개</summary>
+<summary>이 문서의 용어: 버퍼, UVC, 형식, bufferCount 외 7개</summary>
 <ul>
 <li><strong>버퍼</strong>: 촬영한 영상 한 장의 데이터를 담는 메모리입니다. 앱과 카메라가 번갈아 사용합니다.</li>
-<li><strong>USB</strong>: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.</li>
 <li><strong>UVC</strong>: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.</li>
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
+<li><strong>bufferCount</strong>: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.</li>
+<li><strong>stride</strong>: 메모리에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 바이트 수입니다.</li>
+<li><strong>FrameBuffer</strong>: 프레임을 담는 플레인 배치와 완료 메타데이터를 함께 가지는 객체입니다.</li>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
 <li><strong>V4L2</strong>: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.</li>
 <li><strong>inode</strong>: 파일 객체를 식별하는 번호이며, 서로 다른 fd가 같은 객체를 가리키는지 비교할 때 사용합니다.</li>
@@ -20,15 +22,16 @@
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<p>같은 두 플레인 버퍼라도 장치 형식이 플레인 하나를 요구하면 중간에 틈이 있을 때 큐 등록이 거절됩니다. 장치 형식이 두 플레인을 요구하면 연속성 검사를 통과할 수 있지만 플레인 시작 위치가 전달되지는 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.</p>
 <p><strong>UVC 카메라 설정이 성공한 뒤 첫 프레임을 기다리려면 무엇이 필요한가요?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-discovery">카메라 발견부터 촬영 시작까지 · 촬영 시작</a> · <a href="#d1-fig-vendor-first-frame">큐 등록에 필요한 버퍼 확보와 스트림 시작</a></p>
+<p><a href="../../buffer-planes-import-developers.html#dev-queue-index">플레인 수에 따른 큐 검사와 인덱스 반환</a></p>
 <h2 id="d1-vendor-first-frame">첫 프레임 대기의 성립 조건과 버퍼 책임</h2>
 <p>이 절은 설정에 성공한 뒤 첫 프레임을 기다릴 수 있는 조건과 버퍼를 맡을 책임자를 설명합니다. 프레임은 촬영한 영상 한 장입니다.</p>
 <h3 id="d1-vendor-first-frame-part-1">스트림 설정값과 버퍼 메모리의 구분</h3>
 <p>응용은 카메라를 사용하는 프로그램입니다. 스트림은 카메라가 영상을 내보내는 출력 하나입니다. 응용은 먼저 스트림의 해상도와 픽셀 형식(화소를 데이터로 표현하는 방식)을 설정합니다.</p>
 <p>설정의 성공은 형식과 크기, 버퍼 개수가 정해졌다는 뜻입니다. 영상을 담을 메모리가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 프레임이 도착하지 않을 수 있습니다.</p>
-<p>스트림의 설정값은 <code>StreamConfiguration</code>이 담습니다. 여기에는 버퍼 개수인 <code>bufferCount</code>가 있습니다. 영상 한 줄이 메모리에서 차지하는 바이트 간격인 <code>stride</code>도 있습니다. 프레임 크기를 나타내는 <code>frameSize</code>도 함께 있습니다.</p>
-<p>실제 메모리의 위치는 <code>FrameBuffer</code>라는 별도의 버퍼 객체가 가집니다. 영상 데이터는 하나 이상의 메모리 구간에 담기며, 이 구간을 플레인이라고 합니다. 플레인마다 <code>fd</code>, <code>offset</code>, <code>length</code>가 있습니다. <code>fd</code>는 메모리를 가리키는 번호이고, <code>offset</code>은 그 메모리 안의 시작 위치이며, <code>length</code>는 구간의 길이입니다.</p>
+<p>StreamConfiguration은 버퍼 개수인 bufferCount와 한 줄의 바이트 간격인 stride, 프레임 크기인 frameSize를 담습니다. 실제 메모리는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 플레인에는 메모리 번호 fd, 시작 위치 offset, 구간 길이 length가 있습니다.</p>
 <h3 id="d1-vendor-first-frame-part-2">UVC의 슬롯 준비, 스트림 시작, 큐 등록</h3>
 <p>UVC 카메라는 <code>UVC handler</code>가 맡습니다. handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 라이브러리입니다.</p>
 <p>첫 프레임을 기다리려면 다음 세 단계가 차례로 성공해야 합니다.</p>
@@ -113,7 +116,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>플레인이 연속으로 판정되려면 첫 플레인의 <code>offset</code>이 0이고, 이후 각 플레인의 <code>offset</code>이 앞선 플레인들의 <code>length</code>를 모두 더한 값과 같아야 합니다. 또한 각 플레인의 <code>fd</code>가 첫 플레인의 <code>fd</code>와 같아야 하며, 다르다면 두 <code>fd</code>의 inode가 같아야 합니다. inode는 <code>fd</code>가 가리키는 대상을 식별하는 번호이므로, <code>fd</code> 값이 달라도 inode가 같으면 같은 메모리로 봅니다. 붙은 배치는 첫 <code>offset</code>이 0이고 두 번째 <code>offset</code>이 첫 번째 <code>length</code>와 같으며 두 플레인이 같은 메모리를 가리키므로 연속으로 판정됩니다. 틈이 있는 배치는 4096바이트가 비어 있으므로 비연속으로 판정됩니다. 이 판정 결과는 버퍼에 저장됩니다. 비연속이라는 이유만으로 버퍼 생성이 실패하지는 않습니다.</p>
+<p>연속으로 판정되려면 첫 offset이 0이고 이후 offset은 앞선 length의 누적합과 같아야 합니다. 모든 fd는 같거나 같은 메모리 객체를 식별하는 inode가 같아야 합니다. 붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096바이트가 비어 있어 비연속입니다. 판정은 버퍼에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.</p>
 <h3 id="d1-fig-vendor-plane-layout">같은 fd 안의 플레인과 틈의 메모리 위치</h3>
 <p>연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다. 플레인 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.</p>
 <pre class="mermaid"><svg data-view="timeline" aria-label="같은 fd 안의 플레인과 틈의 메모리 위치" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 642" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="642" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">같은 fd 안의 플레인과 틈의 메모리 위치</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 활동 다이어그램</text><g data-uml="activity"><circle data-symbol="initial" cx="396" cy="135" r="7" fill="#0a0a0a"/><path d="M396 142V163m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>플레인 0 · offset 0</title><rect x="136" y="165" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="190" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">플레인 0 · offset 0</text><text x="396" y="218" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">length 307200</text></g><path d="M396 231V286m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="239" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v1&gt;v2"><title>메모리에서 인접</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[메모리에서 인접]</text></g><g class="node" data-refs="v2"><title>틈 · offset 307200</title><rect x="136" y="288" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="313" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">틈 · offset 307200</text><text x="396" y="341" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">length 4096</text></g><path d="M396 354V409m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="362" width="328" height="26" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>메모리에서 인접</title><text x="396" y="379" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[메모리에서 인접]</text></g><g class="node" data-refs="v3"><title>플레인 1 · offset 311296</title><rect x="136" y="411" width="520" height="66" rx="18" fill="#fafafa" stroke="#52565c"/><text x="396" y="436" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">플레인 1 · offset 311296</text><text x="396" y="464" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">length 153600</text></g><path d="M396 477V500m-5 -7l5 7 5 -7" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle data-symbol="flow-final" cx="396" cy="512" r="10" fill="white" stroke="#0a0a0a" stroke-width="2"/><path d="M389 505l14 14m0 -14l-14 14" stroke="#0a0a0a" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M24 533H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="557" r="3" fill="#c22e09"/><text x="47" y="562" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다.</text><text x="47" y="588" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">플레인 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은</text><text x="47" y="614" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">아닙니다.</text></svg><code hidden>flowchart TB
@@ -149,7 +152,7 @@
 <li>드라이버가 요청보다 적게 확보하면 <code>-ENOMEM</code>(버퍼나 메모리를 확보하지 못했다는 오류)으로 실패합니다.</li>
 <li>드라이버가 요청보다 많이 확보하면 통과합니다.</li>
 </ul>
-<p>가져오기 때에는 버퍼 번호와 메모리의 연결을 기록하는 캐시를 만듭니다. 이 캐시의 크기는 드라이버의 확보 수가 아니라 요청한 개수입니다.</p>
+<p>가져오기에 성공하면 버퍼 번호와 메모리의 연결을 기록할 자리는 요청한 개수만큼 만들어집니다.</p>
 <h3 id="d1-vendor-buffer-count-part-3">공급사의 개수 지원 범위 대조</h3>
 <p>공급사에는 지원하는 최소 개수와 최대 개수, 실제 확보 수를 확인해 달라고 요청합니다. 확보 수가 요청보다 적으면 <code>-ENOMEM</code> 실패가 발생하므로 요청 개수를 공급사의 지원 범위와 대조합니다.</p>
 <h2 id="d1-vendor-completion-metadata">완료 버퍼의 영상과 메타데이터 사용 조건</h2>
@@ -271,7 +274,7 @@
 <li>할당, 가져오기, 시작, 큐 등록, 정지의 반환값과 오류 로그</li>
 <li>완료 버퍼의 <code>status</code>, <code>sequence</code>, <code>timestamp</code>, <code>bytesused</code></li>
 </ol>
-<p>정상 영상의 완료 버퍼는 <code>status</code>가 <code>FrameSuccess</code>입니다. 큐 등록이 실패한 경우에는 <code>requestCompleted</code>를 받은 뒤에 버퍼를 회수해야 합니다. 실패 기록이 있으면 실패 지점을 구분하여 그 지점의 회수 책임을 적용합니다.</p>
+<p>실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. 큐 등록이 실패한 경우 버퍼는 requestCompleted를 받은 뒤에 회수합니다.</p>
 <p>시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.</p>
 <h2 id="d1-reader-guide">적용 결정에 필요한 합의와 성공 기준</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>

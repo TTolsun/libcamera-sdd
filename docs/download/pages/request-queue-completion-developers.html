@@ -1,0 +1,153 @@
+<!doctype html>
+<html data-sdd-page-copy lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>요청 준비부터 순서에 따른 완료 발신까지</title><link rel="stylesheet" href="../../assets/reading.css?v=a1875972dc"><style>.full-document-bar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(16px,calc((100vw - 900px)/2));background:#fff;border-bottom:1px solid var(--line);font-size:14px}.full-document-bar p{margin:0;color:var(--muted)}.full-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto}.full-document-bar .full-hint{flex:1 1 100%;font-size:12px}#print-document{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}#print-document:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:progress}.full-document main{max-width:900px;margin:0 auto;padding:32px 16px 64px}.full-cover dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px}.full-cover dd{margin:0}.full-notice{border-left:3px solid #8ba99e;padding:4px 0 4px 14px;color:var(--muted);font-size:14px}.full-contents ol ol{padding-left:20px}.full-page{border-top:2px solid var(--line);margin-top:56px;padding-top:8px}.full-page>.breadcrumb{margin-bottom:0}@page{size:A4;margin:12mm}@media print{.full-document-bar{display:none}.full-document main{padding:0;max-width:none}.full-document{background:white;color:#222;print-color-adjust:exact}.full-document :is(h1,h2,h3,h4,summary,.breadcrumb){break-after:avoid}.full-document :is(p,li){orphans:2;widows:2;overflow-wrap:anywhere}.full-document p:has(+ .mermaid){break-after:avoid}.full-document details,.full-document tr{break-inside:avoid}.full-document thead{display:table-header-group}.full-document :is(td,th,code){overflow-wrap:anywhere;white-space:normal}.full-document pre code{white-space:pre-wrap}.full-document img{max-width:100%;max-height:230mm;object-fit:contain}.full-cover{break-after:page}.full-page{break-before:page;border:0;margin:0;padding:0}pre{white-space:pre-wrap;overflow:visible}pre code{overflow-wrap:anywhere}.mermaid{overflow:visible;break-inside:avoid;min-height:0;padding:2mm;margin:3mm auto}.mermaid svg{max-width:100%!important;max-height:230mm!important;height:auto!important;width:var(--print-width)!important}.full-page details>summary{list-style:none}.full-page details>summary::-webkit-details-marker{display:none}}.full-page{margin:0;border:0;padding:0;break-before:auto}</style></head>
+<body class="full-document"><div class="full-document-bar"><a href="../../request-queue-completion-developers.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
+<div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="request-queue-completion-developers.md" download="request-queue-completion-developers.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
+<main id="main"><section class="full-page" id="doc-1"><h1>요청 준비부터 순서에 따른 완료 발신까지</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
+<article><p>접수에 성공한 요청이 장치 등록 단계에서 취소되는 경우가 있습니다. 어디서 실패했는지에 따라 확인할 반환값과 완료 경로가 달라집니다.</p>
+<details open class="page-terms">
+<summary>이 문서의 용어: 버퍼, UVC, Request, 스레드 외 5개</summary>
+<ul>
+<li><strong>버퍼</strong>: 촬영한 영상 한 장의 데이터를 담는 메모리입니다. 앱과 카메라가 번갈아 사용합니다.</li>
+<li><strong>UVC</strong>: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.</li>
+<li><strong>Request</strong>: 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다.</li>
+<li><strong>스레드</strong>: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.</li>
+<li><strong>CameraManager</strong>: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.</li>
+<li><strong>V4L2</strong>: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.</li>
+<li><strong>FrameMetadata</strong>: 완료 상태, 순번, 시각, 플레인별 사용 바이트를 담는 정보입니다.</li>
+<li><strong>이벤트 루프</strong>: 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다. 이 반복이 돌지 않으면 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다.</li>
+<li><strong>Fence</strong>: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 객체입니다.</li>
+</ul>
+<p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
+</details>
+<p>Camera::queueRequest()가 버퍼 없는 요청을 거절하면 그 요청은 대기열에 들어가지 않습니다. 반면 접수 뒤 PipelineHandlerUVC::queueRequestDevice()에서 버퍼 자리 확보나 장치 등록이 실패하면 공통 처리에서 취소와 완료가 진행되므로 반환값뿐 아니라 이후 신호까지 추적해야 합니다.</p>
+<p><strong>B의 버퍼와 요청 상태가 먼저 완료되면 앱에는 어느 요청의 완료 신호가 먼저 발신될까요?</strong></p>
+<p class="chapter-route"><a href="../../index.html#fig-frame">UVC의 한 프레임 요청과 완료 · Request</a> · <a href="#d1-fig-developers-order">B가 먼저 끝난 경우의 신호 발신</a></p>
+<p><a href="../../request-queue-completion-vendors.html#acceptance">동시 장치 등록 수와 완료 신호 발신 순서의 제품 시험 판정</a></p>
+<h2 id="d1-request">요청에 담긴 버퍼와 접수 조건</h2>
+<p>앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 버퍼 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 요청이고 B는 나중에 접수된 요청이며 각각 버퍼가 하나입니다.</p>
+<p>Request는 스트림별 버퍼와 촬영 설정인 control을 묶고 결과 정보인 metadata를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 control만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.</p>
+<p>Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, 요청이 다른 카메라에 속하거나 Pending이 아닌 경우, control 목록이 유효하지 않거나 버퍼가 없거나 비활성 스트림을 쓰는 경우에는 접수가 거절됩니다.</p>
+<h2 id="d1-order">버퍼 완료와 순서대로 발신되는 요청 완료</h2>
+<p>접수 성공은 Camera::queueRequest가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.</p>
+<p>PipelineHandler::completeBuffer는 bufferCompleted를 발신한 뒤 버퍼를 미완료 집합에서 제거합니다. 따라서 같은 스레드에서 즉시 실행되는 콜백은 발신 시점에 해당 버퍼가 아직 미완료 집합에 있고 요청도 Pending인 상태를 볼 수 있습니다.</p>
+<p>마지막 버퍼가 끝나도 요청은 자동으로 완료되지 않습니다. PipelineHandler::completeRequest가 B의 상태를 먼저 확정해도 앞의 A가 Pending이면 B의 requestCompleted 발신은 보류됩니다.</p>
+<p>A의 상태도 확정되면 completeRequest는 대기열 선두부터 A와 B의 신호를 발신하고 기다리는 요청의 제출을 다시 시도합니다. 이 순서는 신호의 발신 순서이며 서로 다른 스레드에서 실행되는 콜백이나 화면 로그의 표시 순서를 보장하지 않습니다.</p>
+<h3 id="d1-fig-developers-order">B가 먼저 끝난 경우의 신호 발신</h3>
+<p>A와 B가 각각 버퍼 하나를 가지고 펜스 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 버퍼가 먼저 끝나고 completeRequest도 B부터 호출되더라도 요청 완료 신호는 A 다음 B 순서로 발신됩니다.</p>
+<pre class="mermaid"><svg data-view="order" aria-label="B가 먼저 끝난 경우의 신호 발신" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 705" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="705" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">B가 먼저 끝난 경우의 신호 발신</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="62" y="100" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">A</text><text x="142" y="100" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B</text><g class="node" data-refs="v1"><title>A · 장치 제출 (submit) · A를 먼저 장치에 전달합니다.</title><rect x="202" y="114" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="141" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">장치 제출 (submit)</text><text x="218" y="169" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">A를 먼저 장치에 전달합니다.</text></g><path d="M62 138V225" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 138V225" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M62 138H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="121" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="62" y="144" text-anchor="middle" font-size="16" fill="white" font-weight="700">1</text><g class="node" data-refs="v2 v1&gt;v2"><title>B · 장치 제출 (submit) · B를 다음으로 장치에 전달합니다. · v1&gt;v2</title><rect x="202" y="201" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="228" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">장치 제출 (submit)</text><text x="218" y="256" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">B를 다음으로 장치에 전달합니다.</text></g><path d="M62 225V312" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 225V312" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 225H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="125" y="208" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="142" y="231" text-anchor="middle" font-size="16" fill="white" font-weight="700">2</text><g class="node" data-refs="v3 v2&gt;v3"><title>B · 처리 완료 · 버퍼를 알리고 상태를 확정하나 통지는 보류합니다. · v2&gt;v3</title><rect x="202" y="288" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="315" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">처리 완료</text><text x="218" y="343" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">버퍼를 알리고 상태를 확정하나 통지는 보류합니다.</text></g><path d="M62 312V399" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 312V399" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 312H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="125" y="295" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="142" y="318" text-anchor="middle" font-size="16" fill="white" font-weight="700">3</text><g class="node" data-refs="v4 v3&gt;v4"><title>A · 처리 완료 · 버퍼를 알리고 요청 상태를 확정합니다. · v3&gt;v4</title><rect x="202" y="375" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="402" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">처리 완료</text><text x="218" y="430" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">버퍼를 알리고 요청 상태를 확정합니다.</text></g><path d="M62 399V486" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 399V486" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M62 399H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="382" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="62" y="405" text-anchor="middle" font-size="16" fill="white" font-weight="700">4</text><g class="node" data-refs="v5 v4&gt;v5"><title>A · 완료 신호 발신 · A의 요청 완료 신호를 발신합니다. · v4&gt;v5</title><rect x="202" y="462" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="489" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">완료 신호 발신</text><text x="218" y="517" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">A의 요청 완료 신호를 발신합니다.</text></g><path d="M62 486V573" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M142 486V573" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M62 486H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="45" y="469" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="62" y="492" text-anchor="middle" font-size="16" fill="white" font-weight="700">5</text><g class="node" data-refs="v6 v5&gt;v6"><title>B · 완료 신호 발신 · B의 요청 완료 신호를 발신합니다. · v5&gt;v6</title><rect x="202" y="549" width="566" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="218" y="576" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">완료 신호 발신</text><text x="218" y="604" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">B의 요청 완료 신호를 발신합니다.</text></g><path d="M142 573H194" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="125" y="556" width="34" height="34" rx="17" fill="#c22e09" stroke="none"/><text x="142" y="579" text-anchor="middle" font-size="16" fill="white" font-weight="700">6</text><path d="M24 642H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="24" y="672" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="600">이는 공통 완료 처리를 설명하는 가정이며 UVC 장치의 실측이나 역순 완료 보장이 아닙니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;A · 장치 제출 (submit) · A를 먼저 장치에 전달합니다.&quot;]
+  v2[&quot;B · 장치 제출 (submit) · B를 다음으로 장치에 전달합니다.&quot;]
+  v1 --&gt; v2
+  v3[&quot;B · 처리 완료 · 버퍼를 알리고 상태를 확정하나 통지는 보류합니다.&quot;]
+  v2 --&gt; v3
+  v4[&quot;A · 처리 완료 · 버퍼를 알리고 요청 상태를 확정합니다.&quot;]
+  v3 --&gt; v4
+  v5[&quot;A · 완료 신호 발신 · A의 요청 완료 신호를 발신합니다.&quot;]
+  v4 --&gt; v5
+  v6[&quot;B · 완료 신호 발신 · B의 요청 완료 신호를 발신합니다.&quot;]
+  v5 --&gt; v6</code></pre>
+<h2 id="d1-queue">선두 요청의 준비와 제출 대기열</h2>
+<p>접수된 요청 포인터는 CameraManager 스레드의 PipelineHandler::queueRequest로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.</p>
+<p>waitingRequests_는 준비가 덜 되었거나 장치 요청 한도 때문에 기다리는 요청을 추적합니다. prepared 신호는 PipelineHandler::doQueueRequests에 연결되며 펜스가 없는 A와 B는 준비가 즉시 끝납니다.</p>
+<p>앞 요청의 준비가 끝나지 않았거나 장치 요청 한도에 도달하면 제출이 멈춥니다. 뒤 요청이 준비되어도 같은 카메라의 대기열 선두를 추월하지 못합니다.</p>
+<p>Camera::Private의 queuedRequests_에는 장치 제출을 시도하기 직전 요청이 추가됩니다. 요청 상태가 확정되어도 앞 요청이 Pending이면 완료 신호 발신을 기다리며 목록에 남고 장치 요청 한도에도 포함됩니다. 준비 실패나 등록 실패 요청도 완료 처리를 위해 이 목록에 들어갈 수 있습니다.</p>
+<h3 id="d1-fig-developers-queue">접수된 요청이 제출에 이르는 길</h3>
+<pre class="mermaid"><svg data-view="timeline" aria-label="접수된 요청이 제출에 이르는 길" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 526" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="526" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">접수된 요청이 제출에 이르는 길</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>접수 · 접수 예약 · Camera::queueRequest가 검사 후 처리 호출을 예약합니다.</title><rect x="182" y="82" width="586" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="198" y="109" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">접수 예약</text><text x="198" y="137" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">Camera::queueRequest가 검사 후 처리 호출을 예약합니다.</text></g><path d="M41 105V192" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="89" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="111" text-anchor="middle" font-size="16" fill="white" font-weight="700">1</text><text x="69" y="111" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">접수</text><g class="node" data-refs="v2 v1&gt;v2"><title>준비 · 대기열 진입 · PipelineHandler::queueRequest가 A를 대기열에 넣고 준비합니다. · v1&gt;v2</title><rect x="182" y="169" width="586" height="102" rx="9" fill="white" stroke="#d4dad8"/><text x="198" y="196" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">대기열 진입</text><text x="198" y="224" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">PipelineHandler::queueRequest가 A를 대기열에 넣고</text><text x="198" y="251" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">준비합니다.</text></g><path d="M41 192V306" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="176" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="198" text-anchor="middle" font-size="16" fill="white" font-weight="700">2</text><text x="69" y="198" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">준비</text><g class="node" data-refs="v3 v2&gt;v3"><title>신호 · 준비 완료 · prepared 신호가 제출 처리를 깨웁니다. · v2&gt;v3</title><rect x="182" y="283" width="586" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="198" y="310" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">준비 완료</text><text x="198" y="338" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">prepared 신호가 제출 처리를 깨웁니다.</text></g><path d="M41 306V393" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="290" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="312" text-anchor="middle" font-size="16" fill="white" font-weight="700">3</text><text x="69" y="312" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">신호</text><g class="node" data-refs="v4 v3&gt;v4"><title>제출 · 장치 전달 · doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다. · v3&gt;v4</title><rect x="182" y="370" width="586" height="75" rx="9" fill="white" stroke="#d4dad8"/><text x="198" y="397" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">장치 전달</text><text x="198" y="425" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다.</text></g><rect x="25" y="377" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="399" text-anchor="middle" font-size="16" fill="white" font-weight="700">4</text><text x="69" y="399" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">제출</text><path d="M24 463H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="24" y="493" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="600">그림은 펜스가 없고 장치 요청 한도에 여유가 있는 A의 경로입니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;접수 · 접수 예약 · Camera::queueRequest가 검사 후 처리 호출을 예약합니다.&quot;]
+  v2[&quot;준비 · 대기열 진입 · PipelineHandler::queueRequest가 A를 대기열에 넣고 준비합니다.&quot;]
+  v1 --&gt; v2
+  v3[&quot;신호 · 준비 완료 · prepared 신호가 제출 처리를 깨웁니다.&quot;]
+  v2 --&gt; v3
+  v4[&quot;제출 · 장치 전달 · doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다.&quot;]
+  v3 --&gt; v4</code></pre>
+<h2 id="d1-uvc">UVC 버퍼 등록과 오류 전파</h2>
+<p>공통 파이프라인의 기본 장치 요청 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 버퍼 수 4는 별도 자원입니다. 시작할 때 설정된 수를 기준으로 V4L2 버퍼 가져오기를 준비하므로 이 한도가 실제 장치에 요청 32개를 등록할 수 있다는 뜻은 아닙니다.</p>
+<p>PipelineHandlerUVC::queueRequestDevice는 스트림 버퍼를 찾고 control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 캐시 슬롯이 없거나 control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 파이프라인으로 반환됩니다.</p>
+<p>이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 버퍼를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 요청과 다르며 앞 요청이 Pending이면 요청 완료 신호 발신은 기다립니다.</p>
+<p>UVC는 video_의 bufferReady 신호를 UVCCameraData::imageBufferReady에 연결합니다. 정상 버퍼 준비 경로에서는 V4L2VideoDevice::bufferAvailable이 버퍼를 꺼내 이 신호를 발신합니다. imageBufferReady는 버퍼의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.</p>
+<h3 id="d1-fig-developers-uvc">UVC 장치 등록의 두 결과</h3>
+<pre class="mermaid"><svg data-view="timeline" aria-label="UVC 장치 등록의 두 결과" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 487" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="487" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">UVC 장치 등록의 두 결과</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1"><title>시도 · 버퍼 등록 시도 · UVC가 버퍼와 control을 확인하고 queueBuffer로 등록을 시도합니다.</title><rect x="182" y="82" width="586" height="102" rx="9" fill="white" stroke="#d4dad8"/><text x="198" y="109" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">버퍼 등록 시도</text><text x="198" y="137" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">UVC가 버퍼와 control을 확인하고 queueBuffer로 등록을</text><text x="198" y="164" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">시도합니다.</text></g><path d="M41 105V219" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="89" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="111" text-anchor="middle" font-size="16" fill="white" font-weight="700">1</text><text x="69" y="111" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="700">시도</text><g class="node" data-refs="v2 v1&gt;v2"><title>성공 · 장치 등록 성공 · VIDIOC_QBUF가 성공하면 장치가 버퍼를 보유하고 완료를 기다립니다. · v1&gt;v2</title><rect x="70" y="196" width="341" height="210" rx="9" fill="white" stroke="#d4dad8"/><text x="86" y="223" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">성공 · 장치 등록 성공</text><text x="86" y="251" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">VIDIOC_QBUF가 성공하면 장치가</text><text x="86" y="278" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">버퍼를 보유하고 완료를 기다립니다.</text></g><g class="node" data-refs="v3 v1&gt;v3"><title>실패 · 오류 전파와 취소 · 슬롯 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 파이프라인에 반환됩니다. 남은 버퍼를 취소하고 요청을 완료 처리합니다. 앞선 요청이 Pending이면 완료 신호 발신은 기다립니다. · v1&gt;v3</title><rect x="427" y="196" width="341" height="210" rx="9" fill="white" stroke="#d4dad8"/><text x="443" y="223" text-anchor="start" font-size="17" fill="#0a0a0a" font-weight="700">실패 · 오류 전파와 취소</text><text x="443" y="251" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">슬롯 확보나 VIDIOC_QBUF가</text><text x="443" y="278" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">실패하면 오류가 공통 파이프라인에</text><text x="443" y="305" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">반환됩니다. 남은 버퍼를 취소하고</text><text x="443" y="332" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">요청을 완료 처리합니다. 앞선 요청이</text><text x="443" y="359" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">Pending이면 완료 신호 발신은</text><text x="443" y="386" text-anchor="start" font-size="16" fill="#52565c" font-weight="500">기다립니다.</text></g><rect x="25" y="203" width="32" height="32" rx="16" fill="#c22e09" stroke="none"/><text x="41" y="225" text-anchor="middle" font-size="16" fill="white" font-weight="700">2</text><path d="M24 424H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><text x="24" y="454" text-anchor="start" font-size="16" fill="#0a0a0a" font-weight="600">접수가 이미 성공했고 UVC가 해당 요청의 장치 등록을 시도하는 경우입니다.</text></svg><code hidden>flowchart TB
+  v1[&quot;시도 · 버퍼 등록 시도 · UVC가 버퍼와 control을 확인하고 queueBuffer로 등록을 시도합니다.&quot;]
+  v2[&quot;성공 · 장치 등록 성공 · VIDIOC_QBUF가 성공하면 장치가 버퍼를 보유하고 완료를 기다립니다.&quot;]
+  v1 --&gt; v2
+  v3[&quot;실패 · 오류 전파와 취소 · 슬롯 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 파이프라인에 반환됩니다. 남은 버퍼를 취소하고 요청을 완료 처리합니다. 앞선 요청이 Pending이면 완료 신호 발신은 기다립니다.&quot;]
+  v1 --&gt; v3</code></pre>
+<h2 id="d1-status">요청 상태와 프레임 유효성의 구분</h2>
+<p>RequestComplete는 요청 처리가 끝났다는 상태이며 이미지 데이터가 유효하다는 보장은 아닙니다. 취소된 버퍼가 있으면 요청은 RequestCancelled가 되므로 요청 상태와 FrameMetadata의 상태를 각각 확인해야 합니다.</p>
+<p>FrameMetadata::FrameSuccess는 유효한 프레임을 뜻합니다. FrameError에서는 데이터가 손상되거나 유효하지 않을 수 있고 sequence와 timestamp만 유효하며, FrameCancelled에서는 status를 제외한 필드가 유효하지 않습니다.</p>
+<p>FrameStartup은 캡처는 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 imageBufferReady는 상태를 분기하지 않고 timestamp를 복사하므로 FrameCancelled의 timestamp를 유효한 SensorTimestamp로 취급하면 안 됩니다.</p>
+<p>등록 실패 시 공통 취소 경로는 남은 버퍼를 취소하고 bufferCompleted를 직접 발신한 뒤 요청을 완료합니다. 이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 버퍼를 취소하고 bufferReady를 발신해 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 요청에 반영합니다.</p>
+<h2 id="d1-reader-guide">발신 지점 로그와 회귀 시험 기준</h2>
+<p>Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 요청 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 FrameMetadata::sequence는 스트림의 프레임 번호이므로 서로 같은 번호로 가정하지 마세요.</p>
+<p>완료 신호는 CameraManager 스레드에서 발신됩니다. Object 슬롯의 기본 연결은 같은 스레드에서는 동기식이고 다른 스레드에서는 수신 객체의 이벤트 루프에서 비동기식이며, 직접 연결이나 일반 함수 연결도 실제 연결 방식을 확인해야 합니다.</p>
+<p>진단을 추가한다면 발신 지점과 콜백 지점에서 각각 사건 종류, cookie, 요청 순번, 스레드와 관찰 시각을 기록하세요. 비동기 전달에 쓰이는 포인터는 수신까지 유효해야 하고 CameraManager 스레드의 콜백은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 파이프라인은 해당 요청에 접근하면 안 됩니다.</p>
+<p>회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 버퍼와 상태가 먼저 끝나고 requestCompleted가 A 다음 B로 발신되면 통과입니다. 발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류하며, 버퍼와 펜스의 앞선 맥락은 7장과 8장을 확인하세요.</p>
+<p><a href="../../buffer-planes-import-developers.html">버퍼 처리</a> · <a href="../../fence-ownership-developers.html">Fence 소유권과 회수</a></p></article></section></main>
+<script id="site-config" type="application/json">{"root": "../../", "mermaid": "assets/mermaid/mermaid.esm.min.mjs"}</script><script>(() => {
+  'use strict';
+  const config = JSON.parse(document.querySelector('#site-config').textContent);
+  const english = config.language === 'en';
+  const t = (ko, en) => english ? en : ko;
+  const root = new URL(config.root, location.href);
+  const button = document.querySelector('#print-document');
+  const status = document.querySelector('#print-status');
+  const diagrams = [...document.querySelectorAll('.mermaid')];
+  button.addEventListener('click', () => window.print());
+  async function finish(failed) {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, image => image.decode().catch(() => {})));
+    for (const svg of document.querySelectorAll('.mermaid svg')) {
+      const {width, height} = svg.viewBox.baseVal;
+      if (width > 0 && height > 0) {
+        svg.style.setProperty('--print-width', 'min(100%, ' + width + 'px, ' + (230 * width / height) + 'mm)');
+      }
+    }
+    button.disabled = false;
+    status.textContent = failed
+      ? t(`그림 ${failed}개를 그리지 못해 Mermaid 원문으로 표시합니다. 원문도 PDF에 포함됩니다.`,
+          `${failed} diagram(s) could not be drawn and are shown as Mermaid source, which the PDF includes.`)
+      : t(`인쇄 준비가 끝났습니다. 그림 ${diagrams.length}개를 모두 그렸습니다.`,
+          `Ready to print. All ${diagrams.length} diagram(s) are drawn.`);
+    if (new URLSearchParams(location.search).has('print')) window.print();
+  }
+  const pending = diagrams.filter(diagram => {
+    if (!diagram.querySelector(':scope > svg.sdd-process')) return true;
+    diagram.dataset.ready = 'true';
+    return false;
+  });
+  if (!pending.length) { finish(0); return; }
+  import(new URL(config.mermaid, root).href).then(async ({default: mermaid}) => {
+    mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      themeVariables: {background: '#ffffff', primaryColor: '#edf5f1', primaryTextColor: '#17201e',
+        primaryBorderColor: '#8ba99e', lineColor: '#66766f', secondaryColor: '#f6f7f8',
+        tertiaryColor: '#ffffff', edgeLabelBackground: '#ffffff',
+        fontFamily: 'Geist, Malgun Gothic, system-ui, sans-serif', fontSize: '14px'},
+      flowchart: {htmlLabels: false, curve: 'basis', nodeSpacing: 38, rankSpacing: 65, padding: 16}});
+    let failed = 0;
+    // Hide the long body while drawing: otherwise every render re-lays out the whole document
+    // (31 pages took over six minutes for 164 diagrams; hidden, about five seconds).
+    // Mermaid measures text in its own container under body, so sizes are unaffected.
+    const body = document.querySelector('main');
+    body.style.display = 'none';
+    try {
+    for (const [i, diagram] of pending.entries()) {
+      status.textContent = t(`그림을 그리는 중입니다 (${i + 1}/${pending.length}). 다 그리면 본문을 표시합니다.`,
+                             `Drawing diagrams (${i + 1}/${pending.length}). The document appears when they are done.`);
+      const source = diagram.textContent;
+      try {
+        const {svg} = await mermaid.render(`sdd-print-${i}`, source);
+        diagram.innerHTML = svg;
+        diagram.dataset.ready = 'true';
+      } catch (_) {
+        failed += 1;
+        diagram.textContent = source;
+        diagram.classList.add('diagram-error');
+      }
+    }
+    } finally {
+      body.style.display = '';
+    }
+    finish(failed);
+  }).catch(() => finish(pending.length));
+})();</script></body></html>

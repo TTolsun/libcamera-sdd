@@ -4,7 +4,7 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../index.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="index.md" download="index.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Document guide</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>libcamera is an open-source library for managing complex cameras on Linux, Android, and ChromeOS. A camera may appear in the list but still fail to deliver its first frame. The vendor path helps you assess device support conditions and test results. The developer path follows the code to find where behavior diverged.</p>
 <details open class="page-terms">
 <summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 31 others</summary>
 <ul>
@@ -166,6 +166,11 @@
 <td data-label="For Vendors"><a href="../../fence-ownership-vendors.html">Dividing fence responsibilities</a></td>
 <td data-label="For Developers"><a href="../../fence-ownership-developers.html">Fence ownership and reclamation</a></td>
 </tr>
+<tr>
+<td data-label="Component">Request</td>
+<td data-label="For Vendors"><a href="../../request-queue-completion-vendors.html">Request capacity and ordering</a></td>
+<td data-label="For Developers"><a href="../../request-queue-completion-developers.html">Request queue completion flow</a></td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="d1-first-steps">Installation and first-frame verification</h2>
@@ -200,7 +205,7 @@
 </ol>
 <p><a href="../../first-camera-check-vendors.html#first-success-boundaries">Detailed acquisition and frame completion checks</a></p>
 <h2 id="d1-vendor-path">Adoption and support decisions for customers</h2>
-<p>To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.</p>
+<p>First establish the target device, configuration, and required operating conditions. Then distinguish what you have observed, from listing the camera through capturing an image, from conditions you have yet to verify. In each chapter, review product support and test results. When you need to understand why behavior differs, turn to the developer explanation for that topic.</p>
 <p>If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read <a href="../../first-camera-check-vendors.html">The chapter on the camera list and the supported scope</a> in the list below first.</p>
 <ul>
 <li><a href="../../first-camera-check-vendors.html">When the camera list is empty, so you cannot tell whether it is supported</a>: You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.</li>
@@ -211,9 +216,10 @@
 <li><a href="../../media-links-format-negotiation-vendors.html">When setting up the path from the Sensor to the video input device fails</a>: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.</li>
 <li><a href="../../buffer-planes-import-vendors.html">When setting acceptance conditions for the case where the first frame does not arrive</a>: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.</li>
 <li><a href="../../fence-ownership-vendors.html">When the signal that the image memory may be used does not arrive in time</a>: You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.</li>
+<li><a href="../../request-queue-completion-vendors.html">Setting Concurrent Request Capacity and Completion Order</a>: Define request capacity and completion order as separate product requirements and test them on the device.</li>
 </ul>
 <h2 id="d1-developer-path">Execution and failure tracing for developers</h2>
-<p>To narrow down a cause by following the code, read the developer chapters below.</p>
+<p>Look for boundaries where outcomes diverge, such as discovery and registration, configuration and application, or request acceptance and device submission. At each boundary, compare inputs, state, return values, and notification records. Follow the relevant implementation and next points to check in the chapter where the behavior is first explained.</p>
 <ul>
 <li><a href="../../first-camera-check-developers.html">When the camera list is empty or acquisition fails</a>: You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.</li>
 <li><a href="../../pipeline-factory-handler-lifetime-developers.html">When you need to know how a handler finds and uses devices</a>: you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.</li>
@@ -223,6 +229,7 @@
 <li><a href="../../media-links-format-negotiation-developers.html">When Format configuration fails after the links between devices are enabled</a>: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.</li>
 <li><a href="../../buffer-planes-import-developers.html">When buffer handling fails on a UVC camera</a>: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.</li>
 <li><a href="../../fence-ownership-developers.html">When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled</a>: You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.</li>
+<li><a href="../../request-queue-completion-developers.html">When a Later Request Buffer Finishes First</a>: Follow the code from request preparation and device registration to buffer completion and ordered signals.</li>
 </ul>
 <h2 id="d1-document-basis">Source version and verification limits</h2>
 <p>This document is based on public libcamera v0.8.0, commit <code>9b18b442</code>. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.</p></article></section></main>

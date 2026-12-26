@@ -4,21 +4,21 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Video configuration is the work of choosing the settings for the video to receive from the camera, validating them, and applying them to the device. This chapter covers video configuration and the capture requests that follow it. It explains the order of creating and validating configuration candidates, the hardware-specific rules for assigning outputs, the order of request processing, the state after a failure, and the test coverage.
+Even after an application obtains a stream configuration candidate, the configuration applied to the device may change or be rejected. This chapter follows the decisions each function makes from candidate generation through validation and application, showing where the outcomes diverge.
 
 <details open>
-<summary>Terms in this document: Raw, Sensor, ISP, Format, and 19 more</summary>
+<summary>Terms in this document: RkISP1, Raw, Sensor, ISP, and 19 more</summary>
 
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
@@ -37,17 +37,19 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+In rkisp1, when there are two paths and you directly configure entries in the order processed video, Raw, and processed video, validate() first cuts off the third entry and then removes Raw if the preliminary checks pass, leaving one processed video entry at this stage. If Raw is first, it removes the other entries at this stage. When investigating a missing output, check the preliminary and subsequent validation results, the order before validation, and when truncation occurs.
+
 **Can configure() reject a configuration after validate() adjustments were accepted?**
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Rejection paths and active stream updates in configure](#d1-fig-dev-configure-revalidation)
+
+[Board testing and stop conditions for simultaneous Raw and preview capture](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-raw-and-preview)
 
 ## Stream configuration objects and application order
 
 ### Raw and processed image data
 
-A camera's sensor is the part that receives light and outputs image data. An ISP is a processing unit that turns the sensor's raw data into a usable image through steps such as color correction and noise reduction. This chapter calls an image converted in this way a processed image.
-
-Raw is the sensor's Bayer data before it is converted to a processed video format. Bayer refers to the way red, green, and blue pixels are arranged on the sensor.
+The sensor converts light into image data, and Raw is sensor Bayer data before processing. Bayer describes an arrangement of red, green, and blue pixels. The ISP applies color correction, noise reduction, and other processing to the raw data to produce processed video.
 
 ### Links between Camera, stream configurations, and handlers
 
@@ -92,11 +94,7 @@ The step of obtaining the right to use is called acquisition. The `acquire()` fu
 
 ### Camera prechecks and handler candidate generation
 
-`generateConfiguration()` of `Camera` first checks the camera state. It then checks the number of roles.
-
-The `streams()` function returns the stream list of the camera. If the number of roles exceeds the size of this list, the result is `nullptr`.
-
-The handler is called only after this check passes. Therefore, the check in `Camera` runs before the upper limit check inside the handler.
+Camera's generateConfiguration() checks the camera state and then returns nullptr if the number of roles exceeds the size of streams(). The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.
 
 `rkisp1` and `imx8-isi` call `validate()` internally after creating the candidate, and discard the returned status. So the returned object may already have adjustments applied. An object that is `Invalid` may also be returned.
 
@@ -161,9 +159,7 @@ Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration,
 
 Specifying only a size still counts as having a stream option. In this case, `Raw` is not tried again. If you need Raw, you must specify `raw` directly in the role.
 
-An adjustment already applied in the handler's internal validation may not appear again as `Adjusted` in the validation by `cam`. So passing `--strict-formats` does not mean that the request was accepted exactly as made.
-
-The value that holds the Format of an entry is `pixelFormat`, and it must be compared with the original request for each entry. `size`, which holds the size, must be compared in the same way.
+Adjustments already made during the handler's internal validation may not appear again as Adjusted during validation by cam. Therefore, even if --strict-formats passes, compare the pixelFormat and size of each entry with the original request.
 
 For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is true for a candidate with Raw in a processed video role.
 

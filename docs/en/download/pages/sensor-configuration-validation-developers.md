@@ -4,21 +4,23 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A Sensor Format is the size and data representation of the image that the Sensor outputs. This chapter explains how the Platform-specific handling code selects and applies the Sensor Format, the state that remains after applying it fails, and the requirements and test coverage for a new Sensor.
+After a sensor configuration is applied, the format returned by the driver may differ from the one selected by the caller. Track the selection function's result separately from the value applied to the device to find where the difference arose.
 
 <details open>
-<summary>Terms in this document: pipeline handler, Sensor, Format, platform, and 34 more</summary>
+<summary>Terms in this document: pipeline handler, Sensor, Format, EINVAL, and 36 more</summary>
 
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **CameraConfiguration**: An object that holds stream configurations in order and validates them together.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **bit depth**: The number of bits used to represent one pixel value.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
 - **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
@@ -26,13 +28,12 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **digital crop**: Cropping a region again from the downscaled image data.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
-- **line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
-- **frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
+- **VBLANK**: The vertical blanking added after the visible lines in one frame.
 - **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **video node**: A V4L2 device node that a program opens to exchange video data.
@@ -47,26 +48,23 @@ A Sensor Format is the size and data representation of the image that the Sensor
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
+- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
+CameraSensorRaw::getFormat selects a candidate whose dimensions are at least as large as requested, but CameraSensorRaw::applyConfiguration returns -EINVAL if no format with the requested bit depth has exactly the requested width and height. RkISP1 validation returns Invalid when an explicitly requested sensor output size differs from the selected size. Because applyConfiguration currently ignores crop and subsampling when calculating size, check the inputs and return values at each stage separately.
+
 **What happens if there is no sensor format candidate or flip is unsupported?**
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Setup and error paths by format availability](#d1-fig-developer-sensor-apply-configuration)
 
+[Target board comparison of the applied format, current region and frame interval](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-device-comparison)
+
 ## Responsibilities from stream request to sensor setup
 
-A Sensor is a component that converts light into pixel values and outputs image data. An application is a program that uses this camera. libcamera sits between the application and the Sensor. libcamera is an open source library for handling cameras with a complex structure.
-
-The application requests the images it wants as streams. A stream is one output through which the camera sends out images.
-
-The stream configurations are held in an object called `CameraConfiguration`. This object validates multiple stream configurations together.
-
-The pipeline handler takes care of the processing that differs by device type. This chapter covers the pipeline handlers of two Platforms. One is for RkISP1, which is used in some Rockchip chips and elsewhere, and the other is for Raspberry Pi.
-
-After the Sensor comes the ISP. The ISP is a processing unit that turns the Sensor's raw data into usable images.
+An application stores the configuration of a stream, which represents one camera output, in CameraConfiguration. The pipeline handler handles device-specific operations; here we look at RkISP1 and Raspberry Pi. The ISP downstream of the sensor processes raw sensor data into a usable image.
 
 Normal operation proceeds in the following order.
 
@@ -145,13 +143,7 @@ We will use numbers assumed for explanation. From a 4000×3000 pixel array, anal
 
 ### Frame time from blanking and pixel rate
 
-The frame time is calculated as `line length × frame length ÷ pixel rate`. The pixel rate is the number of pixels per second.
-
-The line length is the output width plus `HBLANK`. `HBLANK` is the horizontal blanking of one line.
-
-The frame length is the output height plus `VBLANK`. `VBLANK` is the vertical blanking of one frame.
-
-Assume that `HBLANK` is 280, `VBLANK` is 45, and the pixel rate is 148,500,000 pixels per second. In this case, `2200 × 1125 ÷ 148,500,000` is 1/60 second (about 16.67 ms).
+To calculate the frame time, multiply the line length, which is the output width plus the horizontal blanking HBLANK, by the frame length, which is the output height plus the vertical blanking VBLANK, then divide by the pixel rate, the number of pixels per second. For example, if HBLANK is 280, VBLANK is 45, and the pixel rate is 148,500,000 pixels per second, multiplying 2200 by 1125 and dividing by the pixel rate gives approximately 16.67ms.
 
 ### Scope differences between the conceptual model and implementation
 
@@ -571,7 +563,7 @@ For a new sensor, record each of the following items as **Confirmed**, **Unconfi
 | tuning file | Whether there is a file for the platform to be used |
 | Video conditions | Whether the required resolution and frame rate are possible |
 
-`CameraSensorHelper` converts between the Sensor's gain setting code and the actual multiplier, in both directions. Gain is the multiplier that amplifies the Sensor signal. A tuning file is a file that holds values for adjusting image processing.
+CameraSensorHelper converts between sensor gain setting codes and actual gain factors, while a tuning file contains values that adjust image processing.
 
 ### Coverage of camera-sensor and bayer-format tests
 

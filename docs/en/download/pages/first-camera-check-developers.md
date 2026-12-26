@@ -4,10 +4,10 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Camera list creation and acquisition is the process of gathering the cameras that a program can use, then choosing one of them and obtaining the right to use it. This chapter explains the participating objects and the execution order, the paths for an empty list and a failed acquisition, and the responsibility for returning the right to use.
+You may see a log saying a registered handler was found, then query the list and find no cameras. Let’s follow the flow from discovery through registration and acquisition to see where the paths diverge.
 
 <details open>
-<summary>Terms in this document: CameraManager, UVC, libcamera, thread, and 10 more</summary>
+<summary>Terms in this document: CameraManager, UVC, libcamera, Thread, and 11 more</summary>
 
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
@@ -16,6 +16,7 @@ Camera list creation and acquisition is the process of gathering the cameras tha
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
 - **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
@@ -28,9 +29,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+CameraManager::Private::init() returns an error if device enumerator creation or enumeration fails, but initialization can succeed even if matching finds no cameras. CameraManager::cameras() then copies the current list rather than discovering devices again, so investigate the earlier matching and registration logs when the result is empty.
+
 **Why is the list empty when the log shows that the UVC factory was found?**
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From UVC factory discovery to match success](#d1-view-registered-handler-paradox)
+
+[Handler coverage for the target device and conditions for further checks](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html#support-scope-classification)
 
 ## Object relationships for camera discovery, registration, and use
 
@@ -48,9 +53,7 @@ A factory is an object that creates handler objects. A registered factory does n
 
 When a handler finds a device to take charge of, it creates a `Camera` object and registers it in the manager's list. `Camera` is the object a program uses to work with one camera.
 
-`cam` is a program that uses libcamera to handle cameras. An object called `CamApp` drives the entire execution of this program.
-
-The `CameraSession` object is responsible for choosing one camera and using it.
+CamApp runs cam, while CameraSession selects and uses a single camera.
 
 ### Discovery and Registration Responsibilities
 
@@ -76,11 +79,7 @@ The `CameraSession` object is responsible for choosing one camera and using it.
 
 ## Normal flow from manager startup to shutdown
 
-Normal operation begins with starting the manager. If the start succeeds, the program reads the list and selects a camera.
-
-You must acquire the selected camera before you can use it. Acquiring means obtaining the right to use that camera. A camera that appears in the list has not thereby been acquired.
-
-Next, you configure the video output conditions and capture. Capture is the work of receiving video from the camera. When the work is finished, you stop the capture, give back the right of use, and stop the manager.
+After the manager starts, if a camera selection option is present, the program selects a camera, acquires exclusive access, and prepares the output configuration. Appearing in the list and being acquired successfully are separate outcomes. If the capture option is present, the program starts capture and stops it when finished. It then releases access and shuts down the manager.
 
 ```
 Start manager: wait until initialization finishes

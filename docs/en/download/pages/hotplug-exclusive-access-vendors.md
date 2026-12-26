@@ -4,17 +4,18 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-External camera notification and classification is the behavior in which the camera connection code for Android divides cameras into external and internal ones and tells Android that a camera exists. Based on this, you can decide whether to offer external cameras and the scope of concurrent use. It also explains how to check normal operation and how to handle an open failure.
+You may connect an external camera and receive a presence notification, yet still be unable to open its video stream. To claim hotplug support in a product, verify the connection notification and actual use separately.
 
 <details open>
-<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
+<summary>Terms in this document: Process, PRESENT, HAL, Android framework, and 6 more</summary>
 
+- **Process**: A single running program. If you run the same program twice, there are two processes.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **ID**: A name or number assigned to distinguish one particular item from others.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Resource cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
@@ -23,9 +24,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+Even with the same external camera, an initialization failure prevents registration with the adapter and produces no presence notification. If registration succeeds but another process acquires access afterward, opening the camera may fail after the notification. Record notification and open results separately for both tests to establish release criteria and identify the failed stage.
+
 **Can an external camera fail to open after a PRESENT notification?**
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
+
+[Risk of external camera removal and object deletion before callback registration](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html#dev-removal-branches)
 
 ## Notification and opening structure for external cameras
 
@@ -33,13 +38,7 @@ What the product must decide is whether to offer external cameras and the scope 
 
 ### Callback relationship between adapter and framework
 
-libcamera is an open-source library that handles cameras with complex structures. The Android framework is the system code in Android that sits between apps and the camera implementation side.
-
-The HAL is the layer that connects this framework and the camera implementation. Here, the adapter means the part that connects libcamera to Android as a HAL.
-
-A callback is a function registered in advance with a request to call it when the state changes. The function the framework uses to register callbacks with the adapter is `setCallbacks`. The adapter reports camera state through the registered callbacks.
-
-`PRESENT` is a notification that a camera is present. `NOT_PRESENT` is a notification that a camera is gone.
+In the HAL that connects the Android framework to the camera implementation, an adapter connects libcamera. When a callback is registered, it reports PRESENT for an added camera and NOT_PRESENT for a removed external camera. External cameras added before callback registration are reported as PRESENT when the callback is registered.
 
 ### From camera registration to exclusive acquisition
 
@@ -80,7 +79,7 @@ The public adapter leaves the list of devices that cannot be used together empty
 
 ## PRESENT notification versus successful opening
 
-This section explains the difference between receipt of `PRESENT` and a successful open, and how to check each. `PRESENT` is a notification that the camera has been registered in the list, and it does not guarantee that opening succeeds. Opening the camera right after receiving the notification can still fail, so an open failure after the notification must also be handled.
+PRESENT indicates that a camera is registered, so successful opening must be tested separately.
 
 ### Registration conditions for PRESENT delivery
 

@@ -4,31 +4,31 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-vendors.md" download="hotplug-exclusive-access-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>External camera notification, classification, and open-failure handling</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>External camera notification and classification is the behavior in which the camera connection code for Android divides cameras into external and internal ones and tells Android that a camera exists. Based on this, you can decide whether to offer external cameras and the scope of concurrent use. It also explains how to check normal operation and how to handle an open failure.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>You may connect an external camera and receive a presence notification, yet still be unable to open its video stream. To claim hotplug support in a product, verify the connection notification and actual use separately.</p>
 <details open class="page-terms">
-<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
+<summary>Terms in this document: Process, PRESENT, HAL, Android framework, and 6 more</summary>
 <ul>
+<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>PRESENT</strong>: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.</li>
 <li><strong>HAL</strong>: A hardware abstraction layer that connects the Android framework to the camera implementation.</li>
 <li><strong>Android framework</strong>: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.</li>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>NOT_PRESENT</strong>: A status value that tells the framework a camera is gone.</li>
 <li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
-<li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>Resource cost</strong>: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.</li>
 <li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
 <li><strong>UVC</strong>: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<p>Even with the same external camera, an initialization failure prevents registration with the adapter and produces no presence notification. If registration succeeds but another process acquires access afterward, opening the camera may fail after the notification. Record notification and open results separately for both tests to establish release criteria and identify the failed stage.</p>
 <p><strong>Can an external camera fail to open after a PRESENT notification?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-stack">Connection Paths from Apps to Cameras · Android HAL</a> · <a href="#d1-fig-vendor-present-not-open">Notification timing and open outcomes</a></p>
+<p><a href="../../hotplug-exclusive-access-developers.html#dev-removal-branches">Risk of external camera removal and object deletion before callback registration</a></p>
 <h2 id="d1-vendor-parts">Notification and opening structure for external cameras</h2>
 <p>What the product must decide is whether to offer external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document only says 'hotplug support', you must separately define how far counts as passing.</p>
 <h3 id="d1-vendor-parts-part-1">Callback relationship between adapter and framework</h3>
-<p>libcamera is an open-source library that handles cameras with complex structures. The Android framework is the system code in Android that sits between apps and the camera implementation side.</p>
-<p>The HAL is the layer that connects this framework and the camera implementation. Here, the adapter means the part that connects libcamera to Android as a HAL.</p>
-<p>A callback is a function registered in advance with a request to call it when the state changes. The function the framework uses to register callbacks with the adapter is <code>setCallbacks</code>. The adapter reports camera state through the registered callbacks.</p>
-<p><code>PRESENT</code> is a notification that a camera is present. <code>NOT_PRESENT</code> is a notification that a camera is gone.</p>
+<p>In the HAL that connects the Android framework to the camera implementation, an adapter connects libcamera. When a callback is registered, it reports PRESENT for an added camera and NOT_PRESENT for a removed external camera. External cameras added before callback registration are reported as PRESENT when the callback is registered.</p>
 <h3 id="d1-vendor-parts-part-2">From camera registration to exclusive acquisition</h3>
 <p>A camera identifier is the name libcamera uses to distinguish cameras. A HAL ID is the number the adapter assigns to a camera. Internal camera numbers start at 0, and external camera numbers start at 1000.</p>
 <p>A connected camera is then used in the following order.</p>
@@ -84,7 +84,7 @@
 <p>The adapter reports camera information that includes 'devices that cannot be used together' and 'Resource cost'. Resource cost is an estimate of the amount of shared hardware used when the camera is in use.</p>
 <p>The public adapter leaves the list of devices that cannot be used together empty and reports the Resource cost as 0. It puts the same values in every camera, so you must not use these values to conclude that concurrent use is possible.</p>
 <h2 id="d1-vendor-present-not-open">PRESENT notification versus successful opening</h2>
-<p>This section explains the difference between receipt of <code>PRESENT</code> and a successful open, and how to check each. <code>PRESENT</code> is a notification that the camera has been registered in the list, and it does not guarantee that opening succeeds. Opening the camera right after receiving the notification can still fail, so an open failure after the notification must also be handled.</p>
+<p>PRESENT indicates that a camera is registered, so successful opening must be tested separately.</p>
 <h3 id="d1-vendor-present-not-open-part-1">Registration conditions for PRESENT delivery</h3>
 <p>Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.</p>
 <p>A stream is one output through which a camera delivers video. Metadata here is information that holds the characteristics of the camera.</p>

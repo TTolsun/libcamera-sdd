@@ -4,11 +4,12 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../hotplug-exclusive-access-developers.html">← 사이트로 돌아가기</a><p id="print-status" role="status">그림을 그리는 중입니다.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="hotplug-exclusive-access-developers.md" download="hotplug-exclusive-access-developers.md">Download Markdown</a></div><p class="full-hint">인쇄 창에서 대상을 PDF로 저장(Save as PDF)으로 선택하세요.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>카메라 알림·열기·제거의 실행 흐름과 실패 조건</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
-<article><p>Android 카메라 어댑터는 libcamera가 찾은 카메라를 Android에 알리고, Android의 열기 요청을 libcamera에 전달하는 코드입니다. 이 장에서는 카메라의 등록, 알림, 열기, 제거의 실행 순서와 실패한 뒤의 상태, 동시 실행의 위험, 시험 범위를 설명합니다.</p>
+<article><p>외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android 어댑터에 제거를 알립니다. 어댑터 목록의 등록 상태와 콜백 유무에 따라 같은 분리도 서로 다른 결과로 이어집니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: libcamera, HAL, Android 프레임워크, 스레드 외 13개</summary>
+<summary>이 문서의 용어: libcamera, CameraManager, HAL, Android 프레임워크 외 13개</summary>
 <ul>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
+<li><strong>CameraManager</strong>: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.</li>
 <li><strong>HAL</strong>: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.</li>
 <li><strong>Android 프레임워크</strong>: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.</li>
 <li><strong>스레드</strong>: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.</li>
@@ -21,17 +22,18 @@
 <li><strong>프로세스</strong>: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.</li>
 <li><strong>EBUSY</strong>: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.</li>
 <li><strong>EUSERS</strong>: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.</li>
-<li><strong>커널</strong>: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.</li>
-<li><strong>파일 디스크립터</strong>: 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 프로그램은 이 번호로 읽기, 쓰기, 잠금을 요청합니다.</li>
 <li><strong>unbind</strong>: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.</li>
 <li><strong>bind</strong>: 장치를 커널 드라이버에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.</li>
+<li><strong>커널</strong>: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.</li>
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
+<p>CameraHalManager::cameraRemoved는 어댑터 목록에 카메라가 없으면 바로 반환하지만, 등록된 외장 카메라가 있고 콜백이 없으면 널 포인터를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 반면 CameraManager::Private::removeCamera가 목록에서 지워도 애플리케이션의 Camera 참조는 남을 수 있으므로, 목록 제거만 보고 객체 수명이 끝났다고 판단하면 안 됩니다.</p>
 <p><strong>콜백 등록 전에 외장 카메라가 분리되면 어떻게 되나요?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-stack">앱에서 카메라까지의 연결 경로 · Android HAL</a> · <a href="#d1-fig-dev-removal-branches">등록 여부·분류·콜백에 따른 제거 결과</a></p>
+<p><a href="../../hotplug-exclusive-access-vendors.html#vendor-first-checks">연결부터 재연결까지의 제품 시험 기록과 출시 전 확인 조건</a></p>
 <h2 id="d1-dev-entry-points">libcamera와 Android 사이의 객체별 책임</h2>
-<p>libcamera는 카메라를 다루는 소프트웨어입니다. Android 프레임워크는 어댑터에 카메라를 요청하고 어댑터의 알림을 받는 Android 쪽 코드입니다. 이 어댑터는 HAL의 위치에서 동작합니다. HAL은 Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.</p>
+<p>Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.</p>
 <p>libcamera에서 카메라 목록을 관리하는 객체는 <code>CameraManager</code>입니다. 이 객체는 전용 스레드에서 일합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.</p>
 <p>카메라 한 대는 <code>Camera</code> 객체로 나타냅니다. 장치 종류마다 다른 처리는 pipeline handler라는 담당 객체가 맡습니다.</p>
 <p>어댑터 전체의 카메라 목록은 <code>CameraHalManager</code>가 관리합니다. 어댑터는 <code>Camera</code> 하나를 <code>CameraDevice</code> 객체로 감싸서 보관합니다.</p>
@@ -293,8 +295,7 @@ ID가 1000 이상이면 PRESENT 재전송
   v1[&quot;HAL · 카메라 열기 요청&quot;]
   v2[&quot;Manager · -EBUSY 반환&quot;]
   v1 --&gt;|&quot;장치 열기 결과가 -EBUSY&quot;| v2</code></pre>
-<p>같은 잠금 방식을 따르는 다른 libcamera 프로세스의 사용은 장치 잠금으로 막습니다. handler가 처음 획득될 때 관련 media device를 모두 잠급니다. media device는 커널의 미디어 장치를 나타내는 객체이고, 커널은 운영체제의 중심 부분입니다. 잠그는 이유는 다른 libcamera 프로세스가 같은 장치를 동시에 사용하지 못하게 하기 위해서입니다. 이 잠금은 같은 방식을 따르는 참여자 사이에서 유효합니다.</p>
-<p>잠금에는 파일이나 장치에 잠금을 거는 <code>lockf</code> 함수를 씁니다. 파일 디스크립터(프로그램이 연 파일이나 장치를 가리키는 번호)가 유효하지 않거나 <code>lockf</code> 호출이 실패하면 잠금이 실패합니다. 같은 프로세스 안에서는 획득 횟수 <code>useCount_</code>를 공유하고, 마지막 <code>release</code>에서 잠금을 풉니다.</p>
+<p>같은 잠금 방식을 따르는 다른 libcamera 프로세스는 공유 장치를 획득하지 못할 수 있습니다. 같은 프로세스에서는 획득 횟수 useCount_를 공유하고 마지막 release에서 잠금을 풉니다.</p>
 <p>예외와 주의점은 다음과 같습니다.</p>
 <ul>
 <li>로그에 "다른 프로세스가 사용 중"이라고 남아도 실제 원인은 <code>acquireDevice</code> 실패일 수 있습니다. 이 함수는 handler가 획득에 필요한 자원을 준비하는 함수입니다.</li>

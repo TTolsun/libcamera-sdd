@@ -4,15 +4,19 @@ import hashlib
 import json
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
+SITE = "https://ttolsun.github.io/libcamera-sdd/"
+EXPECTED = set(json.loads(Path(__file__).with_name("reading-pages.json").read_bytes()))
 GUIDE_VIEWS = ["fig-stack", "fig-architecture", "fig-objects",
                "fig-discovery", "fig-frame", "fig-feedback"]
 
 
 class Page(HTMLParser):
     def __init__(self, path, language):
+        self.base = SITE + ("en/" if language == "en" else "")
+        self.url = self.base + path.name
         super().__init__()
         self.anchors = set()
         self.headings = []
@@ -28,6 +32,8 @@ class Page(HTMLParser):
         self.switches = set()
         self.language = None
         self.article = False
+        self.in_article = False
+        self.section_links = []
         self.feed(path.read_text(encoding="utf8"))
         self.close()
         if (not self.article or self.language != language
@@ -38,6 +44,15 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         if tag == "article":
             self.article = True
+            self.in_article = True
+        if self.in_article and tag == "a" and attrs.get("href"):
+            url = urlsplit(urljoin(self.url, attrs["href"]))
+            if url.fragment and url.hostname == urlsplit(SITE).hostname:
+                root = urlsplit(self.base).path
+                path = unquote(url.path)
+                if not path.startswith(root):
+                    raise ValueError(f"Destination outside language root: {url.path}")
+                self.section_links.append((path[len(root):] or "index.html", unquote(url.fragment)))
         if tag == "meta" and (attrs.get("http-equiv") or "").strip().lower() == "refresh":
             raise ValueError("Automatic navigation is not a document")
         if tag == "html":
@@ -60,6 +75,20 @@ class Page(HTMLParser):
             if tag == "a" and attrs.get("lang") != lang:
                 raise ValueError(f"Incorrect language selector: {attrs}")
             (self.languages if tag == "link" else self.switches).add(lang)
+
+    def handle_endtag(self, tag):
+        if tag == "article":
+            self.in_article = False
+
+
+def check_section_links(pages):
+    if pages.keys() != EXPECTED:
+        raise ValueError(f"Different reading inventory: {pages.keys() ^ EXPECTED}")
+    for name, page in pages.items():
+        for path, anchor in page.section_links:
+            target = pages.get(path or name)
+            if target is None or anchor not in target.anchors:
+                raise ValueError(f"Missing same-language destination from {name} to {path}#{anchor}")
 
 
 def check():
@@ -85,7 +114,8 @@ def check():
     routes = {}
     for lang, base in (("ko", ROOT), ("en", ROOT / "en")):
         pages = {p.name: Page(p, lang) for p in base.glob("*.html")}
-        routes[lang] = {n: (p.headings, p.figures) for n, p in pages.items()}
+        check_section_links(pages)
+        routes[lang] = {n: (p.headings, p.figures, p.section_links) for n, p in pages.items()}
         if not {"index.html", "glossary.html"} <= pages.keys() or not any(p.figures for p in pages.values()):
             raise ValueError(f"Missing guide, glossary or diagrams in {lang}")
         guide = pages["index.html"]

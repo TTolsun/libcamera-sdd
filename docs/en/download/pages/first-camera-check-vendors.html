@@ -4,7 +4,7 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../first-camera-check-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="first-camera-check-vendors.md" download="first-camera-check-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Support criteria and next steps for an empty camera list</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>An empty camera list is a result in which not a single item appears when you ask a camera test program for the camera list. This explains the conditions for judging whether a device that gave this result is supported, the conditions that count as a first success, and what to do on failure.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>During a camera test, you may request a list and find no devices. Before halting adoption, let’s separate what has been confirmed from what still needs investigation.</p>
 <details open class="page-terms">
 <summary>Terms in this document: libcamera, API, Kernel, pipeline handler, and 14 more</summary>
 <ul>
@@ -29,12 +29,12 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<p>The next test differs depending on whether the list is empty or contains an entry that cannot be acquired. For an empty list, first check whether the device and handler are ready. For an acquisition failure, preserve the error message for the selected camera. Appearing in the list does not guarantee that exclusive access can be acquired.</p>
 <p><strong>Does an empty list from cam -l mean the device is unsupported?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-discovery">From Camera Discovery to Capture Start · Camera register</a> · <a href="#d1-fig-empty-list-verdict">cam -l startup and list results</a></p>
+<p><a href="../../first-camera-check-developers.html#selection-acquire-fork">Trace the code paths for camera selection and acquisition failures</a></p>
 <h2 id="d1-camera-basics">Roles of cam, camera manager and handlers</h2>
-<p>libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.</p>
-<p>libcamera provides a single API to higher-level programs. An API is a point of contact where a program requests the functions of other software in a defined way.</p>
-<p>The kernel operates the camera hardware through a driver. The kernel is the central part of the operating system, and a driver is software in the kernel that handles a particular device.</p>
+<p>libcamera is an open source library for working with cameras on Linux, Android, and other platforms. It provides an API, a common interface through which programs request functionality. The kernel, the core of the operating system, controls the hardware through device-specific drivers.</p>
 <p>Inside libcamera, a pipeline handler takes care of the processing that differs for each kind of device. Below, it is called a handler for short. The step in which a handler finds the device it is responsible for and tries to set up a camera is called matching.</p>
 <p><code>cam</code> is a command-line program that uses libcamera to query and test cameras. <code>cam</code> first starts the camera manager (<code>CameraManager</code>). The camera manager is the point of contact that finds devices and manages the camera list. <code>cam</code> gets the list as of the time of the query from this manager and prints it.</p>
 <p>If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.</p>
@@ -46,8 +46,7 @@
 <div class="highlight"><pre><span></span><code>Available cameras:
 </code></pre></div>
 <p>The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.</p>
-<p>What this result tells you is that the camera manager started and that the list was empty at the time of the query. This result alone does not tell you the connection state of the device, whether the hardware is supported, or why the list is empty.</p>
-<p>The number a program returns when it ends is called the Exit code. Even if <code>cam</code> ends without an error and returns Exit code 0, that does not mean 'a camera was found'. This is because the camera manager's startup preparation can succeed even when 0 cameras are found.</p>
+<p>This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.</p>
 <p><code>CamApp</code> in the figure below is the part that takes care of running the <code>cam</code> program. The calling thread is the flow of execution that requests the start and the query. <code>start()</code> is the function that starts the camera manager.</p>
 <h3 id="d1-fig-empty-list-verdict">cam -l startup and list results</h3>
 <p>These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.</p>
