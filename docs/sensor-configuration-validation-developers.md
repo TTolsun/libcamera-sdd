@@ -1,23 +1,19 @@
 # pipeline handler의 센서 형식 선택·적용과 실패 후 상태
 
-센서 형식은 센서가 내보내는 영상의 크기와 데이터 표현 방식입니다. 이 장에서는 플랫폼별 처리 코드의 센서 형식 선택과 적용 순서, 적용에 실패한 뒤에 남는 상태, 새 센서의 요구사항과 시험 범위를 설명합니다.
+센서 설정을 적용한 뒤에도 호출자가 고른 형식과 드라이버가 돌려준 형식이 다를 수 있습니다. 선택 함수의 결과와 실제 장치에 적용된 값을 나누어 추적하면 차이가 생긴 지점을 찾을 수 있습니다.
+
+CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고르지만 CameraSensorRaw::applyConfiguration은 요청한 비트 깊이에 맞는 형식 중 폭과 높이가 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 센서 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 현재 crop과 subsampling을 크기 계산에서 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
 
 **센서 형식 후보가 없거나 flip을 지원하지 않으면 어떻게 되나요?**
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [형식 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
 {: .chapter-route}
 
+[적용 형식과 현재 영역 및 프레임 간격의 대상 보드 대조](sensor-configuration-validation-vendors.md#vendor-device-comparison)
+
 ## 스트림 요청에서 센서 설정까지의 담당 흐름 {#developer-sensor-format-overview}
 
-센서는 빛을 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다. 애플리케이션은 이 카메라를 사용하는 프로그램입니다. 애플리케이션과 센서 사이에는 libcamera가 있습니다. libcamera는 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-
-애플리케이션은 원하는 영상을 스트림으로 요청합니다. 스트림은 카메라가 영상을 내보내는 출력 하나입니다.
-
-스트림 설정은 `CameraConfiguration`이라는 객체에 담습니다. 이 객체는 여러 스트림 설정을 함께 검증합니다.
-
-장치 종류마다 다른 처리는 pipeline handler가 맡습니다. 이 장에서는 두 플랫폼의 pipeline handler를 다룹니다. 하나는 Rockchip의 일부 칩 등에 쓰이는 RkISP1용이고, 다른 하나는 Raspberry Pi용입니다.
-
-센서 뒤에는 ISP가 있습니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+애플리케이션은 카메라 출력 하나를 뜻하는 스트림의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 pipeline handler가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
 정상 동작은 다음 순서로 진행합니다.
 
@@ -81,13 +77,7 @@ flowchart TB
 
 ### 여백과 pixel rate에 따른 프레임 시간 {#developer-sensor-mode-model-part-2}
 
-프레임 시간은 `line length × frame length ÷ pixel rate`로 계산합니다. pixel rate는 초당 화소 수입니다.
-
-line length는 출력 너비에 `HBLANK`를 더한 값입니다. `HBLANK`는 한 줄의 수평 여백입니다.
-
-frame length는 출력 높이에 `VBLANK`를 더한 값입니다. `VBLANK`는 한 프레임의 수직 여백입니다.
-
-`HBLANK`가 280, `VBLANK`가 45, pixel rate가 초당 148,500,000 pixel이라고 가정합니다. 이때 `2200 × 1125 ÷ 148,500,000`은 1/60초(약 16.67ms)입니다.
+프레임 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 출력 높이에 수직 여백 VBLANK를 더한 프레임 길이를 곱한 뒤 초당 화소 수인 pixel rate로 나눕니다. 예를 들어 HBLANK가 280, VBLANK가 45이고 pixel rate가 초당 148,500,000화소라면 2200에 1125를 곱해 나눈 결과는 약 16.67ms입니다.
 
 ### 개념 모델과 현재 구현의 적용 범위 차이 {#developer-sensor-mode-model-part-3}
 
@@ -423,7 +413,7 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 | tuning file | 사용할 플랫폼의 파일이 있는지 확인합니다 |
 | 영상 조건 | 필요한 해상도와 프레임률이 가능한지 확인합니다 |
 
-`CameraSensorHelper`는 센서의 게인 설정 코드와 실제 배율을 서로 변환합니다. 게인은 센서 신호를 키우는 배율입니다. tuning file은 영상 처리를 조정하는 값을 담은 파일입니다.
+CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환하며, tuning file은 영상 처리를 조정하는 값을 담습니다.
 
 ### camera-sensor와 bayer-format의 확인 범위 {#developer-sensor-exceptions-test-scope-part-3}
 

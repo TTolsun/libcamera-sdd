@@ -4,38 +4,37 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../pipeline-factory-handler-lifetime-vendors.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="pipeline-factory-handler-lifetime-vendors.md" download="pipeline-factory-handler-lifetime-vendors.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Vendor handler adoption checks and device claim lifetime</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A vendor handler is the processing code that takes charge of the vendor's camera device and configures it as a camera. It runs inside libcamera, an open source library that handles cameras. The explanation is meant to let you determine the conditions for considering the adoption successful, what to check when the device is not recognized, and when the device is returned.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>A camera may not appear in the list of a product that includes a vendor handler. First check whether that handler was actually tried to distinguish a configuration issue from a device matching failure.</p>
 <details open class="page-terms">
-<summary>Terms in this document: libcamera, pipeline handler, Kernel, ID, and 15 others</summary>
+<summary>Terms in this document: Exit code, ID, libcamera, pipeline handler, and 13 more</summary>
 <ul>
+<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
+<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
+<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong>Kernel</strong>: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.</li>
-<li><strong>ID</strong>: A name or number assigned to distinguish one particular item from others.</li>
-<li><strong>Exit code</strong>: The number a program returns when it ends. Usually, 0 means it ended without an error.</li>
 <li><strong>Environment variable</strong>: A setting passed to a program as a name and a value when the program is run.</li>
 <li><strong>USB</strong>: A standard for connecting computers and peripheral devices so they can exchange data and supply power.</li>
-<li><strong>match</strong>: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.</li>
 <li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>Secure execution environment</strong>: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.</li>
 <li><strong>Inheritance</strong>: A C++ method of creating a new class that takes on the functionality of an existing class.</li>
-<li><strong>Macro</strong>: A name in C++ that is replaced with predefined code before compilation.</li>
 <li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
-<li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
-<li><strong>Hardware revision</strong>: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.</li>
 <li><strong>Regular expression</strong>: A notation that uses symbols to describe the shape of the string you want to find.</li>
+<li><strong>Hardware revision</strong>: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.</li>
 <li><strong>Process</strong>: A single running program. If you run the same program twice, there are two processes.</li>
 <li><strong>Shared pointer</strong>: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.</li>
 <li><strong>DEBUG</strong>: A logging level that records detailed internal program activity to help find the cause of a problem.</li>
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<p>Imagine comparing two runs on the same device with a defined preference list: one excludes the vendor's name and the other includes it. When the name is absent, that handler is not selected through the list. Both runs may exit with code 0, so check the attempt and success logs together with the expected camera ID when deciding whether the test passes.</p>
 <p><strong>If there is a preference list, are other handlers tried too?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-discovery">From Camera Discovery to Capture Start · Handler matching</a> · <a href="#d1-fig-preferred-list">Factory iteration by list presence and return value</a></p>
+<p><a href="../../pipeline-factory-handler-lifetime-developers.html#device-match">Assessment of device occupancy, drivers, and entities when device discovery returns no results</a></p>
 <h2 id="d1-handler-basics">From device discovery to camera setup</h2>
 <p>To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is <code>CameraManager</code>.</p>
-<p>A handler is in charge of processing that differs by device type. Its formal name is pipeline handler. A factory creates a new handler of a set name. If a factory is registered, the handler can be created, but this does not mean that it has found a device to manage.</p>
-<p>The manager selects a factory, creates a new handler, and then calls <code>match()</code>. <code>match()</code> is the function that finds the devices the handler will take charge of and tries to configure cameras.</p>
+<p>A pipeline handler handles a particular type of device, and a factory creates new instances of that handler. Registering a factory does not mean a device has been found. The manager calls match() on a handler it creates to attempt device discovery and camera configuration.</p>
 <p>Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.</p>
 <p>If <code>match()</code> returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.</p>
 <h3 id="d1-map-handler-basics">Device Discovery Responsibilities</h3>
@@ -165,8 +164,7 @@
 <p>In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.</p>
 <h2 id="d1-vendor-registration">Vendor handler registration and return conditions</h2>
 <p>Here, you determine whether the vendor handler can be a candidate for an attempt and whether <code>match()</code> returns correctly.</p>
-<p>For a handler to be eligible to be tried, its name must be registered. A handler is built by receiving the features of a base framework called <code>PipelineHandler</code> (Inheritance). That implementation uses <code>REGISTER_PIPELINE_HANDLER</code> to register the handler and its name.</p>
-<p><code>REGISTER_PIPELINE_HANDLER</code> is a Macro, that is, a C++ name that is replaced with predefined code before compilation. Registering creates one factory, which is added to the factory list.</p>
+<p>A vendor handler must inherit from PipelineHandler and be registered with a name using REGISTER_PIPELINE_HANDLER to be considered for matching. Registration adds a factory that creates the handler to the list.</p>
 <h3 id="d1-vendor-registration-part-1">Build inclusion, registration name and camera ID checks</h3>
 <p>Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>
@@ -212,10 +210,7 @@
 <li>The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.</li>
 </ul>
 <h3 id="d1-vendor-registration-part-4">Failure and success returns in the RkISP1 handler</h3>
-<p><code>RkISP1</code> is the name of the image processing hardware (ISP) found in some Rockchip chips, among others, and of its driver. There is a handler with the same name. This handler creates a camera for each sensor. A sensor is a component that receives light and outputs image data.</p>
-<p>The <code>RkISP1</code> handler returns false if it cannot acquire a device that meets the conditions. It is also false if checking the Hardware revision, a version value of the hardware, fails.</p>
-<p>It also returns false if node initialization fails. A node is an access point that a program opens to use a device.</p>
-<p>It is false if not even one sensor camera is created, and true if one or more are created.</p>
+<p>The RkISP1 handler returns false if it cannot acquire a matching device, verify its hardware revision, or initialize its device nodes. It attempts to create a camera for each sensor, which receives light and produces image data, and returns true if it creates at least one.</p>
 <h2 id="d1-match-conditions">Matching conditions for undetected devices</h2>
 <p>If your device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. An entity is a component that makes up a media device.</p>
 <p>A device node is an access point that the operating system provides so that an entity can be opened and used. Below, 'node' means a device node.</p>
@@ -306,10 +301,7 @@
 <p>When you review application code, distinguish between ending the use of a camera and the handler returning its devices. Doing <code>release()</code> on a camera does not mean that the handler returns its devices.</p>
 <p>Obtaining the right to use a camera chosen from the list is called acquisition (<code>acquire</code>), and <code>release()</code> is the function that gives that right back. While a camera is in use, its devices are locked so that other libcamera processes cannot use them. A Process is one running program. This lock is effective among participants that follow the same method.</p>
 <h3 id="d1-device-release-part-1">Handler lifetime through strong references</h3>
-<p>A reference is a link that points to another object. A strong reference keeps the object from disappearing, and a weak reference does not extend the object's lifetime.</p>
-<p>A <code>Camera</code> represents one camera. The manager's camera list holds a strong reference to the <code>Camera</code>, and the <code>Camera</code> holds a strong reference to the handler that created it. In the other direction, the handler holds only a weak reference to the camera.</p>
-<p>Therefore, if not even one live <code>Camera</code> exists, the handler is destroyed when that iteration ends.</p>
-<p>If the application keeps holding a Shared pointer to <code>Camera</code>, the handler stays alive and it continues to hold the device. A Shared pointer is a C++ tool that points to an object jointly through a strong reference.</p>
+<p>The manager's camera list and shared pointers held by an application are strong references that keep a Camera alive. A Camera also holds a strong reference to the handler that created it, so an application that retains a reference can keep the device acquired. The handler is destroyed and releases the device only when its last strong reference disappears.</p>
 <h3 id="d1-device-release-part-2">Resources freed by release, stop and destruction</h3>
 <p>In the table below, the middle column is what that action releases, and the last column is what still remains afterward. The enumerator is the part that finds the system's devices and manages them as a list.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="Table"><table>

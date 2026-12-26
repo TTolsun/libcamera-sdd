@@ -1,11 +1,15 @@
 # 라우트 탐색·링크 활성화·형식 전파의 호출 추적
 
-이 장은 카메라를 이루는 장치들 사이의 데이터 경로를 찾고, 연결을 켜고, 데이터 형식을 맞추는 과정을 다룹니다. 이 과정의 호출 순서와 실패한 뒤에 남는 상태, 시험이 확인하는 범위를 설명합니다.
+경로를 찾은 뒤 구성에 실패하면 탐색 결과와 장치에 남은 설정을 따로 살펴야 합니다. 이 장에서는 경로를 기록하는 호출부터 링크와 형식을 적용하는 호출까지 따라가며 실패 지점을 구분합니다.
+
+imx8-isi 구성에서 MediaPipeline::initLinks가 둘째 링크에서 실패하면 첫 링크는 켜진 채 남고 센서 형식 설정에는 도달하지 않습니다. 반면 MediaPipeline::configure가 싱크 패드의 크기 조정을 발견하면 이미 적용된 형식까지 남긴 채 오류를 반환하므로, 같은 구성 실패라도 재조회할 상태가 달라집니다.
 
 **싱크 패드의 형식이 달라지면 MediaPipeline은 언제 오류를 반환하나요?**
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [형식 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
 {: .chapter-route}
+
+[재시도 전 장치 상태와 링크 캐시의 대조](media-links-format-negotiation-vendors.md#vendor-retry-and-test-trust)
 
 ## 센서에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
 
@@ -47,13 +51,7 @@ flowchart TB
 
 ### 경로 기록부터 형식 전파까지의 호출 {#dev-route-candidates-and-call-order-part-1}
 
-`match`는 handler가 맡을 장치를 찾아 카메라를 구성해 보는 함수입니다. `imx8-isi`에서는 이 함수가 센서마다 경로 탐색 함수인 `MediaPipeline::init`을 호출합니다. 이 호출은 센서에서 `crossbar`까지의 경로를 찾아 기록합니다.
-
-획득 단계에서는 `acquireDevice`라는 handler 함수가 라우트를 장치에 적용합니다.
-
-그 뒤의 구성 단계는 `configure` 함수가 맡습니다. `imx8-isi`에서 이 함수가 속한 클래스는 `PipelineHandlerISI`입니다.
-
-구성 단계에서는 먼저 `initLinks` 함수가 기록한 경로의 링크를 켭니다. 그다음에 센서를 다루는 객체인 `CameraSensor`를 통해 센서 형식을 설정합니다. 마지막으로 그 형식을 뒤쪽 장치에 전파합니다.
+imx8-isi의 match는 센서마다 MediaPipeline::init을 호출해 crossbar까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 라우트를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다. 이후 PipelineHandlerISI::configure는 initLinks로 링크를 켜고 CameraSensor를 통해 센서 형식을 설정한 다음 뒤쪽 장치로 전파합니다.
 
 ```text
 match: 센서마다 경로를 찾아 기록
@@ -275,9 +273,7 @@ flowchart TB
 
 ### Camera::configure 실패 후의 객체 상태와 전달 설정 {#dev-state-after-configure-failure-part-1}
 
-카메라 하나를 나타내는 객체는 `Camera`입니다. 이 객체의 `configure` 함수는 handler의 구성 함수를 호출하는 상위 함수입니다. handler가 실패를 반환하면 이 상위 함수는 곧바로 끝납니다. 따라서 `activeStreams_` 목록, 각 stream의 `configuration_` 값, 카메라 상태는 갱신되지 않습니다.
-
-반면 호출자가 `Camera::configure`에 전달한 설정은 그대로라고 볼 수 없습니다. 이 설정의 stream 포인터는 호출 초기에 비워진 뒤 검증 과정을 거칩니다. 그러므로 실패 뒤의 포인터 값이 처음 값이라고 가정해서는 안 됩니다.
+Camera::configure에서 handler가 실패하면 activeStreams_ 목록과 각 stream의 configuration_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 stream 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
 
 ### 형식 불일치 오류의 Camera 전달 경로 {#fig-dev-state-after-configure-failure}
 

@@ -4,20 +4,20 @@
 <body class="full-document"><div class="full-document-bar"><a href="../../stream-candidates-pipeline-limits-developers.html">← Back to the site</a><p id="print-status" role="status">Drawing diagrams.</p>
 <div class="full-actions"><button id="print-document" type="button" disabled>Save as PDF</button><a href="stream-candidates-pipeline-limits-developers.md" download="stream-candidates-pipeline-limits-developers.en.md">Download Markdown</a></div><p class="full-hint">In the print dialog, choose Save as PDF as the destination.</p></div>
 <main id="main"><section class="full-page" id="doc-1"><h1>Candidate generation, validation order, and stream assignment failures</h1><div class="page-state"><span class="review-state">Review copy</span></div>
-<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Video configuration is the work of choosing the settings for the video to receive from the camera, validating them, and applying them to the device. This chapter covers video configuration and the capture requests that follow it. It explains the order of creating and validating configuration candidates, the hardware-specific rules for assigning outputs, the order of request processing, the state after a failure, and the test coverage.</p>
+<p class="translation-note">English translation · human review pending. Review states below refer to the Korean source.</p><article><p>Even after an application obtains a stream configuration candidate, the configuration applied to the device may change or be rejected. This chapter follows the decisions each function makes from candidate generation through validation and application, showing where the outcomes diverge.</p>
 <details open class="page-terms">
-<summary>Terms in this document: Raw, Sensor, ISP, Format, and 19 more</summary>
+<summary>Terms in this document: RkISP1, Raw, Sensor, ISP, and 19 more</summary>
 <ul>
+<li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
 <li><strong>Raw</strong>: Sensor Bayer data before the ISP converts it into a processed video format.</li>
 <li><strong>Sensor</strong>: A component that receives light, converts it into pixel values, and sends out image data.</li>
 <li><strong>ISP</strong>: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.</li>
-<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>libcamera</strong>: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.</li>
+<li><strong>Format</strong>: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.</li>
 <li><strong>Buffer</strong>: Memory that holds the data of one captured image. The app and the camera take turns using it.</li>
 <li><strong>pipeline handler</strong>: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.</li>
 <li><strong>ISI</strong>: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.</li>
 <li><strong>YUV</strong>: A way of representing image color as one brightness component and two color difference components.</li>
-<li><strong>RkISP1</strong>: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.</li>
 <li><strong>dewarper</strong>: A device that processes video again after the ISP output, for tasks such as lens distortion correction.</li>
 <li><strong>crossbar</strong>: A switching device that connects multiple sensor inputs to ISI pipes.</li>
 <li><strong>media bus code</strong>: A value representing the data format exchanged between a sensor and hardware blocks.</li>
@@ -34,12 +34,13 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
+<p>In rkisp1, when there are two paths and you directly configure entries in the order processed video, Raw, and processed video, validate() first cuts off the third entry and then removes Raw if the preliminary checks pass, leaving one processed video entry at this stage. If Raw is first, it removes the other entries at this stage. When investigating a missing output, check the preliminary and subsequent validation results, the order before validation, and when truncation occurs.</p>
 <p><strong>Can configure() reject a configuration after validate() adjustments were accepted?</strong></p>
 <p class="chapter-route"><a href="../../index.html#fig-discovery">From Camera Discovery to Capture Start · Apply config</a> · <a href="#d1-fig-dev-configure-revalidation">Rejection paths and active stream updates in configure</a></p>
+<p><a href="../../stream-candidates-pipeline-limits-vendors.html#vendor-raw-and-preview">Board testing and stop conditions for simultaneous Raw and preview capture</a></p>
 <h2 id="d1-dev-basic-parts">Stream configuration objects and application order</h2>
 <h3 id="d1-dev-basic-parts-part-1">Raw and processed image data</h3>
-<p>A camera's sensor is the part that receives light and outputs image data. An ISP is a processing unit that turns the sensor's raw data into a usable image through steps such as color correction and noise reduction. This chapter calls an image converted in this way a processed image.</p>
-<p>Raw is the sensor's Bayer data before it is converted to a processed video format. Bayer refers to the way red, green, and blue pixels are arranged on the sensor.</p>
+<p>The sensor converts light into image data, and Raw is sensor Bayer data before processing. Bayer describes an arrangement of red, green, and blue pixels. The ISP applies color correction, noise reduction, and other processing to the raw data to produce processed video.</p>
 <h3 id="d1-dev-basic-parts-part-2">Links between Camera, stream configurations, and handlers</h3>
 <p>libcamera is the camera software that provides the objects in this chapter. The object an application calls when it works with one camera is <code>Camera</code>.</p>
 <p>One video output of a camera is represented by an object called <code>Stream</code>.</p>
@@ -67,9 +68,7 @@ Start capture and put requests in the queue
 <h2 id="d1-dev-candidate-flow">Generation and selection of role-based configurations</h2>
 <p><code>generateConfiguration()</code> is a function that takes a list of roles and creates candidate configurations. The returned object is not a finalized configuration but a candidate to start from. Creating a candidate, editing the settings directly, and validating and applying them are separate steps.</p>
 <h3 id="d1-dev-candidate-flow-part-1">Camera prechecks and handler candidate generation</h3>
-<p><code>generateConfiguration()</code> of <code>Camera</code> first checks the camera state. It then checks the number of roles.</p>
-<p>The <code>streams()</code> function returns the stream list of the camera. If the number of roles exceeds the size of this list, the result is <code>nullptr</code>.</p>
-<p>The handler is called only after this check passes. Therefore, the check in <code>Camera</code> runs before the upper limit check inside the handler.</p>
+<p>Camera's generateConfiguration() checks the camera state and then returns nullptr if the number of roles exceeds the size of streams(). The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.</p>
 <p><code>rkisp1</code> and <code>imx8-isi</code> call <code>validate()</code> internally after creating the candidate, and discard the returned status. So the returned object may already have adjustments applied. An object that is <code>Invalid</code> may also be returned.</p>
 <h3 id="d1-dev-candidate-flow-part-2">Role retries and candidate acceptance in cam</h3>
 <p><code>cam</code> is a program that takes command-line options, configures a camera, and captures. Among them, the stream option is where you write the role and settings of each stream you want.</p>
@@ -86,8 +85,7 @@ Start capture and put requests in the queue
 <h3 id="d1-dev-candidate-flow-part-3">Empty role lists and hidden format adjustments</h3>
 <p>Given an empty role list, <code>rkisp1</code> and <code>imx8-isi</code> return an empty configuration, and this is not a failure.</p>
 <p>Specifying only a size still counts as having a stream option. In this case, <code>Raw</code> is not tried again. If you need Raw, you must specify <code>raw</code> directly in the role.</p>
-<p>An adjustment already applied in the handler's internal validation may not appear again as <code>Adjusted</code> in the validation by <code>cam</code>. So passing <code>--strict-formats</code> does not mean that the request was accepted exactly as made.</p>
-<p>The value that holds the Format of an entry is <code>pixelFormat</code>, and it must be compared with the original request for each entry. <code>size</code>, which holds the size, must be compared in the same way.</p>
+<p>Adjustments already made during the handler's internal validation may not appear again as Adjusted during validation by cam. Therefore, even if --strict-formats passes, compare the pixelFormat and size of each entry with the original request.</p>
 <p>For example, on <code>imx8-isi</code>, a Raw request can change into a candidate with a processed format called <code>YUYV</code>. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is true for a candidate with Raw in a processed video role.</p>
 <p><code>cam</code> may also be built to support the display output option <code>--display</code>. With this option, it allows only one <code>Viewfinder</code> stream.</p>
 <h2 id="d1-dev-configure-revalidation">Validation of added configurations and configure rechecks</h2>

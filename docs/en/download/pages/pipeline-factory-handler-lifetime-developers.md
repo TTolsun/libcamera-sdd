@@ -4,14 +4,15 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-This chapter covers the process from the point where the objects in charge of handling each device type are registered and created, through acquiring devices, until returning them. It explains object creation and device search, acquisition and locking, duplicate ID handling, object lifetime, and test coverage.
+The manager's camera list may not grow even after a handler reports that it has registered a camera. Following this difference reveals a failure path where repeated matching and object lifetime meet.
 
 <details open>
-<summary>Terms in this document: match, ID, API, libcamera, and 23 more</summary>
+<summary>Terms in this document: match, ID, API, Exit code, and 25 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -21,6 +22,7 @@ This chapter covers the process from the point where the objects in charge of ha
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
@@ -41,9 +43,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
+When addCamera() stores a new ID, the Camera holds a reference to its handler. For a duplicate ID, addCamera() returns without storing it or reporting the outcome. If a handler whose registrations were all rejected has no other strong references, the device may be released and become available again. When an implementation keeps returning true from match(), trace repeated attempts on the same device.
+
 **Why create another handler after match() succeeds?**
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Retry or exit based on the match() result](#d1-fig-match-loop)
+
+[Test distinguishing vendor handler attempts and camera IDs in runs with the same exit code](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#same-exit-code)
 
 ## Handler-related objects and processing flow
 
@@ -143,9 +149,7 @@ The selection method depends on whether there is a priority list. The setting va
 - **If it has a value**, factories matching the names are looked up in list order. The lookup function is `getFactoryByName()`. A name that is not found is skipped, and the function returns once the list is finished. Factories outside the list are not tried.
 - **If it has no value**, all factories are tried in the order of the registration list.
 
-The object that creates the setting values is `GlobalConfiguration`. This object first looks for the user configuration file and then looks for the global candidates. After that, if the Environment variable is not empty, it splits it at commas and overwrites the value. An Environment variable is a setting passed as a name and a value when a program is run.
-
-If a configuration file does not exist, it moves on to the next candidate. In contrast, an open error, a parse error, or a version mismatch ends the file search.
+GlobalConfiguration searches for the user configuration file and global candidates in order, then overrides the list with a nonempty environment variable. If a file is absent, it moves to the next candidate, but it stops searching on an open or parse error or a version mismatch.
 
 After one factory is selected, the manager attempts matching. Matching is the step in which a handler finds the devices it will be responsible for and tries to set up cameras.
 
@@ -263,13 +267,7 @@ Also, if initialization of the first candidate fails and the result is `false`, 
 
 ## Device search conditions
 
-Device search means picking, from the enumerator's devices, those that meet the handler's conditions.
-
-The handler's `match()` first calls the `acquireMediaDevice()` function, which finds and occupies a device. When this function looks for a device, it uses the enumerator's search function `DeviceEnumerator::search()`.
-
-The search function skips devices that are already marked as occupied, without examining them. It checks for the mark with the `busy()` function. It then returns the first matching device, and returns `nullptr` if no device matches.
-
-The object that holds the search conditions is `DeviceMatch`. The conditions are a driver name and entity conditions. A driver is what the Kernel uses to operate hardware. An entity condition is specified with an exact name or a Regular expression. A Regular expression is a notation that uses symbols to describe the shape of the string to find.
+The acquireMediaDevice() function used by a handler's match() finds a device through DeviceEnumerator::search() and then attempts to acquire it. The search uses busy() to skip devices already acquired and returns the first device matching the DeviceMatch. The driver name must match, and each entity specified by an exact name must have both a matching name and a device node. The acquireMediaDevice() function returns nullptr if there is no search candidate or acquisition fails after the search.
 
 `DeviceMatch::match()` decides in the following order.
 
@@ -649,7 +647,7 @@ According to a source comment, this order is intended to ensure that all cameras
 
 A camera that still has external references is not deleted even by this procedure.
 
-When a device is disconnected, the handler's `disconnect()` function notifies the cameras of the disconnection. This function moves the list of weak references into a local vector and then iterates over it. According to the comment, this is to avoid accessing the member again, because the handler can be destroyed during the iteration.
+When a device is disconnected, the handler's disconnect() notifies its registered cameras of the disconnection.
 
 ## Coverage of duplicate ID, device initialization and hotplug tests
 

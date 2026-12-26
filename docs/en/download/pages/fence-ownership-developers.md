@@ -4,32 +4,37 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A fence is an object that wraps, in a File descriptor (a number that refers to a file or device opened by a program, hereafter fd), a ready signal indicating that earlier work has finished. For fences attached to video Buffers, this chapter explains the registration conditions, the processing order of signaling and expiry, the ownership responsibility for each outcome, and what the tests check.
+Start with a request that is rejected when the same buffer is registered again because a fence remains on it. A fence is a readiness signal that indicates an earlier operation has completed, and either the caller or the buffer is responsible for cleaning it up, depending on the registration result.
 
 <details open>
-<summary>Terms in this document: file descriptor, buffer, Request, libcamera, and 1 more</summary>
+<summary>Terms in this document: Buffer, Request, EEXIST, File descriptor, and 6 more</summary>
 
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
+- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+- **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
+- **std::unique_ptr**: A C++ smart pointer that solely owns one object.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
+If Request::addBuffer() finds an existing fence and returns -EEXIST, the newly passed named fence remains with the caller. If the check passes and the passed fence is valid, it moves to the buffer. Failing to check whether the move occurred on the failure path can leave the caller's fence uncleaned, leaking a file descriptor.
+
 **When is a request finalized as cancelled after a fence wait expires?**
 
 [Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
 
+[Reclaiming a remaining fence after request completion and checking safety](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html#vendor-recovery)
+
 ## Objects around a fence and the normal flow
 
-libcamera is an open source library for handling cameras on Linux and other systems. An application is a program that uses this library to receive images. A Buffer is memory that holds the data of one captured image, and in the code a `FrameBuffer` object represents it.
-
-A stream is one output through which the camera delivers images. A request is a unit of work that holds the buffers and control values used for capture and is placed in the camera's queue (a line of items waiting their turn). Its name in code is `Request`.
-
-The application registers a Buffer with the request for each stream and, if needed, attaches a fence to the Buffer as well. The name of the fence in code is `Fence`. A pipeline handler is an object that performs the processing suited to the type of device. It waits for the fence signal and then passes the request to the device. This chapter calls passing it to the device device submission.
+In libcamera, FrameBuffer represents an image buffer, and Request represents a capture request containing buffers and control values for each stream. A stream is one image output, and an application can optionally attach a Fence when registering a buffer. The pipeline handler, which handles device-specific operations, submits a request to the device when fence preparation succeeds. If the wait expires and the request is cancelled, it completes the request without submitting it to the device.
 
 The order of normal operation is as follows.
 
@@ -263,11 +268,7 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 ### Reuse modes
 
-`reuse()` is a function that reinitializes a completed request object so that it can be used again.
-
-The default `reuse()` empties `bufferMap_`. The application therefore keeps the Buffer pointers beforehand and calls `addBuffer()` again. A Buffer with a remaining fence must be reclaimed first before it can be added.
-
-`ReuseBuffers` is an option value that says to keep using the previous Buffers. When this value is given, the Buffers go back into `pending_` without `addBuffer()`. A remaining fence is watched again in the next `prepare()`.
+The default reuse() call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with addBuffer(). Any remaining fence must be reclaimed before registration. If ReuseBuffers is selected, the buffers are added again without the addBuffer() check, and the remaining fence is monitored by the next prepare(). However, the source explicitly says not to use ReuseBuffers when fences are used.
 
 ### Fence checks by reuse mode
 
@@ -313,11 +314,7 @@ The owner of the fence is determined by the results of registration and waiting.
 | Signal | `notifierActivated()` | None | The library takes it out with `releaseFence()` and closes it. |
 | Expiry | `timeout()` | Buffer | The application reclaims it. |
 
-Ownership moves in two stages. First, when the fence is created, the fd moves from `UniqueFD` to the fence. Even if registration fails afterward, the fd does not return to the original `UniqueFD`.
-
-Next, if the addition succeeds and the fence is valid, the fence's `std::unique_ptr` is moved into the Buffer. Copying and moving the `Fence` object itself are prohibited.
-
-The project's object ownership rules advise holding the object to be transferred in `std::unique_ptr` where possible and passing it with `std::move()`. However, `addBuffer()` moves it conditionally, so the state after the call must be checked.
+When a fence is created, ownership of the file descriptor moves from UniqueFD to Fence and does not return to the original UniqueFD even if registration fails. If registration succeeds and the fence is valid, the std::unique_ptr that owns the fence moves to the buffer; the Fence object itself is neither copied nor moved.
 
 ## <a id="d1-dev-fence-test"></a>Coverage of the fence test code
 
