@@ -28,7 +28,7 @@ Receiving Raw and preview simultaneously means getting both the original sensor 
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

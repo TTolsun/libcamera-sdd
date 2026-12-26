@@ -14,7 +14,7 @@ A fence is an object that wraps, in a File descriptor (a number that refers to a
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

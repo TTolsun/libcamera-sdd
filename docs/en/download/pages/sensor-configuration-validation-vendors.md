@@ -31,7 +31,7 @@ A Sensor adoption check verifies whether the Sensor, the part that turns light i
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

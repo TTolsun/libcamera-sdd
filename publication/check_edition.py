@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1] / "docs"
+GUIDE_VIEWS = ["fig-stack", "fig-architecture", "fig-objects",
+               "fig-discovery", "fig-frame", "fig-feedback"]
 
 
 class Page(HTMLParser):
@@ -15,12 +17,21 @@ class Page(HTMLParser):
         self.anchors = set()
         self.headings = []
         self.figures = 0
+        self.section = None
+        self.map_sections = []
+        self.map_titles = {}
         self.languages = set()
+        self.expected_routes = {
+            "ko": ("../" if language == "en" else "") + path.name,
+            "en": ("en/" if language == "ko" else "") + path.name,
+        }
+        self.switches = set()
         self.language = None
         self.article = False
         self.feed(path.read_text(encoding="utf8"))
         self.close()
-        if not self.article or self.language != language or self.languages != {"ko", "en"}:
+        if (not self.article or self.language != language
+                or self.languages != {"ko", "en"} or self.switches != self.languages):
             raise ValueError(f"Missing language or alternate in {path}")
 
     def handle_starttag(self, tag, attrs):
@@ -34,11 +45,21 @@ class Page(HTMLParser):
         if "id" in attrs:
             self.anchors.add(attrs["id"])
             if tag in ("h2", "h3"):
+                self.section = attrs["id"]
                 self.headings.append(attrs["id"])
         if tag == "svg" and "data-view" in attrs:
             self.figures += 1
-        if tag == "link" and attrs.get("rel") == "alternate":
-            self.languages.add(attrs.get("hreflang"))
+            if attrs["data-view"] in {"structure", "trace"}:
+                self.map_sections.append(self.section)
+                self.map_titles[self.section] = attrs.get("aria-label", "").strip()
+        if ((tag == "link" and attrs.get("rel") == "alternate")
+                or (tag == "a" and "hreflang" in attrs)):
+            lang = attrs.get("hreflang")
+            if lang not in self.expected_routes or attrs.get("href") != self.expected_routes[lang]:
+                raise ValueError(f"Incorrect alternate route: {attrs}")
+            if tag == "a" and attrs.get("lang") != lang:
+                raise ValueError(f"Incorrect language selector: {attrs}")
+            (self.languages if tag == "link" else self.switches).add(lang)
 
 
 def check():
@@ -67,7 +88,15 @@ def check():
         routes[lang] = {n: (p.headings, p.figures) for n, p in pages.items()}
         if not {"index.html", "glossary.html"} <= pages.keys() or not any(p.figures for p in pages.values()):
             raise ValueError(f"Missing guide, glossary or diagrams in {lang}")
-        for row in json.loads((base / "assets/search.json").read_text()):
+        guide = pages["index.html"]
+        if "architecture" not in guide.anchors or guide.map_sections != GUIDE_VIEWS:
+            raise ValueError(f"Missing or misplaced guide diagrams in {lang}")
+        search = json.loads((base / "assets/search.json").read_text("utf8"))
+        indexed = {(row["url"], row["title"]) for row in search if row["title"].strip()}
+        for anchor in GUIDE_VIEWS:
+            if ("index.html#" + anchor, guide.map_titles[anchor]) not in indexed:
+                raise ValueError(f"Unsearchable guide diagram {lang}/{anchor}")
+        for row in search:
             url = urlsplit(row["url"])
             if url.scheme or url.netloc or url.path not in pages or (url.fragment and unquote(url.fragment) not in pages[url.path].anchors):
                 raise ValueError(f"Broken search entry {row['url']}")

@@ -34,6 +34,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
+- **CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
 - <a id="d1-term-d-phy"></a>**D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.

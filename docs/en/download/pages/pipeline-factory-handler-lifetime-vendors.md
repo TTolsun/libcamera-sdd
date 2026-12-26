@@ -29,7 +29,7 @@ A vendor handler is the processing code that takes charge of the vendor's camera
 - **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

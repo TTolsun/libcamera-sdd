@@ -26,7 +26,7 @@ UVC 버퍼 처리는 웹캠 같은 UVC 영상 장치가 영상을 담을 메모�
 - **Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
 - **dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 
-다른 용어는 용어집에서 찾을 수 있습니다.
+다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 

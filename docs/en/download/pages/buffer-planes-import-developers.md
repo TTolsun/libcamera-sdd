@@ -28,7 +28,7 @@ UVC Buffer handling is the process in which a UVC video device, such as a webcam
 - **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 

@@ -7,36 +7,45 @@ English translation · human review pending. Review states below refer to the Ko
 libcamera is an open source library for working with structurally complex cameras on Linux, Android, and ChromeOS. By reading this document, you can check the criteria for judging whether a camera device can be adopted and is supported, or follow the code to narrow down the cause of a problem.
 
 <details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 22 others</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 31 others</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **CameraConfiguration**: An object that holds stream configurations in order and validates them together.
+- **Stream**: An object representing one output through which the camera delivers video.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
+- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
@@ -68,7 +77,7 @@ Apps that use libcamera get the following features.
 - Receive several image outputs at the same time from one camera, within the limits the system allows. Each of these outputs is called a stream.
 - Specify capture settings for each image. How far they can be applied depends on the capabilities of the hardware and the software beneath it.
 - Query which features the camera supports.
-- It uses `3A` algorithms. `3A` refers to auto exposure, auto white balance, and auto focus.
+- `3A` refers to automatic exposure, automatic white balance, and autofocus. Support for each feature varies by platform and camera.
 
 There are also paths that connect without calling libcamera directly.
 
@@ -92,57 +101,264 @@ The parts connect as follows.
 
 Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
 
-### Camera control and image data architecture
+### Connection Paths from Apps to Cameras
 
-When the first frame is missing, you need to narrow down where progress stopped between the app and the camera hardware. The diagram below separates the control path that carries commands from the data result that places an image in a buffer.
+When first connecting to a camera, you may be unsure which interface to use. Which path to libcamera should you choose for an existing app?
 
-> Camera control and image data architecture  
+> Connection Paths from Apps to Cameras  
 > Control  
 > Optional  
-> Image data  
-> App  
-> Requests and receives  
-> CameraManager  
-> Lists and finds cameras  
-> Camera  
-> Configure and capture API  
-> Pipeline Handler  
-> Runs device-specific work  
-> IPA  
-> Optional image algorithms  
-> V4L2 driver  
-> Kernel device control  
-> Camera hardware  
-> Produces image data  
-> FrameBuffer  
-> Memory for image data  
-> lists cameras  
-> configure and capture  
-> delegates  
-> optional link  
-> V4L2 control  
-> drives  
-> captured image  
-> DMA lets a device exchange data with memory without the CPU copying  
-> each piece. The image arrow into the buffer shows only the result. It  
-> does not imply direct DMA or zero-copy.  
-> v1 · App  
-> v2 · CameraManager  
-> v3 · Camera  
-> v4 · Pipeline Handler  
-> v5 · IPA  
-> v6 · V4L2 driver  
-> v7 · Camera hardware  
-> v8 · FrameBuffer  
-> v1 → v2 · lists cameras  
-> v1 → v3 · configure and capture  
-> v3 → v4 · delegates  
-> v4 → v5 · optional link  
-> v4 → v6 · V4L2 control  
-> v6 → v7 · drives  
-> v7 → v8 · captured image
+> Apps and Connections  
+> C++ app  
+> libcamera  
+> Uses public C++ API  
+> Python app  
+> Python bindings  
+> Uses Python bindings  
+> Python bindings  
+> libcamera  
+> Connects to public API  
+> V4L2 app  
+> V4L2 compat  
+> Accesses video devices  
+> V4L2 compat  
+> libcamera  
+> Routes compatible access  
+> GStreamer app  
+> GStreamer elem  
+> Uses capture element  
+> GStreamer elem  
+> libcamera  
+> Connects camera capture  
+> Android framework  
+> Android HAL  
+> Uses camera HAL  
+> Android HAL  
+> libcamera  
+> Connects camera management  
+> User-Space and Kernel Boundary  
+> libcamera  
+> Media Device  
+> Controls media devices  
+> libcamera  
+> Video Device  
+> Controls video devices  
+> libcamera  
+> V4L2 Subdev  
+> Controls subdevices  
+> The diagram shows connection options and does not mean that every  
+> component is installed. The upper V4L2 compatibility layer and the lower  
+> kernel driver interfaces sit at different boundaries.  
+> v1 → v2 v1 v2 · Uses public C++ API · C++ app · libcamera  
+> v3 → v4 v3 v4 · Uses Python bindings · Python app · Python bindings  
+> v4 → v2 · Connects to public API  
+> v5 → v6 v5 v6 · Accesses video devices · V4L2 app · V4L2 compat  
+> v6 → v2 · Routes compatible access  
+> v7 → v8 v7 v8 · Uses capture element · GStreamer app · GStreamer elem  
+> v8 → v2 · Connects camera capture  
+> v9 → v10 v9 v10 · Uses camera HAL · Android framework · Android HAL  
+> v10 → v2 · Connects camera management  
+> v2 → v11 v11 · Controls media devices · Media Device  
+> v2 → v12 v12 · Controls video devices · Video Device  
+> v2 → v13 v13 · Controls subdevices · V4L2 Subdev
 
-The app uses only the library's public API, the Pipeline Handler inside the library deals with device differences, and the kernel controls the device below. An IPA is needed only with an ISP (image processor) controlled by the host CPU, so missing IPA activity alone does not indicate a fault. Start at the first entry point, CameraManager, to check camera lookup, then check Camera acquisition, configuration and buffer submission. Read only the parts that cover the stage where progress stopped.
+For a C++ app, start with the public C++ interface. For a Python app, check CameraManager in the optional Python bindings. To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through LD_PRELOAD when starting the target process. The compatibility layer aims to support functionality at the level of UVC cameras used for video conferencing, where possible, so it does not guarantee every V4L2 feature or app behavior. GStreamer apps use a capture element, while the Android camera framework uses the Android HAL, a hardware abstraction layer. The compatibility layer compares device numbers with the SystemDevices property of each Camera and selects the first match, so take care with mappings when multiple cameras share a node. Below libcamera, devices are controlled across the user-space and kernel boundary through the Media Controller, V4L2 Video Device, and V4L2 Subdev interfaces.
+
+### Public API and Device Responsibilities
+
+A camera may appear in the list without delivering its first frame. Which component handles device-specific behavior behind the public interface?
+
+> Public API and Device Responsibilities  
+> Control  
+> Optional  
+> Public Interface and Common Processing  
+> App  
+> Public API  
+> Uses camera features  
+> Public API  
+> CameraManager  
+> Manages camera list  
+> Public API  
+> Camera  
+> Accesses config and capture  
+> CameraManager  
+> Manager thread  
+> Starts manager thread  
+> CameraManager  
+> Pipeline Handler  
+> Creates device handler  
+> Camera  
+> Common core  
+> Handles common processing  
+> Common core  
+> Pipeline Handler  
+> Delegates device handling  
+> Device Handling and Optional Isolation  
+> Pipeline Handler  
+> Support classes  
+> Uses shared support  
+> Pipeline Handler  
+> V4L2 driver  
+> Controls kernel devices  
+> Pipeline Handler  
+> IPA  
+> Integrates image algorithm  
+> CameraManager  
+> IPA manager  
+> Initializes IPA manager  
+> IPA manager  
+> Process isolation  
+> Execution Mode by Signature  
+> and Isolation  
+> The diagram shows responsibilities and conditional connections. Not  
+> every arrow represents a direct function call. An IPA module's origin  
+> alone does not determine where it runs.  
+> v1 → v2 v1 v2 · Uses camera features · App · Public API  
+> v2 → v3 v3 · Manages camera list · CameraManager  
+> v2 → v4 v4 · Accesses config and capture · Camera  
+> v3 → v5 v5 · Starts manager thread · Manager thread  
+> v3 → v6 v6 · Creates device handler · Pipeline Handler  
+> v4 → v7 v7 · Handles common processing · Common core  
+> v7 → v6 · Delegates device handling  
+> v6 → v8 v8 · Uses shared support · Support classes  
+> v6 → v9 v9 · Controls kernel devices · V4L2 driver  
+> v6 → v10 v10 · Integrates image algorithm · IPA  
+> v3 → v11 v11 · Initializes IPA manager · IPA manager  
+> v11 → v12 v12 · Execution Mode by Signature and Isolation · Process isolation
+
+First, examine CameraManager::start and CameraManager::cameras, which manage the camera list. Then examine the configuration and request submission of Camera, which represents an individual camera. The common core delegates processing to a device-specific PipelineHandler, while support classes help with common tasks such as kernel interfaces and buffer management. CameraManager handles initialization and events on a separate thread. IPA, which implements image processing algorithms, is integrated when a host-controlled image processing device is needed. IPAManager::createIPA selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC. IPA creation fails if the proxy cannot be loaded.
+
+### Configuration and Request Lifetimes
+
+After creating a capture request, you may be unsure which buffers to keep and for how long. What do configurations, streams, and requests reference?
+
+> Configuration and Request Lifetimes  
+> Control  
+> Buffer link  
+> Optional  
+> Statistics and metadata  
+> Camera and Configuration  
+> CameraManager  
+> Camera  
+> Shared camera reference  
+> Camera  
+> Camera config  
+> Generates config candidate  
+> Camera config  
+> Stream config  
+> Contains stream configs  
+> Stream config  
+> Stream  
+> Links applied stream  
+> Camera  
+> Stream  
+> Provides camera stream  
+> Camera  
+> Camera props  
+> Static for camera lifetime  
+> Camera  
+> Control list  
+> Provides supported controls  
+> Requests and Buffers  
+> Camera  
+> Request  
+> Creates caller-owned request  
+> Request  
+> Stream  
+> Attaches buffer per stream  
+> Request  
+> FrameBuffer  
+> References until completion  
+> Buffer allocator  
+> FrameBuffer  
+> Optionally allocates buffers  
+> Request  
+> Metadata  
+> Provides request results  
+> The arrows distinguish ownership from references through their labels.  
+> They do not show every object state transition. The capability  
+> information exposed by Stream may still be insufficient.  
+> v1 → v2 v1 v2 · Shared camera reference · CameraManager · Camera  
+> v2 → v3 v3 · Generates config candidate · Camera config  
+> v3 → v4 v4 · Contains stream configs · Stream config  
+> v4 → v5 v5 · Links applied stream · Stream  
+> v2 → v5 · Provides camera stream  
+> v2 → v6 v6 · Static for camera lifetime · Camera props  
+> v2 → v7 v7 · Provides supported controls · Control list  
+> v2 → v8 v8 · Creates caller-owned request · Request  
+> v8 → v5 · Attaches buffer per stream  
+> v8 → v9 v9 · References until completion · FrameBuffer  
+> v10 → v9 v10 · Optionally allocates buffers · Buffer allocator  
+> v8 → v11 v11 · Provides request results · Metadata
+
+Call Camera::generateConfiguration on a Camera obtained through CameraManager::cameras. Validate the StreamConfiguration entries in the CameraConfiguration, then inspect the applied Stream objects. The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream, so keep the buffers alive until the request completes. FrameBufferAllocator is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed. The supported Controls and Properties of a Camera remain constant for its lifetime. A request's Controls and Metadata contain per-request values, while a FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted. Return cameras before stopping CameraManager. After it stops, do not assume its resources remain valid.
+
+### From Camera Discovery to Capture Start
+
+A device may appear in the camera list without delivering its first frame. How can you tell how far it progressed after discovery?
+
+> From Camera Discovery to Capture Start  
+> Control  
+> Buffer link  
+> Notification  
+> 1  
+> CameraManager  
+> Device discovery  
+> Starts device discovery  
+> 2  
+> Device discovery  
+> Handler matching  
+> Tries handler matching  
+> 3  
+> Handler matching  
+> Camera register  
+> Registers matching camera  
+> 4  
+> Camera register  
+> Exclusive access  
+> Acquires exclusive access  
+> 5  
+> Exclusive access  
+> Config candidate  
+> Generates stream config  
+> 6  
+> Config candidate  
+> Config validation  
+> Checks and adjusts config  
+> Config validation  
+> Check failure  
+> Invalid candidate  
+> 7  
+> Config validation  
+> Apply config  
+> Applies valid config  
+> 8  
+> Apply config  
+> Buffer setup  
+> Prepares active buffers  
+> 9  
+> Buffer setup  
+> Start capture  
+> Start capture  
+> Start capture  
+> Check failure  
+> Returns start failure  
+> The diagram shows a sequence of checks for the first capture. It does  
+> not mean that all failures occur at the same stage. The diagram alone  
+> cannot establish the complete state after configuration fails.  
+> v1 → v2 v1 v2 · Starts device discovery · CameraManager · Device discovery  
+> v2 → v3 v3 · Tries handler matching · Handler matching  
+> v3 → v4 v4 · Registers matching camera · Camera register  
+> v4 → v5 v5 · Acquires exclusive access · Exclusive access  
+> v5 → v6 v6 · Generates stream config · Config candidate  
+> v6 → v7 v7 · Checks and adjusts config · Config validation  
+> v7 → v11 v11 · Invalid candidate · Check failure  
+> v7 → v8 v8 · Applies valid config · Apply config  
+> v8 → v9 v9 · Prepares active buffers · Buffer setup  
+> v9 → v10 v10 · Start capture · Start capture  
+> v10 → v11 · Returns start failure
+
+Examine device enumeration by CameraManager::start and matching and registration by PipelineHandler, then check the result of exclusive acquisition through Camera::acquire. Acquisition can fail if another user has already acquired the camera or if a camera served by the same handler is in use by another libcamera instance. A camera appearing in the list does not guarantee the right to use it. If a preferred handler list exists, only the handlers in that list are tried in order, so an empty list or unknown names also affect discovery. After creating a candidate with Camera::generateConfiguration, check the result returned by CameraConfiguration::validate. Valid means it is valid without changes, Adjusted means it is valid after adjustment, and Invalid means it cannot be adjusted. With Adjusted, values may change or streams may be removed, so check whether the result meets the app's needs. Then check the return values of Camera::configure, buffer preparation, and Camera::start in sequence. Camera::configure accepts only a fully valid configuration, and even a configuration that passes validation can fail when applied. For example, validation for UVC, the USB video device standard, limits the configuration to one stream and briefly opens the device to test the format if needed. Discovery or candidate generation alone therefore does not guarantee successful configuration. When a request is submitted, Camera::queueRequest checks the camera that created it, its pending state, the original control map, its buffers, and the active streams.
 
 ### UVC single-frame request and completion
 
@@ -199,22 +415,98 @@ UVC (USB Video Class) is a standard for video devices such as USB cameras. This 
 > v4 → v3 · completes the request  
 > v3 → v1 · signals completion
 
-A return value of 0 from queueRequest means asynchronous processing was handed off, not that device submission or capture succeeded. The bufferCompleted and requestCompleted signals differ, and even after notification the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
+A return value of 0 from queueRequest means the request has been handed off for asynchronous processing. It does not mean the request was submitted to the device or that capture succeeded. The bufferCompleted signal for buffer completion and the requestCompleted signal for request completion are distinct. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
 
-Without a notification, check request preparation and buffer submission, then whether V4L2VideoDevice retrieved the processed buffer by dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal. Resubmitting a completed Request requires it to be Pending again with a usable buffer.
+If no notification arrives, check request preparation and buffer submission, then check whether V4L2VideoDevice received the processed buffer back through dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal. To resubmit a completed Request, it must be restored to the Pending state and supplied with the buffers to use.
+
+A fence is a synchronization signal that indicates when a buffer is ready for use. If the request at the front of the queue is not ready, PipelineHandler::doQueueRequests makes even ready requests behind it wait. Waiting alone does not mean cancellation. However, if preparation fails because a fence is not signaled correctly or a timeout occurs, the request is cancelled. If a fence remains in a FrameBuffer after preparation fails, retrieve it with FrameBuffer::releaseFence and handle it appropriately before reusing the buffer. Cancelled requests also receive completion notifications, so check their status. ReuseBuffers in Request::reuse retains existing buffer associations but does not reuse fences. If using fences, do not use this option. Add the required buffers and fences again.
+
+### RKISP1 Non-RAW Control Feedback
+
+Even when an image appears, its brightness or color may differ from expectations. In the RKISP1 non-RAW path, where the sensor signal passes through the CSI receiver and an image buffer is received without a separate distortion correction unit, how do image statistics lead to the next controls?
+
+> RKISP1 Non-RAW Control Feedback  
+> Optional  
+> Image data  
+> Statistics and metadata  
+> Control  
+> Notification  
+> Images and Statistics  
+> Sensor  
+> CSI receiver  
+> Sensor signal if receiver  
+> connected  
+> CSI receiver  
+> Image processor  
+> ISP input if receiver  
+> connected  
+> Image processor  
+> FrameBuffer  
+> Processed image output  
+> Image processor  
+> Image statistics  
+> Non-RAW image statistics  
+> Image statistics  
+> IPA  
+> Passes statistics  
+> Algorithms and Controls  
+> Request  
+> IPA  
+> Passes request controls  
+> IPA  
+> Processing params  
+> Calculates processing values  
+> Processing params  
+> Image processor  
+> Handler queues buffer  
+> IPA  
+> Delayed controls  
+> Queues sensor controls  
+> Delayed controls  
+> Sensor  
+> Applies controls with delay  
+> IPA  
+> Request metadata  
+> Reports processing metadata  
+> Request metadata  
+> Request  
+> Merges into request result  
+> The diagram shows an example of the RKISP1 non-RAW path, where the  
+> signal passes through the CSI receiver and an image buffer is received  
+> without a separate distortion correction unit. It does not show a  
+> processing sequence that applies to every device. In the RAW path,  
+> sensor control history is passed to processStats without a statistics  
+> buffer only when the image buffer has not been cancelled. If the image  
+> buffer is cancelled, metadata processing is marked as complete.  
+> Submitting a non-RAW parameter buffer to the queue alone does not reveal  
+> when the settings are actually applied to the hardware.  
+> v1 → v2 v1 v2 · Sensor signal if receiver connected · Sensor · CSI receiver  
+> v2 → v3 v3 · ISP input if receiver connected · Image processor  
+> v3 → v4 v4 · Processed image output · FrameBuffer  
+> v3 → v5 v5 · Non-RAW image statistics · Image statistics  
+> v5 → v6 v6 · Passes statistics · IPA  
+> v7 → v6 v7 · Passes request controls · Request  
+> v6 → v8 v8 · Calculates processing values · Processing params  
+> v8 → v3 · Handler queues buffer  
+> v6 → v9 v9 · Queues sensor controls · Delayed controls  
+> v9 → v1 · Applies controls with delay  
+> v6 → v10 v10 · Reports processing metadata · Request metadata  
+> v10 → v7 · Merges into request result
+
+In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists. On the non-RAW path, the statistics buffer's bufferReady signal is connected to PipelineHandlerRkISP1::statBufferReady, which passes the statistics buffer and sensor control history to IPARkISP1::processStats in the IPA. IPARkISP1::processStats runs the active algorithms and then passes sensor controls and metadata through the setSensorControls and metadataReady signals. The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone, however, cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature. DelayedControls applies controls taking sensor-specific delays and frame starts into account. However, IPARkISP1::setControls has an outstanding issue stating that frame numbers may be inaccurate, so the exact frame on which a control takes effect cannot be determined with certainty. If a statistics buffer is cancelled, metadata processing is marked complete. Request completion requires all request buffers, metadata processing, and recovery of non-RAW parameters.
 
 Use the table below to find chapters for your area.
 
 | Component | For Vendors | For Developers |
 | --- | --- | --- |
-| CameraManager | First support check | Camera listing and acquisition |
-| Pipeline Handler | Vendor handler adoption | Handler matching and acquisition |
-| CameraManager | External camera notification and opening | Camera notification and opening |
-| Camera | Concurrent stream combinations | Stream candidate validation |
-| Camera hardware | New sensor conditions | Sensor format selection and application |
-| V4L2 driver | Path setup and retries | Link activation and format propagation |
-| FrameBuffer | dmabuf supply and reclamation | Buffer handling |
-| FrameBuffer | Dividing fence responsibilities | Fence ownership and reclamation |
+| CameraManager | [First support check](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) | [Camera listing and acquisition](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) |
+| Pipeline Handler | [Vendor handler adoption](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) | [Handler matching and acquisition](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) |
+| CameraManager | [External camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) | [Camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html) |
+| Camera | [Concurrent stream combinations](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) | [Stream candidate validation](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) |
+| Camera hardware | [New sensor conditions](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) | [Sensor format selection and application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html) |
+| V4L2 driver | [Path setup and retries](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-vendors.html) | [Link activation and format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html) |
+| FrameBuffer | [dmabuf supply and reclamation](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) | [Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) |
+| FrameBuffer | [Dividing fence responsibilities](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html) | [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) |
 
 ## Installation and first-frame verification
 
@@ -225,7 +517,7 @@ You can follow along if you know how to run commands in a terminal. The steps be
 3. Build tools: `meson` (1.0.1 or later), `ninja-build`, `pkg-config`
 4. Packages required for libcamera: `libyaml-dev`, `python3-yaml`, `python3-ply`, `python3-jinja2`
 5. Package required for the test program `cam`: `libevent-dev`
-6. Use `git clone` to get the https://gitlab.freedesktop.org/camera/libcamera.git repository, then move into the downloaded `libcamera` folder.
+6. Clone the https://gitlab.freedesktop.org/camera/libcamera.git repository with `git clone`, then move into the cloned `libcamera` directory. In the newly cloned directory, run `git switch --detach 9b18b4427c28a51ceb895f92847adc5f60cfbdfd` to switch to the commit used as the basis for this document.
 7. Configure the build.
 
 ```
@@ -252,35 +544,35 @@ For your first success, check the following three things in turn and use the rec
 2. Acquiring that camera succeeds.
 3. One frame is completed.
 
-Detailed acquisition and frame completion checks
+[Detailed acquisition and frame completion checks](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html#first-success-boundaries)
 
 ## Adoption and support decisions for customers
 
 To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.
 
-If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read The chapter on the camera list and the supported scope in the list below first.
+If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read [The chapter on the camera list and the supported scope](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) in the list below first.
 
-- When the camera list is empty, so you cannot tell whether it is supported: You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.
-- When you want to adopt a handler made by a vendor: You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.
-- When you want to decide whether to offer external cameras: You can judge how external and internal cameras are classified on Android and the scope of concurrent use. You can also check what to do when opening fails after a camera notification is received.
-- When you need to receive both raw images and images for on-screen display: You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.
-- When you want to bring up a new Sensor on a new board: You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
-- When setting up the path from the Sensor to the video input device fails: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
-- When setting acceptance conditions for the case where the first frame does not arrive: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
-- When the signal that the image memory may be used does not arrive in time: You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
+- [When the camera list is empty, so you cannot tell whether it is supported](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html): You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.
+- [When you want to adopt a handler made by a vendor](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html): You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.
+- [When you want to decide whether to offer external cameras](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html): You can judge how external and internal cameras are classified on Android and the scope of concurrent use. You can also check what to do when opening fails after a camera notification is received.
+- [When you need to receive both raw images and images for on-screen display](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html): You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.
+- [When you want to bring up a new Sensor on a new board](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html): You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
+- [When setting up the path from the Sensor to the video input device fails](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-vendors.html): You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
+- [When setting acceptance conditions for the case where the first frame does not arrive](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
+- [When the signal that the image memory may be used does not arrive in time](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html): You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
 
 ## Execution and failure tracing for developers
 
 To narrow down a cause by following the code, read the developer chapters below.
 
-- When the camera list is empty or acquisition fails: You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
-- When you need to know how a handler finds and uses devices: you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
-- When there is a problem with the notification or opening of an external camera on Android: You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
-- When configuring or allocating the requested video output fails: You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
-- When the image size and data representation cannot be applied to the Sensor: You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
-- When Format configuration fails after the links between devices are enabled: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
-- When buffer handling fails on a UVC camera: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
-- When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled: You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
+- [When the camera list is empty or acquisition fails](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
+- [When you need to know how a handler finds and uses devices](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html): you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
+- [When there is a problem with the notification or opening of an external camera on Android](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
+- [When configuring or allocating the requested video output fails](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
+- [When the image size and data representation cannot be applied to the Sensor](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
+- [When Format configuration fails after the links between devices are enabled](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
+- [When buffer handling fails on a UVC camera](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
+- [When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html): You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
 
 ## Source version and verification limits
 

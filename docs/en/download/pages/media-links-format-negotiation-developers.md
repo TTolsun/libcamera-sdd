@@ -30,7 +30,7 @@ This chapter covers how to find data paths between the devices that make up a ca
 - **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 
-Other terms can be found in the Glossary.
+Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
