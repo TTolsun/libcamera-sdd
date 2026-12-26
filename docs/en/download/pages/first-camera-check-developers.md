@@ -1,4 +1,4 @@
-# CameraManager List Creation and Acquisition Failure Paths
+# CameraManager list creation and acquisition failure paths
 
 Review copy
 
@@ -28,7 +28,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## The participants and how they are connected
+## Object relationships for camera discovery, registration, and use
 
 `CameraManager` is the entry point object through which a program makes its first request to libcamera. libcamera is an open source library for handling cameras. This object finds devices and manages the camera list.
 
@@ -48,7 +48,7 @@ When a handler finds a device to take charge of, it creates a `Camera` object an
 
 The `CameraSession` object is responsible for choosing one camera and using it.
 
-## Order of normal operation
+## Normal flow from manager startup to shutdown
 
 Normal operation begins with starting the manager. If the start succeeds, the program reads the list and selects a camera.
 
@@ -67,17 +67,17 @@ Shut down: stop the manager last
 
 Here, an ID is a name that distinguishes one camera from other cameras.
 
-## Initialization notification and query timing
+## Initialization notification and list query timing
 
 `start()` is the function that starts the manager. The thread that calls this function is different from the manager thread that initializes the devices.
 
 So `start()` waits for a notification that initialization has finished. This is to keep the calling thread from reading the list too early.
 
-### Initialization completion notification
+### Notification between the calling and manager threads
 
 The management Thread in the diagram below refers to the manager Thread.
 
-> Initialization completion notification  
+> Notification between the calling and manager threads  
 > UML / Sequence  
 > Caller  
 > Manager  
@@ -108,17 +108,17 @@ A successful `start()` does not mean that all devices are ready. A device that b
 
 Therefore, a program that must not miss added devices should also consider the `cameraAdded` notification. With this notification, a function connected in advance is called when a camera is added. That function should not do work that blocks for a long time.
 
-## Paths that produce an empty camera list
+## Conditions for an empty camera list
 
 `cameras()` is the function that returns the manager's camera list. This function does not search for devices again. It only copies the current list while holding a lock.
 
 Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
 
-### Output path for an empty camera list
+### Empty-list output after successful startup
 
 If the manager starts successfully, `CamApp` prints the list heading and then prints the items of the copy one by one.
 
-> Output path for an empty camera list  
+> Empty-list output after successful startup  
 > UML / Activity  
 > CamApp · Camera manager startup  
 > Successful start call during initialization  
@@ -151,11 +151,11 @@ In contrast, `createPipelineHandlers()`, which carries out handler matching, has
 
 The manager Thread stores the result of `init()` in a value called `status_`, and sends the notification after releasing the lock. The calling Thread finishes waiting and reads this value.
 
-### Boundaries up to an empty list
+### Camera list initialization, query, and shutdown flow
 
 Even if the start succeeds, the list is empty if there is no registered camera. This diagram is a code path.
 
-> Startup wait and enumeration  
+> Startup wait and device enumeration  
 > 01 CamApp caller thread · Call start()  
 > Always  
 > Calling thread waits  
@@ -199,7 +199,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 
 The function that attempts matching is `match()`. The manager takes one factory, creates a new handler on each attempt, and calls this function. If `true` is returned, it creates yet another handler and tries again. If `false` is returned, it ends the loop for that factory.
 
-> Handler matching and registration  
+> Handler matching and camera registration  
 > 04 manager thread · A / Repeat match() attempts  
 > Scan OK, factory exists  
 > Register camera  
@@ -241,7 +241,7 @@ After the notification, the manager thread behaves differently depending on the 
 
 The calling thread calls `exit()` when it requests the manager thread to exit, and `wait()` when it waits for it to end. It calls them inside `start()` when initialization has failed, and inside `CameraManager::stop()` during normal shutdown.
 
-> Initialization result handling  
+> Execution branches by initialization result  
 > 06 manager thread · Set, unlock, then notify  
 > Fail -ENODEV, success 0  
 > Completion condition met  
@@ -293,7 +293,7 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 
 If initialization fails, the error is printed after confirming that the manager thread has ended.
 
-> Initialization failure path  
+> Thread exit and error output on init failure  
 > 08 manager thread · Notify,  
 > cleanup(), exit  
 > Init failed, has scanner  
@@ -314,7 +314,7 @@ If initialization fails, the error is printed after confirming that the manager 
 
 If it succeeds and `-l` was specified, it prints the number and name for each item of the copy.
 
-> Camera list output  
+> List copy and entry output  
 > UML / Activity  
 > 11 CamApp caller thread · Print list heading  
 > Init OK, -l given  
@@ -341,7 +341,7 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 
 When an exit request is received, `exec()` ends, and the manager thread runs `cleanup()` and then terminates.
 
-> Run and shutdown after success  
+> Shutdown request handling in the manager thread  
 > 14 manager thread · Notify,  
 > then run exec()  
 > Initialization succeeded  
@@ -374,7 +374,7 @@ This table does not cover all causes. An empty list alone does not tell you whic
 
 There is one more caveat for the UVC handler. If initialization of a candidate device fails and `match()` returns `false`, the loop for the `uvcvideo` factory ends. Later UVC candidates are therefore not tried in that call.
 
-## Registered handlers and an empty list
+## Handler factory discovery logs and an empty list
 
 DEBUG is a log level that records the program's internal behavior in detail. Logs at this level may show handler names even though there is not a single camera.
 
@@ -386,11 +386,11 @@ Available cameras:
 
 This result is not a contradiction. `Found registered` is a record that a factory that can be tried was found, and it is logged before `match()` is called. This message is printed on the path where no preference list, which sets the names and order of the handlers to try, is configured.
 
-### Factory discovery versus camera registration
+### From UVC factory discovery to match success
 
 For a camera to come into existence, several steps must succeed even after the factory is found. Inside `match()`, the UVC handler takes charge of the device, initializes the data, and then requests camera registration.
 
-> Factory discovery versus camera registration  
+> From UVC factory discovery to match success  
 > UML / Activity  
 > CameraManager · Registered UVC factory  
 > discovery  
@@ -427,7 +427,7 @@ The absence of the two lines alone does not tell you why `match()` did not succe
 
 `vimc` is a virtual media driver used for testing without a real camera. A record that a factory with this name was found does not mean that a `vimc` device exists.
 
-## <a id="d1-selection-acquire-fork"></a>Camera selection and acquisition failure
+## <a id="d1-selection-acquire-fork"></a>Camera object selection and access acquisition failure
 
 `CameraSession` first selects a camera object, and acquires it only after selecting it. The two stages have different failure messages.
 
@@ -457,11 +457,11 @@ If session creation fails, `CamApp` prints `Failed to create camera session` and
 
 The destructor of `CameraSession` calls `release()`, which gives back the right of use, if there is a camera object in `camera_`.
 
-### Where selection failure and acquisition failure diverge
+### Selection, acquisition, and configuration failure branches
 
 The acquisition branch is a code path.
 
-> Camera selection and acquire call  
+> Camera lookup and acquire call  
 > 01 CameraSession · Find by number or ID  
 > Try ID if number fails  
 > No object  
@@ -493,7 +493,7 @@ The acquisition branch is a code path.
 > v5 · 13 CamApp · Print error, -EINVAL  
 > v4 · 04 Camera · Check connection, state
 
-> State check and device acquisition  
+> State checks and handler device acquisition  
 > 04 Camera · A / Check connection, state  
 > Always  
 > Rejected by checks  
@@ -537,7 +537,7 @@ The acquisition branch is a code path.
 > v5 · 07 PipelineHandler · Unlock media devices  
 > v6 · 08 PipelineHandler · ++useCount\_, return true
 
-> Acquisition result handling  
+> Follow-up processing by acquisition result  
 > 07 PipelineHandler · Unlock  
 > media devices  
 > Lock fail/acq fail at 0  
@@ -573,7 +573,7 @@ The acquisition branch is a code path.
 > v6 · 13 CamApp · Print error, -EINVAL  
 > v5 · 11 CameraSession · Create, apply, validate
 
-> Configuration and session validity  
+> Stream configuration results and session cleanup  
 > 11 CameraSession · A / Create, apply, validate  
 > Acquisition succeeded  
 > Configuration failed  
@@ -629,7 +629,7 @@ Therefore, `-EBUSY` alone cannot establish that another Process has occupied the
 
 A number in the list is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, even if you have already obtained an object from the list, a later successful acquisition is not guaranteed.
 
-## Right of use and responsibility for release
+## Camera access stages and release responsibility
 
 Three stages can each be called "occupancy", so do not mix them up.
 
@@ -707,7 +707,7 @@ The destructor of `CameraSession` calls `release()` based on whether a camera ob
 
 However, in a program where several users share the same `Camera` object, it is safer to design it so that the side that failed to acquire does not call release.
 
-## Before changing the code
+## Checks for changing acquisition error logs
 
 | What to check | In this chapter |
 | --- | --- |

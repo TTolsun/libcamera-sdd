@@ -31,7 +31,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## Camera hardware differences that libcamera hides
+## Hardware abstraction and support conditions
 
 A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The `ISP` is a processing unit that turns raw Sensor data into usable images.
 
@@ -50,7 +50,7 @@ However, this does not mean that every device is supported. Support depends on c
 - pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.
 - Build configuration: settings chosen at build time. The build is the process that turns source code into executables and libraries.
 
-## Camera features available to apps
+## Application features and integration paths
 
 Apps that use libcamera get the following features.
 
@@ -69,7 +69,7 @@ There are also paths that connect without calling libcamera directly.
 
 The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.
 
-## Parts that make up the product
+## Camera management, device handling and image algorithms
 
 libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.
 
@@ -83,7 +83,7 @@ The parts connect as follows.
 
 Not every request passes through all of the components above. In particular, `IPA` is needed only on a Platform where the CPU, the central processing unit of the computer, controls the `ISP`. A Sensor with a built-in `ISP` is not controlled by an `IPA` module.
 
-## First things to try: installation and first run
+## Installation and first-frame verification
 
 You can follow along if you know how to run commands in a terminal. The steps below are based on Debian/Ubuntu.
 
@@ -119,7 +119,9 @@ For your first success, check the following three things in turn and use the rec
 2. Acquiring that camera succeeds.
 3. One frame is completed.
 
-## Chapters for customer teams
+Detailed acquisition and frame completion checks
+
+## Adoption and support decisions for customers
 
 To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.
 
@@ -133,7 +135,7 @@ If you have a candidate device for adoption, you first need to classify where it
 - When setting up the path from the Sensor to the video input device fails: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
 - When setting acceptance conditions for the case where the first frame does not arrive: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
 
-## Chapters for developers
+## Execution and failure tracing for developers
 
 To narrow down a cause by following the code, read the developer chapters below.
 
@@ -145,6 +147,6 @@ To narrow down a cause by following the code, read the developer chapters below.
 - When Format configuration fails after the links between devices are enabled: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
 - When buffer handling fails on a UVC camera: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
 
-## Basis of this document
+## Source version and verification limits
 
 This document is based on public libcamera v0.8.0, commit `9b18b442`. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.

@@ -2,15 +2,15 @@
 
 영상 구성은 카메라에서 받을 영상의 설정을 정하고 검증해 장치에 적용하는 일입니다. 이 장에서는 영상 구성과 그 뒤의 캡처 요청을 대상으로, 설정 후보의 생성과 검증 순서, 하드웨어별 출력 배정 규칙, 요청 처리 순서, 실패한 뒤의 상태, 시험 범위를 설명합니다.
 
-## 등장하는 객체와 전체 순서 {#dev-basic-parts}
+## 스트림 설정의 객체 관계와 적용 순서 {#dev-basic-parts}
 
-### 영상 데이터 {#dev-basic-parts-part-1}
+### Raw와 처리 영상의 데이터 구분 {#dev-basic-parts-part-1}
 
 카메라의 센서는 빛을 받아 영상 데이터를 내보내는 부품입니다. ISP는 센서의 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. 이렇게 바꾼 영상을 이 장에서는 처리 영상이라고 부릅니다.
 
 Raw는 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다. Bayer는 센서에서 빨강, 초록, 파랑 화소가 배열되는 방식을 가리킵니다.
 
-### 객체와 연결 관계 {#dev-basic-parts-part-2}
+### Camera, 스트림 설정, handler의 연결 {#dev-basic-parts-part-2}
 
 libcamera는 이 장에 나오는 객체들을 제공하는 카메라 소프트웨어입니다. 애플리케이션이 카메라 하나를 다룰 때 호출하는 객체는 `Camera`입니다.
 
@@ -26,7 +26,7 @@ pipeline handler는 장치 종류에 따라 다른 처리를 맡는 객체이며
 
 ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 장치입니다. 이 장치는 `imx8-isi` handler가 맡습니다.
 
-### 정상 동작의 순서 {#dev-basic-parts-part-3}
+### 사용권 획득부터 요청 큐잉까지의 단계 {#dev-basic-parts-part-3}
 
 ```text
 카메라의 사용권을 얻습니다
@@ -47,11 +47,11 @@ configure(): 검증된 설정을 장치에 적용합니다
 2. `Adjusted`는 값을 바꾸었다는 뜻입니다.
 3. `Invalid`는 설정을 받아들일 수 없다는 뜻입니다.
 
-## 후보를 만들고 선택하는 순서 {#dev-candidate-flow}
+## 역할별 설정 후보의 생성과 선택 {#dev-candidate-flow}
 
 `generateConfiguration()`은 역할 목록을 받아 설정 후보를 만드는 함수입니다. 돌려받는 객체는 확정된 구성이 아니라 출발점이 되는 후보입니다. 후보를 만드는 일, 설정을 직접 고치는 일, 검증하고 적용하는 일은 서로 다른 단계입니다.
 
-### `Camera`와 handler의 처리 {#dev-candidate-flow-part-1}
+### Camera의 선행 검사와 handler의 후보 생성 {#dev-candidate-flow-part-1}
 
 `Camera`의 `generateConfiguration()`은 먼저 카메라 상태를 검사합니다. 그다음 역할 수를 확인합니다.
 
@@ -61,7 +61,7 @@ configure(): 검증된 설정을 장치에 적용합니다
 
 `rkisp1`과 `imx8-isi`는 후보를 만든 뒤 내부에서 `validate()`를 호출하고, 반환 상태는 버립니다. 그래서 돌려받은 객체에는 조정이 이미 반영되어 있을 수 있습니다. `Invalid`인 객체가 반환될 수도 있습니다.
 
-### `cam`이 후보를 시험하는 순서 {#dev-candidate-flow-part-2}
+### cam의 역할 재시도와 후보 수락 조건 {#dev-candidate-flow-part-2}
 
 `cam`은 명령행 옵션을 받아 카메라를 설정하고 캡처하는 프로그램입니다. 그중 스트림 옵션은 원하는 스트림의 역할과 설정을 적는 옵션입니다.
 
@@ -71,7 +71,7 @@ configure(): 검증된 설정을 장치에 적용합니다
 4. 영상의 방향 옵션과 스트림 옵션을 후보에 반영한 뒤 `validate()`를 호출합니다.
 5. 결과가 `Invalid`이면 중단합니다. `Adjusted`이면 `--strict-formats` 옵션이 있을 때만 중단합니다.
 
-### cam은 어떤 후보를 수락합니까 {#fig-dev-candidate-flow}
+### 역할 목록 시험에서 설정 보관까지의 분기 {#fig-dev-candidate-flow}
 
 스트림 옵션이 있으면 역할 목록은 하나이며 Raw를 다시 시도하지 않습니다.
 
@@ -92,7 +92,7 @@ flowchart TB
   v4 -->|"반영 실패, Invalid, strict의 Adjusted"| v6
 ~~~
 
-### 예외와 주의할 점 {#dev-candidate-flow-part-3}
+### 빈 역할 목록과 숨은 형식 조정 {#dev-candidate-flow-part-3}
 
 빈 역할 목록을 주면 `rkisp1`과 `imx8-isi`는 빈 설정을 반환하며, 이것은 실패가 아닙니다.
 
@@ -106,11 +106,11 @@ handler의 내부 검증에서 이미 반영된 조정은 `cam`의 검증에서 
 
 `cam`은 화면 출력 옵션 `--display`를 지원하도록 빌드되기도 합니다. 이 옵션을 사용하면 `Viewfinder` 스트림 하나만 허용합니다.
 
-## 설정 직접 추가와 configure의 재검증 {#dev-configure-revalidation}
+## 직접 추가한 설정의 검증과 configure 재검증 {#dev-configure-revalidation}
 
 `addConfiguration()`은 설정 객체에 항목을 직접 추가하는 함수입니다. 아무 검사 없이 목록 뒤에 붙입니다. 따라서 역할 요청으로는 후보를 받지 못하는 조합도 직접 만들 수는 있습니다. 그 조합의 판정은 `validate()`에서 이루어집니다.
 
-### 직접 구성하는 순서 {#dev-configure-revalidation-part-1}
+### 원래 요청 보존과 조정 결과의 수락 {#dev-configure-revalidation-part-1}
 
 직접 구성할 때는 다음 순서를 권합니다.
 
@@ -120,7 +120,7 @@ handler의 내부 검증에서 이미 반영된 조정은 `cam`의 검증에서 
 4. 수락한 객체를 다시 검증해 `Valid`인지 확인합니다.
 5. 획득한 카메라에 `configure()`를 호출하고 반환값을 검사합니다.
 
-### `configure()`의 처리 {#dev-configure-revalidation-part-2}
+### 상태 검사와 Valid 전용 재검증 {#dev-configure-revalidation-part-2}
 
 `configure()`는 검증된 설정을 장치에 적용하는 함수입니다. 먼저 카메라 상태를 확인합니다. 카메라 연결이 해제되었으면 `-ENODEV` 오류를 돌려줍니다. 획득 전처럼 구성할 수 없는 상태이면 오류는 `-EACCES`입니다.
 
@@ -132,7 +132,7 @@ libcamera의 handler 작성 안내는 `validate()`가 입력을 신뢰하지 않
 
 재검증을 통과하면 handler가 하드웨어를 구성합니다. handler가 성공한 뒤에 `Camera`는 활성 스트림 목록을 갱신합니다. 활성 스트림은 이번 구성에 참여하는 스트림입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
 
-### configure는 어디에서 거절합니까 {#fig-dev-configure-revalidation}
+### configure의 거절 분기와 활성 스트림 갱신 {#fig-dev-configure-revalidation}
 
 Adjusted는 애플리케이션의 validate에서는 검토 대상이지만 configure에서는 거절 대상입니다.
 
@@ -153,7 +153,7 @@ flowchart TB
   v4 -->|"실패"| v6
 ~~~
 
-### 직접 추가한 Raw 항목의 결과 {#dev-configure-revalidation-part-3}
+### 하드웨어와 첫 항목에 따른 Raw 추가 결과 {#dev-configure-revalidation-part-3}
 
 미리보기 후보에 Raw 항목을 직접 추가하면 결과가 다음과 같이 갈립니다.
 
@@ -168,7 +168,7 @@ flowchart TB
 
 항목이 둘이 되면 폭 상한이 2048로 줄어듭니다. 이때 알맞은 센서 크기가 없으면 `Invalid`입니다.
 
-### 실패한 지점과 확인할 것 {#dev-configure-revalidation-part-4}
+### configure 실패별 오류와 점검 대상 {#dev-configure-revalidation-part-4}
 
 | 실패 지점 | 결과 | 확인할 것 |
 |---|---|---|
@@ -186,7 +186,7 @@ flowchart TB
 
 항목의 순서가 곧 경로가 되는 것은 아닙니다. 역할로 후보를 만들 때는 첫 항목을 main 경로, 둘째 항목을 self 경로 기준으로 만듭니다. 최종 배정은 `validate()`가 다시 정합니다.
 
-### 경로 수 {#dev-rkisp1-paths-part-1}
+### self 경로 유무와 동시 출력 상한 {#dev-rkisp1-paths-part-1}
 
 운영체제는 카메라를 이루는 장치들의 연결을 미디어 장치라는 그래프로 나타냅니다. 이 그래프의 구성 요소 하나를 entity라고 합니다.
 
@@ -194,7 +194,7 @@ flowchart TB
 
 카메라를 만드는 함수는 `createCamera()`입니다. 이 함수는 self 경로가 없어도 두 경로의 스트림을 모두 카메라에 등록합니다. 따라서 `streams()`의 크기가 2라고 해서 두 스트림을 함께 받을 수 있는 것은 아닙니다.
 
-### 항목 정리 {#dev-rkisp1-paths-part-2}
+### 상한 절단과 Raw 혼합 제거 {#dev-rkisp1-paths-part-2}
 
 `validate()`는 먼저 목록을 정리합니다. 여기에 나오는 센서 설정은 애플리케이션이 센서의 비트 깊이나 출력 크기 등을 지정하는 설정 묶음입니다. 비트 깊이는 화소 값 하나를 나타내는 비트 수입니다.
 
@@ -206,7 +206,7 @@ flowchart TB
 
 상한에 따른 절단은 Raw 정리보다 먼저입니다. 그래서 경로가 둘일 때 `[YUV, Raw, YUV]`를 넣으면 셋째가 먼저 잘립니다. 이어서 Raw가 지워져 `YUV` 하나만 남습니다. 처리 영상 두 개와 Raw 하나를 넣어도 처리 영상 하나만 남을 수 있는 것입니다. `[Raw, YUV]`를 넣으면 Raw만 남습니다.
 
-### 평가 순서와 배정 {#dev-rkisp1-paths-part-3}
+### 항목 평가 순서와 경로별 조정 시도 {#dev-rkisp1-paths-part-3}
 
 항목이 두 개이고 첫 항목이 두 경로에 모두 맞으면 둘째 항목부터 평가합니다. 첫 항목은 둘째 항목이 쓰지 않는 경로에서도 처리할 수 있기 때문입니다. 두 항목이 모두 어느 경로에나 맞으면 둘째가 main 경로를, 첫째가 self 경로를 받습니다.
 
@@ -221,7 +221,7 @@ flowchart TB
 
 버퍼 수가 4보다 작은 항목은 조정 없는 시도를 통과하지 못합니다. 조정하는 시도에서 버퍼 수가 4로 올라가며 `Adjusted`가 됩니다.
 
-### rkisp1은 경로를 어떻게 배정합니까 {#fig-dev-rkisp1-paths}
+### 경로 수용, 조정, 거절의 분기 {#fig-dev-rkisp1-paths}
 
 항목이 둘이고 첫 항목이 두 경로에 모두 맞으면 둘째 항목을 먼저 평가합니다.
 
@@ -242,7 +242,7 @@ flowchart TB
   v5 -->|"다음 항목 있음"| v3
 ~~~
 
-### 예외: dewarper를 쓰는 경우 {#dev-rkisp1-paths-part-4}
+### dewarper 사용 시 조정 판정 기준 {#dev-rkisp1-paths-part-4}
 
 dewarper는 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다. dewarper를 쓰는 처리 영상은 위의 1번과 2번 시도에서 판정 기준이 다릅니다. 이 두 시도를 이 장에서는 조정 없는 시도라고 부릅니다.
 
@@ -256,7 +256,7 @@ dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 
 시도 하나가 실패해도 설정이 곧바로 `Invalid`가 되는 것은 아닙니다. 위의 순서에 따라 다음 시도로 넘어갑니다. 조정을 허용하는 3번과 4번 시도에서는 dewarper 출력이 조정되었다는 이유로 실패하지 않습니다.
 
-### 역할 요청이 거절되는 경우 {#dev-rkisp1-paths-part-5}
+### 역할 수와 Raw 혼합에 따른 후보 거절 {#dev-rkisp1-paths-part-5}
 
 거절하는 위치와 로그는 역할 수와 경로 수에 따라 다릅니다. 아래 표는 카메라 상태 검사를 통과한 요청을 기준으로 합니다.
 
@@ -276,7 +276,7 @@ dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 
 `imx8-isi`는 설정 조합을 검사하기 전에 카메라별 스트림 수의 상한을 먼저 고정합니다. 고정하는 시점은 matching 단계입니다. matching은 handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
 
-### 파이프를 카메라에 나누는 방법 {#dev-isi-distribution-part-1}
+### 카메라별 파이프 몫과 스트림 상한 {#dev-isi-distribution-part-1}
 
 파이프는 ISI에서 스트림의 버퍼를 받아 처리하는 단위입니다. 파이프 수를 카메라 수로 정수 나눗셈한 값이 카메라별 몫입니다.
 
@@ -284,7 +284,7 @@ dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 
 crossbar는 여러 센서 입력을 ISI 파이프에 연결하는 전환 장치입니다. handler는 카메라마다 crossbar 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 파이프 수보다 많으면 matching이 실패합니다.
 
-### 첫 항목에 따른 검증 {#dev-isi-distribution-part-2}
+### 첫 항목 형식에 따른 Raw·YUV 검증 {#dev-isi-distribution-part-2}
 
 `imx8-isi`의 `validate()`는 상한을 넘는 항목을 잘라 `Adjusted`로 만듭니다. 그다음 남은 첫 항목의 형식으로 검증 방법을 고릅니다. 그래서 항목의 순서를 바꾸면 결과가 달라집니다.
 
@@ -300,13 +300,13 @@ media bus code는 센서와 하드웨어 블록 사이에서 주고받는 데이
 
 값이 하나라도 바뀌면 `Adjusted`입니다. 스트림은 항목 순서대로 연결합니다.
 
-### 크기 제한과 센서 크기 선택 {#dev-isi-distribution-part-3}
+### 다중 스트림 폭 제한과 센서 크기 선택 {#dev-isi-distribution-part-3}
 
 항목이 두 개 이상이면 입력 폭의 상한이 2048이 됩니다. 크기 제한은 폭과 높이에 각각 적용됩니다. 그래서 큰 크기를 요청하면 폭만 줄고 높이는 그대로일 수 있으므로, 화면 비율까지 확인해야 합니다.
 
 센서 크기는 첫 항목의 형식에 맞는 code 안에서 고릅니다. 가장 큰 요청의 폭과 높이 이상이면서 폭 상한 이내인 크기를 목록에서 처음 만나는 대로 선택합니다.
 
-### imx8-isi는 첫 항목에 따라 어떻게 검증합니까 {#fig-dev-isi-distribution}
+### 첫 항목별 형식 조정과 센서 크기 판정 {#fig-dev-isi-distribution}
 
 항목 순서에 따라 Raw 경로와 처리 영상 경로가 갈립니다.
 
@@ -328,7 +328,7 @@ flowchart TB
   v4 -->|"크기 없음"| v6
 ~~~
 
-### 예외와 주의할 점 {#dev-isi-distribution-part-4}
+### 2048 폭 제한과 Raw 후보 대체 {#dev-isi-distribution-part-4}
 
 두 스트림을 요청했는데 센서의 출력 폭이 모두 2048보다 크면 알맞은 크기가 없어 `Invalid`입니다.
 
@@ -336,13 +336,13 @@ flowchart TB
 
 2048 제한을 항목이 둘 이상일 때 적용하는 것은 채널이 2개인 i.MX8MP를 기준으로 한 것입니다. 채널은 ISI 안에서 영상 입력을 처리하는 하드웨어 단위입니다. 이 점은 코드에 할 일 주석으로 남아 있습니다. 따라서 채널이 더 많은 칩에 같은 결론을 일반화하면 안 됩니다.
 
-## Raspberry Pi의 Raw 혼합 판정 {#dev-rpi-direct-raw}
+## Raspberry Pi의 Raw·처리 영상 혼합 판정 {#dev-rpi-direct-raw}
 
 Raspberry Pi의 카메라 플랫폼은 이 장에서 VC4와 PiSP로 구분합니다. VC4는 일부 모델의 영상 처리 하드웨어 계열이고, PiSP는 Raspberry Pi 5의 영상 처리 하드웨어입니다.
 
 직접 넣은 Raw 1개와 처리 영상 1개는 두 플랫폼의 개수 검사를 모두 통과합니다. 이 검사는 항목을 지우지 않으므로, Raw를 지우는 `rkisp1`과 다릅니다.
 
-### 판정 순서 {#dev-rpi-direct-raw-part-1}
+### 센서 형식 선택과 플랫폼 검사 순서 {#dev-rpi-direct-raw-part-1}
 
 판정에는 두 플랫폼에 공통인 `validate()`를 사용합니다. 이 함수 안에서 플랫폼별 검사를 하는 `platformValidate()`를 호출합니다.
 
@@ -354,7 +354,7 @@ Raspberry Pi의 카메라 플랫폼은 이 장에서 VC4와 PiSP로 구분합니
 
 3번 때문에 Raw 항목을 추가하면 센서 형식의 선택 기준이 바뀔 수 있습니다.
 
-### Raspberry Pi의 혼합 설정 판정 {#fig-dev-rpi-direct-raw}
+### 혼합 설정의 검사별 수용과 거절 {#fig-dev-rpi-direct-raw}
 
 Raw와 처리 영상의 혼합은 개수 검사를 통과해도 뒤 검사에서 거절될 수 있습니다.
 
@@ -376,7 +376,7 @@ flowchart TB
   v4 -->|"형식 시험 실패"| v6
 ~~~
 
-### 예외와 다른 점 {#dev-rpi-direct-raw-part-2}
+### 후보 미검증과 역할별 버퍼 초기값 {#dev-rpi-direct-raw-part-2}
 
 Raw의 크기와 형식은 센서 형식과 플랫폼 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 형식 시험이 실패하면 `Invalid`입니다.
 
@@ -386,11 +386,11 @@ Raw의 크기와 형식은 센서 형식과 플랫폼 제약에 맞추어 바뀔
 
 VC4의 코드 주석은 Raw 하나 "또는" 처리 영상 두 개라고 적고 있습니다. 그러나 개수 검사 조건 자체는 Raw 1개와 처리 영상의 혼합을 거절하지 않습니다.
 
-## 요청 큐와 버퍼 수 {#dev-requests-and-buffers}
+## 요청 큐의 전달 한도와 스트림 버퍼 수 {#dev-requests-and-buffers}
 
 `Request`는 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위이며, 이 장에서는 요청이라고도 부릅니다. 구성이 끝난 뒤에 다루는 요청 수는 스트림 수와 별개의 값입니다.
 
-### 요청이 장치로 가는 순서 {#dev-requests-and-buffers-part-1}
+### 준비 상태와 큐 순서에 따른 장치 전달 {#dev-requests-and-buffers-part-1}
 
 애플리케이션은 원하는 만큼 요청을 큐에 넣을 수 있습니다. handler는 요청을 대기 큐에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 요청이 준비되지 않았으면 뒤의 요청도 앞지르지 않습니다.
 
@@ -404,7 +404,7 @@ handler는 장치에 동시에 보내는 요청의 한도를 `maxQueuedRequestsD
 전달에 실패하면 그 요청을 취소합니다
 ```
 
-### 큐에 넣은 요청은 언제 장치로 갑니까 {#fig-dev-requests-and-buffers}
+### 대기 큐와 장치 처리 사이의 전달 조건 {#fig-dev-requests-and-buffers}
 
 큐에 넣은 요청 수와 장치에서 처리 중인 요청 수는 다를 수 있습니다.
 
@@ -420,7 +420,7 @@ flowchart TB
   v3 -->|"준비됨, 여유 있음"| v4
 ~~~
 
-### 한도와 버퍼 수 {#dev-requests-and-buffers-part-2}
+### handler별 요청 한도와 bufferCount {#dev-requests-and-buffers-part-2}
 
 스트림 하나에 사용할 버퍼의 수는 `bufferCount`라는 설정 값으로 나타냅니다.
 
@@ -428,7 +428,7 @@ flowchart TB
 
 `imx8-isi`는 생성자에서 요청 한도를 따로 지정하지 않습니다. 후보의 `bufferCount`는 4로 만들지만, 처리 영상 검증에는 최소값 검사가 없습니다. 버퍼를 내보내고 가져올 때는 각 스트림의 `bufferCount`를 그대로 사용합니다.
 
-### 준비 실패와 시작 실패 {#dev-requests-and-buffers-part-3}
+### 요청 취소와 스트림 시작의 부분 실패 {#dev-requests-and-buffers-part-3}
 
 준비나 장치 전달에 실패한 요청은 취소됩니다.
 
@@ -440,7 +440,7 @@ flowchart TB
 
 요청 하나에는 각 스트림의 같은 순번 버퍼를 담습니다. 버퍼가 더 많은 스트림의 남는 버퍼는 이 요청들에 담기지 않습니다.
 
-### 시작 순서 {#dev-cam-request-loop-part-1}
+### 버퍼 할당부터 최초 큐잉까지의 준비 {#dev-cam-request-loop-part-1}
 
 sink는 `cam`에서 완료된 요청을 넘겨받아 처리하는 객체입니다. 예를 들어 화면 출력이나 파일 옵션을 사용할 때 만들어집니다.
 
@@ -449,7 +449,7 @@ sink는 `cam`에서 완료된 요청을 넘겨받아 처리하는 객체입니�
 3. sink를 시작한 뒤 카메라를 시작합니다.
 4. 요청을 큐에 넣습니다. 여기서 실패하면 카메라와 sink를 중지합니다.
 
-### 완료 뒤의 판정 {#dev-cam-request-loop-part-2}
+### 취소, 캡처 한도, sink 보유의 판정 {#dev-cam-request-loop-part-2}
 
 `cam`에는 캡처할 횟수의 한도를 정할 수 있습니다. 이 한도에 도달했을 때 보내는 신호가 `captureDone`입니다.
 
@@ -470,7 +470,7 @@ sink는 넘겨받은 요청을 한동안 보유할 수 있습니다. 요청을 �
 
 sink가 보유한 요청도 완료 횟수에 포함합니다. 따라서 sink가 마지막 요청을 보유해도 종료 신호는 전송됩니다.
 
-### cam의 완료 판정과 요청 재사용 {#fig-dev-cam-request-loop}
+### 완료 요청의 종료 신호와 재큐잉 분기 {#fig-dev-cam-request-loop}
 
 한도 판정이 보유 여부 판정보다 먼저이며, 다시 넣을 때도 큐잉 한도를 확인합니다.
 
@@ -489,7 +489,7 @@ flowchart TB
   v5 -->|"큐잉 횟수가 한도 미만"| v1
 ~~~
 
-### 큐에 넣은 횟수와 예외 {#dev-cam-request-loop-part-3}
+### 큐잉 횟수 한도와 미확인 반환값 {#dev-cam-request-loop-part-3}
 
 `cam`이 요청을 큐에 넣은 횟수는 `queueCount_`입니다. 완료 횟수를 세는 `captureCount_`와는 서로 다른 값입니다.
 
@@ -501,11 +501,11 @@ flowchart TB
 
 `imx8-isi`는 요청 하나에 담긴 버퍼를 스트림별 파이프에 차례로 넣습니다. 첫 실패에서 바로 반환합니다.
 
-### 정상 완료 {#dev-isi-partial-failure-part-1}
+### 버퍼별 완료와 요청 완료 조건 {#dev-isi-partial-failure-part-1}
 
 정상 완료는 버퍼 단위로 도착합니다. 완료된 버퍼를 받는 함수는 `bufferReady()`이며, 그 버퍼가 속한 요청을 찾습니다. 마지막 버퍼까지 완료되었을 때 요청 완료를 알립니다. 따라서 한 스트림의 버퍼가 도착한 것만으로는 요청이 끝나지 않습니다.
 
-### 파이프를 찾는 값 {#dev-isi-partial-failure-part-2}
+### crossbar 시작 위치와 파이프 번호 {#dev-isi-partial-failure-part-2}
 
 카메라마다 crossbar에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 스트림 수를 곱한 것입니다.
 
@@ -513,13 +513,13 @@ flowchart TB
 
 crossbar의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 캡처도 확인해야 합니다.
 
-### 중간에 실패한 뒤의 상태 {#dev-isi-partial-failure-part-3}
+### 이미 전달된 버퍼의 반환 시점 검증 {#dev-isi-partial-failure-part-3}
 
 버퍼를 차례로 넣는 함수 안에는 앞서 넣은 버퍼를 되돌리는 코드가 없습니다.
 
 공통 handler의 설명에 따르면 장치 전달에 실패한 요청은 취소됩니다. 이때 이미 장치에 들어간 버퍼의 반환 시점을 알아보려면, 두 스트림 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
 
-### 요청의 버퍼 전달과 부분 실패 {#fig-dev-isi-partial-failure}
+### 버퍼의 순차 전달과 첫 실패의 반환 {#fig-dev-isi-partial-failure}
 
 오류를 반환하는 시점에도 앞서 수락된 버퍼는 장치에 남아 있을 수 있습니다.
 
@@ -535,11 +535,11 @@ flowchart TB
   v2 -->|"남은 버퍼 없음"| v4
 ~~~
 
-## 작성된 시험의 범위와 다음 시험 {#dev-test-scope}
+## 기존 시험의 검증 범위와 보드 추가 시험 {#dev-test-scope}
 
 libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니다. 시험 결과를 판단할 때는 그 범위를 함께 확인해야 합니다.
 
-### 작성되어 있는 시험 {#dev-test-scope-part-1}
+### vimc 대상 설정 시험의 한계 {#dev-test-scope-part-1}
 
 | 시험 | 작성된 검사 내용 | 다루지 않는 것 |
 |---|---|---|
@@ -555,7 +555,7 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 `camera-sensor` 시험도 `vimc` 센서를 확인합니다. 확인하는 것은 code, 크기, 해상도, `getFormat()`의 선택이며, 파이프라인의 스트림 판정은 다루지 않습니다.
 
-### `lc-compliance`의 캡처 시험 {#dev-test-scope-part-2}
+### lc-compliance의 역할 조합과 캡처 범위 {#dev-test-scope-part-2}
 
 `lc-compliance`는 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 명령행 프로그램입니다. 캡처 시험의 내용은 다음과 같습니다.
 
@@ -568,7 +568,7 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 후보를 받지 못한 역할 조합은 캡처 동작이 검증되지 않습니다. 따라서 그러한 결과를 해당 조합의 지원을 확인한 것으로 보면 안 됩니다.
 
-### 다음에 할 시험 {#dev-test-scope-part-3}
+### Viewfinder·Raw 조합과 동시 카메라 검증 {#dev-test-scope-part-3}
 
 대상 보드 한 대에서 다음 순서로 시험합니다.
 
@@ -577,7 +577,7 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 카메라가 두 대인 제품은 두 카메라를 동시에 사용했을 때의 완료도 확인해야 합니다.
 
-### 두 역할의 보드 시험 순서 {#fig-dev-test-scope}
+### 후보 요청에서 직접 구성 비교로 이어지는 절차 {#fig-dev-test-scope}
 
 앱이 Viewfinder와 Raw를 직접 요청해 후보를 받는 성공 시나리오의 시험 계획입니다. 목적은 요청과 결과를 비교하는 것입니다. 후보가 없을 때는 설정을 직접 구성하는 별도의 시험을 진행합니다.
 
@@ -594,7 +594,7 @@ flowchart TB
   v4 -->|"결과가 Valid인 경우"| v5
 ~~~
 
-## 코드를 바꾸기 전에 {#reader-guide}
+## rkisp1 정리 규칙 변경의 영향과 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|

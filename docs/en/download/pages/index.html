@@ -28,7 +28,7 @@
 </ul>
 <p>Other terms can be found in the <a href="../../glossary.html">Glossary</a>.</p>
 </details>
-<h2 id="d1-product-overview">Camera hardware differences that libcamera hides</h2>
+<h2 id="d1-product-overview">Hardware abstraction and support conditions</h2>
 <p>A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The <code>ISP</code> is a processing unit that turns raw Sensor data into usable images.</p>
 <p>The arrangement of this hardware differs from device to device, so device-specific processing is often needed. libcamera is designed to hide the differences in hardware and give programs that use cameras a consistent way to use them. This page calls such programs apps.</p>
 <p>For example, an app that wants to receive one image follows this order.</p>
@@ -44,7 +44,7 @@
 <li>pipeline handler: code inside libcamera that takes care of the processing specific to each kind of device. It is called a handler for short.</li>
 <li>Build configuration: settings chosen at build time. The build is the process that turns source code into executables and libraries.</li>
 </ul>
-<h2 id="d1-key-features">Camera features available to apps</h2>
+<h2 id="d1-key-features">Application features and integration paths</h2>
 <p>Apps that use libcamera get the following features.</p>
 <ul>
 <li>Check which cameras are on the system. If the Kernel device supports it, you are also notified when a camera is connected or disconnected.</li>
@@ -61,7 +61,7 @@
 <li><code>Android Camera HAL</code>: used in the layer that links Android system code and the camera implementation.</li>
 </ul>
 <p>The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.</p>
-<h2 id="d1-architecture">Parts that make up the product</h2>
+<h2 id="d1-architecture">Camera management, device handling and image algorithms</h2>
 <p>libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.</p>
 <p>The parts connect as follows.</p>
 <ol>
@@ -72,7 +72,7 @@
 <li>On a Platform that needs it, the <code>IPA</code> controls the <code>ISP</code> with algorithms such as <code>3A</code>. An <code>IPA</code> is a module of image processing algorithms that calculates image quality settings, and Platform is a term that refers to the chip, board, and drivers together.</li>
 </ol>
 <p>Not every request passes through all of the components above. In particular, <code>IPA</code> is needed only on a Platform where the CPU, the central processing unit of the computer, controls the <code>ISP</code>. A Sensor with a built-in <code>ISP</code> is not controlled by an <code>IPA</code> module.</p>
-<h2 id="d1-first-steps">First things to try: installation and first run</h2>
+<h2 id="d1-first-steps">Installation and first-frame verification</h2>
 <p>You can follow along if you know how to run commands in a terminal. The steps below are based on Debian/Ubuntu.</p>
 <ol>
 <li>Install the following packages.</li>
@@ -102,7 +102,8 @@
 <li>Acquiring that camera succeeds.</li>
 <li>One frame is completed.</li>
 </ol>
-<h2 id="d1-vendor-path">Chapters for customer teams</h2>
+<p><a href="../../first-camera-check-vendors.html#first-success-boundaries">Detailed acquisition and frame completion checks</a></p>
+<h2 id="d1-vendor-path">Adoption and support decisions for customers</h2>
 <p>To judge whether to adopt a device or whether it is supported, read the customer-facing chapters below. The customer-facing chapters focus on decision conditions and on what to do when something fails. The developer chapters on the same topics trace the order in which the code runs and the causes of failure.</p>
 <p>If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read <a href="../../first-camera-check-vendors.html">The chapter on the camera list and the supported scope</a> in the list below first.</p>
 <ul>
@@ -114,7 +115,7 @@
 <li><a href="../../media-links-format-negotiation-vendors.html">When setting up the path from the Sensor to the video input device fails</a>: You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.</li>
 <li><a href="../../buffer-planes-import-vendors.html">When setting acceptance conditions for the case where the first frame does not arrive</a>: covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.</li>
 </ul>
-<h2 id="d1-developer-path">Chapters for developers</h2>
+<h2 id="d1-developer-path">Execution and failure tracing for developers</h2>
 <p>To narrow down a cause by following the code, read the developer chapters below.</p>
 <ul>
 <li><a href="../../first-camera-check-developers.html">When the camera list is empty or acquisition fails</a>: You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.</li>
@@ -125,7 +126,7 @@
 <li><a href="../../media-links-format-negotiation-developers.html">When Format configuration fails after the links between devices are enabled</a>: You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.</li>
 <li><a href="../../buffer-planes-import-developers.html">When buffer handling fails on a UVC camera</a>: you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.</li>
 </ul>
-<h2 id="d1-document-basis">Basis of this document</h2>
+<h2 id="d1-document-basis">Source version and verification limits</h2>
 <p>This document is based on public libcamera v0.8.0, commit <code>9b18b442</code>. It is an unofficial AI-generated SDD, that is, a design document that organizes the structure and behavior of the software. You must verify support and behavior on actual devices in the product where you will apply it.</p></article></section></main>
 <script id="site-config" type="application/json">{"root": "../../", "mermaid": "../assets/mermaid/mermaid.esm.min.mjs", "language": "en"}</script><script>(() => {
   'use strict';

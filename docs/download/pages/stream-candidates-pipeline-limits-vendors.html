@@ -6,7 +6,7 @@
 <main id="main"><section class="full-page" id="doc-1"><h1>Raw·미리보기 동시 수신 조건과 중단 기준</h1><div class="page-state"><span class="review-state">검토용 문서</span></div>
 <article><p>Raw와 미리보기의 동시 수신은 카메라 한 대에서 센서의 원본 데이터와 화면 표시용 영상을 한 번에 받는 것입니다. 센서는 빛을 받아 영상 데이터를 내보내는 부품이며, 원본 데이터를 Raw라고 합니다. 여기에서 대상 보드의 영상 조합 지원 여부와 적용 중단 조건을 판단하는 기준을 설명합니다.</p>
 <details open class="page-terms">
-<summary>이 문서의 용어: Raw, 센서, ISP, 형식 외 12개</summary>
+<summary>이 문서의 용어: Raw, 센서, ISP, 형식 외 14개</summary>
 <ul>
 <li><strong>Raw</strong>: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.</li>
 <li><strong>센서</strong>: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.</li>
@@ -14,6 +14,7 @@
 <li><strong>형식</strong>: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.</li>
 <li><strong>libcamera</strong>: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.</li>
 <li><strong>pipeline handler</strong>: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 `uvcvideo` handler는 USB 비디오 클래스 카메라를 맡습니다.</li>
+<li><strong>RkISP1</strong>: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.</li>
 <li><strong>ISI</strong>: i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 Image Sensing Interface입니다.</li>
 <li><strong>YUV</strong>: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.</li>
 <li><strong>RGB</strong>: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 화소의 색을 나타내는 방식입니다.</li>
@@ -23,11 +24,12 @@
 <li><strong>PiSP</strong>: Raspberry Pi 5에 쓰이는 영상 처리 하드웨어의 이름입니다. libcamera는 VC4 계열과 별도의 pipeline handler로 다룹니다.</li>
 <li><strong>packing</strong>: 화소 값을 메모리에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. 비트 깊이가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.</li>
 <li><strong>버퍼</strong>: 촬영한 영상 한 장의 데이터를 담는 메모리입니다. 앱과 카메라가 번갈아 사용합니다.</li>
+<li><strong>Request</strong>: 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다.</li>
 <li><strong>EINVAL</strong>: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.</li>
 </ul>
 <p>다른 용어는 <a href="../../glossary.html">용어집</a>에서 찾을 수 있습니다.</p>
 </details>
-<h2 id="d1-vendor-basics">판단에 필요한 것과 확인 순서</h2>
+<h2 id="d1-vendor-basics">영상 조합의 설정 단계와 확인 순서</h2>
 <p>판단 대상은 원하는 영상 조합이 실제 카메라 설정까지 이어지는지입니다.</p>
 <p>센서의 원시 데이터는 ISP를 거칩니다. ISP는 색 보정 등을 거쳐 이 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. 이렇게 바뀐 영상이 처리 영상이며, 미리보기는 처리 영상으로 받습니다.</p>
 <p>Raw는 처리 영상 형식으로 바꾸기 전의 센서 데이터입니다. 이 데이터는 Bayer 형식입니다. Bayer 형식은 빨강, 초록, 파랑 화소가 정해진 순서로 배열된 형식입니다.</p>
@@ -51,16 +53,16 @@
 <li><code>validate()</code>를 호출하기 전과 후의 설정을 비교합니다.</li>
 <li><code>configure()</code>의 반환값을 기록합니다.</li>
 </ol>
-<h2 id="d1-vendor-raw-and-preview">Raw와 미리보기의 동시 수신</h2>
+<h2 id="d1-vendor-raw-and-preview">rkisp1·imx8-isi의 Raw·미리보기 동시 구성 제약</h2>
 <p>여기에서는 같은 카메라에서 Raw와 미리보기를 한 번에 받을 수 있는지를 판단합니다. 결론은 <code>rkisp1</code>과 <code>imx8-isi</code> 모두 이 조합을 구성할 수 없다는 것입니다.</p>
 <p><code>imx8-isi</code>는 항목이 두 개인 후보를 돌려줄 수 있습니다. 그러나 두 항목을 모두 Raw로 맞추거나 Raw 항목을 처리 영상 형식으로 바꿉니다. 따라서 항목 수만 보고 동시 수신이 된다고 판단하면 안 됩니다.</p>
-<h3 id="d1-vendor-raw-and-preview-part-1">비교표를 읽기 위한 개념</h3>
+<h3 id="d1-vendor-raw-and-preview-part-1">출력 경로, ISI 파이프와 영상 형식</h3>
 <p><code>rkisp1</code>의 ISP에는 main 경로와 self 경로라는 출력 경로가 있습니다. self 경로는 구성에 따라 있을 수도 있고 없을 수도 있습니다.</p>
 <p>ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 형식을 처리하는 장치입니다. 파이프는 ISI 안에서 센서 입력을 연결받는 처리 단위입니다.</p>
 <p>후보에 항목을 더할 때는 <code>addConfiguration()</code>을 사용합니다. 아래에서는 이것을 직접 추가라고 부릅니다.</p>
 <p>처리 영상의 형식에는 YUV 방식과 RGB 방식이 있습니다. YUV는 색을 밝기 하나와 색 차이 둘로 나타냅니다. RGB는 색을 빨강, 초록, 파랑으로 나타냅니다.</p>
 <p><code>YUYV</code>는 처리 영상 형식 하나의 이름이며, 표에서 Raw 항목이 바뀌는 형식입니다.</p>
-<h3 id="d1-vendor-raw-and-preview-part-2">두 handler의 결과</h3>
+<h3 id="d1-vendor-raw-and-preview-part-2">요청 순서와 추가 방식별 조정 결과</h3>
 <p>표의 왼쪽 열은 확인할 상황이며, 나머지 두 열은 각 handler의 결과입니다. 중괄호 안의 순서는 역할을 요청하는 순서입니다.</p>
 <div class="table-scroll stack" tabindex="0" role="region" aria-label="표"><table>
 <thead>
@@ -103,7 +105,7 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="d1-vendor-raw-and-preview-part-3">보드에서 확인하는 방법</h3>
+<h3 id="d1-vendor-raw-and-preview-part-3">역할 요청과 직접 추가의 보드 시험</h3>
 <p>보드에서는 역할 요청 시험과 직접 추가 시험을 모두 진행합니다. 위 표와 같은 결과가 나오면 두 스트림의 동시 수신은 되지 않는 것입니다.</p>
 <p>먼저 역할 요청 시험을 다음 순서로 합니다.</p>
 <ol>
@@ -121,9 +123,9 @@
 </ol>
 <p>후보를 바꾸지 않았더라도 <code>validate()</code>를 호출해야 합니다. 후보를 만드는 함수가 내부 검증 결과를 확인하지 않고 후보를 돌려주기 때문입니다.</p>
 <p><code>configure()</code>는 설정을 다시 검증합니다. 결과가 <code>Valid</code>가 아니면 <code>-EINVAL</code>로 거절합니다. <code>-EINVAL</code>은 요청 내용이 올바르지 않다는 오류입니다.</p>
-<h3 id="d1-fig-vendor-raw-and-preview">보드에서 진행하는 두 종류의 시험 순서</h3>
+<h3 id="d1-fig-vendor-raw-and-preview">후보 유무와 검사 결과에 따른 시험 분기</h3>
 <p>역할 요청이 nullptr이어도 직접 추가 시험은 이어서 진행합니다.</p>
-<pre class="mermaid"><svg data-view="branch" aria-label="보드에서 진행하는 두 종류의 시험 순서" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 970" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="970" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">보드에서 진행하는 두 종류의 시험 순서</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>시험 담당자 · 두 순서의 역할 조합을 요청합니다</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">시험 담당자 · A / 두 순서의 역할 조합을 요청합니다</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">카메라를 획득한 상태입니다</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>후보 있음</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">후보 있음</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>nullptr</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">nullptr</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 이동</text></g><g class="node" data-refs="v2"><title>시험 담당자 · 후보를 원래 요청과 항목별로 비교합니다</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / 후보를 원래 요청과 항목별로 비교합니다</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">후보를 받았습니다</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>비교 기록 후</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">비교 기록 후</text></g><g class="node" data-refs="v3"><title>시험 담당자 · 한 역할 후보에 다른 항목을 직접 추가합니다</title><rect x="24" y="386" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / 한 역할 후보에 다른 항목을 직접 추가합니다</text><text x="396.0" y="440" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">역할 요청 결과를 기록했습니다</text></g><path d="M396 456V515m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="468" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>두 순서 각각</title><text x="396" y="484" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">두 순서 각각</text></g><g class="node" data-refs="v4"><title>시험 담당자 · 구성마다 validate()를 호출하고 비교합니다</title><rect x="24" y="519" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="545" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / 구성마다 validate()를 호출하고 비교합니다</text><text x="396.0" y="573" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">항목을 추가했습니다</text></g><path d="M207.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>요구 충족</title><rect x="24" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">요구 충족</text><text x="207.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><path d="M585.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>Invalid 또는 요구 미충족</title><rect x="402" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Invalid 또는 요구 미충족</text><text x="585.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">F로 이동</text></g><g class="node" data-refs="v5"><title>시험 담당자 · configure()를 호출합니다</title><rect x="24" y="690" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="716" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">E / configure()를 호출합니다</text><text x="396.0" y="744" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">결과가 제품 요구를 충족합니다</text></g><path d="M396 760V819m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="772" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v5&gt;v6"><title>반환값이 0이 아님</title><text x="396" y="788" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">반환값이 0이 아님</text></g><g class="node" data-refs="v6"><title>시험 담당자 · 해당 구성의 시험을 중단합니다</title><rect x="24" y="823" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="849" text-anchor="middle" font-size="17" fill="white" font-weight="700">F / 해당 구성의 시험을 중단합니다</text><text x="396.0" y="877" text-anchor="middle" font-size="15" fill="white" font-weight="500">Invalid, 요구 미충족 또는 configure() 실패입니다</text></g></g><path d="M24 913H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="937" r="3" fill="#c22e09"/><text x="47" y="942" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">역할 요청이 nullptr이어도 직접 추가 시험은 이어서 진행합니다.</text></svg><code hidden>flowchart TB
+<pre class="mermaid"><svg data-view="branch" aria-label="후보 유무와 검사 결과에 따른 시험 분기" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 970" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="970" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">후보 유무와 검사 결과에 따른 시험 분기</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g data-layout="decision-cards"><g class="node" data-refs="v1"><title>시험 담당자 · 두 순서의 역할 조합을 요청합니다</title><rect x="24" y="82" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="108" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">시험 담당자 · A / 두 순서의 역할 조합을 요청합니다</text><text x="396.0" y="136" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">카메라를 획득한 상태입니다</text></g><path d="M207.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v2"><title>후보 있음</title><rect x="24" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">후보 있음</text><text x="207.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">B로 이동</text></g><path d="M585.0 152v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v1&gt;v3"><title>nullptr</title><rect x="402" y="170" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="191" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">nullptr</text><text x="585.0" y="216" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">C로 이동</text></g><g class="node" data-refs="v2"><title>시험 담당자 · 후보를 원래 요청과 항목별로 비교합니다</title><rect x="24" y="253" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="279" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">B / 후보를 원래 요청과 항목별로 비교합니다</text><text x="396.0" y="307" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">후보를 받았습니다</text></g><path d="M396 323V382m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="335" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v2&gt;v3"><title>비교 기록 후</title><text x="396" y="351" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">비교 기록 후</text></g><g class="node" data-refs="v3"><title>시험 담당자 · 한 역할 후보에 다른 항목을 직접 추가합니다</title><rect x="24" y="386" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="412" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">C / 한 역할 후보에 다른 항목을 직접 추가합니다</text><text x="396.0" y="440" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">역할 요청 결과를 기록했습니다</text></g><path d="M396 456V515m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="468" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v3&gt;v4"><title>두 순서 각각</title><text x="396" y="484" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">두 순서 각각</text></g><g class="node" data-refs="v4"><title>시험 담당자 · 구성마다 validate()를 호출하고 비교합니다</title><rect x="24" y="519" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="545" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">D / 구성마다 validate()를 호출하고 비교합니다</text><text x="396.0" y="573" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">항목을 추가했습니다</text></g><path d="M207.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v5"><title>요구 충족</title><rect x="24" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="207.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">요구 충족</text><text x="207.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">E로 이동</text></g><path d="M585.0 589v14m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g class="node" data-refs="v4&gt;v6"><title>Invalid 또는 요구 미충족</title><rect x="402" y="607" width="366" height="63" rx="9" fill="white" stroke="#d4dad8"/><text x="585.0" y="628" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">Invalid 또는 요구 미충족</text><text x="585.0" y="653" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="700">F로 이동</text></g><g class="node" data-refs="v5"><title>시험 담당자 · configure()를 호출합니다</title><rect x="24" y="690" width="744" height="70" rx="12" fill="#fafafa" stroke="#d4dad8"/><text x="396.0" y="716" text-anchor="middle" font-size="17" fill="#0a0a0a" font-weight="700">E / configure()를 호출합니다</text><text x="396.0" y="744" text-anchor="middle" font-size="15" fill="#0a0a0a" font-weight="500">결과가 제품 요구를 충족합니다</text></g><path d="M396 760V819m-5 -6l5 6 5 -6" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="90" y="772" width="612" height="37" rx="0" fill="white" stroke="none"/><g class="node" data-refs="v5&gt;v6"><title>반환값이 0이 아님</title><text x="396" y="788" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="700">반환값이 0이 아님</text></g><g class="node" data-refs="v6"><title>시험 담당자 · 해당 구성의 시험을 중단합니다</title><rect x="24" y="823" width="744" height="70" rx="12" fill="#0a0a0a" stroke="#d4dad8"/><text x="396.0" y="849" text-anchor="middle" font-size="17" fill="white" font-weight="700">F / 해당 구성의 시험을 중단합니다</text><text x="396.0" y="877" text-anchor="middle" font-size="15" fill="white" font-weight="500">Invalid, 요구 미충족 또는 configure() 실패입니다</text></g></g><path d="M24 913H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="937" r="3" fill="#c22e09"/><text x="47" y="942" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">역할 요청이 nullptr이어도 직접 추가 시험은 이어서 진행합니다.</text></svg><code hidden>flowchart TB
   v1[&quot;시험 담당자 · 두 순서의 역할 조합을 요청합니다&quot;]
   v2[&quot;시험 담당자 · 후보를 원래 요청과 항목별로 비교합니다&quot;]
   v3[&quot;시험 담당자 · 한 역할 후보에 다른 항목을 직접 추가합니다&quot;]
@@ -137,10 +139,10 @@
   v4 --&gt;|&quot;요구 충족&quot;| v5
   v4 --&gt;|&quot;Invalid 또는 요구 미충족&quot;| v6
   v5 --&gt;|&quot;반환값이 0이 아님&quot;| v6</code></pre>
-<h3 id="d1-vendor-raw-and-preview-part-4">결과에 따라 할 일</h3>
+<h3 id="d1-vendor-raw-and-preview-part-4">동시 수신의 필수 여부에 따른 대응</h3>
 <p>동시 수신이 필수라면 이 두 구성으로는 요구를 충족할 수 없습니다.</p>
 <p>필수가 아니라면 미리보기 구성과 Raw 구성을 번갈아 설정하는 방안을 검토할 수 있습니다. 이때 전환 시간과 화면이 끊기는 정도는 보드에서 측정해야 합니다.</p>
-<h3 id="d1-vendor-raw-and-preview-part-5"><code>imx8-isi</code>의 예외</h3>
+<h3 id="d1-vendor-raw-and-preview-part-5">imx8-isi의 스트림 상한·센서 출력 예외</h3>
 <p>표의 두 항목 결과는 스트림 상한이 2 이상일 때의 결과입니다. 상한이 1이면 역할 두 개의 요청은 <code>nullptr</code>이 되고, 직접 추가한 둘째 항목은 잘립니다.</p>
 <p>다음 경우도 확인해야 합니다.</p>
 <ul>
@@ -149,13 +151,13 @@
 <li>처리 영상이 첫 항목인데 센서가 호환되는 YUV/RGB 출력을 만들 수 없으면 <code>Invalid</code>가 됩니다.</li>
 <li>제한된 폭 안에서 알맞은 센서 크기를 찾지 못해도 <code>Invalid</code>가 됩니다.</li>
 </ul>
-<h2 id="d1-vendor-stream-limits">보드의 스트림 상한 계산</h2>
+<h2 id="d1-vendor-stream-limits">보드 구성별 카메라당 스트림 상한</h2>
 <p>여기에서는 대상 보드의 카메라 한 대가 스트림을 최대 몇 개 받을 수 있는지를 판단합니다.</p>
 <p>상한은 플랫폼 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. 플랫폼은 카메라를 사용하는 칩, 보드, 드라이버를 묶어 가리키는 말입니다. 드라이버는 하드웨어를 움직이는 소프트웨어입니다.</p>
-<h3 id="d1-vendor-stream-limits-part-1"><code>rkisp1</code>의 상한</h3>
+<h3 id="d1-vendor-stream-limits-part-1">self 경로 유무에 따른 rkisp1 상한</h3>
 <p>커널은 운영체제의 중심 부분입니다. 커널은 카메라를 이루는 장치들의 연결 관계를 미디어 그래프로 제공합니다.</p>
 <p><code>rkisp1</code>은 이 그래프에 <code>rkisp1_selfpath</code> 항목이 있는지를 봅니다. 있으면 상한이 2이고, 없으면 1입니다.</p>
-<h3 id="d1-vendor-stream-limits-part-2"><code>imx8-isi</code>의 상한</h3>
+<h3 id="d1-vendor-stream-limits-part-2">파이프·카메라 수에 따른 imx8-isi 배정</h3>
 <p><code>imx8-isi</code>는 파이프 수를 카메라 수로 정수 나눗셈하며 소수점 아래는 버립니다. 그 값과 3 가운데 작은 값을 카메라마다 배정합니다.</p>
 <p>아래 표는 왼쪽 두 열의 가정에서 셋째 열의 상한이 나오는 것으로 읽습니다. 마지막 열은 그 결과의 뜻입니다. 숫자는 계산 방식을 보여 주는 가정이며 특정 칩의 사양이 아닙니다.</p>
 <p>표의 matching은 handler가 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.</p>
@@ -201,12 +203,12 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="d1-vendor-stream-limits-part-3">확인과 할 일</h3>
+<h3 id="d1-vendor-stream-limits-part-3">개수 판정의 범위와 다중 카메라 재확인</h3>
 <p>보드의 self 경로 유무, 파이프 수, 카메라 수를 확인해 위 규칙에 넣습니다.</p>
 <p>필요한 스트림 수가 상한보다 많으면 그 조합은 개수 조건을 통과하지 못합니다. 상한 이내라는 결과는 개수 조건을 통과했다는 뜻일 뿐입니다. 크기와 형식 때문에 구성이 거절될 수 있습니다.</p>
 <p><code>imx8-isi</code>에서는 카메라를 추가하면 기존 카메라의 상한이 줄 수 있습니다. 따라서 카메라 한 대로 시험해 통과한 조합은 카메라 두 대를 장착한 제품에서 다시 확인해야 합니다.</p>
 <p>이 상한들은 두 handler의 규칙이며 libcamera 전체의 한계가 아닙니다.</p>
-<h2 id="d1-vendor-raspberry-pi-raw-mix">Raspberry Pi의 Raw와 처리 영상</h2>
+<h2 id="d1-vendor-raspberry-pi-raw-mix">Raspberry Pi의 Raw·처리 영상 혼합</h2>
 <p>여기에서는 Raspberry Pi에서 Raw 항목과 처리 영상 항목을 직접 함께 넣었을 때의 결과를 판단합니다.</p>
 <p>Raspberry Pi의 카메라 플랫폼은 영상 처리 하드웨어에 따라 VC4 계열과 PiSP로 나뉩니다. VC4는 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열입니다. PiSP는 Raspberry Pi 5에 쓰이는 영상 처리 하드웨어입니다.</p>
 <p>Raspberry Pi handler는 직접 추가한 Raw 항목 하나와 처리 영상 항목 하나를 섞었다는 이유로 지우지 않습니다. <code>rkisp1</code>은 같은 입력에서 한쪽을 지웁니다. 따라서 플랫폼을 바꾸면 남는 스트림 수가 달라집니다.</p>
@@ -237,15 +239,15 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="d1-vendor-raspberry-pi-raw-mix-part-1">확인과 할 일</h3>
+<h3 id="d1-vendor-raspberry-pi-raw-mix-part-1">혼합 설정의 요청·결과 비교</h3>
 <p>대상 보드에서 Raw와 처리 영상을 직접 추가합니다. 그다음 <code>validate()</code> 상태와 항목별 형식 및 크기를 기록합니다. 기록한 결과는 원래 요청과 항목별로 비교합니다.</p>
-<h3 id="d1-vendor-raspberry-pi-raw-mix-part-2">플랫폼별 차이와 예외</h3>
+<h3 id="d1-vendor-raspberry-pi-raw-mix-part-2">VC4·PiSP의 Raw 조정과 실패 조건</h3>
 <p>개수 검사 통과가 구성 성공을 뜻하지는 않습니다. 센서 설정이 맞지 않거나 장치의 형식 시험이 실패하면 <code>Invalid</code>가 됩니다. 처리 영상의 크기와 형식도 조정될 수 있습니다.</p>
 <p>Raw의 형식은 VC4와 PiSP가 다르게 고칩니다. PiSP는 Raw를 16비트 계열 형식으로 바꿉니다.</p>
 <p>고객 요구서에는 Raw의 비트 깊이와 packing이 적혀 있을 수 있습니다. 비트 깊이는 화소 값 하나를 나타내는 비트 수입니다. packing은 화소 값을 메모리에 담는 방식입니다. 이 두 가지가 요구서에 있다면 <code>validate()</code> 뒤의 값과 비교해야 합니다.</p>
-<h2 id="d1-vendor-counts-and-stop">개수의 구별과 중단 조건</h2>
+<h2 id="d1-vendor-counts-and-stop">개수의 의미와 적용 중단 판단</h2>
 <p>여기에서는 결과를 받아들일지 적용을 중단할지를 판단합니다.</p>
-<h3 id="d1-vendor-counts-and-stop-part-1">세는 대상</h3>
+<h3 id="d1-vendor-counts-and-stop-part-1">역할·스트림 설정·버퍼·Request 수</h3>
 <p>"두 개"나 "네 개"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.</p>
 <p>버퍼는 영상 한 장의 데이터를 담는 메모리입니다. <code>Request</code>는 버퍼와 제어 값을 담아 카메라의 대기열에 넣는 작업 단위입니다.</p>
 <p>아래 표는 각 값이 무엇을 세는지와 가정한 제품에서의 예를 보여 줍니다.</p>
@@ -281,16 +283,16 @@
 </tbody>
 </table></div>
 <p>버퍼가 4개라고 해서 스트림을 4개 받을 수 있는 것은 아닙니다. <code>Request</code>를 여러 개 넣어도 스트림은 늘지 않습니다.</p>
-<h3 id="d1-vendor-counts-and-stop-part-2">확인 방법</h3>
+<h3 id="d1-vendor-counts-and-stop-part-2">validate 결과 비교와 configure 재검증</h3>
 <p>후보를 수정하거나 항목을 추가한 뒤에는 <code>validate()</code>를 호출해 결과를 원래 요청과 비교합니다. <code>Adjusted</code>는 구성할 수는 있지만 요청과 다를 수 있다는 뜻이므로 항목별 확인이 필요합니다.</p>
 <p><code>configure()</code>는 설정을 다시 검증합니다. 카메라 하나를 나타내는 <code>Camera</code> 객체는 이 재검사의 결과가 <code>Valid</code>가 아니면 <code>-EINVAL</code>로 거절합니다.</p>
-<h3 id="d1-fig-vendor-counts-and-stop">configure의 설정 재검사</h3>
+<h3 id="d1-fig-vendor-counts-and-stop">재검사의 설정 조정과 Adjusted 반환</h3>
 <p>앞서 조정을 수용한 설정을 configure가 다시 검사했을 때 Adjusted가 나오는 가정 사례입니다. 이때 Camera는 호출자에게 -EINVAL을 반환해 거절합니다. 앞선 첫 검사의 Adjusted 자체는 영구 실패가 아닙니다. 재검사의 Valid는 설정을 적용하기 위한 전제일 뿐이며 성공을 보장하지 않습니다.</p>
-<pre class="mermaid"><svg data-view="sequence" aria-label="configure의 설정 재검사" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 477" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="477" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">configure의 설정 재검사</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 시퀀스 다이어그램</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">설정</text><g class="node" data-refs="v1"><title>Camera · validate 호출</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">validate 호출 · 접근 가능한 상태에서 설정 재검사</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>검사에서 조정이 발생한 경우</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[검사에서 조정이 발생한 경우]</text></g><g class="node" data-refs="v2"><title>설정 · Adjusted 반환</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Adjusted 반환 · Camera가 호출자에게 -EINVAL로 거절</text><path d="M696 314H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 309L96 314l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V336" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V336" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 342H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="366" r="3" fill="#c22e09"/><text x="47" y="371" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">앞서 조정을 수용한 설정을 configure가 다시 검사했을 때 Adjusted가 나오는 가정</text><text x="47" y="397" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">사례입니다. 이때 Camera는 호출자에게 -EINVAL을 반환해 거절합니다. 앞선 첫 검사의</text><text x="47" y="423" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Adjusted 자체는 영구 실패가 아닙니다. 재검사의 Valid는 설정을 적용하기 위한 전제일</text><text x="47" y="449" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">뿐이며 성공을 보장하지 않습니다.</text></svg><code hidden>flowchart TB
+<pre class="mermaid"><svg data-view="sequence" aria-label="재검사의 설정 조정과 Adjusted 반환" class="sdd-process" xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 792 477" width="792" text-anchor="middle" font-family="Inter, Noto Sans KR, Malgun Gothic, sans-serif" font-size="16"><rect width="792" height="477" fill="white"/><text x="24" y="37" text-anchor="start" font-size="21" fill="#0a0a0a" font-weight="700">재검사의 설정 조정과 Adjusted 반환</text><path d="M24 64H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="24" y="87" width="7" height="7" rx="0" fill="#ff3e00" stroke="none"/><text x="42" y="96" text-anchor="start" font-size="14" fill="#52565c" font-weight="700">UML / 시퀀스 다이어그램</text><g data-uml="sequence"><rect x="24" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="96" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">Camera</text><rect x="624" y="121" width="144" height="42" rx="0" fill="#fafafa" stroke="#c22e09"/><text x="696" y="148" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="700">설정</text><g class="node" data-refs="v1"><title>Camera · validate 호출</title><text x="396" y="195" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">validate 호출 · 접근 가능한 상태에서 설정 재검사</text><path d="M96 214H696" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M686 209L696 214l-10 5Z" fill="#c22e09"/></g><g class="node" data-refs="v1&gt;v2"><title>검사에서 조정이 발생한 경우</title><text x="396" y="256" text-anchor="middle" font-size="14" fill="#c22e09" font-weight="600">[검사에서 조정이 발생한 경우]</text></g><g class="node" data-refs="v2"><title>설정 · Adjusted 반환</title><text x="396" y="295" text-anchor="middle" font-size="16" fill="#0a0a0a" font-weight="600">Adjusted 반환 · Camera가 호출자에게 -EINVAL로 거절</text><path d="M696 314H96" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M106 309L96 314l10 5" stroke="#c22e09" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M96 163V336" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M696 163V336" stroke="#52565c" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 5"/></g><path d="M24 342H768" stroke="#d4dad8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="33" cy="366" r="3" fill="#c22e09"/><text x="47" y="371" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">앞서 조정을 수용한 설정을 configure가 다시 검사했을 때 Adjusted가 나오는 가정</text><text x="47" y="397" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">사례입니다. 이때 Camera는 호출자에게 -EINVAL을 반환해 거절합니다. 앞선 첫 검사의</text><text x="47" y="423" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">Adjusted 자체는 영구 실패가 아닙니다. 재검사의 Valid는 설정을 적용하기 위한 전제일</text><text x="47" y="449" text-anchor="start" font-size="15" fill="#52565c" font-weight="500">뿐이며 성공을 보장하지 않습니다.</text></svg><code hidden>flowchart TB
   v1[&quot;Camera · validate 호출&quot;]
   v2[&quot;설정 · Adjusted 반환&quot;]
   v1 --&gt;|&quot;검사에서 조정이 발생한 경우&quot;| v2</code></pre>
-<h3 id="d1-vendor-counts-and-stop-part-3">중단 조건</h3>
+<h3 id="d1-vendor-counts-and-stop-part-3">스트림 결과와 configure 실패의 중단 기준</h3>
 <p>제품에서는 다음 가운데 하나라도 해당하면 중단하도록 정하는 것을 권합니다.</p>
 <ol>
 <li>후보를 받지 못했거나 상태가 <code>Invalid</code>입니다.</li>
@@ -301,10 +303,10 @@
 </ol>
 <p>버퍼 수만 늘어난 경우처럼 허용할 수 있는 조정도 있습니다. 따라서 상태 값 하나로 판단하지 말고 원래 요청과 결과를 항목별로 비교합니다.</p>
 <p>다음으로 보드의 상한을 확인하고, 위 다섯 조건에 제품의 허용 크기와 형식을 채워 넣습니다.</p>
-<h3 id="d1-vendor-counts-and-stop-part-4">검증 도구를 사용할 때의 주의점</h3>
+<h3 id="d1-vendor-counts-and-stop-part-4">--strict-formats 검사의 한계</h3>
 <p><code>cam</code>은 libcamera의 검증 도구입니다. 이 도구의 <code>--strict-formats</code> 옵션은 <code>validate()</code>가 설정을 조정하면 진행을 막습니다.</p>
 <p>그러나 후보를 만드는 단계에서 이미 바뀐 값은 잡아내지 못할 수 있습니다. 따라서 이 옵션에만 기대어서는 안 됩니다.</p>
-<h2 id="d1-reader-guide">적용을 결정하기 전에</h2>
+<h2 id="d1-reader-guide">대상 보드의 적용 판단 항목</h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="표"><table>
 <thead>
 <tr>

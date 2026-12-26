@@ -1,4 +1,4 @@
-# Support Criteria and Next Steps for an Empty Camera List
+# Support criteria and next steps for an empty camera list
 
 Review copy
 
@@ -32,7 +32,7 @@ Other terms can be found in the Glossary.
 
 </details>
 
-## Components and connections needed for the judgment
+## Roles of cam, camera manager and handlers
 
 libcamera is an open source library that handles cameras with complex structures on Linux, Android, and ChromeOS. A library is a set of functions that other programs take and use.
 
@@ -46,7 +46,7 @@ Inside libcamera, a pipeline handler takes care of the processing that differs f
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
 
-## Interpreting an empty list
+## Empty list versus unsupported device
 
 Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
 
@@ -64,11 +64,11 @@ The number a program returns when it ends is called the Exit code. Even if `cam`
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
-### cam -l: startup and list result
+### cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
 
-> cam -l: startup and list result  
+> cam -l startup and list results  
 > CamApp (calling thread) · Call to start()  
 > Always  
 > Startup failed  
@@ -102,7 +102,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 
 If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
 
-## <a id="d1-support-scope-classification"></a>Classifying the support scope
+## <a id="d1-support-scope-classification"></a>Documented handler coverage by device
 
 Here we determine **whether there is a handler to take on the target device**. libcamera leaves the processing that differs between devices to a handler, so check this first when you evaluate adoption.
 
@@ -129,7 +129,7 @@ To confirm whether a device is supported, you need to check the following condit
 
 Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
 
-## The three stages of the first success
+## Success criteria for listing, acquisition and frames
 
 Here, you judge whether you have reached first success. First success means the following: **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Success in an earlier step does not guarantee success in the next step, so the three steps must be recorded separately.
 
@@ -145,7 +145,7 @@ The columns of the table below are, in order, the step, the command to run, and 
 
 If the list is empty, do not proceed to the capture stage.
 
-### Reading the acquisition result
+### Messages separating acquisition from configuration failure
 
 `cam -c 1` selects a camera and then attempts acquisition and default configuration. When you use the API directly in a program, success means that the acquisition function `acquire()` returns 0. `cam` has no message that reports only a successful acquisition, so use the following messages to tell them apart.
 
@@ -156,11 +156,11 @@ If the list is empty, do not proceed to the capture stage.
 
 `CameraSession` in the diagram below is an object that `cam` creates to select, acquire, and configure one camera. An ID is a name or number that distinguishes one camera from among several.
 
-### cam -c 1: select to configure
+### cam -c 1 selection, acquisition and configuration
 
 These are branches selected according to a condition, not concurrent execution.
 
-> cam -c 1: select to configure  
+> cam -c 1 selection, acquisition and configuration  
 > CameraSession · Lookup by number or ID  
 > ID if number lookup fails  
 > No object  
@@ -201,7 +201,7 @@ These are branches selected according to a condition, not concurrent execution.
 > v5 · CameraSession · Config failure message  
 > v6 · CamApp · Using camera message
 
-### Reading frame completion
+### Completion line for a captured frame
 
 In capture, you put a unit of work called a request into the camera. A request holds a Buffer, which is memory for holding video, and setting values.
 
@@ -217,7 +217,7 @@ The number of bytes follows `bytesused:`. A plane is one of the memory regions t
 
 Capture can fail to start even if session configuration succeeds. A completion line may also fail to appear even after capture has started. Record these two cases according to the observed results.
 
-### Exceptions and limitations
+### Limits of completion and failure messages
 
 The first completion line proves only that 1 request that was not cancelled completed and that `cam` processed it. This line does not prove that the image content is correct. It also does not prove that saving to a file, displaying on screen, or continuous capture succeeded. This output process does not check the error status of the buffer either.
 
@@ -225,7 +225,7 @@ The first completion line proves only that 1 request that was not cancelled comp
 
 In execution order, the cause message comes first. However, `cam` sends messages through two output streams, `cerr` and `cout`. If you collect the two streams together, the order may appear to be different.
 
-## Observed results and next actions
+## Follow-up actions by observed output
 
 Here, you decide what to do next according to the output you observed.
 
@@ -261,7 +261,7 @@ When you ask about support, send the following materials with your inquiry.
 
 The order of checks above is a suggestion for narrowing down the cause. It is not a table for determining the cause.
 
-## Before deciding to apply
+## Adoption conditions and success criteria
 
 | What to check | In this chapter |
 | --- | --- |
