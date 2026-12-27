@@ -2,9 +2,9 @@
 
 카메라 구성에 실패한 뒤 다시 시도할 때는 장치 연결 중 일부가 이미 켜져 있을 수 있습니다. 함수가 오류를 반환했더라도 그 전에 적용한 미디어 링크와 포맷이 자동으로 되돌아갔다고 가정하면 안 됩니다.
 
-미디어 링크는 장치의 출력 지점과 다음 장치의 입력 지점을 잇는 연결입니다. imx8-isi에서는 MediaPipeline::init()이 센서부터 처리 장치까지의 경로를 찾아 기록하지만, 이 탐색에서 링크를 켜지는 않습니다.
+미디어 링크는 장치의 출력 지점과 다음 장치의 입력 지점을 잇는 연결입니다. imx8-isi에서는 `MediaPipeline::init()`이 센서부터 처리 장치까지의 경로를 찾아 기록하지만, 이 탐색에서 링크를 켜지는 않습니다.
 
-구성 단계에서 initLinks()가 링크를 활성화합니다. 이어서 CameraSensor가 센서 포맷을 설정하고 MediaPipeline::configure()가 이를 뒤쪽 장치로 전달합니다.
+구성 단계에서 `initLinks()`가 링크를 활성화합니다. 이어서 `CameraSensor`가 센서 포맷을 설정하고 `MediaPipeline::configure()`가 이를 뒤쪽 장치로 전달합니다.
 
 두 번째 미디어 링크를 활성화하지 못하면 첫 번째 미디어 링크는 켜진 채 남을 수 있습니다. 포맷을 전파하는 중에 크기가 조정된 것을 발견하면 이미 적용한 포맷이 남을 수 있습니다. 경로를 기록하는 단계와 장치에 적용하는 단계가 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.
 
@@ -38,12 +38,12 @@
 
 ~~~mermaid
 flowchart TB
-  v1["Sensor · 영상 데이터 출력 · Sensor가 빛을 받아 영상 데이터를 내보냅니다."]
-  v2["중간 · Formatter의 Format 조정 · Formatter가 있는 구성에서는 중간에서 Pixel 데이터의 Format을 맞춥니다."]
+  v1["센서 · 영상 데이터 출력 · 센서가 빛을 받아 영상 데이터를 내보냅니다."]
+  v2["중간 · 포매터의 포맷 조정 · 포매터가 있는 구성에서는 중간에서 픽셀 데이터의 포맷을 맞춥니다."]
   v1 --> v2
-  v3["전환 · Crossbar의 경로 연결 · Crossbar가 Sensor 입력을 ISI의 처리 경로에 연결합니다."]
+  v3["전환 · 크로스바의 경로 연결 · 크로스바가 센서 입력을 ISI의 처리 경로에 연결합니다."]
   v2 --> v3
-  v4["처리 · ISI의 크기와 Format 처리 · ISI가 영상 입력을 받아 크기와 Format을 처리합니다."]
+  v4["처리 · ISI의 크기와 포맷 처리 · ISI가 영상 입력을 받아 크기와 포맷을 처리합니다."]
   v3 --> v4
 ~~~
 
@@ -53,9 +53,9 @@ flowchart TB
 
 ### 경로 기록부터 포맷 전파까지의 호출 {#dev-route-candidates-and-call-order-part-1}
 
-imx8-isi의 match는 센서마다 MediaPipeline::init을 호출해 크로스바까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 라우트를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다.
+imx8-isi의 match는 센서마다 `MediaPipeline::init`을 호출해 크로스바까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 라우트를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다.
 
-이후 PipelineHandlerISI::configure는 initLinks로 미디어 링크를 켜고 CameraSensor를 통해 센서 포맷을 설정한 다음 뒤쪽 장치로 전파합니다.
+이후 `PipelineHandlerISI::configure`는 initLinks로 미디어 링크를 켜고 `CameraSensor`를 통해 센서 포맷을 설정한 다음 뒤쪽 장치로 전파합니다.
 
 ```text
 match: Sensor마다 경로를 찾아 기록
@@ -72,10 +72,10 @@ configure: Format 전파
 ~~~mermaid
 flowchart TB
   v1["PipelineHandlerISI · match에서 경로 탐색과 기록"]
-  v2["PipelineHandlerISI · acquireDevice에서 Crossbar Route 적용"]
-  v3["MediaPipeline · initLinks로 Media Link 활성화"]
-  v4["CameraSensor · Sensor Format 설정"]
-  v5["MediaPipeline · 첫 Media Link부터 Format 전파"]
+  v2["PipelineHandlerISI · acquireDevice에서 크로스바 라우트 적용"]
+  v3["MediaPipeline · initLinks로 미디어 링크 활성화"]
+  v4["CameraSensor · 센서 포맷 설정"]
+  v5["MediaPipeline · 첫 미디어 링크부터 포맷 전파"]
   v1 -->|"카메라 획득 요청"| v2
   v2 -->|"획득 성공"| v3
   v3 -->|"성공"| v4
@@ -90,7 +90,7 @@ flowchart TB
 
 탐색은 미디어 링크의 켜짐을 나타내는 표시인 `ENABLED` 플래그를 보지 않으며 미디어 링크 상태를 바꾸지도 않습니다. 그러므로 꺼진 미디어 링크도 후보에 남습니다. 후보에 들었다는 것이 켜진 미디어 링크라는 뜻은 아닙니다. 이 설명은 `imx8-isi`가 쓰는 `MediaPipeline::init`에 해당합니다.
 
-라우트의 양 끝은 패드 번호와 스트림 번호를 함께 써서 지정합니다. 여기서 스트림 번호는 장치 내부의 라우트에 붙는 번호입니다. 카메라의 영상 출력을 뜻하는 스트림과는 구분해서 읽어야 합니다.
+라우트의 양 끝은 패드 번호와 스트림 번호를 함께 써서 지정합니다. 이 스트림 번호는 장치 내부의 라우트에 붙는 번호로, 카메라의 영상 출력을 뜻하는 스트림과 구분해야 합니다.
 
 포매터의 두 소스 패드에 연결된 미디어 링크를 A와 B라고 하겠습니다. A 쪽 경로만 활성화되어 있으면 A 미디어 링크만 후보가 됩니다. 다음 경우에는 A와 B가 모두 후보가 됩니다.
 
@@ -107,14 +107,14 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["탐색 · Sensor부터 가까운 장치 확인 · Sensor는 모든 Source Pad를 살피고 다음 장치부터 들어온 Sink Pad의 Route를 확인합니다."]
-  v2["A만 · A Media Link만 후보 · Formatter의 A 쪽 Route만 활성이면 A Media Link만 후보가 됩니다."]
+  v1["탐색 · 센서부터 가까운 장치 확인 · 센서는 모든 소스 패드를 살피고 다음 장치부터 들어온 싱크 패드의 라우트를 확인합니다."]
+  v2["A만 · A 미디어 링크만 후보 · 포매터의 A 쪽 라우트만 활성이면 A 미디어 링크만 후보가 됩니다."]
   v1 --> v2
-  v3["둘 다 · A와 B 모두 후보 · 양쪽이 비활성이거나 장치 열기 또는 Route 조회에 실패해도 두 Media Link가 후보가 됩니다."]
+  v3["둘 다 · A와 B 모두 후보 · 양쪽이 비활성이거나 장치 열기 또는 라우트 조회에 실패해도 두 미디어 링크가 후보가 됩니다."]
   v1 --> v3
-  v4["둘 다 · 지원과 번호 예외 · Stream 기능을 지원하지 않거나 Source Pad 번호가 잘못된 경우에도 두 Media Link가 후보가 됩니다."]
+  v4["둘 다 · 지원과 번호 예외 · 스트림 기능을 지원하지 않거나 소스 패드 번호가 잘못된 경우에도 두 미디어 링크가 후보가 됩니다."]
   v1 --> v4
-  v5["선택 · 가장 짧은 경로 · Media Link의 켜짐은 확인하지 않으며 장치 수가 같으면 앞 장치를 먼저 기록한 경로가 남습니다."]
+  v5["선택 · 가장 짧은 경로 · 미디어 링크의 켜짐은 확인하지 않으며 장치 수가 같으면 앞 장치를 먼저 기록한 경로가 남습니다."]
   v2 --> v5
   v3 --> v5
   v4 --> v5
@@ -165,10 +165,10 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["MediaPipeline · 첫 Media Link 활성화 성공"]
-  v2["MediaPipeline · 둘째 Media Link 활성화 실패"]
-  v3["PipelineHandlerISI · 첫 Media Link를 켠 채 오류 반환"]
-  v1 -->|"다음 Media Link"| v2
+  v1["MediaPipeline · 첫 미디어 링크 활성화 성공"]
+  v2["MediaPipeline · 둘째 미디어 링크 활성화 실패"]
+  v3["PipelineHandlerISI · 첫 미디어 링크를 켠 채 오류 반환"]
+  v1 -->|"다음 미디어 링크"| v2
   v2 -->|"즉시 중단"| v3
 ~~~
 
@@ -188,7 +188,7 @@ flowchart TB
 2. 센서 경로를 켭니다.
 3. 설정에 포함된 출력에 해당하는 path만 활성화합니다.
 
-여기서 path는 영상을 처리하는 장치인 ISP의 출력 경로이며, Main Path와 Self Path가 있습니다. Self Path는 장치에 있을 때만 대상이 됩니다.
+path는 영상을 처리하는 장치인 ISP의 출력 경로를 뜻합니다. Main Path와 Self Path가 있으며, Self Path는 장치에 있을 때만 대상이 됩니다.
 
 뒤에서 실패해도 이전 미디어 링크 구성은 복원되지 않습니다. 끄는 도중에 실패하면 일부만 꺼진 상태가 남습니다. 알 수 없는 스트림이 있으면 미디어 링크를 바꾼 뒤에 `-EINVAL` 오류를 반환합니다. 이 오류는 전달한 값이나 요청이 올바르지 않음을 알립니다.
 
@@ -235,13 +235,13 @@ Media Link마다 차례로 반복:
 
 첫 미디어 링크는 센서 설정 결과를 요청값으로 사용합니다. 다음 미디어 링크가 없으면 돌려받은 색 공간이 포맷에 남아 imx8-isi의 ISI 싱크 패드 설정 요청에 쓰입니다.
 
-setFormat이 성공한 뒤 code나 크기가 다르면 조정된 포맷을 남기고 -EINVAL을 반환합니다. code와 크기가 같으면 색 공간이 달라도 계속 진행합니다.
+`setFormat`이 성공한 뒤 code나 크기가 다르면 조정된 포맷을 남기고 `-EINVAL`을 반환합니다. code와 크기가 같으면 색 공간이 달라도 계속 진행합니다.
 
 ~~~mermaid
 flowchart TB
-  v1["MediaPipeline · Sink Pad에 Format 설정"]
-  v2["MediaPipeline · Color Space 차이를 허용하고 계속 진행"]
-  v3["MediaPipeline · 조정 Format을 남기고 -EINVAL 반환"]
+  v1["MediaPipeline · 싱크 패드에 포맷 설정"]
+  v2["MediaPipeline · 색 공간 차이를 허용하고 계속 진행"]
+  v3["MediaPipeline · 조정 포맷을 남기고 -EINVAL 반환"]
   v1 -->|"일치"| v2
   v1 -->|"불일치"| v3
 ~~~
@@ -277,7 +277,7 @@ flowchart TB
 
 ### Camera::configure 실패 후의 객체 상태와 전달 설정 {#dev-state-after-configure-failure-part-1}
 
-Camera::configure에서 핸들러가 실패하면 activeStreams_ 목록과 각 스트림의 configuration_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
+`Camera::configure`에서 핸들러가 실패하면 `activeStreams_` 목록과 각 스트림의 configuration_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
 
 ### 포맷 불일치 오류의 Camera 전달 경로 {#fig-dev-state-after-configure-failure}
 
@@ -285,8 +285,8 @@ Camera::configure에서 핸들러가 실패하면 activeStreams_ 목록과 각 �
 
 ~~~mermaid
 flowchart TB
-  v1["MediaPipeline · Format 불일치 오류 반환"]
-  v2["PipelineHandlerISI · 기존 Stream 목록을 둔 채 반환"]
+  v1["MediaPipeline · 포맷 불일치 오류 반환"]
+  v2["PipelineHandlerISI · 기존 스트림 목록을 둔 채 반환"]
   v3["Camera · 카메라 상태 갱신 없이 반환"]
   v1 -->|"오류 전달"| v2
   v2 -->|"오류 전달"| v3

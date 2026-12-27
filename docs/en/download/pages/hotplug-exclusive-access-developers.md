@@ -21,8 +21,8 @@ Receiving a PRESENT notification after plugging an external camera into an Andro
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
-- **EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
+- **`EBUSY`**: `EBUSY` is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or `PipelineHandler` fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls `QBUF`, when `S_FMT` is called while a file with higher priority exists, or when `REQBUFS` with count 0 is called while mappings or streaming remain.
+- **EUSERS**: EUSERS is what the Android open entry point returns in place of `EBUSY`, and it does not prove that another process is using the camera.
 - **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
 - **bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -31,15 +31,15 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-In the Android adapter, CameraHalManager::cameraAdded() classifies the camera, creates a CameraDevice and adds it to the list if initialize() succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
+In the Android adapter, `CameraHalManager::cameraAdded()` classifies the camera, creates a `CameraDevice` and adds it to the list if `initialize()` succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
 
-The actual open goes through CameraHalManager::open() and is handled by CameraDevice::open(). Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.
+The actual open goes through `CameraHalManager::open()` and is handled by `CameraDevice::open()`. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.
 
-Removal is handled by cameraRemoved(), which currently deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe.
+`cameraRemoved()` deletes the `CameraDevice` from the list without checking whether the camera is currently open or capturing. The Camera object may remain if the application holds a reference to it, but the `CameraDevice` has a separate lifetime. Therefore, unplugging a camera while it is in use cannot be guaranteed to be safe.
 
 The PRESENT and NOT_PRESENT notifications are specific to Android.
 
-Start reading from CameraHalManager::cameraAdded(), then examine CameraDevice::open() and cameraRemoved(), which handle opening and removal.
+Start reading from `CameraHalManager::cameraAdded()`, then examine `CameraDevice::open()` and `cameraRemoved()`, which handle opening and removal.
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 
@@ -63,7 +63,7 @@ The adapter uses this callback to report `PRESENT` or `NOT_PRESENT`. `PRESENT` i
 
 The addition and removal signals belong to libcamera's common API. An API is the point of contact through which other code uses a feature. In contrast, `PRESENT`, `NOT_PRESENT`, and the integer ID belong to libcamera's Android adapter.
 
-The representative flow is as follows. Here, an external camera is a camera connected outside the device.
+The following is a representative flow. An external camera is connected outside the device.
 
 1. The framework registers the callback.
 2. An external camera is connected.
@@ -104,7 +104,7 @@ If a callback exists, notify PRESENT
 The notification at addition time has no condition that the ID be 1000 or higher.
 
 > Add paths by init result and callback  
-> CameraManager · Add to list, then signal  
+> `CameraManager` · Add to list, then signal  
 > No duplicate ID  
 > cameraAdded  
 > CameraHalManager · Classify and initialize  
@@ -125,7 +125,7 @@ The notification at addition time has no condition that the ID be 1000 or higher
 > CameraHalManager · Keep  
 > registration only  
 > No callbacks\_  
-> v1 · CameraManager · Add to list, then signal  
+> v1 · `CameraManager` · Add to list, then signal  
 > v1 → v2 · cameraAdded  
 > v2 · CameraHalManager · Classify and initialize  
 > v2 → v3 · Success  
@@ -286,7 +286,7 @@ Close: stop video processing, then return the usage right
 The acquisition made during registration is released, and the camera is acquired again on open.
 
 > Registration and open paths by acquire result  
-> CameraDevice · Temporary acquire  
+> `CameraDevice` · Temporary acquire  
 > During registration  
 > Success  
 > Failure  
@@ -297,26 +297,26 @@ The acquisition made during registration is released, and the camera is acquired
 > registration  
 > Acquisition failed  
 > Later open  
-> CameraDevice · acquire in open  
+> `CameraDevice` · acquire in open  
 > Open request after registration  
 > Success  
 > Failure  
-> CameraDevice · Keep  
+> `CameraDevice` · Keep  
 > acquisition  
 > Acquisition succeeded  
-> CameraDevice · Return error  
+> `CameraDevice` · Return error  
 > Acquisition failed  
-> v1 · CameraDevice · Temporary acquire  
+> v1 · `CameraDevice` · Temporary acquire  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
 > v2 · Initialize capabilities · release after info creation  
 > v3 · CameraHalManager · Abort registration  
 > v2 → v4 · Later open  
-> v4 · CameraDevice · acquire in open  
+> v4 · `CameraDevice` · acquire in open  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
-> v5 · CameraDevice · Keep acquisition  
-> v6 · CameraDevice · Return error
+> v5 · `CameraDevice` · Keep acquisition  
+> v6 · `CameraDevice` · Return error
 
 The exceptions and cautions are as follows.
 
@@ -347,20 +347,20 @@ The figure below shows only the last step, in which `-EBUSY` arrives at the open
 
 ### -EBUSY returned to the open entry point
 
-A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSERS, while other errors are passed through unchanged.
+A case where Manager returns `-EBUSY` to HAL. HAL passes it to its caller as `-EUSERS`, while other errors are passed through unchanged.
 
-> -EBUSY returned to the open entry point  
+> `-EBUSY` returned to the open entry point  
 > UML / Sequence  
 > HAL  
 > Manager  
 > Request camera open · Passes camera ID and  
 > module  
-> \[Device open yields -EBUSY\]  
-> Return -EBUSY · HAL maps it to -EUSERS for  
+> \[Device open yields `-EBUSY`\]  
+> Return `-EBUSY` · HAL maps it to `-EUSERS` for  
 > its caller; other errors stay unchanged  
 > v1 · HAL · Request camera open  
-> v1 → v2 · Device open yields -EBUSY  
-> v2 · Manager · Return -EBUSY
+> v1 → v2 · Device open yields `-EBUSY`  
+> v2 · Manager · Return `-EBUSY`
 
 Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count useCount\_ is shared, and the lock is released on the final release.
 
@@ -453,7 +453,7 @@ Result: each waits for the other
 > Enter open  
 > Events overlap  
 > Open continues  
-> CameraManager thread · Wait  
+> `CameraManager` thread · Wait  
 > for mutex\_  
 > Addition or removal overlaps open  
 > Calling thread · Wait in  
@@ -466,7 +466,7 @@ Result: each waits for the other
 > v1 · Calling thread · Acquire mutex\_  
 > v1 → v2 · Events overlap  
 > v1 → v3 · Open continues  
-> v2 · CameraManager thread · Wait for mutex\_  
+> v2 · `CameraManager` thread · Wait for mutex\_  
 > v3 · Calling thread · Wait in blocking acquire  
 > v2 → v4 · Lock not released  
 > v3 → v4 · No response  

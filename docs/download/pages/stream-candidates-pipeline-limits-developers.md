@@ -5,11 +5,11 @@
 미리보기용 설정 후보를 받아 크기 하나를 바꾼 뒤 적용했더니 거절될 수 있습니다. 후보는 확정된 구성이 아니라 검증을 시작하기 위한 출발점입니다.
 
 <details open>
-<summary>이 문서의 용어: 스트림, StreamRole, CameraConfiguration, RAW 외 23개</summary>
+<summary>이 문서의 용어: 스트림, StreamRole, `CameraConfiguration`, RAW 외 23개</summary>
 
 - **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **StreamRole**: 미리보기, 녹화, 정지 영상, RAW처럼 원하는 용도를 알려 주는 값입니다.
-- **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 객체입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
+- **`CameraConfiguration`**: `CameraConfiguration`은 여러 `StreamConfiguration`을 순서대로 담아 함께 검증하는 객체입니다. `CameraConfiguration::validate`가 `Adjusted`를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
 - **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
 - **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
@@ -32,16 +32,16 @@
 - **vimc**: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
 - **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **lc-compliance**: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **`FrameMetadata`**: `FrameMetadata`에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 `FrameMetadata`의 상태도 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-Camera::generateConfiguration()은 원하는 용도를 뜻하는 StreamRole 목록을 받아 핸들러가 만든 CameraConfiguration 후보를 돌려줍니다. 스트림은 카메라의 영상 출력 하나입니다. 앱은 후보를 고친 뒤 validate()로 상태를 확인합니다.
+`Camera::generateConfiguration()`은 원하는 용도를 뜻하는 StreamRole 목록을 받아 핸들러가 만든 `CameraConfiguration` 후보를 돌려줍니다. 스트림은 카메라의 영상 출력 하나입니다. 앱은 후보를 고친 뒤 `validate()`로 상태를 확인합니다.
 
-validate()의 결과는 그대로 사용할 수 있는 Valid, 값이 바뀐 Adjusted, 구성할 수 없는 Invalid입니다. Camera::configure()는 설정을 다시 검증하고, 그 결과가 Valid인 설정만 핸들러에 넘깁니다.
+`validate()`의 결과는 그대로 사용할 수 있는 `Valid`, 값이 바뀐 `Adjusted`, 구성할 수 없는 `Invalid`입니다. `Camera::configure()`는 설정을 다시 검증하고, 그 결과가 `Valid`인 설정만 핸들러에 넘깁니다.
 
 상태 검사는 Camera가, 출력 조합과 경로 배정은 장치별 핸들러가 맡습니다. 거절 원인은 이 두 단계를 나누어 찾으면 됩니다.
 
@@ -82,7 +82,7 @@ configure(): 검증된 설정을 장치에 적용합니다
 Capture를 시작하고 Request를 Queue에 넣습니다
 ```
 
-여기서 Request는 영상을 캡처해 달라고 카메라에 맡기는 작업 단위입니다. 큐는 처리할 작업을 들어온 순서대로 모아 두는 목록입니다.
+Request는 영상을 캡처해 달라고 카메라에 맡기는 작업 단위입니다. 큐는 작업이 들어온 순서대로 처리를 기다리는 목록입니다.
 
 사용권을 얻는 단계를 획득이라고 합니다. 이 단계는 `acquire()` 함수가 맡습니다. 카메라가 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 
@@ -98,7 +98,7 @@ Capture를 시작하고 Request를 Queue에 넣습니다
 
 ### Camera의 선행 검사와 핸들러의 후보 생성
 
-Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 수가 streams()의 크기를 넘으면 nullptr을 반환합니다. 이 선행 검사를 통과해야 핸들러의 후보 생성과 그 안의 상한 검사에 도달합니다.
+Camera의 `generateConfiguration()`은 카메라 상태를 확인한 뒤 역할 수가 `streams()`의 크기를 넘으면 `nullptr`을 반환합니다. 이 선행 검사를 통과해야 핸들러의 후보 생성과 그 안의 상한 검사에 도달합니다.
 
 `rkisp1`과 `imx8-isi`는 후보를 만든 뒤 내부에서 `validate()`를 호출하고, 반환 상태는 버립니다. 그래서 돌려받은 객체에는 조정이 이미 반영되어 있을 수 있습니다. `Invalid`인 객체가 반환될 수도 있습니다.
 
@@ -119,7 +119,7 @@ Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 �
 ```mermaid
 flowchart TB
   v1["cam · 역할 목록 결정"]
-  v2["Handler · 후보 생성"]
+  v2["핸들러 · 후보 생성"]
   v3["cam · 항목 수 비교"]
   v4["cam · 옵션 반영·validate"]
   v5["cam · 설정 보관"]
@@ -139,7 +139,7 @@ flowchart TB
 
 크기만 지정해도 스트림 옵션이 있는 것으로 칩니다. 이때는 `Raw`를 다시 시도하지 않습니다. RAW가 필요하면 역할에 `raw`를 직접 지정해야 합니다.
 
-핸들러의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 Adjusted로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 포맷인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
+핸들러의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 `Adjusted`로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 포맷인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
 
 예를 들어 `imx8-isi`에서는 RAW 요청이 `YUYV`라는 처리 포맷의 후보로 바뀔 수 있습니다. 이 포맷은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 RAW가 들어간 후보도 마찬가지입니다.
 
@@ -173,17 +173,17 @@ libcamera의 핸들러 작성 안내는 `validate()`가 입력을 신뢰하지 �
 
 ### <a id="d1-fig-dev-configure-revalidation"></a>configure의 거절 분기와 활성 스트림 갱신
 
-validate가 Adjusted를 반환하면 앱은 조정 내용을 검토할 수 있습니다. configure는 Adjusted를 거절합니다.
+validate가 `Adjusted`를 반환하면 앱은 조정 내용을 검토할 수 있습니다. configure는 `Adjusted`를 거절합니다.
 
-Camera는 configure()에서 다시 검증하며 Valid만 통과시킵니다. 재검증 결과가 Adjusted 또는 Invalid이면 오류를 반환합니다.
+Camera는 `configure()`에서 다시 검증하며 `Valid`만 통과시킵니다. 재검증 결과가 `Adjusted` 또는 `Invalid`이면 오류를 반환합니다.
 
 ```mermaid
 flowchart TB
-  v1["Application · configure 호출"]
+  v1["앱 · configure 호출"]
   v2["Camera · 상태 확인"]
   v3["Camera · 재검증"]
-  v4["Handler · Hardware 구성"]
-  v5["Camera · Active Stream 갱신"]
+  v4["핸들러 · 하드웨어 구성"]
+  v5["Camera · 활성 스트림 갱신"]
   v6["Camera · 오류 반환"]
   v1 -->|"상태 검사"| v2
   v2 -->|"허용 상태"| v3
@@ -355,8 +355,8 @@ Dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 flowchart TB
   v1["validate · 개수·폭 제한"]
   v2["validateRaw · 모두 첫 RAW에 맞춤"]
-  v3["validateYuv · 항목별 처리 Format 조정"]
-  v4["validate · Sensor 크기 탐색"]
+  v3["validateYuv · 항목별 처리 포맷 조정"]
+  v4["validate · 센서 크기 탐색"]
   v5["validate · Valid 또는 Adjusted"]
   v6["validate · Invalid 반환"]
   v1 -->|"첫 항목 RAW"| v2
@@ -402,19 +402,19 @@ RAW와 처리 영상의 혼합은 개수 검사를 통과해도 뒤 검사에서
 ```mermaid
 flowchart TB
   v1["validate · 기본 검사"]
-  v2["validate · 항목 분류·Sensor Format 선택"]
+  v2["validate · 항목 분류·센서 포맷 선택"]
   v3["platformValidate · 개수 검사·RAW 조정"]
-  v4["validate · 장치 Format 시험"]
+  v4["validate · 장치 포맷 시험"]
   v5["validate · Valid 또는 Adjusted"]
   v6["validate · Invalid"]
   v1 -->|"통과"| v2
   v1 -->|"빈 설정 또는 잘못된 설정"| v6
-  v2 -->|"Sensor 설정 일치"| v3
-  v2 -->|"Sensor 설정 불일치"| v6
+  v2 -->|"센서 설정 일치"| v3
+  v2 -->|"센서 설정 불일치"| v6
   v3 -->|"RAW 1개, 출력 2개 이하"| v4
   v3 -->|"개수 초과"| v6
   v4 -->|"성공"| v5
-  v4 -->|"Format 시험 실패"| v6
+  v4 -->|"포맷 시험 실패"| v6
 ```
 
 ### 후보 미검증과 역할별 버퍼 초기값
@@ -451,9 +451,9 @@ Request를 대기 Queue 뒤에 넣습니다
 
 ```mermaid
 flowchart TB
-  v1["Application · Request Queueing"]
-  v2["Handler · 대기 Queue 보관"]
-  v3["Handler · 전달 조건 확인"]
+  v1["앱 · Request 큐 등록"]
+  v2["핸들러 · 대기 큐 보관"]
+  v3["핸들러 · 전달 조건 확인"]
   v4["장치 · Request 처리"]
   v1 -->|"접수"| v2
   v2 -->|"맨 앞 Request"| v3
@@ -517,17 +517,17 @@ Request 하나에는 각 스트림에서 같은 순번의 버퍼를 담습니다
 
 ```mermaid
 flowchart TB
-  v1["cam · Request Queueing"]
-  v2["cam · Sink 전달·완료 횟수 증가"]
+  v1["cam · Request 큐 등록"]
+  v2["cam · 싱크 전달·완료 횟수 증가"]
   v3["cam · captureDone 전송"]
-  v4["Sink · Request 보유"]
-  v5["cam · 재사용·Queueing 시도"]
+  v4["싱크 · Request 보유"]
+  v5["cam · 재사용·큐 등록 시도"]
   v1 -->|"완료 알림"| v2
   v2 -->|"한도 도달"| v3
   v2 -->|"미도달, 보유"| v4
   v2 -->|"미도달, 미보유"| v5
   v4 -->|"sinkRelease"| v5
-  v5 -->|"Queueing 횟수가 한도 미만"| v1
+  v5 -->|"큐 등록 횟수가 한도 미만"| v1
 ```
 
 ### 큐 등록 횟수 한도와 미확인 반환값
@@ -566,14 +566,14 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  v1["Handler · 다음 Buffer 전달"]
-  v2["Pipe · Buffer 수락"]
-  v3["Handler · 오류 반환"]
-  v4["Handler · Request 완료 대기"]
+  v1["핸들러 · 다음 버퍼 전달"]
+  v2["파이프 · 버퍼 수락"]
+  v3["핸들러 · 오류 반환"]
+  v4["핸들러 · Request 완료 대기"]
   v1 -->|"성공"| v2
   v1 -->|"실패"| v3
-  v2 -->|"남은 Buffer 있음"| v1
-  v2 -->|"남은 Buffer 없음"| v4
+  v2 -->|"남은 버퍼 있음"| v1
+  v2 -->|"남은 버퍼 없음"| v4
 ```
 
 ## 기존 시험의 검증 범위와 보드 추가 시험
@@ -611,22 +611,22 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 ### Viewfinder·RAW 조합과 동시 카메라 검증
 
-대상 보드 한 대에서 다음 순서로 시험합니다. 카메라가 두 대라면 앱에서 두 카메라로 동시에 촬영해 보는 시험도 권장합니다. 각 카메라에서 requestCompleted 통지를 받으면 앱에서 해당 Request의 상태가 Request::RequestComplete인지 확인합니다. 각 카메라의 버퍼마다 프레임 상태가 FrameMetadata::FrameSuccess인지 확인합니다.
+대상 보드 한 대에서 다음 순서로 시험합니다. 카메라가 두 대라면 앱에서 두 카메라로 동시에 촬영하는 시험도 권장합니다. 앱이 각 카메라에서 `requestCompleted` 통지를 받으면 해당 Request의 상태가 `Request::RequestComplete`인지 살펴봅니다. 각 카메라의 버퍼마다 프레임 상태가 `FrameMetadata::FrameSuccess`인지도 확인합니다.
 
 1. `[Viewfinder, Raw]`를 요청하고 후보 유무, 항목 수, 포맷, 크기를 기록합니다.
 2. 같은 조합을 직접 구성해 `validate()`와 `configure()`의 결과를 비교합니다.
 
 ### 후보 요청에서 직접 구성 비교로 이어지는 절차
 
-앱이 Viewfinder와 RAW를 직접 요청해 후보를 받는 성공 시나리오의 시험 계획입니다. 목적은 요청과 결과를 비교하는 것입니다. 후보가 없을 때는 설정을 직접 구성하는 별도의 시험을 진행합니다.
+앱이 Viewfinder와 RAW를 직접 요청해 후보를 받는 성공 시나리오에서 앱이 요청한 값과 실제 결과를 비교합니다. 후보가 없으면 설정을 직접 구성하는 별도의 시험을 진행합니다.
 
 ```mermaid
 flowchart TB
-  v1["시험 Application · 두 역할의 후보 요청"]
-  v2["시험 Application · 후보 결과 기록"]
-  v3["시험 Application · 같은 조합 직접 구성"]
-  v4["시험 Application · validate 결과 비교"]
-  v5["시험 Application · configure 결과 비교"]
+  v1["시험 앱 · 두 역할의 후보 요청"]
+  v2["시험 앱 · 후보 결과 기록"]
+  v3["시험 앱 · 같은 조합 직접 구성"]
+  v4["시험 앱 · validate 결과 비교"]
+  v5["시험 앱 · configure 결과 비교"]
   v1 -->|"후보를 받은 경우"| v2
   v2 -->|"후보 기록을 마친 뒤"| v3
   v3 -->|"직접 구성을 마친 뒤"| v4

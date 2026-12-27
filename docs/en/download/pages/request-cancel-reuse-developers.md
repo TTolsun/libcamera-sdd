@@ -9,22 +9,22 @@ When a camera is stopped, some Requests are already at the device while others a
 <details open>
 <summary>Terms in this document: Request, Fence, Buffer, UVC, and 2 more</summary>
 
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
+- **`EACCES`**: `Camera::queueRequest` returns `-EACCES` without queuing the Request when the camera is not in the `Running` state. It checks for disconnection first, however, and returns `-ENODEV` if the camera is disconnected.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-PipelineHandler::stop() moves Requests that have not yet been submitted to a separate queue, then calls stopDevice(). Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first.
+`PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first.
 
-To use a Request again, reset its state with Request::reuse(). This clears its settings and results.
+To use a Request again, reset its state with `Request::reuse()`. This clears its settings and results.
 
-Even when ReuseBuffers preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with releaseFence(), and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.
+Even when `ReuseBuffers` preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with `releaseFence()`, and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Cleanup order of the common stop function](#d1-fig-developers-stop)
 
@@ -32,7 +32,7 @@ Even when ReuseBuffers preserves Buffer associations, Fences are not recovered a
 
 ## Camera state transitions for stop and restart
 
-The stop function of the Camera class returns 0 immediately if the camera is not running. If running, it changes the state to CameraStopping, waits until the pipeline stop function finishes, and then changes it to CameraConfigured.
+The Camera class's stop function returns 0 immediately if the camera is not running. If it is running, the function changes the state to CameraStopping, waits for the pipeline's stop function to finish, and then changes the state to CameraConfigured.
 
 The start function proceeds only in the configured state and changes to CameraRunning only when pipeline start succeeds. The caller must synchronize functions that affect state, such as start and stop, so that they do not overlap.
 
@@ -45,21 +45,21 @@ The start function proceeds only in the configured state and changes to CameraRu
 
 ## Cancellation responsibility for device and pending requests
 
-The stop function of the PipelineHandler class swaps waitingRequests\_ with a local queue and then calls stopDevice. Requests handed to the device must be completed by stopDevice, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
+The stop function of the `PipelineHandler` class swaps waitingRequests\_ with a local queue and then calls `stopDevice`. Requests handed to the device must be completed by `stopDevice`, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
 
-Pending requests also receive a sequence number in doQueueRequest and briefly enter queuedRequests\_. Because they are marked as cancelled, they move to completeRequest without a queueRequestDevice call.
+`Pending` requests also receive a sequence number in doQueueRequest and briefly enter `queuedRequests_`. Because they are marked as cancelled, they move to `completeRequest` without a queueRequestDevice call.
 
 ### <a id="d1-fig-developers-stop"></a>Cleanup order of the common stop function
 
-This prevents completion handling from queuing pending requests to the device again, and finishes the requests queued to the device earlier first. This order holds on the condition that stopDevice completes all requests on the device side.
+This prevents completion handling from queuing pending requests to the device again, and finishes the requests queued to the device earlier first. This order holds on the condition that `stopDevice` completes all requests on the device side.
 
 > Cleanup order of the common stop function  
 > Queue separation  
-> Pending requests are moved to a local queue so that  
+> `Pending` requests are moved to a local queue so that  
 > completion handling cannot submit them again.  
 > 1  
 > Entry  
-> stopDevice call  
+> `stopDevice` call  
 > The device-specific implementation first completes the  
 > requests handed to the device.  
 > 2  
@@ -74,36 +74,36 @@ This prevents completion handling from queuing pending requests to the device ag
 > request sequence number returns to 0.  
 > 4  
 > Exit  
-> Function order on the condition that stopDevice completes all requests  
+> Function order on the condition that `stopDevice` completes all requests  
 > handed to the device before returning.  
-> v1 · Entry · Queue separation · Pending requests are moved to a local queue so that completion handling cannot submit them again.  
-> v2 v1 → v2 · Device · stopDevice call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
+> v1 · Entry · Queue separation · `Pending` requests are moved to a local queue so that completion handling cannot submit them again.  
+> v2 v1 → v2 · Device · `stopDevice` call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
 > v3 v2 → v3 · Waiting · Sequential cancellation of remaining requests · cancel and doQueueRequest are called in local queue order. · v2\>v3  
 > v4 v3 → v4 · Exit · Empty queue check · Both request queues are checked to be empty, and the request sequence number returns to 0. · v3\>v4
 
 ## Timing of completion notification and deferred callbacks
 
-The completeRequest function removes a request from queuedRequests\_ and notifies only when the head request has finished. If a callback invoked directly in the same execution flow during stop resets the request and calls queueRequest, it receives -EACCES because the camera is not in the running state.
+The `completeRequest` function removes a request from `queuedRequests_` and notifies only when the head request has finished. If a callback invoked directly in the same execution flow during stop resets the request and calls `queueRequest`, it receives `-EACCES` because the camera is not in the running state.
 
 If the receiver object of a Signal belongs to another thread, the slot can run later. A work queue created by the application can also delay follow-up work, so do not read the return of stop as a guarantee that all application callback work has finished.
 
-In UVC, stopDevice calls streamOff, and on success, cancelled buffers go through imageBufferReady to request completion.
+In UVC, `stopDevice` calls `streamOff`, and on success, cancelled buffers go through `imageBufferReady` to request completion.
 
-If streamOff fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
+If `streamOff` fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
 
 ## Two reuse modes and remaining fences
 
 Calling the reuse function after request completion returns the request status to RequestPending and clears controls and metadata. Move result values out first and set the needed settings again, and do not expect this function to reject a request still in progress.
 
-Specifying ReuseBuffers reattaches the existing buffers, while the default mode clears the attachments and requires addBuffer again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in addBuffer.
+Specifying `ReuseBuffers` reattaches the existing buffers, while the default mode clears the attachments and requires `addBuffer` again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in `addBuffer`.
 
 cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence.
 
-If the next capture also needs a new fence, use the default mode instead of ReuseBuffers and register the buffer and fence together with addBuffer.
+If the next capture also needs a new fence, use the default mode instead of `ReuseBuffers` and register the buffer and fence together with `addBuffer`.
 
 ### Fence branches on the ReuseBuffers path
 
-> Fence branches on the ReuseBuffers path  
+> Fence branches on the `ReuseBuffers` path  
 > Request state reset  
 > The reuse function reattaches the same buffers to the  
 > request.  
@@ -130,17 +130,17 @@ If the next capture also needs a new fence, use the default mode instead of Reus
 
 ## Resubmission failure by immediate rejection or cancellation after acceptance
 
-The queueRequest function of the Camera class checks the state, the camera of the request, RequestPending status, controls, buffers, and streams. If these checks reject the request, handle the return value instead of waiting for a completion notification for that call.
+The `queueRequest` function of the Camera class checks the state, the camera of the request, RequestPending status, controls, buffers, and streams. If these checks reject the request, handle the return value instead of waiting for a completion notification for that call.
 
-A 0 return means that the pipeline call was handed over asynchronously. If queueRequestDevice fails later, cancelRequest proceeds with cancellation and completeRequest, and the notification is held back if earlier requests have not finished.
+A 0 return means that the pipeline call was handed over asynchronously. If queueRequestDevice fails later, cancelRequest proceeds with cancellation and `completeRequest`, and the notification is held back if earlier requests have not finished.
 
-The message arrival order when queueRequest and stop are called concurrently from different threads is not determined from the code checked here alone. The application must coordinate resubmission and stop, and must not drop reclaim responsibility by guessing the internal delivery order of the library.
+The message arrival order when `queueRequest` and stop are called concurrently from different threads is not determined from the code checked here alone. The application must coordinate resubmission and stop, and must not drop reclaim responsibility by guessing the internal delivery order of the library.
 
 ### Two observation paths for resubmission failure
 
 > Two observation paths for resubmission failure  
 > Acceptance checks  
-> queueRequest checks the state and request contents.  
+> `queueRequest` checks the state and request contents.  
 > 1  
 > Call  
 > At once · Call error return  
@@ -157,7 +157,7 @@ The message arrival order when queueRequest and stop are called concurrently fro
 > 2  
 > Assumes that a reset request is submitted again and there is no race with  
 > an ongoing stop call.  
-> v1 · Call · Acceptance checks · queueRequest checks the state and request contents.  
+> v1 · Call · Acceptance checks · `queueRequest` checks the state and request contents.  
 > v2 v1 → v2 · At once · Call error return · If a check fails, a negative value is returned and the completion notification path is not entered. · v1\>v2  
 > v3 v1 → v3 · Accepted · Device queuing cancellation · If device queuing fails after a 0 return, it leads to request completion with cancelled status. · v1\>v3
 

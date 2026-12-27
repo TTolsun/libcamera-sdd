@@ -1,18 +1,18 @@
 # 카메라 발견과 첫 프레임
 
-프로그램에서 CameraManager를 시작하는 데 성공해도 카메라 목록은 비어 있을 수 있습니다. CameraManager가 시작됐다고 해서 카메라가 발견되어 등록됐거나 등록된 카메라를 사용할 수 있다는 뜻은 아닙니다.
+프로그램에서 `CameraManager`를 시작하는 데 성공해도 카메라 목록은 비어 있을 수 있습니다. `CameraManager`가 시작됐다고 해서 카메라가 발견되어 등록됐거나 등록된 카메라를 사용할 수 있다는 뜻은 아닙니다.
 
-CameraManager::start()는 전용 관리 스레드가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다립니다. 그사이 장치 종류별 처리를 맡는 파이프라인 핸들러가 match()에서 담당 장치를 찾아 Camera를 만들고 등록합니다.
+`CameraManager::start()`는 전용 관리 스레드가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다립니다. 그사이 장치 종류별 처리를 맡는 파이프라인 핸들러가 `match()`에서 담당 장치를 찾아 Camera를 만들고 등록합니다.
 
-CameraManager는 목록을 관리하고 핸들러는 장치별 구성을 맡습니다.
+`CameraManager`는 목록을 관리하고 핸들러는 장치별 구성을 맡습니다.
 
-앱은 cameras()로 현재 목록의 복사본을 받은 뒤 acquire()로 사용권을 얻습니다. 이를 획득이라고 합니다.
+앱은 `cameras()`로 현재 목록의 복사본을 받은 뒤 `acquire()`로 사용권을 얻습니다. 이를 획득이라고 합니다.
 
-획득한 뒤에는 설정 후보를 만들어 configure()로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 requestCompleted를 연결하고 start()를 호출한 다음 queueRequest()로 Request를 제출합니다.
+획득한 뒤에는 설정 후보를 만들어 `configure()`로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 `requestCompleted`를 연결하고 `start()`를 호출한 다음 `queueRequest()`로 Request를 제출합니다.
 
-완료 통지를 받으면 Request 상태와 해당 버퍼의 프레임 상태를 각각 확인한 뒤 첫 프레임을 정상적으로 받았는지 판단하십시오. 촬영을 마치면 stop()으로 중지하고 release()로 사용권을 돌려주며, 이를 반환이라고 합니다.
+완료 통지를 받으면 Request 상태와 해당 버퍼의 프레임 상태를 각각 확인해 첫 프레임을 정상적으로 받았는지 판단하십시오. 촬영을 마치면 `stop()`으로 중지하고 `release()`로 사용권을 돌려주십시오. 이를 반환이라고 합니다.
 
-처음에는 CameraManager::start()부터 읽어 보십시오. 목록이 비어 있다면 조회 함수보다 앞선 매칭과 등록 단계를 살펴보면 됩니다.
+처음에는 `CameraManager::start()`부터 읽어 보십시오. 목록이 비어 있다면 조회 함수보다 앞선 매칭과 등록 단계를 살펴보면 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · 핸들러 매칭](index.md#fig-discovery) · [UVC 팩토리 발견에서 매칭 성공까지](#view-registered-handler-paradox)
 {: .chapter-route}
@@ -43,7 +43,7 @@ cam의 실행은 CamApp이 진행하고, 카메라 하나를 선택해 사용하
 
 ~~~mermaid
 flowchart TB
-  v1["Handler"]
+  v1["핸들러"]
   v2["Camera"]
   v3["CameraManager"]
   v4["탐색기"]
@@ -75,12 +75,12 @@ manager 시작: 초기화가 끝날 때까지 기다림
 
 ### 호출 스레드와 관리 스레드의 통지 관계 {#view-startup-notification-order}
 
-초기화가 끝났다는 통지는 언제 보내고, CameraManager::start()는 무엇을 기다린 뒤 결과를 반환할까요?
+초기화가 끝났다는 통지는 언제 보내고, `CameraManager::start()`는 무엇을 기다린 뒤 결과를 반환할까요?
 
 ~~~mermaid
 flowchart TB
-  v1["호출 Thread · 관리 Thread 시작"]
-  v2["관리 Thread · 초기화 완료 통지"]
+  v1["호출 스레드 · 관리 스레드 시작"]
+  v2["관리 스레드 · 초기화 완료 통지"]
   v1 -->|"초기화 종료와 결과 게시"| v2
 ~~~
 
@@ -92,7 +92,7 @@ flowchart TB
 
 따라서 최초 매칭 중에 등록에 성공한 카메라는 `start()`가 반환하기 전에 목록에 들어갑니다. 매칭은 핸들러가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 
-예외는 등록하려는 카메라의 ID가 이미 등록된 카메라의 ID와 겹치는 경우입니다. 이때에는 오류를 남기고 목록에 넣지 않습니다.
+ID가 기존 카메라와 겹치면 오류를 남기고 카메라를 목록에 넣지 않습니다.
 
 `start()`가 성공해도 모든 장치가 준비되었다는 뜻은 아닙니다. 늦게 준비된 장치는 이후에 관리 스레드에서 다시 매칭될 수 있습니다.
 
@@ -133,32 +133,32 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["01 CamApp 호출 Thread · start#40;#41; 호출"]
-  v2["02 CamApp 호출 Thread · 대기 시작"]
-  v3["03 manager Thread · 탐색기 생성·장치 열거"]
-  v4["07 CamApp 호출 Thread · 대기 종료·status#95; 읽기"]
-  v5["04 manager Thread · match#40;#41; 반복 시도"]
-  v6["06 manager Thread · 결과 설정·잠금 해제 후 통지"]
-  v1 -->|"호출 Thread의 대기"| v2
-  v1 -->|"manager Thread 시작"| v3
+  v1["01 CamApp 호출 스레드 · start#40;#41; 호출"]
+  v2["02 CamApp 호출 스레드 · 대기 시작"]
+  v3["03 관리 스레드 · 탐색기 생성·장치 열거"]
+  v4["07 CamApp 호출 스레드 · 대기 종료·status#95; 읽기"]
+  v5["04 관리 스레드 · match#40;#41; 반복 시도"]
+  v6["06 관리 스레드 · 결과 설정·잠금 해제 후 통지"]
+  v1 -->|"호출 스레드의 대기"| v2
+  v1 -->|"관리 스레드 시작"| v3
   v2 -->|"조건 확인"| v4
-  v3 -->|"열거 성공, Factory 있음"| v5
-  v3 -->|"열거 실패 또는 Factory 없음"| v6
+  v3 -->|"열거 성공, 팩토리 있음"| v5
+  v3 -->|"열거 실패 또는 팩토리 없음"| v6
 ~~~
 
 매칭을 시도하는 함수는 `match()`입니다. 카메라 관리자는 팩토리 하나에 대해 시도할 때마다 핸들러를 새로 만들어 이 함수를 호출합니다. `true`가 반환되면 또 다른 핸들러를 만들어 다시 시도하고, `false`가 반환되면 그 팩토리의 반복을 끝냅니다.
 
 ~~~mermaid
 flowchart TB
-  v1["04 manager Thread · match#40;#41; 반복 시도"]
-  v2["05 Pipeline Handler · 카메라 목록 등록"]
-  v3["06 manager Thread · 결과 설정·잠금 해제 후 통지"]
+  v1["04 관리 스레드 · match#40;#41; 반복 시도"]
+  v2["05 파이프라인 핸들러 · 카메라 목록 등록"]
+  v3["06 관리 스레드 · 결과 설정·잠금 해제 후 통지"]
   v1 -->|"카메라 등록#40;선택#41;"| v2
   v1 -->|"등록 없이 반환, 다음 시도 있음"| v1
-  v1 -->|"false, 남은 Factory 없음#40;등록 없음 가능#41;"| v3
+  v1 -->|"false, 남은 팩토리 없음#40;등록 없음 가능#41;"| v3
   v2 -->|"추가 등록"| v2
   v2 -->|"match#40;#41; 반환, 다음 시도 있음"| v1
-  v2 -->|"false, 남은 Factory 없음"| v3
+  v2 -->|"false, 남은 팩토리 없음"| v3
 ~~~
 
 통지한 뒤의 관리 스레드는 결과에 따라 다르게 움직입니다. 성공하면 도착하는 메시지를 반복해서 처리하는 `exec()`에 들어갑니다. 실패하면 목록과 탐색기를 정리하는 `cleanup()`을 실행하고 끝납니다.
@@ -167,13 +167,13 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["06 manager Thread · 결과 설정·잠금 해제 후 통지"]
-  v2["07 CamApp 호출 Thread · 대기 종료·status#95; 읽기"]
-  v3["08 manager Thread · 통지·cleanup#40;#41; 후 종료"]
-  v4["14 manager Thread · 통지 후 exec#40;#41; 처리"]
-  v5["09 CamApp 호출 Thread · exit#40;#41;·wait#40;#41; 호출"]
-  v6["11 CamApp 호출 Thread · 목록 머리말 출력"]
-  v7["15 CamApp 호출 Thread · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
+  v1["06 관리 스레드 · 결과 설정·잠금 해제 후 통지"]
+  v2["07 CamApp 호출 스레드 · 대기 종료·status#95; 읽기"]
+  v3["08 관리 스레드 · 통지·cleanup#40;#41; 후 종료"]
+  v4["14 관리 스레드 · 통지 후 exec#40;#41; 처리"]
+  v5["09 CamApp 호출 스레드 · exit#40;#41;·wait#40;#41; 호출"]
+  v6["11 CamApp 호출 스레드 · 목록 머리말 출력"]
+  v7["15 CamApp 호출 스레드 · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
   v1 -->|"완료 조건 충족"| v2
   v1 -->|"초기화 실패"| v3
   v1 -->|"초기화 성공"| v4
@@ -186,10 +186,10 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["08 manager Thread · 통지·cleanup#40;#41; 후 종료"]
-  v2["09 CamApp 호출 Thread · exit#40;#41;·wait#40;#41; 호출"]
-  v3["10 CamApp 호출 Thread · 오류 출력·실패 종료"]
-  v1 -->|"manager Thread 종료"| v3
+  v1["08 관리 스레드 · 통지·cleanup#40;#41; 후 종료"]
+  v2["09 CamApp 호출 스레드 · exit#40;#41;·wait#40;#41; 호출"]
+  v3["10 CamApp 호출 스레드 · 오류 출력·실패 종료"]
+  v1 -->|"관리 스레드 종료"| v3
   v2 -->|"대기 완료 후 반환"| v3
 ~~~
 
@@ -197,10 +197,10 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["11 CamApp 호출 Thread · 목록 머리말 출력"]
-  v2["12 CamApp 호출 Thread · cameras#40;#41; 복사본 받기"]
-  v3["13 CamApp 호출 Thread · 항목별 번호·이름 출력"]
-  v4["15 CamApp 호출 Thread · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
+  v1["11 CamApp 호출 스레드 · 목록 머리말 출력"]
+  v2["12 CamApp 호출 스레드 · cameras#40;#41; 복사본 받기"]
+  v3["13 CamApp 호출 스레드 · 항목별 번호·이름 출력"]
+  v4["15 CamApp 호출 스레드 · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
   v1 -->|"목록 요청"| v2
   v2 -->|"복사본 반복"| v3
   v3 -->|"run#40;#41;의 나머지 처리 후"| v4
@@ -210,9 +210,9 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["14 manager Thread · 통지 후 exec#40;#41; 처리"]
-  v2["15 CamApp 호출 Thread · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
-  v3["16 manager Thread · exec#40;#41;·cleanup#40;#41; 후 종료"]
+  v1["14 관리 스레드 · 통지 후 exec#40;#41; 처리"]
+  v2["15 CamApp 호출 스레드 · stop#40;#41;에서 exit#40;#41;·wait#40;#41;"]
+  v3["16 관리 스레드 · exec#40;#41;·cleanup#40;#41; 후 종료"]
   v1 -->|"exec#40;#41; 종료"| v3
   v2 -->|"종료 요청"| v3
 ~~~
@@ -247,15 +247,15 @@ Available cameras:
 
 카메라가 생기려면 팩토리를 찾은 뒤에도 여러 단계가 성공해야 합니다. UVC 핸들러는 `match()` 안에서 장치를 맡고 데이터를 초기화한 다음 카메라 등록을 요청합니다.
 
-팩토리를 발견하는 단계와 카메라를 등록하는 단계는 다릅니다. 장치 확보나 초기화에 실패하면 등록 전에 false를 반환합니다. ID가 중복된 카메라도 목록에 추가되지 않습니다.
+팩토리를 발견하는 단계와 카메라를 등록하는 단계는 다릅니다. 장치 확보나 초기화에 실패하면 등록 전에 `false`를 반환합니다. ID가 중복된 카메라도 목록에 추가되지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["CameraManager · 등록된 UVC Factory 발견"]
-  v2["UVC Handler · 장치 확보와 데이터 초기화"]
-  v3["UVC Handler · 카메라 등록 요청"]
-  v4["UVC Handler · 매칭 성공 반환"]
-  v1 -->|"Handler 생성 후 match 호출"| v2
+  v1["CameraManager · 등록된 UVC 팩토리 발견"]
+  v2["UVC 핸들러 · 장치 확보와 데이터 초기화"]
+  v3["UVC 핸들러 · 카메라 등록 요청"]
+  v4["UVC 핸들러 · 매칭 성공 반환"]
+  v1 -->|"핸들러 생성 후 match 호출"| v2
   v2 -->|"장치 확보와 초기화 성공"| v3
   v3 -->|"등록 요청 뒤 남은 설정 진행"| v4
 ~~~
@@ -307,16 +307,16 @@ flowchart TB
   v3["03 CameraSession · acquire#40;#41; 호출"]
   v4["04 Camera · 연결·상태 검사"]
   v5["13 CamApp · 오류 출력·-EINVAL 반환"]
-  v1 -->|"Object 없음"| v2
-  v1 -->|"Object 있음"| v3
-  v2 -->|"세션 생성 실패#40;해제할 Object 없음#41;"| v5
+  v1 -->|"객체 없음"| v2
+  v1 -->|"객체 있음"| v3
+  v2 -->|"세션 생성 실패#40;해제할 객체 없음#41;"| v5
   v3 -->|"검사 시작"| v4
 ~~~
 
 ~~~mermaid
 flowchart TB
   v1["04 Camera · 연결·상태 검사"]
-  v2["05 PipelineHandler · Media Device 잠금"]
+  v2["05 PipelineHandler · 미디어 장치 잠금"]
   v3["06 PipelineHandler · acquireDevice#40;#41; 호출"]
   v4["09 CameraSession · 획득 실패 출력·반환"]
   v5["07 PipelineHandler · 장치 잠금 되돌리기"]
@@ -350,7 +350,7 @@ flowchart TB
   v2["12 CameraSession · 설정 실패 출력·반환"]
   v3["13 CamApp · 오류 출력·-EINVAL 반환"]
   v4["14 CamApp · cam0 출력·다음 처리"]
-  v5["15 CameraSession Destructor · release#40;#41; 호출·상태별 처리"]
+  v5["15 CameraSession 소멸자 · release#40;#41; 호출·상태별 처리"]
   v1 -->|"설정 실패"| v2
   v1 -->|"설정 성공"| v4
   v2 -->|"세션 생성 실패"| v3
@@ -411,10 +411,10 @@ UVC에서는 장치를 잠그지 못한 경우뿐 아니라 비디오 장치를 
 
 ~~~mermaid
 flowchart TB
-  v1["Camera · Capture 정지 시작"]
-  v2["Camera · Capture 정지 완료"]
+  v1["Camera · 캡처 정지 시작"]
+  v2["Camera · 캡처 정지 완료"]
   v3["Camera · 카메라 사용권 반납"]
-  v1 -->|"Handler의 정지 작업 반환"| v2
+  v1 -->|"핸들러의 정지 작업 반환"| v2
   v2 -->|"호출자의 release 요청"| v3
 ~~~
 

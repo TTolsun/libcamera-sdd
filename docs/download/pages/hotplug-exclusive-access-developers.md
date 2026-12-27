@@ -19,8 +19,8 @@ Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 �
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
-- **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
+- **`EBUSY`**: `EBUSY`는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 `PipelineHandler`가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 `QBUF`를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 `S_FMT`을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 `REQBUFS`를 호출할 때 받을 수 있습니다.
+- **EUSERS**: EUSERS는 Android 열기 진입점이 `EBUSY`를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. 핫플러그 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
 - **bind**: 장치를 커널 드라이버에 연결하는 일입니다. 핫플러그 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
@@ -29,15 +29,15 @@ Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 �
 
 </details>
 
-Android 어댑터의 CameraHalManager::cameraAdded()는 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
+Android 어댑터의 `CameraHalManager::cameraAdded()`는 카메라를 분류해 `CameraDevice`를 만들고 `initialize()`에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
 
-실제 열기는 CameraHalManager::open()을 거쳐 CameraDevice::open()이 처리합니다. 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다.
+실제 열기는 `CameraHalManager::open()`을 거쳐 `CameraDevice::open()`이 처리합니다. 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다.
 
-제거를 맡는 cameraRemoved()는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다.
+`cameraRemoved()`는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 `CameraDevice`를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 `CameraDevice`의 수명은 별개입니다. 따라서 사용 중에 카메라를 분리해도 안전하다고 보장할 수 없습니다.
 
 PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
-처음에는 CameraHalManager::cameraAdded()부터 읽고, 열기와 제거를 맡는 CameraDevice::open()과 cameraRemoved()를 확인해 보십시오.
+처음에는 `CameraHalManager::cameraAdded()`부터 읽고, 열기와 제거를 맡는 `CameraDevice::open()`과 `cameraRemoved()`를 확인해 보십시오.
 
 [앱에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·콜백에 따른 제거 결과](#d1-fig-dev-removal-branches)
 
@@ -61,7 +61,7 @@ Android 프레임워크는 어댑터에 콜백을 등록합니다. 콜백은 상
 
 추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android 어댑터에 속합니다.
 
-대표 흐름은 다음과 같습니다. 여기에서 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
+다음은 대표 흐름입니다. 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
 
 1. 프레임워크가 콜백을 등록합니다.
 2. 외장 카메라가 연결됩니다.
@@ -112,8 +112,8 @@ flowchart TB
   v1 -->|"cameraAdded"| v2
   v2 -->|"성공"| v3
   v2 -->|"실패"| v4
-  v3 -->|"Callback 있음"| v5
-  v3 -->|"Callback 없음"| v6
+  v3 -->|"콜백 있음"| v5
+  v3 -->|"콜백 없음"| v6
 ```
 
 예외와 주의점은 다음과 같습니다.
@@ -198,7 +198,7 @@ ID가 1000 이상이면 PRESENT 재전송
 
 ```mermaid
 flowchart TB
-  v1["Framework · setCallbacks 호출"]
+  v1["프레임워크 · setCallbacks 호출"]
   v2["CameraHalManager · callbacks#95; 저장"]
   v3["CameraHalManager · 목록 순회"]
   v4["CameraHalManager · PRESENT 재전송"]
@@ -278,7 +278,7 @@ flowchart TB
 
 ### 열기 진입점에 전달되는 -EBUSY
 
-Manager가 HAL에 -EBUSY를 반환하는 사례입니다. HAL은 이를 -EUSERS로 바꿔 호출자에게 전달하며, 다른 오류는 그대로 전달합니다.
+Manager가 HAL에 `-EBUSY`를 반환하는 사례입니다. HAL은 이를 `-EUSERS`로 바꿔 호출자에게 전달하며, 다른 오류는 그대로 전달합니다.
 
 ```mermaid
 flowchart TB
@@ -329,8 +329,8 @@ flowchart TB
   v5["CameraHalManager · null 역참조"]
   v1 -->|"미등록"| v2
   v1 -->|"내장"| v3
-  v1 -->|"Callback 있음"| v4
-  v1 -->|"Callback 없음"| v5
+  v1 -->|"콜백 있음"| v4
+  v1 -->|"콜백 없음"| v5
 ```
 
 예외와 주의점은 다음과 같습니다.
@@ -363,10 +363,10 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  v1["호출 Thread · Mutex#95; 획득"]
-  v2["CameraManager Thread · Mutex#95; 대기"]
-  v3["호출 Thread · blocking acquire 대기"]
-  v4["두 Thread · 서로 대기"]
+  v1["호출 스레드 · 뮤텍스#95; 획득"]
+  v2["CameraManager 스레드 · 뮤텍스#95; 대기"]
+  v3["호출 스레드 · blocking acquire 대기"]
+  v4["두 스레드 · 서로 대기"]
   v1 -->|"이벤트 겹침"| v2
   v1 -->|"열기 계속"| v3
   v2 -->|"잠금 미해제"| v4

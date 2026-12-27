@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Seeing the manager create another Handler even after match() has succeeded once may look like duplicate behavior. This repetition uses a new Object to check whether there are more devices that have not yet been taken on.
+Seeing the manager create another Handler even after `match()` has succeeded once may look like duplicate behavior. This repetition uses a new Object to check whether there are more devices that have not yet been taken on.
 
 <details open>
 <summary>Terms in this document: match, ID, API, libcamera, and 24 more</summary>
@@ -42,9 +42,9 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-An object that creates Pipeline Handlers is called a Factory. When the create() function of a Factory registered with REGISTER_PIPELINE_HANDLER creates a new Handler, the manager calls match().
+An object that creates Pipeline Handlers is called a Factory. When the `create()` function of a Factory registered with `REGISTER_PIPELINE_HANDLER` creates a new Handler, the manager calls `match()`.
 
-If match() claims the devices it handles, registers a camera and returns true, the manager tries again with a new Handler. If it returns false, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with Camera::acquire().
+If `match()` claims the devices it handles, registers a camera and returns `true`, the manager tries again with a new Handler. If it returns `false`, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with `Camera::acquire()`.
 
 A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
@@ -224,35 +224,35 @@ The typical flow is as follows.
 3. The second handler's search skips devices that are already acquired.
 4. If no device remains, the result is `false` and the repetition ends.
 
-The reason for repeating is written in a source comment. If there are several devices for the same pipeline, the intent is to create one handler per device to handle them.
+According to the source comment, the loop repeats so that it can create one handler per device when there are several devices for the same pipeline.
 
 ### <a id="d1-fig-match-loop"></a>Retry or exit based on the match() result
 
 There is no upper limit on the number of iterations.
 
-When match() returns true, a new handler is created and tried again. The loop ends when it returns false. There is no limit on the number of iterations.
+When `match()` returns `true`, a new handler is created and tried again. The loop ends when it returns `false`. There is no limit on the number of iterations.
 
-> Retry or exit based on the match() result  
+> Retry or exit based on the `match()` result  
 > Factory · A / Create new handler  
 > Factory selected  
 > Call  
 > handler · B / match decision  
 > Created  
-> true  
+> `true`  
 > Go to C  
-> false  
+> `false`  
 > Go to D  
 > Manager · C / Success log  
-> true  
+> `true`  
 > Try again  
 > Back to A  
 > Manager · D / End repetition  
-> false  
+> `false`  
 > v1 · Factory · Create new handler  
 > v1 → v2 · Call  
 > v2 · handler · match decision  
-> v2 → v3 · true  
-> v2 → v4 · false  
+> v2 → v3 · `true`  
+> v2 → v4 · `false`  
 > v3 · Manager · Success log  
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
@@ -263,9 +263,9 @@ Also, if initialization of the first candidate fails and the result is `false`, 
 
 ## Device search conditions
 
-The acquireMediaDevice() function used by a handler's match() finds a device through DeviceEnumerator::search() and then attempts to acquire it. The search uses busy() to skip devices already acquired and returns the first device matching the DeviceMatch.
+The `acquireMediaDevice()` function used by a handler's `match()` finds a device through `DeviceEnumerator::search()` and then attempts to acquire it. The search uses `busy()` to skip devices already acquired and returns the first device matching the DeviceMatch.
 
-The driver name must match, and each entity specified by an exact name must have both a matching name and a device node. The acquireMediaDevice() function returns nullptr if there is no search candidate or acquisition fails after the search.
+The driver name must match, and each entity specified by an exact name must have both a matching name and a device node. The `acquireMediaDevice()` function returns `nullptr` if there is no search candidate or acquisition fails after the search.
 
 `DeviceMatch::match()` decides in the following order.
 
@@ -276,7 +276,7 @@ The driver name must match, and each entity specified by an exact name must have
 
 ### Branches for busy, driver and entity checks
 
-If there are no more candidates, the search result is nullptr.
+If there are no more candidates, the search result is `nullptr`.
 
 > Branches for busy, driver and entity checks  
 > Enumerator · Check  
@@ -446,9 +446,9 @@ Common initialization includes checking the revision, opening nodes, and initial
 > Initialization succeeded  
 > No success  
 > One or more  
-> Return true  
+> Return `true`  
 > At least 1 creation succeeded  
-> Return false  
+> Return `false`  
 > Failure condition  
 > v1 · RkISP1 · Device reservation  
 > v1 → v5 · Failure  
@@ -459,8 +459,8 @@ Common initialization includes checking the revision, opening nodes, and initial
 > v3 · RkISP1 · Create per sensor  
 > v3 → v5 · No success  
 > v3 → v4 · One or more  
-> v4 · RkISP1 · Return true  
-> v5 · RkISP1 · Return false
+> v4 · RkISP1 · Return `true`  
+> v5 · RkISP1 · Return `false`
 
 A self path being **absence** is not a failure. DW100, the hardware that corrects warping in the video, is not a required condition either.
 
@@ -535,11 +535,11 @@ If the ID is a duplicate, `addCamera()` only logs an error and returns.
 
 The return type of this function is `void`, so the handler cannot know about a rejection. Even if rejected, `createCamera()` can return 0 and `match()` can be `true`.
 
-The rejected camera was created on the manager thread. So when the last reference disappears, it is deleted immediately without deferring the deletion, and the handler reference held by the camera is released with it.
+The rejected camera was created on the manager thread, so it is deleted immediately when the last reference disappears. The handler reference held by the camera is released as well.
 
 If all of one handler's cameras are rejected, no camera holds on to that handler anymore. The device is then returned when that loop iteration ends, and the next handler can claim the same device again.
 
-In this case, the same process could possibly repeat endlessly. However, the result may differ if a derived handler keeps another strong reference. A strong reference is a reference that keeps its target alive.
+In this case, the same process could repeat endlessly. However, the result may differ if a derived handler keeps another strong reference. A strong reference keeps its target alive.
 
 ## Object lifetime and deferred deletion
 
@@ -635,7 +635,7 @@ The manager and application strongly reference the Camera, the Camera strongly r
 
 A camera that still has external references is not deleted even by this procedure.
 
-When a device is disconnected, the handler's disconnect() notifies its registered cameras of the disconnection.
+When a device is disconnected, the handler's `disconnect()` notifies its registered cameras of the disconnection.
 
 ## Coverage of duplicate ID, device initialization and hotplug tests
 

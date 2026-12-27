@@ -38,11 +38,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-If an existing Handler can take on the target device, set the names and order to try with LIBCAMERA_PIPELINES_MATCH_LIST or pipelines_match_list in the configuration file. When a list is present, Handlers not on it are not tried.
+If an existing Handler can take on the target device, set the names and order to try with LIBCAMERA_PIPELINES_MATCH_LIST or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
 
-If no handler can take the device on, implement match() in a class derived from libcamera's PipelineHandler and register it with REGISTER_PIPELINE_HANDLER.
+If no handler can take the device on, implement `match()` in a class derived from libcamera's `PipelineHandler` and register it with `REGISTER_PIPELINE_HANDLER`.
 
-match() must find and acquire the required Media Device and return true if camera setup succeeds, or false if there is nothing more to take on or setup fails. After a true result, matching is tried again with a new Handler object.
+`match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
 For the first check, enable debug logging for the Camera category with LIBCAMERA_LOG_LEVELS=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
 
@@ -54,7 +54,7 @@ For the first check, enable debug logging for the Camera category with LIBCAMERA
 
 Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
 
-A vendor handler must inherit from PipelineHandler and be registered with a name using REGISTER_PIPELINE_HANDLER to be considered for matching. Registration adds a factory that creates the handler to the list.
+A vendor handler must inherit from `PipelineHandler` and be registered with a name using `REGISTER_PIPELINE_HANDLER` to be considered for matching. Registration adds a factory that creates the handler to the list.
 
 ### Build inclusion, registration name and camera ID checks
 
@@ -71,21 +71,21 @@ The code does not check whether names collide, so the vendor must manage this.
 
 ### The true and false return contract of match()
 
-The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.
+The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until `false` is returned.
 
-To succeed and return true, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
+To succeed and return `true`, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
 
-If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
+If it could not create a camera, it must return `false`. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
 
 ### True returns that can prolong retries indefinitely
 
-- If it returns true without reserving a device, the next handler may return true again under the same conditions.
-- If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
+- If it returns `true` without reserving a device, the next handler may return `true` again under the same conditions.
+- If it returns `true` without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
 - The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
 
 ### Failure and success returns in the RkISP1 handler
 
-The RkISP1 handler returns false if it cannot acquire a matching device, verify its hardware revision, or initialize its device nodes. It attempts to create a camera for each sensor, which receives light and produces image data, and returns true if it creates at least one.
+`PipelineHandlerRkISP1::match` first acquires a matching device, checks its hardware revision, and initializes the device nodes and output paths. It returns `false` if any of these steps fails. After initialization, it attempts to create a camera for each connected sensor and returns `true` if it creates at least one. A sensor receives light and produces image data.
 
 ## Attempt scope set by the preference list
 
@@ -97,9 +97,9 @@ In the normal case, either no list is used, or the list contains the registered 
 
 ### <a id="d1-fig-preferred-list"></a>Factory iteration by list presence and return value
 
-If there is a list, only the names in the list are tried. On either path, match() must return false to move on to the next target.
+If there is a list, only the names in the list are tried. On either path, `match()` must return `false` to move on to the next target.
 
-If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when match() returns false.
+If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when `match()` returns `false`.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
@@ -123,13 +123,13 @@ If a list exists, only its names are tried and unknown names are skipped. The se
 > No factories left  
 > Go to E  
 > D / Create a new handler with the selected factory, then call  
-> match().  
+> `match()`.  
 > Factory selection  
-> Repeat if true  
+> Repeat if `true`  
 > Back to D  
-> false, list exists  
+> `false`, list exists  
 > Back to B  
-> false, no list  
+> `false`, no list  
 > Back to C  
 > E / End the search.  
 > No targets left  
@@ -143,10 +143,10 @@ If a list exists, only its names are tried and unknown names are skipped. The se
 > v3 · Manager · Pick the next registered factory.  
 > v3 → v4 · Factory present  
 > v3 → v5 · No factories left  
-> v4 · Manager · Create a new handler with the selected factory, then call match().  
-> v4 → v4 · Repeat if true  
-> v4 → v2 · false, list exists  
-> v4 → v3 · false, no list  
+> v4 · Manager · Create a new handler with the selected factory, then call `match()`.  
+> v4 → v4 · Repeat if `true`  
+> v4 → v2 · `false`, list exists  
+> v4 → v3 · `false`, no list  
 > v5 · Manager · End the search.
 
 ### Environment variable and configuration file lookup
@@ -352,7 +352,7 @@ The first column of the table below is the value to check, and the second column
 | Link state | Two flags of a link between devices |
 | Actual Format | Code, size, and color space read back from each pad |
 
-The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
+The required path must be connected and the formats must match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
 
 ### Color space omitted from format propagation checks
 
@@ -400,7 +400,7 @@ Check in the following order.
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
 
-Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the flags() cache, then check how the handler resets links.
+Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the `flags()` cache, then check how the handler resets links.
 
 > Kernel query, cache check, recovery review  
 > UML / Activity  
@@ -413,7 +413,7 @@ Check the failed step and return value, then query the links, routes and formats
 > Failed step identified  
 > \[Compare cache\]  
 > Developer · Compare queried link state with  
-> flags() cache  
+> `flags()` cache  
 > Actual device state known  
 > \[Review recovery method\]  
 > Developer · Check how handler resets links  
@@ -422,7 +422,7 @@ Check the failed step and return value, then query the links, routes and formats
 > v1 → v2 · Re-query device  
 > v2 · Developer · Re-query links, routes and formats from kernel  
 > v2 → v3 · Compare cache  
-> v3 · Developer · Compare queried link state with flags() cache  
+> v3 · Developer · Compare queried link state with `flags()` cache  
 > v3 → v4 · Review recovery method  
 > v4 · Developer · Check how handler resets links
 
@@ -452,4 +452,4 @@ On your own company's board, you should make each of the following three a separ
 
 The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
 
-If `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
+If `configure` fails, the state of the camera object is not updated. Even if the previous state was `Configured`, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.

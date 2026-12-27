@@ -7,11 +7,11 @@ English translation · human review pending. Review states below refer to the Ko
 You may receive a candidate configuration for preview, change one size, apply it and have it rejected. A candidate is not a finalized configuration but a starting point for validation.
 
 <details open>
-<summary>Terms in this document: Stream, StreamRole, CameraConfiguration, Raw, and 23 more</summary>
+<summary>Terms in this document: Stream, StreamRole, `CameraConfiguration`, Raw, and 23 more</summary>
 
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
-- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
+- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -34,16 +34,16 @@ You may receive a candidate configuration for preview, change one size, apply it
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
-- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
+- **`FrameMetadata`**: `FrameMetadata` holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the `FrameMetadata` status too.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-Camera::generateConfiguration() takes a list of StreamRole values expressing the intended uses and returns a CameraConfiguration candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with validate().
+`Camera::generateConfiguration()` takes a list of StreamRole values expressing the intended uses and returns a `CameraConfiguration` candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with `validate()`.
 
-The result of validate() is Valid if the configuration can be used as is, Adjusted if values have changed, or Invalid if it cannot be configured. Camera::configure() validates the configuration again and passes it to the Handler only if the result is Valid.
+The result of `validate()` is `Valid` if the configuration can be used as is, `Adjusted` if values have changed, or `Invalid` if it cannot be configured. `Camera::configure()` validates the configuration again and passes it to the Handler only if the result is `Valid`.
 
 Camera handles state checks, while the device-specific Handler handles output combinations and path assignment. Look for the cause of a rejection in these two stages separately.
 
@@ -84,7 +84,7 @@ configure(): apply the validated configuration to the device
 Start capture and put requests in the queue
 ```
 
-Here, a request is a unit of work that asks the camera to capture an image. A queue is a list where work waits to be processed in the order it was put in.
+A request is a unit of work that asks the camera to capture an image. A queue is a list where work waits to be processed in the order it was put in.
 
 The step of obtaining the right to use is called acquisition. The `acquire()` function handles this step. A camera appearing in the list does not mean it has been acquired.
 
@@ -100,7 +100,7 @@ The step of obtaining the right to use is called acquisition. The `acquire()` fu
 
 ### Camera prechecks and handler candidate generation
 
-Camera's generateConfiguration() checks the camera state and then returns nullptr if the number of roles exceeds the size of streams(). The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.
+Camera's `generateConfiguration()` checks the camera state and then returns `nullptr` if the number of roles exceeds the size of `streams()`. The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.
 
 `rkisp1` and `imx8-isi` call `validate()` internally after creating the candidate, and discard the returned status. So the returned object may already have adjustments applied. An object that is `Invalid` may also be returned.
 
@@ -135,13 +135,13 @@ With stream options there is one role list, and Raw is not retried.
 > Go to F  
 > cam · D / Apply options, validate  
 > Accepted candidate only  
-> Valid or Adjusted allowed  
+> `Valid` or `Adjusted` allowed  
 > Go to E  
-> Apply failure, Invalid, strict  
-> Adjusted  
+> Apply failure, `Invalid`, strict  
+> `Adjusted`  
 > Go to F  
 > cam · E / Keep configuration  
-> Valid or allowed Adjusted  
+> `Valid` or allowed `Adjusted`  
 > cam · F / Stop  
 > No candidate or rejected  
 > v1 · cam · Decide role lists  
@@ -153,8 +153,8 @@ With stream options there is one role list, and Raw is not retried.
 > v3 → v4 · Count matches  
 > v3 → v6 · No lists left  
 > v4 · cam · Apply options, validate  
-> v4 → v5 · Valid or Adjusted allowed  
-> v4 → v6 · Apply failure, Invalid, strict Adjusted  
+> v4 → v5 · `Valid` or `Adjusted` allowed  
+> v4 → v6 · Apply failure, `Invalid`, strict `Adjusted`  
 > v5 · cam · Keep configuration  
 > v6 · cam · Stop
 
@@ -164,9 +164,9 @@ Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration,
 
 Specifying only a size still counts as having a stream option. In this case, `Raw` is not tried again. If you need Raw, you must specify `raw` directly in the role.
 
-Adjustments already made during the handler's internal validation may not appear again as Adjusted during validation by cam. Therefore, even if --strict-formats passes, compare the pixelFormat and size of each entry with the original request.
+Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if --strict-formats passes, compare the pixelFormat and size of each entry with the original request.
 
-For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is true for a candidate with Raw in a processed video role.
+For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is `true` for a candidate with Raw in a processed video role.
 
 `cam` may also be built to support the display output option `--display`. With this option, it allows only one `Viewfinder` stream.
 
@@ -198,25 +198,25 @@ If revalidation passes, the handler configures the hardware. After the handler s
 
 ### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
-Adjusted is subject to review in the application's validate, but is rejected in configure.
+`Adjusted` is subject to review in the application's validate, but is rejected in configure.
 
-Camera validates again in configure() and accepts only Valid. It returns an error if revalidation returns Adjusted or Invalid.
+Camera validates again in `configure()` and accepts only `Valid`. It returns an error if revalidation returns `Adjusted` or `Invalid`.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
 > Acquired camera  
 > State check  
 > Camera · B / Check state  
-> Acquired or Configured  
+> Acquired or `Configured`  
 > Allowed state  
 > Go to C  
-> EACCES or ENODEV  
+> `EACCES` or `ENODEV`  
 > Go to F  
 > Camera · C / Revalidate  
-> Only Valid passes  
-> Valid  
+> Only `Valid` passes  
+> `Valid`  
 > Go to D  
-> Adjusted or Invalid  
+> `Adjusted` or `Invalid`  
 > Go to F  
 > handler · D / Configure hardware  
 > Revalidation passed  
@@ -232,10 +232,10 @@ Camera validates again in configure() and accepts only Valid. It returns an erro
 > v1 → v2 · State check  
 > v2 · Camera · Check state  
 > v2 → v3 · Allowed state  
-> v2 → v6 · EACCES or ENODEV  
+> v2 → v6 · `EACCES` or `ENODEV`  
 > v3 · Camera · Revalidate  
-> v3 → v4 · Valid  
-> v3 → v6 · Adjusted or Invalid  
+> v3 → v4 · `Valid`  
+> v3 → v6 · `Adjusted` or `Invalid`  
 > v4 · handler · Configure hardware  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
@@ -337,7 +337,7 @@ If there are two entries and the first fits both paths, the second entry is eval
 > Acceptable  
 > Next entry exists  
 > Back to C  
-> F / Return Invalid  
+> F / Return `Invalid`  
 > Reject all remaining paths  
 > v1 · validate · Count and Raw cleanup  
 > v1 → v2 · Remaining entries  
@@ -351,7 +351,7 @@ If there are two entries and the first fits both paths, the second entry is eval
 > v4 → v6 · Reject all  
 > v5 · validate · Path fixed  
 > v5 → v3 · Next entry exists  
-> v6 · validate · Return Invalid
+> v6 · validate · Return `Invalid`
 
 ### Adjustment checks with a dewarper
 
@@ -405,7 +405,7 @@ A media bus code is a value that represents the data Format exchanged between th
 
 | Item | First entry is Raw (`validateRaw`) | First entry is processed video (`validateYuv`) |
 | --- | --- | --- |
-| First entry check | Adjusted to a supported Raw format; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
+| First entry check | `Adjusted` to a supported Raw format; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
 | Format of other entries | All take the first entry's Raw format | Raw and unsupported formats become `YUYV`; supported processed formats are kept |
 | Size | The first entry's size is fitted to the limit, then all are set to the same size | Each entry is fitted to the limit separately |
 
@@ -446,9 +446,9 @@ The order of entries determines whether the Raw path or the processed-image path
 > Go to E  
 > No size  
 > Go to F  
-> validate · E / Valid or Adjusted  
+> validate · E / `Valid` or `Adjusted`  
 > Suitable size exists  
-> validate · F / Return Invalid  
+> validate · F / Return `Invalid`  
 > No code or size  
 > v1 · validate · Count and width limits  
 > v1 → v2 · First entry Raw  
@@ -462,8 +462,8 @@ The order of entries determines whether the Raw path or the processed-image path
 > v4 · validate · Search sensor sizes  
 > v4 → v5 · Size exists  
 > v4 → v6 · No size  
-> v5 · validate · Valid or Adjusted  
-> v6 · validate · Return Invalid
+> v5 · validate · `Valid` or `Adjusted`  
+> v6 · validate · Return `Invalid`
 
 ### The 2048 width limit and Raw candidate fallback
 
@@ -517,9 +517,9 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > Platform checks passed  
 > Format try failed  
 > Success  
-> validate · Valid or Adjusted  
+> validate · `Valid` or `Adjusted`  
 > Try succeeded  
-> validate · Invalid  
+> validate · `Invalid`  
 > Check failed  
 > v1 · validate · Basic checks  
 > v1 → v6 · Empty or invalid configuration  
@@ -533,8 +533,8 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > v4 · validate · Try device format  
 > v4 → v6 · Format try failed  
 > v4 → v5 · Success  
-> v5 · validate · Valid or Adjusted  
-> v6 · validate · Invalid
+> v5 · validate · `Valid` or `Adjusted`  
+> v6 · validate · `Invalid`
 
 ### Unvalidated candidates and role-specific buffer defaults
 
@@ -661,7 +661,7 @@ The limit check comes before the held-request check, and the queueing limit is a
 > cam · C / Emit captureDone  
 > Completion count reaches limit  
 > sink · D / Hold request  
-> Limit not reached, returns false  
+> Limit not reached, returns `false`  
 > sinkRelease  
 > cam · E / Attempt reuse and queueing  
 > Immediately or on sinkRelease  
@@ -774,14 +774,14 @@ For a role combination that received no candidate, capture behavior is not verif
 
 ### Viewfinder–Raw and concurrent camera verification
 
-Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture from both cameras in the app. When the app receives a requestCompleted notification from either camera, check that the corresponding request status is Request::RequestComplete. For each camera, check that the frame status of every buffer is FrameMetadata::FrameSuccess.
+Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture from both cameras in the app. When the app receives a `requestCompleted` notification from either camera, check that the corresponding request status is `Request::RequestComplete`. For each camera, check that every buffer has a frame status of `FrameMetadata::FrameSuccess`.
 
 1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
 2. Build the same combination by hand and compare the results of `validate()` and `configure()`.
 
 ### From candidate request to manual comparison
 
-This is the test plan for the success scenario in which the app directly requests Viewfinder and Raw and receives a candidate. The purpose is to compare the request with the result. If there is no candidate, run a separate test that builds the configuration by hand.
+In the success scenario, where the app directly requests Viewfinder and Raw and receives a candidate, compare the app's request with the actual result. If there is no candidate, run a separate test that builds the configuration by hand.
 
 > From candidate request to manual comparison  
 > UML / Activity  
@@ -797,9 +797,9 @@ This is the test plan for the success scenario in which the app directly request
 > Set the requested values to compare in the entries  
 > \[After building the configuration\]  
 > Test app · Compare the validate result  
-> In the success case, Valid with requested values  
+> In the success case, `Valid` with requested values  
 > kept  
-> \[When the result is Valid\]  
+> \[When the result is `Valid`\]  
 > Test app · Compare the configure result  
 > Check for a return of 0 and compare applied values  
 > with the request  
@@ -810,7 +810,7 @@ This is the test plan for the success scenario in which the app directly request
 > v3 · Test app · Build the same combination directly  
 > v3 → v4 · After building the configuration  
 > v4 · Test app · Compare the validate result  
-> v4 → v5 · When the result is Valid  
+> v4 → v5 · When the result is `Valid`  
 > v5 · Test app · Compare the configure result
 
 ## Impact and regression tests for rkisp1 cleanup changes

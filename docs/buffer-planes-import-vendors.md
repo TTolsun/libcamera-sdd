@@ -2,11 +2,11 @@
 
 화면 장치가 아직 읽고 있는 버퍼를 카메라에 다시 넘기려면 먼저 끝났다는 신호를 기다려야 합니다. 두 버퍼 가운데 한쪽 신호만 도착한 채 시간이 만료되면 Request는 취소되지만 버퍼마다 남는 Fence는 다릅니다.
 
-앱은 외부에서 할당한 버퍼를 제공하거나 FrameBufferAllocator를 사용할 수 있습니다. 플레인별 fd, 오프셋, length가 장치 포맷에 맞는지 공급사와 확인해야 합니다.
+앱은 외부에서 할당한 버퍼를 제공하거나 `FrameBufferAllocator`를 사용할 수 있습니다. 플레인별 fd, 오프셋, length가 장치 포맷에 맞는지 공급사와 확인해야 합니다.
 
-Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence의 책임이 버퍼로 옮겨집니다. Fence를 이름 있는 변수로 전달하고 반환값과 변수의 상태를 확인해 주십시오.
+`Request::addBuffer()`가 0을 반환하고 Fence가 유효할 때만 Fence의 책임이 버퍼로 옮겨집니다. Fence를 이름 있는 변수로 전달하고 반환값과 변수의 상태를 확인해 주십시오.
 
-300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 대기가 만료되면 Request 완료 뒤 모든 버퍼에서 releaseFence()를 확인하고 남은 Fence를 처리한 다음, 앞선 사용이 끝났는지 확인하고 버퍼를 다시 사용해야 합니다.
+300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 대기가 만료되면 Request 완료 뒤 모든 버퍼에서 `releaseFence()`를 확인하고 남은 Fence를 처리한 다음, 앞선 사용이 끝났는지 확인하고 버퍼를 다시 사용해야 합니다.
 
 [카메라 발견부터 촬영 시작까지 · 촬영 시작](index.md#fig-discovery) · [큐 등록에 필요한 버퍼 확보와 스트림 시작](#fig-vendor-first-frame)
 {: .chapter-route}
@@ -23,9 +23,9 @@ Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence의 책
 
 설정에 성공하면 포맷과 크기, 버퍼 개수가 정해집니다. 영상을 담을 메모리까지 장치에 전달된 것은 아니므로 설정에 성공해도 첫 프레임이 도착하지 않을 수 있습니다.
 
-StreamConfiguration은 버퍼 개수인 bufferCount, 한 줄의 바이트 간격인 Stride, 프레임 크기인 frameSize를 담습니다.
+`StreamConfiguration`은 버퍼 개수인 bufferCount, 한 줄의 바이트 간격인 Stride, 프레임 크기인 frameSize를 담습니다.
 
-실제 메모리는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 플레인에는 메모리 번호 fd, 시작 위치 오프셋, 구간 길이 length가 있습니다.
+실제 메모리는 별도의 `FrameBuffer`가 가리키며, 영상 데이터를 나눈 각 플레인에는 메모리 번호 fd, 시작 위치 오프셋, 구간 길이 length가 있습니다.
 
 ### UVC의 슬롯 준비, 스트림 시작, 큐 등록 {#vendor-first-frame-part-2}
 
@@ -47,16 +47,16 @@ UVC 카메라는 `UVC Handler`가 맡습니다. 핸들러는 장치 종류에 �
 
 ~~~mermaid
 flowchart TB
-  v1["Application · 설정 적용"]
-  v2["Buffer 공급자 · Buffer 확보"]
-  v3["UVC Handler · 가져오기 Slot 준비"]
-  v4["video 장치 · Stream 시작"]
-  v5["UVC Handler · fd 전달과 Queue 등록"]
-  v1 -->|"Format 확정"| v2
+  v1["앱 · 설정 적용"]
+  v2["버퍼 공급자 · 버퍼 확보"]
+  v3["UVC 핸들러 · 가져오기 슬롯 준비"]
+  v4["영상 장치 · 스트림 시작"]
+  v5["UVC 핸들러 · fd 전달과 큐 등록"]
+  v1 -->|"포맷 확정"| v2
   v1 -->|"설정 성공"| v3
   v3 -->|"성공"| v4
   v4 -->|"성공"| v5
-  v2 -->|"Buffer 필요"| v5
+  v2 -->|"버퍼 필요"| v5
 ~~~
 
 ### 단계별 반환값과 오류 로그 {#vendor-first-frame-part-3}
@@ -100,11 +100,11 @@ Request는 영상 캡처에 사용할 버퍼와 제어 값을 담은 작업 단�
 
 ~~~mermaid
 flowchart TB
-  v1["Plane 0 · Offset 0"]
-  v2["틈 · Offset 307200"]
-  v3["Plane 1 · Offset 311296"]
-  v1 -->|"Memory에서 인접"| v2
-  v2 -->|"Memory에서 인접"| v3
+  v1["플레인 0 · 오프셋 0"]
+  v2["틈 · 오프셋 307200"]
+  v3["플레인 1 · 오프셋 311296"]
+  v1 -->|"메모리에서 인접"| v2
+  v2 -->|"메모리에서 인접"| v3
 ~~~
 
 ### V4L2 플레인 수에 따른 검사와 오프셋 전달 한계 {#vendor-plane-layout-part-2}
@@ -208,14 +208,14 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 
 ~~~mermaid
 flowchart TB
-  v1["UVC Buffer 수명주기 · 실패 지점 판별"]
-  v2["UVC Buffer 수명주기 · 해제 호출 없이 반환, 기존 Cache나 DMABUF 잔존"]
-  v3["UVC Buffer 수명주기 · Cache 해제와 방식 유지"]
-  v4["UVC Buffer 수명주기 · Index 반환과 Cache 유지"]
-  v5["UVC Buffer 수명주기 · Cache 해제, Queue 기록 잔존, 취소 통지 없음"]
+  v1["UVC 버퍼 수명주기 · 실패 지점 판별"]
+  v2["UVC 버퍼 수명주기 · 해제 호출 없이 반환, 기존 캐시나 DMABUF 잔존"]
+  v3["UVC 버퍼 수명주기 · 캐시 해제와 방식 유지"]
+  v4["UVC 버퍼 수명주기 · 인덱스 반환과 캐시 유지"]
+  v5["UVC 버퍼 수명주기 · 캐시 해제, 큐 기록 잔존, 취소 통지 없음"]
   v1 -->|"가져오기"| v2
   v1 -->|"시작"| v3
-  v1 -->|"Queue 등록"| v4
+  v1 -->|"큐 등록"| v4
   v1 -->|"정지"| v5
 ~~~
 
@@ -250,7 +250,7 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 3. 할당, 가져오기, 시작, 큐 등록, 정지의 반환값과 오류 로그
 4. 완료 버퍼의 `status`, `sequence`, `timestamp`, `bytesused`
 
-실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. 큐 등록이 실패한 경우 버퍼는 Request 완료 통지인 requestCompleted를 받은 뒤에 회수합니다.
+실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. 큐 등록이 실패한 경우 버퍼는 Request 완료 통지인 `requestCompleted`를 받은 뒤에 회수합니다.
 
 시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.
 
@@ -295,7 +295,7 @@ Request는 촬영에 사용할 버퍼와 제어 값을 담아 카메라에 넣�
 
 ### 등록 실패나 무효 Fence의 호출자 잔류 {#vendor-fence-responsibility-part-5}
 
-std::move()는 C++에서 이동을 허용하는 표현이지만 그 자체로 이동하지는 않습니다. 이름 있는 Fence 변수를 넘겼다면 등록 실패 뒤에도 호출자가 그 Fence를 갖고 있습니다. 등록에 성공해도 Fence가 유효하지 않으면 이동하지 않으므로 반환값과 Fence의 유효성을 함께 확인합니다.
+`std::move()`는 C++에서 이동을 허용하는 표현이지만 그 자체로 이동하지는 않습니다. 이름 있는 Fence 변수를 넘겼다면 등록 실패 뒤에도 호출자가 그 Fence를 갖고 있습니다. 등록에 성공해도 Fence가 유효하지 않으면 이동하지 않으므로 반환값과 Fence의 유효성을 함께 확인합니다.
 
 반환값이 `0`이어도 Fence가 null이거나 유효하지 않으면 버퍼로 옮겨지지 않습니다.
 
@@ -303,11 +303,11 @@ std::move()는 C++에서 이동을 허용하는 표현이지만 그 자체로 �
 
 등록 호출에서 Fence의 소유권, 곧 Fence를 정리할 책임이 옮겨지는 조건을 설명합니다.
 
-Request::addBuffer()가 성공하고 Fence도 유효할 때만 버퍼가 Fence를 맡습니다. 실패하면 호출자는 보관한 Fence를 다시 사용하거나 정리할 수 있습니다.
+`Request::addBuffer()`가 성공하고 Fence도 유효할 때만 버퍼가 Fence를 맡습니다. 실패하면 호출자는 보관한 Fence를 다시 사용하거나 정리할 수 있습니다.
 
 ### Fence 전달과 버퍼 포인터의 계약 조건 {#vendor-registration-contract-part-1}
 
-앱을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 권장합니다. 아래의 스트림은 카메라가 영상을 내보내는 출력 하나를 뜻하고, 포인터는 객체를 가리키는 값을 뜻합니다.
+앱 연동 규칙에 다음 조건을 넣기를 권장합니다. 스트림은 카메라가 영상을 내보내는 출력 하나이며, 포인터는 객체를 가리키는 값입니다.
 
 - 호출자는 Fence를 이름 있는 변수에 보관한 뒤 넘깁니다.
 - 호출자는 반환값을 확인하고, 변수가 비었는지도 확인합니다.
@@ -331,10 +331,10 @@ Fence의 책임자는 반환값과 전달 형태에 따라 갈립니다.
 
 ~~~mermaid
 flowchart TB
-  v1["Application · Fence 등록 요청"]
-  v2["Buffer · Fence 소유"]
-  v3["Application · Fence 유지"]
-  v4["임시 Object · 파괴와 fd 닫힘"]
+  v1["앱 · Fence 등록 요청"]
+  v2["버퍼 · Fence 소유"]
+  v3["앱 · Fence 유지"]
+  v4["임시 객체 · 파괴와 fd 닫힘"]
   v1 -->|"등록 성공"| v2
   v1 -->|"실패, 이름 보관"| v3
   v1 -->|"실패, 임시 전달"| v4
@@ -342,7 +342,7 @@ flowchart TB
 
 ### fd 번호에 한정된 Fence 유효성 검사 {#vendor-registration-contract-part-4}
 
-여기서 "유효하다"는 fd 번호가 0 이상이라는 뜻일 뿐입니다. 이 검사는 fd의 실제 열림 상태와 Fence로 쓸 수 있는 종류를 확인하지 않습니다.
+"유효하다"는 fd 번호가 0 이상이라는 뜻일 뿐입니다. 이 검사는 fd가 실제로 열려 있는지, Fence로 쓸 수 있는 종류인지 확인하지 않습니다.
 
 따라서 Fence를 생성하는 쪽은 열려 있고 Fence로 쓸 수 있는 fd를 넘기도록 보장해야 합니다.
 
@@ -371,9 +371,9 @@ Request 하나의 타이머가 모든 Fence의 대기를 제한합니다.
 
 ~~~mermaid
 flowchart TB
-  v1["Library · Fence 대기 시작"]
-  v2["Library · 장치 제출 대상"]
-  v3["Library · Request 취소 처리"]
+  v1["라이브러리 · Fence 대기 시작"]
+  v2["라이브러리 · 장치 제출 대상"]
+  v3["라이브러리 · Request 취소 처리"]
   v1 -->|"모든 신호 도착"| v2
   v1 -->|"일부 신호 없음"| v3
 ~~~
@@ -414,13 +414,13 @@ Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 
 
 ~~~mermaid
 flowchart TB
-  v1["Library · A Fence 닫기"]
-  v2["Library · 두 Buffer 취소"]
-  v3["Application · A 회수 결과 null"]
-  v4["Application · B Fence 회수"]
+  v1["라이브러리 · A Fence 닫기"]
+  v2["라이브러리 · 두 버퍼 취소"]
+  v3["앱 · A 회수 결과 null"]
+  v4["앱 · B Fence 회수"]
   v1 -->|"300ms 만료"| v2
-  v2 -->|"Buffer A 확인"| v3
-  v2 -->|"Buffer B 확인"| v4
+  v2 -->|"버퍼 A 확인"| v3
+  v2 -->|"버퍼 B 확인"| v4
 ~~~
 
 ### Fence 신호와 버퍼·Request 완료의 구분 {#vendor-partial-signal-part-1}
@@ -455,10 +455,10 @@ Fence 신호는 버퍼 완료가 아닙니다. 신호는 장치에 제출할 준
 
 ~~~mermaid
 flowchart TB
-  v1["Application · 취소 완료 확인"]
-  v2["Application · releaseFence 회수"]
-  v3["Application · 처리 방법 결정"]
-  v4["Application · 빈 Request에 재등록"]
+  v1["앱 · 취소 완료 확인"]
+  v2["앱 · releaseFence 회수"]
+  v3["앱 · 처리 방법 결정"]
+  v4["앱 · 빈 Request에 재등록"]
   v1 -->|"완료 뒤"| v2
   v2 -->|"소유권 확보"| v3
   v3 -->|"대기 방법 확정"| v4
@@ -478,7 +478,7 @@ flowchart TB
 
 ### -EEXIST로 거절되는 재등록 조건 {#vendor-recovery-part-3}
 
-버퍼를 다시 등록할 때 -EEXIST 오류가 나면 버퍼에 이전 Fence가 남아 있는지 확인합니다. 이전 Fence를 회수했더라도 요청에 같은 스트림의 버퍼가 이미 등록되어 있다면 같은 오류가 반환됩니다.
+버퍼를 다시 등록할 때 `-EEXIST` 오류가 나면 버퍼에 이전 Fence가 남아 있는지 확인합니다. 이전 Fence를 회수했더라도 요청에 같은 스트림의 버퍼가 이미 등록되어 있다면 같은 오류가 반환됩니다.
 
 ### Fence 사용 Request의 재사용 조건 {#vendor-recovery-part-4}
 

@@ -2,32 +2,32 @@
 
 검토용 문서
 
-완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 addBuffer()가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
+완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 `addBuffer()`가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
 
 <details open>
-<summary>이 문서의 용어: Fence, 버퍼, Request, FrameBuffer 외 7개</summary>
+<summary>이 문서의 용어: Fence, 버퍼, Request, `FrameBuffer` 외 7개</summary>
 
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **`FrameBuffer`**: `FrameBuffer`는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 객체입니다.
-- **std::unique_ptr**: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
+- **`std::unique_ptr`**: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-Request::addBuffer()는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 FrameBuffer로 옮깁니다. PipelineHandler::queueRequest()는 Request를 큐에 넣고 prepare()를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
+`Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
 
-Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
+`Request::addBuffer()`가 `-EEXIST`로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
 
-만료나 취소 뒤 버퍼에 남은 Fence는 releaseFence()로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
+만료나 취소 뒤 버퍼에 남은 Fence는 `releaseFence()`로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
 
 [설정과 Request 객체의 참조와 수명 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [신호와 만료의 완료 경로](#d1-fig-dev-signal-cancel)
 
@@ -35,7 +35,7 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 ## Fence를 둘러싼 객체와 정상 흐름
 
-libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
+libcamera에서 `FrameBuffer`는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
 
 장치별 처리를 맡는 파이프라인 핸들러는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
 
@@ -86,10 +86,10 @@ flowchart TB
   v1["Request · 입력 검사"]
   v2["Request · EINVAL 반환"]
   v3["Request · EEXIST 반환"]
-  v4["Request · Buffer 등록"]
+  v4["Request · 버퍼 등록"]
   v5["FrameBuffer · Fence 소유와 0 반환"]
   v6["Request · 이동 없이 0 반환"]
-  v1 -->|"Stream 없음"| v2
+  v1 -->|"스트림 없음"| v2
   v1 -->|"기존 항목 있음"| v3
   v1 -->|"검사 통과"| v4
   v4 -->|"isValid 참"| v5
@@ -186,13 +186,13 @@ Fence 신호는 `pending_`의 버퍼 수를 줄이지 않습니다. 버퍼 완�
 
 만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다.
 
-만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 Request의 큐 차례가 오면 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.
+만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 Request의 큐 차례가 오면 장치 제출을 생략하고 `RequestCancelled`를 확정하므로 두 시점은 다를 수 있습니다.
 
 ```mermaid
 flowchart TB
   v1["Request · Fence 감시"]
   v2["Request · Fence 닫기와 prepared"]
-  v3["Request · Buffer 취소와 prepared"]
+  v3["Request · 버퍼 취소와 prepared"]
   v4["PipelineHandler · RequestCancelled 확정"]
   v1 -->|"마지막 신호"| v2
   v1 -->|"만료"| v3
@@ -227,22 +227,22 @@ flowchart TB
 
 ### 재사용 방식
 
-완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
+완료된 Request를 초기화하는 기본 `reuse()`는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 `addBuffer()`로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
 
-ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 prepare()에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+`ReuseBuffers`를 선택하면 `addBuffer()` 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 `prepare()`에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 `ReuseBuffers`를 쓰지 않도록 명시합니다.
 
 ### 재사용 방식별 Fence 검사
 
-ReuseBuffers는 addBuffer의 잔존 Fence 검사를 거치지 않습니다.
+`ReuseBuffers`는 `addBuffer`의 잔존 Fence 검사를 거치지 않습니다.
 
 ```mermaid
 flowchart TB
-  v1["Application · reuse 선택"]
-  v2["Application · 회수 뒤 addBuffer"]
-  v3["Request · 검사 없이 Buffer 재투입"]
+  v1["앱 · reuse 선택"]
+  v2["앱 · 회수 뒤 addBuffer"]
+  v3["Request · 검사 없이 버퍼 재투입"]
   v4["Request · 남은 Fence 재감시"]
-  v1 -->|"Buffer 목록 비움"| v2
-  v1 -->|"Buffer 목록 유지"| v3
+  v1 -->|"버퍼 목록 비움"| v2
+  v1 -->|"버퍼 목록 유지"| v3
   v3 -->|"Fence 잔존"| v4
 ```
 
@@ -263,7 +263,7 @@ Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 | 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | 버퍼 | 앱이 회수합니다. |
 
-Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 `std::unique_ptr`가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
 
 ## <a id="d1-dev-fence-test"></a>Fence 시험 코드의 검사 범위
 

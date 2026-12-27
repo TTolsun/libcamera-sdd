@@ -4,16 +4,16 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-An app uses libcamera to find and acquire a camera, configure streams, and submit Requests to receive video. A Pipeline Handler handles device-specific processing. CameraSensorHelper and tuning files support sensor-specific gain conversion and image quality tuning.
+An app uses libcamera to find and acquire a camera, configure streams, and submit Requests to receive video. A Pipeline Handler handles device-specific processing. `CameraSensorHelper` and tuning files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
-<summary>Terms in this document: libcamera, Request, CameraSensorHelper, Sensor, and 22 more</summary>
+<summary>Terms in this document: libcamera, Request, `CameraSensorHelper`, Sensor, and 22 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
-- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
+- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
@@ -42,7 +42,7 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
-libcamera manages the camera list with CameraManager and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the pipelines_match_list setting, and device access permissions.
+libcamera manages the camera list with `CameraManager` and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
 
 For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 --capture=1.
 
@@ -92,7 +92,7 @@ If a camera appears in the list, select that camera and acquire it. Acquisition 
 
 Here, you judge whether you have reached first success. First success means the following: **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Success in an earlier step does not guarantee success in the next step, so the three steps must be recorded separately.
 
-After acquisition comes session configuration. Session configuration is the work of preparing the settings for receiving video from the selected camera. The default settings made at this point are for a stream. A stream is one output through which the camera sends out video. Capture is the work of receiving video from the camera.
+After acquiring the camera, configure the session to receive video from it. This creates default settings for a stream, an output through which the camera sends video. Receiving video from the camera is called capture.
 
 The columns of the table below are, in order, the step, the command to run, and the sign of success. In the command, `-c 1` means that camera number 1 is selected, and `--capture=1` means that 1 frame is captured.
 
@@ -126,9 +126,9 @@ These are branches selected according to a condition, not concurrent execution.
 > Object found  
 > CameraSession · Selection  
 > failure message  
-> acquire() not called  
+> `acquire()` not called  
 > CameraSession · Call to  
-> acquire()  
+> `acquire()`  
 > Camera object found  
 > Acquisition failed  
 > Acquired, config failed  
@@ -151,7 +151,7 @@ These are branches selected according to a condition, not concurrent execution.
 > v1 → v2 · No object  
 > v1 → v3 · Object found  
 > v2 · CameraSession · Selection failure message  
-> v3 · CameraSession · Call to acquire()  
+> v3 · CameraSession · Call to `acquire()`  
 > v3 → v4 · Acquisition failed  
 > v3 → v5 · Acquired, config failed  
 > v3 → v6 · Acquired, config succeeded  
@@ -233,7 +233,7 @@ These are conditional branches, not concurrent execution. The list can be empty 
 The list can be empty even if startup succeeds. The diagram alone does not explain why.
 
 > cam -l startup and list results  
-> CamApp (calling thread) · Call to start()  
+> CamApp (calling thread) · Call to `start()`  
 > Always  
 > Startup failed  
 > Startup OK, -l specified  
@@ -251,7 +251,7 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > CamApp (calling thread) ·  
 > Number and name per entry  
 > One or more entries  
-> v1 · CamApp (calling thread) · Call to start()  
+> v1 · CamApp (calling thread) · Call to `start()`  
 > v1 → v2 · Startup failed  
 > v1 → v3 · Startup OK, -l specified  
 > v2 · CamApp (calling thread) · Startup error and failure  
@@ -261,7 +261,7 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
+If the list is empty, do not conclude that the device is "unsupported". Check the support conditions and the observed results.
 
 ## Follow-up actions by observed output
 

@@ -4,32 +4,32 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When you try to add a completed Buffer again, addBuffer() may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
+When you try to add a completed Buffer again, `addBuffer()` may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
 
 <details open>
-<summary>Terms in this document: Fence, Buffer, Request, FrameBuffer, and 7 more</summary>
+<summary>Terms in this document: Fence, Buffer, Request, `FrameBuffer`, and 7 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
-- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
+- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
-- **std::unique_ptr**: A C++ smart pointer that solely owns one object.
+- **`std::unique_ptr`**: A C++ smart pointer that solely owns one object.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-Request::addBuffer() moves ownership of the Fence to the FrameBuffer when its checks pass and the Fence is valid. PipelineHandler::queueRequest() puts the Request in a queue and calls prepare() to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order.
+`Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order.
 
-If Request::addBuffer() rejects the call with -EEXIST, the newly passed Fence remains with the caller. A Request whose Fence wait has expired is cancelled without being sent to the device.
+If `Request::addBuffer()` rejects the call with `-EEXIST`, the newly passed Fence remains with the caller. A Request whose Fence wait has expired is cancelled without being sent to the device.
 
-Reclaim a Fence left in a buffer after expiry or cancellation with releaseFence(), and confirm that the earlier use of the buffer has finished.
+Reclaim a Fence left in a buffer after expiry or cancellation with `releaseFence()`, and confirm that the earlier use of the buffer has finished.
 
 [Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
 
@@ -37,7 +37,7 @@ Reclaim a Fence left in a buffer after expiry or cancellation with releaseFence(
 
 ## Objects around a fence and the normal flow
 
-In libcamera, FrameBuffer represents an image buffer, and Request represents a capture request containing buffers and control values for each stream. A stream is one image output, and an application can optionally attach a Fence when registering a buffer.
+In libcamera, `FrameBuffer` represents an image buffer, and Request represents a capture request containing buffers and control values for each stream. A stream is one image output, and an application can optionally attach a Fence when registering a buffer.
 
 The pipeline handler, which handles device-specific operations, submits a request to the device when fence preparation succeeds. If the wait expires and the request is cancelled, it completes the request without submitting it to the device.
 
@@ -83,14 +83,14 @@ The actual move happens only when execution reaches `setFence(std::move(fence))`
 
 Successfully adding a Buffer and moving the fence are separate conditions.
 
-> addBuffer rejection and acceptance paths  
+> `addBuffer` rejection and acceptance paths  
 > Request · Check input  
-> addBuffer call  
+> `addBuffer` call  
 > No stream  
 > Existing entry  
 > Checks pass  
 > Request · Return  
-> EINVAL  
+> `EINVAL`  
 > Null stream  
 > Request · Return  
 > EEXIST  
@@ -99,11 +99,11 @@ Successfully adding a Buffer and moving the fence are separate conditions.
 > Request · Register  
 > buffer  
 > All three checks pass  
-> isValid true  
+> isValid `true`  
 > No fence or invalid  
-> FrameBuffer · Own fence,  
+> `FrameBuffer` · Own fence,  
 > return 0  
-> Valid fence  
+> `Valid` fence  
 > Request · Return 0 without  
 > move  
 > Null or invalid fence  
@@ -111,12 +111,12 @@ Successfully adding a Buffer and moving the fence are separate conditions.
 > v1 → v2 · No stream  
 > v1 → v3 · Existing entry  
 > v1 → v4 · Checks pass  
-> v2 · Request · Return EINVAL  
+> v2 · Request · Return `EINVAL`  
 > v3 · Request · Return EEXIST  
 > v4 · Request · Register buffer  
-> v4 → v5 · isValid true  
+> v4 → v5 · isValid `true`  
 > v4 → v6 · No fence or invalid  
-> v5 · FrameBuffer · Own fence, return 0  
+> v5 · `FrameBuffer` · Own fence, return 0  
 > v6 · Request · Return 0 without move
 
 ### Cases without a move and input limitations
@@ -156,7 +156,7 @@ return without waiting for signal
 The timer starts only when there is a watcher.
 
 > Monitoring branches in prepare  
-> PipelineHandler · prepare call  
+> `PipelineHandler` · prepare call  
 > Pass 300ms  
 > No fence  
 > Fence present  
@@ -166,7 +166,7 @@ The timer starts only when there is a watcher.
 > Request · Wait for signals and  
 > Timer  
 > Watcher exists  
-> v1 · PipelineHandler · prepare call  
+> v1 · `PipelineHandler` · prepare call  
 > v1 → v2 · No fence  
 > v1 → v3 · Fence present  
 > v2 · Request · Emit prepared immediately  
@@ -217,7 +217,7 @@ Therefore, expiry handling and finalization of the status can happen at differen
 
 Expiry handling and finalization of the request status can happen at different times.
 
-On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and RequestCancelled is finalized. These can occur at different times.
+On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and `RequestCancelled` is finalized. These can occur at different times.
 
 > Completion paths for signal and expiry  
 > Request · Watch fence  
@@ -231,7 +231,7 @@ On expiry, the buffers are cancelled and prepared is emitted. Later, when the ca
 > prepared  
 > Timer expiry  
 > Skip device submission  
-> PipelineHandler · Finalize RequestCancelled  
+> `PipelineHandler` · Finalize `RequestCancelled`  
 > Cancelled request's queue turn  
 > v1 · Request · Watch fence  
 > v1 → v2 · Last signal  
@@ -239,7 +239,7 @@ On expiry, the buffers are cancelled and prepared is emitted. Later, when the ca
 > v2 · Request · Close fences, prepared  
 > v3 · Request · Cancel buffers, prepared  
 > v3 → v4 · Skip device submission  
-> v4 · PipelineHandler · Finalize RequestCancelled
+> v4 · `PipelineHandler` · Finalize `RequestCancelled`
 
 ### Remaining fences by cancellation cause
 
@@ -269,13 +269,13 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 ### Reuse modes
 
-The default reuse() call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with addBuffer(). Any remaining fence must be reclaimed before registration.
+The default `reuse()` call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with `addBuffer()`. Any remaining fence must be reclaimed before registration.
 
-If ReuseBuffers is selected, the buffers are added again without the addBuffer() check. The next prepare() monitors the remaining fence. However, the source explicitly says not to use ReuseBuffers when fences are used.
+If `ReuseBuffers` is selected, the buffers are added again without the `addBuffer()` check. The next `prepare()` monitors the remaining fence. However, the source explicitly says not to use `ReuseBuffers` when fences are used.
 
 ### Fence checks by reuse mode
 
-ReuseBuffers does not go through the leftover-fence check in addBuffer.
+`ReuseBuffers` does not go through the leftover-fence check in `addBuffer`.
 
 > Fence checks by reuse mode  
 > Application · Select reuse  
@@ -283,18 +283,18 @@ ReuseBuffers does not go through the leftover-fence check in addBuffer.
 > Buffer list cleared  
 > Buffer list kept  
 > Application · Retrieve, then  
-> addBuffer  
+> `addBuffer`  
 > Default reuse  
 > Request · Re-add buffers  
 > without check  
-> ReuseBuffers  
+> `ReuseBuffers`  
 > Fence remains  
 > Request · Rewatch leftover fence  
 > Next prepare without retrieval  
 > v1 · Application · Select reuse  
 > v1 → v2 · Buffer list cleared  
 > v1 → v3 · Buffer list kept  
-> v2 · Application · Retrieve, then addBuffer  
+> v2 · Application · Retrieve, then `addBuffer`  
 > v3 · Request · Re-add buffers without check  
 > v3 → v4 · Fence remains  
 > v4 · Request · Rewatch leftover fence
@@ -316,7 +316,7 @@ The owner of the fence is determined by the results of registration and waiting.
 | Signal | `notifierActivated()` | None | The library takes it out with `releaseFence()` and closes it. |
 | Expiry | `timeout()` | Buffer | The application reclaims it. |
 
-When a fence is created, ownership of the file descriptor moves from UniqueFD to Fence and does not return to the original UniqueFD even if registration fails. If registration succeeds and the fence is valid, the std::unique_ptr that owns the fence moves to the buffer; the Fence object itself is neither copied nor moved.
+When a fence is created, ownership of the file descriptor moves from UniqueFD to Fence and does not return to the original UniqueFD even if registration fails. If registration succeeds and the fence is valid, the `std::unique_ptr` that owns the fence moves to the buffer; the Fence object itself is neither copied nor moved.
 
 ## <a id="d1-dev-fence-test"></a>Coverage of the fence test code
 

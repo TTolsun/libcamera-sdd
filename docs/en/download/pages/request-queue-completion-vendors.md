@@ -9,30 +9,30 @@ If you restart immediately after stopping, one of the returned Requests may be c
 <details open>
 <summary>Terms in this document: Request, Fence, Thread, Stream, and 8 more</summary>
 
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
-- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **`FrameMetadata`**: `FrameMetadata` holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the `FrameMetadata` status too.
+- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
-- **ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.
+- **`EACCES`**: `Camera::queueRequest` returns `-EACCES` without queuing the Request when the camera is not in the `Running` state. It checks for disconnection first, however, and returns `-ENODEV` if the camera is disconnected.
+- **`ENODEV`**: In `Camera::queueRequest`, `-ENODEV` is returned when the camera is disconnected. The function checks for disconnection before checking the `Running` state, so first check the camera connection when you receive this error.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-An application submits a Request with Camera::queueRequest() and receives the result through requestCompleted. Completion signals are emitted in acceptance order, but the execution order of callbacks on different threads is not guaranteed.
+An application submits a Request with `Camera::queueRequest()` and receives the result through `requestCompleted`. Completion signals are emitted in acceptance order, but the execution order of callbacks on different threads is not guaranteed.
 
 For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
 
-A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After stop(), reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
+A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After `stop()`, reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
-If switching configurations fails, use the following as your product's criterion for resuming. After configure() returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after start() also succeeds.
+If switching configurations fails, use the following as your product's criterion for resuming. After `configure()` returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after `start()` also succeeds.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Conditions for a Fifth Registration](#d1-fig-vendors-capacity)
 
@@ -46,19 +46,19 @@ A request groups the buffers used for a frame with the capture settings, called 
 
 ## Capture results after request acceptance
 
-A return value of 0 from Camera::queueRequest() means that the upper-level checks and request acceptance succeeded. Device registration and capture success must be checked separately. A request rejected by the upper-level checks does not enter the queue.
+A return value of 0 from `Camera::queueRequest()` means that the upper-level checks and request acceptance succeeded. Device registration and capture success must be checked separately. A request rejected by the upper-level checks does not enter the queue.
 
 In UVC, if control processing, acquisition of a free buffer slot, or device registration fails, the common pipeline cancels the request and handles its completion. Emission of its completion signal may also be delayed if an earlier request is still pending.
 
-RequestComplete means that the request completed without being cancelled. It does not guarantee that the image is valid. FrameSuccess in FrameMetadata indicates a valid frame, while FrameError indicates that the data is corrupted or invalid.
+RequestComplete means that the request completed without being cancelled. It does not guarantee that the image is valid. FrameSuccess in `FrameMetadata` indicates a valid frame, while FrameError indicates that the data is corrupted or invalid.
 
-FrameStartup means capture succeeded, but the frame is in the image quality startup phase and is recommended for non-use. With FrameCancelled, FrameMetadata fields other than status are invalid, and the request becomes RequestCancelled.
+FrameStartup means capture succeeded, but the frame is in the image quality startup phase and is recommended for non-use. With `FrameCancelled`, `FrameMetadata` fields other than status are invalid, and the request becomes `RequestCancelled`.
 
 ### Two Outcomes After Acceptance
 
 > Two Outcomes After Acceptance  
 > Request Acceptance  
-> Camera::queueRequest() returns 0 if the request passes  
+> `Camera::queueRequest()` returns 0 if the request passes  
 > the upper-level checks.  
 > 1  
 > Accept  
@@ -80,14 +80,14 @@ FrameStartup means capture succeeded, but the frame is in the image quality star
 > Complete  
 > A request accepted at the upper level subsequently succeeds or fails at  
 > device registration.  
-> v1 · Accept · Request Acceptance · Camera::queueRequest() returns 0 if the request passes the upper-level checks.  
+> v1 · Accept · Request Acceptance · `Camera::queueRequest()` returns 0 if the request passes the upper-level checks.  
 > v2 v1 → v2 · Register · Successful Device Registration · If the device accepts the buffer, wait for buffer completion. · v1\>v2  
 > v3 v1 → v3 · Register · Failed Device Registration · If registration fails, the common pipeline cancels the request. · v1\>v3  
 > v4 · v2 → v4 · v3 → v4 · Complete · Result Check · Check the request status and frame status separately in the completion notification. · v2\>v4 · v3\>v4
 
 ## Completion signals in acceptance order
 
-Acceptance is the stage at which Camera::queueRequest() schedules processing, while device submission passes a prepared request to the device. Even after the buffers complete, the pipeline must complete the request separately. If the later request B completes while the earlier accepted request A is still pending, B's request completion signal is held until A completes.
+Acceptance is the stage at which `Camera::queueRequest()` schedules processing, while device submission passes a prepared request to the device. Even after the buffers complete, the pipeline must complete the request separately. If the later request B completes while the earlier accepted request A is still pending, B's request completion signal is held until A completes.
 
 ### Signal Emission When B Completes First
 
@@ -137,11 +137,11 @@ If all four slots are still in use when registration of the fifth buffer is atte
 
 ## Acceptance criteria for capacity and notification order
 
-Define concurrent request capacity as the number of requests actually registered with and processed by the device under the required conditions. Define completion order separately as the order in which requestCompleted is emitted for the same camera. Do not confuse it with callback execution time.
+Define concurrent request capacity as the number of requests actually registered with and processed by the device under the required conditions. Define completion order separately as the order in which `requestCompleted` is emitted for the same camera. Do not confuse it with callback execution time.
 
-Completion signals are emitted from the CameraManager thread. With the default connection, a slot connected to an Object runs immediately if it is in the same thread, or in the receiving object's event loop if it is in another thread. Ensure that pointers and references used for asynchronous delivery remain valid.
+Completion signals are emitted from the `CameraManager` thread. With the default connection, a slot connected to an Object runs immediately if it is in the same thread, or in the receiving object's event loop if it is in another thread. Ensure that pointers and references used for asynchronous delivery remain valid.
 
-Callbacks running on the CameraManager thread must not block for long. Pass the following tests only when they demonstrate the product's specified capacity and order. If the conditions cannot be created or signal emission cannot be verified, mark the requirement pending.
+Callbacks running on the `CameraManager` thread must not block for long. Pass the following tests only when they demonstrate the product's specified capacity and order. If the conditions cannot be created or signal emission cannot be verified, mark the requirement pending.
 
 | Input | Observation | Judgment |
 | --- | --- | --- |
@@ -164,9 +164,9 @@ Because all three requests have returned, it is easy to expect them to be in the
 
 ## Judging missed reclaim right after stop
 
-For request reclaim, we recommend confirming that the completion notification, requestCompleted, is seen exactly once for each successfully submitted request. Rather than comparing only the accepted count with the notification count, match the request identifiers assigned by the product one by one to tell omissions from duplicates.
+For request reclaim, we recommend confirming that the completion notification, `requestCompleted`, is seen exactly once for each successfully submitted request. Rather than comparing only the accepted count with the notification count, match the request identifiers assigned by the product one by one to tell omissions from duplicates.
 
-A request for which queueRequest returned an error directly was not accepted, so remove it from the list awaiting this notification. In contrast, keep a request that returned 0 as a target for checking the cancellation notification, even if device queuing fails later.
+A request for which `queueRequest` returned an error directly was not accepted, so remove it from the list awaiting this notification. In contrast, keep a request that returned 0 as a target for checking the cancellation notification, even if device queuing fails later.
 
 ### Differences in reclaim results for three requests
 
@@ -249,7 +249,7 @@ Consider a policy in which the product assigns a run number at each start and st
 
 Assume that a user stops preview A, selects configuration B, and the switch fails. Returning the screen to A may seem sufficient, but a failure return does not mean that the device has reverted to the A settings.
 
-Under the public contract, a Stream remains valid until the next configure() or release() call, and this is not limited to successful calls. Therefore, no promise should be made that the Stream and Request objects of A remain usable after a failure.
+Under the public contract, a Stream remains valid until the next `configure()` or `release()` call, and this is not limited to successful calls. Therefore, no promise should be made that the Stream and Request objects of A remain usable after a failure.
 
 Here, a Stream is a video output flow, and a Request is an object that bundles Buffers and settings to request capture.
 
@@ -259,42 +259,42 @@ Base the product resumption condition on whether a new configuration has been co
 
 ### Product recovery branches after a switch failure
 
-The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new configure() to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after start() also returns 0.
+The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new `configure()` to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after `start()` also returns 0.
 
 Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
 
 > Product recovery branches after a switch failure  
 > End of A capture  
-> Check the return value of stop() and the retrieval  
+> Check the return value of `stop()` and the retrieval  
 > results of previous Request objects.  
 > 1  
 > Stop  
 > B apply failure  
-> Record the configure() error and hold capture  
+> Record the `configure()` error and hold capture  
 > resumption.  
 > 2  
 > Switch  
 > Success · New object setup  
-> If configure() for the chosen  
+> If `configure()` for the chosen  
 > configuration, A or B,  
 > returns 0, prepare Buffer and  
 > Request objects with the  
 > resulting Stream, then submit  
-> after start() returns 0.  
+> after `start()` returns 0.  
 > Failure · Capture kept  
 > stopped  
-> If configure() for the chosen  
+> If `configure()` for the chosen  
 > configuration or the following  
-> start() fails, do not submit,  
+> `start()` fails, do not submit,  
 > and hand over to the fault  
 > response procedure.  
 > 3  
 > This proposed product policy assumes the Camera remains connected and  
 > the process has not terminated.  
-> v1 · Stop · End of A capture · Check the return value of stop() and the retrieval results of previous Request objects.  
-> v2 v1 → v2 · Switch · B apply failure · Record the configure() error and hold capture resumption. · v1\>v2  
-> v3 v2 → v3 · Success · New object setup · If configure() for the chosen configuration, A or B, returns 0, prepare Buffer and Request objects with the resulting Stream, then submit after start() returns 0. · v2\>v3  
-> v4 v2 → v4 · Failure · Capture kept stopped · If configure() for the chosen configuration or the following start() fails, do not submit, and hand over to the fault response procedure. · v2\>v4
+> v1 · Stop · End of A capture · Check the return value of `stop()` and the retrieval results of previous Request objects.  
+> v2 v1 → v2 · Switch · B apply failure · Record the `configure()` error and hold capture resumption. · v1\>v2  
+> v3 v2 → v3 · Success · New object setup · If `configure()` for the chosen configuration, A or B, returns 0, prepare Buffer and Request objects with the resulting Stream, then submit after `start()` returns 0. · v2\>v3  
+> v4 v2 → v4 · Failure · Capture kept stopped · If `configure()` for the chosen configuration or the following `start()` fails, do not submit, and hand over to the fault response procedure. · v2\>v4
 
 ## Test execution that protects real devices
 
@@ -302,9 +302,9 @@ Separate tests that induce configuration failure from tests that misuse old Requ
 
 Before testing, obtain approval for the failure injection method and device protection conditions for the target product. Test revalidation rejection and device apply failure in the order shown in the diagram below.
 
-State rejection is a separate test that calls configure() before A is stopped; confirm -EACCES, then stop A and end the test. Device disconnection is also a separate test; once configure() returns -ENODEV, record a halt without attempting reconfiguration on the same Camera.
+State rejection is a separate test that calls `configure()` before A is stopped; confirm `-EACCES`, then stop A and end the test. Device disconnection is also a separate test; once `configure()` returns `-ENODEV`, record a halt without attempting reconfiguration on the same Camera.
 
-Also check separately a device apply failure in the first configuration and a reconfiguration failure on a Camera with a history of success.
+Also check a device apply failure during the first configuration and a reconfiguration failure on a Camera with a history of success as separate cases.
 
 ### Test progression with protection conditions
 
@@ -325,8 +325,8 @@ Also check separately a device apply failure in the first configuration and a re
 > 3  
 > Failure  
 > New configuration apply  
-> Prepare new objects only when configure() returns 0,  
-> and submit the new Request after start() returns 0.  
+> Prepare new objects only when `configure()` returns 0,  
+> and submit the new Request after `start()` returns 0.  
 > 4  
 > Recovery  
 > New capture verdict  
@@ -341,5 +341,5 @@ Also check separately a device apply failure in the first configuration and a re
 > v1 · Prepare · Stop condition setup · Define device protection conditions and record items before starting the test.  
 > v2 v1 → v2 · Baseline · Normal A capture · Record the Request completion and video format of A as baseline values. · v1\>v2  
 > v3 v2 → v3 · Failure · Induced B switch failure · Stop A, apply one selected failure point, and check the return value. · v2\>v3  
-> v4 v3 → v4 · Recovery · New configuration apply · Prepare new objects only when configure() returns 0, and submit the new Request after start() returns 0. · v3\>v4  
+> v4 v3 → v4 · Recovery · New configuration apply · Prepare new objects only when `configure()` returns 0, and submit the new Request after `start()` returns 0. · v3\>v4  
 > v5 v4 → v5 · Verify · New capture verdict · Compare the completion status of the new Request and the video size and format. · v4\>v5

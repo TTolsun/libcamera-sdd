@@ -4,15 +4,15 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Consider requesting preview and RAW together and getting nullptr back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
+Consider requesting preview and RAW together and getting `nullptr` back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
 
 <details open>
-<summary>Terms in this document: Stream, Raw, libcamera, CameraConfiguration, and 16 more</summary>
+<summary>Terms in this document: Stream, Raw, libcamera, `CameraConfiguration`, and 16 more</summary>
 
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
+- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -22,27 +22,27 @@ Consider requesting preview and RAW together and getting nullptr back instead of
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **Packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether validate() adjusted the candidate, then applies it with configure().
+libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether `validate()` adjusted the candidate, then applies it with `configure()`.
 
-In your application, record the original request. Compare the number of streams, format, and size before and after validate() on the CameraConfiguration. Then check that Camera::configure() returns 0.
+In your application, record the original request. Compare the number of streams, format, and size before and after `validate()` on the `CameraConfiguration`. Then check that `Camera::configure()` returns 0.
 
 The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
 
-If the first stream is RAW, RkISP1CameraConfiguration::validate() keeps only that stream. If the first stream is processed, it removes the RAW entries. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream. This makes all streams either RAW or processed.
+If the first stream is RAW, `RkISP1CameraConfiguration::validate()` keeps only that stream. If the first stream is processed, it removes the RAW entries. `ISICameraConfiguration::validate()` calls `validateRaw()` or `validateYuv()` according to the type of the first stream. This makes all streams either RAW or processed.
 
-If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform.
+If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in `PipelineHandlerRkISP1::configure()` and `PipelineHandlerISI::configure()`. An application does not call these functions directly. They are the code you open when modifying the platform.
 
 Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.
 
@@ -126,27 +126,27 @@ On the board, first test the role combination. Run the direct-addition test only
 
 The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
 
-Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is nullptr, skip the direct-addition test. If all candidates are available, test in the following order.
+Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
 1. Use the candidate for one role as the starting point.
 2. Use `addConfiguration()` to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-Even if you have not changed the candidate, you must call validate() and check the result. If the camera state check passes, configure() validates it again and rejects any result other than Valid with -EINVAL, indicating an invalid request.
+Even if you have not changed the candidate, you must call `validate()` and check the result. If the camera state check passes, `configure()` validates it again and rejects any result other than `Valid` with `-EINVAL`, indicating an invalid request.
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
-The diagram below shows how to test both orders by directly adding an entry from one candidate to the other when candidates are available for each role, even if the role combination request fails.
+Even if the role combination request fails, candidates for each role can be tested in both orders by directly adding an entry from one candidate to the other. The diagram below explains this process.
 
-If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration.
+If `validate()` returns `Invalid` or the result does not meet the requirements, stop testing that configuration.
 
 > Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  
 > Camera is acquired  
 > Candidate exists  
 > Go to B  
-> nullptr  
+> `nullptr`  
 > Go to C  
 > B / Compare candidate with original request, entry by entry  
 > Candidate received  
@@ -154,28 +154,28 @@ If validate() returns Invalid or the result does not meet the requirements, stop
 > C / Directly add another entry to a single-role candidate  
 > Role request results recorded  
 > Each of the two orders  
-> D / Call validate() on each configuration and compare  
+> D / Call `validate()` on each configuration and compare  
 > Entry added  
 > Requirements met  
 > Go to E  
-> Invalid or requirements not met  
+> `Invalid` or requirements not met  
 > Go to F  
-> E / Call configure()  
+> E / Call `configure()`  
 > Result meets product requirements  
 > Return value is not 0  
 > F / Stop test for that configuration  
-> Invalid, requirements not met, or configure() failed  
+> `Invalid`, requirements not met, or `configure()` failed  
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
-> v1 → v3 · nullptr  
+> v1 → v3 · `nullptr`  
 > v2 · Tester · Compare candidate with original request, entry by entry  
 > v2 → v3 · After comparison recorded  
 > v3 · Tester · Directly add another entry to a single-role candidate  
 > v3 → v4 · Each of the two orders  
-> v4 · Tester · Call validate() on each configuration and compare  
+> v4 · Tester · Call `validate()` on each configuration and compare  
 > v4 → v5 · Requirements met  
-> v4 → v6 · Invalid or requirements not met  
-> v5 · Tester · Call configure()  
+> v4 → v6 · `Invalid` or requirements not met  
+> v5 · Tester · Call `configure()`  
 > v5 → v6 · Return value is not 0  
 > v6 · Tester · Stop test for that configuration
 
@@ -285,25 +285,25 @@ Having 4 buffers does not mean you can receive 4 streams. Adding several `Reques
 
 ### validate result comparison and configure revalidation
 
-If validate() returns Adjusted, compare the changed entries with the original request to determine whether they meet the product requirements.
+If `validate()` returns `Adjusted`, compare the changed entries with the original request to determine whether they meet the product requirements.
 
 ### Configuration adjustment and Adjusted result on recheck
 
-When the first check returns Adjusted, the adjustment can be accepted. Adjusted from that first check is not itself a permanent failure.
+When the first check returns `Adjusted`, the adjustment can be accepted. `Adjusted` from that first check is not itself a permanent failure.
 
-Suppose configure rechecks the configuration after the adjustment is accepted and gets Adjusted. Camera rejects the request and returns -EINVAL to the caller. A Valid result on recheck is a precondition for applying the configuration, but it does not guarantee success.
+Suppose configure rechecks the configuration after the adjustment is accepted and gets `Adjusted`. Camera rejects the request and returns `-EINVAL` to the caller. A `Valid` result on recheck is a precondition for applying the configuration, but it does not guarantee success.
 
-> Configuration adjustment and Adjusted result on recheck  
+> Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
 > Camera  
 > Config  
 > Call validate · Recheck when access is allowed  
 > \[When the check makes an adjustment\]  
-> Return Adjusted · Camera rejects its caller with  
-> -EINVAL  
+> Return `Adjusted` · Camera rejects its caller with  
+> `-EINVAL`  
 > v1 · Camera · Call validate  
 > v1 → v2 · When the check makes an adjustment  
-> v2 · Config · Return Adjusted
+> v2 · Config · Return `Adjusted`
 
 ### Stop criteria for stream results and configure failures
 
