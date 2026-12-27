@@ -271,7 +271,7 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 The default reuse() call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with addBuffer(). Any remaining fence must be reclaimed before registration.
 
-If ReuseBuffers is selected, the buffers are added again without the addBuffer() check, and the remaining fence is monitored by the next prepare(). However, the source explicitly says not to use ReuseBuffers when fences are used.
+If ReuseBuffers is selected, the buffers are added again without the addBuffer() check. The next prepare() monitors the remaining fence. However, the source explicitly says not to use ReuseBuffers when fences are used.
 
 ### Fence checks by reuse mode
 

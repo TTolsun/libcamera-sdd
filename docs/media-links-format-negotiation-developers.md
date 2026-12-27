@@ -1,19 +1,19 @@
-# Media Link와 Format 전파
+# Media Link와 포맷 전파
 
 카메라 구성이 실패해 다시 시도하려는데 장치의 연결 일부가 이미 켜져 있을 수 있습니다. 함수가 오류를 반환해도 그 전에 적용한 Media Link와 포맷까지 자동으로 되돌아갔다고 가정하면 안 됩니다.
 
 Media Link는 장치의 출력 지점과 다음 장치의 입력 지점을 잇는 연결입니다. imx8-isi에서는 MediaPipeline::init()이 센서부터 처리 장치까지의 경로를 찾아 기록하지만, 이 탐색에서 Link를 켜지는 않습니다.
 
-구성 단계에서는 initLinks()가 Link를 활성화한 뒤 CameraSensor가 센서 포맷을 설정하고 MediaPipeline::configure()가 이를 뒤쪽 장치로 전달합니다.
+구성 단계에서 initLinks()가 Link를 활성화합니다. 이어서 CameraSensor가 센서 포맷을 설정하고 MediaPipeline::configure()가 이를 뒤쪽 장치로 전달합니다.
 
 둘째 Link의 활성화가 실패하면 첫 Link는 켜진 채 남을 수 있고, 포맷 전파 중 크기 조정이 발견되면 이미 적용한 포맷이 남을 수 있습니다. 경로 기록과 장치 적용이 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.
 
-[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [Format 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
+[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [포맷 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
 {: .chapter-route}
 
 [새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md)
 
-## Sensor에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
+## 센서에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
 
 센서는 빛을 받아 영상 데이터를 내보내는 부품입니다. 이 장의 구성 예시에서는 센서, 포매터, `crossbar`가 차례로 이어집니다.
 
@@ -47,11 +47,11 @@ flowchart TB
   v3 --> v4
 ~~~
 
-## Sensor 경로 탐색과 Active Route {#dev-route-candidates-and-call-order}
+## 센서 경로 탐색과 Active Route {#dev-route-candidates-and-call-order}
 
 경로 탐색은 센서에서 목표 장치까지 이어지는 연결을 찾는 일입니다. 이렇게 찾은 데이터 경로는 `MediaPipeline` 객체에 저장됩니다.
 
-### 경로 기록부터 Format 전파까지의 호출 {#dev-route-candidates-and-call-order-part-1}
+### 경로 기록부터 포맷 전파까지의 호출 {#dev-route-candidates-and-call-order-part-1}
 
 imx8-isi의 match는 센서마다 MediaPipeline::init을 호출해 크로스바까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 Route를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다.
 
@@ -103,7 +103,7 @@ Route를 비교할 때는 Sink Pad 번호와 활성 표시인 `ACTIVE` 플래그
 
 Route를 기준으로 좁힌 후보의 순서는 라우팅 표의 순서를 따릅니다. 장치 수가 같은 경로가 둘이면, 각 장치 앞에 어떤 장치가 있었는지를 먼저 기록한 쪽이 남습니다.
 
-### Formatter Media Link의 후보 판정 {#map-dev-route-candidates-and-call-order-part-2}
+### 포매터 Media Link의 후보 판정 {#map-dev-route-candidates-and-call-order-part-2}
 
 ~~~mermaid
 flowchart TB
@@ -120,7 +120,7 @@ flowchart TB
   v4 --> v5
 ~~~
 
-### Crossbar Route의 수집과 적용 시점 {#dev-route-candidates-and-call-order-part-3}
+### 크로스바 Route의 수집과 적용 시점 {#dev-route-candidates-and-call-order-part-3}
 
 탐색은 `crossbar`에 도달하면 끝납니다. 따라서 `crossbar` 자체의 Route는 후보 선택에 쓰이지 않습니다.
 
@@ -149,7 +149,7 @@ Media Link 활성화는 기록한 경로의 Media Link를 켜는 일입니다. �
 
 실제 변경은 `MediaDevice::setupLink`가 커널에 요청합니다. 커널은 운영체제의 중심 부분입니다. 이 요청이 성공해야 저장해 둔 플래그가 갱신됩니다.
 
-### Kernel 요청 실패 후의 Media Link 상태 {#dev-link-activation-callers-part-2}
+### 커널 요청 실패 후의 Media Link 상태 {#dev-link-activation-callers-part-2}
 
 커널 요청이 실패하면 오류 번호에 음수 부호를 붙인 `-errno` 형태의 값이 반환됩니다. 그 Media Link의 플래그는 그대로입니다. 둘째 Media Link에서 실패하면 다음과 같은 상태가 됩니다.
 
@@ -172,7 +172,7 @@ flowchart TB
   v2 -->|"즉시 중단"| v3
 ~~~
 
-### Kernel에서 다시 읽는 실제 Media Link 상태 {#dev-link-activation-callers-part-3}
+### 커널에서 다시 읽는 실제 Media Link 상태 {#dev-link-activation-callers-part-3}
 
 실패 뒤에는 저장해 둔 플래그만으로 판단하지 말고 장치에서 다시 조회합니다. 다음 절차를 제안합니다.
 
@@ -198,11 +198,11 @@ flowchart TB
 
 `simple`은 초기화 중에도 Media Link를 바꿉니다. 따라서 '탐색은 Media Link 상태를 바꾸지 않는다'는 설명을 `simple`의 초기화 전체에 적용해서는 안 됩니다.
 
-## Format 전파의 코드·크기·Color Space 처리 {#dev-format-propagation-and-color-space}
+## 포맷 전파의 코드·크기·색 공간 처리 {#dev-format-propagation-and-color-space}
 
 포맷 전파는 센서가 내보내는 포맷을 첫 Media Link부터 뒤쪽 장치에 차례로 설정하는 일입니다. 포맷 설정 함수가 성공해도 요청한 값이 그대로 적용되었다는 뜻은 아닙니다. 예를 들어 센서가 요청한 크기를 낼 수 있어도 포매터가 다른 크기로 조정할 수 있습니다.
 
-### Sensor Format의 Media Link별 전달과 즉시 비교 {#dev-format-propagation-and-color-space-part-1}
+### 센서 포맷의 Media Link별 전달과 즉시 비교 {#dev-format-propagation-and-color-space-part-1}
 
 `imx8-isi`는 먼저 `sensor->setFormat`으로 센서의 포맷을 설정합니다. 그다음에 `MediaPipeline::configure`를 실행합니다.
 
@@ -223,7 +223,7 @@ Media Link마다 차례로 반복:
 
 Pad 번호만 넘기면 스트림 0을 대상으로 호출합니다. 이 0은 장치 내부의 스트림 번호이며, 카메라의 영상 출력을 가리키지 않습니다. 이때 설정 대상의 기본값은 `ActiveFormat`이며, 시험만 하지 않고 실제 상태에 적용하는 방식입니다.
 
-### 코드·크기 불일치와 Color Space 차이 {#dev-format-propagation-and-color-space-part-2}
+### 코드·크기 불일치와 색 공간 차이 {#dev-format-propagation-and-color-space-part-2}
 
 색 공간은 색을 해석하는 방법과 값의 범위를 정하는 정보입니다. 코드와 크기의 차이, 색 공간의 차이는 다음과 같이 다르게 처리됩니다.
 
@@ -231,7 +231,7 @@ Pad 번호만 넘기면 스트림 0을 대상으로 호출합니다. 이 0은 �
 - 색 공간만 다르면 오류 없이 진행합니다. 다음 Media Link가 있으면 다음 Source Pad를 읽을 때 색 공간 값이 새로 덮어써집니다.
 - 마지막 Media Link에서 돌려받은 색 공간은 덮어쓰지 않고 `format` 변수에 남습니다. `imx8-isi`는 이 값을 첫 ISI Sink Pad 설정의 요청값으로 다시 사용합니다.
 
-### Format 비교에 따른 계속 진행과 -EINVAL 반환 {#fig-dev-format-propagation-and-color-space}
+### 포맷 비교에 따른 계속 진행과 -EINVAL 반환 {#fig-dev-format-propagation-and-color-space}
 
 첫 Media Link는 센서 설정 결과를 요청값으로 사용합니다. 다음 Media Link가 없으면 돌려받은 색 공간이 포맷에 남아 imx8-isi의 ISI Sink Pad 설정 요청에 쓰입니다.
 
@@ -246,7 +246,7 @@ flowchart TB
   v1 -->|"불일치"| v3
 ~~~
 
-### Color Space의 Kernel 요청과 CSC Flag {#dev-format-propagation-and-color-space-part-3}
+### 색 공간의 커널 요청과 CSC 플래그 {#dev-format-propagation-and-color-space-part-3}
 
 `setFormat`은 `colorSpace` 값이 있을 때만 그 값을 커널 요청에 반영합니다. 색 공간 변환(CSC)을 위한 플래그는 Source Pad에 한하여 설정합니다. 따라서 Sink Pad 요청에는 이 플래그가 붙지 않습니다.
 
@@ -258,7 +258,7 @@ flowchart TB
 
 이때 모든 Pipe에 같은 `format` 변수를 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 캡처하는 쪽의 설정에서도 값을 비교하지 않습니다.
 
-### simple의 Format 비교와 Video Node 예외 {#dev-format-propagation-and-color-space-part-5}
+### simple의 포맷 비교와 영상 노드 예외 {#dev-format-propagation-and-color-space-part-5}
 
 `simple`은 `setupFormats`라는 자체 함수로 전파하며, 코드와 크기만 비교합니다. 설정 대상은 인자로 받은 `whence` 값을 따릅니다. `configure`는 `setupLinks` 다음에 `ActiveFormat`으로 이 함수를 호출합니다.
 
@@ -275,11 +275,11 @@ flowchart TB
 
 이 코드에는 이를 되돌리는 처리가 보이지 않습니다. 하드웨어와 별도로, 소프트웨어가 기억하는 상태는 호출하는 쪽마다 따로 확인해야 합니다.
 
-### Camera::configure 실패 후의 Object 상태와 전달 설정 {#dev-state-after-configure-failure-part-1}
+### Camera::configure 실패 후의 객체 상태와 전달 설정 {#dev-state-after-configure-failure-part-1}
 
 Camera::configure에서 Handler가 실패하면 activeStreams_ 목록과 각 스트림의 configuration_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
 
-### Format 불일치 오류의 Camera 전달 경로 {#fig-dev-state-after-configure-failure}
+### 포맷 불일치 오류의 Camera 전달 경로 {#fig-dev-state-after-configure-failure}
 
 상태를 갱신하지 않는 것과 하드웨어를 복구하는 것은 다릅니다.
 
@@ -298,7 +298,7 @@ flowchart TB
 
 따라서 Media Link 활성화부터 ISI Sink 설정까지의 단계에서 실패하면 이전 목록이 그대로 남습니다. 스트림별 설정 반복 중에 실패하면 목록은 비어 있거나 성공한 스트림만 담고 있습니다.
 
-### simple의 잔존 Format과 자르기 상태 {#dev-state-after-configure-failure-part-3}
+### simple의 잔존 포맷과 자르기 상태 {#dev-state-after-configure-failure-part-3}
 
 `simple`은 Media Link 설정과 포맷 설정을 차례로 호출하고 음수 결과를 받으면 바로 그 결과를 반환합니다. `setupFormats`가 실패한 시점에는 Media Link가 이미 설정되어 있습니다.
 
@@ -312,7 +312,7 @@ flowchart TB
 
 함께 갱신하는 `usesDewarper_`는 영상의 왜곡을 보정하는 장치를 사용할지를 나타냅니다. 그다음에 센서를 설정합니다. 따라서 공통 전파인 `pipe_.configure`가 실패해도 두 값은 되돌리지 않습니다.
 
-### 실패 후 Capture 시작과 Kernel Format의 검증 {#dev-state-after-configure-failure-part-5}
+### 실패 후 캡처 시작과 커널 포맷의 검증 {#dev-state-after-configure-failure-part-5}
 
 실패 뒤의 상태에 의존하는 코드를 바꾼다면 다음 두 가지를 직접 시험해야 합니다.
 
@@ -339,7 +339,7 @@ flowchart TB
 
 색 공간만 다른 포맷을 시험할 때는 기대하는 결과를 구분해야 합니다. 현재 코드는 오류 없이 진행하므로 `-EINVAL`을 기대해서는 안 됩니다. `-EINVAL`을 기대하는 시험은 색 공간 차이도 실패로 처리하도록 코드를 변경한 뒤에만 적용합니다.
 
-## Color Space 검사 변경의 영향과 회귀 시험 {#reader-guide}
+## 색 공간 검사 변경의 영향과 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|

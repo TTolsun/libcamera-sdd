@@ -29,11 +29,11 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 만료나 취소 뒤 버퍼에 남은 Fence는 releaseFence()로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
 
-[설정과 Request Object의 참조와 수명 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [신호와 만료의 완료 경로](#d1-fig-dev-signal-cancel)
+[설정과 Request 객체의 참조와 수명 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [신호와 만료의 완료 경로](#d1-fig-dev-signal-cancel)
 
-[외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
+[외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
 
-## Fence를 둘러싼 Object와 정상 흐름
+## Fence를 둘러싼 객체와 정상 흐름
 
 libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
 
@@ -48,7 +48,7 @@ libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트�
 5. 모든 Fence에 신호가 오면 Request를 큐 순서에 따라 장치에 제출합니다.
 6. 처리가 끝나면 앱은 Request 완료 콜백(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
 
-## Buffer 등록 검사와 조건부 이동
+## 버퍼 등록 검사와 조건부 이동
 
 `Request` 객체의 `addBuffer()`는 스트림과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
 
@@ -229,7 +229,7 @@ flowchart TB
 
 완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
 
-ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 prepare()에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
 
 ### 재사용 방식별 Fence 검사
 

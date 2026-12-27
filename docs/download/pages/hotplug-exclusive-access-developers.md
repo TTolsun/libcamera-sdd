@@ -39,11 +39,11 @@ PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
 처음에는 CameraHalManager::cameraAdded()부터 읽고, 열기와 제거를 맡는 CameraDevice::open()과 cameraRemoved()를 확인해 보십시오.
 
-[Application에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#d1-fig-dev-removal-branches)
+[앱에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·콜백에 따른 제거 결과](#d1-fig-dev-removal-branches)
 
 [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html)
 
-## libcamera와 Android 사이의 Object별 책임
+## libcamera와 Android 사이의 객체별 책임
 
 Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
 
@@ -97,7 +97,7 @@ Adapter: 분류 결정과 CameraDevice 생성
 Callback이 있으면 PRESENT 알림
 ```
 
-### 초기화 결과와 Callback 유무에 따른 추가 처리
+### 초기화 결과와 콜백 유무에 따른 추가 처리
 
 추가 시점의 알림에는 ID 1000 이상이라는 조건이 없습니다.
 
@@ -175,7 +175,7 @@ Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 - ID 문자열과 정수 ID의 대응은 프로세스 메모리에만 있고, 카메라를 제거해도 남습니다. 프로세스는 실행 중인 프로그램 하나입니다. 포트를 바꾸거나 재시작한 뒤에도 번호가 같다고 보장할 수 없습니다.
 - 새 카메라의 초기화가 실패하면 대응 관계와 카메라 개수를 갱신하지 않습니다.
 
-## Callback 등록 시 외장 카메라 재알림
+## 콜백 등록 시 외장 카메라 재알림
 
 `setCallbacks`는 프레임워크가 콜백을 어댑터에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
 
@@ -192,7 +192,7 @@ ID가 1000 이상이면 PRESENT 재전송
 
 예를 들어 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
 
-### Callback 저장 후 목록 순회와 재전송 대상
+### 콜백 저장 후 목록 순회와 재전송 대상
 
 콜백 저장은 잠금보다 먼저 일어납니다.
 
@@ -296,7 +296,7 @@ flowchart TB
 - 초기화 함수 `hal_init`은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.
 - 열기 진입점은 문자열을 숫자로 바꾸는 `atoi`의 결과를 검사하지 않습니다. 따라서 숫자가 아닌 이름이 0으로 해석될 수 있습니다.
 
-## <a id="d1-dev-removal-branches"></a>카메라 제거의 알림 조건과 Object 삭제 위험
+## <a id="d1-dev-removal-branches"></a>카메라 제거의 알림 조건과 객체 삭제 위험
 
 카메라가 분리되면 libcamera와 어댑터가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 어댑터 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
 
@@ -314,7 +314,7 @@ Adapter 목록에 없으면 종료
 CameraDevice 삭제
 ```
 
-### <a id="d1-fig-dev-removal-branches"></a>등록 여부·분류·Callback에 따른 제거 결과
+### <a id="d1-fig-dev-removal-branches"></a>등록 여부·분류·콜백에 따른 제거 결과
 
 삭제하기 전에 열려 있는지 또는 실행 중인지 검사하지 않습니다.
 
@@ -342,7 +342,7 @@ flowchart TB
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
 - 대기 중인 Request(영상 촬영 작업)를 처리하는 일은 남은 과제로 표시되어 있습니다.
 
-## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험
+## 어댑터 잠금의 교착 상태와 콜백 재진입 위험
 
 어댑터는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 프레임워크의 콜백을 호출합니다. 이 때문에 교착 상태와 재진입의 위험이 있습니다.
 
@@ -377,7 +377,7 @@ flowchart TB
 
 교착 상태 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 교착 상태 순서에 해당하지 않습니다. 이 예외는 교착 상태에 관한 것이며, 재진입 위험에 대한 예외가 아닙니다.
 
-## 기존 시험의 검증 범위와 Adapter 통합 시험
+## 기존 시험의 검증 범위와 어댑터 통합 시험
 
 libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind하고, `CameraManager`의 제거 신호와 추가 신호를 각각 1000ms 안에 받는지 확인합니다. unbind는 커널 드라이버와 장치의 연결을 끊는 일이고, bind는 장치를 드라이버에 연결하는 일입니다.
 
@@ -395,7 +395,7 @@ libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind
 
 사내 코드에서는 `cameraRemoved`가 `NOT_PRESENT`를 호출하기 전에 `callbacks_`가 null인지 검사하는지부터 확인해야 합니다.
 
-## Callback 없는 제거의 수정 범위와 회귀 시험
+## 콜백 없는 제거의 수정 범위와 회귀 시험
 
 | 확인할 것 | 이 장에서 볼 내용 |
 | --- | --- |

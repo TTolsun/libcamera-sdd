@@ -1,11 +1,11 @@
-# 기존 V4L2 Application의 libcamera 연결
+# 기존 V4L2 앱의 libcamera 연결
 
 잘 동작하던 V4L2 촬영 앱을 libcamera 카메라에 붙인다고 생각해 보겠습니다. libcamerify로 실행하면 앱 코드를 그대로 써 볼 수 있습니다. 다만 앱의 호출 방식이 호환 계층의 지원 범위 안에 있어야 합니다.
 
-[Application에서 카메라까지의 연결 경로](index.md#fig-stack) · [원본 fd 하나의 Capture 흐름](#fig-vendors-normal-capture-flow)
+[앱에서 카메라까지의 연결 경로](index.md#fig-stack) · [원본 fd 하나의 캡처 흐름](#fig-vendors-normal-capture-flow)
 {: .chapter-route}
 
-## Application에서 먼저 확인할 호출 지점 {#app-check-points}
+## 앱에서 먼저 확인할 호출 지점 {#app-check-points}
 
 호환 계층은 C 라이브러리의 open과 openat 계열 호출을 가로챕니다. 연 노드의 장치 번호가 어떤 카메라의 SystemDevices 속성에 들어 있어야 연결됩니다.
 
@@ -39,7 +39,7 @@ open이나 QUERYCAP의 성공은 카메라 획득 성공을 보장하지 않으�
 | 버퍼 | REQBUFS, QUERYBUF, PREPARE_BUF, QBUF, DQBUF, EXPBUF |
 | 스트림과 프레임 간격 | STREAMON, STREAMOFF, G_PARM, S_PARM |
 
-## 정상 Capture의 호출 순서 {#normal-capture-flow}
+## 정상 캡처의 호출 순서 {#normal-capture-flow}
 
 앱이 영상 한 장을 받기까지의 순서를 따라가 보겠습니다. 버퍼 설정, 대기, 해제는 처음에 연 원본 fd 하나로 처리하는 것이 안전합니다.
 
@@ -47,7 +47,7 @@ S_FMT 뒤에는 돌려받은 포맷과 크기를 다시 읽어야 합니다. 요
 
 QBUF는 색인 0부터 차례로 넣습니다. DQBUF는 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 QBUF해야 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.
 
-### 원본 fd 하나의 Capture 흐름 {#fig-vendors-normal-capture-flow}
+### 원본 fd 하나의 캡처 흐름 {#fig-vendors-normal-capture-flow}
 
 ~~~mermaid
 flowchart TB
@@ -85,4 +85,4 @@ REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다
 | 버퍼 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | 매핑이나 실행 상태가 남으면 EBUSY |
 | 해상도 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 매핑과 실행 상태를 대신 막아 주지 않음 |
 
-[Application 지원 기능과 연결 경로](index.md#key-features) · [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)
+[앱 지원 기능과 연결 경로](index.md#key-features) · [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)

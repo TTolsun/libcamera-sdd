@@ -44,7 +44,7 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in CameraSensorRaw does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether the exposure unit is image lines.
+First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether exposure is measured in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 

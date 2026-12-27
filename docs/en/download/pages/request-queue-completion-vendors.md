@@ -32,7 +32,7 @@ For products that use their own work Queue, we recommend storing the capture ses
 
 A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After stop(), reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
-If switching configurations fails, make this your product's criterion for resuming: after configure() returns 0 for the selected configuration, prepare new Streams, Buffers and Requests, and submit only after start() has also succeeded.
+If switching configurations fails, use the following as your product's criterion for resuming. After configure() returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after start() also succeeds.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Conditions for a Fifth Registration](#d1-fig-vendors-capacity)
 
@@ -259,7 +259,7 @@ Base the product resumption condition on whether a new configuration has been co
 
 ### Product recovery branches after a switch failure
 
-The product must first choose which configuration to recover to: a return to A or a retry of B. Assuming that the Camera is connected and A has finished stopping, the recommendation in either case is to start only after a new configure() returns 0 and Stream, Buffer, and Request objects are prepared again from its result. Submit requests only after start() also returns 0.
+The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new configure() to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after start() also returns 0.
 
 Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
 

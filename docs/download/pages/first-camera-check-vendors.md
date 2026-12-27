@@ -1,8 +1,8 @@
-# 제품 구조와 첫 Frame
+# 제품 구조와 첫 프레임
 
 검토용 문서
 
-libcamera는 앱이 카메라를 찾고, 사용권을 얻고, 스트림을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, 센서별 게인 변환과 화질 튜닝은 CameraSensorHelper와 튜닝 파일이 뒷받침합니다.
+libcamera는 앱이 카메라를 찾고 사용권을 얻은 뒤 스트림을 설정하고 Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류에 따라 다른 처리는 Pipeline Handler가 맡습니다. CameraSensorHelper와 튜닝 파일은 센서별 게인 변환과 화질 튜닝을 뒷받침합니다.
 
 <details open>
 <summary>이 문서의 용어: libcamera, 스트림, Request, CameraSensorHelper 외 21개</summary>
@@ -48,12 +48,12 @@ libcamera는 CameraManager로 카메라 목록을 관리하고 장치 종류별 
 [카메라 발견부터 촬영 시작까지 · 카메라 등록](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [cam -l의 시작과 목록 결과](#d1-fig-empty-list-verdict)
 
 - [새 보드와 Handler](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
-- [Sensor 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
-- [출력 조합과 Stream](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
-- [외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
+- [센서 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
+- [출력 조합과 스트림](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
+- [외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
-- [V4L2 Application 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
+- [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
 
 [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)
 
@@ -78,7 +78,7 @@ flowchart TB
   v2 -->|"장치별 처리 분담"| v3
 ```
 
-## 목록·획득·Frame의 성공 기준
+## 목록·획득·프레임의 성공 기준
 
 여기에서는 첫 성공에 도달했는지 판단합니다. 첫 성공은 **목록에 카메라가 1개 이상 보이고, 획득에 성공하고, 프레임 1개가 완료되는 것**입니다. 앞 단계의 성공이 다음 단계의 성공을 보장하지 않으므로 세 단계는 따로 기록해야 합니다.
 
@@ -124,7 +124,7 @@ flowchart TB
   v3 -->|"획득 성공, 구성 성공"| v6
 ```
 
-### Capture Frame의 완료 줄
+### 캡처 프레임의 완료 줄
 
 캡처에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 메모리인 버퍼와 설정 값을 넣습니다.
 
@@ -140,7 +140,7 @@ flowchart TB
 
 세션 구성에 성공해도 캡처를 시작하지 못할 수 있습니다. 캡처를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
 
-### 완료 줄과 실패 Message의 증명 한계
+### 완료 줄과 실패 메시지의 증명 한계
 
 첫 완료 줄은 취소되지 않은 Request 1개가 완료되어 `cam`이 처리했다는 것까지만 증명합니다. 이 줄은 영상 내용의 정상 여부를 증명하지 않습니다. 파일 저장, 화면 표시, 연속 촬영의 성공도 증명하지 않습니다. 이 출력 과정에서는 버퍼의 오류 상태도 검사하지 않습니다.
 

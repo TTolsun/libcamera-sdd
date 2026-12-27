@@ -29,19 +29,19 @@ Camera::queueRequest()의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 �
 
 장치 처리와 순서 관리를 나누었으므로 Handler마다 완료 시점이 달라도 앱은 일정한 신호 발신 순서를 따를 수 있습니다. 다만 서로 다른 스레드의 콜백 실행 순서까지 보장되지는 않습니다.
 
-[UVC의 한 Frame Request와 완료 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#d1-fig-developers-order)
+[UVC의 한 프레임 Request와 완료 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#d1-fig-developers-order)
 
 [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html)
 
-## Request에 담긴 Buffer와 접수 조건
+## Request에 담긴 버퍼와 접수 조건
 
 앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 버퍼 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 Request이고 B는 나중에 접수된 Request이며 각 Request에는 버퍼가 하나씩 있습니다.
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, Request가 다른 카메라에 속하거나 Pending이 아닌 경우, 제어 목록이 유효하지 않거나, 버퍼가 없거나, 비활성 스트림을 사용하는 경우에는 접수가 거절됩니다.
+Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우 Request가 거절됩니다. Request가 다른 카메라에 속하거나 Pending이 아닌 경우에도 거절됩니다. 제어 목록이 유효하지 않거나 버퍼가 없거나 비활성 스트림을 쓰는 경우에도 거절됩니다.
 
-## Buffer 완료와 순서대로 발신되는 Request 완료
+## 버퍼 완료와 순서대로 발신되는 Request 완료
 
 접수 성공은 Camera::queueRequest가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
 
@@ -70,7 +70,7 @@ flowchart TB
   v5 --> v6
 ```
 
-## 선두 Request의 준비와 제출 Queue
+## 선두 Request의 준비와 제출 큐
 
 접수된 Request 포인터는 CameraManager 스레드의 PipelineHandler::queueRequest로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.
 
@@ -93,7 +93,7 @@ flowchart TB
   v3 --> v4
 ```
 
-## UVC Buffer 등록과 오류 전파
+## UVC 버퍼 등록과 오류 전파
 
 공통 Pipeline의 기본 장치 Request 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 버퍼 수 4는 별도 자원입니다. 시작할 때 설정된 버퍼 수를 기준으로 V4L2 버퍼를 가져올 준비를 하므로, 이 한도가 실제 장치에 Request 32개를 등록할 수 있다는 뜻은 아닙니다.
 
@@ -118,7 +118,7 @@ flowchart TB
   v1 --> v3
 ```
 
-## Request 상태와 Frame 유효성의 구분
+## Request 상태와 프레임 유효성의 구분
 
 RequestComplete는 Request 처리가 끝났다는 상태이며 이미지 데이터가 유효하다는 보장은 아닙니다. 취소된 버퍼가 있으면 Request는 RequestCancelled가 되므로 Request 상태와 FrameMetadata의 상태를 각각 확인해야 합니다.
 
@@ -128,7 +128,7 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 
 등록 실패 시 공통 취소 경로는 남은 버퍼를 취소하고 bufferCompleted를 직접 발신한 뒤 Request를 완료합니다.
 
-이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 버퍼를 취소하고 bufferReady를 발신해 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
+이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, streamOff는 아직 장치에 등록된 버퍼를 취소합니다. 그리고 bufferReady를 발신해 버퍼를 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
 
 ## 발신 지점 로그와 회귀 시험 기준
 
@@ -138,10 +138,10 @@ Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 �
 
 진단을 추가한다면 발신 지점과 콜백 지점에서 각각 사건 종류, cookie, Request 순번, 스레드와 관찰 시각을 기록하세요.
 
-비동기 전달에 쓰이는 포인터는 수신까지 유효해야 하고 CameraManager 스레드의 콜백은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 Pipeline은 해당 Request에 접근하면 안 됩니다.
+비동기 전달에 쓰이는 포인터는 수신할 때까지 유효해야 합니다. CameraManager 스레드의 콜백은 오래 막지 않아야 합니다. completeRequest가 반환된 뒤에는 Pipeline이 해당 Request에 접근하면 안 됩니다.
 
 회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 버퍼와 상태가 먼저 끝나고 requestCompleted가 A 다음 B로 발신되면 통과입니다.
 
 발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류하며, 버퍼와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
 
-[Buffer 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) · [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)
+[버퍼 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) · [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)

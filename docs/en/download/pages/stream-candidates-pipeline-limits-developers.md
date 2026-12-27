@@ -297,7 +297,7 @@ Truncation to the upper limit comes before Raw cleanup. So if you put in `[YUV, 
 
 If there are two entries and the first entry fits both paths, evaluation starts with the second entry. This is because the first entry can also be handled on whichever path the second entry does not use. If both entries fit either path, the second gets the main path and the first gets the self path.
 
-Each entry is tested in the following order. If there is no self path, only the main path is tested.
+If there is no self path, test only the main path in the following order. Otherwise, test each entry in the following order.
 
 1. Tests the main path without adjusting any values.
 2. Tests the self path without adjustment.
@@ -772,12 +772,10 @@ For a role combination that received no candidate, capture behavior is not verif
 
 ### Viewfinder–Raw and concurrent camera verification
 
-Test on one target board in the following order.
+Test on one target board in the following order. For a product with two cameras, also check completion when both cameras are used simultaneously.
 
 1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
 2. Build the same combination by hand and compare the results of `validate()` and `configure()`.
-
-For a product with two cameras, completion when both cameras are used at the same time must also be checked.
 
 ### From candidate request to manual comparison
 

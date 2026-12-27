@@ -34,13 +34,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-libcamera provides a flow that creates a candidate configuration from roles describing how the camera will be used, adjusts it with validate(), and applies it with configure().
+libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether validate() adjusted the candidate, then applies it with configure().
 
-In your application, record the original request, compare the number of streams, format, and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0.
+In your application, record the original request. Compare the number of streams, format, and size before and after validate() on the CameraConfiguration. Then check that Camera::configure() returns 0.
 
 The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
 
-RkISP1CameraConfiguration::validate() keeps only the first stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream, making all streams either RAW or processed.
+If the first stream is RAW, RkISP1CameraConfiguration::validate() keeps only that stream. If the first stream is processed, it removes the RAW entries. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream. This makes all streams either RAW or processed.
 
 If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform.
 
@@ -118,19 +118,17 @@ The left column of the table is the situation to check, and the other two column
 
 ### Board tests for role requests and direct additions
 
-On the board, run both the role request test and the direct addition test. If the results match the table above, the two streams cannot be received at the same time.
-
-First, run the role request test in the following order.
+On the board, first test the role combination. Run the direct-addition test only if candidates are available for all required individual roles. If the results match the table above, the two streams cannot be received at the same time.
 
 1. Request `{Viewfinder, Raw}` and `{Raw, Viewfinder}` separately and record whether you received a candidate.
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
-3. If you get `nullptr`, move on to the direct-add test.
+3. If the role combination request returns `nullptr`, check the candidate for each role.
 
 The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
 
-Next, run the direct-addition test in the following order.
+Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is nullptr, skip the direct-addition test. If all candidates are available, test in the following order.
 
-1. Generate a candidate with one role.
+1. Use the candidate for one role as the starting point.
 2. Use `addConfiguration()` to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
@@ -139,7 +137,7 @@ Even if you have not changed the candidate, you must call validate() and check t
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
-The direct-addition test shown in the diagram below can be performed only if candidates are available for all required individual roles. Even if the role combination request returns nullptr, if all those candidates are available, directly add an entry from one candidate to the other and test both orders. If any required individual role candidate is nullptr, the test cannot be performed.
+The diagram below shows how to test both orders by directly adding an entry from one candidate to the other when candidates are available for each role, even if the role combination request fails.
 
 If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration.
 
@@ -200,7 +198,7 @@ You must also check the following cases.
 
 ## Per-camera stream limits by board configuration
 
-Here we determine the maximum number of streams that one camera on the target board can receive.
+Check the maximum number of streams that one camera on the target board can receive.
 
 The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform refers collectively to the chip, board, and drivers that use the camera. A driver is software that controls hardware.
 
@@ -238,7 +236,7 @@ These limits are rules of the two handlers, not limits of libcamera as a whole.
 
 ## Raw and processed stream mixing on Raspberry Pi
 
-Here you judge the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
+Check the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
 
 Raspberry Pi camera platforms are divided into the VC4 family and PiSP, depending on the image processing hardware. VC4 is a family of Broadcom image processing hardware found in some models. PiSP is the image processing hardware used in the Raspberry Pi 5.
 
@@ -266,7 +264,7 @@ A customer requirements document may specify the Raw bit depth and packing. Bit 
 
 ## Count meanings and adoption stop decisions
 
-Here you judge whether to accept the result or to stop applying it.
+Decide whether to accept the result or stop applying it.
 
 ### Role, stream configuration, buffer, and Request counts
 
@@ -293,7 +291,7 @@ If validate() returns Adjusted, compare the changed entries with the original re
 
 When the first check returns Adjusted, the adjustment can be accepted. Adjusted from that first check is not itself a permanent failure.
 
-In the hypothetical case where configure rechecks the configuration with the accepted adjustment and gets Adjusted, Camera rejects the request by returning -EINVAL to its caller. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.
+Suppose configure rechecks the configuration after the adjustment is accepted and gets Adjusted. Camera rejects the request and returns -EINVAL to the caller. A Valid result on recheck is a precondition for applying the configuration, but it does not guarantee success.
 
 > Configuration adjustment and Adjusted result on recheck  
 > UML / Sequence  

@@ -1,11 +1,11 @@
-# 호환 계층의 파일별 Buffer 제어 권한과 공유 Request 풀
+# 호환 계층의 파일별 버퍼 제어 권한과 공유 Request 풀
 
 한 프로세스에서 카메라를 열어 A를 얻고, A를 dup한 뒤, 같은 장치를 다시 열어 B를 얻는다고 가정하겠습니다. fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다. 파일별로 갈리는 것은 그 풀을 다룰 권한입니다.
 
-[설정과 Request Object의 참조와 수명](index.md#fig-objects) · [파일 Object와 참조 수의 변화](#fig-developers-files-and-proxy)
+[설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [파일 객체와 참조 수의 변화](#fig-developers-files-and-proxy)
 {: .chapter-route}
 
-## 세 fd와 공유 Proxy {#files-and-proxy}
+## 세 fd와 공유 프록시 {#files-and-proxy}
 
 처음 열 함수는 V4L2CompatManager::openat입니다. 이 함수는 실제 장치를 열어 카메라 노드인지 확인합니다. 일치하면 실제 fd를 닫고 eventfd의 번호를 V4L2CameraFile에 연결한 뒤 eventfd를 반환합니다.
 
@@ -19,7 +19,7 @@ V4L2Camera의 requestPool_은 Request 객체를 소유합니다. 같은 클래�
 
 완료 통지에는 파일 객체에 저장한 처음의 eventfd 번호를 씁니다. 원본 fd를 닫고 복제 fd만 남기면 닫힌 번호에 읽고 쓰게 됩니다. 번호가 재사용되면 다른 파일에 접근할 위험도 있습니다. 코드 판독에 따른 판단이며 실행으로 재현하지는 않았습니다.
 
-### 파일 Object와 참조 수의 변화 {#fig-developers-files-and-proxy}
+### 파일 객체와 참조 수의 변화 {#fig-developers-files-and-proxy}
 
 ~~~mermaid
 flowchart TB
@@ -76,7 +76,7 @@ STREAMON 전의 QBUF는 V4L2Camera::qbuf에서 Request에 버퍼를 붙여 pendi
 
 DQBUF는 완료된 색인을 직접 고르지 않고 currentBuf_를 순서대로 돌립니다. 색인 0부터 접수하고 같은 순서로 완료한다는 가정에 기대는 구조입니다. 순서가 어긋나면 반환 색인과 실제 완료가 다를 수 있습니다.
 
-### Request 결과가 Application에 닿는 경로 {#fig-developers-wait-and-complete}
+### Request 결과가 앱에 닿는 경로 {#fig-developers-wait-and-complete}
 
 ~~~mermaid
 flowchart TB
@@ -142,4 +142,4 @@ close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 
 | 정지 | 두 STREAMOFF 분기, 대기 목록, 완료 목록, bufferAvailableCount_, eventfd | stop 실패, STREAMON 전 정지 뒤 재접수, 회수하지 않은 완료가 있는 정지와 재할당 뒤 시작 |
 | 해제 | 매핑 참조, 대기 목록, isRunning_, 프록시 상태 | dup과 매핑이 남은 close, 실행 중 마지막 close 뒤 다시 열기 |
 
-[가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [Buffer 완료와 순서대로 발신되는 Request 완료](request-queue-completion-developers.md#order) · [장치 Request와 대기 Request의 취소 책임](request-cancel-reuse-developers.md#stop) · [호환 계층의 상태와 오류 변환](reconfigure-request-validation-developers.md#error-conversion) · [V4L2 Application 연결](v4l2-buffer-request-pool-vendors.md)
+[가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [버퍼 완료와 순서대로 발신되는 Request 완료](request-queue-completion-developers.md#order) · [장치 Request와 대기 Request의 취소 책임](request-cancel-reuse-developers.md#stop) · [호환 계층의 상태와 오류 변환](reconfigure-request-validation-developers.md#error-conversion) · [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md)

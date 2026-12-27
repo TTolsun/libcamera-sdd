@@ -1,4 +1,4 @@
-# 외부 Buffer와 Fence
+# 외부 버퍼와 Fence
 
 화면 장치가 아직 읽고 있는 버퍼를 카메라에 다시 넘기려면 먼저 끝났다는 신호를 기다려야 합니다. 두 버퍼 가운데 한쪽 신호만 도착한 채 시간이 만료되면 Request는 취소되지만 버퍼마다 남는 Fence는 다릅니다.
 
@@ -8,16 +8,16 @@ Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence의 책
 
 300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 대기가 만료되면 Request 완료 뒤 모든 버퍼에서 releaseFence()를 확인하고 남은 Fence를 처리한 다음, 앞선 사용이 끝났는지 확인하고 버퍼를 다시 사용해야 합니다.
 
-[카메라 발견부터 촬영 시작까지 · 촬영 시작](index.md#fig-discovery) · [Queue 등록에 필요한 Buffer 확보와 Stream 시작](#fig-vendor-first-frame)
+[카메라 발견부터 촬영 시작까지 · 촬영 시작](index.md#fig-discovery) · [큐 등록에 필요한 버퍼 확보와 스트림 시작](#fig-vendor-first-frame)
 {: .chapter-route}
 
-[Buffer 할당과 등록](buffer-planes-import-developers.md) · [Fence 대기와 회수](fence-ownership-developers.md)
+[버퍼 할당과 등록](buffer-planes-import-developers.md) · [Fence 대기와 회수](fence-ownership-developers.md)
 
-## 첫 Frame 대기의 성립 조건과 Buffer 책임 {#vendor-first-frame}
+## 첫 프레임 대기의 성립 조건과 버퍼 책임 {#vendor-first-frame}
 
 이 절은 설정에 성공한 뒤 첫 프레임을 기다릴 수 있는 조건과 버퍼를 맡을 책임자를 설명합니다. 프레임은 촬영한 영상 한 장입니다.
 
-### Stream 설정값과 Buffer Memory의 구분 {#vendor-first-frame-part-1}
+### 스트림 설정값과 버퍼 메모리의 구분 {#vendor-first-frame-part-1}
 
 앱은 카메라를 사용하는 프로그램입니다. 스트림은 카메라가 영상을 내보내는 출력 하나입니다. 앱은 먼저 스트림의 해상도와 픽셀 Format(픽셀을 데이터로 표현하는 방식)을 설정합니다.
 
@@ -27,7 +27,7 @@ StreamConfiguration은 버퍼 개수인 bufferCount, 한 줄의 바이트 간격
 
 실제 메모리는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 플레인에는 메모리 번호 fd, 시작 위치 오프셋, 구간 길이 length가 있습니다.
 
-### UVC의 Slot 준비, Stream 시작, Queue 등록 {#vendor-first-frame-part-2}
+### UVC의 슬롯 준비, 스트림 시작, 큐 등록 {#vendor-first-frame-part-2}
 
 UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 라이브러리입니다.
 
@@ -39,7 +39,7 @@ UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞�
 
 `FrameBufferAllocator`는 앱이 버퍼를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 버퍼를 사용해도 UVC는 시작할 때 `DMABUF`용 슬롯을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 메모리를 장치가 받아 쓰는 방식입니다. 각 버퍼의 `fd`는 큐 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 버퍼 자체의 문제는 큐 등록에서 드러날 수 있습니다.
 
-### Queue 등록에 필요한 Buffer 확보와 Stream 시작 {#fig-vendor-first-frame}
+### 큐 등록에 필요한 버퍼 확보와 스트림 시작 {#fig-vendor-first-frame}
 
 버퍼 확보와 스트림 시작이 모두 갖춰진 뒤 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.
 
@@ -65,7 +65,7 @@ Request는 영상 캡처에 사용할 버퍼와 제어 값을 담은 작업 단�
 
 공급사에는 할당, 가져오기, 시작, 큐 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 프레임을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
-### Buffer의 공급, 삭제, 회수 주체 {#vendor-first-frame-part-4}
+### 버퍼의 공급, 삭제, 회수 주체 {#vendor-first-frame-part-4}
 
 공급사와는 다음 세 가지를 먼저 정합니다.
 
@@ -73,11 +73,11 @@ Request는 영상 캡처에 사용할 버퍼와 제어 값을 담은 작업 단�
 2. 삭제 주체를 정합니다. 할당기가 만든 버퍼는 앱이 소유합니다. 큐에 등록되어 아직 완료되지 않은 버퍼는 삭제하지 않아야 합니다. 할당기의 해제 함수 `free`는 버퍼가 사용 중인지 검사하지 않으므로 앱이 직접 확인해야 합니다.
 3. 외부 버퍼의 회수 주체를 정합니다. 이 내용은 공급 측 계약에 명시해야 합니다.
 
-## 장치가 수용할 수 있는 Plane 배치 {#vendor-plane-layout}
+## 장치가 수용할 수 있는 플레인 배치 {#vendor-plane-layout}
 
 이 절은 버퍼의 플레인 배치를 장치가 받을 수 있는지 판단하는 방법을 설명합니다.
 
-### 첫 Offset, 누적 길이, 공유 Memory의 연속성 조건 {#vendor-plane-layout-part-1}
+### 첫 오프셋, 누적 길이, 공유 메모리의 연속성 조건 {#vendor-plane-layout-part-1}
 
 여러 플레인은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 플레인은 픽셀 포맷의 색 성분에 대응합니다. 장치 포맷이 요구하는 V4L2 플레인 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 인터페이스입니다.
 
@@ -94,7 +94,7 @@ Request는 영상 캡처에 사용할 버퍼와 제어 값을 담은 작업 단�
 
 붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096 바이트가 비어 있어 비연속입니다. 판정은 버퍼에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.
 
-### 같은 fd 안의 Plane과 틈의 Memory 위치 {#fig-vendor-plane-layout}
+### 같은 fd 안의 플레인과 틈의 메모리 위치 {#fig-vendor-plane-layout}
 
 연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다. 플레인 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.
 
@@ -107,7 +107,7 @@ flowchart TB
   v2 -->|"Memory에서 인접"| v3
 ~~~
 
-### V4L2 Plane 수에 따른 검사와 Offset 전달 한계 {#vendor-plane-layout-part-2}
+### V4L2 플레인 수에 따른 검사와 오프셋 전달 한계 {#vendor-plane-layout-part-2}
 
 그다음 결과는 장치 포맷의 V4L2 플레인 수에 따라 달라집니다.
 
@@ -116,7 +116,7 @@ flowchart TB
 
 따라서 검사를 통과했다는 사실만으로 드라이버(장치를 움직이는 소프트웨어)가 두 번째 플레인의 위치를 올바르게 해석한다고 판단해서는 안 됩니다.
 
-### 공급사의 Plane 값과 Offset 지원 확인 {#vendor-plane-layout-part-3}
+### 공급사의 플레인 값과 오프셋 지원 확인 {#vendor-plane-layout-part-3}
 
 공급사에는 다음 세 가지를 확인해 달라고 요청합니다.
 
@@ -126,7 +126,7 @@ flowchart TB
 
 장치 포맷의 플레인이 하나인데 버퍼에 틈이 있으면 큐 등록이 거절됩니다. 플레인이 둘이면 0이 아닌 `offset`의 지원 여부까지 확인한 뒤에 판단합니다.
 
-## Handler별 Buffer 요청 개수의 처리 {#vendor-buffer-count}
+## Handler별 버퍼 요청 개수의 처리 {#vendor-buffer-count}
 
 이 절은 요청한 버퍼 개수가 그대로 쓰이는지를 판단하는 기준을 설명합니다. 결과는 카메라를 맡는 Handler에 따라 다릅니다.
 
@@ -138,7 +138,7 @@ RkISP1 경로는 처리 설정값을 담는 매개변수 버퍼와 영상 통계
 
 RkISP1에 3개를 요청하면 설정 검증은 그대로는 유효하다고 인정하지 않고, 조정할 때 4로 올립니다. 4개나 5개는 이 조건으로 조정하지 않습니다. 기본 설정을 생성할 때에도 4를 넣습니다.
 
-### UVC의 요청 개수와 Driver 확보 수 {#vendor-buffer-count-part-2}
+### UVC의 요청 개수와 드라이버 확보 수 {#vendor-buffer-count-part-2}
 
 UVC 경로는 스트림 설정의 `bufferCount`를 그대로 사용합니다. 장치에 버퍼 자리를 요청했을 때의 결과는 다음과 같습니다.
 
@@ -151,7 +151,7 @@ UVC 경로는 스트림 설정의 `bufferCount`를 그대로 사용합니다. �
 
 공급사에는 지원하는 최소 개수와 최대 개수, 실제 확보 수를 확인해 달라고 요청합니다. 확보 수가 요청보다 적으면 `-ENOMEM` 실패가 발생하므로 요청 개수를 공급사의 지원 범위와 대조합니다.
 
-## 완료 Buffer의 영상과 Metadata 사용 조건 {#vendor-completion-metadata}
+## 완료 버퍼의 영상과 메타데이터 사용 조건 {#vendor-completion-metadata}
 
 이 절은 완료된 버퍼의 영상과 부가 정보를 사용해도 되는지를 판단하는 기준을 설명합니다. 완료 알림을 받았다고 해서 둘 다 사용할 수 있는 것은 아닙니다.
 
@@ -168,7 +168,7 @@ UVC 경로는 스트림 설정의 `bufferCount`를 그대로 사용합니다. �
 | `FrameCancelled` | `status` | 사용하지 않습니다. |
 | `FrameStartup` | 모든 필드 | 소비하지 않도록 권고합니다. |
 
-### Request 완료와 Buffer 성공의 구분 {#vendor-completion-metadata-part-2}
+### Request 완료와 버퍼 성공의 구분 {#vendor-completion-metadata-part-2}
 
 정상 영상의 버퍼는 `status`가 `FrameSuccess`입니다. 다른 상태이면 표의 처리 방법을 따릅니다.
 
@@ -182,11 +182,11 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 
 `bytesused`에는 영상의 각 줄에 덧붙는 여백 바이트(줄 패딩)가 포함됩니다. 압축 포맷에서는 이 값이 프레임마다 달라질 수 있습니다.
 
-## 실패 뒤의 잔존 상태와 Buffer 회수 책임 {#vendor-failure-recovery}
+## 실패 뒤의 잔존 상태와 버퍼 회수 책임 {#vendor-failure-recovery}
 
 이 절은 실패 지점별로 무엇이 남는지와 누가 언제 버퍼를 회수해야 하는지를 설명합니다. 지점마다 남는 상태가 다르므로 책임도 지점별로 정합니다.
 
-### Cache, Queue 기록, 통지의 실패 지점별 책임 {#vendor-failure-recovery-part-1}
+### 캐시, 큐 기록, 통지의 실패 지점별 책임 {#vendor-failure-recovery-part-1}
 
 캐시는 장치의 버퍼 번호(인덱스)와 메모리의 연결, 그리고 사용 여부를 기록한 것입니다. `memoryType_`은 장치 객체가 기억하는 메모리 방식 값입니다. 큐 기록은 장치 큐에 들어간 버퍼의 목록입니다.
 
@@ -202,7 +202,7 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 | 큐 등록 실패 (플레인 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. 캐시에서 잡은 인덱스는 반환되고 캐시는 유지됩니다. 공통 처리 코드가 Request를 취소합니다. | 앱은 `requestCompleted`를 받은 뒤에 버퍼를 회수해야 합니다. |
 | 스트림 정지 실패 | 캐시는 해제되지만 큐에 남은 버퍼가 있으면 큐 기록이 남습니다. 남은 버퍼의 `FrameCancelled` 완료 통지는 `streamOff`에서 발생하지 않습니다. | 완료 통지에 의존하지 않는 버퍼 회수 조건과 장치를 다시 열지 등의 복구 절차를 정해야 합니다. 장치를 다시 열면 복구된다고 전제해서는 안 됩니다. |
 
-### 가져오기, 시작, Queue 등록, 정지의 실패별 잔존 상태 {#fig-vendor-failure-recovery}
+### 가져오기, 시작, 큐 등록, 정지의 실패별 잔존 상태 {#fig-vendor-failure-recovery}
 
 네 갈래는 서로 다른 실패이며 순서대로 일어나는 단계가 아닙니다.
 
@@ -219,7 +219,7 @@ flowchart TB
   v1 -->|"정지"| v5
 ~~~
 
-### Queue 등록 실패의 Buffer 및 Request 완료 통지 {#vendor-failure-recovery-part-2}
+### 큐 등록 실패의 버퍼 및 Request 완료 통지 {#vendor-failure-recovery-part-2}
 
 큐 등록 실패는 `Camera::queueRequest`의 반환값으로 알 수 없습니다. Handler가 Request를 장치에 넣다가 오류를 반환하면, 모든 Handler가 함께 쓰는 공통 처리 코드가 Request를 취소하고 다음 순서로 통지합니다.
 
@@ -258,11 +258,11 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 
 Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집니다.
 
-### Buffer, Fence, fd의 책임 관계 {#vendor-fence-responsibility-part-1}
+### 버퍼, Fence, fd의 책임 관계 {#vendor-fence-responsibility-part-1}
 
 버퍼는 영상 데이터를 담는 메모리이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 파일 디스크립터는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
 
-### Request와 Buffer 등록의 관계 {#vendor-fence-responsibility-part-2}
+### Request와 버퍼 등록의 관계 {#vendor-fence-responsibility-part-2}
 
 Request는 촬영에 사용할 버퍼와 제어 값을 담아 카메라에 넣는 작업 단위입니다. 카메라를 다루는 라이브러리인 libcamera가 이 Request를 처리합니다.
 
@@ -305,7 +305,7 @@ std::move()는 C++에서 이동을 허용하는 표현이지만 그 자체로 �
 
 Request::addBuffer()가 성공하고 Fence도 유효할 때만 버퍼가 Fence를 맡습니다. 실패하면 호출자는 보관한 Fence를 다시 사용하거나 정리할 수 있습니다.
 
-### Fence 전달과 Buffer Pointer의 계약 조건 {#vendor-registration-contract-part-1}
+### Fence 전달과 버퍼 포인터의 계약 조건 {#vendor-registration-contract-part-1}
 
 앱을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 권장합니다. 아래의 스트림은 카메라가 영상을 내보내는 출력 하나를 뜻하고, 포인터는 객체를 가리키는 값을 뜻합니다.
 
@@ -346,7 +346,7 @@ flowchart TB
 
 따라서 Fence를 생성하는 쪽은 열려 있고 Fence로 쓸 수 있는 fd를 넘기도록 보장해야 합니다.
 
-## 신호 대기와 Timeout의 적용 범위 {#vendor-wait-timeout}
+## 신호 대기와 시간 초과의 적용 범위 {#vendor-wait-timeout}
 
 `300ms` 시간 제한이 적용되는 구간과 적용되지 않는 구간을 설명합니다.
 
@@ -404,7 +404,7 @@ flowchart TB
 | 버퍼 결과 | 취소 | 취소 |
 | 완료 뒤 `releaseFence()` | null | 남은 Fence |
 
-### 두 Buffer의 서로 다른 Fence 상태 {#fig-vendor-partial-signal}
+### 두 버퍼의 서로 다른 Fence 상태 {#fig-vendor-partial-signal}
 
 두 버퍼는 함께 취소되지만 남은 Fence는 다릅니다.
 
@@ -423,7 +423,7 @@ flowchart TB
   v2 -->|"Buffer B 확인"| v4
 ~~~
 
-### Fence 신호와 Buffer·Request 완료의 구분 {#vendor-partial-signal-part-1}
+### Fence 신호와 버퍼·Request 완료의 구분 {#vendor-partial-signal-part-1}
 
 Fence 신호는 버퍼 완료가 아닙니다. 신호는 장치에 제출할 준비 조건 하나를 채운 것입니다.
 

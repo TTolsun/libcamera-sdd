@@ -329,11 +329,11 @@ After creating a capture request, you may be unsure which buffers to keep and fo
 
 Call Camera::generateConfiguration on a Camera obtained through CameraManager::cameras. Validate the StreamConfiguration entries in the CameraConfiguration, then inspect the applied Stream objects.
 
-The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream, so keep the buffers alive until the request completes.
+The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream. Keep the buffers alive until the request completes.
 
 FrameBufferAllocator is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed.
 
-The supported Controls and Properties of a Camera remain constant for its lifetime. A request's Controls and Metadata contain per-request values, while a FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted.
+A Camera's supported Controls and Properties remain constant for its lifetime. A request's Controls and Metadata contain values specific to that request. A FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted.
 
 Return cameras before stopping CameraManager. After it stops, do not assume its resources remain valid.
 
@@ -474,7 +474,7 @@ When the first frame is missing, treat request acceptance, device submission, bu
 
 A return value of 0 from queueRequest means the request has been handed off for asynchronous processing. It does not mean the request was submitted to the device or that capture succeeded.
 
-The bufferCompleted signal for buffer completion and the requestCompleted signal for request completion are distinct. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
+bufferCompleted signals buffer completion, while requestCompleted signals request completion. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
 
 If no notification arrives, check request preparation and buffer submission, then check whether V4L2VideoDevice received the processed buffer back through dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal.
 
@@ -563,7 +563,7 @@ If a statistics buffer is cancelled, metadata processing is marked complete. In 
 
 In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists.
 
-The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature.
+The feature support table lists automatic gain control statistics and automatic white balance as supported on RK3399 and RK3288. But the table alone cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature.
 
 Use the table below to find chapters for your area.
 

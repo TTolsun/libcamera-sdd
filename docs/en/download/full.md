@@ -372,11 +372,11 @@ After creating a capture request, you may be unsure which buffers to keep and fo
 
 Call Camera::generateConfiguration on a Camera obtained through CameraManager::cameras. Validate the StreamConfiguration entries in the CameraConfiguration, then inspect the applied Stream objects.
 
-The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream, so keep the buffers alive until the request completes.
+The caller owns the Request returned by Camera::createRequest. Request::addBuffer attaches at most one FrameBuffer reference to each Stream. Keep the buffers alive until the request completes.
 
 FrameBufferAllocator is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed.
 
-The supported Controls and Properties of a Camera remain constant for its lifetime. A request's Controls and Metadata contain per-request values, while a FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted.
+A Camera's supported Controls and Properties remain constant for its lifetime. A request's Controls and Metadata contain values specific to that request. A FrameBuffer's FrameMetadata is valid from buffer completion until the buffer is reused or deleted.
 
 Return cameras before stopping CameraManager. After it stops, do not assume its resources remain valid.
 
@@ -517,7 +517,7 @@ When the first frame is missing, treat request acceptance, device submission, bu
 
 A return value of 0 from queueRequest means the request has been handed off for asynchronous processing. It does not mean the request was submitted to the device or that capture succeeded.
 
-The bufferCompleted signal for buffer completion and the requestCompleted signal for request completion are distinct. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
+bufferCompleted signals buffer completion, while requestCompleted signals request completion. Even after receiving a notification, the app must check the Request status and the FrameBuffer metadata status for cancellation or errors.
 
 If no notification arrives, check request preparation and buffer submission, then check whether V4L2VideoDevice received the processed buffer back through dequeue. Next, check whether V4L2VideoDevice relayed that buffer to the UVC Pipeline Handler through the bufferReady signal.
 
@@ -606,7 +606,7 @@ If a statistics buffer is cancelled, metadata processing is marked complete. In 
 
 In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists.
 
-The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature.
+The feature support table lists automatic gain control statistics and automatic white balance as supported on RK3399 and RK3288. But the table alone cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature.
 
 Use the table below to find chapters for your area.
 
@@ -1114,7 +1114,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera provides a common flow in which an Application finds a camera, acquires it, configures Streams, and submits Requests to receive video. Pipeline Handlers take care of processing that differs by device type, while CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
+libcamera provides a common flow for an Application to find and acquire a camera, configure Streams, and submit Requests to receive video. Pipeline Handlers handle device-specific processing. CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
 <summary>Terms in this document: libcamera, Stream, Request, CameraSensorHelper, and 21 more</summary>
@@ -1918,7 +1918,7 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in CameraSensorRaw does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether the exposure unit is image lines.
+First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether exposure is measured in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [From request records to frame interval measurement](#d5-fig-vendor-device-comparison)
 
@@ -2306,13 +2306,13 @@ Other terms can be found in the [Glossary](#doc-2).
 
 </details>
 
-libcamera provides a flow that creates a candidate configuration from roles describing how the camera will be used, adjusts it with validate(), and applies it with configure().
+libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether validate() adjusted the candidate, then applies it with configure().
 
-In your application, record the original request, compare the number of streams, format, and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0.
+In your application, record the original request. Compare the number of streams, format, and size before and after validate() on the CameraConfiguration. Then check that Camera::configure() returns 0.
 
 The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
 
-RkISP1CameraConfiguration::validate() keeps only the first stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream, making all streams either RAW or processed.
+If the first stream is RAW, RkISP1CameraConfiguration::validate() keeps only that stream. If the first stream is processed, it removes the RAW entries. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream. This makes all streams either RAW or processed.
 
 If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform.
 
@@ -2390,19 +2390,17 @@ The left column of the table is the situation to check, and the other two column
 
 ### Board tests for role requests and direct additions
 
-On the board, run both the role request test and the direct addition test. If the results match the table above, the two streams cannot be received at the same time.
-
-First, run the role request test in the following order.
+On the board, first test the role combination. Run the direct-addition test only if candidates are available for all required individual roles. If the results match the table above, the two streams cannot be received at the same time.
 
 1. Request `{Viewfinder, Raw}` and `{Raw, Viewfinder}` separately and record whether you received a candidate.
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
-3. If you get `nullptr`, move on to the direct-add test.
+3. If the role combination request returns `nullptr`, check the candidate for each role.
 
 The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
 
-Next, run the direct-addition test in the following order.
+Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is nullptr, skip the direct-addition test. If all candidates are available, test in the following order.
 
-1. Generate a candidate with one role.
+1. Use the candidate for one role as the starting point.
 2. Use `addConfiguration()` to add the entry from a candidate generated separately with the other role. Test both orders: processed video first and Raw first.
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
@@ -2411,7 +2409,7 @@ Even if you have not changed the candidate, you must call validate() and check t
 
 ### <a id="d6-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
-The direct-addition test shown in the diagram below can be performed only if candidates are available for all required individual roles. Even if the role combination request returns nullptr, if all those candidates are available, directly add an entry from one candidate to the other and test both orders. If any required individual role candidate is nullptr, the test cannot be performed.
+The diagram below shows how to test both orders by directly adding an entry from one candidate to the other when candidates are available for each role, even if the role combination request fails.
 
 If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration.
 
@@ -2472,7 +2470,7 @@ You must also check the following cases.
 
 ## Per-camera stream limits by board configuration
 
-Here we determine the maximum number of streams that one camera on the target board can receive.
+Check the maximum number of streams that one camera on the target board can receive.
 
 The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform refers collectively to the chip, board, and drivers that use the camera. A driver is software that controls hardware.
 
@@ -2510,7 +2508,7 @@ These limits are rules of the two handlers, not limits of libcamera as a whole.
 
 ## Raw and processed stream mixing on Raspberry Pi
 
-Here you judge the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
+Check the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
 
 Raspberry Pi camera platforms are divided into the VC4 family and PiSP, depending on the image processing hardware. VC4 is a family of Broadcom image processing hardware found in some models. PiSP is the image processing hardware used in the Raspberry Pi 5.
 
@@ -2538,7 +2536,7 @@ A customer requirements document may specify the Raw bit depth and packing. Bit 
 
 ## Count meanings and adoption stop decisions
 
-Here you judge whether to accept the result or to stop applying it.
+Decide whether to accept the result or stop applying it.
 
 ### Role, stream configuration, buffer, and Request counts
 
@@ -2565,7 +2563,7 @@ If validate() returns Adjusted, compare the changed entries with the original re
 
 When the first check returns Adjusted, the adjustment can be accepted. Adjusted from that first check is not itself a permanent failure.
 
-In the hypothetical case where configure rechecks the configuration with the accepted adjustment and gets Adjusted, Camera rejects the request by returning -EINVAL to its caller. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.
+Suppose configure rechecks the configuration after the adjustment is accepted and gets Adjusted. Camera rejects the request and returns -EINVAL to the caller. A Valid result on recheck is a precondition for applying the configuration, but it does not guarantee success.
 
 > Configuration adjustment and Adjusted result on recheck  
 > UML / Sequence  
@@ -3240,7 +3238,7 @@ For products that use their own work Queue, we recommend storing the capture ses
 
 A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After stop(), reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
-If switching configurations fails, make this your product's criterion for resuming: after configure() returns 0 for the selected configuration, prepare new Streams, Buffers and Requests, and submit only after start() has also succeeded.
+If switching configurations fails, use the following as your product's criterion for resuming. After configure() returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after start() also succeeds.
 
 [UVC single-frame request and completion · Request](#d1-fig-frame) · [Conditions for a Fifth Registration](#d8-fig-vendors-capacity)
 
@@ -3467,7 +3465,7 @@ Base the product resumption condition on whether a new configuration has been co
 
 ### Product recovery branches after a switch failure
 
-The product must first choose which configuration to recover to: a return to A or a retry of B. Assuming that the Camera is connected and A has finished stopping, the recommendation in either case is to start only after a new configure() returns 0 and Stream, Buffer, and Request objects are prepared again from its result. Submit requests only after start() also returns 0.
+The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new configure() to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after start() also returns 0.
 
 Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
 
@@ -6195,7 +6193,7 @@ Truncation to the upper limit comes before Raw cleanup. So if you put in `[YUV, 
 
 If there are two entries and the first entry fits both paths, evaluation starts with the second entry. This is because the first entry can also be handled on whichever path the second entry does not use. If both entries fit either path, the second gets the main path and the first gets the self path.
 
-Each entry is tested in the following order. If there is no self path, only the main path is tested.
+If there is no self path, test only the main path in the following order. Otherwise, test each entry in the following order.
 
 1. Tests the main path without adjusting any values.
 2. Tests the self path without adjustment.
@@ -6670,12 +6668,10 @@ For a role combination that received no candidate, capture behavior is not verif
 
 ### Viewfinder–Raw and concurrent camera verification
 
-Test on one target board in the following order.
+Test on one target board in the following order. For a product with two cameras, also check completion when both cameras are used simultaneously.
 
 1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
 2. Build the same combination by hand and compare the results of `validate()` and `configure()`.
-
-For a product with two cameras, completion when both cameras are used at the same time must also be checked.
 
 ### From candidate request to manual comparison
 
@@ -7361,7 +7357,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 A Media Link connects an output point of a device to an input point of the next device. In imx8-isi, MediaPipeline::init() finds and records the path from the Sensor to the processing device, but this search does not enable any Link.
 
-In the configuration stage, initLinks() activates the Links, then CameraSensor sets the Sensor Format and MediaPipeline::configure() propagates it to the downstream devices.
+During configuration, initLinks() activates the Links. CameraSensor then sets the Sensor Format, and MediaPipeline::configure() passes it to the downstream devices.
 
 If activation of the second Link fails, the first Link may remain enabled, and if a size adjustment is detected during Format propagation, the Formats already applied may remain. Because recording the path and applying it to the devices are separate, decide which state to query again according to which call failed.
 
@@ -7846,7 +7842,7 @@ Other terms can be found in the [Glossary](#doc-2).
 
 FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
-When capture starts, PipelineHandlerUVC prepares for import with importBuffers(), and queueRequestDevice() calls queueBuffer() to register the buffer in the device queue.
+When capture starts, PipelineHandlerUVC prepares to import buffers using importBuffers(). Then queueRequestDevice() calls queueBuffer() to add the buffer to the device queue.
 
 The video device object's cache records which DMA-BUF is associated with and in use for each Index, the device's buffer number.
 
@@ -8706,7 +8702,7 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 The default reuse() call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with addBuffer(). Any remaining fence must be reclaimed before registration.
 
-If ReuseBuffers is selected, the buffers are added again without the addBuffer() check, and the remaining fence is monitored by the next prepare(). However, the source explicitly says not to use ReuseBuffers when fences are used.
+If ReuseBuffers is selected, the buffers are added again without the addBuffer() check. The next prepare() monitors the remaining fence. However, the source explicitly says not to use ReuseBuffers when fences are used.
 
 ### Fence checks by reuse mode
 
@@ -8845,7 +8841,7 @@ Imagine that an app submits A and then B to the same camera and observes B's buf
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
-Start with Camera::queueRequest. A request is rejected if the camera is not Running or is disconnected, the request belongs to another camera or is not Pending, the control list is invalid, no buffer is provided, or an inactive stream is used.
+Start with Camera::queueRequest. A request is rejected if the camera is not Running or is disconnected. It is also rejected if the request belongs to another camera or is not Pending. It is rejected if the control list is invalid, no buffer is provided, or an inactive stream is used.
 
 ## <a id="d19-order"></a>Buffer completion and ordered request signals
 
@@ -8984,7 +8980,7 @@ FrameStartup means capture succeeded but image quality is not suitable for use. 
 
 On registration failure, the common cancellation path cancels remaining buffers, emits bufferCompleted directly, and then completes the request.
 
-By contrast, when VIDIOC_STREAMOFF succeeds in streamOff called by UVC's stopDevice, streamOff cancels buffers still queued to the device and emits bufferReady, delivering them to imageBufferReady. completeBuffer then records the buffer cancellation in the request.
+By contrast, UVC's stopDevice calls streamOff. If VIDIOC_STREAMOFF succeeds in streamOff, it cancels buffers still queued to the device. It then emits bufferReady, delivering the buffers to imageBufferReady. completeBuffer records the buffer cancellation in the request.
 
 ## Signal emission logs and regression criteria
 
@@ -8994,7 +8990,7 @@ Completion signals are emitted on the CameraManager thread. The default connecti
 
 When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points.
 
-Pointers used for asynchronous delivery must remain valid until receipt, callbacks on the CameraManager thread must not block for long, and the pipeline must not access the request after completeRequest returns.
+Pointers used for asynchronous delivery must remain valid until receipt. Callbacks on the CameraManager thread must not block for long. After completeRequest returns, the pipeline must not access the request.
 
 A regression test passes if A and B are controlled as assumed in the figure, B's buffer and state finish first, and requestCompleted is emitted for A and then B.
 
@@ -9351,7 +9347,7 @@ If the same Stream pointer is attached again in B, the ownership check cannot di
 
 ## <a id="d21-error-conversion"></a>State and error conversion in the compatibility layer
 
-After S_FMT fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again, and check this counterexample only on a test double.
+If the S_FMT call fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again. Check this counterexample only on a test double.
 
 configure() in V4L2Camera changes the internal config\_ to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be nullptr.
 

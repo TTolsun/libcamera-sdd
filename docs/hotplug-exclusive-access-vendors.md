@@ -12,7 +12,7 @@ HAL 설정 파일의 카메라별 위치 항목을 확인해야 합니다. 내�
 
 열기에 실패하면 오류 코드를 기록한 뒤 재시도와 사용자 안내를 제품에서 정해야 합니다.
 
-[Application에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 시점별 알림과 열기 결과](#fig-vendor-present-not-open)
+[앱에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 시점별 알림과 열기 결과](#fig-vendor-present-not-open)
 {: .chapter-route}
 
 [연결 알림과 사용권](hotplug-exclusive-access-developers.md)
@@ -21,7 +21,7 @@ HAL 설정 파일의 카메라별 위치 항목을 확인해야 합니다. 내�
 
 제품에서 정할 일은 외장 카메라의 제공 여부와 동시 사용 범위입니다. 핫플러그는 제품이 동작하는 중에 장치를 연결하거나 분리하는 것입니다. 요구서에 '핫플러그 지원'이라고만 적혀 있으면 어디까지를 합격으로 볼지 따로 정해야 합니다.
 
-### Adapter와 Framework의 Callback 관계 {#vendor-parts-part-1}
+### 어댑터와 프레임워크의 콜백 관계 {#vendor-parts-part-1}
 
 Android 프레임워크와 카메라 구현을 잇는 HAL에서 어댑터는 프레임워크와 libcamera를 연결합니다. 콜백이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. 콜백 등록 전에 추가된 외장 카메라는 콜백 등록 시 PRESENT로 알립니다.
 
@@ -110,7 +110,7 @@ PRESENT는 등록된 카메라가 있다는 알림이므로 열기 성공과 별
 
 등록할 때 콜백이 이미 있으면 `PRESENT`를 바로 받습니다. 콜백보다 먼저 등록된 외장 카메라는 목록에 남아 있다면 콜백을 등록할 때 `PRESENT`를 받습니다. 따라서 먼저 연결했다는 이유만으로 알림을 놓치지는 않습니다.
 
-### 열기 시점의 Callback·목록·사용권 재검사 {#vendor-present-not-open-part-2}
+### 열기 시점의 콜백·목록·사용권 재검사 {#vendor-present-not-open-part-2}
 
 어댑터는 열기 요청을 받을 때 다음 조건을 다시 검사합니다.
 
@@ -187,7 +187,7 @@ flowchart TB
 
 HAL ID가 로그에 남으려면 HAL의 DEBUG 로그를 켜야 합니다. DEBUG 로그는 프로그램의 내부 동작까지 자세히 남기는 기록입니다.
 
-### Callback 등록 전 분리와 사용 중 분리의 위험 {#vendor-first-checks-part-4}
+### 콜백 등록 전 분리와 사용 중 분리의 위험 {#vendor-first-checks-part-4}
 
 다음 두 위험은 출시 전에 반드시 검토해야 합니다.
 

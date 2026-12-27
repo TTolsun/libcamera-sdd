@@ -8,14 +8,14 @@
 
 반환값 0은 접수 성공을 뜻하므로 Request 상태와 프레임 상태를 따로 확인해야 합니다. stop() 뒤에는 접수한 Request별 통지와 버퍼에 남은 Fence를 대조한 다음 Request를 다시 준비하십시오.
 
-설정 전환에 실패했다면 선택한 설정의 configure()가 0을 반환한 뒤 새 스트림, 버퍼, Request를 준비하고, start()까지 성공한 다음 제출하는 것을 제품의 재개 기준으로 삼으십시오.
+설정 전환에 실패했다면 다음을 제품의 재개 기준으로 삼으십시오. 선택한 설정의 configure()가 0을 반환하면 새 스트림, 버퍼, Request를 준비하고, start()까지 성공한 뒤 제출하십시오.
 
-[UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [다섯 번째 등록을 판단하는 조건](#fig-vendors-capacity)
+[UVC의 한 프레임 Request와 완료 · Request](index.md#fig-frame) · [다섯 번째 등록을 판단하는 조건](#fig-vendors-capacity)
 {: .chapter-route}
 
 [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [재설정 실패](reconfigure-request-validation-developers.md)
 
-## Buffer와 설정을 묶은 Request {#request}
+## 버퍼와 설정을 묶은 Request {#request}
 
 가정한 로그에는 A 접수와 B 접수 뒤에 B 버퍼 완료와 A 버퍼 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.
 
@@ -45,7 +45,7 @@ flowchart TB
   v3 --> v4
 ~~~
 
-## 접수 순서를 따르는 완료 Signal {#order}
+## 접수 순서를 따르는 완료 신호 {#order}
 
 접수는 Camera::queueRequest()가 처리를 예약하는 단계이며 장치 제출은 준비된 Request를 장치에 전달하는 단계입니다. 버퍼가 완료된 뒤에도 Pipeline이 Request를 따로 완료해야 합니다. 먼저 접수된 Request A가 대기 중일 때 나중 Request B가 먼저 완료되어도 B의 Request 완료 신호는 보류됩니다.
 
@@ -55,7 +55,7 @@ flowchart TB
 
 [B가 먼저 끝난 경우의 Request 완료 신호 발신 그림](request-queue-completion-developers.md#fig-developers-order)
 
-## Buffer 수와 Request 한도의 차이 {#capacity}
+## 버퍼 수와 Request 한도의 차이 {#capacity}
 
 큐 깊이는 동시에 보관하거나 처리할 수 있는 Request 수이며 어느 큐를 말하는지 함께 정해야 합니다. 카메라별 큐에서는 준비되지 않은 선두 Request나 장치 제출 한도 때문에 뒤 Request도 기다릴 수 있습니다.
 
@@ -163,7 +163,7 @@ flowchart TB
 
 ### 전환 실패 뒤의 제품 복구 분기 {#fig-vendors-validity}
 
-제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 스트림, 버퍼, Request를 다시 준비한 뒤에 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다.
+제품은 먼저 A로 복귀할지 B를 재시도할지 복구할 설정을 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다면, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 스트림, 버퍼, Request를 다시 준비한 뒤에 시작하기를 권합니다. start()도 0을 반환한 뒤에만 Request를 제출합니다.
 
 결과 영상은 선택한 설정의 크기와 포맷에 대조합니다. 이는 라이브러리가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
 

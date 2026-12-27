@@ -45,7 +45,7 @@ Handler 단계에서 설정이 실패하면 A의 스트림이 목록에 남을 �
 
 안전하게 재개하려면 사용할 설정의 configure()가 0을 반환한 뒤 그 설정의 스트림으로 버퍼와 Request를 새로 준비하십시오. start()까지 성공한 다음에 제출하십시오.
 
-[설정과 Request Object의 참조와 수명 · Camera](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [A의 Request가 만나는 검사 지점](#d1-fig-developers-validity)
+[설정과 Request 객체의 참조와 수명 · Camera](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [A의 Request가 만나는 검사 지점](#d1-fig-developers-validity)
 
 [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html)
 
@@ -110,7 +110,7 @@ flowchart TB
   v4 --> v5
 ```
 
-## Object 차이와 설정 차이의 비교
+## 객체 차이와 설정 차이의 비교
 
 A와 B가 다른 스트림 객체라고 가정해도 B의 Handler가 실패하면 B 객체가 activeStreams\_에 새로 등록되지는 않습니다. B가 성공한 경우와 실패한 경우를 나누어야 A의 Request가 거절되는 이유를 바르게 읽을 수 있습니다.
 
@@ -125,7 +125,7 @@ A와 B가 다른 스트림 객체라고 가정해도 B의 Handler가 실패하�
 
 ## 호환 계층의 상태와 오류 변환
 
-S_FMT이 실패하면 새 설정이 성공하고 버퍼를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
+S_FMT 호출에 실패하면 새 설정이 성공하고 버퍼를 다시 할당하기 전까지 QBUF를 호출하지 마세요. 이 반례는 시험 대역에서만 확인합니다.
 
 V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config\_를 새 값으로 바꾸며, 호출이 실패해도 config\_를 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 스트림이 nullptr일 수 있습니다.
 
@@ -151,6 +151,6 @@ libcamera API를 직접 호출할 때 addBuffer()가 nullptr 스트림을 거절
 
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 버퍼와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
-[직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#validity)
+[직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 큐](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#validity)
 
 [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

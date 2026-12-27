@@ -13,7 +13,7 @@ match()가 담당 장치를 점유하고 카메라를 등록해 true를 반환�
 
 [새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md)
 
-## Handler 관련 Object와 처리 흐름 {#overview}
+## Handler 관련 객체와 처리 흐름 {#overview}
 
 ### 관리자·열거기·Handler의 역할 관계 {#overview-part-1}
 
@@ -184,7 +184,7 @@ Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::sea
 3. 정규 표현식마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
 4. 모두 통과하면 `true`입니다.
 
-### 점유·Driver·entity 검사 분기 {#fig-device-match}
+### 점유·드라이버·entity 검사 분기 {#fig-device-match}
 
 후보가 더 없으면 검색 결과는 nullptr입니다.
 
@@ -220,7 +220,7 @@ entity 조건이 하나도 없으면 드라이버 이름만 같아도 통과합�
 | 노드 없음만 있음 | 유효한 일치가 없어 실패 |
 | 노드 있음, 노드 있음 | 중복 일치 오류로 실패 |
 
-## 장치 점유와 Process 잠금 {#acquire-and-lock}
+## 장치 점유와 프로세스 잠금 {#acquire-and-lock}
 
 점유와 잠금은 이름이 비슷하지만 서로 다른 단계입니다. 점유는 매칭 중에 장치를 쓰고 있다는 표시를 남기는 일입니다. 잠금은 카메라를 획득할 때 다른 프로세스의 사용을 막는 일입니다. 프로세스는 실행 중인 프로그램 하나입니다.
 
@@ -304,7 +304,7 @@ flowchart TB
 
 표의 마지막 함수 `createCamera()`는 센서 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 센서의 ID를 가진 `Camera`를 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 그다음에 카메라를 등록하는 `registerCamera()` 함수를 호출하고 0을 반환합니다.
 
-### 공통 초기화와 Sensor별 생성 결과 {#fig-rkisp1-branches}
+### 공통 초기화와 센서별 생성 결과 {#fig-rkisp1-branches}
 
 공통 초기화에는 하드웨어 Revision 확인, 노드 열기, 경로 초기화가 포함됩니다.
 
@@ -384,7 +384,7 @@ flowchart TB
 
 이 경우에는 같은 과정이 끝없이 반복될 가능성이 있습니다. 다만 파생 Handler가 다른 강한 참조를 보관하면 결과가 달라질 수 있습니다. 강한 참조는 대상이 살아 있게 유지하는 참조입니다.
 
-## Object 수명과 지연 삭제 {#object-lifetime}
+## 객체 수명과 지연 삭제 {#object-lifetime}
 
 객체 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, 약한 참조는 유지하지 않습니다.
 
@@ -402,7 +402,7 @@ Handler가 카메라를 약한 참조로 기록하므로 둘 사이에 순환 �
 
 `Camera`의 삭제자는 현재 스레드를 확인합니다. 카메라의 소속 스레드면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 스레드가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
 
-### Thread에 따른 삭제와 Handler 참조 해제 {#fig-object-lifetime}
+### 스레드에 따른 삭제와 Handler 참조 해제 {#fig-object-lifetime}
 
 다른 카메라가 같은 Handler를 붙잡고 있으면 장치는 반환되지 않습니다.
 
@@ -450,7 +450,7 @@ flowchart TB
 
 장치가 분리되면 Handler의 disconnect()가 등록된 카메라들에 장치 분리를 알립니다.
 
-## 중복 ID·장치 초기화·Hotplug 시험 범위 {#test-coverage}
+## 중복 ID·장치 초기화·핫플러그 시험 범위 {#test-coverage}
 
 테스트가 있다는 것과 위험을 검증했다는 것은 서로 다릅니다. 아래 표는 테스트마다 확인하는 범위를 구분합니다.
 

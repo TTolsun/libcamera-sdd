@@ -39,7 +39,7 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
-When capture starts, PipelineHandlerUVC prepares for import with importBuffers(), and queueRequestDevice() calls queueBuffer() to register the buffer in the device queue.
+When capture starts, PipelineHandlerUVC prepares to import buffers using importBuffers(). Then queueRequestDevice() calls queueBuffer() to add the buffer to the device queue.
 
 The video device object's cache records which DMA-BUF is associated with and in use for each Index, the device's buffer number.
 

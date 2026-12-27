@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera provides a common flow in which an Application finds a camera, acquires it, configures Streams, and submits Requests to receive video. Pipeline Handlers take care of processing that differs by device type, while CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
+libcamera provides a common flow for an Application to find and acquire a camera, configure Streams, and submit Requests to receive video. Pipeline Handlers handle device-specific processing. CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
 <summary>Terms in this document: libcamera, Stream, Request, CameraSensorHelper, and 21 more</summary>

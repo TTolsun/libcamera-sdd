@@ -49,7 +49,7 @@
 
 고객사 개발자는 구현하려는 기능에서 출발해 제품의 기본 제공 범위와 맡을 부분을 찾으시고, 신입 개발자는 한 프레임의 흐름을 따라가며 책임을 나눈 이유를 익혀 주십시오.
 
-## Hardware 추상화와 지원 조건
+## 하드웨어 추상화와 지원 조건
 
 구조가 복잡한 카메라는 여러 하드웨어를 함께 제어해야 영상을 얻을 수 있습니다. 예를 들어 센서는 빛을 받아 영상 데이터를 내보내고, 수신부는 센서가 보낸 신호를 해석합니다. `ISP`는 센서의 원본 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
@@ -68,7 +68,7 @@
 - Pipeline Handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 Handler라고 합니다.
 - 빌드 구성: 소스 코드를 실행 파일과 라이브러리로 만들 때 적용하는 설정입니다.
 
-## Application 지원 기능과 연결 경로
+## 앱 지원 기능과 연결 경로
 
 libcamera를 쓰는 앱은 다음과 같은 기능을 사용할 수 있습니다.
 
@@ -87,7 +87,7 @@ libcamera를 직접 호출하지 않고 다른 계층을 통해 사용하는 경
 
 위의 내용은 프로젝트가 밝힌 의도와 범위입니다. 가능한 스트림 조합과 설정 항목은 장치마다 확인해야 합니다.
 
-## 카메라 관리·장치 처리·영상 Algorithm의 분담
+## 카메라 관리·장치 처리·영상 알고리즘의 분담
 
 libcamera는 카메라 관리, 장치별 처리, 영상 알고리즘의 책임을 나눕니다. 장치마다 다른 부분을 공통 부분과 분리하려는 구조입니다.
 
@@ -101,7 +101,7 @@ libcamera는 카메라 관리, 장치별 처리, 영상 알고리즘의 책임�
 
 모든 Request가 위의 구성 요소를 전부 거치는 것은 아닙니다. 특히 `IPA`는 컴퓨터의 중앙 처리 장치인 CPU가 `ISP`를 제어하는 플랫폼에만 필요합니다. `ISP`가 내장된 센서는 `IPA` 모듈로 제어하지 않습니다.
 
-### Application에서 카메라까지의 연결 경로
+### 앱에서 카메라까지의 연결 경로
 
 카메라를 처음 연결할 때 어떤 인터페이스부터 사용해야 할지 막힐 수 있습니다. 기존 앱의 종류에 따라 libcamera까지 어떤 경로를 선택해야 할까요?
 
@@ -182,7 +182,7 @@ IPAManager::createIPA는 강제 격리가 설정되지 않고 모듈 서명이 �
 
 먼저 카메라 목록을 관리하는 CameraManager::start와 CameraManager::cameras를 확인합니다. 이어서 개별 카메라를 나타내는 Camera의 설정과 Request 제출을 확인합니다.
 
-### 설정과 Request Object의 참조와 수명
+### 설정과 Request 객체의 참조와 수명
 
 Request를 만들었는데 어떤 버퍼를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 스트림, Request는 서로 무엇을 참조할까요?
 
@@ -213,13 +213,13 @@ flowchart TB
   v8 -->|"Request 결과 정보"| v11
 ```
 
-CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 스트림을 확인합니다.
+CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출합니다. CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 스트림을 확인합니다.
 
-Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 스트림에 최대 한 개의 FrameBuffer 참조를 연결하므로 Request 완료까지 버퍼를 유지해야 합니다.
+Camera::createRequest가 반환한 Request는 호출자가 소유합니다. Request::addBuffer는 각 스트림에 최대 한 개의 FrameBuffer 참조를 연결합니다. 따라서 Request가 완료될 때까지 버퍼를 유지해야 합니다.
 
 FrameBufferAllocator는 선택 사항입니다. 이 할당자가 할당한 버퍼는 해당 스트림을 free하거나 할당자를 파괴하면 무효가 됩니다.
 
-Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, Request의 Controls와 메타데이터는 Request별 값이며 FrameBuffer의 FrameMetadata는 버퍼 완료부터 재사용 또는 삭제 전까지 유효합니다.
+Camera가 지원하는 Controls와 Properties는 카메라 수명 동안 일정합니다. Request의 Controls와 메타데이터는 Request마다 다릅니다. FrameBuffer의 FrameMetadata는 버퍼가 완료된 때부터 재사용하거나 삭제하기 전까지 유효합니다.
 
 CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
 
@@ -269,7 +269,7 @@ Camera::configure는 완전히 유효한 설정만 받으며, 검증을 통과�
 
 Request 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 제어 맵, 버퍼와 활성 스트림을 검사합니다.
 
-### UVC의 한 Frame Request와 완료
+### UVC의 한 프레임 Request와 완료
 
 UVC(USB Video 클래스)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다.
 
@@ -296,7 +296,7 @@ flowchart TB
 
 queueRequest가 0을 반환했다는 것은 비동기 처리로 넘겼다는 뜻입니다. 장치에 제출했거나 캡처에 성공했다는 뜻은 아닙니다.
 
-버퍼 완료 신호인 bufferCompleted와 Request 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
+bufferCompleted는 버퍼 완료 신호이고 requestCompleted는 Request 완료 신호입니다. 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
 
 통지가 없으면 Request 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다.
 
@@ -350,7 +350,7 @@ Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비R
 
 PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다.
 
-지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다.
+지원 기능 표에는 RK3399와 RK3288이 자동 이득 제어 통계와 자동 화이트밸런스를 지원한다고 나와 있습니다. 하지만 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다.
 
 아래 표에서 살펴볼 구성 요소에 맞는 장을 찾을 수 있습니다.
 
@@ -359,16 +359,16 @@ PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP�
 | CameraManager | [지원 첫 점검](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) | [카메라 목록과 획득](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) |
 | Pipeline Handler | [공급사 Handler 도입](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) | [Handler 매칭과 점유](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) |
 | CameraManager | [외장 카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) | [카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) |
-| Camera | [동시 Stream 조합](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) | [Stream 후보 생성·검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) |
-| 카메라 하드웨어 | [새 Sensor 도입 조건](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) | [Sensor Format 선택·적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) |
-| V4L2 드라이버 | [경로 설정과 재시도](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-path-overview) | [Media Link 활성화·Format 전파](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) |
-| FrameBuffer | [DMA-BUF 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) | [Buffer 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) |
+| Camera | [동시 스트림 조합](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) | [스트림 후보 생성·검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) |
+| 카메라 하드웨어 | [새 센서 도입 조건](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) | [센서 포맷 선택·적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) |
+| V4L2 드라이버 | [경로 설정과 재시도](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-path-overview) | [Media Link 활성화·포맷 전파](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) |
+| FrameBuffer | [DMA-BUF 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) | [버퍼 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) |
 | FrameBuffer | [Fence 책임 분담](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html#vendor-fence-responsibility) | [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) |
-| Request | [Request 용량과 완료 순서](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) | [Request Queue 구현](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) |
+| Request | [Request 용량과 완료 순서](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) | [Request 큐 구현](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) |
 | Request | [재시작 회수 판정](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#restart-case) | [취소와 재사용 추적](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) |
 | Camera | [전환 실패 복구 판정](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#preview-switch) | [재설정 실패 추적](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) |
 
-## 설치와 첫 Frame 확인
+## 설치와 첫 프레임 확인
 
 터미널에서 명령을 실행할 줄 알면 따라 할 수 있습니다. 아래 순서는 Debian/Ubuntu를 기준으로 합니다.
 
@@ -404,38 +404,38 @@ cam -l
 2. 그 카메라의 획득이 성공합니다.
 3. 프레임 1개가 완료됩니다.
 
-[획득과 Frame 완료의 상세 확인 방법](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#first-success-boundaries)
+[획득과 프레임 완료의 상세 확인 방법](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#first-success-boundaries)
 
 ## 구현할 기능에서 출발하는 경로
 
 고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다.
 
-장치를 연결한다면 Pipeline Handler와 센서 항목을, 영상 출력과 메모리를 맞춘다면 스트림 설정과 외부 버퍼 항목을, 제품 플랫폼에 붙인다면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
+장치를 연결하려면 Pipeline Handler와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
 
-- [제품 구조와 첫 Frame](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
+- [제품 구조와 첫 프레임](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
 - [새 보드와 Handler](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
-- [Sensor 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
-- [출력 조합과 Stream](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
-- [외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
+- [센서 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
+- [출력 조합과 스트림](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
+- [외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
-- [V4L2 Application 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
+- [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
 
-## 한 Frame의 흐름을 따라가는 경로
+## 한 프레임의 흐름을 따라가는 경로
 
 처음 합류하셨다면 한 프레임을 따라가 보시기를 권합니다. 카메라 발견과 첫 프레임에서 출발해 스트림 후보와 경로 배정을 살피고, 버퍼 할당과 등록을 거쳐 Request 제출과 완료까지 이어서 읽으시면 전체 흐름이 잡힙니다.
 
 나머지 장은 이 흐름에서 궁금한 지점이 생기거나 중지와 오류를 다루게 될 때 찾아 읽으시면 됩니다.
 
-[카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) → [Stream 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) → [Buffer 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) → [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
+[카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) → [스트림 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) → [버퍼 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) → [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
 
 - [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) — 카메라 관리자 시작에서 카메라 등록과 목록 조회까지의 흐름을 따라갑니다.
 - [Handler 선택](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) — match()의 반환값에 따라 Handler 생성이 반복되거나 끝나는 이유를 이해합니다.
 - [연결 알림과 사용권](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
-- [Stream 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
-- [Sensor Mode](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
-- [Media Link와 Format](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
-- [Buffer 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
+- [스트림 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
+- [센서 모드](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
+- [Media Link와 포맷](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
+- [버퍼 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
 - [Fence 대기와 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
 - [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
 - [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.

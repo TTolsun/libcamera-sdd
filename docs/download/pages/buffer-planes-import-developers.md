@@ -1,4 +1,4 @@
-# Buffer 할당과 등록
+# 버퍼 할당과 등록
 
 검토용 문서
 
@@ -37,17 +37,17 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리는 내보�
 
 FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
 
-촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
+촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비합니다. 이어서 queueRequestDevice()가 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
 
 video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
 
 완료된 버퍼는 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
 
-[UVC의 한 Frame Request와 완료 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
+[UVC의 한 프레임 Request와 완료 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
 
-[외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
+[외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
 
-## UVC 한 Frame의 Buffer 이동
+## UVC 한 프레임의 버퍼 이동
 
 UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
 
@@ -59,7 +59,7 @@ Pipeline Handler는 장치 종류마다 다른 처리를 맡는 객체이며, UV
 
 video 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 메모리 방식입니다. `MMAP`은 드라이버가 할당한 버퍼를 쓰는 방식이고, `DMABUF`는 DMA-BUF를 받아 쓰는 방식입니다. `cache_`는 장치의 버퍼 번호(인덱스)마다 어떤 DMA-BUF가 연결되었고 사용 중인지를 기록하는 버퍼 캐시입니다.
 
-### Buffer 내보내기부터 정지 후 해제까지
+### 버퍼 내보내기부터 정지 후 해제까지
 
 할당기를 쓰는 UVC 예시에서 한 프레임은 다음 순서로 처리됩니다.
 
@@ -89,7 +89,7 @@ flowchart TB
   v5 -->|"이후 정지"| v6
 ```
 
-### Queue 등록 실패에 따른 Request 취소
+### 큐 등록 실패에 따른 Request 취소
 
 프로그램은 `Camera::queueRequest`로 Request를 넣습니다. 이 함수는 Request를 비동기로 넘기고 실제 처리가 끝나기를 기다리지 않은 채 0을 반환합니다. 따라서 이 반환값으로는 4단계의 실패를 알 수 없습니다.
 
@@ -103,7 +103,7 @@ flowchart TB
 
 이 취소 경로는 6단계의 `streamOff`가 장치 큐의 버퍼를 직접 취소하는 경로와 별개입니다.
 
-## Stream 설정과 Buffer 할당의 분리
+## 스트림 설정과 버퍼 할당의 분리
 
 스트림 설정 구조체는 포맷, 크기, 버퍼 수처럼 원하는 값을 담습니다. 버퍼는 별도로 자신이 사용하는 메모리의 범위를 가집니다. 할당기는 스트림마다 버퍼 목록을 보관합니다.
 
@@ -111,7 +111,7 @@ flowchart TB
 
 내보내기 함수 `exportBuffers`는 드라이버에 `MMAP` 방식의 버퍼를 요청해 `FrameBuffer`를 만듭니다. 그 뒤 버퍼를 0개로 다시 요청하여 장치의 버퍼 관리를 비웁니다. 내보낸 버퍼는 남습니다. 이 함수는 성공하든 실패하든 캐시를 만들지 않고 `memoryType_`도 바꾸지 않습니다.
 
-### Buffer 내보내기 후 장치 Buffer 관리 해제
+### 버퍼 내보내기 후 장치 버퍼 관리 해제
 
 내보낸 버퍼는 남지만 장치의 큐 사용 준비는 남지 않습니다.
 
@@ -140,7 +140,7 @@ flowchart TB
 
 내보내기에 성공한 뒤에 보내는 0개 요청의 반환값은 확인하지 않습니다.
 
-## Plane의 Offset과 연속성 판정
+## 플레인의 오프셋과 연속성 판정
 
 플레인은 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 각 플레인은 세 값으로 표현됩니다.
 
@@ -159,7 +159,7 @@ inode는 파일 객체를 식별하는 번호입니다. 번호가 다른 `fd`도
 
 `offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. 생성자는 살펴보는 플레인마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
 
-### Offset과 Memory 동일성에 따른 연속성 판정
+### 오프셋과 메모리 동일성에 따른 연속성 판정
 
 첫 불일치 이후의 플레인은 이 순회에서 검사하지 않습니다.
 
@@ -180,7 +180,7 @@ flowchart TB
   v4 -->|"inode가 같음"| v6
 ```
 
-### Plane 검사의 중단 지점과 검증 공백
+### 플레인 검사의 중단 지점과 검증 공백
 
 - 검사는 첫 비연속 플레인에서 멈춥니다. 그 뒤 플레인의 무효 `offset`은 여기에서 검사하지 않습니다.
 - 문서는 플레인이 겹치지 않아야 한다고 규정하지만, 생성자에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
@@ -204,7 +204,7 @@ video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다.
 
 두 방식 모두 버퍼 완료를 알려 주는 알림 객체를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 포맷 목록을 초기화합니다. 알림은 큐에 첫 버퍼를 등록할 때 켭니다.
 
-### File Descriptor 준비부터 Format 초기화까지
+### 파일 디스크립터 준비부터 포맷 초기화까지
 
 두 열기 방식의 차이는 본문의 표에 정리했습니다.
 
@@ -219,23 +219,23 @@ flowchart TB
   v3 -->|"이어서"| v4
 ```
 
-### 열기 실패 후 File Descriptor 정리
+### 열기 실패 후 파일 디스크립터 정리
 
 여는 도중에 실패하면 오류를 반환합니다. 두 `open` 함수 안에는 열린 파일 디스크립터를 닫는 코드가 없습니다. 객체를 없앨 때 실행되는 소멸자는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
 
-## RkISP1의 Buffer 수와 경로 시작
+## RkISP1의 버퍼 수와 경로 시작
 
 RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 Pipeline Handler는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
 
 RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Main Path는 `isEnabled`가 참일 때 시작합니다. Self Path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
 
-### 최소 Buffer 수와 ISP 내부 Buffer
+### 최소 버퍼 수와 ISP 내부 버퍼
 
 bufferCount는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
 
 Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main 스트림의 `bufferCount`입니다.
 
-### RkISP1Path::start의 Buffer 가져오기와 Streaming
+### RkISP1Path::start의 버퍼 가져오기와 스트리밍
 
 각 경로는 `RkISP1Path::start`로 시작합니다. 이 함수는 버퍼를 가져오고 스트리밍을 켭니다. 둘 다 성공하면 시작 여부를 기록하는 `running_`을 참으로 둡니다.
 
@@ -290,7 +290,7 @@ Driver에 Buffer 개수 요청
 | `REQBUFS` 호출 실패 | 해당 오류 | `DMABUF` | 없음 |
 | 확보 수 부족 | `-ENOMEM` | `DMABUF` | 없음 |
 
-### 실패 원인별 Memory 방식과 Cache 상태
+### 실패 원인별 메모리 방식과 캐시 상태
 
 가져오기에 실패해도 실패 원인에 따라 남는 memoryType\_과 캐시 상태가 다릅니다.
 
@@ -307,14 +307,14 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 `releaseBuffers`는 캐시를 지우고 드라이버에 버퍼 0개를 요청합니다. `memoryType_`은 `MMAP`으로 되돌리지 않습니다. UVC는 이 해제 요청의 오류를 버립니다.
 
-### 확보 개수와 기존 Cache의 경계 조건
+### 확보 개수와 기존 캐시의 경계 조건
 
 - 확보 수가 요청보다 적으면 0개를 다시 요청한 뒤 `-ENOMEM`을 반환합니다.
 - 요청보다 많이 확보되면 성공합니다. 이때 캐시의 크기는 확보 수가 아니라 호출자가 요청한 개수입니다.
 - 캐시가 이미 있는 경우에 남아 있는 방식은 `MMAP`일 수도 있고 `DMABUF`일 수도 있습니다.
 - 문서 주석에는 `-EBUSY`라고 적혀 있지만 구현은 `-EINVAL`을 반환합니다.
 
-## Queue 검사 순서와 Index 반환
+## 큐 검사 순서와 인덱스 반환
 
 `queueBuffer`는 버퍼 하나를 장치 큐에 등록하는 함수입니다. 등록하려면 캐시에서 빈 인덱스를 하나 얻어야 합니다. 함수는 다음 순서로 검사합니다.
 
@@ -326,7 +326,7 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 검사를 통과하면 커널에 버퍼를 맡기는 `QBUF`를 호출합니다. 성공하면 큐 기록 `queuedBuffers_`에 버퍼를 적습니다. 큐가 비어 있었다면 완료 알림도 켭니다.
 
-### 범위 종료 가드의 실패 시 Index 반환
+### 범위 종료 가드의 실패 시 인덱스 반환
 
 범위 종료 가드는 함수를 벗어날 때 정해 둔 동작을 자동으로 실행하는 객체입니다. 인덱스를 얻은 뒤에 실패하면 이 가드가 `put`을 호출하여 인덱스를 돌려줍니다. 그래서 호출자는 인덱스를 직접 반환하지 않습니다. 성공하면 가드를 해제합니다.
 
@@ -336,7 +336,7 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 - 출력 장치에 보낼 플레인들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
 - `QBUF` 실패
 
-### Cache Index의 반환과 장치 Queue 등록
+### 캐시 인덱스의 반환과 장치 큐 등록
 
 인덱스를 얻은 뒤에 실패하면 범위 종료 가드가 인덱스를 반환합니다.
 
@@ -349,7 +349,7 @@ flowchart TB
   v1 -->|"성공"| v3
 ```
 
-### Cache 복구와 Plane 검사의 한계
+### 캐시 복구와 플레인 검사의 한계
 
 - 인덱스를 얻는 일 자체가 실패하면 가드가 생기기 전이므로 반환할 인덱스도 없습니다.
 - `put`은 사용 중 표시만 되돌립니다. 갱신된 플레인 연결과 사용 순서는 복구하지 않습니다.
@@ -358,7 +358,7 @@ flowchart TB
 
 `DMABUF` 방식의 등록은 `fd`만 넘기고 `offset`은 넘기지 않습니다. 따라서 **검사를 통과해도 `offset` 배치가 장치에 반영된다고 볼 수 없습니다.**
 
-## 완료 처리와 Metadata의 유효 범위
+## 완료 처리와 메타데이터의 유효 범위
 
 `dequeueBuffer`는 `DQBUF`라는 커널 호출로 처리가 끝난 버퍼를 꺼냅니다. 꺼낸 인덱스가 큐 기록에 있으면 캐시에 돌려주고 큐 기록을 지웁니다.
 
@@ -373,7 +373,7 @@ flowchart TB
 | `FrameCancelled` | `status` |
 | `FrameStartup` | 모든 필드이며, 영상 사용은 권장하지 않음 |
 
-### 완료 Buffer 정리부터 Request 완료까지
+### 완료 버퍼 정리부터 Request 완료까지
 
 UVC의 Request 완료는 버퍼의 성공을 뜻하지 않습니다.
 
@@ -388,7 +388,7 @@ flowchart TB
   v3 -->|"완료 Signal"| v4
 ```
 
-### Buffer 꺼내기 실패와 UVC의 상태 미확인
+### 버퍼 꺼내기 실패와 UVC의 상태 미확인
 
 `DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
@@ -396,7 +396,7 @@ UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의
 
 성공한 streamOff가 취소 버퍼에 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 되므로 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
 
-## streamOff 결과에 따른 Buffer와 Queue 상태
+## streamOff 결과에 따른 버퍼와 큐 상태
 
 `streamOff`는 스트리밍을 끄고 장치 큐에 남은 버퍼를 정리하는 함수입니다. 스트리밍 상태가 아니고 큐도 비어 있으면 바로 0을 반환합니다. 그 밖의 경우에는 감시 타이머를 멈춘 뒤 커널에 정지를 요청합니다. 감시 타이머는 버퍼 완료가 정해진 시간 안에 오는지 확인하는 타이머입니다.
 
@@ -434,7 +434,7 @@ UVC의 `stopDevice`는 `streamOff`의 결과를 확인하지 않고 `releaseBuff
 
 `RkISP1Path::stop`은 실패 경고를 남긴 뒤에도 버퍼를 해제하고 `running_`을 거짓으로 둡니다. `running_`이 이미 거짓이면 아무것도 하지 않습니다.
 
-### Cache 해제 후 남은 Index의 접근 위험
+### 캐시 해제 후 남은 인덱스의 접근 위험
 
 캐시가 없는 상태에서 남은 인덱스가 완료되면, `dequeueBuffer`는 캐시가 있는지 검사하지 않고 `cache_->put`을 호출하게 됩니다. 이후의 `streamOff`가 성공하여 남은 큐를 정리할 때에도 같은 위험이 있습니다.
 
@@ -450,7 +450,7 @@ UVC의 `stopDevice`는 `streamOff`의 결과를 확인하지 않고 `releaseBuff
 4. 카메라를 시작합니다.
 5. Request를 큐에 넣습니다.
 
-### Buffer 할당부터 Request Queue 전달까지
+### 버퍼 할당부터 Request 큐 전달까지
 
 출력 처리기가 있는 정상 경로를 나타냅니다.
 
@@ -469,13 +469,13 @@ flowchart TB
 
 정상 정지에서는 카메라를 정지하고, 출력 처리기를 해제한 뒤, Request와 할당기를 차례로 삭제합니다.
 
-### cam의 오류 변환과 Buffer 상태 검사 누락
+### cam의 오류 변환과 버퍼 상태 검사 누락
 
 - `allocate`가 어떤 오류를 내든 `cam`은 `-ENOMEM`으로 바꾸어 반환합니다. 따라서 이 값만으로는 원래 원인을 알 수 없습니다.
 - Request를 큐에 등록하는 호출이 실패하면 카메라와 출력 처리기를 정지합니다.
 - 완료 처리에서 `timestamp`와 `bytesused`를 읽어 출력하는 부분은 버퍼의 `status`를 검사하지 않습니다.
 
-### Buffer 관련 시험의 확인 대상과 제외 범위
+### 버퍼 관련 시험의 확인 대상과 제외 범위
 
 | 시험 | 확인하려는 범위 |
 | --- | --- |
@@ -487,7 +487,7 @@ flowchart TB
 
 가져오기 실패, `QBUF` 실패 뒤의 재등록, 정지 실패, 0이 아닌 `offset`의 처리, 상태별 메타데이터 처리는 이 시험들의 확인 대상이 아닙니다.
 
-## 대상 장치의 Buffer 실패 경계 시험
+## 대상 장치의 버퍼 실패 경계 시험
 
 실패 처리를 바꿀 때에는 아래 시험으로 주요 분기를 확인합니다. 특히 정지 실패 뒤의 커널 상태, 드라이버의 버퍼 개수 한계와 `offset` 해석, 장치를 여는 도중에 실패한 뒤의 자원 정리는 대상 장치에서 따로 점검해야 합니다.
 
@@ -496,7 +496,7 @@ flowchart TB
 3. `offset`이 0이 아닌 버퍼를 대상 장치에 등록하고 영상의 내용을 확인합니다.
 4. 정지 요청을 실패시키고 캐시, 큐 기록, 늦게 도착하는 완료를 추적합니다.
 
-## Buffer 실패 처리 변경의 점검 범위
+## 버퍼 실패 처리 변경의 점검 범위
 
 | 확인할 것 | 이 장에서 볼 내용 |
 | --- | --- |

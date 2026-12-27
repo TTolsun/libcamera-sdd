@@ -13,7 +13,7 @@ match()는 필요한 미디어 장치를 찾아 점유하고 카메라 구성에
 [카메라 발견부터 촬영 시작까지 · Handler 매칭](index.md#fig-discovery) · [목록 유무와 반환값에 따른 Factory 반복](#fig-preferred-list)
 {: .chapter-route}
 
-[Handler 선택](pipeline-factory-handler-lifetime-developers.md) · [Media Link와 Format](media-links-format-negotiation-developers.md)
+[Handler 선택](pipeline-factory-handler-lifetime-developers.md) · [Media Link와 포맷](media-links-format-negotiation-developers.md)
 
 ## 공급사 Handler의 등록과 반환 조건 {#vendor-registration}
 
@@ -85,7 +85,7 @@ flowchart TB
   v4 -->|"false, 목록 없음"| v3
 ~~~
 
-### Environment Variable과 설정 파일의 조회 경로 {#preferred-list-part-1}
+### 환경 변수와 설정 파일의 조회 경로 {#preferred-list-part-1}
 
 환경 변수를 바꾸지 말고, 앱과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
@@ -140,7 +140,7 @@ configuration:
 
 Secure Execution 환경에서는 환경 변수를 읽지 않을 수 있습니다. Secure Execution 환경은 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 일부 기능을 제한하는 상태입니다.
 
-## Exit Code 0과 카메라 ID의 합격 기준 {#same-exit-code}
+## 종료 코드 0과 카메라 ID의 합격 기준 {#same-exit-code}
 
 도입 검사의 합격 기준을 정할 때는 종료 코드 0만으로 정상이라고 판정하지 마십시오. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 시도한 Handler가 서로 다르고 카메라가 하나도 없는 실행도 0으로 끝날 수 있습니다.
 
@@ -200,7 +200,7 @@ libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러�
 
 MediaPipeline이 찾은 후보 경로가 실제로 켜진 경로와 같지는 않습니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 포맷을 그대로 받아들이는지는 따로 확인해야 합니다.
 
-### Formatter Active Route에 따른 Media Link 후보 선택 {#fig-vendor-candidate-and-active-route}
+### 포매터 Active Route에 따른 Media Link 후보 선택 {#fig-vendor-candidate-and-active-route}
 
 구성 예시입니다. 후보 선택은 Media Link가 켜졌는지와 관계가 없습니다.
 
@@ -213,7 +213,7 @@ flowchart TB
   v1 -->|"이 Sink의 Active Route를 얻지 못함"| v3
 ~~~
 
-### ISI Route, Media Link, Format의 확정 시점 {#vendor-candidate-and-active-route-part-2}
+### ISI Route, Media Link, 포맷의 확정 시점 {#vendor-candidate-and-active-route-part-2}
 
 ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 장치입니다. ISI를 맡는 Handler에서는 장치 상태가 세 시점에 나누어 정해집니다.
 
@@ -225,7 +225,7 @@ Route 표 적용이 실패하면 카메라 획득도 실패합니다. 이미 획
 
 따라서 `crossbar`의 Route는 획득이 성공한 뒤에 읽어 판정합니다. Media Link와 포맷은 `configure`가 성공한 뒤에 읽어 판정합니다. `configure` 전에 Media Link가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
 
-### Route와 Format의 적용 시점 {#map-vendor-candidate-and-active-route-part-2}
+### Route와 포맷의 적용 시점 {#map-vendor-candidate-and-active-route-part-2}
 
 ~~~mermaid
 flowchart TB
@@ -241,7 +241,7 @@ flowchart TB
   v4 --> v5
 ~~~
 
-### Route, Media Link, 실제 Format의 판정 항목 {#vendor-candidate-and-active-route-part-3}
+### Route, Media Link, 실제 포맷의 판정 항목 {#vendor-candidate-and-active-route-part-3}
 
 커널은 운영체제의 중심 부분이며 드라이버를 통해 하드웨어를 움직입니다. `media-ctl -p`처럼 커널에 다시 조회하는 방법을 쓰면 실제 Media Link 상태를 알 수 있습니다.
 
@@ -259,13 +259,13 @@ Media Link의 상태를 나타내는 표시를 플래그라고 합니다. `MEDIA
 
 기대하는 결과는 필요한 경로가 이어져 있고 포맷이 요구와 맞는 것입니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.
 
-### Format 전달에서 빠지는 Color Space 비교 {#vendor-candidate-and-active-route-part-4}
+### 포맷 전달에서 빠지는 색 공간 비교 {#vendor-candidate-and-active-route-part-4}
 
 포맷을 차례로 전달하는 공통 처리는 코드와 크기만 비교합니다. 따라서 색 공간이 달라도 통과합니다.
 
 요구하는 색 공간이 있다면 Pad마다 포맷을 읽어 비교해야 합니다. 이때 읽는 대상은 장치에 적용 중인 포맷이며, 코드에서는 `ActiveFormat`으로 가리킵니다.
 
-### Route 후보 확장과 Color Space 변환의 특수 조건 {#vendor-candidate-and-active-route-part-5}
+### Route 후보 확장과 색 공간 변환의 특수 조건 {#vendor-candidate-and-active-route-part-5}
 
 다음 경우에는 탐색이 모든 Source Pad를 후보로 삼습니다. 다른 Sink Pad에 Active Route가 있어도 결과는 같습니다.
 
@@ -284,7 +284,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 여기에서 판단할 것은 같은 설정을 그대로 다시 시도해도 되는지입니다.
 
-### 부분 적용된 설정과 Media Link 상태 Cache {#vendor-retry-and-test-trust-part-1}
+### 부분 적용된 설정과 Media Link 상태 캐시 {#vendor-retry-and-test-trust-part-1}
 
 예시에서 센서 쪽 Media Link를 켠 뒤 크로스바 쪽 Media Link 활성화에 실패하면 앞서 켠 Media Link가 남습니다. 포맷 전파 중 실패한 경우에도 이미 적용한 설정은 되돌리지 않으므로 실패가 원상 복구를 뜻하지 않습니다.
 
@@ -301,7 +301,7 @@ libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 
 3. 조회한 Media Link 상태를 `flags()` 값과 비교합니다.
 4. 사용하는 Handler가 재시도 때 Media Link를 어떻게 다루는지 확인합니다.
 
-### Kernel 조회, Cache 대조, 복구 검토의 순서 {#fig-vendor-retry-and-test-trust}
+### 커널 조회, 캐시 대조, 복구 검토의 순서 {#fig-vendor-retry-and-test-trust}
 
 권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.
 
@@ -318,7 +318,7 @@ flowchart TB
   v3 -->|"복구 방법 검토"| v4
 ~~~
 
-### Cache와 장치의 Media Link 상태 불일치 복구 {#vendor-retry-and-test-trust-part-3}
+### 캐시와 장치의 Media Link 상태 불일치 복구 {#vendor-retry-and-test-trust-part-3}
 
 `initLinks`는 캐시에 켜짐으로 기록된 Media Link를 건너뜁니다. 그러므로 캐시는 켜짐인데 장치는 꺼짐이면, `initLinks`만 재시도해서는 그 Media Link가 다시 켜지지 않을 수 있습니다.
 
@@ -340,7 +340,7 @@ flowchart TB
 - 비활성 Route
 - 색 공간만 다른 포맷
 
-### Handler별 잔여 상태와 Object 상태의 한계 {#vendor-retry-and-test-trust-part-4}
+### Handler별 잔여 상태와 객체 상태의 한계 {#vendor-retry-and-test-trust-part-4}
 
 Handler마다 실패 뒤에 남는 상태가 다릅니다. 예를 들어 `simple` Handler는 Competing Link를 끄면서 경로를 설정합니다. Competing Link는 사용할 경로의 장치에 이어져 있지만 그 경로에는 쓰지 않는 Media Link입니다.
 

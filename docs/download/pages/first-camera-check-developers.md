@@ -1,4 +1,4 @@
-# 카메라 발견과 첫 Frame
+# 카메라 발견과 첫 프레임
 
 검토용 문서
 
@@ -44,11 +44,11 @@ CameraManager는 목록을 관리하고 Handler는 장치별 구성을 맡습니
 
 [카메라 발견부터 촬영 시작까지 · Handler 매칭](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [UVC Factory 발견에서 매칭 성공까지](#d1-view-registered-handler-paradox)
 
-[Stream 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) → [Buffer 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) → [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
+[스트림 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) → [버퍼 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) → [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
 
-[제품 구조와 첫 Frame](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)
+[제품 구조와 첫 프레임](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)
 
-## 카메라 발견·등록·사용의 Object 관계
+## 카메라 발견·등록·사용의 객체 관계
 
 `CameraManager`는 프로그램이 libcamera에 처음 요청을 보내는 창구 객체입니다. libcamera는 카메라를 다루기 위한 오픈 소스 라이브러리입니다. 이 객체는 장치를 찾고 카메라 목록을 관리합니다.
 
@@ -79,7 +79,7 @@ flowchart TB
   v3 -->|"장치 탐색을 맡긴다"| v4
 ```
 
-## manager 시작부터 종료까지의 정상 흐름
+## 카메라 관리자 시작부터 종료까지의 정상 흐름
 
 카메라 관리자 시작 후 카메라 선택 옵션이 있으면 프로그램은 카메라를 골라 사용권을 획득하고 출력 조건을 준비합니다. 목록에 보이는 것과 획득 성공은 별개입니다. 캡처 옵션이 있으면 캡처를 시작하고 작업을 마칠 때 중단합니다. 이후 사용권을 반환하고 카메라 관리자를 종료합니다.
 
@@ -100,7 +100,7 @@ manager 시작: 초기화가 끝날 때까지 기다림
 
 그래서 `start()`는 초기화가 끝났다는 통지를 기다립니다. 호출 스레드가 너무 일찍 목록을 읽지 않게 하기 위해서입니다.
 
-### 호출 Thread와 manager Thread의 통지 관계
+### 호출 스레드와 관리 스레드의 통지 관계
 
 초기화가 끝났다는 통지는 언제 보내고, CameraManager::start()는 무엇을 기다린 뒤 결과를 반환할까요?
 
@@ -293,7 +293,7 @@ flowchart TB
 
 `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. 이 이름의 Factory를 찾았다는 기록이 `vimc` 장치가 있다는 뜻은 아닙니다.
 
-## <a id="d1-selection-acquire-fork"></a>카메라 Object 선택과 사용권 획득 실패
+## <a id="d1-selection-acquire-fork"></a>카메라 객체 선택과 사용권 획득 실패
 
 `CameraSession`은 먼저 카메라 객체를 고르고, 고른 뒤에만 획득합니다. 두 단계의 실패 메시지는 서로 다릅니다.
 
@@ -432,7 +432,7 @@ Handler는 카메라 획득에 성공할 때마다 사용 횟수를 늘리고, �
 3. 프로그램이 보관한 카메라 참조를 내려놓습니다.
 4. 모든 카메라를 카메라 관리자에 돌려준 뒤에 `CameraManager::stop()`을 호출합니다.
 
-### Capture 정지에서 사용권 반납까지
+### 캡처 정지에서 사용권 반납까지
 
 `Running`에서 호출한 `Camera::stop()`은 Handler의 중단 작업이 끝날 때까지 기다립니다.
 

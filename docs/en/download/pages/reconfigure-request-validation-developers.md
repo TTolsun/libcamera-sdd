@@ -166,7 +166,7 @@ If the same Stream pointer is attached again in B, the ownership check cannot di
 
 ## State and error conversion in the compatibility layer
 
-After S_FMT fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again, and check this counterexample only on a test double.
+If the S_FMT call fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again. Check this counterexample only on a test double.
 
 configure() in V4L2Camera changes the internal config\_ to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be nullptr.
 

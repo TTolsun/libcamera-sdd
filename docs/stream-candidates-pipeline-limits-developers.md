@@ -1,4 +1,4 @@
-# Stream 후보와 경로 배정
+# 스트림 후보와 경로 배정
 
 미리보기용 설정 후보를 받아 크기 하나를 바꾼 뒤 적용했더니 거절될 수 있습니다. 후보는 확정된 구성이 아니라 검증을 시작하기 위한 출발점입니다.
 
@@ -8,18 +8,18 @@ validate()의 결과는 그대로 사용할 수 있는 Valid, 값이 바뀐 Adju
 
 상태 검사는 Camera가, 출력 조합과 경로 배정은 장치별 Handler가 맡습니다. 거절 원인은 이 두 단계를 나누어 찾으면 됩니다.
 
-[카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [configure의 거절 분기와 Active Stream 갱신](#fig-dev-configure-revalidation)
+[카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [configure의 거절 분기와 활성 스트림 갱신](#fig-dev-configure-revalidation)
 {: .chapter-route}
 
-[출력 조합과 Stream](stream-candidates-pipeline-limits-vendors.md)
+[출력 조합과 스트림](stream-candidates-pipeline-limits-vendors.md)
 
-## Stream 설정의 Object 관계와 적용 순서 {#dev-basic-parts}
+## 스트림 설정의 객체 관계와 적용 순서 {#dev-basic-parts}
 
 ### RAW와 처리 영상의 데이터 구분 {#dev-basic-parts-part-1}
 
 센서는 빛을 영상 데이터로 바꾸며 RAW는 처리 전의 센서 베이어 데이터입니다. 베이어는 빨강과 초록과 파랑 픽셀의 배열 방식이며 ISP는 원시 데이터에 색 보정과 잡음 제거 등을 적용해 처리 영상을 만듭니다.
 
-### Camera, Stream 설정, Handler의 연결 {#dev-basic-parts-part-2}
+### Camera, 스트림 설정, Handler의 연결 {#dev-basic-parts-part-2}
 
 libcamera는 이 장에 나오는 객체들을 제공하는 카메라 소프트웨어입니다. 앱이 카메라 하나를 다룰 때 호출하는 객체는 `Camera`입니다.
 
@@ -97,7 +97,7 @@ flowchart TB
   v4 -->|"반영 실패, Invalid, strict의 Adjusted"| v6
 ~~~
 
-### 빈 역할 목록과 숨은 Format 조정 {#dev-candidate-flow-part-3}
+### 빈 역할 목록과 숨은 포맷 조정 {#dev-candidate-flow-part-3}
 
 빈 역할 목록을 주면 `rkisp1`과 `imx8-isi`는 빈 설정을 반환하며, 이것은 실패가 아닙니다.
 
@@ -135,7 +135,7 @@ libcamera의 Handler 작성 안내는 `validate()`가 입력을 신뢰하지 않
 
 재검증을 통과하면 Handler가 하드웨어를 구성합니다. Handler가 성공한 뒤에 `Camera`는 활성 스트림 목록을 갱신합니다. 활성 스트림은 이번 구성에 참여하는 스트림입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
 
-### configure의 거절 분기와 Active Stream 갱신 {#fig-dev-configure-revalidation}
+### configure의 거절 분기와 활성 스트림 갱신 {#fig-dev-configure-revalidation}
 
 validate가 Adjusted를 반환하면 앱은 조정 내용을 검토할 수 있습니다. configure는 Adjusted를 거절합니다.
 
@@ -158,7 +158,7 @@ flowchart TB
   v4 -->|"실패"| v6
 ~~~
 
-### Hardware와 첫 항목에 따른 RAW 추가 결과 {#dev-configure-revalidation-part-3}
+### 하드웨어와 첫 항목에 따른 RAW 추가 결과 {#dev-configure-revalidation-part-3}
 
 미리보기 후보에 RAW 항목을 직접 추가하면 결과가 다음과 같이 갈립니다.
 
@@ -215,7 +215,7 @@ flowchart TB
 
 항목이 두 개이고 첫 항목이 두 경로에 모두 맞으면 둘째 항목부터 평가합니다. 첫 항목은 둘째 항목이 쓰지 않는 경로에서도 처리할 수 있기 때문입니다. 두 항목이 모두 어느 경로에나 맞으면 둘째가 Main Path를, 첫째가 Self Path를 받습니다.
 
-항목마다 다음 순서로 시험합니다. Self Path가 없으면 Main Path만 시험합니다.
+Self Path가 없으면 Main Path만 다음 순서로 시험합니다. 그 외에는 각 항목을 다음 순서로 시험합니다.
 
 1. 값을 조정하지 않고 Main Path를 시험합니다.
 2. 조정 없이 Self Path에서 시험합니다.
@@ -281,7 +281,7 @@ Dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 
 `imx8-isi`는 설정 조합을 검사하기 전에 카메라별 스트림 수의 상한을 먼저 고정합니다. 고정하는 시점은 매칭 단계입니다. 매칭은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
 
-### 카메라별 Pipe 몫과 Stream 상한 {#dev-isi-distribution-part-1}
+### 카메라별 Pipe 몫과 스트림 상한 {#dev-isi-distribution-part-1}
 
 Pipe는 ISI에서 스트림의 버퍼를 받아 처리하는 단위입니다. Pipe 수를 카메라 수로 정수 나눗셈한 값이 카메라별 몫입니다.
 
@@ -289,7 +289,7 @@ Pipe는 ISI에서 스트림의 버퍼를 받아 처리하는 단위입니다. Pi
 
 크로스바는 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다. Handler는 카메라마다 크로스바 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 Pipe 수보다 많으면 매칭이 실패합니다.
 
-### 첫 항목 Format에 따른 RAW·YUV 검증 {#dev-isi-distribution-part-2}
+### 첫 항목 포맷에 따른 RAW·YUV 검증 {#dev-isi-distribution-part-2}
 
 `imx8-isi`의 `validate()`는 상한을 넘는 항목을 잘라 내고 `Adjusted`로 표시합니다. 그다음 남은 첫 항목의 포맷으로 검증 방법을 고릅니다. 그래서 항목의 순서를 바꾸면 결과가 달라집니다.
 
@@ -305,13 +305,13 @@ Media Bus Code는 센서와 하드웨어 블록 사이에서 주고받는 데이
 
 값이 하나라도 바뀌면 `Adjusted`입니다. 스트림은 항목 순서대로 연결합니다.
 
-### 다중 Stream 폭 제한과 Sensor 크기 선택 {#dev-isi-distribution-part-3}
+### 다중 스트림 폭 제한과 센서 크기 선택 {#dev-isi-distribution-part-3}
 
 항목이 두 개 이상이면 입력 폭의 상한이 2048이 됩니다. 크기 제한은 폭과 높이에 각각 적용됩니다. 그래서 큰 크기를 요청하면 폭만 줄고 높이는 그대로일 수 있으므로, 화면 비율까지 확인해야 합니다.
 
 센서 크기는 첫 항목의 포맷에 맞는 code에서 고릅니다. 가장 큰 요청의 폭과 높이 이상이면서 폭 상한 이내인 크기를 목록에서 처음 만나는 대로 선택합니다.
 
-### 첫 항목별 Format 조정과 Sensor 크기 판정 {#fig-dev-isi-distribution}
+### 첫 항목별 포맷 조정과 센서 크기 판정 {#fig-dev-isi-distribution}
 
 항목 순서에 따라 RAW 경로와 처리 영상 경로가 갈립니다.
 
@@ -347,7 +347,7 @@ Raspberry Pi의 카메라 플랫폼은 이 장에서 VC4와 PiSP로 구분합니
 
 직접 넣은 RAW 1개와 처리 영상 1개는 두 플랫폼의 개수 검사를 모두 통과합니다. 이 검사는 항목을 지우지 않으므로, RAW를 지우는 `rkisp1`과 다릅니다.
 
-### Sensor Format 선택과 Platform 검사 순서 {#dev-rpi-direct-raw-part-1}
+### 센서 포맷 선택과 플랫폼 검사 순서 {#dev-rpi-direct-raw-part-1}
 
 판정에는 두 플랫폼에 공통인 `validate()`를 사용합니다. 이 함수 안에서 플랫폼별 검사를 하는 `platformValidate()`를 호출합니다.
 
@@ -381,7 +381,7 @@ flowchart TB
   v4 -->|"Format 시험 실패"| v6
 ~~~
 
-### 후보 미검증과 역할별 Buffer 초기값 {#dev-rpi-direct-raw-part-2}
+### 후보 미검증과 역할별 버퍼 초기값 {#dev-rpi-direct-raw-part-2}
 
 RAW의 크기와 포맷은 센서 포맷과 플랫폼 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 포맷 시험이 실패하면 `Invalid`입니다.
 
@@ -391,11 +391,11 @@ RAW의 크기와 포맷은 센서 포맷과 플랫폼 제약에 맞추어 바뀔
 
 VC4의 코드 주석은 RAW 하나 "또는" 처리 영상 두 개라고 적고 있습니다. 그러나 개수 검사 조건 자체는 RAW 1개와 처리 영상의 혼합을 거절하지 않습니다.
 
-## Request Queue의 전달 한도와 Stream Buffer 수 {#dev-requests-and-buffers}
+## Request 큐의 전달 한도와 스트림 버퍼 수 {#dev-requests-and-buffers}
 
 `Request`는 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다. 구성이 끝난 뒤에 다루는 Request 수는 스트림 수와 별개의 값입니다.
 
-### 준비 상태와 Queue 순서에 따른 장치 전달 {#dev-requests-and-buffers-part-1}
+### 준비 상태와 큐 순서에 따른 장치 전달 {#dev-requests-and-buffers-part-1}
 
 앱은 원하는 만큼 Request를 큐에 넣을 수 있습니다. Handler는 Request를 대기 큐에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 Request가 준비되지 않았으면 뒤의 Request도 앞지르지 않습니다.
 
@@ -409,7 +409,7 @@ Request를 대기 Queue 뒤에 넣습니다
 전달에 실패하면 그 Request를 취소합니다
 ```
 
-### 대기 Queue와 장치 처리 사이의 전달 조건 {#fig-dev-requests-and-buffers}
+### 대기 큐와 장치 처리 사이의 전달 조건 {#fig-dev-requests-and-buffers}
 
 큐에 넣은 Request 수와 장치에서 처리 중인 Request 수는 다를 수 있습니다.
 
@@ -433,7 +433,7 @@ flowchart TB
 
 `imx8-isi`는 생성자에서 Request 한도를 따로 지정하지 않습니다. 후보의 `bufferCount`는 4로 만들지만, 처리 영상 검증에는 최소값 검사가 없습니다. 버퍼를 내보내고 가져올 때는 각 스트림의 `bufferCount`를 그대로 사용합니다.
 
-### Request 취소와 Stream 시작의 부분 실패 {#dev-requests-and-buffers-part-3}
+### Request 취소와 스트림 시작의 부분 실패 {#dev-requests-and-buffers-part-3}
 
 준비나 장치 전달에 실패한 Request는 취소됩니다.
 
@@ -445,7 +445,7 @@ flowchart TB
 
 Request 하나에는 각 스트림에서 같은 순번의 버퍼를 담습니다. 버퍼가 더 많은 스트림의 남는 버퍼는 이 Request들에 담기지 않습니다.
 
-### Buffer 할당부터 최초 Queueing까지의 준비 {#dev-cam-request-loop-part-1}
+### 버퍼 할당부터 최초 Queueing까지의 준비 {#dev-cam-request-loop-part-1}
 
 Sink는 `cam`에서 완료된 Request를 넘겨받아 처리하는 객체입니다. 예를 들어 화면 출력이나 파일 옵션을 사용할 때 만들어집니다.
 
@@ -454,7 +454,7 @@ Sink는 `cam`에서 완료된 Request를 넘겨받아 처리하는 객체입니�
 3. Sink를 시작한 뒤 카메라를 시작합니다.
 4. Request를 큐에 넣습니다. 여기서 실패하면 카메라와 Sink를 중지합니다.
 
-### 취소, Capture 한도, Sink 보유의 판정 {#dev-cam-request-loop-part-2}
+### 취소, 캡처 한도, Sink 보유의 판정 {#dev-cam-request-loop-part-2}
 
 `cam`에서는 캡처할 횟수의 한도를 정할 수 있습니다. 이 한도에 도달했을 때 보내는 신호가 `captureDone`입니다.
 
@@ -475,7 +475,7 @@ Sink는 넘겨받은 Request를 한동안 보유할 수 있습니다. Request를
 
 Sink가 보유한 Request도 완료 횟수에 포함됩니다. 따라서 Sink가 마지막 Request를 보유해도 종료 신호는 전송됩니다.
 
-### 완료 Request의 종료 Signal과 Requeueing 분기 {#fig-dev-cam-request-loop}
+### 완료 Request의 종료 신호와 Requeueing 분기 {#fig-dev-cam-request-loop}
 
 한도 판정이 보유 여부 판정보다 먼저이며, 다시 넣을 때도 Queueing 한도를 확인합니다.
 
@@ -502,15 +502,15 @@ flowchart TB
 
 큐에 다시 넣을 때 반환값을 검사하지 않습니다. 큐에 넣은 횟수도 장치에 성공적으로 전달했는지 확인하기 전에 늘립니다. Request 수가 줄어드는 현상을 조사할 때는 이 두 지점을 확인해야 합니다.
 
-## imx8-isi의 Buffer 전달 부분 실패 {#dev-isi-partial-failure}
+## imx8-isi의 버퍼 전달 부분 실패 {#dev-isi-partial-failure}
 
 `imx8-isi`는 Request 하나에 담긴 버퍼를 스트림별 Pipe에 차례로 넣습니다. 첫 실패에서 바로 반환합니다.
 
-### Buffer별 완료와 Request 완료 조건 {#dev-isi-partial-failure-part-1}
+### 버퍼별 완료와 Request 완료 조건 {#dev-isi-partial-failure-part-1}
 
 정상 완료는 버퍼 단위로 도착합니다. `bufferReady()` 함수는 완료된 버퍼를 받아 그 버퍼가 속한 Request를 찾습니다. 마지막 버퍼까지 완료되었을 때 Request 완료를 알립니다. 따라서 한 스트림의 버퍼가 도착한 것만으로는 Request가 끝나지 않습니다.
 
-### Crossbar 시작 위치와 Pipe 번호 {#dev-isi-partial-failure-part-2}
+### 크로스바 시작 위치와 Pipe 번호 {#dev-isi-partial-failure-part-2}
 
 카메라마다 크로스바에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 스트림 수를 곱한 것입니다.
 
@@ -518,13 +518,13 @@ flowchart TB
 
 크로스바의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 캡처도 확인해야 합니다.
 
-### 이미 전달된 Buffer의 반환 시점 검증 {#dev-isi-partial-failure-part-3}
+### 이미 전달된 버퍼의 반환 시점 검증 {#dev-isi-partial-failure-part-3}
 
 버퍼를 차례로 넣는 함수 안에는 앞서 넣은 버퍼를 되돌리는 코드가 없습니다.
 
 공통 Handler의 설명에 따르면 장치 전달에 실패한 Request는 취소됩니다. 이때 이미 장치에 들어간 버퍼의 반환 시점을 알아보려면, 두 스트림 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
 
-### Buffer의 순차 전달과 첫 실패의 반환 {#fig-dev-isi-partial-failure}
+### 버퍼의 순차 전달과 첫 실패의 반환 {#fig-dev-isi-partial-failure}
 
 오류를 반환하는 시점에도 앞서 수락된 버퍼는 장치에 남아 있을 수 있습니다.
 
@@ -560,7 +560,7 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 `camera-sensor` 시험도 `vimc` 센서를 확인합니다. 확인하는 것은 code, 크기, 해상도, `getFormat()`의 선택이며, Pipeline의 스트림 판정은 다루지 않습니다.
 
-### lc-compliance의 역할 조합과 Capture 범위 {#dev-test-scope-part-2}
+### lc-compliance의 역할 조합과 캡처 범위 {#dev-test-scope-part-2}
 
 `lc-compliance`는 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 명령행 프로그램입니다. 캡처 시험의 내용은 다음과 같습니다.
 
@@ -575,12 +575,10 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 ### Viewfinder·RAW 조합과 동시 카메라 검증 {#dev-test-scope-part-3}
 
-대상 보드 한 대에서 다음 순서로 시험합니다.
+대상 보드 한 대에서 다음 순서로 시험합니다. 카메라가 두 대인 제품은 두 카메라를 동시에 사용할 때의 완료도 확인합니다.
 
 1. `[Viewfinder, Raw]`를 요청하고 후보 유무, 항목 수, 포맷, 크기를 기록합니다.
 2. 같은 조합을 직접 구성해 `validate()`와 `configure()`의 결과를 비교합니다.
-
-카메라가 두 대인 제품은 두 카메라를 동시에 사용했을 때의 완료도 확인해야 합니다.
 
 ### 후보 요청에서 직접 구성 비교로 이어지는 절차 {#fig-dev-test-scope}
 

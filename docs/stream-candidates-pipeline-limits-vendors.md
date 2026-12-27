@@ -1,14 +1,14 @@
-# 출력 조합과 Stream 설정
+# 출력 조합과 스트림 설정
 
 미리보기와 RAW를 함께 요청했는데 설정 후보 대신 nullptr이 돌아오는 상황을 생각해 보십시오. 항목을 직접 추가해도 검증을 거치면서 한쪽이 사라지거나 포맷이 바뀔 수 있습니다.
 
-libcamera는 카메라를 어떤 용도로 사용할지 나타내는 역할을 바탕으로 설정 후보를 만들고, validate()로 후보를 조정한 뒤, configure()로 적용하는 흐름을 제공합니다.
+libcamera는 카메라 용도에 맞는 역할을 바탕으로 설정 후보를 만듭니다. 앱은 validate()로 후보가 조정되었는지 확인하고 configure()로 적용합니다.
 
-고객사 앱에서는 원래 요청을 기록해 두고 CameraConfiguration의 validate() 전후로 스트림 수, 포맷, 크기를 비교한 뒤 Camera::configure()가 0을 반환하는지 확인해 주십시오.
+고객사 앱에서 원래 요청을 기록해 두십시오. CameraConfiguration의 validate() 전후로 스트림 수, 포맷, 크기를 비교한 뒤 Camera::configure()가 0을 반환하는지 확인하십시오.
 
 RkISP1과 imx8-isi의 현재 구성에서는 처리 영상과 RAW를 동시에 받을 수 없습니다.
 
-RkISP1CameraConfiguration::validate()는 첫 스트림이 RAW면 그 하나만 남기고, 처리 영상이면 RAW 항목을 지웁니다. ISICameraConfiguration::validate()는 첫 스트림의 종류에 따라 validateRaw()나 validateYuv()를 호출해 모든 스트림을 RAW 또는 처리 영상 한 종류로 맞춥니다.
+첫 스트림이 RAW면 RkISP1CameraConfiguration::validate()는 그 하나만 남깁니다. 첫 스트림이 처리 영상이면 RAW 항목을 지웁니다. ISICameraConfiguration::validate()는 첫 스트림의 종류에 따라 validateRaw()나 validateYuv()를 호출합니다. 이렇게 모든 스트림을 RAW 또는 처리 영상 한 종류로 맞춥니다.
 
 이 조합이 필수라면 플랫폼 내부 코드를 살펴야 합니다. 장치에 설정을 적용하는 코드는 PipelineHandlerRkISP1::configure()와 PipelineHandlerISI::configure()입니다. 앱이 직접 호출하는 함수가 아니라 플랫폼을 수정할 때 여는 코드입니다.
 
@@ -17,7 +17,7 @@ RkISP1CameraConfiguration::validate()는 첫 스트림이 RAW면 그 하나만 �
 [카메라 발견부터 촬영 시작까지 · 설정 검증](index.md#fig-discovery) · [후보 유무와 검사 결과에 따른 시험 분기](#fig-vendor-raw-and-preview)
 {: .chapter-route}
 
-[Stream 후보와 경로](stream-candidates-pipeline-limits-developers.md)
+[스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md)
 
 ## 영상 조합의 설정 단계와 확인 순서 {#vendor-basics}
 
@@ -60,7 +60,7 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 스
 
 `imx8-isi`는 항목이 두 개인 후보를 돌려줄 수 있습니다. 그러나 두 항목을 모두 RAW로 맞추거나 RAW 항목을 처리 영상 포맷으로 바꿉니다. 따라서 항목 수만 보고 동시 수신이 된다고 판단하면 안 됩니다.
 
-### 출력 경로, ISI Pipe와 영상 Format {#vendor-raw-and-preview-part-1}
+### 출력 경로, ISI Pipe와 영상 포맷 {#vendor-raw-and-preview-part-1}
 
 `rkisp1`의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. Self Path는 구성에 따라 있을 수도 있고 없을 수도 있습니다.
 
@@ -87,19 +87,17 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하�
 
 ### 역할 요청과 직접 추가의 보드 시험 {#vendor-raw-and-preview-part-3}
 
-보드에서는 역할 요청 시험과 직접 추가 시험을 모두 진행합니다. 위 표와 같은 결과가 나오면 두 스트림의 동시 수신은 되지 않는 것입니다.
-
-먼저 역할 요청 시험을 다음 순서로 합니다.
+보드에서 먼저 역할 조합을 시험합니다. 각 역할의 후보를 모두 확보한 경우에만 직접 추가 시험을 할 수 있습니다. 결과가 위 표와 같으면 두 스트림을 동시에 수신할 수 없습니다.
 
 1. `{Viewfinder, Raw}`와 `{Raw, Viewfinder}`를 각각 요청하고 후보를 받았는지 기록합니다.
 2. 후보를 받았다면 항목 수, 포맷, 크기를 원래 요청과 항목별로 비교합니다.
-3. `nullptr`이면 직접 추가 시험으로 넘어갑니다.
+3. 조합 요청 결과가 `nullptr`이면 역할별 후보를 확인하십시오.
 
 역할 요청으로 받은 후보는 이미 한 번 조정된 값입니다. 그래서 다시 호출한 `validate()`가 `Valid`여도 조정이 없었다는 뜻은 아닙니다. 이 때문에 원래 요청과 직접 비교해야 합니다.
 
-이어서 직접 추가 시험을 다음 순서로 합니다.
+역할 조합 요청의 결과와 관계없이 필요한 각 단일 역할로 후보를 생성하십시오. 후보 중 하나라도 nullptr이면 직접 추가 시험을 건너뛰십시오. 모든 후보를 확보했다면 다음 순서로 시험하십시오.
 
-1. 한 역할로 후보를 만듭니다.
+1. 한 역할의 후보를 기준으로 삼습니다.
 2. 다른 역할로 따로 만든 후보의 항목을 `addConfiguration()`으로 추가합니다. 처리 영상이 첫 항목인 순서와 RAW가 첫 항목인 순서를 모두 시험합니다.
 3. `validate()` 전후의 항목 수, 포맷, 크기와 반환된 상태를 기록합니다.
 4. 결과가 제품 요구를 충족하면 `configure()`를 호출하고 반환값을 기록합니다.
@@ -108,7 +106,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하�
 
 ### 후보 유무와 검사 결과에 따른 시험 분기 {#fig-vendor-raw-and-preview}
 
-아래 그림의 직접 추가 시험은 필요한 각 단일 역할의 후보를 모두 확보한 경우에만 수행할 수 있습니다. 역할 조합 요청이 nullptr을 반환하더라도 각 후보를 확보했다면 한 후보에 다른 후보의 항목을 직접 추가해 두 순서로 시험합니다. 필요한 단일 역할 후보 중 하나라도 nullptr이면 이 시험을 수행할 수 없습니다.
+아래 그림은 역할 조합 요청이 실패하더라도 각 역할의 후보가 있으면 한 후보에 다른 후보의 항목을 직접 추가해 두 순서로 시험하는 과정을 보여 줍니다.
 
 validate() 결과가 Invalid이거나 요구를 충족하지 못하면 해당 구성의 시험을 중단합니다.
 
@@ -135,7 +133,7 @@ flowchart TB
 
 필수가 아니라면 미리보기 구성과 RAW 구성을 번갈아 설정하는 방안을 검토할 수 있습니다. 이때 전환 시간과 화면이 끊기는 정도는 보드에서 측정해야 합니다.
 
-### imx8-isi의 Stream 상한·Sensor 출력 예외 {#vendor-raw-and-preview-part-5}
+### imx8-isi의 스트림 상한·센서 출력 예외 {#vendor-raw-and-preview-part-5}
 
 표의 두 항목 결과는 스트림 상한이 2 이상일 때의 결과입니다. 상한이 1이면 역할 두 개의 요청은 `nullptr`이 되고, 직접 추가한 둘째 항목은 잘립니다.
 
@@ -146,9 +144,9 @@ flowchart TB
 - 처리 영상이 첫 항목인데 센서가 호환되는 YUV/RGB 출력을 만들 수 없으면 `Invalid`가 됩니다.
 - 제한된 폭 안에서 알맞은 센서 크기를 찾지 못해도 `Invalid`가 됩니다.
 
-## 보드 구성별 카메라당 Stream 상한 {#vendor-stream-limits}
+## 보드 구성별 카메라당 스트림 상한 {#vendor-stream-limits}
 
-여기에서는 대상 보드의 카메라 한 대가 스트림을 최대 몇 개까지 받을 수 있는지 판단합니다.
+대상 보드의 카메라 한 대가 받을 수 있는 최대 스트림 수를 확인합니다.
 
 상한은 플랫폼 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. 플랫폼은 카메라를 사용하는 칩, 보드, 드라이버를 묶어 가리키는 말입니다. 드라이버는 하드웨어를 제어하는 소프트웨어입니다.
 
@@ -186,7 +184,7 @@ flowchart TB
 
 ## Raspberry Pi의 RAW·처리 영상 혼합 {#vendor-raspberry-pi-raw-mix}
 
-여기에서는 Raspberry Pi에서 RAW 항목과 처리 영상 항목을 직접 함께 넣었을 때의 결과를 판단합니다.
+Raspberry Pi에서 RAW 항목과 처리 영상 항목을 직접 함께 넣었을 때의 결과를 확인합니다.
 
 Raspberry Pi의 카메라 플랫폼은 영상 처리 하드웨어에 따라 VC4 계열과 PiSP로 나뉩니다. VC4는 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열입니다. PiSP는 Raspberry Pi 5에 쓰이는 영상 처리 하드웨어입니다.
 
@@ -214,9 +212,9 @@ VC4와 PiSP는 RAW의 포맷을 서로 다르게 고칩니다. PiSP는 RAW를 16
 
 ## 개수의 의미와 적용 중단 판단 {#vendor-counts-and-stop}
 
-여기에서는 결과를 받아들일지 적용을 중단할지를 판단합니다.
+결과를 받아들일지 적용을 중단할지 결정합니다.
 
-### 역할·Stream 설정·Buffer·Request 수 {#vendor-counts-and-stop-part-1}
+### 역할·스트림 설정·버퍼·Request 수 {#vendor-counts-and-stop-part-1}
 
 "두 개"나 "네 개"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.
 
@@ -241,7 +239,7 @@ validate()가 Adjusted를 반환하면 바뀐 항목을 원래 요청과 비교�
 
 첫 검사에서 Adjusted가 나온 설정은 조정을 수용할 수 있으며, Adjusted 자체가 영구 실패를 뜻하지는 않습니다.
 
-조정을 수용한 설정을 configure가 다시 검사했을 때 Adjusted가 나오는 가정 사례에서는 Camera가 호출자에게 -EINVAL을 반환해 거절합니다. 재검사의 Valid는 설정을 적용하기 위한 전제일 뿐이며 성공을 보장하지 않습니다.
+조정을 수용한 설정을 configure가 다시 검사한 결과 Adjusted가 나왔다고 가정해 봅시다. Camera는 호출자에게 -EINVAL을 반환해 Request를 거절합니다. 재검사에서 Valid가 나와도 설정 적용을 위한 전제만 충족할 뿐, 성공이 보장되지는 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -250,9 +248,9 @@ flowchart TB
   v1 -->|"검사에서 조정이 발생한 경우"| v2
 ~~~
 
-### Stream 결과와 configure 실패의 중단 기준 {#vendor-counts-and-stop-part-3}
+### 스트림 결과와 configure 실패의 중단 기준 {#vendor-counts-and-stop-part-3}
 
-제품에서는 다음 가운데 하나라도 해당하면 중단하도록 정하는 것을 권합니다.
+제품에서는 다음 중 하나라도 해당하면 중단하도록 정하는 것을 권합니다.
 
 1. 후보를 받지 못했거나 상태가 `Invalid`입니다.
 2. 스트림 설정 수가 필요한 수보다 적습니다.

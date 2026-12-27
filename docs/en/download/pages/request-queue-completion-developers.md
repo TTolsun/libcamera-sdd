@@ -41,7 +41,7 @@ Imagine that an app submits A and then B to the same camera and observes B's buf
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
-Start with Camera::queueRequest. A request is rejected if the camera is not Running or is disconnected, the request belongs to another camera or is not Pending, the control list is invalid, no buffer is provided, or an inactive stream is used.
+Start with Camera::queueRequest. A request is rejected if the camera is not Running or is disconnected. It is also rejected if the request belongs to another camera or is not Pending. It is rejected if the control list is invalid, no buffer is provided, or an inactive stream is used.
 
 ## Buffer completion and ordered request signals
 
@@ -180,7 +180,7 @@ FrameStartup means capture succeeded but image quality is not suitable for use. 
 
 On registration failure, the common cancellation path cancels remaining buffers, emits bufferCompleted directly, and then completes the request.
 
-By contrast, when VIDIOC_STREAMOFF succeeds in streamOff called by UVC's stopDevice, streamOff cancels buffers still queued to the device and emits bufferReady, delivering them to imageBufferReady. completeBuffer then records the buffer cancellation in the request.
+By contrast, UVC's stopDevice calls streamOff. If VIDIOC_STREAMOFF succeeds in streamOff, it cancels buffers still queued to the device. It then emits bufferReady, delivering the buffers to imageBufferReady. completeBuffer records the buffer cancellation in the request.
 
 ## Signal emission logs and regression criteria
 
@@ -190,7 +190,7 @@ Completion signals are emitted on the CameraManager thread. The default connecti
 
 When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points.
 
-Pointers used for asynchronous delivery must remain valid until receipt, callbacks on the CameraManager thread must not block for long, and the pipeline must not access the request after completeRequest returns.
+Pointers used for asynchronous delivery must remain valid until receipt. Callbacks on the CameraManager thread must not block for long. After completeRequest returns, the pipeline must not access the request.
 
 A regression test passes if A and B are controlled as assumed in the figure, B's buffer and state finish first, and requestCompleted is emitted for A and then B.
 

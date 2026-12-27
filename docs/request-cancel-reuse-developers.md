@@ -8,7 +8,7 @@ Request를 다시 사용할 때는 Request::reuse()로 상태를 초기화합니
 
 ReuseBuffers로 버퍼 연결을 유지해도 Fence는 자동으로 회수되지 않습니다. 버퍼에 남은 Fence는 releaseFence()로 회수해 처리하고 앞선 버퍼 사용이 끝났는지 확인하십시오. 카메라가 다시 실행 중일 때 Request를 제출하십시오.
 
-[UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [공통 중지 Function의 정리 순서](#fig-developers-stop)
+[UVC의 한 프레임 Request와 완료 · Request](index.md#fig-frame) · [공통 중지 함수의 정리 순서](#fig-developers-stop)
 {: .chapter-route}
 
 [Request 처리와 복구](request-queue-completion-vendors.md)
@@ -32,7 +32,7 @@ PipelineHandler 클래스의 stop 함수는 waitingRequests_를 지역 큐와 �
 
 대기 중인 Request도 doQueueRequest에서 순번을 받아 queuedRequests_에 잠시 들어갑니다. 취소 표시가 있으므로 queueRequestDevice를 호출하지 않고 completeRequest에서 완료 처리합니다.
 
-### 공통 중지 Function의 정리 순서 {#fig-developers-stop}
+### 공통 중지 함수의 정리 순서 {#fig-developers-stop}
 
 완료 처리가 대기 Request를 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. stopDevice 함수가 장치 쪽 Request를 모두 완료한다는 조건에서 이 순서가 유지됩니다.
 
@@ -47,7 +47,7 @@ flowchart TB
   v3 --> v4
 ~~~
 
-## 완료 통지와 지연 Callback의 처리 시점 {#completion-callback}
+## 완료 통지와 지연 콜백의 처리 시점 {#completion-callback}
 
 completeRequest 함수는 선두 Request가 끝났을 때만 queuedRequests_에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 콜백이 Request를 초기화해 queueRequest를 부르면, 카메라 상태가 실행 중이 아니어서 -EACCES를 받습니다.
 
@@ -103,6 +103,6 @@ stop 함수를 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 �
 
 UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 버퍼 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
 
-[Queue 검사 순서와 Index 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-queue-completion-vendors.md#stop)
+[큐 검사 순서와 인덱스 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC 버퍼 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-queue-completion-vendors.md#stop)
 
 [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)

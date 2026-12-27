@@ -38,7 +38,7 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 A Media Link connects an output point of a device to an input point of the next device. In imx8-isi, MediaPipeline::init() finds and records the path from the Sensor to the processing device, but this search does not enable any Link.
 
-In the configuration stage, initLinks() activates the Links, then CameraSensor sets the Sensor Format and MediaPipeline::configure() propagates it to the downstream devices.
+During configuration, initLinks() activates the Links. CameraSensor then sets the Sensor Format, and MediaPipeline::configure() passes it to the downstream devices.
 
 If activation of the second Link fails, the first Link may remain enabled, and if a size adjustment is detected during Format propagation, the Formats already applied may remain. Because recording the path and applying it to the devices are separate, decide which state to query again according to which call failed.
 
