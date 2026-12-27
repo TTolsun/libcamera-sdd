@@ -19,7 +19,7 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-- 카메라가 `Running` 상태가 아니거나 연결이 끊겼으면 `Camera::queueRequest`는 Request를 거절합니다.
+- `Camera::queueRequest`는 아래 순서로 검사하며, 하나라도 실패하면 즉시 오류를 반환합니다. 카메라 연결이 끊겼으면 `-ENODEV`를, 연결되어 있지만 `Running` 상태가 아니면 `-EACCES`를 반환합니다.
 - 요청을 다른 카메라가 만들었다면 `-EXDEV`를, `Pending` 상태가 아니라면 `-EINVAL`을 반환합니다.
 - 제어 목록의 `infoMap()`을 확인합니다. 이 카메라의 `controls()` 주소와 다르면 `-EINVAL`을 반환합니다.
 - 버퍼가 없거나 비활성 스트림에 연결된 버퍼가 있으면 `-EINVAL`을 반환합니다.
@@ -28,7 +28,7 @@ Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정�
 
 접수 성공은 `Camera::queueRequest`가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
 
-`PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 따라서 같은 스레드에서 즉시 실행되는 콜백은 신호를 보낸 시점에 해당 버퍼가 아직 미완료 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다.
+일반적인 완료 경로에서 `PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 같은 스레드에서 즉시 실행되는 콜백은 이때 버퍼가 아직 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다. 반면 `PipelineHandler::cancelRequest`는 completeBuffer를 거치지 않습니다. 남은 버퍼를 하나씩 취소하면서 `bufferCompleted`를 보내고, 미완료 집합을 비운 뒤 `completeRequest`를 호출합니다.
 
 마지막 버퍼가 끝나도 Request는 자동으로 완료되지 않습니다. `PipelineHandler::completeRequest`가 B의 상태를 먼저 확정해도 앞의 A가 `Pending`이면 B의 `requestCompleted`를 보내지 않고 기다립니다.
 

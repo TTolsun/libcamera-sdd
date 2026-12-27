@@ -30,7 +30,7 @@ Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합�
 
 ## 중지와 재시작의 카메라 상태 전이
 
-Camera 클래스의 stop 함수는 카메라가 실행 중이 아니면 바로 0을 반환합니다. 실행 중이면 상태를 CameraStopping으로 바꾸고, 파이프라인의 stop 함수가 끝날 때까지 기다린 뒤 CameraConfigured로 바꿉니다.
+`Camera::stop()`은 카메라가 실행 중이 아니면 바로 0을 반환합니다. 실행 중이라도 접근 검사에 실패하면 상태를 바꾸지 않고 오류 코드를 반환합니다. 검사를 통과하면 상태를 CameraStopping으로 바꾸고 `PipelineHandler::stop()`이 끝날 때까지 기다립니다. 그 뒤 상태를 CameraConfigured로 바꾸고 0을 반환합니다.
 
 start 함수는 설정을 완료한 상태에서만 진행합니다. 파이프라인 시작에 성공해야 상태를 CameraRunning으로 바꿉니다. 호출자는 start와 stop처럼 상태에 영향을 주는 함수가 서로 겹치지 않게 동기화해야 합니다.
 
@@ -38,7 +38,7 @@ start 함수는 설정을 완료한 상태에서만 진행합니다. 파이프�
 | --- | --- | --- |
 | 중지 전 | CameraRunning | 접수 검사 진행 |
 | 중지 처리 | CameraStopping | 접근 오류 |
-| 중지 반환 | CameraConfigured | 접근 오류 |
+| 실행 중인 카메라의 중지 성공 | CameraConfigured | 접근 오류 |
 | 시작 성공 | CameraRunning | 접수 검사 재개 |
 
 ## 장치 Request와 대기 Request의 취소 책임

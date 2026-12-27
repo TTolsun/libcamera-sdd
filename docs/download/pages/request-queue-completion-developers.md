@@ -5,12 +5,14 @@
 앱이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 신호는 A를 건너뛰어 B부터 발신되지 않습니다.
 
 <details open>
-<summary>이 문서의 용어: Request, 버퍼, 콜백, UVC 외 8개</summary>
+<summary>이 문서의 용어: Request, 버퍼, 콜백, UVC 외 10개</summary>
 
 - **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **콜백**: 상태가 바뀌었을 때 호출하도록 미리 등록하는 함수입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
+- **`ENODEV`**: `Camera::queueRequest`에서 `-ENODEV`는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 `Running` 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.
+- **`EACCES`**: `Camera::queueRequest`는 카메라가 `Running` 상태가 아니면 Request를 큐에 넣지 않고 `-EACCES`를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 `-ENODEV`를 반환합니다.
 - **EXDEV**: 여기서는 Request를 만든 Camera와 Request를 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
 - **`EINVAL`**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
@@ -40,7 +42,7 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-- 카메라가 `Running` 상태가 아니거나 연결이 끊겼으면 `Camera::queueRequest`는 Request를 거절합니다.
+- `Camera::queueRequest`는 아래 순서로 검사하며, 하나라도 실패하면 즉시 오류를 반환합니다. 카메라 연결이 끊겼으면 `-ENODEV`를, 연결되어 있지만 `Running` 상태가 아니면 `-EACCES`를 반환합니다.
 - 요청을 다른 카메라가 만들었다면 `-EXDEV`를, `Pending` 상태가 아니라면 `-EINVAL`을 반환합니다.
 - 제어 목록의 `infoMap()`을 확인합니다. 이 카메라의 `controls()` 주소와 다르면 `-EINVAL`을 반환합니다.
 - 버퍼가 없거나 비활성 스트림에 연결된 버퍼가 있으면 `-EINVAL`을 반환합니다.
@@ -49,7 +51,7 @@ Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정�
 
 접수 성공은 `Camera::queueRequest`가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
 
-`PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 따라서 같은 스레드에서 즉시 실행되는 콜백은 신호를 보낸 시점에 해당 버퍼가 아직 미완료 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다.
+일반적인 완료 경로에서 `PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 같은 스레드에서 즉시 실행되는 콜백은 이때 버퍼가 아직 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다. 반면 `PipelineHandler::cancelRequest`는 completeBuffer를 거치지 않습니다. 남은 버퍼를 하나씩 취소하면서 `bufferCompleted`를 보내고, 미완료 집합을 비운 뒤 `completeRequest`를 호출합니다.
 
 마지막 버퍼가 끝나도 Request는 자동으로 완료되지 않습니다. `PipelineHandler::completeRequest`가 B의 상태를 먼저 확정해도 앞의 A가 `Pending`이면 B의 `requestCompleted`를 보내지 않고 기다립니다.
 

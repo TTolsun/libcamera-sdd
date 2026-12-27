@@ -4,7 +4,7 @@
 
 `Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
 
-`Request::addBuffer()`가 `-EEXIST`로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
+`Request::addBuffer()`가 `-EEXIST`를 반환하면 호출자가 넘긴 포인터의 상태는 바뀌지 않습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
 
 만료나 취소 뒤 버퍼에 남은 Fence는 `releaseFence()`로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
 
@@ -55,7 +55,7 @@ Fence가 유효하면 Buffer로 이동
 
 `std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
 
-실제 이동은 함수 안의 `setFence(std::move(fence))`에 도달해야 일어납니다. 따라서 `-EEXIST`를 받으면 호출자의 `fence` 변수는 비지 않고 계속 Fence를 소유합니다.
+실제 이동은 `setFence(std::move(fence))`를 호출할 때 일어납니다. `-EEXIST`를 반환하면 호출자의 `fence`는 호출 전 상태 그대로입니다. Fence를 갖고 있었다면 계속 소유하고, 비어 있었다면 그대로 비어 있습니다.
 
 ### addBuffer의 거절과 수락 경로 {#fig-dev-add-buffer}
 
