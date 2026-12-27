@@ -121,7 +121,7 @@ flowchart TB
   v1 -->|"Fence 있음"| v3
 ~~~
 
-`prepared` 신호는 `doQueueRequests()` 함수로 연결됩니다. 이 함수는 큐 순서대로 Request를 처리하며, 맨 앞 Request가 준비되지 않았으면 멈춥니다.
+`prepared` 신호는 `doQueueRequests()` 함수에 연결됩니다. 이 함수는 Request를 큐 순서대로 처리하며, 맨 앞 Request가 준비되지 않았으면 처리를 멈춥니다.
 
 ### 시간 제한의 범위 {#dev-prepare-limits}
 
@@ -260,7 +260,7 @@ Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence�
 
 신호 시나리오는 의도한 경로를 지나지 않습니다. 원인은 두 시나리오에 쓰는 완료 번호에 있습니다. 완료 번호는 Request가 몇 번째로 완료되었는지를 1부터 센 값입니다.
 
-시험은 버퍼 수를 `nbuffers_`에 담습니다. 만료를 검사할 완료 번호인 `expiredRequestId_`는 `nbuffers_`와 같은 값입니다. 신호를 검사할 완료 번호인 `signalledRequestId_`는 그 두 배입니다.
+시험은 버퍼 수를 `nbuffers_`에 담습니다. 만료를 검사할 완료 번호(`expiredRequestId_`)는 `nbuffers_`와 같고, 신호를 검사할 완료 번호(`signalledRequestId_`)는 그 두 배입니다.
 
 Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 함수 안에 있습니다. 이 코드는 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 Fence를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다.
 

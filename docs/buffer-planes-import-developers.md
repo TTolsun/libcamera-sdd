@@ -59,7 +59,7 @@ flowchart TB
 
 ### 큐 등록 실패에 따른 Request 취소 {#dev-uvc-one-frame-part-2}
 
-프로그램은 `Camera::queueRequest`로 Request를 넣습니다. 이 함수는 Request를 비동기로 넘기고 실제 처리가 끝나기를 기다리지 않은 채 0을 반환합니다. 따라서 이 반환값으로는 4단계의 실패를 알 수 없습니다.
+프로그램은 `Camera::queueRequest`로 Request를 비동기 방식으로 넘깁니다. 실제 처리를 기다리지 않고 곧 0을 반환하므로, 4단계의 실패는 이 반환값으로 알 수 없습니다.
 
 4단계에서 Request에 맞는 버퍼가 없으면 `-ENOENT`가 반환됩니다. `ENOENT`는 필요한 항목이 없다는 오류 코드입니다.
 
@@ -77,7 +77,7 @@ flowchart TB
 
 `allocate`는 새 목록을 만들고 `free`는 목록을 지웁니다. 같은 스트림의 목록이 이미 있으면 `allocate`는 `-EBUSY`를 반환하고 기존 목록을 유지합니다. 따라서 포맷이나 크기를 바꾸어 다시 설정한 뒤 같은 할당기를 쓰려면 이전 목록을 먼저 `free`해야 합니다.
 
-내보내기 함수 `exportBuffers`는 드라이버에 `MMAP` 방식의 버퍼를 요청해 `FrameBuffer`를 만듭니다. 그 뒤 버퍼를 0개로 다시 요청하여 장치의 버퍼 관리를 비웁니다. 내보낸 버퍼는 남습니다. 이 함수는 성공하든 실패하든 캐시를 만들지 않고 `memoryType_`도 바꾸지 않습니다.
+내보내기 함수 `exportBuffers`는 드라이버에 `MMAP` 방식의 버퍼를 요청해 `FrameBuffer`를 만듭니다. 그 뒤 버퍼를 0개로 다시 요청해 장치의 버퍼 관리를 비우지만 내보낸 버퍼는 남습니다. 성공 여부와 관계없이 캐시를 만들지 않으며 `memoryType_`도 바꾸지 않습니다.
 
 ### 버퍼 내보내기 후 장치 버퍼 관리 해제 {#fig-dev-allocation}
 
@@ -240,7 +240,7 @@ flowchart TB
 
 ## 가져오기 실패와 memoryType_ {#dev-import-failure}
 
-`importBuffers`는 장치가 DMA-BUF를 받을 수 있도록 버퍼 개수를 드라이버에 요청하고 빈 캐시를 만듭니다. 이 함수는 메모리를 할당하지 않습니다.
+`importBuffers`는 장치가 DMA-BUF를 받을 수 있도록 드라이버에 버퍼 개수를 요청하고 빈 캐시를 만듭니다. 메모리는 할당하지 않습니다.
 
 ```text
 Cache가 있으면 오류 반환
@@ -362,7 +362,7 @@ flowchart TB
 
 UVC의 `imageBufferReady`는 status를 확인하지 않고 timestamp를 Request의 `SensorTimestamp`에 넣은 뒤 Request를 완료합니다.
 
-성공한 `streamOff`에서 취소 버퍼에 대해 보낸 `bufferReady`가 이 함수에 도달하면 함수는 유효하지 않은 timestamp를 읽습니다. 따라서 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
+`V4L2VideoDevice::streamOff`가 성공하면 큐에 남은 버퍼를 각각 취소하고 `bufferReady` 신호를 보냅니다. UVC의 `imageBufferReady`가 이 신호를 받으면 유효하지 않은 타임스탬프(`timestamp`)를 읽습니다. 따라서 앱은 Request 완료와 별도로 버퍼의 상태(`status`)를 확인해야 합니다.
 
 ## streamOff 결과에 따른 버퍼와 큐 상태 {#dev-streamoff-state}
 

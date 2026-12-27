@@ -56,11 +56,11 @@ A registered Camera keeps holding its Handler. However, if every registration is
 
 ### Roles of the manager, enumerator and handler
 
-libcamera is a library that handles cameras. Within it, the object that finds devices and manages the camera list is `CameraManager`, called the manager below. The manager works on a dedicated thread. A thread is a flow that runs tasks in order inside a running program.
+In libcamera, `CameraManager` finds devices and manages the camera list. It is called the manager below and works on a dedicated thread.
 
 The manager uses an enumerator. An enumerator is an object that examines the devices in the system and keeps them as a list.
 
-What the list contains are media devices. The central part of an operating system is called the Kernel. The object that represents one Kernel media device within libcamera is `MediaDevice`.
+The list contains media devices. `MediaDevice` represents one kernel media device within libcamera.
 
 A media device consists of components called entities. Some entities have a device node. A device node is an access point that the operating system provides so that an entity can be opened and used.
 
@@ -91,9 +91,9 @@ Who can create handlers is decided first, so registration comes before the step 
 
 The type of the declared object is `PipelineHandlerFactory`.
 
-When a handler is needed later, the factory's `create()` function is called. This function creates a new handler with the internal `createInstance()`. It then attaches the factory name and returns the handler as a Shared pointer. A Shared pointer is a C++ tool that lets several places point to the same object together, and keeps the object from disappearing while any of them still points to it.
+When a handler is needed later, the factory's `create()` function is called. The factory creates a new handler with its internal `createInstance()`, attaches the factory name, and returns it as a shared pointer.
 
-`match()`, the function that finds devices, is not called in the `create()` step.
+`match()`, which finds devices, is not called during `create()`.
 
 The factory list is a static variable inside a function, so it is initialized on first use. According to the source comment, this is so that it is initialized without depending on link order.
 
@@ -137,7 +137,7 @@ If there is a priority list, factories are looked up by the names in the list. I
 
 Factory selection means that the manager decides which factories to try and in what order.
 
-The manager's initialization function is `CameraManager::Private::init()`. This function first creates an `IPAManager` object. The IPA in the name refers to an image processing algorithm module that calculates image quality settings.
+The manager's initialization function, `CameraManager::Private::init()`, first creates an `IPAManager` object. An IPA is an image processing algorithm module that calculates image quality settings.
 
 Next, it creates an enumerator and enumerates the devices. If creating the enumerator or enumerating fails, it returns the error value `-ENODEV`.
 
@@ -327,7 +327,7 @@ The last rule applies even if the second entity has no node. This is because it 
 
 ## Device reservation and process locking
 
-Acquisition and locking have similar names but are different steps. Acquisition means leaving a mark during matching that the device is in use. Locking means preventing use by another Process when a camera is acquired. A Process is one running program.
+Acquisition and locking have similar names but are different steps. Acquisition means marking a device as in use during matching. Locking prevents another process from using it when a camera is acquired.
 
 The function in charge of acquisition is `MediaDevice::acquire()`. This function opens the device and leaves an acquired mark on the object.
 
@@ -341,7 +341,7 @@ The function in charge of locking is `MediaDevice::lock()`. This function places
 
 The lock is intended to prevent other libcamera processes from using the camera while it is in use. It is effective among participants that follow the same scheme.
 
-When the application calls `Camera::acquire()`, that function calls `PipelineHandler::acquire()`. The handler records its use count in `useCount_`. After locking, it calls `acquireDevice()` to prepare the individual camera.
+When the application calls `Camera::acquire()`, it in turn calls `PipelineHandler::acquire()`. The handler records its use count (`useCount_`) and, after locking, calls `acquireDevice()` to prepare the individual camera.
 
 ```
 If useCount_ is 0, lock all of the handler's devices

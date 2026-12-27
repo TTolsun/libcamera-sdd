@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
 
 <details open>
-<summary>Terms in this document: Fence, Request, Buffer, `FrameBufferAllocator`, and 15 more</summary>
+<summary>Terms in this document: Fence, Request, Buffer, `FrameBufferAllocator`, and 13 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
@@ -15,8 +15,6 @@ To hand a Buffer that the display device is still reading back to the camera, yo
 - **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
-- **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -53,7 +51,7 @@ The app first sets the stream's resolution and pixel format.
 
 Successful configuration means that the format, size, and buffer count have been decided. It does not mean that the memory for the image has been passed to the device, so the first frame may not arrive even if configuration succeeds.
 
-`StreamConfiguration` holds `bufferCount`, the number of buffers; stride, the byte distance between rows; and `frameSize`, the size of a frame.
+`StreamConfiguration` holds the buffer count (`bufferCount`), byte interval between rows (`stride`), and frame size (`frameSize`).
 
 A separate `FrameBuffer` points to the actual memory. Each plane that holds part of the image data has an fd identifying its memory, an offset specifying its start, and a length specifying its size.
 
@@ -107,7 +105,7 @@ Buffers must be allocated, import slots prepared and the stream started successf
 
 ### Return values and error logs by stage
 
-A request is a unit of work that holds the Buffers and control values to use for capture. The application submits a request with `Camera::queueRequest`. Even if this function returns 0, it does not mean that queueing to the device succeeded. This is because the function passes the request to the handler side for processing and returns immediately.
+A request is a unit of work containing the buffers and control values used for capture. The application submits a request with `Camera::queueRequest`. The call passes the request to the handler and returns immediately, so a return value of 0 does not mean that queueing to the device succeeded.
 
 Ask the supplier for the return values and error logs of allocation, import, start, and queueing. Each step must succeed before you can wait for the first frame. If there is a record of a failure, identify at which step it failed.
 
@@ -332,9 +330,9 @@ A buffer is memory that holds image data, and a fence is a signal that indicates
 
 ### Requests and buffer registration
 
-A request is a unit of work that holds the Buffers and control values to use for capture and is queued to the camera. libcamera, the library that handles cameras, processes this request.
+A request is a unit of work that holds the buffers and control values used for capture and is queued to the camera. libcamera processes the request.
 
-Registration is the call with which the application attaches a buffer to a request. A fence can be passed along at this time, and the side that calls the registration function is called the caller.
+The application attaches a buffer to a request through a registration call and can pass a fence with it.
 
 The registration function reports the result through its return value. `0` means success, and a negative number means failure.
 

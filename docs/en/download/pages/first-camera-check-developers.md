@@ -36,11 +36,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 `CameraManager` manages the list, while each Handler manages the configuration of its devices.
 
-An application receives a copy of the current list through `cameras()` and then obtains the right to use a camera with `acquire()`, which is called acquiring it.
+The application gets a copy of the current list with `cameras()`, then acquires the right to use a camera with `acquire()`.
 
 After acquiring it, the application creates a candidate configuration, applies it with `configure()`, prepares buffers and adds them to Requests. It then connects the completion signal `requestCompleted`, calls `start()`, and submits a Request with `queueRequest()`.
 
-When the completion notification arrives, check the Request status and the corresponding buffer's frame status to determine whether the first frame was received successfully. When capture is finished, stop with `stop()` and give the right of use back with `release()`. This is called releasing the camera.
+When the completion notification arrives, check the Request status and the corresponding buffer's frame status to determine whether the first frame was received successfully. When capture is finished, stop with `stop()` and release the camera with `release()`.
 
 Start reading from `CameraManager::start()`. If the list is empty, examine the matching and registration stages that come before the query function.
 
@@ -147,7 +147,7 @@ Therefore, a program that must not miss added devices should also consider the `
 
 ## Conditions for an empty camera list
 
-`cameras()` is the function that returns the manager's camera list. This function does not search for devices again. It only copies the current list while holding a lock.
+`cameras()` returns a copy of the manager's current camera list while holding a lock; it does not search for devices again.
 
 Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
 
@@ -269,7 +269,7 @@ The function that attempts matching is `match()`. The manager takes one factory,
 > v2 → v3 · `false`, no factory remaining  
 > v3 · 06 manager thread · Set, unlock, then notify
 
-After the notification, the manager thread behaves differently depending on the result. On success, it enters `exec()`, a loop that processes arriving messages. On failure, it runs `cleanup()`, which cleans up the list and the enumerator, and ends.
+After the notification, the manager thread behaves differently depending on the result. On success, it enters `exec()` and processes arriving messages. On failure, it runs `cleanup()` to clean up the list and the enumerator, then ends.
 
 The calling thread calls `exit()` to request that the manager thread exit and `wait()` to wait for it to finish. It calls both inside `start()` if initialization fails and inside `CameraManager::stop()` during normal shutdown.
 
@@ -365,7 +365,7 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 > v3 → v4 · After the rest of `run()`  
 > v4 · 15 CamApp caller thread · stop(): `exit()`, `wait()`
 
-When an exit request is received, `exec()` ends, and the manager thread runs `cleanup()` and then terminates.
+When an exit request is received, `exec()` ends. The manager thread then runs `cleanup()` and terminates.
 
 > Shutdown request handling in the manager thread  
 > 14 manager thread · Notify,  
@@ -459,7 +459,7 @@ Selection proceeds in this order:
 2. If it was not found, the same string is used as the ID to search with the `get()` function.
 3. If there is still no camera, `Camera … not found` is printed and the constructor ends.
 
-When the object is found, `acquire()` is called to obtain the right to use the camera. If this function returns a nonzero value, `Failed to acquire camera …` is printed.
+When the object is found, `acquire()` is called to obtain the right to use the camera. If the return value is nonzero, `Failed to acquire camera …` is printed.
 
 ```
 If it parses as a number, look it up in the list copy
@@ -471,7 +471,7 @@ If acquisition fails, leave a failure message and end
 
 `acquire()` first checks the camera's connection and state. If the checks pass, it hands the acquisition work to the handler.
 
-The handler locks the media devices when it has its first user. It then performs the preparation work specific to the handler type. On success, it increments the use count, `useCount_`, and returns `true`.
+For its first user, the handler locks the media devices and performs the preparation work specific to its type. On success, it increments the use count (`useCount_`) and returns `true`.
 
 If the first acquisition fails partway, the lock is rolled back. When the handler returns `true`, the camera state becomes `Acquired` (acquired), and `CameraSession` goes on to create, apply and validate the output configuration.
 
@@ -639,7 +639,7 @@ The last message must not be taken literally. If the handler returns `false`, th
 
 In UVC, this covers not only a failure to lock the device but also a failure to open the video device. The open process includes opening the device and querying its capabilities. It also includes the version check and the streaming support check of V4L2, the Linux video device interface.
 
-Therefore, `-EBUSY` alone cannot establish that another Process has occupied the camera. A Process means one running program.
+Therefore, `-EBUSY` alone cannot establish that another process has acquired the camera.
 
 A number in the list is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, even if you have already obtained an object from the list, a later successful acquisition is not guaranteed.
 

@@ -49,7 +49,7 @@ Start reading from `CameraHalManager::cameraAdded()`, then examine `CameraDevice
 
 First, let’s see which objects manage the list and notifications in the adapter between the Android framework and libcamera.
 
-The object that manages the camera list in libcamera is `CameraManager`. This object works on a dedicated Thread. A Thread is a flow that executes tasks in order within a running program.
+In libcamera, `CameraManager` manages the camera list on a dedicated thread.
 
 One camera is represented by a `Camera` object. Processing that differs by device type is handled by a responsible object called the pipeline handler.
 
@@ -209,12 +209,12 @@ The exceptions and cautions are as follows.
 - The configuration accepts only front and back as location values, and rotation must be at least 0 and less than 360. If any one of these is violated, the whole file is invalid.
 - Even if the configuration file exists, it is treated like a missing file if it cannot be opened.
 - An error log saying that it is "not described in the configuration" is also left for an external camera that has no configuration entry. This log alone is not enough to conclude that registration failed.
-- The mapping between ID strings and integer IDs exists only in Process memory, and it remains even when a camera is removed. A Process is one running program. There is no guarantee that the number stays the same after you change ports or restart.
+- The mapping between ID strings and integer IDs exists only in process memory and remains even when a camera is removed. There is no guarantee that the number stays the same after you change ports or restart.
 - If initialization of the new camera fails, the mapping and the camera count are not updated.
 
 ## External camera re-notification on callback registration
 
-`setCallbacks` is the function that the framework calls to register callbacks with the adapter. This function stores the callbacks and then sends `PRESENT` again only for those cameras already in the list whose ID is 1000 or higher.
+The framework calls `setCallbacks` to register callbacks with the adapter. The function stores the callbacks, then sends `PRESENT` again only for cameras already in the list whose IDs are 1000 or higher.
 
 `mutex_` is locked when the list is checked. `mutex_` is the lock shared by the functions that access the adapter's list.
 
@@ -328,7 +328,7 @@ The exceptions and cautions are as follows.
 
 If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.
 
-The open entry point is the function that first receives Android's open request. This function goes down through the adapter's `CameraHalManager::open` to `CameraDevice::open` and `Camera::acquire`. `Camera::acquire` in turn delegates the acquisition to the pipeline handler.
+Android's open request passes through the adapter's `CameraHalManager::open` to `CameraDevice::open` and `Camera::acquire`. `Camera::acquire` then delegates acquisition to the pipeline handler.
 
 `-ENODEV` is the error value used when there is no camera to use or the camera has been disconnected. `-EBUSY` indicates that, on this path, the camera is not in a state where it can be acquired, or that the handler's acquisition failed. Available in the table is the state in which the camera can be acquired.
 
@@ -362,7 +362,7 @@ A case where Manager returns `-EBUSY` to HAL. HAL passes it to its caller as `-E
 > v1 → v2 · Device open yields `-EBUSY`  
 > v2 · Manager · Return `-EBUSY`
 
-Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count `useCount_` is shared, and the lock is released on the final release.
+Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count (`useCount_`) is shared, and the lock is released on the final release.
 
 The exceptions and cautions are as follows.
 

@@ -242,7 +242,7 @@ Link enabling is the task of turning on the links of the recorded path. The exam
 
 ### Sequential activation of disabled links
 
-`PipelineHandlerISI::configure`, the configuration function of `imx8-isi`, calls `initLinks`. This function processes the links in turn, starting from the sensor side.
+The configuration function of `imx8-isi`, `PipelineHandlerISI::configure`, calls `initLinks` to process the links in turn, starting from the sensor side.
 
 The library stores whether a link is enabled as a flag. If the stored flag already says enabled, that link is skipped. For a disabled link, `setEnabled` is called.
 
@@ -395,7 +395,7 @@ No handling that reverts this is visible in this code. Apart from the hardware, 
 
 ### Object state and supplied settings after Camera::configure fails
 
-If the handler fails in `Camera::configure`, the `activeStreams_` list, each stream's `configuration_` value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
+If the handler fails in `Camera::configure`, the active stream list (`activeStreams_`), each stream's configuration (`configuration_`), and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
 
 ### Propagation of a format mismatch error to Camera
 
@@ -429,7 +429,7 @@ Therefore, if a failure occurs in the steps from link activation through ISI sin
 
 `simple` calls link setup and format setup in turn, and returns immediately when it receives a negative result. At the point where `setupFormats` fails, the links are already set up.
 
-In this case, the update of `ScalerCropMaximum` is not reached. This value is a camera property that reports the largest rectangular area to which the image can be cropped. The internal value `scalerCrop_` is not updated either.
+In this case, the camera property reporting the largest rectangular area to which the image can be cropped (`ScalerCropMaximum`) is not updated. The internal value (`scalerCrop_`) is not updated either.
 
 `setupFormats` configures the Sensor first. Therefore, if a failure occurs during `ActiveFormat` propagation, the Sensor setting and the Formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink Format also remains. No recovery handling is visible in this code.
 

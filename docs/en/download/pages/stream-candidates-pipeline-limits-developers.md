@@ -86,7 +86,7 @@ Start capture and put requests in the queue
 
 A request is a unit of work that asks the camera to capture an image. A queue is a list where work waits to be processed in the order it was put in.
 
-The step of obtaining the right to use is called acquisition. The `acquire()` function handles this step. A camera appearing in the list does not mean it has been acquired.
+Use `acquire()` to acquire the right to use the camera. A camera appearing in the list does not mean it has been acquired.
 
 `validate()` has three possible results.
 
@@ -164,7 +164,7 @@ Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration,
 
 Specifying only a size still counts as having a stream option. In this case, `Raw` is not tried again. If you need Raw, you must specify `raw` directly in the role.
 
-Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if `--strict-formats` passes, compare the `pixelFormat` and `size` of each entry with the original request.
+Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if `--strict-formats` passes, compare each entry's pixel format (`pixelFormat`) and size (`size`) with the original request.
 
 For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is `true` for a candidate with Raw in a processed video role.
 
@@ -281,7 +281,7 @@ The operating system represents the connections between the devices that make up
 
 If there is an entity named `rkisp1_selfpath`, 2 paths are available. If not, there is 1 path, the main path.
 
-The function that creates a camera is `createCamera()`. This function registers the streams of both paths with the camera even if there is no self path. Therefore, a size of 2 for `streams()` does not mean that the two streams can be received together.
+`createCamera()` creates a camera and registers the streams of both paths with it even if there is no self path. Therefore, a size of 2 for `streams()` does not mean that both streams can be received together.
 
 ### Limit truncation and Raw mixing removal
 
@@ -755,7 +755,7 @@ A File descriptor is a number that refers to a file or device that a program has
 
 The target of these three tests is `vimc`. This is a virtual media driver used for testing without a real camera. A driver is a program that operates a device inside the operating system. Therefore, even if the three tests pass, they do not guarantee the behavior of `rkisp1` or `imx8-isi`.
 
-`camera_reconfigure` does not check the return value of the `startAndStop()` function that it calls. So even if this function returns a failure, that return value does not reveal it in the test.
+`camera_reconfigure` does not check the return value of `startAndStop()`. If that call returns a failure, the test will not detect it from the return value.
 
 The `camera-sensor` test also checks the `vimc` sensor. What it checks is the code, size, resolution, and the selection by `getFormat()`; it does not cover the pipeline's stream decisions.
 

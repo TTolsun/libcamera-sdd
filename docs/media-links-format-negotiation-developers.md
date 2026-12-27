@@ -143,7 +143,7 @@ flowchart TB
 
 ### 꺼진 미디어 링크의 순차 활성화 {#dev-link-activation-callers-part-1}
 
-`imx8-isi`의 구성 함수인 `PipelineHandlerISI::configure`는 `initLinks`를 호출합니다. 이 함수는 센서 쪽 미디어 링크부터 차례로 처리합니다.
+`imx8-isi`의 구성 함수 `PipelineHandlerISI::configure`는 `initLinks`를 호출해 센서 쪽 미디어 링크부터 차례로 처리합니다.
 
 라이브러리는 미디어 링크가 켜져 있는지 플래그로 저장해 둡니다. 저장된 플래그가 켜짐을 나타내면 그 미디어 링크는 건너뜁니다. 꺼진 미디어 링크에는 `setEnabled`를 호출합니다.
 
@@ -277,7 +277,7 @@ flowchart TB
 
 ### Camera::configure 실패 후의 객체 상태와 전달 설정 {#dev-state-after-configure-failure-part-1}
 
-`Camera::configure`에서 핸들러가 실패하면 `activeStreams_` 목록과 각 스트림의 `configuration_` 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
+`Camera::configure`에서 핸들러가 실패하면 활성 스트림 목록(`activeStreams_`), 각 스트림의 설정(`configuration_`), 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
 
 ### 포맷 불일치 오류의 Camera 전달 경로 {#fig-dev-state-after-configure-failure}
 
@@ -302,7 +302,7 @@ flowchart TB
 
 `simple`은 미디어 링크 설정과 포맷 설정을 차례로 호출하고 음수 결과를 받으면 바로 그 결과를 반환합니다. `setupFormats`가 실패한 시점에는 미디어 링크가 이미 설정되어 있습니다.
 
-이 경우에는 `ScalerCropMaximum` 갱신에 도달하지 않습니다. 이 값은 영상을 잘라 낼 수 있는 최대 사각형 영역을 알려 주는 카메라 속성입니다. 내부 값인 `scalerCrop_`도 갱신되지 않습니다.
+이 경우 영상을 잘라 낼 수 있는 최대 사각형 영역을 알려 주는 카메라 속성(`ScalerCropMaximum`)은 갱신되지 않습니다. 내부 값(`scalerCrop_`)도 갱신되지 않습니다.
 
 `setupFormats`는 센서를 먼저 설정합니다. 따라서 `ActiveFormat` 전파 중에 실패하면 센서 설정과 앞 구간의 포맷이 남을 수 있습니다. 코드와 크기 비교에서 실패했다면 조정된 싱크 포맷도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다.
 
