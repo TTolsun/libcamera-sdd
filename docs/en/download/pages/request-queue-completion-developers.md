@@ -7,12 +7,14 @@ English translation · human review pending. Review states below refer to the Ko
 An application may submit A and then B, and the video for B may be ready first. Even so, the Request completion Signal is not emitted for B first by skipping over A.
 
 <details open>
-<summary>Terms in this document: Request, Buffer, Callback, UVC, and 8 more</summary>
+<summary>Terms in this document: Request, Buffer, Callback, UVC and 10 more</summary>
 
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Callback**: A function registered in advance to be called when a state change occurs.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **`ENODEV`**: In `Camera::queueRequest`, `-ENODEV` is returned when the camera is disconnected. The function checks for disconnection before checking the `Running` state, so first check the camera connection when you receive this error.
+- **`EACCES`**: `Camera::queueRequest` returns `-EACCES` without queuing the Request when the camera is not in the `Running` state. It checks for disconnection first, however, and returns `-ENODEV` if the camera is disconnected.
 - **EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
 - **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
@@ -42,7 +44,7 @@ Imagine that an app submits A and then B to the same camera and observes B's buf
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
-- `Camera::queueRequest` rejects the request if the camera is disconnected or not `Running`.
+- `Camera::queueRequest` performs these checks in order and returns at the first failure. It returns `-ENODEV` if the camera is disconnected or `-EACCES` if the camera is connected but not `Running`.
 - The function returns `-EXDEV` if another camera created the request, or `-EINVAL` if the request is not `Pending`.
 - Check the control list's `infoMap()`. The function returns `-EINVAL` if it differs from the address of this camera's `controls()`.
 - The function returns `-EINVAL` if there are no buffers or a buffer is associated with an inactive stream.
@@ -51,7 +53,7 @@ A Request groups per-stream buffers with capture settings, called controls, and 
 
 Successful acceptance means `Camera::queueRequest` returned 0. It does not guarantee device registration or successful capture. In the figure below, submit means submission to the device, not acceptance.
 
-`PipelineHandler::completeBuffer` emits `bufferCompleted` and then removes the buffer from the incomplete set. A callback that runs immediately on the same thread can therefore observe the buffer still in the incomplete set and the request still `Pending` at the time of emission.
+In the normal completion path, `PipelineHandler::completeBuffer` emits `bufferCompleted` before removing the buffer from the pending set. A callback invoked immediately on the same thread can observe that the buffer is still in the set and the request is still `Pending`. `PipelineHandler::cancelRequest` does not call completeBuffer. It cancels each remaining buffer and emits `bufferCompleted`, then clears the pending set and calls `completeRequest`.
 
 A request does not complete automatically when its last buffer finishes. Even if `PipelineHandler::completeRequest` finalizes B's state first, emission of B's `requestCompleted` signal is deferred while the earlier request A is `Pending`.
 

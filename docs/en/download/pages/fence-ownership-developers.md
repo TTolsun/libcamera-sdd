@@ -27,7 +27,7 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 `Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order.
 
-If `Request::addBuffer()` rejects the call with `-EEXIST`, the newly passed Fence remains with the caller. A Request whose Fence wait has expired is cancelled without being sent to the device.
+If `Request::addBuffer()` returns `-EEXIST`, the caller’s pointer is unchanged. A Request that times out waiting for a Fence is cancelled without being sent to the device.
 
 Reclaim a Fence left in a buffer after expiry or cancellation with `releaseFence()`, and confirm that the earlier use of the buffer has finished.
 
@@ -77,7 +77,7 @@ return 0
 
 `std::unique_ptr` is a C++ smart pointer that solely owns one object. The type of the fence argument of `addBuffer()` is `std::unique_ptr<Fence> &&`. The `std::move()` used when passing a value here is only a cast that permits a move, and does not move anything by itself.
 
-The actual move happens only when execution reaches `setFence(std::move(fence))` inside the function. Therefore, if the caller receives `-EEXIST`, the caller's `fence` variable is not emptied and continues to own the fence.
+The move occurs when `setFence(std::move(fence))` is called. If the function returns `-EEXIST`, the caller's `fence` is unchanged. It still owns the fence if it did before and stays empty if it was empty.
 
 ### addBuffer rejection and acceptance paths
 
