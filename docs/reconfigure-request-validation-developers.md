@@ -9,7 +9,7 @@
 
 ## 그대로 제출한다는 말의 조건 {#dev-scene}
 
-Camera의 stop()이 끝난 뒤 B의 configure()가 pipeline handler에서 실패했다고 가정합니다. pipeline handler는 장치 종류별 설정과 촬영을 담당하며, A에서 성공했던 Camera는 이 실패 뒤에도 Configured 상태로 남습니다.
+Camera의 stop()이 끝난 뒤 B의 configure()가 Pipeline Handler에서 실패했다고 가정합니다. Pipeline Handler는 장치 종류별 설정과 촬영을 담당하며, A에서 성공했던 Camera는 이 실패 뒤에도 Configured 상태로 남습니다.
 
 Configured 상태는 start() 호출의 상태 검사를 통과할 수 있다는 뜻일 뿐 시작 성공이나 A의 장치 설정 보존을 뜻하지 않습니다. 아래의 제출 분석은 코드의 판단을 읽기 위한 가정이며 실장치에서 이전 Object를 재사용하라는 절차가 아닙니다.
 
@@ -17,11 +17,11 @@ Configured 상태는 start() 호출의 상태 검사를 통과할 수 있다는 
 
 queueRequest()는 activeStreams_를 가장 먼저 확인하지 않습니다. 그러므로 앞선 검사에서 반환한 오류만으로 A의 Stream이 남았는지 판단할 수 없습니다.
 
-모든 선행 검사를 통과해 0을 반환해도 handler Thread에 요청을 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
+모든 선행 검사를 통과해 0을 반환해도 Handler Thread에 요청을 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
 
 ### A의 Request가 만나는 검사 지점 {#fig-developers-validity}
 
-A를 중지한 뒤 start() 없이 제출하면 연결된 Camera는 상태 검사에서 -EACCES를 반환합니다. start()가 성공했다고 가정해도 완료되거나 취소된 Request를 reuse() 없이 제출하면 Pending 검사에서 -EINVAL이 됩니다. reuse()와 Buffer 구성까지 마쳐 나머지 조건을 모두 갖추면, handler 실패 뒤 activeStreams_에 남은 A의 Stream 때문에 0을 반환하며 접수될 수 있습니다. 이 접수는 A의 Object가 유효하거나 안전하다는 보장이 아닙니다.
+A를 중지한 뒤 start() 없이 제출하면 연결된 Camera는 상태 검사에서 -EACCES를 반환합니다. start()가 성공했다고 가정해도 완료되거나 취소된 Request를 reuse() 없이 제출하면 Pending 검사에서 -EINVAL이 됩니다. reuse()와 Buffer 구성까지 마쳐 나머지 조건을 모두 갖추면, Handler 실패 뒤 activeStreams_에 남은 A의 Stream 때문에 0을 반환하며 접수될 수 있습니다. 이 접수는 A의 Object가 유효하거나 안전하다는 보장이 아닙니다.
 
 ~~~mermaid
 flowchart TB
@@ -42,13 +42,13 @@ configure()는 상태 검사를 통과한 뒤 입력 설정의 Stream Pointer를
 
 UVC는 setFormat() 성공 뒤 반환 Format이 요청과 다르면 -EINVAL을 반환하고, 이 Function에는 이전 Format으로 되돌리는 처리가 없습니다. UVC는 USB 영상 장치 규격이며, 이 경우 Camera가 보관한 A의 설정과 장치의 실제 Format이 다를 수 있습니다.
 
-handler가 성공했는데 Stream을 연결하지 않으면 LOG(Camera, Fatal)이 std::abort()까지 이어집니다. 코드 뒤에 적힌 목록 정리와 -EINVAL 반환은 이 실행에서 도달하지 않으며, ASSERT를 끄는 NDEBUG와 LOG(Fatal)은 같은 장치가 아닙니다.
+Handler가 성공했는데 Stream을 연결하지 않으면 LOG(Camera, Fatal)이 std::abort()까지 이어집니다. 코드 뒤에 적힌 목록 정리와 -EINVAL 반환은 이 실행에서 도달하지 않으며, ASSERT를 끄는 NDEBUG와 LOG(Fatal)은 같은 장치가 아닙니다.
 
 | 실패 지점 | Camera 상태 | activeStreams_ | 입력 설정과 결과 |
 | --- | --- | --- | --- |
 | 연결 또는 상태 검사 | 기존 상태 | 갱신 없음 | Pointer 초기화 전의 반환 |
 | 재검증 | Acquired 또는 Configured | 갱신 없음 | Pointer 초기화와 값 조정 가능성 |
-| handler의 오류 | Acquired 또는 Configured | 갱신 없음 | 일부 값이나 Pointer 변경 가능성 |
+| Handler의 오류 | Acquired 또는 Configured | 갱신 없음 | 일부 값이나 Pointer 변경 가능성 |
 | 성공 뒤 Stream 누락 | Process 종료 | 사후 관측 불가 | Fatal 로그 |
 
 ### configure 내부의 갱신 경계 {#fig-developers-configure-failures}
@@ -58,30 +58,30 @@ flowchart TB
   v1["진입 · 상태 조건 확인 · Acquired 또는 Configured 상태의 연결된 Camera만 다음으로 진행합니다."]
   v2["초기화 · Stream Pointer 제거 · 입력 설정의 Stream 연결을 nullptr로 바꿉니다."]
   v1 --> v2
-  v3["검증 · 입력 설정 재검증 · Valid인 결과만 handler에 전달합니다."]
+  v3["검증 · 입력 설정 재검증 · Valid인 결과만 Handler에 전달합니다."]
   v2 --> v3
-  v4["적용 · handler 설정 수행 · 0이 아닌 값은 그대로 호출자에게 반환합니다."]
+  v4["적용 · Handler 설정 수행 · 0이 아닌 값은 그대로 호출자에게 반환합니다."]
   v3 --> v4
-  v5["갱신 · 활성 목록 교체 · 성공한 handler의 Stream으로 목록과 설정을 채운 뒤 Configured로 바꿉니다."]
+  v5["갱신 · 활성 목록 교체 · 성공한 Handler의 Stream으로 목록과 설정을 채운 뒤 Configured로 바꿉니다."]
   v4 --> v5
 ~~~
 
 ## Object 차이와 설정 차이의 비교 {#stream-identity}
 
-A와 B가 다른 Stream Object라고 가정해도 B의 handler가 실패하면 B Object가 activeStreams_에 새로 등록되지는 않습니다. B가 성공한 경우와 실패한 경우를 나누어야 A의 Request가 거절되는 이유를 바르게 읽을 수 있습니다.
+A와 B가 다른 Stream Object라고 가정해도 B의 Handler가 실패하면 B Object가 activeStreams_에 새로 등록되지는 않습니다. B가 성공한 경우와 실패한 경우를 나누어야 A의 Request가 거절되는 이유를 바르게 읽을 수 있습니다.
 
 같은 Stream Pointer가 B에서 다시 연결되면 소속 검사는 설정 변경을 구별하지 못합니다. 예를 들어 UVC 성공 경로는 같은 stream_ Object를 연결하지만, 이 사실은 A의 Buffer가 B의 크기와 Format에 맞는다는 증거가 아닙니다.
 
 | 가정 | A의 Stream 조회 | 해석 한계 |
 | --- | --- | --- |
 | 다른 Object의 B 설정 성공 | -EINVAL | 앞선 선행 검사의 통과가 조건 |
-| 다른 Object의 B handler 실패 | 통과 가능 | 이전 목록의 잔존 |
+| 다른 Object의 B Handler 실패 | 통과 가능 | 이전 목록의 잔존 |
 | 같은 Object의 B 설정 성공 | 통과 가능 | 크기와 Format 비교 없음 |
-| 같은 Object의 B handler 실패 | 통과 가능 | 실제 장치 설정의 불확실성 |
+| 같은 Object의 B Handler 실패 | 통과 가능 | 실제 장치 설정의 불확실성 |
 
 ## 호환 계층의 상태와 오류 변환 {#error-conversion}
 
-V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config_를 새 값으로 바꾸며, 실패 시 이전 값으로 복원하지 않습니다. UVC handler가 실패하면 내부 설정의 Stream이 nullptr일 수 있습니다. 이전 Buffer가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()의 검사 전에 빈 Buffer 목록을 범위 밖으로 읽어 Process가 비정상 종료할 수 있습니다. S_FMT가 실패하면 새 설정이 성공하고 Buffer를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
+V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config_를 새 값으로 바꾸며, 실패 시 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 Stream이 nullptr일 수 있습니다. 이전 Buffer가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()의 검사 전에 빈 Buffer 목록을 범위 밖으로 읽어 Process가 비정상 종료할 수 있습니다. S_FMT이 실패하면 새 설정이 성공하고 Buffer를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
 
 V4L2CameraProxy는 S_FMT에서 vcam_의 configure() 오류를 모두 -EINVAL로 바꾸고 최종적으로 errno를 EINVAL로 설정합니다. 앞선 획득이나 Format 확인의 오류는 다른 경로이므로 모든 S_FMT의 EINVAL을 같은 원인으로 분류하지 않습니다.
 

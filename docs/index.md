@@ -18,7 +18,7 @@ libcamera는 Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다
 다만 모든 장치를 지원한다는 뜻은 아닙니다. 지원 여부는 장치별 조건에 따라 달라집니다. 예를 들면 다음 조건이 있습니다.
 
 - Kernel Driver: 운영체제의 중심 부분에서 Hardware를 움직이는 코드입니다.
-- pipeline handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 handler라고 합니다.
+- Pipeline handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 Handler라고 합니다.
 - 빌드 구성: 소스 코드를 실행 파일과 Library로 만드는 과정인 빌드에서 정한 설정입니다.
 
 ## 앱 지원 기능과 연결 경로 {#key-features}
@@ -68,7 +68,7 @@ flowchart TB
   v6["V4L2 호환층"]
   v7["GStreamer 앱"]
   v8["GStreamer 요소"]
-  v9["Android framework"]
+  v9["Android Framework"]
   v10["Android HAL"]
   v11["Media Device"]
   v12["Video Device"]
@@ -87,7 +87,7 @@ flowchart TB
   v2 -->|"하위 장치 제어"| v13
 ~~~
 
-C++ 앱이라면 공개 C++ Interface에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 Library를 설치하고 대상 Process를 실행할 때 LD_PRELOAD로 불러와야 합니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 Capture 요소를, Android 카메라 Framework는 Hardware 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 Node를 여러 카메라가 공유할 때 mapping에 주의해야 합니다. libcamera 아래에서는 사용자 공간과 Kernel의 경계를 넘어 Media Controller, V4L2 Video Device, V4L2 Subdev Interface로 장치를 제어합니다.
+C++ 앱이라면 공개 C++ Interface에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 Library를 설치하고 대상 Process를 실행할 때 LD_PRELOAD로 불러와야 합니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 Capture 요소를, Android 카메라 Framework는 Hardware 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 Node를 여러 카메라가 공유할 때 Mapping에 주의해야 합니다. libcamera 아래에서는 사용자 공간과 Kernel의 경계를 넘어 Media Controller, V4L2 Video Device, V4L2 Subdev Interface로 장치를 제어합니다.
 
 ### 공개 API와 장치별 처리의 책임 {#fig-architecture}
 
@@ -254,12 +254,12 @@ PipelineHandlerRkISP1::initLinks에서 Sensor부터 영상 처리 장치인 ISP�
 | 구성 요소 | For Vendors | For Developers |
 | --- | --- | --- |
 | CameraManager | [지원 첫 점검](first-camera-check-vendors.md) | [카메라 목록과 획득](first-camera-check-developers.md) |
-| Pipeline Handler | [공급사 handler 도입](pipeline-factory-handler-lifetime-vendors.md) | [handler 매칭과 점유](pipeline-factory-handler-lifetime-developers.md) |
+| Pipeline Handler | [공급사 Handler 도입](pipeline-factory-handler-lifetime-vendors.md) | [Handler 매칭과 점유](pipeline-factory-handler-lifetime-developers.md) |
 | CameraManager | [외장 카메라 알림·열기](hotplug-exclusive-access-vendors.md) | [카메라 알림·열기](hotplug-exclusive-access-developers.md) |
 | Camera | [동시 Stream 조합](stream-candidates-pipeline-limits-vendors.md) | [Stream 후보 생성·검증](stream-candidates-pipeline-limits-developers.md) |
 | 카메라 Hardware | [새 Sensor 도입 조건](sensor-configuration-validation-vendors.md) | [Sensor Format 선택·적용](sensor-configuration-validation-developers.md) |
-| V4L2 Driver | [경로 설정과 재시도](media-links-format-negotiation-vendors.md) | [media link 활성화·Format 전파](media-links-format-negotiation-developers.md) |
-| FrameBuffer | [dmabuf 공급과 회수](buffer-planes-import-vendors.md) | [Buffer 처리](buffer-planes-import-developers.md) |
+| V4L2 Driver | [경로 설정과 재시도](media-links-format-negotiation-vendors.md) | [Media Link 활성화·Format 전파](media-links-format-negotiation-developers.md) |
+| FrameBuffer | [DMA-BUF 공급과 회수](buffer-planes-import-vendors.md) | [Buffer 처리](buffer-planes-import-developers.md) |
 | FrameBuffer | [Fence 책임 분담](fence-ownership-vendors.md) | [Fence 소유권과 회수](fence-ownership-developers.md) |
 | Request | [요청 용량과 완료 순서](request-queue-completion-vendors.md) | [요청 대기열 구현](request-queue-completion-developers.md) |
 | Request | [재시작 회수 판정](request-cancel-reuse-vendors.md) | [취소와 재사용 추적](request-cancel-reuse-developers.md) |
@@ -310,13 +310,13 @@ cam -l
 도입 후보 장치가 있다면, 그 장치가 지원 범위의 어디에 속하는지 먼저 분류해야 합니다. 그래서 후보 장치가 있는 담당자는 아래 목록에서 [카메라 목록과 지원 범위를 다루는 장](first-camera-check-vendors.md)을 먼저 읽으시면 됩니다.
 
 - [카메라 목록이 비어 있어 지원 여부를 알 수 없을 때](first-camera-check-vendors.md): 지원 범위를 분류하고 첫 성공의 조건을 판단할 수 있습니다. 관찰한 결과에 따라 다음에 할 행동도 정할 수 있습니다.
-- [공급사가 만든 handler를 도입하려 할 때](pipeline-factory-handler-lifetime-vendors.md): 도입의 성공 조건과 장치가 인식되지 않을 때의 확인 사항을 판단할 수 있습니다. 장치가 반환되는 시점도 판단할 수 있습니다.
+- [공급사가 만든 Handler를 도입하려 할 때](pipeline-factory-handler-lifetime-vendors.md): 도입의 성공 조건과 장치가 인식되지 않을 때의 확인 사항을 판단할 수 있습니다. 장치가 반환되는 시점도 판단할 수 있습니다.
 - [외장 카메라의 제공 여부를 정하려 할 때](hotplug-exclusive-access-vendors.md): Android에서의 외장·내장 분류와 동시 사용 범위를 판단할 수 있습니다. 카메라 알림을 받은 뒤 열기에 실패할 때의 대처도 확인할 수 있습니다.
-- [원본 영상과 화면 표시용 영상을 함께 받아야 할 때](stream-candidates-pipeline-limits-vendors.md): 대상 보드가 이 조합을 지원하는지와 적용을 중단할 조건을 판단할 수 있습니다. Sensor의 원본 데이터는 Raw라고 합니다.
+- [원본 영상과 화면 표시용 영상을 함께 받아야 할 때](stream-candidates-pipeline-limits-vendors.md): 대상 보드가 이 조합을 지원하는지와 적용을 중단할 조건을 판단할 수 있습니다. Sensor의 원본 데이터는 RAW라고 합니다.
 - [새 보드에 새 Sensor를 도입하려 할 때](sensor-configuration-validation-vendors.md): 영상 출력 외에 더 받아야 하는 자료를 판단할 수 있습니다. 도입을 결정하기 전에 남은 확인 항목도 판단할 수 있습니다.
 - [Sensor에서 영상 입력 장치까지의 경로 설정이 실패할 때](media-links-format-negotiation-vendors.md): 설정 결과를 정상으로 볼 조건과 재시도 전의 확인 사항을 판단할 수 있습니다. 시험 결과를 믿을 수 있는 범위도 판단할 수 있습니다.
 - [첫 Frame이 오지 않는 상황에 대비해 인수 조건을 정할 때](buffer-planes-import-vendors.md): USB 웹캠 같은 영상 장치의 통신 표준인 UVC를 쓰는 카메라가 대상입니다. 영상 한 장을 담는 Memory인 Buffer의 인수 조건과 실패 뒤의 회수 책임, 공급사에 요청할 실제 값을 판단할 수 있습니다.
-- [영상 Memory를 써도 된다는 신호가 제때 오지 않을 때](fence-ownership-vendors.md): 이 준비 신호인 Fence(fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 Memory를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
+- [영상 Memory를 써도 된다는 신호가 제때 오지 않을 때](fence-ownership-vendors.md): 이 준비 신호인 Fence(Fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 Memory를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
 - [동시 요청 수와 완료 순서를 정할 때](request-queue-completion-vendors.md): 동시 요청 수와 완료 통지 순서를 제품 요구로 정하고 실제 장치에서 시험합니다.
 - [카메라를 멈췄다가 다시 켜는 제품의 합격 여부를 정할 때](request-cancel-reuse-vendors.md): 중지 뒤 회수 누락과 반복 재시작을 판정하는 기준, 적용 보류 조건, 시험 기록을 정리합니다.
 - [미리보기 설정 전환이 실패한 뒤 제품의 복구 절차와 합격 기준을 정할 때](reconfigure-request-validation-vendors.md): 설정 전환이 실패한 뒤 요청 제출을 보류하는 조건과 안전한 복구 시험의 순서, 중단 기준, 기록 항목을 정리합니다.
@@ -326,13 +326,13 @@ cam -l
 발견과 등록, 설정과 적용, 요청 접수와 장치 제출처럼 결과가 갈리는 경계를 찾아보세요. 각 경계에서 입력과 상태, 반환값과 통지 기록을 비교하고 처음 설명한 장에서 관련 구현과 다음 확인 지점을 따라갑니다.
 
 - [카메라 목록이 비거나 획득이 실패할 때](first-camera-check-developers.md): 목록이 만들어지고 카메라의 사용권을 얻는 순서를 추적할 수 있습니다. 사용권을 반환할 책임이 어디에 있는지도 확인할 수 있습니다.
-- [handler가 장치를 찾고 사용하는 과정을 알아야 할 때](pipeline-factory-handler-lifetime-developers.md): handler의 등록과 생성부터 장치를 차지해 쓰다가 반환하기까지를 추적할 수 있습니다. 카메라의 식별 이름인 ID가 중복될 때의 처리도 확인할 수 있습니다.
+- [Handler가 장치를 찾고 사용하는 과정을 알아야 할 때](pipeline-factory-handler-lifetime-developers.md): Handler의 등록과 생성부터 장치를 차지해 쓰다가 반환하기까지를 추적할 수 있습니다. 카메라의 식별 이름인 ID가 중복될 때의 처리도 확인할 수 있습니다.
 - [Android에서 외장 카메라의 알림이나 열기에 문제가 있을 때](hotplug-exclusive-access-developers.md): 카메라의 등록, 알림, 열기, 제거 순서를 추적할 수 있습니다. 실패한 뒤의 상태와 동시 실행의 위험도 확인할 수 있습니다.
 - [요청한 영상 출력의 설정이나 배정이 실패할 때](stream-candidates-pipeline-limits-developers.md): 설정 후보를 생성하고 검증하는 순서와 Hardware별 출력 배정 규칙을 추적할 수 있습니다. 촬영 요청의 처리 순서도 확인할 수 있습니다.
 - [Sensor에 영상의 크기와 데이터 표현 방식을 적용하지 못할 때](sensor-configuration-validation-developers.md): Platform별 선택·적용 순서와 실패 뒤에 남는 상태를 추적할 수 있습니다. 새 Sensor의 요구사항도 확인할 수 있습니다.
 - [장치 사이의 연결을 켠 뒤 Format 설정이 실패할 때](media-links-format-negotiation-developers.md): 데이터 경로를 찾고 연결을 켠 뒤 Format을 맞추는 호출 순서를 추적할 수 있습니다. Format은 영상의 크기와 데이터 표현 방식이며, 실패한 뒤에 남는 상태도 확인할 수 있습니다.
 - [UVC 카메라의 Buffer 처리가 실패할 때](buffer-planes-import-developers.md): 영상을 담을 Memory를 마련해 장치에 맡기고 돌려받는 호출 순서를 추적할 수 있습니다. 단계별 실패 원인과 실패한 뒤에 남는 상태도 확인할 수 있습니다.
-- [영상 Memory의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](fence-ownership-developers.md): 앞선 작업이 Memory 사용을 끝냈음을 알리는 Fence(fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
+- [영상 Memory의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](fence-ownership-developers.md): 앞선 작업이 Memory 사용을 끝냈음을 알리는 Fence(Fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
 - [뒤 요청의 Buffer가 먼저 끝날 때](request-queue-completion-developers.md): 요청의 준비와 장치 등록부터 Buffer 완료와 순서에 따른 신호 발신까지 코드를 따라갑니다.
 - [중지 뒤 요청을 다시 제출하는 코드를 바꾸거나 실패를 추적할 때](request-cancel-reuse-developers.md): 중지 호출의 상태 전이부터 대기 요청 취소, 지연 Callback, Fence와 재제출 실패까지 Function으로 추적합니다.
 - [설정 실패 뒤 이전 Request의 거절 여부나 오류 코드의 원인을 추적할 때](reconfigure-request-validation-developers.md): configure()의 실패 지점부터 queueRequest()의 검사와 V4L2CameraProxy의 오류 변환까지 따라갑니다.

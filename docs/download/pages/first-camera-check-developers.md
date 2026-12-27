@@ -2,26 +2,26 @@
 
 검토용 문서
 
-등록된 handler를 찾았다는 로그를 보고 목록을 조회했는데 카메라가 없을 수 있습니다. 발견부터 등록과 획득까지 어디에서 흐름이 갈라지는지 따라가 보겠습니다.
+등록된 Handler를 찾았다는 로그를 보고 목록을 조회했는데 카메라가 없을 수 있습니다. 발견부터 등록과 획득까지 어디에서 흐름이 갈라지는지 따라가 보겠습니다.
 
 <details open>
 <summary>이 문서의 용어: CameraManager, UVC, libcamera, Thread 외 11개</summary>
 
-- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 Thread에서 일합니다.
+- **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
-- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 Class 카메라를 맡습니다.
+- **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **CameraSession**: \`cam\` 프로그램이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 Object입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **udev**: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 Node를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
-- **Dependency node**: Media Device를 사용하기 전에 먼저 준비되어야 하는 Device node입니다. Media Device의 구성 요소마다 대응하는 Node가 있을 수 있으며, 아직 없는 Node가 있으면 libcamera는 그 Media Device의 추가를 미룹니다.
+- **Dependency Node**: Media Device를 사용하기 전에 먼저 준비되어야 하는 Device Node입니다. Media Device의 구성 요소마다 대응하는 Node가 있을 수 있으며, 아직 없는 Node가 있으면 libcamera는 그 Media Device의 추가를 미룹니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -29,11 +29,11 @@
 
 CameraManager::Private::init()에서 장치 탐색기 생성이나 열거가 실패하면 오류를 반환하지만, 매칭 결과 카메라가 없어도 초기화는 성공할 수 있습니다. 이때 CameraManager::cameras()는 장치를 다시 찾지 않고 현재 목록을 복사하므로, 빈 결과를 조사할 때는 조회 Function보다 앞선 매칭과 등록 로그를 살펴야 합니다.
 
-**UVC factory 발견 로그가 있는데 목록은 왜 비어 있을까요?**
+**UVC Factory 발견 로그가 있는데 목록은 왜 비어 있을까요?**
 
-[카메라 발견부터 촬영 시작까지 · Handler 매칭](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [UVC factory 발견에서 매칭 성공까지](#d1-view-registered-handler-paradox)
+[카메라 발견부터 촬영 시작까지 · Handler 매칭](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [UVC Factory 발견에서 매칭 성공까지](#d1-view-registered-handler-paradox)
 
-[대상 장치의 handler 기재 범위와 추가 확인 조건](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#support-scope-classification)
+[대상 장치의 Handler 기재 범위와 추가 확인 조건](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#support-scope-classification)
 
 ## 카메라 발견·등록·사용의 Object 관계
 
@@ -45,11 +45,11 @@ CameraManager::Private::init()에서 장치 탐색기 생성이나 열거가 실
 
 찾은 장치 가운데 Media Device는 `MediaDevice`라는 Object로 나타냅니다. Media Device는 Kernel이 영상 장치의 구성을 알려 주는 단위입니다. Kernel은 운영체제의 중심 부분입니다.
 
-pipeline handler는 장치 종류마다 다른 처리를 맡는 Object이며, 이하에서는 handler라고 부릅니다. 예를 들어 `uvcvideo` handler는 USB 영상 장치 표준(UVC)을 따르는 카메라를 맡습니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object며, 이하에서는 Handler라고 부릅니다. 예를 들어 `uvcvideo` Handler는 USB 영상 장치 표준(UVC)을 따르는 카메라를 맡습니다.
 
-factory는 handler Object를 만드는 Object입니다. factory가 등록되어 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
+Factory는 Handler Object를 만드는 Object입니다. Factory가 등록되어 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
 
-handler는 맡을 장치를 찾으면 `Camera` Object를 만들어 manager의 목록에 등록합니다. `Camera`는 프로그램이 카메라 한 대를 다룰 때 쓰는 Object입니다.
+Handler는 맡을 장치를 찾으면 `Camera` Object를 만들어 manager의 목록에 등록합니다. `Camera`는 프로그램이 카메라 한 대를 다룰 때 쓰는 Object입니다.
 
 cam의 실행은 CamApp이 진행하고, 카메라 하나를 선택해 사용하는 일은 CameraSession이 맡습니다.
 
@@ -57,7 +57,7 @@ cam의 실행은 CamApp이 진행하고, 카메라 하나를 선택해 사용하
 
 ```mermaid
 flowchart TB
-  v1["handler"]
+  v1["Handler"]
   v2["Camera"]
   v3["CameraManager"]
   v4["탐색기"]
@@ -100,9 +100,9 @@ flowchart TB
 
 통지가 대기보다 먼저 일어나도 문제가 되지 않습니다. 대기하는 쪽은 통지 자체가 아니라 `initialized_`라는 값을 조건으로 확인하기 때문입니다. 이 값은 `mutex_`라는 잠금 Object가 보호합니다.
 
-handler는 `registerCamera()` Function으로 카메라를 등록합니다. 이 Function은 manager Thread에서 목록에 카메라를 넣는 `addCamera()`를 바로 호출합니다.
+Handler는 `registerCamera()` Function으로 카메라를 등록합니다. 이 Function은 manager Thread에서 목록에 카메라를 넣는 `addCamera()`를 바로 호출합니다.
 
-따라서 최초 매칭 중에 등록에 성공한 카메라는 `start()`가 반환하기 전에 목록에 들어갑니다. 매칭은 handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+따라서 최초 매칭 중에 등록에 성공한 카메라는 `start()`가 반환하기 전에 목록에 들어갑니다. 매칭은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 
 예외는 ID가 이미 있는 카메라와 겹치는 경우입니다. 이때에는 오류를 남기고 목록에 넣지 않습니다.
 
@@ -135,7 +135,7 @@ flowchart TB
 
 `start()`가 성공해도 목록이 빌 수 있는 이유는 초기화의 성공 조건에 있습니다. 초기화 Function `init()`은 탐색기를 만들지 못하면 `-ENODEV`라는 음수 오류 값을 반환합니다. 장치를 확인하는 `enumerate()`가 실패해도 같은 값을 반환합니다. 그림에서는 이 확인 작업을 장치 열거라고 부릅니다.
 
-반면 handler의 매칭을 진행하는 `createPipelineHandlers()`는 반환값이 없습니다. 그래서 카메라를 하나도 만들지 못해도 `init()`은 0을 반환합니다.
+반면 Handler의 매칭을 진행하는 `createPipelineHandlers()`는 반환값이 없습니다. 그래서 카메라를 하나도 만들지 못해도 `init()`은 0을 반환합니다.
 
 manager Thread는 `init()`의 결과를 `status_`라는 값에 담고, 잠금을 푼 뒤에 통지합니다. 호출 Thread는 대기를 마치고 이 값을 읽습니다.
 
@@ -154,23 +154,23 @@ flowchart TB
   v1 -->|"호출 Thread의 대기"| v2
   v1 -->|"manager Thread 시작"| v3
   v2 -->|"조건 확인"| v4
-  v3 -->|"열거 성공, factory 있음"| v5
-  v3 -->|"열거 실패 또는 factory 없음"| v6
+  v3 -->|"열거 성공, Factory 있음"| v5
+  v3 -->|"열거 실패 또는 Factory 없음"| v6
 ```
 
-매칭을 시도하는 Function은 `match()`입니다. manager는 factory 하나를 두고 시도할 때마다 handler를 새로 만들어 이 Function을 호출합니다. `true`가 반환되면 또 다른 handler를 만들어 다시 시도하고, `false`가 반환되면 그 factory의 반복을 끝냅니다.
+매칭을 시도하는 Function은 `match()`입니다. manager는 Factory 하나를 두고 시도할 때마다 Handler를 새로 만들어 이 Function을 호출합니다. `true`가 반환되면 또 다른 Handler를 만들어 다시 시도하고, `false`가 반환되면 그 Factory의 반복을 끝냅니다.
 
 ```mermaid
 flowchart TB
   v1["04 manager Thread · match#40;#41; 반복 시도"]
-  v2["05 pipeline handler · 카메라 목록 등록"]
+  v2["05 Pipeline Handler · 카메라 목록 등록"]
   v3["06 manager Thread · 결과 설정·잠금 해제 후 통지"]
   v1 -->|"카메라 등록#40;선택#41;"| v2
   v1 -->|"등록 없이 반환, 다음 시도 있음"| v1
-  v1 -->|"false, 남은 factory 없음#40;등록 없음 가능#41;"| v3
+  v1 -->|"false, 남은 Factory 없음#40;등록 없음 가능#41;"| v3
   v2 -->|"추가 등록"| v2
   v2 -->|"match#40;#41; 반환, 다음 시도 있음"| v1
-  v2 -->|"false, 남은 factory 없음"| v3
+  v2 -->|"false, 남은 Factory 없음"| v3
 ```
 
 통지한 뒤의 manager Thread는 결과에 따라 다르게 움직입니다. 성공하면 도착하는 Message를 처리하는 반복인 `exec()`에 들어갑니다. 실패하면 목록과 탐색기를 정리하는 `cleanup()`을 실행하고 끝납니다.
@@ -229,23 +229,23 @@ flowchart TB
   v2 -->|"종료 요청"| v3
 ```
 
-목록이 비는 분기에는 다음과 같은 것들이 있습니다. udev는 Linux에서 장치의 연결과 분리를 감지하는 시스템 구성 요소이며, libcamera는 이를 이용해 장치를 찾습니다. Dependency node는 Media Device를 사용하기 전에 먼저 준비되어야 하는 장치 접근 지점입니다.
+목록이 비는 분기에는 다음과 같은 것들이 있습니다. udev는 Linux에서 장치의 연결과 분리를 감지하는 시스템 구성 요소이며, libcamera는 이를 이용해 장치를 찾습니다. Dependency Node는 Media Device를 사용하기 전에 먼저 준비되어야 하는 장치 접근 지점입니다.
 
 | 가능한 분기 | 목록에 나타나는 결과 |
 | --- | --- |
-| 맞는 장치가 없거나 읽지 못해 건너뜁니다. | handler가 매칭할 대상이 없습니다. |
-| udev 탐색에서 장치가 Dependency node를 기다립니다. | 조회한 시점에는 아직 없고, 나중에 추가될 수 있습니다. |
-| 설정한 handler 목록에 필요한 이름이 없습니다. | 그 handler를 시도하지 않습니다. |
+| 맞는 장치가 없거나 읽지 못해 건너뜁니다. | Handler가 매칭할 대상이 없습니다. |
+| udev 탐색에서 장치가 Dependency Node를 기다립니다. | 조회한 시점에는 아직 없고, 나중에 추가될 수 있습니다. |
+| 설정한 Handler 목록에 필요한 이름이 없습니다. | 그 Handler를 시도하지 않습니다. |
 | `match()`가 `false`를 반환합니다. | 그 시도에서는 카메라가 만들어지지 않습니다. |
 | 조회하기 전에 카메라가 제거됩니다. | 복사본에 포함되지 않습니다. |
 
 이 표가 원인의 전부는 아닙니다. 빈 목록 하나로는 어느 분기였는지 알 수 없습니다.
 
-UVC handler에는 주의할 점이 하나 더 있습니다. 후보 장치의 초기화가 실패해 `match()`가 `false`를 반환하면 `uvcvideo` factory의 반복이 끝납니다. 따라서 그 호출에서는 뒤에 있는 UVC 후보를 시도하지 않습니다.
+UVC Handler에는 주의할 점이 하나 더 있습니다. 후보 장치의 초기화가 실패해 `match()`가 `false`를 반환하면 `uvcvideo` Factory의 반복이 끝납니다. 따라서 그 호출에서는 뒤에 있는 UVC 후보를 시도하지 않습니다.
 
-## handler factory 발견 로그와 빈 목록
+## Handler Factory 발견 로그와 빈 목록
 
-DEBUG는 프로그램의 내부 동작까지 자세히 기록하는 로그 수준입니다. 이 수준의 로그에는 handler 이름이 보이는데 카메라는 한 대도 없을 수 있습니다.
+DEBUG는 프로그램의 내부 동작까지 자세히 기록하는 로그 수준입니다. 이 수준의 로그에는 Handler 이름이 보이는데 카메라는 한 대도 없을 수 있습니다.
 
 ```
 Found registered pipeline handler 'uvcvideo'
@@ -253,13 +253,13 @@ Found registered pipeline handler 'vimc'
 Available cameras:
 ```
 
-이 결과는 모순이 아닙니다. `Found registered`는 시도할 수 있는 factory를 찾았다는 기록이며, `match()`를 호출하기 전에 남습니다. 이 문구는 시도할 handler의 이름과 순서를 정하는 선호 목록이 설정되지 않은 경로에서 출력됩니다.
+이 결과는 모순이 아닙니다. `Found registered`는 시도할 수 있는 Factory를 찾았다는 기록이며, `match()`를 호출하기 전에 남습니다. 이 문구는 시도할 Handler의 이름과 순서를 정하는 선호 목록이 설정되지 않은 경로에서 출력됩니다.
 
-### <a id="d1-view-registered-handler-paradox"></a>UVC factory 발견에서 매칭 성공까지
+### <a id="d1-view-registered-handler-paradox"></a>UVC Factory 발견에서 매칭 성공까지
 
-카메라가 생기려면 factory를 찾은 뒤에도 여러 단계가 성공해야 합니다. UVC handler는 `match()` 안에서 장치를 맡고 데이터를 초기화한 다음 카메라 등록을 요청합니다.
+카메라가 생기려면 Factory를 찾은 뒤에도 여러 단계가 성공해야 합니다. UVC Handler는 `match()` 안에서 장치를 맡고 데이터를 초기화한 다음 카메라 등록을 요청합니다.
 
-factory 발견은 카메라 등록과 다른 단계입니다. 장치 확보나 초기화에 실패하면 등록 전에 false를 반환하고 중복 ID는 목록에 추가되지 않습니다.
+Factory 발견은 카메라 등록과 다른 단계입니다. 장치 확보나 초기화에 실패하면 등록 전에 false를 반환하고 중복 ID는 목록에 추가되지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -276,7 +276,7 @@ flowchart TB
 
 두 줄이 없다는 사실만으로는 `match()`가 성공하지 못한 이유까지 알 수 없습니다.
 
-`vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 Driver입니다. 이 이름의 factory를 찾았다는 기록이 `vimc` 장치가 있다는 뜻은 아닙니다.
+`vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 Driver입니다. 이 이름의 Factory를 찾았다는 기록이 `vimc` 장치가 있다는 뜻은 아닙니다.
 
 ## <a id="d1-selection-acquire-fork"></a>카메라 Object 선택과 사용권 획득 실패
 
@@ -298,11 +298,11 @@ Object를 찾으면 카메라의 사용권을 얻는 `acquire()`를 호출합니
 획득이 실패하면 실패 Message를 남기고 끝내기
 ```
 
-`acquire()`는 먼저 카메라의 연결과 상태를 검사합니다. 검사를 통과하면 handler에 획득 작업을 맡깁니다.
+`acquire()`는 먼저 카메라의 연결과 상태를 검사합니다. 검사를 통과하면 Handler에 획득 작업을 맡깁니다.
 
-handler는 첫 사용자일 때 Media Device를 잠급니다. 그다음에 handler 종류별 준비 작업을 진행합니다. 성공하면 사용 횟수인 `useCount_`를 늘리고 `true`를 반환합니다.
+Handler는 첫 사용자일 때 Media Device를 잠급니다. 그다음에 Handler 종류별 준비 작업을 진행합니다. 성공하면 사용 횟수인 `useCount_`를 늘리고 `true`를 반환합니다.
 
-첫 획득이 중간에 실패하면 잠금을 되돌립니다. handler가 `true`를 반환하면 카메라 상태는 `Acquired`(획득됨)가 되고, `CameraSession`은 출력 설정의 생성·적용·검증을 진행합니다.
+첫 획득이 중간에 실패하면 잠금을 되돌립니다. Handler가 `true`를 반환하면 카메라 상태는 `Acquired`(획득됨)가 되고, `CameraSession`은 출력 설정의 생성·적용·검증을 진행합니다.
 
 세션 생성이 실패하면 `CamApp`은 `Failed to create camera session`을 출력하고 `-EINVAL`을 반환합니다. `-EINVAL`은 값이나 요청이 올바르지 않음을 알리는 오류 값입니다. 성공하면 첫 번째 카메라를 `cam0`이라는 이름으로 출력합니다.
 
@@ -328,7 +328,7 @@ flowchart TB
 ```mermaid
 flowchart TB
   v1["04 Camera · 연결·상태 검사"]
-  v2["05 PipelineHandler · media device 잠금"]
+  v2["05 PipelineHandler · Media Device 잠금"]
   v3["06 PipelineHandler · acquireDevice#40;#41; 호출"]
   v4["09 CameraSession · 획득 실패 출력·반환"]
   v5["07 PipelineHandler · 장치 잠금 되돌리기"]
@@ -384,9 +384,9 @@ flowchart TB
 | --- | --- | --- |
 | 연결이 끊긴 카메라 | `-ENODEV` | 이 검사는 별도의 로그를 남기지 않습니다. |
 | 상태가 `Available`이 아닌 카메라 | `-EBUSY` | `Camera in … state trying … requiring state Available` 형태 |
-| handler의 획득 실패 | `-EBUSY` | `Pipeline handler in use by another process` |
+| Handler의 획득 실패 | `-EBUSY` | `Pipeline handler in use by another process` |
 
-마지막 문구는 표현 그대로 믿으면 안 됩니다. handler가 `false`를 반환하면 이유와 관계없이 이 문구가 남습니다.
+마지막 문구는 표현 그대로 믿으면 안 됩니다. Handler가 `false`를 반환하면 이유와 관계없이 이 문구가 남습니다.
 
 UVC에서는 장치 잠금 실패뿐 아니라 비디오 장치 열기 실패도 여기에 해당합니다. 열기 과정에는 장치 열기와 기능 조회가 포함됩니다. Linux의 영상 장치 Interface인 V4L2의 버전 검사와 Streaming 지원 검사도 포함됩니다.
 
@@ -400,13 +400,13 @@ UVC에서는 장치 잠금 실패뿐 아니라 비디오 장치 열기 실패도
 
 | 단계 | 하는 일 |
 | --- | --- |
-| `MediaDevice::acquire()` | 매칭 중에 handler가 장치를 맡아, 다른 handler의 검색에서 제외되게 합니다. |
+| `MediaDevice::acquire()` | 매칭 중에 Handler가 장치를 맡아, 다른 Handler의 검색에서 제외되게 합니다. |
 | `MediaDevice::lock()` | 카메라를 획득할 때 다른 libcamera Instance와 겹치지 않도록 장치를 잠급니다. 기다리지 않고 바로 성공이나 실패를 반환합니다. |
-| `Camera::acquire()` | 위의 잠금과 handler 작업이 성공하면 카메라 상태를 `Acquired`로 바꿉니다. |
+| `Camera::acquire()` | 위의 잠금과 Handler 작업이 성공하면 카메라 상태를 `Acquired`로 바꿉니다. |
 
-`Camera::acquire()`는 handler의 Thread에 작업을 맡기고 결과가 나올 때까지 기다립니다. 이미 그 Thread라면 바로 실행합니다. 이 Function의 주석에 있는 '막히지 않는다'는 말은 점유가 풀리기를 기다리지 않는다는 뜻으로 해석합니다.
+`Camera::acquire()`는 Handler의 Thread에 작업을 맡기고 결과가 나올 때까지 기다립니다. 이미 그 Thread라면 바로 실행합니다. 이 Function의 주석에 있는 '막히지 않는다'는 말은 점유가 풀리기를 기다리지 않는다는 뜻으로 해석합니다.
 
-handler는 획득에 성공할 때마다 사용 횟수를 늘리고, 반환할 때에는 마지막 사용자인 경우에만 잠금을 풉니다. 그래서 같은 Process에서는 한 handler에 속한 카메라들을 함께 획득할 수 있습니다.
+Handler는 획득에 성공할 때마다 사용 횟수를 늘리고, 반환할 때에는 마지막 사용자인 경우에만 잠금을 풉니다. 그래서 같은 Process에서는 한 Handler에 속한 카메라들을 함께 획득할 수 있습니다.
 
 반환과 종료를 다루는 Function 가운데 이름이 같은 것이 있습니다. `Camera::stop()`은 한 카메라의 Capture를 중단합니다. `CameraManager::stop()`은 manager를 종료합니다.
 
@@ -419,7 +419,7 @@ handler는 획득에 성공할 때마다 사용 횟수를 늘리고, 반환할 �
 
 ### Capture 정지에서 사용권 반납까지
 
-`Running`에서 호출한 `Camera::stop()`은 handler의 중단 작업이 끝날 때까지 기다립니다.
+`Running`에서 호출한 `Camera::stop()`은 Handler의 중단 작업이 끝날 때까지 기다립니다.
 
 ```mermaid
 flowchart TB
@@ -463,7 +463,7 @@ Function 주석은 분리된 카메라에 대한 `Camera::stop()`의 오류로 `
 | 책임을 나눈 효과 | 카메라 Object를 고르는 단계와 고른 Object를 획득하는 단계가 나뉘어 있어, 서로 다른 실패 Message로 멈춘 구간을 좁힐 수 있습니다. |
 | 처음 열 코드 | `CameraSession`에서 번호나 ID로 Object를 고른 뒤 `acquire()`를 호출하는 순서를 먼저 확인해 주십시오. |
 | 변경 예시 | 획득 실패 Message에 오류 번호를 추가해 달라는 요구라면, `Failed to acquire camera …`를 출력하는 곳에서 `acquire()`의 반환값을 함께 남기는지 점검해 주십시오. |
-| 영향 범위 | 오류 번호를 출력해도 `-EBUSY`는 상태 거절과 handler의 획득 실패에 모두 쓰이므로, 앞뒤의 원인 로그를 계속 함께 확인해야 합니다. |
+| 영향 범위 | 오류 번호를 출력해도 `-EBUSY`는 상태 거절과 Handler의 획득 실패에 모두 쓰이므로, 앞뒤의 원인 로그를 계속 함께 확인해야 합니다. |
 | 회귀 시험 | 시험 제안으로, 빈 목록에서 `cam -c 1`을 실행하면 `Camera 1 not found`가 나오고, 획득이 거절되는 조건에서는 실패 Message에 반환값이 함께 나오는지 확인합니다. |
 
 [해당 절부터 읽기](#d1-selection-acquire-fork)

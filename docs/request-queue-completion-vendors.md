@@ -15,7 +15,7 @@
 
 가정한 로그에는 A 접수와 B 접수 뒤에 B Buffer 완료와 A Buffer 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.
 
-요청은 Frame에 사용할 Buffer와 촬영 설정인 control을 묶습니다. 결과 정보인 metadata도 요청에 연결되며 지원하지 않는 control은 넣지 않아야 합니다.
+요청은 Frame에 사용할 Buffer와 촬영 설정인 Control을 묶습니다. 결과 정보인 Metadata도 요청에 연결되며 지원하지 않는 Control은 넣지 않아야 합니다.
 
 ## 접수 순서를 따르는 완료 신호 {#order}
 
@@ -54,7 +54,7 @@ flowchart TB
 
 Camera::queueRequest()의 반환값 0은 상위 검사와 접수가 성공했다는 뜻입니다. 장치 등록과 촬영의 성공은 별도로 확인해야 하며 상위 검사에서 거부된 요청은 대기열에 들어가지 않습니다.
 
-UVC에서 control 처리나 빈 Buffer 자리 확보 또는 장치 등록이 실패하면 공통 Pipeline이 요청을 취소하고 완료를 처리합니다. 앞선 요청이 아직 대기 중이면 그 완료 신호의 발신도 늦어질 수 있습니다.
+UVC에서 Control 처리나 빈 Buffer 자리 확보 또는 장치 등록이 실패하면 공통 Pipeline이 요청을 취소하고 완료를 처리합니다. 앞선 요청이 아직 대기 중이면 그 완료 신호의 발신도 늦어질 수 있습니다.
 
 RequestComplete는 요청이 취소되지 않고 완료되었다는 상태이며 이미지가 유효하다는 보증은 아닙니다. FrameMetadata의 FrameSuccess는 유효한 Frame이고 FrameError는 데이터가 손상되었거나 유효하지 않은 상태입니다.
 
@@ -78,7 +78,7 @@ flowchart TB
 
 동시 요청 수는 필요한 조건에서 장치에 실제 등록되고 처리되는 수로 정합니다. 완료 순서는 같은 카메라에서 requestCompleted가 발신되는 순서로 따로 정하고 Callback이 실행된 시각과 혼동하지 않습니다.
 
-완료 신호는 CameraManager Thread에서 발신됩니다. Object에 연결한 Slot은 기본 연결에서 같은 Thread면 즉시 실행되고 다른 Thread면 수신 Object의 Event loop에서 실행되므로 비동기 전달에 쓰는 Pointer와 참조의 유효 기간을 확보해야 합니다.
+완료 신호는 CameraManager Thread에서 발신됩니다. Object에 연결한 Slot은 기본 연결에서 같은 Thread면 즉시 실행되고 다른 Thread면 수신 Object의 Event Loop에서 실행되므로 비동기 전달에 쓰는 Pointer와 참조의 유효 기간을 확보해야 합니다.
 
 CameraManager Thread에서 실행되는 Callback은 오래 막지 않아야 합니다. 아래 시험은 제품에서 정한 수량과 순서를 입증할 때만 통과로 판정하며 조건을 만들거나 발신 기록을 확인할 수 없으면 보류합니다.
 
@@ -95,4 +95,4 @@ CameraManager Thread에서 실행되는 Callback은 오래 막지 않아야 합�
 
 요청과 Buffer를 준비하는 맥락은 7장에서 확인합니다. Fence의 소유권과 준비 조건은 8장에서 이어서 확인합니다.
 
-[dmabuf 공급과 회수](buffer-planes-import-vendors.md) · [Fence 책임 분담](fence-ownership-vendors.md)
+[DMA-BUF 공급과 회수](buffer-planes-import-vendors.md) · [Fence 책임 분담](fence-ownership-vendors.md)

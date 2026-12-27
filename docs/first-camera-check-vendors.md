@@ -2,7 +2,7 @@
 
 카메라 시험에서 목록을 요청했는데 아무 장치도 보이지 않을 수 있습니다. 이때 도입을 중단하기 전에 무엇이 확인되었고 무엇이 아직 남았는지 나누어 보겠습니다.
 
-같은 장치에서 목록에 항목이 없을 때와 항목은 있지만 획득이 실패할 때는 다음 시험이 달라집니다. 전자는 장치와 handler의 준비 조건부터 확인하고, 후자는 선택한 카메라의 획득 실패 Message를 보존해야 합니다. 목록 표시는 사용권 획득까지 보장하지 않기 때문입니다.
+같은 장치에서 목록에 항목이 없을 때와 항목은 있지만 획득이 실패할 때는 다음 시험이 달라집니다. 전자는 장치와 Handler의 준비 조건부터 확인하고, 후자는 선택한 카메라의 획득 실패 Message를 보존해야 합니다. 목록 표시는 사용권 획득까지 보장하지 않기 때문입니다.
 
 **cam -l에서 빈 목록이 나오면 미지원 장치일까요?**
 
@@ -11,11 +11,11 @@
 
 [카메라 선택과 획득 실패의 코드 경로 추적](first-camera-check-developers.md#selection-acquire-fork)
 
-## cam·카메라 관리자·handler의 역할 관계 {#camera-basics}
+## cam·카메라 관리자·Handler의 역할 관계 {#camera-basics}
 
-libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source Library이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 Hardware는 운영체제의 중심인 Kernel에서 장치별 Driver를 통해 다룹니다.
+libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source Library며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 Hardware는 운영체제의 중심인 Kernel에서 장치별 Driver를 통해 다룹니다.
 
-libcamera 안에서는 pipeline handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 handler라고 부릅니다. handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 매칭이라고 합니다.
+libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고 부릅니다. Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 매칭이라고 합니다.
 
 `cam`은 libcamera를 사용해 카메라를 조회하고 시험하는 명령행 프로그램입니다. `cam`은 먼저 카메라 관리자(`CameraManager`)를 시작합니다. 카메라 관리자는 장치를 찾고 카메라 목록을 관리하는 창구입니다. `cam`은 이 관리자에게서 조회한 시점의 목록을 받아 출력합니다.
 
@@ -27,7 +27,7 @@ libcamera 안에서는 pipeline handler가 장치 종류마다 다른 처리를 
 flowchart TB
   v1["cam"]
   v2["카메라 관리자"]
-  v3["handler"]
+  v3["Handler"]
   v1 -->|"시작하고 목록 조회"| v2
   v2 -->|"장치별 처리 분담"| v3
 ~~~
@@ -44,7 +44,7 @@ Available cameras:
 
 위 예시는 로그 줄을 제외한 목록 부분입니다. 로그는 프로그램이 동작 상황을 남기는 기록입니다.
 
-이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
+이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit Code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
 
 아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 Thread는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 Function입니다.
 
@@ -69,11 +69,11 @@ flowchart TB
 
 목록이 비어 있으면 '미지원'으로 확정하지 않습니다. 이어서 지원 조건과 관찰 결과를 확인합니다.
 
-## 장치별 handler 기재 범위 {#support-scope-classification}
+## 장치별 Handler 기재 범위 {#support-scope-classification}
 
-여기에서는 **대상 장치를 맡을 handler가 있는지**를 판단합니다. libcamera는 장치마다 다른 처리를 handler에 맡기므로 도입을 검토할 때에는 이것부터 확인합니다.
+여기에서는 **대상 장치를 맡을 Handler가 있는지**를 판단합니다. libcamera는 장치마다 다른 처리를 Handler에 맡기므로 도입을 검토할 때에는 이것부터 확인합니다.
 
-Dedicated handler는 특정 Hardware Platform을 위해 따로 만든 handler입니다. Platform은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다. Generic handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
+Dedicated Handler는 특정 Hardware Platform을 위해 따로 만든 Handler입니다. Platform은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다. Generic Handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
 
 아래 표에서 대상 장치의 이름을 찾습니다. 첫째 열은 분류이고, 둘째 열은 공식 문서에 기재된 대상이며, 셋째 열은 판단입니다.
 
@@ -81,8 +81,8 @@ Dedicated handler는 특정 Hardware Platform을 위해 따로 만든 handler입
 
 | 분류 | 공식 문서에 기재된 대상 | 판단 |
 |---|---|---|
-| Dedicated handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | 실제 장치에서 확인합니다. |
-| Generic handler | USB 비디오 Class 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
+| Dedicated Handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | 실제 장치에서 확인합니다. |
+| Generic Handler | USB 비디오 Class 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
 | 미기재 | 위에 없는 대상 | **추가 확인**이 필요합니다. |
 
 도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.
@@ -90,8 +90,8 @@ Dedicated handler는 특정 Hardware Platform을 위해 따로 만든 handler입
 지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드를 실행 파일과 Library로 만드는 과정이나 그 결과물입니다.
 
 1. 대상 장치와 Kernel Driver가 시스템에 있는지 확인합니다.
-2. 사용하는 빌드에 해당 handler가 포함되어 있는지 확인합니다.
-3. 시도할 handler를 제한하는 설정(`pipelines_match_list`)이 있는지 확인합니다. 이 설정에 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
+2. 사용하는 빌드에 해당 Handler가 포함되어 있는지 확인합니다.
+3. 시도할 Handler를 제한하는 설정(`pipelines_match_list`)이 있는지 확인합니다. 이 설정에 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
 4. 실행 계정이 장치에 접근할 수 있는지 확인합니다.
 
 문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 Driver이므로 제품 지원 대상과 구분합니다. `vimc`에서 성공해도 실제 Hardware 지원이 증명되지는 않습니다.
@@ -152,7 +152,7 @@ Capture에서는 요청이라는 작업 단위를 카메라에 넣습니다. 요
 <seconds>.<6-digit microseconds> (<fps> fps) cam0-stream0 seq: <6-digit number> bytesused: <byte count>
 ```
 
-`bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나를 plane이라고 합니다. plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
+`bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나를 Plane이라고 합니다. Plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
 
 `cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 요청(`RequestCancelled`)도 Frame 완료로 세지 않습니다.
 
@@ -181,7 +181,7 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 | 관찰한 내용 | 다음 행동 |
 |---|---|
 | `Failed to start camera manager`가 출력됩니다. | 시작 단계의 오류 문구를 보존하고 장치 탐색 환경을 확인합니다. |
-| 목록이 비어 있습니다. | Capture 단계로 넘어가지 않습니다. 장치와 Driver, handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
+| 목록이 비어 있습니다. | Capture 단계로 넘어가지 않습니다. 장치와 Driver, Handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
 | `Camera 1 not found`가 출력됩니다. | 획득 문제로 보지 말고 목록부터 해결합니다. |
 | `Failed to acquire camera …`가 출력됩니다. | 전체 출력에서 앞뒤의 원인 Message를 함께 전달합니다. 다른 Process가 점유했다고 단정하지 않습니다. |
 | `Failed to get default stream configuration`이 출력됩니다. | 획득 호출은 성공했고 기본 설정 생성에서 실패했습니다. 2단계는 "획득 성공, 설정 실패"로 나누어 기록합니다. |
@@ -189,16 +189,16 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 | `Using camera … as cam0`가 출력됩니다. | 획득과 세션 구성에 성공한 것입니다. Frame 완료를 별도로 확인합니다. 목록에 카메라가 있으면 `cam -c 1 --capture=1`을 실행합니다. |
 | `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, Capture 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
 | `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 Message를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 Message를 포함한 전체 출력을 보존합니다. |
-| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "Frame 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit code 0은 성공으로 보지 않습니다. |
+| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "Frame 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
 | `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개의 완료로 기록합니다. 취소된 요청은 Frame 완료로 세지 않습니다. |
 
 지원을 문의할 때에는 다음 자료를 함께 전달합니다.
 
 - 실행한 명령
 - 전체 출력
-- Exit code
+- Exit Code
 - 장치 모델
-- 빌드에 포함한 handler
+- 빌드에 포함한 Handler
 
 위의 확인 순서는 원인을 좁히기 위한 제안이며, 원인 판정표가 아닙니다.
 
@@ -206,10 +206,10 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 해결할 문제 | libcamera는 장치마다 다른 카메라 처리를 pipeline handler에 맡기고, 상위 프로그램에는 하나의 API를 제공합니다. |
-| 적용 조건 | 대상 장치와 Kernel Driver가 시스템에 있어야 하며, 해당 handler의 빌드 포함 여부와 handler 제한 설정, 실행 계정의 접근 권한도 함께 확인해야 합니다. |
-| 시작할 곳 | 먼저 지원 범위 표에서 대상 장치가 Dedicated handler, Generic handler, 미기재 중 어디에 속하는지 분류해 주십시오. |
+| 해결할 문제 | libcamera는 장치마다 다른 카메라 처리를 Pipeline Handler에 맡기고, 상위 프로그램에는 하나의 API를 제공합니다. |
+| 적용 조건 | 대상 장치와 Kernel Driver가 시스템에 있어야 하며, 해당 Handler의 빌드 포함 여부와 Handler 제한 설정, 실행 계정의 접근 권한도 함께 확인해야 합니다. |
+| 시작할 곳 | 먼저 지원 범위 표에서 대상 장치가 Dedicated Handler, Generic Handler, 미기재 중 어디에 속하는지 분류해 주십시오. |
 | 성공 기준 | 첫 성공은 `cam -l`의 카메라 항목, 획득 성공, Frame 1개 완료를 각각 따로 확인해 기록한 상태입니다. |
-| 다음 확인 | 목록이 비어 있으면 `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l`을 실행하고, 명령과 전체 출력, Exit code, 장치 모델, 빌드에 포함한 handler를 지원 문의에 함께 전달해 주십시오. |
+| 다음 확인 | 목록이 비어 있으면 `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l`을 실행하고, 명령과 전체 출력, Exit Code, 장치 모델, 빌드에 포함한 Handler를 지원 문의에 함께 전달해 주십시오. |
 
 [해당 절부터 읽기](#support-scope-classification)

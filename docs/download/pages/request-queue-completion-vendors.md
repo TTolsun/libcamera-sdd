@@ -7,14 +7,14 @@
 <details open>
 <summary>이 문서의 용어: Buffer, UVC, Request, FrameMetadata 외 4개</summary>
 
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
+- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
-- **FrameMetadata**: 완료 상태, 순번, 시각, plane별 사용 Byte를 담는 정보입니다.
-- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 Thread에서 일합니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
+- **FrameMetadata**: FrameMetadata에는 Buffer의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 Frame이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
-- **Event loop**: Thread가 도착한 이벤트와 Message를 차례로 꺼내 처리하는 반복 작업입니다. 이 반복이 돌지 않으면 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않습니다.
-- **dmabuf**: 장치와 Process 사이에서 같은 Memory를 File descriptor로 공유하는 Linux의 Buffer Object입니다.
+- **Event Loop**: Event Loop는 Thread에 도착한 Event와 Message를 반복해서 꺼내 처리합니다. Event Loop가 돌지 않는 동안에는 그 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않으므로 종료 순서를 확인하세요.
+- **DMA-BUF**: DMA-BUF는 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -32,7 +32,7 @@
 
 가정한 로그에는 A 접수와 B 접수 뒤에 B Buffer 완료와 A Buffer 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.
 
-요청은 Frame에 사용할 Buffer와 촬영 설정인 control을 묶습니다. 결과 정보인 metadata도 요청에 연결되며 지원하지 않는 control은 넣지 않아야 합니다.
+요청은 Frame에 사용할 Buffer와 촬영 설정인 Control을 묶습니다. 결과 정보인 Metadata도 요청에 연결되며 지원하지 않는 Control은 넣지 않아야 합니다.
 
 ## 접수 순서를 따르는 완료 신호
 
@@ -71,7 +71,7 @@ flowchart TB
 
 Camera::queueRequest()의 반환값 0은 상위 검사와 접수가 성공했다는 뜻입니다. 장치 등록과 촬영의 성공은 별도로 확인해야 하며 상위 검사에서 거부된 요청은 대기열에 들어가지 않습니다.
 
-UVC에서 control 처리나 빈 Buffer 자리 확보 또는 장치 등록이 실패하면 공통 Pipeline이 요청을 취소하고 완료를 처리합니다. 앞선 요청이 아직 대기 중이면 그 완료 신호의 발신도 늦어질 수 있습니다.
+UVC에서 Control 처리나 빈 Buffer 자리 확보 또는 장치 등록이 실패하면 공통 Pipeline이 요청을 취소하고 완료를 처리합니다. 앞선 요청이 아직 대기 중이면 그 완료 신호의 발신도 늦어질 수 있습니다.
 
 RequestComplete는 요청이 취소되지 않고 완료되었다는 상태이며 이미지가 유효하다는 보증은 아닙니다. FrameMetadata의 FrameSuccess는 유효한 Frame이고 FrameError는 데이터가 손상되었거나 유효하지 않은 상태입니다.
 
@@ -95,7 +95,7 @@ flowchart TB
 
 동시 요청 수는 필요한 조건에서 장치에 실제 등록되고 처리되는 수로 정합니다. 완료 순서는 같은 카메라에서 requestCompleted가 발신되는 순서로 따로 정하고 Callback이 실행된 시각과 혼동하지 않습니다.
 
-완료 신호는 CameraManager Thread에서 발신됩니다. Object에 연결한 Slot은 기본 연결에서 같은 Thread면 즉시 실행되고 다른 Thread면 수신 Object의 Event loop에서 실행되므로 비동기 전달에 쓰는 Pointer와 참조의 유효 기간을 확보해야 합니다.
+완료 신호는 CameraManager Thread에서 발신됩니다. Object에 연결한 Slot은 기본 연결에서 같은 Thread면 즉시 실행되고 다른 Thread면 수신 Object의 Event Loop에서 실행되므로 비동기 전달에 쓰는 Pointer와 참조의 유효 기간을 확보해야 합니다.
 
 CameraManager Thread에서 실행되는 Callback은 오래 막지 않아야 합니다. 아래 시험은 제품에서 정한 수량과 순서를 입증할 때만 통과로 판정하며 조건을 만들거나 발신 기록을 확인할 수 없으면 보류합니다.
 
@@ -112,4 +112,4 @@ CameraManager Thread에서 실행되는 Callback은 오래 막지 않아야 합�
 
 요청과 Buffer를 준비하는 맥락은 7장에서 확인합니다. Fence의 소유권과 준비 조건은 8장에서 이어서 확인합니다.
 
-[dmabuf 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) · [Fence 책임 분담](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html)
+[DMA-BUF 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) · [Fence 책임 분담](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html)

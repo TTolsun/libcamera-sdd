@@ -17,35 +17,35 @@ UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을
 
 FrameBuffer는 영상 한 장의 Memory 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 Buffer를 만듭니다. Stream은 영상 출력 하나이고 요청은 그 출력에 쓸 Buffer와 제어값을 담는 작업 단위입니다.
 
-pipeline handler는 장치 종류마다 다른 처리를 맡는 Object이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 Object는 video 장치 Object를 통해 Buffer를 주고받습니다. video 장치 Object는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 Kernel Interface입니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 Object는 video 장치 Object를 통해 Buffer를 주고받습니다. video 장치 Object는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 Kernel Interface입니다.
 
-Buffer 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 Buffer를 다른 곳에서도 쓸 수 있는 dmabuf로 꺼내는 일입니다. dmabuf는 장치와 Process가 같은 Memory를 함께 쓰게 해 주는 Linux의 Buffer Object입니다. 가져오기는 이미 있는 dmabuf를 장치가 받아 쓰도록 준비하는 일입니다.
+Buffer 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 Buffer를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 Process가 같은 Memory를 함께 쓰게 해 주는 Linux의 Buffer Object입니다. 가져오기는 이미 있는 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다.
 
-video 장치 Object는 두 값을 기억합니다. `memoryType_`은 Buffer의 Memory 방식입니다. `MMAP`은 Driver가 할당한 Buffer를 쓰는 방식이고, `DMABUF`는 dmabuf를 받아 쓰는 방식입니다. `cache_`는 장치의 Buffer 번호(Index)마다 어떤 dmabuf가 연결되었고 사용 중인지를 기록하는 buffer cache입니다.
+video 장치 Object는 두 값을 기억합니다. `memoryType_`은 Buffer의 Memory 방식입니다. `MMAP`은 Driver가 할당한 Buffer를 쓰는 방식이고, `DMABUF`는 DMA-BUF를 받아 쓰는 방식입니다. `cache_`는 장치의 Buffer 번호(Index)마다 어떤 DMA-BUF가 연결되었고 사용 중인지를 기록하는 Buffer Cache입니다.
 
 ### Buffer 내보내기부터 정지 후 해제까지 {#dev-uvc-one-frame-part-1}
 
 할당기를 쓰는 UVC 예시에서 한 Frame은 다음 순서로 처리됩니다.
 
 1. 할당기의 `allocate` Function이 Buffer를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 Buffer 관리를 비웁니다.
-2. UVC handler의 `start` Function이 `importBuffers`로 Buffer를 가져옵니다. 성공하면 Memory 방식은 `DMABUF`가 되고 빈 Cache가 만들어집니다.
+2. UVC Handler의 `start` Function이 `importBuffers`로 Buffer를 가져옵니다. 성공하면 Memory 방식은 `DMABUF`가 되고 빈 Cache가 만들어집니다.
 3. 시작 제어값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. handler의 `queueRequestDevice` Function이 요청에서 Buffer를 찾고 제어값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 대기열(Queue)에 등록합니다.
+4. Handler의 `queueRequestDevice` Function이 요청에서 Buffer를 찾고 제어값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 대기열(Queue)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 Buffer를 꺼냅니다. Buffer가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 요청을 완료합니다.
 6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 Buffer 관리를 해제합니다.
 
-### 할당기, handler, video 장치의 직렬 호출 {#fig-dev-uvc-one-frame}
+### 할당기, Handler, video 장치의 직렬 호출 {#fig-dev-uvc-one-frame}
 
 한 Frame의 정상 경로만 직렬로 나타낸 것입니다.
 
 ~~~mermaid
 flowchart TB
   v1["할당기 · Buffer 내보내기"]
-  v2["UVC handler · Buffer 가져오기"]
+  v2["UVC Handler · Buffer 가져오기"]
   v3["video 장치 · Stream 켜기"]
   v4["video 장치 · Buffer Queue 등록"]
-  v5["UVC handler · Buffer와 Request 완료"]
-  v6["UVC handler · 정지와 해제"]
+  v5["UVC Handler · Buffer와 Request 완료"]
+  v6["UVC Handler · 정지와 해제"]
   v1 -->|"Buffer 확보"| v2
   v2 -->|"성공"| v3
   v3 -->|"성공"| v4
@@ -104,38 +104,38 @@ flowchart TB
 
 내보내기에 성공한 뒤에 보내는 0개 요청의 반환값은 확인하지 않습니다.
 
-## plane의 offset과 연속성 판정 {#dev-offset-contiguity}
+## Plane의 Offset과 연속성 판정 {#dev-offset-contiguity}
 
-plane은 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 각 plane은 세 값으로 표현합니다.
+Plane은 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 각 Plane은 세 값으로 표현합니다.
 
-- `fd`는 dmabuf를 가리키는 번호인 File descriptor입니다.
-- `offset`은 그 Memory의 시작에서 plane까지의 Byte 위치입니다.
-- `length`는 plane의 Byte 길이입니다.
+- `fd`는 DMA-BUF를 가리키는 번호인 File Descriptor입니다.
+- `offset`은 그 Memory의 시작에서 Plane까지의 Byte 위치입니다.
+- `length`는 Plane의 Byte 길이입니다.
 
-`FrameBuffer`를 만들 때 실행되는 Constructor는 plane을 차례로 살펴 Memory가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
+`FrameBuffer`를 만들 때 실행되는 Constructor는 Plane을 차례로 살펴 Memory가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
 
 1. 각 `offset`이 0부터 시작하여 앞선 `length`의 누적합과 같아야 합니다.
-2. 모든 `fd`가 첫 plane의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
+2. 모든 `fd`가 첫 Plane의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
 
-inode는 파일 Object를 식별하는 번호입니다. 번호가 다른 `fd`도 같은 dmabuf를 가리킬 수 있으므로 inode로 비교합니다.
+inode는 파일 Object를 식별하는 번호입니다. 번호가 다른 `fd`도 같은 DMA-BUF를 가리킬 수 있으므로 inode로 비교합니다.
 
-판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 plane이 하나뿐이어도 비연속입니다.
+판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 Plane이 하나뿐이어도 비연속입니다.
 
-`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. Constructor는 살펴보는 plane마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
+`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. Constructor는 살펴보는 Plane마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
 
-### offset과 Memory 동일성에 따른 연속성 판정 {#fig-dev-offset-contiguity}
+### Offset과 Memory 동일성에 따른 연속성 판정 {#fig-dev-offset-contiguity}
 
-첫 불일치 이후의 plane은 이 순회에서 검사하지 않습니다.
+첫 불일치 이후의 Plane은 이 순회에서 검사하지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["FrameBuffer · 무효 offset 여부 단언"]
-  v2["FrameBuffer · offset과 누적 위치 비교 #40;시작값 0#41;"]
-  v3["FrameBuffer · 첫 plane의 fd와 비교"]
+  v1["FrameBuffer · 무효 Offset 여부 단언"]
+  v2["FrameBuffer · Offset과 누적 위치 비교 #40;시작값 0#41;"]
+  v3["FrameBuffer · 첫 Plane의 fd와 비교"]
   v4["FrameBuffer · 첫 fd와 inode 대조"]
   v5["FrameBuffer · 비연속 판정과 순회 중단"]
-  v6["FrameBuffer · 길이 누적 후 다음 plane"]
-  v1 -->|"유효한 offset"| v2
+  v6["FrameBuffer · 길이 누적 후 다음 Plane"]
+  v1 -->|"유효한 Offset"| v2
   v2 -->|"누적 위치와 일치"| v3
   v2 -->|"누적 위치와 불일치"| v5
   v3 -->|"fd가 다름"| v4
@@ -144,37 +144,37 @@ flowchart TB
   v4 -->|"inode가 같음"| v6
 ~~~
 
-### plane 검사의 중단 지점과 검증 공백 {#dev-offset-contiguity-part-1}
+### Plane 검사의 중단 지점과 검증 공백 {#dev-offset-contiguity-part-1}
 
-- 검사는 첫 비연속 plane에서 멈춥니다. 그 뒤 plane의 무효 `offset`은 여기에서 검사하지 않습니다.
-- 문서는 plane이 겹치지 않아야 한다고 규정하지만, Constructor에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
+- 검사는 첫 비연속 Plane에서 멈춥니다. 그 뒤 Plane의 무효 `offset`은 여기에서 검사하지 않습니다.
+- 문서는 Plane이 겹치지 않아야 한다고 규정하지만, Constructor에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
 - inode를 읽는 Function은 `fd`가 무효이면 0을 반환합니다.
 - inode를 읽는 `fstat` 호출이 실패하면 가장 심각한 수준인 Fatal 로그를 남깁니다.
 
 ## 장치를 여는 두 방식과 초기 상태 {#dev-device-open}
 
-video 장치 Object는 Buffer를 다루기 전에 장치를 열어야 합니다. Object를 만든 직후의 Buffer 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 plane을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
+video 장치 Object는 Buffer를 다루기 전에 장치를 열어야 합니다. Object를 만든 직후의 Buffer 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 Plane을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
 
-장치를 열면 `bufferType_`은 장치 기능이나 호출할 때 넘긴 Argument에 맞추어 다시 정합니다. 여는 Function `open`에는 두 방식이 있습니다. 하나는 Argument 없이 장치를 열고, 다른 하나는 이미 열린 File descriptor를 받습니다.
+장치를 열면 `bufferType_`은 장치 기능이나 호출할 때 넘긴 Argument에 맞추어 다시 정합니다. 여는 Function `open`에는 두 방식이 있습니다. 하나는 Argument 없이 장치를 열고, 다른 하나는 이미 열린 File Descriptor를 받습니다.
 
 | 구분 | Argument 없는 `open` | Descriptor를 받는 `open` |
 |---|---|---|
-| File descriptor | Device node를 비차단으로 엽니다. | 받은 것을 복제합니다. |
+| File Descriptor | Device Node를 비차단으로 엽니다. | 받은 것을 복제합니다. |
 | Kernel API 버전 | 5.0.0 미만이면 거절합니다. | 이 검사가 없습니다. |
 | Streaming 지원 | 없으면 거절합니다. | 없으면 거절합니다. |
 | Buffer 유형 | 기능에 따라 영상이나 Metadata의 입력 또는 출력을 정합니다. | 지정한 영상 Capture나 영상 출력만 받습니다. |
 
-Device node는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. Metadata는 영상에 딸린 정보입니다.
+Device Node는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. Metadata는 영상에 딸린 정보입니다.
 
 두 방식 모두 Buffer 완료를 알려 주는 알림 Object를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 Format 목록을 초기화합니다. 알림은 Queue에 첫 Buffer를 등록할 때 켭니다.
 
-### File descriptor 준비부터 Format 초기화까지 {#fig-dev-device-open}
+### File Descriptor 준비부터 Format 초기화까지 {#fig-dev-device-open}
 
 두 열기 방식의 차이는 본문의 표에 정리했습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["video 장치 · File descriptor 준비"]
+  v1["video 장치 · File Descriptor 준비"]
   v2["video 장치 · 장치 기능 확인"]
   v3["video 장치 · 비활성 알림 생성"]
   v4["video 장치 · Format 목록 초기화"]
@@ -183,13 +183,13 @@ flowchart TB
   v3 -->|"이어서"| v4
 ~~~
 
-### 열기 실패 후 File descriptor 정리 {#dev-device-open-part-1}
+### 열기 실패 후 File Descriptor 정리 {#dev-device-open-part-1}
 
-여는 도중에 실패하면 오류를 반환합니다. 두 `open` Function 안에는 열린 File descriptor를 닫는 코드가 없습니다. Object를 없앨 때 실행되는 Destructor는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
+여는 도중에 실패하면 오류를 반환합니다. 두 `open` Function 안에는 열린 File Descriptor를 닫는 코드가 없습니다. Object를 없앨 때 실행되는 Destructor는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
 
 ## RkISP1의 Buffer 수와 경로 시작 {#dev-path-start}
 
-RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 Driver의 이름입니다. ISP는 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 pipeline handler는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
+RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 Driver의 이름입니다. ISP는 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 Pipeline Handler는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
 
 RkISP1에는 출력 경로 후보로 main path와 self path가 있습니다. main path는 `isEnabled`가 참일 때 시작합니다. self path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
 
@@ -197,7 +197,7 @@ RkISP1에는 출력 경로 후보로 main path와 self path가 있습니다. mai
 
 bufferCount는 Stream 하나에 쓸 Buffer 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 Parameter Buffer와 통계를 받는 Buffer를 각각 4개 할당합니다.
 
-dewarper는 ISP 출력 뒤에서 렌즈 Distortion Correction 등을 하는 장치입니다. 이 장치를 쓰면 ISP의 내부 Buffer 4개를 main path에서 내보냅니다. 그러나 main path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
+Dewarper는 ISP 출력 뒤에서 렌즈 Distortion Correction 등을 하는 장치입니다. 이 장치를 쓰면 ISP의 내부 Buffer 4개를 main path에서 내보냅니다. 그러나 main path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
 
 ### RkISP1Path::start의 Buffer 가져오기와 Streaming {#dev-path-start-part-2}
 
@@ -225,9 +225,9 @@ self path의 시작이 실패하면, 앞서 등록해 둔 되돌리기 동작이
 
 ~~~mermaid
 flowchart TB
-  v1["RkISP1 handler · main 경로 시작"]
-  v2["RkISP1 handler · self 경로 시작 시도"]
-  v3["RkISP1 handler · main 경로 되돌리기"]
+  v1["RkISP1 Handler · main 경로 시작"]
+  v2["RkISP1 Handler · self 경로 시작 시도"]
+  v3["RkISP1 Handler · main 경로 되돌리기"]
   v1 -->|"성공"| v2
   v2 -->|"실패"| v3
 ~~~
@@ -236,7 +236,7 @@ flowchart TB
 
 ## 가져오기 실패와 memoryType_ {#dev-import-failure}
 
-`importBuffers`는 장치가 dmabuf를 받을 수 있도록 Buffer 개수를 Driver에 요청하고 빈 Cache를 만듭니다. 이 Function은 Memory를 할당하지 않습니다.
+`importBuffers`는 장치가 DMA-BUF를 받을 수 있도록 Buffer 개수를 Driver에 요청하고 빈 Cache를 만듭니다. 이 Function은 Memory를 할당하지 않습니다.
 
 ```text
 Cache가 있으면 오류 반환
@@ -285,8 +285,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 1. 장치가 정지 중이면 `-ESHUTDOWN`을 반환합니다. 정지 중인 대상에 작업을 요청했다는 오류입니다.
 2. Cache가 없으면 Fatal 로그를 남기며, 코드상 반환값은 `-ENOENT`입니다.
 3. 빈 Index가 없으면 `-ENOENT`를 반환합니다.
-4. Buffer의 plane이 장치 Format이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
-5. plane 수가 장치 Format과 다른데 비연속이면 `-EINVAL`을 반환합니다.
+4. Buffer의 Plane이 장치 Format이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
+5. Plane 수가 장치 Format과 다른데 비연속이면 `-EINVAL`을 반환합니다.
 
 검사를 통과하면 Kernel에 Buffer를 맡기는 `QBUF`를 호출합니다. 성공하면 Queue 기록 `queuedBuffers_`에 Buffer를 적습니다. Queue가 비어 있었다면 완료 알림도 켭니다.
 
@@ -296,8 +296,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 가드가 처리하는 실패는 다음과 같습니다.
 
-- plane 검사 실패
-- 출력 장치에 보낼 plane들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
+- Plane 검사 실패
+- 출력 장치에 보낼 Plane들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
 - `QBUF` 실패
 
 ### Cache Index의 반환과 장치 Queue 등록 {#fig-dev-queue-index}
@@ -313,12 +313,12 @@ flowchart TB
   v1 -->|"성공"| v3
 ~~~
 
-### Cache 복구와 plane 검사의 한계 {#dev-queue-index-part-2}
+### Cache 복구와 Plane 검사의 한계 {#dev-queue-index-part-2}
 
 - Index를 얻는 일 자체가 실패하면 가드가 생기기 전이므로 반환할 Index도 없습니다.
-- `put`은 사용 중 표시만 되돌립니다. 갱신된 plane 연결과 사용 순서는 복구하지 않습니다.
+- `put`은 사용 중 표시만 되돌립니다. 갱신된 Plane 연결과 사용 순서는 복구하지 않습니다.
 - Cache는 Buffer를 비교할 때 `fd`와 `length`만 확인하고 `offset`은 확인하지 않습니다.
-- plane 수가 장치 Format과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
+- Plane 수가 장치 Format과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
 
 `DMABUF` 방식의 등록은 `fd`만 넘기고 `offset`은 넘기지 않습니다. 따라서 **검사를 통과해도 `offset` 배치가 장치에 반영된다고 볼 수 없습니다.**
 
@@ -326,7 +326,7 @@ flowchart TB
 
 `dequeueBuffer`는 `DQBUF`라는 Kernel 호출로 처리가 끝난 Buffer를 꺼냅니다. 꺼낸 Index가 Queue 기록에 있으면 Cache에 돌려주고 Queue 기록을 지웁니다.
 
-그다음 Buffer의 Metadata를 씁니다. 여기의 Metadata는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, plane별 사용 Byte `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
+그다음 Buffer의 Metadata를 씁니다. 여기의 Metadata는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, Plane별 사용 Byte `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
 
 상태에 따라 읽을 수 있는 값이 다릅니다.
 
@@ -346,7 +346,7 @@ flowchart TB
   v1["video 장치 · 완료 Buffer 꺼내기"]
   v2["video 장치 · Index와 Queue 기록 정리"]
   v3["video 장치 · 상태와 시각 기록"]
-  v4["UVC handler · Request 완료"]
+  v4["UVC Handler · Request 완료"]
   v1 -->|"정상"| v2
   v2 -->|"이어서"| v3
   v3 -->|"완료 신호"| v4

@@ -12,32 +12,32 @@ The manager's camera list may not grow even after a handler reports that it has 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
-- **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
-- **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
+- **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
 - **params**: The device node that passes processing setting values to the RkISP1 ISP.
-- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
-- **params block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
-- **video node**: A V4L2 device node that a program opens to exchange video data.
-- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
+- **Params Block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
+- **Video Node**: A V4L2 device node that a program opens to exchange video data.
+- **Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
-- **root privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
+- **Root Privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 

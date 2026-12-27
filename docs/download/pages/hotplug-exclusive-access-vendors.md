@@ -5,16 +5,16 @@
 외장 카메라를 연결했는데 존재 알림은 왔지만 영상은 열리지 않을 수 있습니다. 제품에서 Hotplug를 지원한다고 말하려면 연결 알림과 실제 사용을 각각 확인해야 합니다.
 
 <details open>
-<summary>이 문서의 용어: Process, PRESENT, HAL, Android framework 외 6개</summary>
+<summary>이 문서의 용어: Process, PRESENT, HAL, Android Framework 외 6개</summary>
 
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
 - **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- **HAL**: Android framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
-- **Android framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
+- **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
+- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **Resource cost**: 카메라를 사용할 때 드는 공유 Hardware의 사용량을 0부터 100까지로 추정한 값이며, 클수록 많이 씁니다. HAL이 카메라마다 보고합니다. 함께 쓸 수 없는 장치로 보고되지 않은 카메라들의 합이 100 이하이면 Android는 동시에 열 수 있다고 봅니다.
+- **Resource Cost**: 카메라를 사용할 때 드는 공유 Hardware의 사용량을 0부터 100까지로 추정한 값이며, 클수록 많이 씁니다. HAL이 카메라마다 보고합니다. 함께 쓸 수 없는 장치로 보고되지 않은 카메라들의 합이 100 이하이면 Android는 동시에 열 수 있다고 봅니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 
@@ -36,7 +36,7 @@
 
 ### Adapter와 Framework의 Callback 관계
 
-Android framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera를 연결합니다. Callback이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. Callback 등록 전에 추가된 외장 카메라는 Callback 등록 시 PRESENT로 알립니다.
+Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera를 연결합니다. Callback이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. Callback 등록 전에 추가된 외장 카메라는 Callback 등록 시 PRESENT로 알립니다.
 
 ### 카메라 등록부터 독점 사용권 획득까지
 
@@ -51,7 +51,7 @@ Android framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera�
 
 외장 카메라의 정상적인 연결에서는 `PRESENT` 수신과 열기 성공이 모두 나타납니다. 열기는 알림과 별개의 단계이므로 알림을 받았더라도 실패할 수 있습니다. 따라서 대상 제품에서 카메라를 연결하고 두 결과를 각각 확인해야 합니다.
 
-Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 Callback을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
+Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 Callback을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android Framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
 
 ## <a id="d1-vendor-requirement-levels"></a>Hotplug와 카메라 사용의 요구 구분
 
@@ -71,9 +71,9 @@ Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처�
 
 카메라들이 영상을 처리하는 같은 Hardware 경로를 공유할 수 있습니다. 이런 카메라들은 한 Process가 사용하는 동안 다른 Process가 얻지 못할 수 있습니다. 이때에도 다른 Process는 카메라 목록을 조회할 수 있습니다.
 
-Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource cost'을 담아 보고합니다. Resource cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
+Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource Cost'을 담아 보고합니다. Resource Cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
 
-공개 Adapter는 함께 쓸 수 없는 장치를 비워 두고 Resource cost를 0으로 보고합니다. 모든 카메라에 같은 값을 넣으므로, 이 값을 근거로 동시 사용이 가능하다고 판단해서는 안 됩니다.
+공개 Adapter는 함께 쓸 수 없는 장치를 비워 두고 Resource Cost를 0으로 보고합니다. 모든 카메라에 같은 값을 넣으므로, 이 값을 근거로 동시 사용이 가능하다고 판단해서는 안 됩니다.
 
 ## PRESENT 알림과 열기 성공의 차이
 

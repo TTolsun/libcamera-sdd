@@ -9,12 +9,12 @@ Consider a UVC webcam that configures successfully but never delivers its first 
 <details open>
 <summary>Terms in this document: Buffer, UVC, Format, bufferCount, and 7 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
-- **stride**: The number of bytes in memory from the start of one image line to the start of the next.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.

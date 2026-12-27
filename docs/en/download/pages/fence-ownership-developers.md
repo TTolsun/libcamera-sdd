@@ -9,12 +9,12 @@ Start with a request that is rejected when the same buffer is registered again b
 <details open>
 <summary>Terms in this document: Buffer, Request, EEXIST, File descriptor, and 6 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **UniqueFD**: An object that solely owns one fd and closes it when destroyed.

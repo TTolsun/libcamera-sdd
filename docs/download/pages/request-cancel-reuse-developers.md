@@ -8,10 +8,10 @@
 <summary>이 문서의 용어: UVC, Request, EACCES, Thread 외 1개</summary>
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
-- **EACCES**: EACCES는 Camera의 queueRequest Function을 호출할 때 카메라가 요구되는 상태에 있지 않다는 뜻의 오류 코드입니다. 이 Function은 카메라가 실행 중인 Running 상태일 때만 요청을 받으므로, 시작하기 전이나 중지하는 중처럼 다른 상태에서는 요청을 대기열에 넣지 않고 거절합니다. 코드에서는 -EACCES로 반환하며, 앞의 음수 부호는 성공을 뜻하는 0과 구분하여 실패임을 알려 줍니다. 다만 카메라 연결이 끊어진 경우에는 상태보다 먼저 확인하여 -ENODEV를 반환합니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
+- **EACCES**: Camera::queueRequest는 카메라가 Running 상태가 아니면 요청을 Queue에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 -ENODEV를 반환합니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
+- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -65,7 +65,7 @@ UVC에서는 stopDevice가 streamOff를 호출하며 성공한 경우 취소 Buf
 
 ## 두 재사용 방식과 남은 Fence
 
-Request 완료 뒤 reuse Function을 호출하면 요청 상태가 RequestPending으로 돌아가고 controls와 metadata가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 Function이 처리 중인 요청을 거절해 줄 것이라고 기대하면 안 됩니다.
+Request 완료 뒤 reuse Function을 호출하면 요청 상태가 Pending으로 돌아가고 controls와 Metadata가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 Function이 처리 중인 요청을 거절해 줄 것이라고 기대하면 안 됩니다.
 
 ReuseBuffers를 지정하면 기존 Buffer를 다시 연결하고, 기본 방식은 연결을 비워 addBuffer를 다시 요구합니다. 두 방식 모두 Buffer의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
 
@@ -84,7 +84,7 @@ flowchart TB
 
 ## 즉시 거절과 접수 후 취소의 재제출 실패
 
-Camera Class의 queueRequest는 상태, 요청의 카메라, RequestPending 여부, controls, Buffer와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
+Camera Class의 queueRequest는 상태, 요청의 카메라, Pending 여부, controls, Buffer와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
 0 반환은 Pipeline 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 요청이 끝나지 않았다면 통지는 뒤로 밀립니다.
 

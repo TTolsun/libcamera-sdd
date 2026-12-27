@@ -9,22 +9,22 @@ A camera may not appear in the list of a product that includes a vendor handler.
 <details open>
 <summary>Terms in this document: Exit code, ID, libcamera, pipeline handler, and 13 more</summary>
 
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
+- **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
-- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
+- **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).

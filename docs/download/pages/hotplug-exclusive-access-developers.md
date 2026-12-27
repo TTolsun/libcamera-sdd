@@ -5,14 +5,14 @@
 외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록의 등록 상태와 Callback 유무에 따라 같은 분리도 서로 다른 결과로 이어집니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, CameraManager, HAL, Android framework 외 13개</summary>
+<summary>이 문서의 용어: libcamera, CameraManager, HAL, Android Framework 외 13개</summary>
 
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
-- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 Thread에서 일합니다.
-- **HAL**: Android framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
-- **Android framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
+- **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+- **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
+- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
-- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 Class 카메라를 맡습니다.
+- **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
@@ -39,17 +39,17 @@ CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바�
 
 ## libcamera와 Android 사이의 Object별 책임
 
-Android framework와 libcamera 사이의 Adapter에서 어떤 Object가 목록과 알림을 맡는지부터 살펴봅니다.
+Android Framework와 libcamera 사이의 Adapter에서 어떤 Object가 목록과 알림을 맡는지부터 살펴봅니다.
 
 libcamera에서 카메라 목록을 관리하는 Object는 `CameraManager`입니다. 이 Object는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
-카메라 한 대는 `Camera` Object로 나타냅니다. 장치 종류마다 다른 처리는 pipeline handler라는 담당 Object가 맡습니다.
+카메라 한 대는 `Camera` Object로 나타냅니다. 장치 종류마다 다른 처리는 Pipeline Handler라는 담당 Object가 맡습니다.
 
 Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` Object로 감싸서 보관합니다.
 
 `CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 Function을 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 Function을 이 신호에 연결합니다.
 
-Android framework는 Adapter에 Callback을 등록합니다. Callback은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 Function입니다.
+Android Framework는 Adapter에 Callback을 등록합니다. Callback은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 Function입니다.
 
 Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
 
@@ -63,7 +63,7 @@ Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `P
 4. Framework가 카메라를 엽니다.
 5. 카메라가 제거됩니다.
 
-코드를 읽을 때는 아래 표의 Function부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 Class이고, `PipelineHandler`는 pipeline handler의 Class입니다.
+코드를 읽을 때는 아래 표의 Function부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 Class이고, `PipelineHandler`는 Pipeline Handler의 Class입니다.
 
 | Class | 먼저 읽을 Function | 역할 |
 | --- | --- | --- |
@@ -116,9 +116,9 @@ flowchart TB
 - Callback이 없으면 카메라는 목록에 남고 알림만 나가지 않습니다.
 - 초기화에 실패하면 목록 등록과 알림이 모두 없습니다.
 
-## 정수 ID와 facing의 결정 규칙
+## 정수 ID와 Facing의 결정 규칙
 
-Adapter는 추가된 카메라의 정수 ID와 facing을 정합니다. facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 facing 결정은 서로 다른 단계입니다.
+Adapter는 추가된 카메라의 정수 ID와 Facing을 정합니다. Facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 Facing 결정은 서로 다른 단계입니다.
 
 판단에는 두 가지 자료를 씁니다. 하나는 카메라가 가진 속성이며, 위치는 `Location`, 회전 각도는 `Rotation`입니다. 다른 하나는 HAL 설정 파일에 카메라별로 적는 항목입니다.
 
@@ -126,7 +126,7 @@ ID 분류는 다음 순서로 합니다.
 
 1. 같은 ID 문자열을 본 적이 있으면 이전 정수 ID와 분류를 그대로 씁니다.
 2. 새 카메라의 `Location`이 External이면 외장 후보입니다. 그 밖의 경우는 속성이 없는 경우를 포함해 내장 후보입니다.
-3. 새 외장 후보에 facing이 지정된 설정 항목이 있으면 내장으로 바꿉니다.
+3. 새 외장 후보에 Facing이 지정된 설정 항목이 있으면 내장으로 바꿉니다.
 4. 내장 카메라는 설정 파일과 항목이 반드시 있어야 합니다. 외장 카메라는 없어도 됩니다.
 5. 내장 카메라는 0부터, 외장 카메라는 1000부터 번호를 받습니다.
 
@@ -149,12 +149,12 @@ flowchart TB
   v3 -->|"0부터"| v5
 ```
 
-facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화면의 회전을 보정하는 각도입니다. 표의 Front는 앞면, Back은 뒷면이며, `EXTERNAL`은 카메라를 기기 바깥에 연결된 것으로 분류한 값입니다.
+Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화면의 회전을 보정하는 각도입니다. 표의 Front는 앞면, Back은 뒷면이며, `EXTERNAL`은 카메라를 기기 바깥에 연결된 것으로 분류한 값입니다.
 
 | 조건 | 결과 |
 | --- | --- |
 | `Location`이 Front 또는 Back | 속성을 우선합니다. 설정과 다르면 경고만 남깁니다. |
-| `Location`이 External | 설정의 facing을 쓰고, 없으면 `EXTERNAL`입니다. |
+| `Location`이 External | 설정의 Facing을 쓰고, 없으면 `EXTERNAL`입니다. |
 | `Location` 없음 | 설정 값을 씁니다. |
 | `Rotation` 있음 | `(360 - 값) % 360`을 씁니다. |
 | `Rotation` 없음 | 설정 값을 쓰고, 설정이 없으면 0입니다. |
@@ -182,7 +182,7 @@ Adapter 잠금 획득
 ID가 1000 이상이면 PRESENT 재전송
 ```
 
-외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android framework는 Module(Adapter)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 Callback 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
+외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android Framework는 Module(Adapter)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 Callback 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
 
 예를 들어 외장 카메라를 먼저 꽂고 Callback을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
 
@@ -215,7 +215,7 @@ flowchart TB
 
 등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계는 Stream(영상 출력) 구성과 정적 Metadata를 만든 뒤 사용권을 반환합니다. 정적 Metadata는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
-실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object이며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
+실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
 
 ```
 등록: 임시 획득, 정보 생성, 사용권 반환
@@ -253,9 +253,9 @@ flowchart TB
 
 열기에 실패하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 원인이 합쳐지거나 버려집니다.
 
-열기 진입점은 Android의 열기 요청을 처음 받는 Function입니다. 이 Function은 Adapter의 `CameraHalManager::open`을 거쳐 `CameraDevice::open`과 `Camera::acquire`로 내려갑니다. `Camera::acquire`는 다시 pipeline handler에 획득을 맡깁니다.
+열기 진입점은 Android의 열기 요청을 처음 받는 Function입니다. 이 Function은 Adapter의 `CameraHalManager::open`을 거쳐 `CameraDevice::open`과 `Camera::acquire`로 내려갑니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
 
-`-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
+`-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 Handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
 
 | 계층 | 조건 | 반환 |
 | --- | --- | --- |
@@ -285,7 +285,7 @@ flowchart TB
 
 예외와 주의점은 다음과 같습니다.
 
-- 로그에 "다른 Process가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. 이 Function은 handler가 획득에 필요한 자원을 준비하는 Function입니다.
+- 로그에 "다른 Process가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. 이 Function은 Handler가 획득에 필요한 자원을 준비하는 Function입니다.
 - 열기에 실패하면 결과를 돌려줄 `*device`에 값을 쓰지 않으며, 알림 철회나 재시도는 없습니다.
 - 초기화 Function `hal_init`은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.
 - 열기 진입점은 문자열을 숫자로 바꾸는 `atoi`의 결과를 검사하지 않습니다. 따라서 숫자가 아닌 이름이 0으로 해석될 수 있습니다.
@@ -357,8 +357,8 @@ Adapter는 `mutex_`를 잡은 채 다른 Thread의 작업을 기다리거나 Fra
 
 ```mermaid
 flowchart TB
-  v1["호출 Thread · mutex#95; 획득"]
-  v2["CameraManager Thread · mutex#95; 대기"]
+  v1["호출 Thread · Mutex#95; 획득"]
+  v2["CameraManager Thread · Mutex#95; 대기"]
   v3["호출 Thread · blocking acquire 대기"]
   v4["두 Thread · 서로 대기"]
   v1 -->|"이벤트 겹침"| v2

@@ -9,21 +9,21 @@ You may see a log saying a registered handler was found, then query the list and
 <details open>
 <summary>Terms in this document: CameraManager, UVC, libcamera, Thread, and 11 more</summary>
 
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
-- **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
+- **Dependency Node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 

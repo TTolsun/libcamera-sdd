@@ -2,22 +2,22 @@
 
 Application이 Stream 후보를 얻었는데도 장치에 적용할 설정은 달라지거나 거절될 수 있습니다. 이 장에서는 후보 생성부터 검증과 적용까지 각 Function이 맡은 판단을 따라가며 원인이 갈리는 지점을 찾습니다.
 
-rkisp1에서 경로가 둘일 때 처리 영상과 Raw와 처리 영상 순서로 직접 구성하고 선행 검사를 통과하면 validate()는 먼저 셋째 항목을 잘라 내고 Raw를 지워 이 단계에 처리 영상 하나를 남깁니다. Raw가 첫 항목이면 이 단계에서 나머지 항목을 제거합니다. 누락된 출력을 조사할 때는 선행 검사와 이후 검증 결과뿐 아니라 검증 전 순서와 절단 시점도 함께 확인해야 합니다.
+rkisp1에서 경로가 둘일 때 처리 영상과 RAW와 처리 영상 순서로 직접 구성하고 선행 검사를 통과하면 validate()는 먼저 셋째 항목을 잘라 내고 RAW를 지워 이 단계에 처리 영상 하나를 남깁니다. RAW가 첫 항목이면 이 단계에서 나머지 항목을 제거합니다. 누락된 출력을 조사할 때는 선행 검사와 이후 검증 결과뿐 아니라 검증 전 순서와 절단 시점도 함께 확인해야 합니다.
 
 **validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?**
 
 [카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [configure의 거절 분기와 Active Stream 갱신](#fig-dev-configure-revalidation)
 {: .chapter-route}
 
-[Raw와 미리보기 동시 수신의 보드 시험과 중단 조건](stream-candidates-pipeline-limits-vendors.md#vendor-raw-and-preview)
+[RAW와 미리보기 동시 수신의 보드 시험과 중단 조건](stream-candidates-pipeline-limits-vendors.md#vendor-raw-and-preview)
 
 ## Stream 설정의 Object 관계와 적용 순서 {#dev-basic-parts}
 
-### Raw와 처리 영상의 데이터 구분 {#dev-basic-parts-part-1}
+### RAW와 처리 영상의 데이터 구분 {#dev-basic-parts-part-1}
 
-Sensor는 빛을 영상 데이터로 바꾸며 Raw는 처리 전의 Sensor Bayer 데이터입니다. Bayer는 빨강과 초록과 파랑 Pixel의 배열 방식이며 ISP는 원시 데이터에 색 보정과 잡음 제거 등을 적용해 처리 영상을 만듭니다.
+Sensor는 빛을 영상 데이터로 바꾸며 RAW는 처리 전의 Sensor Bayer 데이터입니다. Bayer는 빨강과 초록과 파랑 Pixel의 배열 방식이며 ISP는 원시 데이터에 색 보정과 잡음 제거 등을 적용해 처리 영상을 만듭니다.
 
-### Camera, Stream 설정, handler의 연결 {#dev-basic-parts-part-2}
+### Camera, Stream 설정, Handler의 연결 {#dev-basic-parts-part-2}
 
 libcamera는 이 장에 나오는 Object들을 제공하는 카메라 Software입니다. Application이 카메라 하나를 다룰 때 호출하는 Object는 `Camera`입니다.
 
@@ -27,11 +27,11 @@ libcamera는 이 장에 나오는 Object들을 제공하는 카메라 Software�
 
 Stream 설정을 순서대로 담고 함께 검증하는 Object는 `CameraConfiguration`입니다. Object 안의 설정 하나를 항목이라고 부릅니다. 항목에는 Format, 크기, Buffer 수가 들어갑니다. Buffer는 촬영한 영상 한 장을 담는 Memory입니다.
 
-pipeline handler는 장치 종류에 따라 다른 처리를 맡는 Object이며, 줄여서 handler라고 부릅니다. `Camera`는 Application의 요청을 받아 handler를 호출합니다.
+Pipeline Handler는 장치 종류에 따라 다른 처리를 맡는 Object며, 줄여서 Handler라고 부릅니다. `Camera`는 Application의 요청을 받아 Handler를 호출합니다.
 
-이 장에 나오는 `rkisp1` handler는 main 경로와 self 경로라는 출력 경로를 가진 ISP를 맡습니다.
+이 장에 나오는 `rkisp1` Handler는 main 경로와 self 경로라는 출력 경로를 가진 ISP를 맡습니다.
 
-ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. 이 장치는 `imx8-isi` handler가 맡습니다.
+ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. 이 장치는 `imx8-isi` Handler가 맡습니다.
 
 ### 사용권 획득부터 Request Queueing까지의 단계 {#dev-basic-parts-part-3}
 
@@ -58,9 +58,9 @@ Capture를 시작하고 요청을 Queue에 넣습니다
 
 `generateConfiguration()`은 역할 목록을 받아 설정 후보를 만드는 Function입니다. 돌려받는 Object는 확정된 구성이 아니라 출발점이 되는 후보입니다. 후보를 만드는 일, 설정을 직접 고치는 일, 검증하고 적용하는 일은 서로 다른 단계입니다.
 
-### Camera의 선행 검사와 handler의 후보 생성 {#dev-candidate-flow-part-1}
+### Camera의 선행 검사와 Handler의 후보 생성 {#dev-candidate-flow-part-1}
 
-Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 수가 streams()의 크기를 넘으면 nullptr을 반환합니다. 이 선행 검사를 통과해야 handler의 후보 생성과 그 안의 상한 검사에 도달합니다.
+Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 수가 streams()의 크기를 넘으면 nullptr을 반환합니다. 이 선행 검사를 통과해야 Handler의 후보 생성과 그 안의 상한 검사에 도달합니다.
 
 `rkisp1`과 `imx8-isi`는 후보를 만든 뒤 내부에서 `validate()`를 호출하고, 반환 상태는 버립니다. 그래서 돌려받은 Object에는 조정이 이미 반영되어 있을 수 있습니다. `Invalid`인 Object가 반환될 수도 있습니다.
 
@@ -76,12 +76,12 @@ Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 �
 
 ### 역할 목록 시험에서 설정 보관까지의 분기 {#fig-dev-candidate-flow}
 
-Stream 옵션이 있으면 역할 목록은 하나이며 Raw를 다시 시도하지 않습니다.
+Stream 옵션이 있으면 역할 목록은 하나이며 RAW를 다시 시도하지 않습니다.
 
 ~~~mermaid
 flowchart TB
   v1["cam · 역할 목록 결정"]
-  v2["handler · 후보 생성"]
+  v2["Handler · 후보 생성"]
   v3["cam · 항목 수 비교"]
   v4["cam · 옵션 반영·validate"]
   v5["cam · 설정 보관"]
@@ -99,11 +99,11 @@ flowchart TB
 
 빈 역할 목록을 주면 `rkisp1`과 `imx8-isi`는 빈 설정을 반환하며, 이것은 실패가 아닙니다.
 
-크기만 지정해도 Stream 옵션이 있는 것으로 칩니다. 이때는 `Raw`를 다시 시도하지 않습니다. Raw가 필요하면 역할에 `raw`를 직접 지정해야 합니다.
+크기만 지정해도 Stream 옵션이 있는 것으로 칩니다. 이때는 `Raw`를 다시 시도하지 않습니다. RAW가 필요하면 역할에 `raw`를 직접 지정해야 합니다.
 
-handler의 내부 검증에서 이미 반영된 조정은 cam의 검증에서 Adjusted로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 Format인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
+Handler의 내부 검증에서 이미 반영된 조정은 cam의 검증에서 Adjusted로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 Format인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
 
-예를 들어 `imx8-isi`에서는 Raw 요청이 `YUYV`라는 처리 Format의 후보로 바뀔 수 있습니다. 이 Format은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 Raw가 들어간 후보도 마찬가지입니다.
+예를 들어 `imx8-isi`에서는 RAW 요청이 `YUYV`라는 처리 Format의 후보로 바뀔 수 있습니다. 이 Format은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 RAW가 들어간 후보도 마찬가지입니다.
 
 `cam`은 화면 출력 옵션 `--display`를 지원하도록 빌드되기도 합니다. 이 옵션을 사용하면 `Viewfinder` Stream 하나만 허용합니다.
 
@@ -129,9 +129,9 @@ handler의 내부 검증에서 이미 반영된 조정은 cam의 검증에서 Ad
 
 여기서는 `Valid`만 통과합니다. `Adjusted`도 `-EINVAL` 오류가 됩니다. 이 오류는 전달한 값이나 요청이 올바르지 않다는 뜻입니다.
 
-libcamera의 handler 작성 안내는 `validate()`가 입력을 신뢰하지 않아야 한다고 설명합니다. `configure()`의 재검증도 같은 취지로 해석할 수 있습니다. 다만 이것은 해석이며, 안내가 재검증의 이유를 직접 밝힌 것은 아닙니다.
+libcamera의 Handler 작성 안내는 `validate()`가 입력을 신뢰하지 않아야 한다고 설명합니다. `configure()`의 재검증도 같은 취지로 해석할 수 있습니다. 다만 이것은 해석이며, 안내가 재검증의 이유를 직접 밝힌 것은 아닙니다.
 
-재검증을 통과하면 handler가 Hardware를 구성합니다. handler가 성공한 뒤에 `Camera`는 Active Stream 목록을 갱신합니다. Active Stream은 이번 구성에 참여하는 Stream입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
+재검증을 통과하면 Handler가 Hardware를 구성합니다. Handler가 성공한 뒤에 `Camera`는 Active Stream 목록을 갱신합니다. Active Stream은 이번 구성에 참여하는 Stream입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
 
 ### configure의 거절 분기와 Active Stream 갱신 {#fig-dev-configure-revalidation}
 
@@ -144,7 +144,7 @@ flowchart TB
   v1["Application · configure 호출"]
   v2["Camera · 상태 확인"]
   v3["Camera · 재검증"]
-  v4["handler · Hardware 구성"]
+  v4["Handler · Hardware 구성"]
   v5["Camera · Active Stream 갱신"]
   v6["Camera · 오류 반환"]
   v1 -->|"상태 검사"| v2
@@ -156,18 +156,18 @@ flowchart TB
   v4 -->|"실패"| v6
 ~~~
 
-### Hardware와 첫 항목에 따른 Raw 추가 결과 {#dev-configure-revalidation-part-3}
+### Hardware와 첫 항목에 따른 RAW 추가 결과 {#dev-configure-revalidation-part-3}
 
-미리보기 후보에 Raw 항목을 직접 추가하면 결과가 다음과 같이 갈립니다.
+미리보기 후보에 RAW 항목을 직접 추가하면 결과가 다음과 같이 갈립니다.
 
-| 조건 | 추가한 Raw 항목 |
+| 조건 | 추가한 RAW 항목 |
 |---|---|
 | `rkisp1`, 첫 항목이 처리 영상 | 제거합니다 |
 | `imx8-isi`, 카메라의 Stream이 1개 | 상한을 넘으므로 잘라 냅니다 |
 | `imx8-isi`, Stream이 2개 이상이고 첫 항목이 처리 영상 | `YUYV`로 바꿉니다 |
-| `imx8-isi`, Stream이 2개 이상이고 첫 항목이 Raw | 첫 항목의 Raw Format과 크기로 맞춥니다 |
+| `imx8-isi`, Stream이 2개 이상이고 첫 항목이 RAW | 첫 항목의 RAW Format과 크기로 맞춥니다 |
 
-`imx8-isi`에서는 Bayer 데이터만 내는 Sensor의 미리보기 후보가 Raw일 수 있습니다. 따라서 항목을 추가하기 전에 첫 항목의 Format을 확인해야 합니다.
+`imx8-isi`에서는 Bayer 데이터만 내는 Sensor의 미리보기 후보가 RAW일 수 있습니다. 따라서 항목을 추가하기 전에 첫 항목의 Format을 확인해야 합니다.
 
 항목이 둘이 되면 폭 상한이 2048로 줄어듭니다. 이때 알맞은 Sensor 크기가 없으면 `Invalid`입니다.
 
@@ -178,8 +178,8 @@ flowchart TB
 | 카메라 연결 해제 | `-ENODEV` | 장치 상태입니다 |
 | 획득 전이거나 허용되지 않는 상태 | `-EACCES` | `acquire()` 여부입니다 |
 | 재검증 결과가 `Valid`가 아님 | `-EINVAL` | Object가 바뀌었는지 비교합니다 |
-| handler의 `configure` 실패 | handler의 오류 값 | handler 로그와 장치 상태입니다 |
-| handler가 `Stream`을 연결하지 않음 | `Fatal` 로그를 남깁니다 | handler 구현 오류입니다 |
+| Handler의 `configure` 실패 | Handler의 오류 값 | Handler 로그와 장치 상태입니다 |
+| Handler가 `Stream`을 연결하지 않음 | `Fatal` 로그를 남깁니다 | Handler 구현 오류입니다 |
 
 빈 설정은 `rkisp1`과 `imx8-isi` 모두 `Invalid`로 판정합니다.
 
@@ -197,17 +197,17 @@ flowchart TB
 
 카메라를 만드는 Function은 `createCamera()`입니다. 이 Function은 self 경로가 없어도 두 경로의 Stream을 모두 카메라에 등록합니다. 따라서 `streams()`의 크기가 2라고 해서 두 Stream을 함께 받을 수 있는 것은 아닙니다.
 
-### 상한 절단과 Raw 혼합 제거 {#dev-rkisp1-paths-part-2}
+### 상한 절단과 RAW 혼합 제거 {#dev-rkisp1-paths-part-2}
 
 `validate()`는 먼저 목록을 정리합니다. 여기에 나오는 Sensor 설정은 Application이 Sensor의 비트 깊이나 출력 크기 등을 지정하는 설정 묶음입니다. 비트 깊이는 Pixel 값 하나를 나타내는 비트 수입니다.
 
 1. 빈 설정이나 잘못된 Sensor 설정은 `Invalid`입니다. Sensor 설정의 비트 깊이는 8, 10, 12만 받습니다.
 2. 경로 수를 넘는 항목을 뒤에서부터 잘라 내고 `Adjusted`로 표시합니다. 경로가 하나이면 첫 항목만 남습니다.
-3. 남은 첫 항목이 Raw이면 그 하나만 남깁니다. 아니면 Raw 항목을 모두 지웁니다.
+3. 남은 첫 항목이 RAW면 그 하나만 남깁니다. 아니면 RAW 항목을 모두 지웁니다.
 
-3번의 이유는 Raw와 처리 영상을 동시에 Capture를 수행할 수 없기 때문입니다. 코드 주석은 첫 Stream이 종류를 정하게 한다고 설명합니다.
+3번의 이유는 RAW와 처리 영상을 동시에 Capture를 수행할 수 없기 때문입니다. 코드 주석은 첫 Stream이 종류를 정하게 한다고 설명합니다.
 
-상한에 따른 절단은 Raw 정리보다 먼저입니다. 그래서 경로가 둘일 때 `[YUV, Raw, YUV]`를 넣으면 셋째가 먼저 잘립니다. 이어서 Raw가 지워져 `YUV` 하나만 남습니다. 처리 영상 두 개와 Raw 하나를 넣어도 처리 영상 하나만 남을 수 있는 것입니다. `[Raw, YUV]`를 넣으면 Raw만 남습니다.
+상한에 따른 절단은 RAW 정리보다 먼저입니다. 그래서 경로가 둘일 때 `[YUV, Raw, YUV]`를 넣으면 셋째가 먼저 잘립니다. 이어서 RAW가 지워져 `YUV` 하나만 남습니다. 처리 영상 두 개와 RAW 하나를 넣어도 처리 영상 하나만 남을 수 있는 것입니다. `[Raw, YUV]`를 넣으면 RAW만 남습니다.
 
 ### 항목 평가 순서와 경로별 조정 시도 {#dev-rkisp1-paths-part-3}
 
@@ -230,7 +230,7 @@ Buffer 수가 4보다 작은 항목은 조정 없는 시도를 통과하지 못�
 
 ~~~mermaid
 flowchart TB
-  v1["validate · 개수·Raw 정리"]
+  v1["validate · 개수·RAW 정리"]
   v2["validate · 평가 순서 결정"]
   v3["validate · 무조정 시도"]
   v4["validate · 조정 시도"]
@@ -245,39 +245,39 @@ flowchart TB
   v5 -->|"다음 항목 있음"| v3
 ~~~
 
-### dewarper 사용 시 조정 판정 기준 {#dev-rkisp1-paths-part-4}
+### Dewarper 사용 시 조정 판정 기준 {#dev-rkisp1-paths-part-4}
 
-dewarper는 렌즈 Distortion Correction 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다. dewarper를 쓰는 처리 영상은 위의 1번과 2번 시도에서 판정 기준이 다릅니다. 이 두 시도를 이 장에서는 조정 없는 시도라고 부릅니다.
+Dewarper는 렌즈 Distortion Correction 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다. Dewarper를 쓰는 처리 영상은 위의 1번과 2번 시도에서 판정 기준이 다릅니다. 이 두 시도를 이 장에서는 조정 없는 시도라고 부릅니다.
 
-이때는 값을 검사하는 곳이 두 군데입니다. 먼저 main 경로나 self 경로가 ISP 출력의 값을 검사합니다. 그다음 dewarper가 자신이 내보낼 영상의 값을 검사합니다. dewarper 출력은 ISP 경로와 별개이므로, 크기를 원래 요청한 값으로 되돌린 뒤 검사합니다.
+이때는 값을 검사하는 곳이 두 군데입니다. 먼저 main 경로나 self 경로가 ISP 출력의 값을 검사합니다. 그다음 Dewarper가 자신이 내보낼 영상의 값을 검사합니다. Dewarper 출력은 ISP 경로와 별개이므로, 크기를 원래 요청한 값으로 되돌린 뒤 검사합니다.
 
-조정 없는 시도의 판정은 dewarper를 쓰는지에 따라 다릅니다. dewarper를 쓰지 않을 때는 경로의 검사에서 값이 바뀌면 그 시도가 실패하며, dewarper 출력은 검사하지 않습니다.
+조정 없는 시도의 판정은 Dewarper를 쓰는지에 따라 다릅니다. Dewarper를 쓰지 않을 때는 경로의 검사에서 값이 바뀌면 그 시도가 실패하며, Dewarper 출력은 검사하지 않습니다.
 
-dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로는 실패하지 않습니다. 그 대신 dewarper 출력의 검사에서 값이 바뀌면 그 시도가 실패합니다.
+Dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로는 실패하지 않습니다. 그 대신 Dewarper 출력의 검사에서 값이 바뀌면 그 시도가 실패합니다.
 
-경로가 항목을 `Invalid`로 판정한 시도는 dewarper를 써도 실패합니다.
+경로가 항목을 `Invalid`로 판정한 시도는 Dewarper를 써도 실패합니다.
 
-시도 하나가 실패해도 설정이 곧바로 `Invalid`가 되는 것은 아닙니다. 위의 순서에 따라 다음 시도로 넘어갑니다. 조정을 허용하는 3번과 4번 시도에서는 dewarper 출력이 조정되었다는 이유로 실패하지 않습니다.
+시도 하나가 실패해도 설정이 곧바로 `Invalid`가 되는 것은 아닙니다. 위의 순서에 따라 다음 시도로 넘어갑니다. 조정을 허용하는 3번과 4번 시도에서는 Dewarper 출력이 조정되었다는 이유로 실패하지 않습니다.
 
-### 역할 수와 Raw 혼합에 따른 후보 거절 {#dev-rkisp1-paths-part-5}
+### 역할 수와 RAW 혼합에 따른 후보 거절 {#dev-rkisp1-paths-part-5}
 
 거절하는 위치와 로그는 역할 수와 경로 수에 따라 다릅니다. 아래 표는 카메라 상태 검사를 통과한 요청을 기준으로 합니다.
 
 | 요청 | 먼저 거절하는 곳 | `rkisp1` 로그 |
 |---|---|---|
 | 경로가 하나이고 역할이 두 개 | `rkisp1`의 `generateConfiguration()`에 있는 경로 수 검사 | `Too many stream roles requested` |
-| 경로가 둘이고 Raw와 다른 역할이 하나씩 | 같은 Function의 Raw 역할 검사 | `Can't capture both raw and processed streams` |
-| 역할이 세 개 이상 | `Camera`의 Stream 수 검사 | handler를 호출하지 않으므로 남지 않음 |
+| 경로가 둘이고 RAW와 다른 역할이 하나씩 | 같은 Function의 RAW 역할 검사 | `Can't capture both raw and processed streams` |
+| 역할이 세 개 이상 | `Camera`의 Stream 수 검사 | Handler를 호출하지 않으므로 남지 않음 |
 
-세 경우 모두 `nullptr`을 반환합니다. 예를 들어 `[Viewfinder, Raw]` 요청은 경로가 둘인 장치에서는 Raw 혼합 로그를 남깁니다. 경로가 하나인 장치에서는 경로 수 검사에 먼저 걸립니다.
+세 경우 모두 `nullptr`을 반환합니다. 예를 들어 `[Viewfinder, Raw]` 요청은 경로가 둘인 장치에서는 RAW 혼합 로그를 남깁니다. 경로가 하나인 장치에서는 경로 수 검사에 먼저 걸립니다.
 
-어느 쪽도 조정된 후보를 돌려주지 않습니다. 따라서 위의 Raw 정리 규칙은 직접 만들거나 수정한 설정에 적용됩니다.
+어느 쪽도 조정된 후보를 돌려주지 않습니다. 따라서 위의 RAW 정리 규칙은 직접 만들거나 수정한 설정에 적용됩니다.
 
 `configure()`의 코드 주석은 i.MX8 계열의 하나인 i.MX8MP에 경로가 하나만 있다고 설명합니다. 다만 상한을 계산하는 코드는 칩의 리비전, 즉 Hardware 버전이 아니라 `rkisp1_selfpath`의 유무를 확인합니다.
 
 ## imx8-isi의 Pipe 분배와 지원 불가 조합 {#dev-isi-distribution}
 
-`imx8-isi`는 설정 조합을 검사하기 전에 카메라별 Stream 수의 상한을 먼저 고정합니다. 고정하는 시점은 matching 단계입니다. matching은 handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
+`imx8-isi`는 설정 조합을 검사하기 전에 카메라별 Stream 수의 상한을 먼저 고정합니다. 고정하는 시점은 matching 단계입니다. matching은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
 
 ### 카메라별 Pipe 몫과 Stream 상한 {#dev-isi-distribution-part-1}
 
@@ -285,20 +285,20 @@ Pipe는 ISI에서 Stream의 Buffer를 받아 처리하는 단위입니다. Pipe 
 
 카메라 하나의 데이터를 담는 Object는 `ISICameraData`입니다. 이 Object는 카메라별 몫과 Constant `kNumStreams`의 값 3 가운데 작은 값만큼 Stream을 만듭니다.
 
-crossbar는 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다. handler는 카메라마다 crossbar 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 Pipe 수보다 많으면 matching이 실패합니다.
+Crossbar는 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다. Handler는 카메라마다 Crossbar 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 Pipe 수보다 많으면 matching이 실패합니다.
 
-### 첫 항목 Format에 따른 Raw·YUV 검증 {#dev-isi-distribution-part-2}
+### 첫 항목 Format에 따른 RAW·YUV 검증 {#dev-isi-distribution-part-2}
 
 `imx8-isi`의 `validate()`는 상한을 넘는 항목을 잘라 `Adjusted`로 만듭니다. 그다음 남은 첫 항목의 Format으로 검증 방법을 고릅니다. 그래서 항목의 순서를 바꾸면 결과가 달라집니다.
 
-첫 항목이 Raw이면 `validateRaw` Function이 검증합니다. 첫 항목이 처리 영상이면 `validateYuv` Function이 맡습니다.
+첫 항목이 RAW면 `validateRaw` Function이 검증합니다. 첫 항목이 처리 영상이면 `validateYuv` Function이 맡습니다.
 
-media bus code는 Sensor와 Hardware 블록 사이에서 주고받는 데이터 Format을 나타내는 값이며, 아래에서는 code라고 부릅니다. RGB는 빨강, 초록, 파랑 성분으로 색을 나타내는 방식입니다.
+Media Bus Code는 Sensor와 Hardware 블록 사이에서 주고받는 데이터 Format을 나타내는 값이며, 아래에서는 code라고 부릅니다. RGB는 빨강, 초록, 파랑 성분으로 색을 나타내는 방식입니다.
 
-| 구분 | 첫 항목이 Raw (`validateRaw`) | 첫 항목이 처리 영상 (`validateYuv`) |
+| 구분 | 첫 항목이 RAW (`validateRaw`) | 첫 항목이 처리 영상 (`validateYuv`) |
 |---|---|---|
-| 첫 항목 확인 | 지원하는 Raw Format으로 조정하고, 대응할 code가 없으면 `Invalid`입니다 | Sensor에 알맞은 YUV 또는 RGB code가 없으면 `Invalid`입니다 |
-| 다른 항목의 Format | 모두 첫 항목의 Raw Format이 됩니다 | Raw와 미지원 Format은 `YUYV`가 되고, 지원하는 처리 Format은 유지합니다 |
+| 첫 항목 확인 | 지원하는 RAW Format으로 조정하고, 대응할 code가 없으면 `Invalid`입니다 | Sensor에 알맞은 YUV 또는 RGB code가 없으면 `Invalid`입니다 |
+| 다른 항목의 Format | 모두 첫 항목의 RAW Format이 됩니다 | RAW와 미지원 Format은 `YUYV`가 되고, 지원하는 처리 Format은 유지합니다 |
 | 크기 | 첫 항목의 크기를 상한에 맞춘 뒤 모두 같은 크기로 바꿉니다 | 항목마다 따로 상한에 맞춥니다 |
 
 값이 하나라도 바뀌면 `Adjusted`입니다. Stream은 항목 순서대로 연결합니다.
@@ -311,61 +311,61 @@ Sensor 크기는 첫 항목의 Format에 맞는 code 안에서 고릅니다. 가
 
 ### 첫 항목별 Format 조정과 Sensor 크기 판정 {#fig-dev-isi-distribution}
 
-항목 순서에 따라 Raw 경로와 처리 영상 경로가 갈립니다.
+항목 순서에 따라 RAW 경로와 처리 영상 경로가 갈립니다.
 
 ~~~mermaid
 flowchart TB
   v1["validate · 개수·폭 제한"]
-  v2["validateRaw · 모두 첫 Raw에 맞춤"]
+  v2["validateRaw · 모두 첫 RAW에 맞춤"]
   v3["validateYuv · 항목별 처리 Format 조정"]
   v4["validate · Sensor 크기 탐색"]
   v5["validate · Valid 또는 Adjusted"]
   v6["validate · Invalid 반환"]
-  v1 -->|"첫 항목 Raw"| v2
+  v1 -->|"첫 항목 RAW"| v2
   v1 -->|"첫 항목 처리 영상"| v3
-  v2 -->|"Raw code 있음"| v4
-  v2 -->|"Raw code 없음"| v6
+  v2 -->|"RAW code 있음"| v4
+  v2 -->|"RAW code 없음"| v6
   v3 -->|"YUV·RGB code 있음"| v4
   v3 -->|"YUV·RGB code 없음"| v6
   v4 -->|"크기 있음"| v5
   v4 -->|"크기 없음"| v6
 ~~~
 
-### 2048 폭 제한과 Raw 후보 대체 {#dev-isi-distribution-part-4}
+### 2048 폭 제한과 RAW 후보 대체 {#dev-isi-distribution-part-4}
 
 두 Stream을 요청했는데 Sensor의 출력 폭이 모두 2048보다 크면 알맞은 크기가 없어 `Invalid`입니다.
 
-역할로 후보를 만들 때 처리 영상 설정을 만들지 못하는 경우가 있습니다. 예를 들어 Sensor가 YUV 계열 code를 제공하지 않는 경우입니다. 이때는 `StillCapture`, `Viewfinder`, `VideoRecording` 역할에도 Raw 설정이 들어갑니다. 따라서 받은 후보의 Format을 확인해야 합니다.
+역할로 후보를 만들 때 처리 영상 설정을 만들지 못하는 경우가 있습니다. 예를 들어 Sensor가 YUV 계열 code를 제공하지 않는 경우입니다. 이때는 `StillCapture`, `Viewfinder`, `VideoRecording` 역할에도 RAW 설정이 들어갑니다. 따라서 받은 후보의 Format을 확인해야 합니다.
 
 2048 제한을 항목이 둘 이상일 때 적용하는 것은 Channel이 2개인 i.MX8MP를 기준으로 한 것입니다. Channel은 ISI 안에서 영상 입력을 처리하는 Hardware 단위입니다. 이 점은 코드에 할 일 주석으로 남아 있습니다. 따라서 Channel이 더 많은 칩에 같은 결론을 일반화하면 안 됩니다.
 
-## Raspberry Pi의 Raw·처리 영상 혼합 판정 {#dev-rpi-direct-raw}
+## Raspberry Pi의 RAW·처리 영상 혼합 판정 {#dev-rpi-direct-raw}
 
 Raspberry Pi의 카메라 Platform은 이 장에서 VC4와 PiSP로 구분합니다. VC4는 일부 모델의 영상 처리 Hardware 계열이고, PiSP는 Raspberry Pi 5의 영상 처리 Hardware입니다.
 
-직접 넣은 Raw 1개와 처리 영상 1개는 두 Platform의 개수 검사를 모두 통과합니다. 이 검사는 항목을 지우지 않으므로, Raw를 지우는 `rkisp1`과 다릅니다.
+직접 넣은 RAW 1개와 처리 영상 1개는 두 Platform의 개수 검사를 모두 통과합니다. 이 검사는 항목을 지우지 않으므로, RAW를 지우는 `rkisp1`과 다릅니다.
 
 ### Sensor Format 선택과 Platform 검사 순서 {#dev-rpi-direct-raw-part-1}
 
 판정에는 두 Platform에 공통인 `validate()`를 사용합니다. 이 Function 안에서 Platform별 검사를 하는 `platformValidate()`를 호출합니다.
 
 1. 설정이 비었거나 Sensor 설정이 잘못되었으면 `Invalid`입니다.
-2. 항목을 Raw 목록과 출력 목록으로 나누고, 각 목록을 큰 크기부터 정렬합니다.
-3. Sensor Format을 고릅니다. Sensor 설정을 명시하지 않았고 Raw가 있으면 Raw의 비트 깊이와 크기가 기준이 됩니다. 명시한 Sensor 설정의 비트 깊이나 크기가 선택 결과와 다르면 `Invalid`입니다.
-4. Platform에 맞는 개수 검사와 Raw 조정을 수행합니다.
-5. Raw와 처리 영상의 Format을 장치에 시험하고, 바뀐 값을 설정에 반영합니다.
+2. 항목을 RAW 목록과 출력 목록으로 나누고, 각 목록을 큰 크기부터 정렬합니다.
+3. Sensor Format을 고릅니다. Sensor 설정을 명시하지 않았고 RAW가 있으면 RAW의 비트 깊이와 크기가 기준이 됩니다. 명시한 Sensor 설정의 비트 깊이나 크기가 선택 결과와 다르면 `Invalid`입니다.
+4. Platform에 맞는 개수 검사와 RAW 조정을 수행합니다.
+5. RAW와 처리 영상의 Format을 장치에 시험하고, 바뀐 값을 설정에 반영합니다.
 
-3번 때문에 Raw 항목을 추가하면 Sensor Format의 선택 기준이 바뀔 수 있습니다.
+3번 때문에 RAW 항목을 추가하면 Sensor Format의 선택 기준이 바뀔 수 있습니다.
 
 ### 혼합 설정의 검사별 수용과 거절 {#fig-dev-rpi-direct-raw}
 
-Raw와 처리 영상의 혼합은 개수 검사를 통과해도 뒤 검사에서 거절될 수 있습니다.
+RAW와 처리 영상의 혼합은 개수 검사를 통과해도 뒤 검사에서 거절될 수 있습니다.
 
 ~~~mermaid
 flowchart TB
   v1["validate · 기본 검사"]
   v2["validate · 항목 분류·Sensor Format 선택"]
-  v3["platformValidate · 개수 검사·Raw 조정"]
+  v3["platformValidate · 개수 검사·RAW 조정"]
   v4["validate · 장치 Format 시험"]
   v5["validate · Valid 또는 Adjusted"]
   v6["validate · Invalid"]
@@ -373,7 +373,7 @@ flowchart TB
   v1 -->|"빈 설정 또는 잘못된 설정"| v6
   v2 -->|"Sensor 설정 일치"| v3
   v2 -->|"Sensor 설정 불일치"| v6
-  v3 -->|"Raw 1개, 출력 2개 이하"| v4
+  v3 -->|"RAW 1개, 출력 2개 이하"| v4
   v3 -->|"개수 초과"| v6
   v4 -->|"성공"| v5
   v4 -->|"Format 시험 실패"| v6
@@ -381,13 +381,13 @@ flowchart TB
 
 ### 후보 미검증과 역할별 Buffer 초기값 {#dev-rpi-direct-raw-part-2}
 
-Raw의 크기와 Format은 Sensor Format과 Platform 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 Format 시험이 실패하면 `Invalid`입니다.
+RAW의 크기와 Format은 Sensor Format과 Platform 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 Format 시험이 실패하면 `Invalid`입니다.
 
 후보를 만드는 과정도 `rkisp1`, `imx8-isi`와 다릅니다. Raspberry Pi의 `generateConfiguration()`은 후보를 반환하기 전에 `validate()`를 호출하지 않습니다. 따라서 `[Viewfinder, Raw]` 후보 두 개가 돌아와도 Platform 검사를 통과한 것은 아닙니다. Application이 검증 Function을 호출해야 합니다.
 
 역할별 Buffer 수의 초기값도 다릅니다. `Raw`는 2, `StillCapture`는 1, `VideoRecording`과 `Viewfinder`는 4입니다.
 
-VC4의 코드 주석은 Raw 하나 "또는" 처리 영상 두 개라고 적고 있습니다. 그러나 개수 검사 조건 자체는 Raw 1개와 처리 영상의 혼합을 거절하지 않습니다.
+VC4의 코드 주석은 RAW 하나 "또는" 처리 영상 두 개라고 적고 있습니다. 그러나 개수 검사 조건 자체는 RAW 1개와 처리 영상의 혼합을 거절하지 않습니다.
 
 ## Request Queue의 전달 한도와 Stream Buffer 수 {#dev-requests-and-buffers}
 
@@ -395,9 +395,9 @@ VC4의 코드 주석은 Raw 하나 "또는" 처리 영상 두 개라고 적고 �
 
 ### 준비 상태와 Queue 순서에 따른 장치 전달 {#dev-requests-and-buffers-part-1}
 
-Application은 원하는 만큼 요청을 Queue에 넣을 수 있습니다. handler는 요청을 대기 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 요청이 준비되지 않았으면 뒤의 요청도 앞지르지 않습니다.
+Application은 원하는 만큼 요청을 Queue에 넣을 수 있습니다. Handler는 요청을 대기 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 요청이 준비되지 않았으면 뒤의 요청도 앞지르지 않습니다.
 
-handler는 장치에 동시에 보내는 요청의 한도를 `maxQueuedRequestsDevice_`에 가지고 있습니다. 장치에 들어간 요청이 이 값에 이르면 나머지는 기다립니다.
+Handler는 장치에 동시에 보내는 요청의 한도를 `maxQueuedRequestsDevice_`에 가지고 있습니다. 장치에 들어간 요청이 이 값에 이르면 나머지는 기다립니다.
 
 ```text
 요청을 대기 Queue 뒤에 넣습니다
@@ -414,8 +414,8 @@ Queue에 넣은 요청 수와 장치에서 처리 중인 요청 수는 다를 �
 ~~~mermaid
 flowchart TB
   v1["Application · Request Queueing"]
-  v2["handler · 대기 Queue 보관"]
-  v3["handler · 전달 조건 확인"]
+  v2["Handler · 대기 Queue 보관"]
+  v3["Handler · 전달 조건 확인"]
   v4["장치 · 요청 처리"]
   v1 -->|"접수"| v2
   v2 -->|"맨 앞 요청"| v3
@@ -423,11 +423,11 @@ flowchart TB
   v3 -->|"준비됨, 여유 있음"| v4
 ~~~
 
-### handler별 요청 한도와 bufferCount {#dev-requests-and-buffers-part-2}
+### Handler별 요청 한도와 bufferCount {#dev-requests-and-buffers-part-2}
 
 Stream 하나에 사용할 Buffer의 수는 `bufferCount`라는 설정 값으로 나타냅니다.
 
-`rkisp1`은 장치에 보내는 요청 한도를 4로 지정합니다. 이 handler의 최소 Buffer 수도 4이지만 두 Constant는 역할이 다릅니다. `rkisp1`은 후보의 `bufferCount`를 4로 만들고, 이보다 작은 값은 검증할 때 4로 올립니다.
+`rkisp1`은 장치에 보내는 요청 한도를 4로 지정합니다. 이 Handler의 최소 Buffer 수도 4이지만 두 Constant는 역할이 다릅니다. `rkisp1`은 후보의 `bufferCount`를 4로 만들고, 이보다 작은 값은 검증할 때 4로 올립니다.
 
 `imx8-isi`는 Constructor에서 요청 한도를 따로 지정하지 않습니다. 후보의 `bufferCount`는 4로 만들지만, 처리 영상 검증에는 최소값 검사가 없습니다. Buffer를 내보내고 가져올 때는 각 Stream의 `bufferCount`를 그대로 사용합니다.
 
@@ -445,18 +445,18 @@ Stream 하나에 사용할 Buffer의 수는 `bufferCount`라는 설정 값으로
 
 ### Buffer 할당부터 최초 Queueing까지의 준비 {#dev-cam-request-loop-part-1}
 
-sink는 `cam`에서 완료된 요청을 넘겨받아 처리하는 Object입니다. 예를 들어 화면 출력이나 파일 옵션을 사용할 때 만들어집니다.
+Sink는 `cam`에서 완료된 요청을 넘겨받아 처리하는 Object입니다. 예를 들어 화면 출력이나 파일 옵션을 사용할 때 만들어집니다.
 
 1. Stream마다 Buffer를 할당하고 요청 수를 정합니다.
-2. 요청을 만들어 Buffer를 담습니다. sink가 있으면 Buffer를 sink에 mapping합니다. mapping은 Buffer를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다.
-3. sink를 시작한 뒤 카메라를 시작합니다.
-4. 요청을 Queue에 넣습니다. 여기서 실패하면 카메라와 sink를 중지합니다.
+2. 요청을 만들어 Buffer를 담습니다. Sink가 있으면 Buffer를 Sink에 Mapping합니다. Mapping은 Buffer를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다.
+3. Sink를 시작한 뒤 카메라를 시작합니다.
+4. 요청을 Queue에 넣습니다. 여기서 실패하면 카메라와 Sink를 중지합니다.
 
-### 취소, Capture 한도, sink 보유의 판정 {#dev-cam-request-loop-part-2}
+### 취소, Capture 한도, Sink 보유의 판정 {#dev-cam-request-loop-part-2}
 
 `cam`에는 Capture를 수행할 횟수의 한도를 정할 수 있습니다. 이 한도에 도달했을 때 보내는 신호가 `captureDone`입니다.
 
-sink는 넘겨받은 요청을 한동안 보유할 수 있습니다. 요청을 놓아줄 때는 `cam`의 `sinkRelease()` Function으로 이어집니다.
+Sink는 넘겨받은 요청을 한동안 보유할 수 있습니다. 요청을 놓아줄 때는 `cam`의 `sinkRelease()` Function으로 이어집니다.
 
 완료된 요청은 표의 순서대로 판정합니다.
 
@@ -464,14 +464,14 @@ sink는 넘겨받은 요청을 한동안 보유할 수 있습니다. 요청을 �
 |---|---|---|
 | 1 | 요청이 취소됨 | 처리하지 않고 다시 넣지도 않습니다 |
 | 2 | Capture 한도에 이미 도달함 | 바로 반환합니다 |
-| 3 | sink가 있음 | 요청을 넘기고, sink가 보유하는지 기록합니다 |
+| 3 | Sink가 있음 | 요청을 넘기고, Sink가 보유하는지 기록합니다 |
 | 4 | 완료 횟수를 늘려 한도에 도달함 | `captureDone`을 보내고 반환합니다 |
-| 5 | sink가 요청을 보유함 | 반환하고, `sinkRelease()`에서 다시 넣기를 시도합니다 |
+| 5 | Sink가 요청을 보유함 | 반환하고, `sinkRelease()`에서 다시 넣기를 시도합니다 |
 | 6 | 그 밖의 경우 | `reuse(Request::ReuseBuffers)`를 호출한 뒤 다시 넣기를 시도합니다 |
 
 표의 마지막 줄에 있는 호출은 Buffer를 유지한 채 요청을 다시 쓰도록 합니다.
 
-sink가 보유한 요청도 완료 횟수에 포함합니다. 따라서 sink가 마지막 요청을 보유해도 종료 신호는 전송됩니다.
+Sink가 보유한 요청도 완료 횟수에 포함합니다. 따라서 Sink가 마지막 요청을 보유해도 종료 신호는 전송됩니다.
 
 ### 완료 요청의 종료 신호와 Requeueing 분기 {#fig-dev-cam-request-loop}
 
@@ -480,9 +480,9 @@ sink가 보유한 요청도 완료 횟수에 포함합니다. 따라서 sink가 
 ~~~mermaid
 flowchart TB
   v1["cam · Request Queueing"]
-  v2["cam · sink 전달·완료 횟수 증가"]
+  v2["cam · Sink 전달·완료 횟수 증가"]
   v3["cam · captureDone 전송"]
-  v4["sink · 요청 보유"]
+  v4["Sink · 요청 보유"]
   v5["cam · 재사용·Queueing 시도"]
   v1 -->|"완료 알림"| v2
   v2 -->|"한도 도달"| v3
@@ -508,19 +508,19 @@ Queue에 넣은 횟수가 한도에 이르면 `cam`의 `queueRequest()`는 아�
 
 정상 완료는 Buffer 단위로 도착합니다. 완료된 Buffer를 받는 Function은 `bufferReady()`이며, 그 Buffer가 속한 요청을 찾습니다. 마지막 Buffer까지 완료되었을 때 Request 완료를 알립니다. 따라서 한 Stream의 Buffer가 도착한 것만으로는 요청이 끝나지 않습니다.
 
-### crossbar 시작 위치와 Pipe 번호 {#dev-isi-partial-failure-part-2}
+### Crossbar 시작 위치와 Pipe 번호 {#dev-isi-partial-failure-part-2}
 
-카메라마다 crossbar에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 Stream 수를 곱한 것입니다.
+카메라마다 Crossbar에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 Stream 수를 곱한 것입니다.
 
 Stream이 사용할 Pipe의 번호는 `pipeIndex()` Function이 구합니다. Stream의 순번에 시작 위치를 더한 값입니다.
 
-crossbar의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 Capture도 확인해야 합니다.
+Crossbar의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 Capture도 확인해야 합니다.
 
 ### 이미 전달된 Buffer의 반환 시점 검증 {#dev-isi-partial-failure-part-3}
 
 Buffer를 차례로 넣는 Function 안에는 앞서 넣은 Buffer를 되돌리는 코드가 없습니다.
 
-공통 handler의 설명에 따르면 장치 전달에 실패한 요청은 취소됩니다. 이때 이미 장치에 들어간 Buffer의 반환 시점을 알아보려면, 두 Stream 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
+공통 Handler의 설명에 따르면 장치 전달에 실패한 요청은 취소됩니다. 이때 이미 장치에 들어간 Buffer의 반환 시점을 알아보려면, 두 Stream 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
 
 ### Buffer의 순차 전달과 첫 실패의 반환 {#fig-dev-isi-partial-failure}
 
@@ -528,10 +528,10 @@ Buffer를 차례로 넣는 Function 안에는 앞서 넣은 Buffer를 되돌리�
 
 ~~~mermaid
 flowchart TB
-  v1["handler · 다음 Buffer 전달"]
+  v1["Handler · 다음 Buffer 전달"]
   v2["Pipe · Buffer 수락"]
-  v3["handler · 오류 반환"]
-  v4["handler · Request 완료 대기"]
+  v3["Handler · 오류 반환"]
+  v4["Handler · Request 완료 대기"]
   v1 -->|"성공"| v2
   v1 -->|"실패"| v3
   v2 -->|"남은 Buffer 있음"| v1
@@ -546,11 +546,11 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 | 시험 | 작성된 검사 내용 | 다루지 않는 것 |
 |---|---|---|
-| `configuration_default` | `VideoRecording` 하나와 빈 역할 목록입니다 | 여러 Stream과 Raw 혼합입니다 |
+| `configuration_default` | `VideoRecording` 하나와 빈 역할 목록입니다 | 여러 Stream과 RAW 혼합입니다 |
 | `configuration_set` | 획득 전 거부, 크기 2배 설정, `0x0` 거부입니다 | Platform별 상한입니다 |
-| `camera_reconfigure` | 단일 Stream 재구성 10회와 File descriptor 수입니다 | 경로 배정과 Pipe 분배입니다 |
+| `camera_reconfigure` | 단일 Stream 재구성 10회와 File Descriptor 수입니다 | 경로 배정과 Pipe 분배입니다 |
 
-File descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다.
+File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다.
 
 이 세 시험의 대상은 `vimc`입니다. 이것은 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 Driver입니다. Driver는 운영체제 안에서 장치를 움직이는 프로그램입니다. 따라서 세 시험이 통과하더라도 `rkisp1`이나 `imx8-isi`의 동작을 보증하지 않습니다.
 
@@ -571,7 +571,7 @@ File descriptor는 프로그램이 연 파일이나 장치를 가리키는 번�
 
 후보를 받지 못한 역할 조합은 Capture 동작이 검증되지 않습니다. 따라서 그러한 결과를 해당 조합의 지원을 확인한 것으로 보면 안 됩니다.
 
-### Viewfinder·Raw 조합과 동시 카메라 검증 {#dev-test-scope-part-3}
+### Viewfinder·RAW 조합과 동시 카메라 검증 {#dev-test-scope-part-3}
 
 대상 보드 한 대에서 다음 순서로 시험합니다.
 
@@ -582,7 +582,7 @@ File descriptor는 프로그램이 연 파일이나 장치를 가리키는 번�
 
 ### 후보 요청에서 직접 구성 비교로 이어지는 절차 {#fig-dev-test-scope}
 
-앱이 Viewfinder와 Raw를 직접 요청해 후보를 받는 성공 시나리오의 시험 계획입니다. 목적은 요청과 결과를 비교하는 것입니다. 후보가 없을 때는 설정을 직접 구성하는 별도의 시험을 진행합니다.
+앱이 Viewfinder와 RAW를 직접 요청해 후보를 받는 성공 시나리오의 시험 계획입니다. 목적은 요청과 결과를 비교하는 것입니다. 후보가 없을 때는 설정을 직접 구성하는 별도의 시험을 진행합니다.
 
 ~~~mermaid
 flowchart TB
@@ -602,9 +602,9 @@ flowchart TB
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
 | 책임을 나눈 효과 | 후보 생성, `validate()`의 조정, `configure()`의 재검증을 나누어 보면 요청이 어느 단계에서 바뀌거나 거절되었는지 좁힐 수 있습니다. |
-| 처음 열 코드 | `rkisp1`의 `validate()`를 먼저 열고, 경로 수를 넘는 항목의 절단, Raw 정리, 경로 배정의 순서를 따라가 주십시오. |
-| 변경 예시 | 남길 항목의 우선순위를 바꾸어야 한다면 절단과 Raw 정리의 순서를 점검하고, `rkisp1_selfpath` 유무에 따른 경로 수도 함께 확인해 주십시오. |
-| 영향 범위 | 정리 순서를 바꾸면 직접 만들거나 수정한 설정에서 남는 항목과 main·self 경로 배정이 달라질 수 있습니다. 경로 수를 넘는 역할 요청과 Raw 혼합 역할 요청은 `nullptr`로 거절되므로, `cam`의 후보 수락 결과를 이 변경의 확인 수단으로 삼지 마십시오. |
-| 회귀 시험 | 현재 동작을 유지한다면 경로가 둘인 장치에서 `[YUV, Raw, YUV]`는 `YUV` 하나, `[Raw, YUV]`는 Raw 하나가 남는지 시험해 주십시오. |
+| 처음 열 코드 | `rkisp1`의 `validate()`를 먼저 열고, 경로 수를 넘는 항목의 절단, RAW 정리, 경로 배정의 순서를 따라가 주십시오. |
+| 변경 예시 | 남길 항목의 우선순위를 바꾸어야 한다면 절단과 RAW 정리의 순서를 점검하고, `rkisp1_selfpath` 유무에 따른 경로 수도 함께 확인해 주십시오. |
+| 영향 범위 | 정리 순서를 바꾸면 직접 만들거나 수정한 설정에서 남는 항목과 main·self 경로 배정이 달라질 수 있습니다. 경로 수를 넘는 역할 요청과 RAW 혼합 역할 요청은 `nullptr`로 거절되므로, `cam`의 후보 수락 결과를 이 변경의 확인 수단으로 삼지 마십시오. |
+| 회귀 시험 | 현재 동작을 유지한다면 경로가 둘인 장치에서 `[YUV, Raw, YUV]`는 `YUV` 하나, `[Raw, YUV]`는 RAW 하나가 남는지 시험해 주십시오. |
 
 [해당 절부터 읽기](#dev-rkisp1-paths)

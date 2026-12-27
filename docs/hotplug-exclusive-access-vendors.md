@@ -17,7 +17,7 @@
 
 ### Adapter와 Framework의 Callback 관계 {#vendor-parts-part-1}
 
-Android framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera를 연결합니다. Callback이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. Callback 등록 전에 추가된 외장 카메라는 Callback 등록 시 PRESENT로 알립니다.
+Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera를 연결합니다. Callback이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. Callback 등록 전에 추가된 외장 카메라는 Callback 등록 시 PRESENT로 알립니다.
 
 ### 카메라 등록부터 독점 사용권 획득까지 {#vendor-parts-part-2}
 
@@ -32,7 +32,7 @@ Android framework와 카메라 구현을 잇는 HAL에서 Adapter는 libcamera�
 
 외장 카메라의 정상적인 연결에서는 `PRESENT` 수신과 열기 성공이 모두 나타납니다. 열기는 알림과 별개의 단계이므로 알림을 받았더라도 실패할 수 있습니다. 따라서 대상 제품에서 카메라를 연결하고 두 결과를 각각 확인해야 합니다.
 
-Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 Callback을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
+Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 Callback을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android Framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
 
 ## Hotplug와 카메라 사용의 요구 구분 {#vendor-requirement-levels}
 
@@ -52,9 +52,9 @@ Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처�
 
 카메라들이 영상을 처리하는 같은 Hardware 경로를 공유할 수 있습니다. 이런 카메라들은 한 Process가 사용하는 동안 다른 Process가 얻지 못할 수 있습니다. 이때에도 다른 Process는 카메라 목록을 조회할 수 있습니다.
 
-Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource cost'을 담아 보고합니다. Resource cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
+Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource Cost'을 담아 보고합니다. Resource Cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
 
-공개 Adapter는 함께 쓸 수 없는 장치를 비워 두고 Resource cost를 0으로 보고합니다. 모든 카메라에 같은 값을 넣으므로, 이 값을 근거로 동시 사용이 가능하다고 판단해서는 안 됩니다.
+공개 Adapter는 함께 쓸 수 없는 장치를 비워 두고 Resource Cost를 0으로 보고합니다. 모든 카메라에 같은 값을 넣으므로, 이 값을 근거로 동시 사용이 가능하다고 판단해서는 안 됩니다.
 
 ## PRESENT 알림과 열기 성공의 차이 {#vendor-present-not-open}
 

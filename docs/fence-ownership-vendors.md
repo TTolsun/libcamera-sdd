@@ -17,7 +17,7 @@ Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집�
 
 ### Buffer, Fence, fd의 책임 관계 {#vendor-fence-responsibility-part-1}
 
-Buffer는 영상 데이터를 담는 Memory이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 File descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
+Buffer는 영상 데이터를 담는 Memory이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 File Descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
 
 ### 요청과 Buffer 등록의 관계 {#vendor-fence-responsibility-part-2}
 
@@ -109,7 +109,7 @@ flowchart TB
 
 요청을 카메라에 넣으면 Library는 장치에 제출하기 전에 Buffer의 Fence 신호를 기다립니다. 장치에 제출한다는 것은 요청을 카메라 장치에 넘겨 촬영에 쓰게 하는 일입니다.
 
-pipeline handler는 장치 종류마다 다른 처리를 맡는 Library의 담당자입니다. pipeline handler는 이 대기에 `300ms`를 적용합니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Library의 담당자입니다. Pipeline Handler는 이 대기에 `300ms`를 적용합니다.
 
 정상이라면 제한 시간 안에 모든 신호가 도착하고, 요청은 장치에 제출할 대상이 됩니다.
 

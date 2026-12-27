@@ -1,0 +1,66 @@
+{
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "base": "3a01308d64a823cc23ea390a96da7e504cd40758",
+  "build_id": "776c15457a566560f91a0fe0406333319a55a5b83f60efadf1793dddd3230fdc",
+  "inputs": {
+    "parent": "8255181d5101afd6f481e5b66891becc72d8c10feb01d3e265946738349b7805",
+    "common": "9142b416ec157404326ab65dfcf1d4717626156cae479c45c6a0afe3989b890e",
+    "project": "45344d081ec117472f4cb29a2952836ad55b4d2d93454b5ad98f5779dddac81e"
+  },
+  "terms": 263,
+  "added": [
+    "ActiveFormat",
+    "CameraConfigured",
+    "CameraRunning",
+    "CameraStopping",
+    "ControlList",
+    "DelayedControls",
+    "FrameCancelled",
+    "FrameError",
+    "FrameStartup",
+    "FrameSuccess",
+    "GlobalConfiguration",
+    "LIBCAMERA_LOG_LEVELS",
+    "MEDIA_LNK_FL_ENABLED",
+    "NV12",
+    "REGISTER_PIPELINE_HANDLER",
+    "RequestCancelled",
+    "RequestComplete",
+    "ReuseBuffers",
+    "ScalerCropMaximum",
+    "SensorTimestamp",
+    "StreamConfiguration",
+    "SystemDevices",
+    "V4L2_COLORSPACE_DEFAULT",
+    "XDG_CONFIG_HOME",
+    "YUYV"
+  ],
+  "human_review": "pending",
+  "generator": "TTolsun/camera-hal-sdd-generator#551",
+  "generator_revision": "1b55c2f2903d79a826da35a4381782b362b3aa3d",
+  "command": "python -m sdd.term_edition BASE/docs OUTPUT examples/libcamera/sdd.yaml",
+  "topics": {
+    "Operation": 52,
+    "Camera": 76,
+    "Linux": 24,
+    "Cpp": 21,
+    "Image": 28,
+    "Sensor": 14,
+    "Error": 16,
+    "Memory": 21,
+    "Concurrency": 11
+  },
+  "candidate_review": {
+    "add": 25,
+    "alias": 8,
+    "code": 31,
+    "product": 13,
+    "exclude": 5
+  },
+  "review": {
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "scope": "Candidate source windows, reader context, bilingual definitions and terminology. No full upstream or private HAL review."
+  }
+}

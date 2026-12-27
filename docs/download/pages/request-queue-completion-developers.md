@@ -7,15 +7,15 @@
 <details open>
 <summary>이 문서의 용어: Buffer, UVC, Request, Thread 외 5개</summary>
 
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
+- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
-- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 Thread에서 일합니다.
+- **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
-- **FrameMetadata**: 완료 상태, 순번, 시각, plane별 사용 Byte를 담는 정보입니다.
-- **Event loop**: Thread가 도착한 이벤트와 Message를 차례로 꺼내 처리하는 반복 작업입니다. 이 반복이 돌지 않으면 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않습니다.
-- **Fence**: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 Object입니다.
+- **FrameMetadata**: FrameMetadata에는 Buffer의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 Frame이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **Event Loop**: Event Loop는 Thread에 도착한 Event와 Message를 반복해서 꺼내 처리합니다. Event Loop가 돌지 않는 동안에는 그 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않으므로 종료 순서를 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났다는 준비 신호를 File Descriptor로 감싼 Object입니다. Request::addBuffer()가 기존 Fence 때문에 -EEXIST를 반환할 수 있으므로, Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -33,9 +33,9 @@ Camera::queueRequest()가 Buffer 없는 요청을 거절하면 그 요청은 대
 
 앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 Buffer 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 요청이고 B는 나중에 접수된 요청이며 각각 Buffer가 하나입니다.
 
-Request는 Stream별 Buffer와 촬영 설정인 control을 묶고 결과 정보인 metadata를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 control만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
+Request는 Stream별 Buffer와 촬영 설정인 Control을 묶고 결과 정보인 Metadata를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 Control만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, 요청이 다른 카메라에 속하거나 Pending이 아닌 경우, control 목록이 유효하지 않거나 Buffer가 없거나 비활성 Stream을 쓰는 경우에는 접수가 거절됩니다.
+Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, 요청이 다른 카메라에 속하거나 Pending이 아닌 경우, Control 목록이 유효하지 않거나 Buffer가 없거나 비활성 Stream을 쓰는 경우에는 접수가 거절됩니다.
 
 ## Buffer 완료와 순서대로 발신되는 Request 완료
 
@@ -93,7 +93,7 @@ flowchart TB
 
 공통 Pipeline의 기본 장치 요청 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 Buffer 수 4는 별도 자원입니다. 시작할 때 설정된 수를 기준으로 V4L2 Buffer 가져오기를 준비하므로 이 한도가 실제 장치에 요청 32개를 등록할 수 있다는 뜻은 아닙니다.
 
-PipelineHandlerUVC::queueRequestDevice는 Stream Buffer를 찾고 control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 Cache Slot이 없거나 control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
+PipelineHandlerUVC::queueRequestDevice는 Stream Buffer를 찾고 Control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 Cache Slot이 없거나 Control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
 
 이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 Buffer를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 요청과 다르며 앞 요청이 Pending이면 Request 완료 신호 발신은 기다립니다.
 
@@ -103,7 +103,7 @@ UVC는 video\_의 bufferReady 신호를 UVCCameraData::imageBufferReady에 연�
 
 ```mermaid
 flowchart TB
-  v1["시도 · Buffer 등록 시도 · UVC가 Buffer와 control을 확인하고 queueBuffer로 등록을 시도합니다."]
+  v1["시도 · Buffer 등록 시도 · UVC가 Buffer와 Control을 확인하고 queueBuffer로 등록을 시도합니다."]
   v2["성공 · 장치 등록 성공 · VIDIOC_QBUF가 성공하면 장치가 Buffer를 보유하고 완료를 기다립니다."]
   v1 --> v2
   v3["실패 · 오류 전파와 취소 · Slot 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 Pipeline에 반환됩니다. 남은 Buffer를 취소하고 요청을 완료 처리합니다. 앞선 요청이 Pending이면 완료 신호 발신은 기다립니다."]
@@ -124,7 +124,7 @@ FrameStartup은 Capture는 성공했지만 영상 품질이 사용에 적합하�
 
 Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 요청 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 FrameMetadata::sequence는 Stream의 Frame 번호이므로 서로 같은 번호로 가정하지 마세요.
 
-완료 신호는 CameraManager Thread에서 발신됩니다. Object Slot의 기본 연결은 같은 Thread에서는 동기식이고 다른 Thread에서는 수신 Object의 Event loop에서 비동기식이며, 직접 연결이나 일반 Function 연결도 실제 연결 방식을 확인해야 합니다.
+완료 신호는 CameraManager Thread에서 발신됩니다. Object Slot의 기본 연결은 같은 Thread에서는 동기식이고 다른 Thread에서는 수신 Object의 Event Loop에서 비동기식이며, 직접 연결이나 일반 Function 연결도 실제 연결 방식을 확인해야 합니다.
 
 진단을 추가한다면 발신 지점과 Callback 지점에서 각각 사건 종류, cookie, 요청 순번, Thread와 관찰 시각을 기록하세요. 비동기 전달에 쓰이는 Pointer는 수신까지 유효해야 하고 CameraManager Thread의 Callback은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 Pipeline은 해당 요청에 접근하면 안 됩니다.
 

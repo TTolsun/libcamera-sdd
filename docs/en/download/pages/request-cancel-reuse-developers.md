@@ -10,10 +10,10 @@ Different code handles cancellation for requests already queued to the device an
 <summary>Terms in this document: UVC, Request, EACCES, Thread, and 1 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 

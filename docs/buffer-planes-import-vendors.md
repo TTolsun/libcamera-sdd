@@ -2,14 +2,14 @@
 
 UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 생각해 보겠습니다. 영상 한 장을 담을 Buffer를 누가 공급하고 언제 회수할지에 따라 시험과 장애 대응이 달라집니다.
 
-같은 두 plane Buffer라도 장치 Format이 plane 하나를 요구하면 중간에 틈이 있을 때 Queue 등록이 거절됩니다. 장치 Format이 두 plane을 요구하면 연속성 검사를 통과할 수 있지만 plane 시작 위치가 전달되지는 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.
+같은 두 Plane Buffer라도 장치 Format이 Plane 하나를 요구하면 중간에 틈이 있을 때 Queue 등록이 거절됩니다. 장치 Format이 두 Plane을 요구하면 연속성 검사를 통과할 수 있지만 Plane 시작 위치가 전달되지는 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.
 
 **UVC 카메라 설정이 성공한 뒤 첫 Frame을 기다리려면 무엇이 필요한가요?**
 
 [카메라 발견부터 촬영 시작까지 · 촬영 시작](index.md#fig-discovery) · [Queue 등록에 필요한 Buffer 확보와 Stream 시작](#fig-vendor-first-frame)
 {: .chapter-route}
 
-[plane 수에 따른 Queue 검사와 Index 반환](buffer-planes-import-developers.md#dev-queue-index)
+[Plane 수에 따른 Queue 검사와 Index 반환](buffer-planes-import-developers.md#dev-queue-index)
 
 ## 첫 Frame 대기의 성립 조건과 Buffer 책임 {#vendor-first-frame}
 
@@ -21,11 +21,11 @@ UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 �
 
 설정의 성공은 Format과 크기, Buffer 개수가 정해졌다는 뜻입니다. 영상을 담을 Memory가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 Frame이 도착하지 않을 수 있습니다.
 
-StreamConfiguration은 Buffer 개수인 bufferCount와 한 줄의 Byte 간격인 stride, Frame 크기인 frameSize를 담습니다. 실제 Memory는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 plane에는 Memory 번호 fd, 시작 위치 offset, 구간 길이 length가 있습니다.
+StreamConfiguration은 Buffer 개수인 bufferCount와 한 줄의 Byte 간격인 Stride, Frame 크기인 frameSize를 담습니다. 실제 Memory는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 Plane에는 Memory 번호 fd, 시작 위치 Offset, 구간 길이 length가 있습니다.
 
 ### UVC의 Slot 준비, Stream 시작, Queue 등록 {#vendor-first-frame-part-2}
 
-UVC 카메라는 `UVC handler`가 맡습니다. handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 Library입니다.
+UVC 카메라는 `UVC handler`가 맡습니다. Handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 Library입니다.
 
 첫 Frame을 기다리려면 다음 세 단계가 차례로 성공해야 합니다.
 
@@ -45,9 +45,9 @@ Buffer를 확보하고 가져오기 Slot 준비와 Stream 시작을 성공해야
 flowchart TB
   v1["응용 · 설정 적용"]
   v2["Buffer 공급자 · Buffer 확보"]
-  v3["UVC handler · 가져오기 Slot 준비"]
+  v3["UVC Handler · 가져오기 Slot 준비"]
   v4["video 장치 · Stream 시작"]
-  v5["UVC handler · fd 전달과 Queue 등록"]
+  v5["UVC Handler · fd 전달과 Queue 등록"]
   v1 -->|"Format 확정"| v2
   v1 -->|"설정 성공"| v3
   v3 -->|"성공"| v4
@@ -57,7 +57,7 @@ flowchart TB
 
 ### 단계별 반환값과 오류 로그 {#vendor-first-frame-part-3}
 
-요청은 Capture에 사용할 Buffer와 제어 값을 담은 작업 단위입니다. 응용은 `Camera::queueRequest`로 요청을 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 요청을 handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
+요청은 Capture에 사용할 Buffer와 제어 값을 담은 작업 단위입니다. 응용은 `Camera::queueRequest`로 요청을 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 요청을 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
 
 공급사에는 할당, 가져오기, 시작, Queue 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 Frame을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
@@ -69,60 +69,60 @@ flowchart TB
 2. 삭제 주체를 정합니다. 할당기가 만든 Buffer는 응용이 소유합니다. Queue에 등록되어 아직 완료되지 않은 Buffer는 삭제하지 않아야 합니다. 할당기의 해제 Function `free`는 Buffer가 사용 중인지 검사하지 않기 때문에 응용이 직접 지켜야 합니다.
 3. 외부 Buffer의 회수 주체를 정합니다. 이 내용은 공급 측 계약에 명시해야 합니다.
 
-## 장치가 수용할 수 있는 plane 배치 {#vendor-plane-layout}
+## 장치가 수용할 수 있는 Plane 배치 {#vendor-plane-layout}
 
-이 절은 Buffer의 plane 배치를 장치가 받을 수 있는지 판단하는 방법을 설명합니다.
+이 절은 Buffer의 Plane 배치를 장치가 받을 수 있는지 판단하는 방법을 설명합니다.
 
-### 첫 offset, 누적 길이, 공유 Memory의 연속성 조건 {#vendor-plane-layout-part-1}
+### 첫 Offset, 누적 길이, 공유 Memory의 연속성 조건 {#vendor-plane-layout-part-1}
 
-여러 plane은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 plane은 Pixel Format의 색 성분에 대응합니다. 장치 Format이 요구하는 V4L2 plane 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 Interface입니다.
+여러 Plane은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 Plane은 Pixel Format의 색 성분에 대응합니다. 장치 Format이 요구하는 V4L2 Plane 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 Interface입니다.
 
 아래 표는 밝기 성분 plane(0)과 색 차이 성분 plane(1)을 가진 640×480 영상의 단순화한 예시입니다. `offset`은 시작 위치, `length`는 길이이며, 끝 위치는 둘을 더한 값입니다. 단위는 Byte입니다.
 
-| 배치 | plane | `fd` | `offset` | `length` | 끝 위치 |
+| 배치 | Plane | `fd` | `offset` | `length` | 끝 위치 |
 |---|---|---|---|---|---|
 | 붙은 배치 | 0 | 10 | 0 | 307200 | 307200 |
 | 붙은 배치 | 1 | 10 | 307200 | 153600 | 460800 |
 | 틈이 있는 배치 | 0 | 10 | 0 | 307200 | 307200 |
 | 틈이 있는 배치 | 1 | 10 | 311296 | 153600 | 464896 |
 
-연속으로 판정되려면 첫 offset이 0이고 이후 offset은 앞선 length의 누적합과 같아야 합니다. 모든 fd는 같거나 같은 Memory Object를 식별하는 inode가 같아야 합니다. 붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096 Byte가 비어 있어 비연속입니다. 판정은 Buffer에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.
+연속으로 판정되려면 첫 Offset이 0이고 이후 Offset은 앞선 length의 누적합과 같아야 합니다. 모든 fd는 같거나 같은 Memory Object를 식별하는 inode가 같아야 합니다. 붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096 Byte가 비어 있어 비연속입니다. 판정은 Buffer에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.
 
-### 같은 fd 안의 plane과 틈의 Memory 위치 {#fig-vendor-plane-layout}
+### 같은 fd 안의 Plane과 틈의 Memory 위치 {#fig-vendor-plane-layout}
 
-연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 Memory 위치 순서를 나타냅니다. plane 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.
+연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 Memory 위치 순서를 나타냅니다. Plane 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.
 
 ~~~mermaid
 flowchart TB
-  v1["plane 0 · offset 0"]
-  v2["틈 · offset 307200"]
-  v3["plane 1 · offset 311296"]
+  v1["Plane 0 · Offset 0"]
+  v2["틈 · Offset 307200"]
+  v3["Plane 1 · Offset 311296"]
   v1 -->|"Memory에서 인접"| v2
   v2 -->|"Memory에서 인접"| v3
 ~~~
 
-### V4L2 plane 수에 따른 검사와 offset 전달 한계 {#vendor-plane-layout-part-2}
+### V4L2 Plane 수에 따른 검사와 Offset 전달 한계 {#vendor-plane-layout-part-2}
 
-그다음 결과는 장치 Format의 V4L2 plane 수에 따라 달라집니다.
+그다음 결과는 장치 Format의 V4L2 Plane 수에 따라 달라집니다.
 
-- 장치 Format의 plane이 하나이면, 틈이 있는 두 plane Buffer는 Queue 검사에서 `-EINVAL`(잘못된 값이나 요청을 알리는 오류)로 거절됩니다.
-- 장치 Format의 plane이 둘이면, 개수가 같으므로 연속성 검사를 거치지 않습니다. 그러나 Queue 등록 코드는 장치에 `fd`만 넣고 `offset`은 전달하지 않습니다.
+- 장치 Format의 Plane이 하나이면, 틈이 있는 두 Plane Buffer는 Queue 검사에서 `-EINVAL`(잘못된 값이나 요청을 알리는 오류)로 거절됩니다.
+- 장치 Format의 Plane이 둘이면, 개수가 같으므로 연속성 검사를 거치지 않습니다. 그러나 Queue 등록 코드는 장치에 `fd`만 넣고 `offset`은 전달하지 않습니다.
 
-따라서 검사를 통과했다는 사실만으로 Driver(장치를 움직이는 Software)가 두 번째 plane의 위치를 올바르게 해석한다고 판단해서는 안 됩니다.
+따라서 검사를 통과했다는 사실만으로 Driver(장치를 움직이는 Software)가 두 번째 Plane의 위치를 올바르게 해석한다고 판단해서는 안 됩니다.
 
-### 공급사의 plane 값과 offset 지원 확인 {#vendor-plane-layout-part-3}
+### 공급사의 Plane 값과 Offset 지원 확인 {#vendor-plane-layout-part-3}
 
 공급사에는 다음 세 가지를 확인해 달라고 요청합니다.
 
-1. plane별 `fd`, `offset`, `length`의 실제 값
-2. 장치 Format의 plane 수
+1. Plane별 `fd`, `offset`, `length`의 실제 값
+2. 장치 Format의 Plane 수
 3. 0이 아닌 `offset`의 지원 여부
 
-장치 Format의 plane이 하나인데 Buffer에 틈이 있으면 Queue 등록이 거절됩니다. plane이 둘이면 0이 아닌 `offset`의 지원 여부까지 확인한 뒤에 판단합니다.
+장치 Format의 Plane이 하나인데 Buffer에 틈이 있으면 Queue 등록이 거절됩니다. Plane이 둘이면 0이 아닌 `offset`의 지원 여부까지 확인한 뒤에 판단합니다.
 
-## handler별 Buffer 요청 개수의 처리 {#vendor-buffer-count}
+## Handler별 Buffer 요청 개수의 처리 {#vendor-buffer-count}
 
-이 절은 요청한 Buffer 개수가 그대로 쓰이는지를 판단하는 기준을 설명합니다. 결과는 카메라를 맡는 handler에 따라 다릅니다.
+이 절은 요청한 Buffer 개수가 그대로 쓰이는지를 판단하는 기준을 설명합니다. 결과는 카메라를 맡는 Handler에 따라 다릅니다.
 
 ### RkISP1의 최소 4개 조건 {#vendor-buffer-count-part-1}
 
@@ -151,7 +151,7 @@ UVC 경로는 Stream 설정의 `bufferCount`를 그대로 사용합니다. 장�
 
 ### status별 유효 필드와 영상 처리 {#vendor-completion-metadata-part-1}
 
-Buffer에는 영상과 함께 완료 정보인 Metadata가 있습니다. `status`는 완료 상태, `sequence`는 Frame 순번, `timestamp`는 촬영 시각입니다. `bytesused`는 plane에서 데이터가 차지한 Byte 수입니다.
+Buffer에는 영상과 함께 완료 정보인 Metadata가 있습니다. `status`는 완료 상태, `sequence`는 Frame 순번, `timestamp`는 촬영 시각입니다. `bytesused`는 Plane에서 데이터가 차지한 Byte 수입니다.
 
 `status`를 가장 먼저 확인합니다. 아래 표에서 첫 열의 상태에 따라 둘째 열의 값만 믿을 수 있고, 셋째 열은 영상의 처리 방법입니다.
 
@@ -193,7 +193,7 @@ Cache는 장치의 Buffer 번호(Index)와 Memory의 연결, 그리고 사용 �
 | 가져오기: 기존 Cache 있음 | 기존 Cache와 `memoryType_`이 그대로 남습니다. | 기존 Cache를 만든 쪽이 해제해야 합니다. |
 | 가져오기: 개수 요청 실패 | Cache는 없고 `memoryType_`은 `DMABUF`입니다. | 재시도 조건을 정해야 합니다. |
 | Stream 시작 실패 | Cache를 해제하며 `memoryType_`은 되돌리지 않습니다. | 해제 요청의 실패 여부를 확인해야 합니다. |
-| Queue 등록 실패 (plane 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. Cache에서 잡은 Index는 반환되고 Cache는 유지됩니다. 공통 처리 코드가 요청을 취소합니다. | 응용은 `requestCompleted`를 받은 뒤에 Buffer를 회수해야 합니다. |
+| Queue 등록 실패 (Plane 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. Cache에서 잡은 Index는 반환되고 Cache는 유지됩니다. 공통 처리 코드가 요청을 취소합니다. | 응용은 `requestCompleted`를 받은 뒤에 Buffer를 회수해야 합니다. |
 | Stream 정지 실패 | Cache는 해제되지만 Queue에 남은 Buffer가 있으면 Queue 기록이 남습니다. 남은 Buffer의 `FrameCancelled` 완료 통지는 `streamOff`에서 발생하지 않습니다. | 완료 통지에 의존하지 않는 Buffer 회수 조건과 장치를 다시 열지 등의 복구 절차를 정해야 합니다. 장치를 다시 열면 복구된다고 전제해서는 안 됩니다. |
 
 ### 가져오기, 시작, Queue 등록, 정지의 실패별 잔존 상태 {#fig-vendor-failure-recovery}
@@ -215,7 +215,7 @@ flowchart TB
 
 ### Queue 등록 실패의 Buffer 및 Request 완료 통지 {#vendor-failure-recovery-part-2}
 
-Queue 등록 실패는 `Camera::queueRequest`의 반환값으로 알 수 없습니다. handler가 요청을 장치에 넣다가 오류를 반환하면, 모든 handler가 함께 쓰는 공통 처리 코드가 요청을 취소하고 다음 순서로 통지합니다.
+Queue 등록 실패는 `Camera::queueRequest`의 반환값으로 알 수 없습니다. Handler가 요청을 장치에 넣다가 오류를 반환하면, 모든 Handler가 함께 쓰는 공통 처리 코드가 요청을 취소하고 다음 순서로 통지합니다.
 
 1. 아직 완료되지 않은 Buffer를 취소 상태로 바꾸고, Buffer마다 Buffer 완료 통지인 `bufferCompleted`를 보냅니다.
 2. 요청의 상태를 `RequestCancelled`로 정합니다.
@@ -239,7 +239,7 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 
 다음 값을 실제 장치의 기록으로 요청합니다.
 
-1. plane별 `fd`, `offset`, `length`와 장치 Format의 plane 수
+1. Plane별 `fd`, `offset`, `length`와 장치 Format의 Plane 수
 2. 설정에 요청한 `bufferCount`, 조정된 개수, Driver의 확보 수
 3. 할당, 가져오기, 시작, Queue 등록, 정지의 반환값과 오류 로그
 4. 완료 Buffer의 `status`, `sequence`, `timestamp`, `bytesused`
@@ -254,7 +254,7 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 |---|---|
 | 해결할 문제 | 실패 지점마다 남는 상태를 나누어 확인하면 Cache 해제와 Buffer 회수를 누가 언제 해야 하는지 정할 수 있습니다. |
 | 적용 조건 | UVC 경로를 대상으로 하며, Buffer 공급자와 삭제 주체, 외부 Buffer의 회수 주체를 먼저 합의하셔야 합니다. |
-| 시작할 곳 | 공급 측에 `FrameBuffer`의 plane별 `fd`, `offset`, `length`와 장치 Format의 plane 수, 0이 아닌 `offset`의 지원 여부를 먼저 확인해 달라고 요청하시기 바랍니다. |
+| 시작할 곳 | 공급 측에 `FrameBuffer`의 Plane별 `fd`, `offset`, `length`와 장치 Format의 Plane 수, 0이 아닌 `offset`의 지원 여부를 먼저 확인해 달라고 요청하시기 바랍니다. |
 | 성공 기준 | 정상 경로에서는 완료 Buffer의 `status`가 `FrameSuccess`이고, Queue 등록 실패에서는 `requestCompleted`를 받은 뒤에 Buffer를 회수하는 것이 관찰되면 됩니다. |
 | 다음 확인 | 실패하면 할당, 가져오기, 시작, Queue 등록, 정지 가운데 어느 단계인지 반환값과 오류 로그로 구분해 달라고 공급사에 요청하시기 바랍니다. |
 

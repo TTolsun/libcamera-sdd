@@ -9,12 +9,12 @@ If device apply fails, the Stream of A may remain in activeStreams\_ of the Came
 <details open>
 <summary>Terms in this document: Request, Stream, API, pipeline handler, and 19 more</summary>
 
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **Stream**: An object representing one output through which the camera delivers video.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.

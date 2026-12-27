@@ -9,21 +9,21 @@ If no video appears after you reconfigure a camera path, first check the state a
 <details open>
 <summary>Terms in this document: color space, Format, pad, Kernel, and 11 more</summary>
 
-- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Competing Link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 

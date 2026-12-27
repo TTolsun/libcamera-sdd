@@ -10,27 +10,27 @@ Even after an application obtains a stream configuration candidate, the configur
 <summary>Terms in this document: RkISP1, Raw, Sensor, ISP, and 19 more</summary>
 
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **ISI channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
+- **ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
-- **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
+- **Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **vimc**: A virtual media driver used for testing without a physical camera.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).

@@ -5,14 +5,14 @@
 화면 장치가 아직 읽는 영상 Buffer를 카메라에 다시 넘겨야 하는 상황을 생각해 보세요. Fence는 앞선 작업이 끝났다는 준비 신호를 전달해 두 장치의 Buffer 사용을 맞춥니다.
 
 <details open>
-<summary>이 문서의 용어: Buffer, FrameBuffer, File descriptor, libcamera 외 4개</summary>
+<summary>이 문서의 용어: Buffer, FrameBuffer, File Descriptor, libcamera 외 4개</summary>
 
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
-- **FrameBuffer**: Frame을 담는 plane 배치와 완료 Metadata를 함께 가지는 Object입니다.
-- **File descriptor**: 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 프로그램은 이 번호로 읽기, 쓰기, 잠금을 요청합니다.
+- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **FrameBuffer**: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **File Descriptor**: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **std::move**: Object를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
 - **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 
@@ -34,7 +34,7 @@ Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집�
 
 ### Buffer, Fence, fd의 책임 관계
 
-Buffer는 영상 데이터를 담는 Memory이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 File descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
+Buffer는 영상 데이터를 담는 Memory이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 File Descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
 
 ### 요청과 Buffer 등록의 관계
 
@@ -126,7 +126,7 @@ flowchart TB
 
 요청을 카메라에 넣으면 Library는 장치에 제출하기 전에 Buffer의 Fence 신호를 기다립니다. 장치에 제출한다는 것은 요청을 카메라 장치에 넘겨 촬영에 쓰게 하는 일입니다.
 
-pipeline handler는 장치 종류마다 다른 처리를 맡는 Library의 담당자입니다. pipeline handler는 이 대기에 `300ms`를 적용합니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Library의 담당자입니다. Pipeline Handler는 이 대기에 `300ms`를 적용합니다.
 
 정상이라면 제한 시간 안에 모든 신호가 도착하고, 요청은 장치에 제출할 대상이 됩니다.
 

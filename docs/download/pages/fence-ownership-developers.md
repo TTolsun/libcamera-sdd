@@ -5,15 +5,15 @@
 같은 Buffer를 다시 등록했는데 Fence가 남아 있어 요청이 거절되는 장면에서 시작합니다. Fence는 앞선 작업의 완료를 알리는 준비 신호이며, 등록 결과에 따라 호출자와 Buffer 중 한쪽이 그 정리 책임을 가집니다.
 
 <details open>
-<summary>이 문서의 용어: Buffer, Request, EEXIST, File descriptor 외 6개</summary>
+<summary>이 문서의 용어: Buffer, Request, EEXIST, File Descriptor 외 6개</summary>
 
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
-- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
+- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
-- **File descriptor**: 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 프로그램은 이 번호로 읽기, 쓰기, 잠금을 요청합니다.
+- **File Descriptor**: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
-- **FrameBuffer**: Frame을 담는 plane 배치와 완료 Metadata를 함께 가지는 Object입니다.
-- **Fence**: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 Object입니다.
+- **FrameBuffer**: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났다는 준비 신호를 File Descriptor로 감싼 Object입니다. Request::addBuffer()가 기존 Fence 때문에 -EEXIST를 반환할 수 있으므로, Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 Object입니다.
 - **std::unique_ptr**: Object 하나를 단독으로 소유하는 C++ 스마트 Pointer입니다.
@@ -22,7 +22,7 @@
 
 </details>
 
-Request::addBuffer()가 기존 Fence를 발견해 -EEXIST를 반환하면 새로 전달한 이름 있는 Fence는 호출자에게 남지만, 검사를 통과하고 유효한 Fence를 넘기면 Buffer로 이동합니다. 실패 경로에서 이동 여부를 확인하지 않으면 호출자가 남은 Fence를 정리하지 못해 File descriptor가 누출될 수 있습니다.
+Request::addBuffer()가 기존 Fence를 발견해 -EEXIST를 반환하면 새로 전달한 이름 있는 Fence는 호출자에게 남지만, 검사를 통과하고 유효한 Fence를 넘기면 Buffer로 이동합니다. 실패 경로에서 이동 여부를 확인하지 않으면 호출자가 남은 Fence를 정리하지 못해 File Descriptor가 누출될 수 있습니다.
 
 **Fence 대기가 만료되면 요청은 언제 취소 상태로 확정되나요?**
 
@@ -32,7 +32,7 @@ Request::addBuffer()가 기존 Fence를 발견해 -EEXIST를 반환하면 새로
 
 ## Fence를 둘러싼 Object와 정상 흐름
 
-libcamera에서 FrameBuffer는 영상 Buffer를, Request는 Stream별 Buffer와 제어 값을 담는 촬영 요청을 나타냅니다. Stream은 영상 출력 하나이며, Application은 Buffer에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 pipeline handler는 Fence 준비가 성공한 요청을 장치에 제출하고, 대기 시간이 만료되어 취소된 요청은 장치에 제출하지 않고 완료합니다.
+libcamera에서 FrameBuffer는 영상 Buffer를, Request는 Stream별 Buffer와 제어 값을 담는 촬영 요청을 나타냅니다. Stream은 영상 출력 하나이며, Application은 Buffer에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 요청을 장치에 제출하고, 대기 시간이 만료되어 취소된 요청은 장치에 제출하지 않고 완료합니다.
 
 정상 동작의 순서는 다음과 같습니다.
 
@@ -58,7 +58,7 @@ libcamera에서 FrameBuffer는 영상 Buffer를, Request는 Stream별 Buffer와 
 남은 Fence를 검사하는 이유는 코드 주석에 적혀 있듯이 오래된 Fence를 기다리지 않기 위해서입니다. 거절한 경우에는 `bufferMap_`, `pending_`, Fence가 바뀌지 않습니다.
 
 ```
-stream이 null이면 EINVAL로 거절
+Stream이 null이면 EINVAL로 거절
 Buffer에 Fence가 남았으면 EEXIST로 거절
 같은 Stream이 등록돼 있으면 EEXIST로 거절
 Buffer를 요청에 등록
@@ -84,7 +84,7 @@ flowchart TB
   v4["Request · Buffer 등록"]
   v5["FrameBuffer · Fence 소유와 0 반환"]
   v6["Request · 이동 없이 0 반환"]
-  v1 -->|"stream 없음"| v2
+  v1 -->|"Stream 없음"| v2
   v1 -->|"기존 항목 있음"| v3
   v1 -->|"검사 통과"| v4
   v4 -->|"isValid 참"| v5
@@ -105,7 +105,7 @@ null이거나 무효인 Fence를 넘겨도 `0`을 받을 수 있습니다. 이�
 
 ## Fence 감시와 요청 타이머
 
-`PipelineHandler`는 pipeline handler의 기반 Class입니다. 이 Class의 `queueRequest()`는 요청을 대기열 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 요청을 장치에 넘길 준비가 되도록 Fence 대기를 설정하는 Function입니다.
+`PipelineHandler`는 Pipeline Handler의 기반 Class입니다. 이 Class의 `queueRequest()`는 요청을 대기열 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 요청을 장치에 넘길 준비가 되도록 Fence 대기를 설정하는 Function입니다.
 
 ### 감시자와 타이머의 생성
 
@@ -113,7 +113,7 @@ null이거나 무효인 Fence를 넘겨도 `0`을 받을 수 있습니다. 이�
 2. 감시자가 없으면 준비 상태 `prepared_`를 켜고, 준비가 끝났음을 알리는 `prepared` 신호를 바로 내보냅니다. 이때 시간 값은 쓰이지 않습니다.
 3. 감시자가 있고 시간 값이 `0ms`가 아니면 정해 둔 시간이 지나면 알려 주는 `Timer`를 시작합니다.
 
-`prepare()`는 신호를 기다리며 호출 Thread(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 Constructor가 아닌 `prepare()`에서 만드는 이유는 pipeline handler Thread에 묶기 위해서입니다.
+`prepare()`는 신호를 기다리며 호출 Thread(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 Constructor가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler Thread에 묶기 위해서입니다.
 
 ```
 요청을 대기열에 추가
@@ -256,7 +256,7 @@ Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 | 신호 | `notifierActivated()` | 없음 | Library가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | Buffer | Application이 회수합니다. |
 
-Fence를 만들 때 File descriptor의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 Buffer로 이동하며 Fence Object 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 File Descriptor의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 Buffer로 이동하며 Fence Object 자체는 복사하거나 이동하지 않습니다.
 
 ## <a id="d1-dev-fence-test"></a>Fence 시험 코드의 검사 범위
 

@@ -9,12 +9,12 @@ Imagine needing to return an image buffer to the camera while the display device
 <details open>
 <summary>Terms in this document: Buffer, FrameBuffer, File descriptor, libcamera, and 4 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 

@@ -9,27 +9,27 @@ If configuration fails after a path has been found, examine the search result an
 <details open>
 <summary>Terms in this document: media link, Format, Sensor, pad, and 18 more</summary>
 
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
-- **video node**: A V4L2 device node that a program opens to exchange video data.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **Video Node**: A V4L2 device node that a program opens to exchange video data.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).

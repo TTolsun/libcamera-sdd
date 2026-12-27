@@ -57,34 +57,34 @@ libcamera is an open-source library for managing complex cameras on Linux, Andro
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
+- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **CameraConfiguration**: An object that holds stream configurations in order and validates them together.
-- **Stream**: An object representing one output through which the camera delivers video.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
+- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
@@ -670,143 +670,216 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cache) · [D](#d2-term-d-phy) · [E](#d2-term-eacces) · [F](#d2-term-facing) · [G](#d2-term-범용-handler) · [H](#d2-term-hal) · [I](#d2-term-id) · [K](#d2-term-커널) · [L](#d2-term-lc-compliance) · [M](#d2-term-매크로) · [N](#d2-term-ndebug) · [O](#d2-term-object) · [P](#d2-term-packing) · [Q](#d2-term-qbuf) · [R](#d2-term-raw) · [S](#d2-term-s_fmt) · [T](#d2-term-스레드) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [Y](#d2-term-yuv)
+Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cache) · [D](#d2-term-d-phy) · [E](#d2-term-eacces) · [F](#d2-term-facing) · [G](#d2-term-범용-handler) · [H](#d2-term-hal) · [I](#d2-term-id) · [K](#d2-term-커널) · [L](#d2-term-lc-compliance) · [M](#d2-term-매크로) · [N](#d2-term-ndebug) · [O](#d2-term-object) · [P](#d2-term-packing) · [Q](#d2-term-qbuf) · [R](#d2-term-raw) · [S](#d2-term-s_fmt) · [T](#d2-term-스레드) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [X](#d2-term-xdg_config_home) · [Y](#d2-term-yuv)
 
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
-- <a id="d2-term-active-route"></a>**active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- <a id="d2-term-active-route"></a>**Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- <a id="d2-term-activeformat"></a>**ActiveFormat**: This option makes a V4L2 Subdevice Format query or update target the active state. It reads or changes the active Format instead of the trial state selected by TryFormat.  
+  Related · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)  
+  Code · `V4L2Subdevice::setFormat`
 - <a id="d2-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
 - <a id="d2-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d2-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
-- <a id="d2-term-analog-crop"></a>**analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
-- <a id="d2-term-android-프레임워크"></a>**Android framework**: The system code that sits between apps and the HAL on Android. It asks the HAL to list and open cameras, and receives state changes through callbacks.
+- <a id="d2-term-analog-crop"></a>**Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- <a id="d2-term-android-프레임워크"></a>**Android Framework**: The system code that sits between apps and the HAL on Android. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - <a id="d2-term-api"></a>**API**: A defined interface through which a program requests and uses the functions of other software.
 - <a id="d2-term-application"></a>**Application**: A program that performs tasks for a user. A camera application can capture or process images.
 - <a id="d2-term-argument"></a>**Argument**: A value passed to a function when it is called.
-- <a id="d2-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.
-- <a id="d2-term-bayer-pattern"></a>**Bayer pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
+- <a id="d2-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.  
+  Related · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)
+- <a id="d2-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - <a id="d2-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
-- <a id="d2-term-binning"></a>**binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- <a id="d2-term-bit-depth"></a>**bit depth**: The number of bits used to represent one pixel value.
-- <a id="d2-term-bridge"></a>**bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained.
-- <a id="d2-term-버퍼"></a>**Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- <a id="d2-term-buffer-cache"></a>**buffer cache**: A data structure that records the association between a V4L2 buffer index and a dmabuf, and whether it is in use.
+- <a id="d2-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- <a id="d2-term-bit-depth"></a>**Bit Depth**: The number of bits used to represent one pixel value.
+- <a id="d2-term-bridge"></a>**Bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained.
+- <a id="d2-term-버퍼"></a>**Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.  
+  Related · [FrameBuffer](#d2-term-framebuffer) · [Fence](#d2-term-fence)  
+  Code · `FrameBufferAllocator::allocate`
+- <a id="d2-term-buffer-cache"></a>**Buffer Cache**: A data structure that records the association between a V4L2 buffer index and a dmabuf, and whether it is in use.
 - <a id="d2-term-buffercount"></a>**bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d2-term-byte"></a>**Byte**: A unit used to express data size or position. In a buffer, a plane's starting position or length can be expressed in bytes.
 - <a id="d2-term-cache"></a>**Cache**: A place where information is kept for convenient reuse or lookup. A Buffer Cache records the dmabuf and usage status associated with each device buffer index.
 - <a id="d2-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
-- <a id="d2-term-camera-list-snapshot"></a>**Camera list (snapshot)**: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
-- <a id="d2-term-cameraconfiguration"></a>**CameraConfiguration**: An object that holds stream configurations in order and validates them together.
-- <a id="d2-term-cameramanager"></a>**CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- <a id="d2-term-camera-list-snapshot"></a>**Camera List (Snapshot)**: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
+- <a id="d2-term-cameraconfiguration"></a>**CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.  
+  Related · [StreamConfiguration](#d2-term-streamconfiguration) · [CameraConfigured](#d2-term-cameraconfigured)  
+  Code · `CameraConfiguration::validate`
+- <a id="d2-term-cameraconfigured"></a>**CameraConfigured**: This internal state indicates that the Camera is configured and can be started. start proceeds from this state, and the Camera returns to it after stopping from the running state.  
+  Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfiguration](#d2-term-cameraconfiguration)  
+  Code · `Camera::start`
+- <a id="d2-term-cameramanager"></a>**CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.  
+  Related · [CameraSession](#d2-term-camerasession) · [Pipeline Handler](#d2-term-pipeline-handler)  
+  Code · `CameraManager::start`
+- <a id="d2-term-camerarunning"></a>**CameraRunning**: This internal state indicates that the Camera's Pipeline has started. The Camera enters it when the Pipeline starts successfully during start, and stop begins the stopping procedure.  
+  Related · [Capture](#d2-term-capture) · [Request](#d2-term-request)  
+  Code · `Camera::start`
 - <a id="d2-term-camerasensorhelper"></a>**CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- <a id="d2-term-camerasession"></a>**CameraSession**: The object that the `cam` program creates to select, acquire and configure one camera.
-- <a id="d2-term-candidate-path"></a>**candidate path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
+- <a id="d2-term-camerasession"></a>**CameraSession**: CameraSession is the Object in the cam program that selects, acquires, and configures one camera. Selection and acquisition can fail at different stages, so check the error Message to see which step failed.  
+  Related · [CameraManager](#d2-term-cameramanager) · [Request](#d2-term-request)  
+  Code · `CameraSession::start`
+- <a id="d2-term-camerastopping"></a>**CameraStopping**: This internal state indicates that a running Camera is being stopped. Once the Pipeline's stop operation finishes, the state changes to CameraConfigured.  
+  Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfigured](#d2-term-cameraconfigured)  
+  Code · `Camera::stop`
+- <a id="d2-term-candidate-path"></a>**Candidate Path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
 - <a id="d2-term-capture"></a>**Capture**: The act of receiving image data from a camera or similar device.
 - <a id="d2-term-channel"></a>**Channel**: A path or unit used to distinguish, transmit, or process data.
 - <a id="d2-term-class"></a>**Class**: A program construct that defines the data and behavior of objects.
-- <a id="d2-term-color-space"></a>**color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
-- <a id="d2-term-경쟁-링크"></a>**Competing link**: Other links that are connected to devices on the path to be used but are not used by that path. Some devices cannot enable several links together, so these links must be disabled first.
+- <a id="d2-term-color-space"></a>**Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- <a id="d2-term-경쟁-링크"></a>**Competing Link**: Other links that are connected to devices on the path to be used but are not used by that path. Some devices cannot enable several links together, so these links must be disabled first.
 - <a id="d2-term-constant"></a>**Constant**: A value used as fixed data that does not change.
 - <a id="d2-term-constructor"></a>**Constructor**: A special function used to initialize an object when it is created.
 - <a id="d2-term-control"></a>**Control**: A value used to represent or adjust camera behavior or capture settings.
+- <a id="d2-term-controllist"></a>**ControlList**: This list associates Controls exposed by an object with their values. For a Request, use Controls supported by its Camera; adding unsupported entries results in undefined behavior.  
+  Related · [Control](#d2-term-control) · [Request](#d2-term-request)  
+  Code · `Request::controls`
 - <a id="d2-term-cpu"></a>**CPU**: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context IPA is needed only on platforms where the host CPU controls the image signal processor (ISP).
-- <a id="d2-term-crossbar"></a>**crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- <a id="d2-term-crossbar"></a>**Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - <a id="d2-term-csc"></a>**CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d2-term-csi"></a>**CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
 - <a id="d2-term-d-phy"></a>**D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - <a id="d2-term-deadlock"></a>**Deadlock**: A state in which two or more execution flows each wait for the other's work to finish and cannot proceed.
 - <a id="d2-term-debug"></a>**DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
-- <a id="d2-term-전용-handler"></a>**Dedicated handler**: A pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
-- <a id="d2-term-deferred-deletion"></a>**Deferred deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
-- <a id="d2-term-의존-노드"></a>**Dependency node**: A device node that must be ready before a media device is used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
+- <a id="d2-term-전용-handler"></a>**Dedicated Handler**: A pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
+- <a id="d2-term-deferred-deletion"></a>**Deferred Deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
+- <a id="d2-term-delayedcontrols"></a>**DelayedControls**: This Class helps handle Sensor Controls whose effects are delayed. It considers control delays and Frame starts when managing the relationship between settings and Frames.  
+  Related · [Control](#d2-term-control) · [Frame](#d2-term-frame)  
+  Code · `DelayedControls`
+- <a id="d2-term-의존-노드"></a>**Dependency Node**: A device node that must be ready before a media device is used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
 - <a id="d2-term-descriptor"></a>**Descriptor**: A value or structure used to describe an object or resource, or to refer to a resource.
 - <a id="d2-term-destructor"></a>**Destructor**: A special function used for cleanup when an object's lifetime ends.
-- <a id="d2-term-device-lock"></a>**Device lock**: A lock taken while a camera is in use to prevent other libcamera processes from using it. It is effective among participants that follow the same scheme.
-- <a id="d2-term-device-node"></a>**Device node**: A device access point provided by the operating system so that an entity can be opened and used.
+- <a id="d2-term-device-lock"></a>**Device Lock**: A lock taken while a camera is in use to prevent other libcamera processes from using it. It is effective among participants that follow the same scheme.
+- <a id="d2-term-device-node"></a>**Device Node**: A device access point provided by the operating system so that an entity can be opened and used.
 - <a id="d2-term-devicematch"></a>**DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
-- <a id="d2-term-dewarper"></a>**dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- <a id="d2-term-digital-crop"></a>**digital crop**: Cropping a region again from the downscaled image data.
-- <a id="d2-term-dmabuf"></a>**dmabuf**: A Linux buffer object that shares the same memory between devices and processes through a file descriptor.
+- <a id="d2-term-dewarper"></a>**Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- <a id="d2-term-digital-crop"></a>**Digital Crop**: Digital Crop selects a portion of image data.
+- <a id="d2-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
+  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [File Descriptor](#d2-term-파일-디스크립터)  
+  Code · `FrameBuffer::Plane`
 - <a id="d2-term-driver"></a>**Driver**: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with drivers to exchange data with video devices.
 - <a id="d2-term-dw100"></a>**DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
-- <a id="d2-term-eacces"></a>**EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- <a id="d2-term-eacces"></a>**EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.  
+  Related · [ENODEV](#d2-term-enodev) · [CameraRunning](#d2-term-camerarunning)  
+  Code · `Camera::queueRequest`
 - <a id="d2-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - <a id="d2-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d2-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- <a id="d2-term-enodev"></a>**ENODEV**: A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- <a id="d2-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
+  Related · [EACCES](#d2-term-eacces) · [Hotplug](#d2-term-hotplug)  
+  Code · `Camera::queueRequest`
 - <a id="d2-term-enoent"></a>**ENOENT**: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free index.
 - <a id="d2-term-enolink"></a>**ENOLINK**: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.
 - <a id="d2-term-enomem"></a>**ENOMEM**: An error code indicating that the required memory or buffers could not be obtained.
-- <a id="d2-term-환경-변수"></a>**Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- <a id="d2-term-환경-변수"></a>**Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - <a id="d2-term-eshutdown"></a>**ESHUTDOWN**: An error code indicating that an operation was requested on a target that is stopping.
 - <a id="d2-term-eusers"></a>**EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
-- <a id="d2-term-이벤트-루프"></a>**Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
+- <a id="d2-term-이벤트-루프"></a>**Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.  
+  Related · [Thread](#d2-term-스레드) · [Deferred Deletion](#d2-term-deferred-deletion)  
+  Code · `Thread::exec`
 - <a id="d2-term-eventfd"></a>**eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a stand-in for a fence.
-- <a id="d2-term-exdev"></a>**EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
-- <a id="d2-term-종료-코드"></a>**Exit code**: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
-- <a id="d2-term-export"></a>**export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
+- <a id="d2-term-exdev"></a>**EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.  
+  Related · [Request](#d2-term-request) · [EACCES](#d2-term-eacces)  
+  Code · `Camera::queueRequest`
+- <a id="d2-term-종료-코드"></a>**Exit Code**: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
+- <a id="d2-term-export"></a>**Export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - <a id="d2-term-external"></a>**EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - <a id="d2-term-factory"></a>**Factory**: An object responsible for creating other objects. In libcamera, registered factories are used to create Pipeline Handlers for devices.
-- <a id="d2-term-factory-registration"></a>**Factory registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
-- <a id="d2-term-fence"></a>**Fence**: An object that wraps, as an fd, the ready signal announcing that the preceding work has finished.
-- <a id="d2-term-화각"></a>**Field of view**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor makes this extent narrower.
-- <a id="d2-term-파일-디스크립터"></a>**File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- <a id="d2-term-factory-registration"></a>**Factory Registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
+- <a id="d2-term-fence"></a>**Fence**: A Fence is an Object that wraps a File Descriptor carrying a signal that earlier work has finished. Request::addBuffer() can return -EEXIST when a Fence is already present, so check for one before registering the Buffer again.  
+  Related · [ReuseBuffers](#d2-term-reusebuffers) · [FrameBuffer](#d2-term-framebuffer)  
+  Code · `Request::addBuffer`
+- <a id="d2-term-화각"></a>**Field of View**: Field of View is the extent of the scene a camera captures at one time. The same output size can cover a different area of the scene if a different part of the Sensor is read, so do not judge the captured view by Resolution alone.  
+  Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)  
+  Code · `SensorConfiguration`
+- <a id="d2-term-파일-디스크립터"></a>**File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.  
+  Related · [DMA-BUF](#d2-term-dmabuf) · [Fence](#d2-term-fence)  
+  Code · `UniqueFD`
 - <a id="d2-term-flag"></a>**Flag**: A value or indicator that represents a state or selection.
-- <a id="d2-term-flip"></a>**flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- <a id="d2-term-flip"></a>**Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - <a id="d2-term-형식"></a>**Format**: The size and data representation that must match when devices exchange images. The formats of two connected pads must match before images can flow between them.
 - <a id="d2-term-포매터"></a>**Formatter**: A device that adjusts the format of pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - <a id="d2-term-fourcc"></a>**FourCC**: A code that identifies a pixel format with four characters.
 - <a id="d2-term-frame"></a>**Frame**: A single image captured by a camera. A sequence of frames forms video.
-- <a id="d2-term-frame-completion"></a>**Frame completion**: The state in which one requested image has finished processing and has been returned to the program.
-- <a id="d2-term-frame-length"></a>**frame length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
+- <a id="d2-term-frame-completion"></a>**Frame Completion**: The state in which one requested image has finished processing and has been returned to the program.
+- <a id="d2-term-frame-length"></a>**Frame Length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
 - <a id="d2-term-frame-rate"></a>**Frame Rate**: The number of frames captured or delivered per second.
-- <a id="d2-term-framebuffer"></a>**FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
-- <a id="d2-term-framebuffer-plane"></a>**FrameBuffer::Plane**: Static information describing the memory region for one frame plane. It consists of a dmabuf file descriptor (fd), a byte offset from the start of the dmabuf, and the region's byte length. Multiple planes may share a dmabuf, but they must have different offsets and their regions, defined by offset and length, must not overlap.
+- <a id="d2-term-framebuffer"></a>**FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.  
+  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata) · [Fence](#d2-term-fence)  
+  Code · `FrameBuffer::planes`
+- <a id="d2-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset, and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets and Lengths must not overlap.  
+  Related · [FrameMetadata::Plane](#d2-term-framemetadata-plane) · [DMA-BUF](#d2-term-dmabuf)  
+  Code · `FrameBuffer::planes`
 - <a id="d2-term-framebufferallocator"></a>**FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- <a id="d2-term-framemetadata"></a>**FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
-- <a id="d2-term-framemetadata-plane"></a>**FrameMetadata::Plane**: Dynamic metadata for each plane of a frame. bytesused is the number of bytes occupied by the plane's data, including line padding. It may vary between frames for compressed formats; for uncompressed formats it is constant but may be smaller than the FrameBuffer size. FrameBuffer::Plane defines the storage region. The validity of metadata fields depends on FrameMetadata status, and dynamic metadata is valid from buffer completion until the FrameBuffer is reused in a new request or deleted.
+- <a id="d2-term-framecancelled"></a>**FrameCancelled**: This FrameMetadata status indicates that capture stopped before the Frame completed. The image data and all Metadata fields except status are invalid.  
+  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
+  Code · `FrameMetadata`
+- <a id="d2-term-frameerror"></a>**FrameError**: This FrameMetadata status indicates that Frame data is partly or fully corrupted, missing, or otherwise invalid. The status, sequence, and timestamp fields are valid, but other Metadata fields may be invalid.  
+  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
+  Code · `FrameMetadata`
+- <a id="d2-term-framemetadata"></a>**FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.  
+  Related · [FrameSuccess](#d2-term-framesuccess) · [FrameError](#d2-term-frameerror) · [FrameCancelled](#d2-term-framecancelled) · [FrameStartup](#d2-term-framestartup)  
+  Code · `FrameBuffer::metadata`
+- <a id="d2-term-framemetadata-plane"></a>**FrameMetadata::Plane**: The bytesused field in FrameMetadata::Plane counts the Bytes occupied by a Plane's data, including Line Padding, and can vary between Frames in a compressed Format. Distinguish it from FrameBuffer::Plane, which describes the storage region, and check both whether the field is valid for the FrameMetadata status and whether the FrameBuffer has been reused or deleted.  
+  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata)  
+  Code · `FrameMetadata::planes`
+- <a id="d2-term-framestartup"></a>**FrameStartup**: This FrameMetadata status indicates that the Frame was captured while the IPA was in a cold-start or reset phase. All Metadata fields are valid, but applications are advised not to consume the Frame because of its image quality.  
+  Related · [FrameMetadata](#d2-term-framemetadata) · [IPA](#d2-term-ipa)  
+  Code · `FrameMetadata`
+- <a id="d2-term-framesuccess"></a>**FrameSuccess**: This FrameMetadata status indicates that the Frame was captured successfully and contains valid data. All FrameMetadata fields are valid in this state.  
+  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
+  Code · `FrameMetadata`
 - <a id="d2-term-framework"></a>**Framework**: A foundation that provides common functionality and structure for building or running software.
 - <a id="d2-term-function"></a>**Function**: A named block of code that performs a specific task.
-- <a id="d2-term-범용-handler"></a>**Generic handler**: A pipeline handler that is not for one specific platform, but handles multiple devices that can be treated in the same way, such as USB cameras.
+- <a id="d2-term-범용-handler"></a>**Generic Handler**: A pipeline handler that is not for one specific platform, but handles multiple devices that can be treated in the same way, such as USB cameras.
+- <a id="d2-term-globalconfiguration"></a>**GlobalConfiguration**: This component reads and manages global libcamera settings, looking for a configuration file in the user location first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting can override the file's value.  
+  Related · [Environment Variable](#d2-term-환경-변수) · [Preferred Pipeline List](#d2-term-preferred-pipeline-list)  
+  Code · `GlobalConfiguration`
 - <a id="d2-term-graph"></a>**Graph**: A structure representing elements and the connections between them.
 - <a id="d2-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - <a id="d2-term-handler"></a>**Handler**: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific camera operations.
 - <a id="d2-term-hardware"></a>**Hardware**: The physical devices that make up a computer or camera.
-- <a id="d2-term-하드웨어-리비전"></a>**Hardware revision**: A value that indicates the hardware version. It is read from the media device, and the format of the value differs from driver to driver.
+- <a id="d2-term-하드웨어-리비전"></a>**Hardware Revision**: A value that indicates the hardware version. It is read from the media device, and the format of the value differs from driver to driver.
 - <a id="d2-term-hblank"></a>**HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - <a id="d2-term-hotplug"></a>**Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
-- <a id="d2-term-immutable-link"></a>**immutable link**: A link whose enabled state cannot be changed from user space.
-- <a id="d2-term-import"></a>**import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
+- <a id="d2-term-immutable-link"></a>**Immutable Link**: A link whose enabled state cannot be changed from user space.  
+  Related · [MEDIA_LNK_FL_ENABLED](#d2-term-media_lnk_fl_enabled)
+- <a id="d2-term-import"></a>**Import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
 - <a id="d2-term-index"></a>**Index**: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated dmabufs and usage status.
 - <a id="d2-term-상속"></a>**Inheritance**: A C++ method of creating a new class that inherits the functionality of an existing class.
 - <a id="d2-term-inode"></a>**inode**: A number that identifies a file object. It is used when comparing whether different fds refer to the same object.
 - <a id="d2-term-instance"></a>**Instance**: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access the same device, so device access rights are checked.
 - <a id="d2-term-interface"></a>**Interface**: A defined boundary through which components use functions or exchange information.
-- <a id="d2-term-내부-pipe"></a>**Internal pipe**: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates the Format set on the Sensor along this path to the ISP.
+- <a id="d2-term-내부-pipe"></a>**Internal Pipe**: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates the Format set on the Sensor along this path to the ISP.
 - <a id="d2-term-ipa"></a>**IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - <a id="d2-term-ipu3"></a>**IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d2-term-ipu6"></a>**IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d2-term-isi"></a>**ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- <a id="d2-term-isi-채널"></a>**ISI channel**: A hardware unit inside the ISI that processes video input. The ISI on i.MX8MP has two of them.
+- <a id="d2-term-isi-채널"></a>**ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI on i.MX8MP has two of them.
 - <a id="d2-term-isp"></a>**ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - <a id="d2-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - <a id="d2-term-lc-compliance"></a>**lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 - <a id="d2-term-libcamera"></a>**libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- <a id="d2-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select detailed Logs for troubleshooting.  
+  Related · [Environment Variable](#d2-term-환경-변수) · [DEBUG](#d2-term-debug)
 - <a id="d2-term-library"></a>**Library**: Software that provides reusable functionality to other programs.
-- <a id="d2-term-line-length"></a>**line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
+- <a id="d2-term-line-length"></a>**Line Length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - <a id="d2-term-linux"></a>**Linux**: An operating system kernel that manages a computer's devices and resources.
 - <a id="d2-term-lockf"></a>**lockf**: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera instances from using the same media device together.
-- <a id="d2-term-log"></a>**LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.
+- <a id="d2-term-log"></a>**LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.  
+  Related · [ASSERT](#d2-term-assert) · [NDEBUG](#d2-term-ndebug)
 - <a id="d2-term-매크로"></a>**Macro**: A name that expands into tokens according to its definition during preprocessing. Macros are used in C and C++ and can represent values or code fragments, or accept arguments.
-- <a id="d2-term-main-path-self-path"></a>**main path / self path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
-- <a id="d2-term-mapping"></a>**mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it maps the Buffer to a memory address of the program so that its contents can be read.
+- <a id="d2-term-main-path-self-path"></a>**Main Path / Self Path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
+- <a id="d2-term-mapping"></a>**Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it maps the Buffer to a memory address of the program so that its contents can be read.
 - <a id="d2-term-match"></a>**match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- <a id="d2-term-media-bus-code"></a>**media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- <a id="d2-term-media-bus-code"></a>**Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - <a id="d2-term-media-device"></a>**Media Device**: A Linux device that exposes media components and their connections.
-- <a id="d2-term-media-entity"></a>**Media entity**: A building block of the graph of a media device.
-- <a id="d2-term-media-graph"></a>**media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
-- <a id="d2-term-media-link"></a>**media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- <a id="d2-term-media-entity"></a>**Media Entity**: A building block of the graph of a media device.
+- <a id="d2-term-media-graph"></a>**Media Graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- <a id="d2-term-media-link"></a>**Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- <a id="d2-term-media_lnk_fl_enabled"></a>**MEDIA_LNK_FL_ENABLED**: This Flag indicates that a Media Link is enabled. It can be checked when configuring an image path to see whether the Link is active.  
+  Related · [Media Link](#d2-term-media-link) · [Flag](#d2-term-flag)  
+  Code · `MediaLink::setEnabled`
 - <a id="d2-term-mediadevice"></a>**MediaDevice**: An object that represents one kernel media device inside libcamera.
 - <a id="d2-term-memory"></a>**Memory**: Space where programs and devices store data and values needed for their work. Video buffer memory holds image data and can be shared between devices and processes through dmabuf.
 - <a id="d2-term-meson"></a>**Meson**: A build tool that configures how source code is turned into executables and libraries. libcamera uses this tool to build and to run tests.
@@ -817,63 +890,99 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - <a id="d2-term-mode"></a>**Mode**: A set of conditions or a way in which a device or program operates.
 - <a id="d2-term-module"></a>**Module**: A software component organized around a particular function.
 - <a id="d2-term-mutex"></a>**Mutex**: A synchronization mechanism that prevents multiple threads from accessing a protected resource simultaneously.
-- <a id="d2-term-ndebug"></a>**NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.
+- <a id="d2-term-ndebug"></a>**NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.  
+  Related · [ASSERT](#d2-term-assert) · [LOG](#d2-term-log)
 - <a id="d2-term-node"></a>**Node**: An element in a graph of connections. A device node can also mean an operating system access point for a device.
 - <a id="d2-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - <a id="d2-term-null"></a>**null**: An expression indicating the absence of a value or reference.
+- <a id="d2-term-nv12"></a>**NV12**: This YUV 4:2:0 Pixel Format divides luminance and interleaved Cb and Cr chroma into two logical Planes. Chroma is subsampled horizontally and vertically, and the Planes' storage arrangement in the actual Buffer must be checked separately.  
+  Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)  
+  Code · `StreamConfiguration`
 - <a id="d2-term-nxp"></a>**NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d2-term-object"></a>**Object**: A program component that combines data with operations on that data. For example, a video device object represents a V4L2 video device.
 - <a id="d2-term-offset"></a>**Offset**: The distance from a reference position to a particular position, usually expressed in bytes for a buffer.
 - <a id="d2-term-open-source"></a>**Open Source**: An approach that makes source code available for use and modification under a license.
-- <a id="d2-term-packing"></a>**packing**: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method that stores them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout differs if this method differs.
-- <a id="d2-term-pad"></a>**pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- <a id="d2-term-packing"></a>**Packing**: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method that stores them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout differs if this method differs.
+- <a id="d2-term-pad"></a>**Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - <a id="d2-term-parameter"></a>**Parameter**: A value that describes an operating condition or setting.
 - <a id="d2-term-params"></a>**params**: A device node that passes processing settings to the ISP of RkISP1.
-- <a id="d2-term-params-block"></a>**params block**: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver supports can differ.
+- <a id="d2-term-params-block"></a>**Params Block**: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver supports can differ.
 - <a id="d2-term-pipe"></a>**Pipe**: A channel that carries data from one place to another.
 - <a id="d2-term-pipeline"></a>**Pipeline**: The flow of image data from a sensor through devices that process and deliver it. In libcamera, a Pipeline Handler manages this flow for a particular device.
-- <a id="d2-term-pipeline-handler"></a>**pipeline handler**: The component that provides the processing specific to each kind of device. For example, the `uvcvideo` handler is responsible for USB Video Class cameras.
+- <a id="d2-term-pipeline-handler"></a>**Pipeline Handler**: A Pipeline Handler is an Object responsible for device-specific processing. For example, PipelineHandlerUVC handles UVC cameras, so start with the Handler for the device you are investigating.  
+  Related · [Factory Registration](#d2-term-factory-registration) · [REGISTER_PIPELINE_HANDLER](#d2-term-register_pipeline_handler)  
+  Code · `PipelineHandler::match`
 - <a id="d2-term-pisp"></a>**PiSP**: The name of the image processing hardware used in Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - <a id="d2-term-pixel"></a>**Pixel**: A small unit of an image that represents color or brightness at a position.
-- <a id="d2-term-pixel-array"></a>**pixel array**: The grid of all pixels placed on the sensor. It also includes pixels that are not used for the image.
-- <a id="d2-term-pixel-format"></a>**Pixel Format**: The way pixel values are represented as data. The selected format determines, for example, how color components are arranged in buffer planes.
-- <a id="d2-term-pixel-rate"></a>**pixel rate**: The number of pixels per second used to calculate sensor output timing.
-- <a id="d2-term-plane"></a>**plane**: One memory region that holds part of the data of a single image frame. A Format that stores brightness and color in separate regions has more than one plane.
+- <a id="d2-term-pixel-array"></a>**Pixel Array**: The grid of all pixels placed on the sensor. It also includes pixels that are not used for the image.
+- <a id="d2-term-pixel-format"></a>**Pixel Format**: A Pixel Format describes how an image's Pixel values are represented as data. It affects how color components are arranged in Buffer Planes, so do not assume a Memory layout from the image size alone.  
+  Related · [YUYV](#d2-term-yuyv) · [NV12](#d2-term-nv12)  
+  Code · `StreamConfiguration`
+- <a id="d2-term-pixel-rate"></a>**Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
+- <a id="d2-term-plane"></a>**Plane**: One memory region that holds part of the data of a single image frame. A Format that stores brightness and color in separate regions has more than one plane.
 - <a id="d2-term-플랫폼"></a>**Platform**: A term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - <a id="d2-term-pointer"></a>**Pointer**: A value that points to an object in memory. A null Stream pointer, for example, points to no object.
-- <a id="d2-term-preferred-pipeline-list"></a>**Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
+- <a id="d2-term-preferred-pipeline-list"></a>**Preferred Pipeline List**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - <a id="d2-term-present"></a>**PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - <a id="d2-term-프로세스"></a>**Process**: A single running program. If you run the same program twice, there are also two processes.
-- <a id="d2-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
+- <a id="d2-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.  
+  Related · [V4L2](#d2-term-v4l2) · [STREAMON](#d2-term-streamon)
 - <a id="d2-term-queue"></a>**Queue**: A collection of items waiting to be processed. For example, a buffer queued to a device can be used to process image data.
 - <a id="d2-term-queueing"></a>**Queueing**: The act of placing an item in a queue for processing.
-- <a id="d2-term-raw"></a>**Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- <a id="d2-term-reentrancy"></a>**Reentrancy**: Reentrancy occurs when execution enters the same function or another function of the same object before an earlier operation has finished. In this example, if a callback invoked by CameraHalManager while holding its mutex calls a public function such as open or getCameraInfo on the same manager, it can deadlock while waiting for that mutex.
+- <a id="d2-term-raw"></a>**RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- <a id="d2-term-reentrancy"></a>**Reentrancy**: Reentrancy occurs when execution enters the same Function or another Function of the same Object before an earlier operation has finished. For example, if CameraHalManager calls a Callback while holding a Mutex and the Callback calls open or getCameraInfo on the same Manager, it can deadlock while waiting for that Mutex.  
+  Related · [Mutex](#d2-term-mutex) · [Deadlock](#d2-term-deadlock) · [Callback](#d2-term-callback)  
+  Code · `CameraHalManager::open`
 - <a id="d2-term-register"></a>**Register**: A small hardware storage location that holds a device setting or status value.
-- <a id="d2-term-정규식"></a>**Regular expression**: A notation that uses symbols to describe the shape of the strings you want to find.
+- <a id="d2-term-register_pipeline_handler"></a>**REGISTER_PIPELINE_HANDLER**: This Macro registers a Pipeline Handler implementation with libcamera. Registering a new implementation adds its creation Factory to the list.  
+  Related · [Pipeline Handler](#d2-term-pipeline-handler) · [Factory Registration](#d2-term-factory-registration)  
+  Code · `PipelineHandler`
+- <a id="d2-term-정규식"></a>**Regular Expression**: A notation that uses symbols to describe the shape of the strings you want to find.
 - <a id="d2-term-release-release"></a>**Release (release)**: The stage in which the acquired right of use is handed back.
-- <a id="d2-term-request"></a>**Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- <a id="d2-term-request"></a>**Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.  
+  Related · [Stream](#d2-term-stream) · [FrameBuffer](#d2-term-framebuffer) · [RequestComplete](#d2-term-requestcomplete) · [RequestCancelled](#d2-term-requestcancelled)  
+  Code · `Camera::queueRequest`
+- <a id="d2-term-requestcancelled"></a>**RequestCancelled**: This status indicates that a Request completed after being cancelled because capture stopped. If any associated Buffer was cancelled, the completed Request receives this status instead of RequestComplete.  
+  Related · [RequestComplete](#d2-term-requestcomplete) · [FrameCancelled](#d2-term-framecancelled)  
+  Code · `Request::status`
+- <a id="d2-term-requestcomplete"></a>**RequestComplete**: This status indicates that Request processing completed without a cancelled Buffer. It does not guarantee valid image data, so the status of each Frame must be checked.  
+  Related · [FrameMetadata](#d2-term-framemetadata) · [FrameError](#d2-term-frameerror)  
+  Code · `Request::status`
 - <a id="d2-term-requeueing"></a>**Requeueing**: The act of placing a processed item back in a queue for reuse.
-- <a id="d2-term-resizer"></a>**resizer**: A device on an output path of RkISP1 that crops or resizes the video sent by the ISP. It sits in front of the video node that receives the video. Some chips, such as i.MX8MP, do not support cropping here.
+- <a id="d2-term-resizer"></a>**Resizer**: A device on an output path of RkISP1 that crops or resizes the video sent by the ISP. It sits in front of the video node that receives the video. Some chips, such as i.MX8MP, do not support cropping here.
 - <a id="d2-term-resolution"></a>**Resolution**: The width and height of an image expressed in pixels.
-- <a id="d2-term-자원-비용"></a>**Resource cost**: An estimate, from 0 to 100, of how much of the shared hardware is taken up when a camera is used. A larger value means more use. The HAL reports it for each camera. If the sum for cameras that are not reported as conflicting devices is 100 or less, Android considers that they can be opened at the same time.
+- <a id="d2-term-자원-비용"></a>**Resource Cost**: An estimate, from 0 to 100, of how much of the shared hardware is taken up when a camera is used. A larger value means more use. The HAL reports it for each camera. If the sum for cameras that are not reported as conflicting devices is 100 or less, Android considers that they can be opened at the same time.
+- <a id="d2-term-reusebuffers"></a>**ReuseBuffers**: This option retains Buffers previously added with addBuffer() when reusing a Request. Fences are not reused and may remain attached to Buffers after cancellation, so this option should not be used when Fences are used.  
+  Related · [Request](#d2-term-request) · [Fence](#d2-term-fence)  
+  Code · `Request::reuse`
 - <a id="d2-term-rgb"></a>**RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - <a id="d2-term-rk3399"></a>**RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - <a id="d2-term-rkisp1"></a>**RkISP1**: The name of the ISP found in, for example, some Rockchip chips, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- <a id="d2-term-root-권한"></a>**root privileges**: The highest administrator privilege on Linux, which can change every setting and device on the system.
+- <a id="d2-term-root-권한"></a>**Root Privileges**: The highest administrator privilege on Linux, which can change every setting and device on the system.
 - <a id="d2-term-route"></a>**Route**: A configuration that connects a stream on a sink pad to a stream on a source pad within a subdevice. A route configured for use is called an active route.
-- <a id="d2-term-s_fmt"></a>**S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.
+- <a id="d2-term-s_fmt"></a>**S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.  
+  Related · [V4L2](#d2-term-v4l2) · [Format](#d2-term-형식)
+- <a id="d2-term-scalercropmaximum"></a>**ScalerCropMaximum**: This Camera property describes the maximum rectangle in the Sensor's active pixel array that can be used for controls::ScalerCrop. It is valid only after successful Camera configuration and may change when a new configuration is applied.  
+  Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)  
+  Code · `properties::ScalerCropMaximum`
 - <a id="d2-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
-- <a id="d2-term-보안-실행-환경"></a>**Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not check for this state, such as Android, it reads them as usual.
+- <a id="d2-term-보안-실행-환경"></a>**Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not check for this state, such as Android, it reads them as usual.
 - <a id="d2-term-selection-api"></a>**Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- <a id="d2-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and outputs image data.
-- <a id="d2-term-sensorconfiguration"></a>**SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
-- <a id="d2-term-공유-포인터"></a>**Shared pointer**: A C++ tool that shares ownership of an object with other shared pointers. The managed object remains alive while at least one shared owner remains. When the last shared owner is gone, the managed object's deleter is invoked.
+- <a id="d2-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and outputs image data.  
+  Related · [SensorTimestamp](#d2-term-sensortimestamp) · [SensorConfiguration](#d2-term-sensorconfiguration)
+- <a id="d2-term-sensorconfiguration"></a>**SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.  
+  Related · [Sensor](#d2-term-센서) · [ScalerCropMaximum](#d2-term-scalercropmaximum)
+- <a id="d2-term-sensortimestamp"></a>**SensorTimestamp**: This value is returned in Metadata and represents the time when the first row of the Sensor's active pixel array is exposed. It is expressed in nanoseconds since system boot, and may be invalid if copied from the timestamp of a cancelled Buffer.  
+  Related · [Metadata](#d2-term-metadata) · [Sensor](#d2-term-센서)  
+  Code · `Request::metadata`
+- <a id="d2-term-공유-포인터"></a>**Shared Pointer**: A Shared Pointer is a C++ tool for sharing ownership of an Object. The Object remains alive while a shared owner exists, and its deleter runs when the last owner is gone, so check for retained Shared Pointers if an Object lives longer than expected.  
+  Related · [Weak Reference](#d2-term-weak-reference) · [std::unique_ptr](#d2-term-std-unique_ptr)  
+  Code · `std::shared_ptr`
 - <a id="d2-term-signal"></a>**Signal**: A mechanism that notifies connected slots when an event occurs.
 - <a id="d2-term-sink"></a>**Sink**: The receiving side of data flow. In a media graph, a sink pad is a connection point where data enters.
 - <a id="d2-term-sink-pad"></a>**Sink Pad**: A connection point where image data enters a device. A Link connects an upstream device's Source Pad to a downstream device's Sink Pad.
 - <a id="d2-term-skip"></a>**SKIP**: If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
-- <a id="d2-term-skipping"></a>**skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- <a id="d2-term-skipping"></a>**Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - <a id="d2-term-slot"></a>**Slot**: A function or action called when a connected signal is emitted.
 - <a id="d2-term-soc"></a>**SoC**: A component that brings several functions, such as a processor, an ISP, and video input devices, together on a single chip. It is short for System on Chip.
 - <a id="d2-term-software"></a>**Software**: Programs that run on hardware to perform tasks.
@@ -881,35 +990,57 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - <a id="d2-term-stats"></a>**stats**: A device node that receives the image statistics produced by the ISP of RkISP1. The IPA looks at these statistics and calculates the next setting values.
 - <a id="d2-term-std-move"></a>**std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
 - <a id="d2-term-std-unique_ptr"></a>**std::unique_ptr**: A C++ smart pointer that solely owns one object.
-- <a id="d2-term-stream"></a>**Stream**: An object representing one output through which the camera delivers video.
+- <a id="d2-term-stream"></a>**Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.  
+  Related · [StreamConfiguration](#d2-term-streamconfiguration) · [Request](#d2-term-request)  
+  Code · `Camera::generateConfiguration`
+- <a id="d2-term-streamconfiguration"></a>**StreamConfiguration**: This structure holds configuration parameters for one video Stream. Its Pixel Format, size, stride, frameSize, and bufferCount help identify the applied settings and required Buffer configuration.  
+  Related · [Stream](#d2-term-stream) · [CameraConfiguration](#d2-term-cameraconfiguration)  
+  Code · `StreamConfiguration`
 - <a id="d2-term-streaming"></a>**Streaming**: The continuous transfer of data, such as video.
-- <a id="d2-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
-- <a id="d2-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
-- <a id="d2-term-stride"></a>**stride**: The number of bytes in memory from the start of one image line to the start of the next.
+- <a id="d2-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.  
+  Related · [QBUF](#d2-term-qbuf) · [Request](#d2-term-request)
+- <a id="d2-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.  
+  Related · [StreamConfiguration](#d2-term-streamconfiguration)
+- <a id="d2-term-stride"></a>**Stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - <a id="d2-term-struct"></a>**Struct**: A data type that groups related values together.
 - <a id="d2-term-subdev"></a>**subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
-- <a id="d2-term-subdev-stream"></a>**subdev stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It refers to a pad number and a stream number together.
+- <a id="d2-term-subdev-stream"></a>**Subdev Stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It refers to a pad number and a stream number together.
 - <a id="d2-term-sync_file"></a>**sync_file**: This is how the Linux Kernel passes a fence as an fd.
+- <a id="d2-term-systemdevices"></a>**SystemDevices**: This property contains the major and minor numbers of system devices used by a Camera. The V4L2 compatibility layer uses these numbers to map Device Nodes to Cameras, and multiple Cameras may report the same device.  
+  Related · [Device Node](#d2-term-device-node) · [V4L2](#d2-term-v4l2)  
+  Code · `CameraManager`
 - <a id="d2-term-스레드"></a>**Thread**: A flow of execution within a process that runs tasks in order. One process can have several of them.
 - <a id="d2-term-timeout"></a>**Timeout**: The situation in which a set waiting time passes and expires.
-- <a id="d2-term-transform"></a>**transform**: A transform to apply to the image orientation, such as rotation or flipping.
-- <a id="d2-term-tryformat"></a>**TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.
-- <a id="d2-term-tuning-file"></a>**tuning file**: A file containing values that tune image processing for a particular sensor and platform.
+- <a id="d2-term-transform"></a>**Transform**: A transform to apply to the image orientation, such as rotation or flipping.
+- <a id="d2-term-tryformat"></a>**TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.  
+  Related · [ActiveFormat](#d2-term-activeformat)
+- <a id="d2-term-tuning-file"></a>**Tuning File**: A file containing values that tune image processing for a particular sensor and platform.
 - <a id="d2-term-udev"></a>**udev**: A system component on Linux that detects when devices are connected or disconnected and manages the nodes used to access them. libcamera uses it to find devices and to be notified of changes.
 - <a id="d2-term-unbind"></a>**unbind**: Disconnecting a device from its Kernel driver. The Hotplug test uses this operation instead of physically unplugging the camera.
 - <a id="d2-term-uniquefd"></a>**UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - <a id="d2-term-usb"></a>**USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - <a id="d2-term-uvc"></a>**UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- <a id="d2-term-v4l2-control"></a>**V4L2 control**: A V4L2 item for reading or changing a driver setting such as exposure or gain.
+- <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.  
+  Related · [V4L2 Control](#d2-term-v4l2-control) · [Device Node](#d2-term-device-node)
+- <a id="d2-term-v4l2-control"></a>**V4L2 Control**: A V4L2 item for reading or changing a driver setting such as exposure or gain.
+- <a id="d2-term-v4l2_colorspace_default"></a>**V4L2_COLORSPACE_DEFAULT**: This V4L2 value represents a default Color Space. When a Subdevice returns it, libcamera represents the Color Space as unspecified.  
+  Related · [V4L2](#d2-term-v4l2) · [Color Space](#d2-term-color-space)  
+  Code · `V4L2Subdevice::getFormat`
 - <a id="d2-term-variable"></a>**Variable**: A named location used to store and refer to a value in a program.
 - <a id="d2-term-vblank"></a>**VBLANK**: The vertical blanking added after the visible lines in one frame.
 - <a id="d2-term-vc4"></a>**VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
-- <a id="d2-term-video-node"></a>**video node**: A V4L2 device node that a program opens to exchange video data.
+- <a id="d2-term-video-node"></a>**Video Node**: A V4L2 device node that a program opens to exchange video data.
 - <a id="d2-term-vimc"></a>**vimc**: A virtual media driver used for testing without a physical camera.
 - <a id="d2-term-virtual-function"></a>**Virtual Function**: A function declared in a base class whose behavior can be overridden in a derived class.
-- <a id="d2-term-weak-reference"></a>**Weak reference**: A reference that points to a target but does not extend the lifetime of the target.
+- <a id="d2-term-weak-reference"></a>**Weak Reference**: A Weak Reference points to an Object without extending its lifetime. The Object can disappear when no strong references remain, so do not assume it is still alive merely because a Weak Reference exists.  
+  Related · [Shared Pointer](#d2-term-공유-포인터)  
+  Code · `std::weak_ptr`
+- <a id="d2-term-xdg_config_home"></a>**XDG_CONFIG_HOME**: This Environment Variable specifies the user's configuration directory. If it is present, libcamera uses its value as the user configuration location; otherwise, it derives the location from HOME.  
+  Related · [Environment Variable](#d2-term-환경-변수) · [libcamera](#d2-term-libcamera)  
+  Code · `GlobalConfiguration::load`
 - <a id="d2-term-yuv"></a>**YUV**: A way of representing image color as one brightness component and two color difference components.
+- <a id="d2-term-yuyv"></a>**YUYV**: This YUV 4:2:2 Pixel Format stores luminance and chroma together in one logical Plane, with each pair of Pixels sharing a chroma pair. Because Pixels are grouped in pairs, the final group of an odd-width image needs a padded luminance sample.  
+  Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)
 
 <a id="doc-3"></a>
 
@@ -929,20 +1060,20 @@ During a camera test, you may request a list and find no devices. Before halting
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Dedicated handler**: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
+- **Dedicated Handler**: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Generic handler**: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.
+- **Generic Handler**: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.
 - **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - **ID**: A name or number assigned to distinguish one particular item from others.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -1227,22 +1358,22 @@ A camera may not appear in the list of a product that includes a vendor handler.
 <details open>
 <summary>Terms in this document: Exit code, ID, libcamera, pipeline handler, and 13 more</summary>
 
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
+- **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
-- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
+- **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -1663,11 +1794,11 @@ You may connect an external camera and receive a presence notification, yet stil
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
+- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **ID**: A name or number assigned to distinguish one particular item from others.
-- **Resource cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
+- **Resource Cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 
@@ -1955,13 +2086,13 @@ During board testing, a request for preview and Raw together may return no confi
 <details open>
 <summary>Terms in this document: Raw, Sensor, RkISP1, ISP, and 14 more</summary>
 
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
@@ -1970,9 +2101,9 @@ During board testing, a request for preview and Raw together may return no confi
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
-- **packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Packing**: The way pixel values are stored in memory. There is a way that stores the bits contiguously with no gaps, a way that stores them in compressed form, and a way that does not group them. Even with the same bit depth, the data layout differs if this way differs.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -2296,25 +2427,25 @@ Even if a sensor produces images on a new board, it may not yet deliver the requ
 <summary>Terms in this document: Sensor, Field of view, binning, skipping, and 16 more</summary>
 
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Field of view**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
-- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
+- **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **bit depth**: The number of bits used to represent one pixel value.
-- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Bit Depth**: The number of bits used to represent one pixel value.
+- **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **pixel rate**: The number of pixels per second used to calculate sensor output timing.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -2725,21 +2856,21 @@ If no video appears after you reconfigure a camera path, first check the state a
 <details open>
 <summary>Terms in this document: color space, Format, pad, Kernel, and 11 more</summary>
 
-- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **Competing link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Competing Link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -3002,12 +3133,12 @@ Consider a UVC webcam that configures successfully but never delivers its first 
 <details open>
 <summary>Terms in this document: Buffer, UVC, Format, bufferCount, and 7 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
-- **stride**: The number of bytes in memory from the start of one image line to the start of the next.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
@@ -3334,12 +3465,12 @@ Imagine needing to return an image buffer to the camera while the display device
 <details open>
 <summary>Terms in this document: Buffer, FrameBuffer, File descriptor, libcamera, and 4 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 
@@ -3685,14 +3816,14 @@ In a capture test, several requests may be accepted even though the required num
 <details open>
 <summary>Terms in this document: buffer, UVC, Request, FrameMetadata, and 4 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
-- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
+- **Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
+- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -3841,9 +3972,9 @@ The return of the stop call alone is not enough to judge that every request can 
 <details open>
 <summary>Terms in this document: Buffer, UVC, Request, libcamera, and 1 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 
@@ -3997,12 +4128,12 @@ A failed switch to configuration B does not mean that the device settings and re
 <details open>
 <summary>Terms in this document: Stream, Request, Format, Process, and 5 more</summary>
 
-- **Stream**: An object representing one output through which the camera delivers video.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
-- **ENODEV**: A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
+- **ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -4158,21 +4289,21 @@ You may see a log saying a registered handler was found, then query the list and
 <details open>
 <summary>Terms in this document: CameraManager, UVC, libcamera, Thread, and 11 more</summary>
 
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
-- **Dependency node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
+- **Dependency Node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -4913,32 +5044,32 @@ The manager's camera list may not grow even after a handler reports that it has 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Exit code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
-- **Shared pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **Environment variable**: A setting passed to a program as a name and a value when the program is run.
+- **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
-- **Regular expression**: A notation that uses symbols to describe the shape of the string you want to find.
+- **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **stats**: The device node that receives the image statistics produced by the RkISP1 ISP. The IPA looks at these statistics and calculates the next setting values.
 - **params**: The device node that passes processing setting values to the RkISP1 ISP.
-- **Hardware revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
-- **params block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
-- **video node**: A V4L2 device node that a program opens to exchange video data.
-- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
+- **Params Block**: A group of the processing settings passed to the RkISP1 ISP, divided by function. The kinds of groups that a driver supports can differ.
+- **Video Node**: A V4L2 device node that a program opens to exchange video data.
+- **Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **Hotplug**: Connecting or disconnecting a device while the system is running.
-- **root privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
+- **Root Privileges**: The highest administrator privilege in Linux, which can change all settings and devices on the system.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -5600,11 +5731,11 @@ When an external camera is disconnected, libcamera removes it from its list and 
 <summary>Terms in this document: libcamera, CameraManager, HAL, Android framework, and 13 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Android framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
+- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
@@ -6116,27 +6247,27 @@ Even after an application obtains a stream configuration candidate, the configur
 <summary>Terms in this document: RkISP1, Raw, Sensor, ISP, and 19 more</summary>
 
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **ISI channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
+- **ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
-- **mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
+- **Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **vimc**: A virtual media driver used for testing without a physical camera.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -6961,45 +7092,45 @@ After a sensor configuration is applied, the format returned by the driver may d
 <details open>
 <summary>Terms in this document: pipeline handler, Sensor, Format, EINVAL, and 36 more</summary>
 
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
+- **Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **CameraConfiguration**: An object that holds stream configurations in order and validates them together.
+- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **bit depth**: The number of bits used to represent one pixel value.
+- **Bit Depth**: The number of bits used to represent one pixel value.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **pixel array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
-- **analog crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
-- **binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- **skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
-- **digital crop**: Cropping a region again from the downscaled image data.
-- **pixel rate**: The number of pixels per second used to calculate sensor output timing.
+- **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
+- **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **Digital Crop**: Digital Crop selects a portion of image data.
+- **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **VBLANK**: The vertical blanking added after the visible lines in one frame.
 - **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
-- **transform**: A transform to apply to the image orientation, such as rotation or flipping.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **video node**: A V4L2 device node that a program opens to exchange video data.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Internal pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
-- **resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
-- **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
+- **Transform**: A transform to apply to the image orientation, such as rotation or flipping.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Video Node**: A V4L2 device node that a program opens to exchange video data.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Internal Pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
+- **Resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
+- **Media Graph**: A graph showing how the devices, pads and links that make up a camera are connected.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **tuning file**: A file containing values that tune image processing for a particular sensor and platform.
+- **Tuning File**: A file containing values that tune image processing for a particular sensor and platform.
 - **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -7558,27 +7689,27 @@ If configuration fails after a path has been found, examine the search result an
 <details open>
 <summary>Terms in this document: media link, Format, Sensor, pad, and 18 more</summary>
 
-- **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **color space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
-- **media bus code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
-- **video node**: A V4L2 device node that a program opens to exchange video data.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **Video Node**: A V4L2 device node that a program opens to exchange video data.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -8045,26 +8176,26 @@ If buffers remain queued when UVC capture is stopped, check which resources the 
 <summary>Terms in this document: UVC, Buffer, dmabuf, USB, and 17 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
-- **Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
-- **dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -8676,12 +8807,12 @@ Start with a request that is rejected when the same buffer is registered again b
 <details open>
 <summary>Terms in this document: Buffer, Request, EEXIST, File descriptor, and 6 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-- **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
@@ -9043,14 +9174,14 @@ A request that was accepted can still be canceled during device registration. Th
 <details open>
 <summary>Terms in this document: Buffer, UVC, Request, Thread, and 5 more</summary>
 
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **CameraManager**: The entry point through which a program first talks to libcamera. It finds devices, manages the camera list and works on a dedicated thread.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.
-- **Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
+- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
+- **Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 
 Other terms can be found in the [Glossary](#doc-2).
@@ -9234,10 +9365,10 @@ Different code handles cancellation for requests already queued to the device an
 <summary>Terms in this document: UVC, Request, EACCES, Thread, and 1 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -9397,12 +9528,12 @@ If device apply fails, the Stream of A may remain in activeStreams\_ of the Came
 <details open>
 <summary>Terms in this document: Request, Stream, API, pipeline handler, and 19 more</summary>
 
-- **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
-- **Stream**: An object representing one output through which the camera delivers video.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **pipeline handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.

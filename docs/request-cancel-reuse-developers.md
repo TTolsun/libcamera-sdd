@@ -51,7 +51,7 @@ UVC에서는 stopDevice가 streamOff를 호출하며 성공한 경우 취소 Buf
 
 ## 두 재사용 방식과 남은 Fence {#reuse-fence}
 
-Request 완료 뒤 reuse Function을 호출하면 요청 상태가 RequestPending으로 돌아가고 controls와 metadata가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 Function이 처리 중인 요청을 거절해 줄 것이라고 기대하면 안 됩니다.
+Request 완료 뒤 reuse Function을 호출하면 요청 상태가 Pending으로 돌아가고 controls와 Metadata가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 Function이 처리 중인 요청을 거절해 줄 것이라고 기대하면 안 됩니다.
 
 ReuseBuffers를 지정하면 기존 Buffer를 다시 연결하고, 기본 방식은 연결을 비워 addBuffer를 다시 요구합니다. 두 방식 모두 Buffer의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
 
@@ -70,7 +70,7 @@ flowchart TB
 
 ## 즉시 거절과 접수 후 취소의 재제출 실패 {#resubmit-failure}
 
-Camera Class의 queueRequest는 상태, 요청의 카메라, RequestPending 여부, controls, Buffer와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
+Camera Class의 queueRequest는 상태, 요청의 카메라, Pending 여부, controls, Buffer와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
 0 반환은 Pipeline 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 요청이 끝나지 않았다면 통지는 뒤로 밀립니다.
 
