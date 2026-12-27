@@ -1,12 +1,12 @@
 # Fence 대기와 회수
 
-완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 addBuffer()가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
+완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 `addBuffer()`가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
 
-Request::addBuffer()는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 FrameBuffer로 옮깁니다. PipelineHandler::queueRequest()는 Request를 큐에 넣고 prepare()를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
+`Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
 
-Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
+`Request::addBuffer()`가 `-EEXIST`로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
 
-만료나 취소 뒤 버퍼에 남은 Fence는 releaseFence()로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
+만료나 취소 뒤 버퍼에 남은 Fence는 `releaseFence()`로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
 
 [설정과 Request 객체의 참조와 수명 · Request](index.md#fig-objects) · [신호와 만료의 완료 경로](#fig-dev-signal-cancel)
 {: .chapter-route}
@@ -15,7 +15,7 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 ## Fence를 둘러싼 객체와 정상 흐름 {#dev-overview}
 
-libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
+libcamera에서 `FrameBuffer`는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
 
 장치별 처리를 맡는 파이프라인 핸들러는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
 
@@ -66,10 +66,10 @@ flowchart TB
   v1["Request · 입력 검사"]
   v2["Request · EINVAL 반환"]
   v3["Request · EEXIST 반환"]
-  v4["Request · Buffer 등록"]
+  v4["Request · 버퍼 등록"]
   v5["FrameBuffer · Fence 소유와 0 반환"]
   v6["Request · 이동 없이 0 반환"]
-  v1 -->|"Stream 없음"| v2
+  v1 -->|"스트림 없음"| v2
   v1 -->|"기존 항목 있음"| v3
   v1 -->|"검사 통과"| v4
   v4 -->|"isValid 참"| v5
@@ -166,13 +166,13 @@ Fence 신호는 `pending_`의 버퍼 수를 줄이지 않습니다. 버퍼 완�
 
 만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다.
 
-만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 Request의 큐 차례가 오면 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.
+만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 Request의 큐 차례가 오면 장치 제출을 생략하고 `RequestCancelled`를 확정하므로 두 시점은 다를 수 있습니다.
 
 ~~~mermaid
 flowchart TB
   v1["Request · Fence 감시"]
   v2["Request · Fence 닫기와 prepared"]
-  v3["Request · Buffer 취소와 prepared"]
+  v3["Request · 버퍼 취소와 prepared"]
   v4["PipelineHandler · RequestCancelled 확정"]
   v1 -->|"마지막 신호"| v2
   v1 -->|"만료"| v3
@@ -207,22 +207,22 @@ flowchart TB
 
 ### 재사용 방식 {#dev-reuse-modes}
 
-완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
+완료된 Request를 초기화하는 기본 `reuse()`는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 `addBuffer()`로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
 
-ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 prepare()에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+`ReuseBuffers`를 선택하면 `addBuffer()` 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 `prepare()`에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 `ReuseBuffers`를 쓰지 않도록 명시합니다.
 
 ### 재사용 방식별 Fence 검사 {#fig-dev-release-reuse}
 
-ReuseBuffers는 addBuffer의 잔존 Fence 검사를 거치지 않습니다.
+`ReuseBuffers`는 `addBuffer`의 잔존 Fence 검사를 거치지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["Application · reuse 선택"]
-  v2["Application · 회수 뒤 addBuffer"]
-  v3["Request · 검사 없이 Buffer 재투입"]
+  v1["앱 · reuse 선택"]
+  v2["앱 · 회수 뒤 addBuffer"]
+  v3["Request · 검사 없이 버퍼 재투입"]
   v4["Request · 남은 Fence 재감시"]
-  v1 -->|"Buffer 목록 비움"| v2
-  v1 -->|"Buffer 목록 유지"| v3
+  v1 -->|"버퍼 목록 비움"| v2
+  v1 -->|"버퍼 목록 유지"| v3
   v3 -->|"Fence 잔존"| v4
 ~~~
 
@@ -243,7 +243,7 @@ Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 | 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | 버퍼 | 앱이 회수합니다. |
 
-Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 `std::unique_ptr`가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
 
 ## Fence 시험 코드의 검사 범위 {#dev-fence-test}
 

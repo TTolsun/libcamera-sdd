@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When you apply a Format that passed a tryFormat() test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of setFormat() must be checked again.
+When you apply a Format that passed a `tryFormat()` test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of `setFormat()` must be checked again.
 
 <details open>
 <summary>Terms in this document: Sensor, Format, Stream, SensorConfiguration, and 37 more</summary>
@@ -15,7 +15,7 @@ When you apply a Format that passed a tryFormat() test, the returned value may d
 - **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
+- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Bit Depth**: The number of bits used to represent one pixel value.
@@ -34,7 +34,7 @@ When you apply a Format that passed a tryFormat() test, the returned value may d
 - **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Video Node**: A V4L2 device node that a program opens to exchange video data.
@@ -49,19 +49,19 @@ When you apply a Format that passed a tryFormat() test, the returned value may d
 - **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **Tuning File**: A file containing values that tune image processing for a particular sensor and platform.
-- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-A Sensor Mode is a set of conditions, such as the size and format of the video output by the Sensor, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler selects a Sensor Format and passes it to setFormat() of CameraSensor.
+A Sensor Mode is a set of conditions, such as the size and format of the video output by the Sensor, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler selects a Sensor Format and passes it to `setFormat()` of `CameraSensor`.
 
-When a SensorConfiguration is specified, handling differs by Handler. RkISP1 applies it with applyConfiguration(), whereas configure() in imx8-isi passes the Sensor Format computed during validation to setFormat().
+When a SensorConfiguration is specified, handling differs by Handler. RkISP1 applies it with `applyConfiguration()`, whereas `configure()` in imx8-isi passes the Sensor Format computed during validation to `setFormat()`.
 
-The Handler is responsible for selection and CameraSensor for Sensor control, so you can trace where a difference arose by separating selection from application.
+The Handler is responsible for selection and `CameraSensor` for Sensor control, so you can trace where a difference arose by separating selection from application.
 
-Check configure() of the target Handler to see whether the specified values take effect. The device Driver in the Kernel ultimately determines the actual Format, so also check the return value and the Format handed back.
+Check `configure()` of the target Handler to see whether the specified values take effect. The device Driver in the Kernel ultimately determines the actual Format, so also check the return value and the Format handed back.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Setup and error paths by format availability](#d1-fig-developer-sensor-apply-configuration)
 
@@ -69,7 +69,7 @@ Check configure() of the target Handler to see whether the specified values take
 
 ## Responsibilities from stream request to sensor setup
 
-An application stores the configuration of a stream, which represents one camera output, in CameraConfiguration. The pipeline handler handles device-specific operations; here we look at RkISP1 and Raspberry Pi. The ISP downstream of the sensor processes raw sensor data into a usable image.
+An application stores the configuration of a stream, which represents one camera output, in `CameraConfiguration`. The pipeline handler handles device-specific operations; here we look at RkISP1 and Raspberry Pi. The ISP downstream of the sensor processes raw sensor data into a usable image.
 
 Normal operation proceeds in the following order.
 
@@ -184,35 +184,35 @@ If the three preceding steps do not yield a valid configuration or candidate, `-
 
 ### <a id="d1-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
 
-If flip is not supported, the format is set without setting flip. An isValid failure also yields -EINVAL.
+If flip is not supported, the format is set without setting flip. An isValid failure also yields `-EINVAL`.
 
-For a valid configuration, the function returns -EINVAL if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip.
+For a valid configuration, the function returns `-EINVAL` if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip.
 
-Even if setFormat succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
+Even if `setFormat` succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
 
 > Setup and error paths by format availability  
-> CameraSensor · Check configuration  
+> `CameraSensor` · Check configuration  
 > isValid  
-> Valid  
-> CameraSensor · Select code and size  
+> `Valid`  
+> `CameraSensor` · Select code and size  
 > Configuration valid  
 > Candidate found  
 > No candidate  
-> CameraSensor · Set flip  
+> `CameraSensor` · Set flip  
 > Candidate exists, flip supported  
-> CameraSensor · Return  
-> -EINVAL  
+> `CameraSensor` · Return  
+> `-EINVAL`  
 > No candidate  
 > Continue setup  
 > subdev · Set format  
 > Flip step succeeded  
-> v1 · CameraSensor · Check configuration  
-> v1 → v2 · Valid  
-> v2 · CameraSensor · Select code and size  
+> v1 · `CameraSensor` · Check configuration  
+> v1 → v2 · `Valid`  
+> v2 · `CameraSensor` · Select code and size  
 > v2 → v3 · Candidate found  
 > v2 → v5 · No candidate  
-> v3 · CameraSensor · Set flip  
-> v5 · CameraSensor · Return -EINVAL  
+> v3 · `CameraSensor` · Set flip  
+> v5 · `CameraSensor` · Return `-EINVAL`  
 > v3 → v4 · Continue setup  
 > v4 · subdev · Set format
 
@@ -253,9 +253,9 @@ The object that handles one output path is `RkISP1Path`. The `validate` function
 
 Only Raw formats that the sensor supports are candidates. If a sensor configuration exists, only the formats among them whose bit count equals the bit depth of the configuration are kept. If there is no sensor configuration, candidates are not filtered by bit count.
 
-Checking stops once the requested format passes the conditions above and matches an entry in the list. In this case, Raw formats later in the list do not become candidates.
+Checking stops when the requested format passes the conditions above and matches an entry in the list. Raw formats later in the list are therefore not considered as candidates.
 
-On the other hand, if the requested Raw Format does not meet the conditions above, the search does not stop when it reaches that Format and goes on checking the later Formats. A requested Format excluded in this way is handled as an unsupported Format.
+If the requested Raw Format does not meet the conditions above, the search continues past it and checks the later Formats. A requested Format excluded this way is treated as unsupported.
 
 `NV12` in the table below is one of the processed image Formats. A video node is an access point to a video device provided by the operating system, and `tryFormat` is a call that tries out a Format on this device.
 
@@ -274,7 +274,7 @@ A replacement for an unsupported Raw request is chosen from the Raw candidates. 
 
 ### Raw candidate, size checks to format trial
 
-Only the case with a sensor configuration is shown. A failed tryFormat call also yields Invalid.
+Only the case with a sensor configuration is shown. A failed tryFormat call also yields `Invalid`.
 
 > Raw candidate, size checks to format trial  
 > RkISP1Path · Select RAW candidate  
@@ -282,7 +282,7 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 > Absent  
 > Present  
 > RkISP1Path · No RAW  
-> candidate, return Invalid  
+> candidate, return `Invalid`  
 > No RAW candidate  
 > RkISP1Path · Check against  
 > sensor size  
@@ -290,18 +290,18 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 > Mismatch  
 > Pass  
 > RkISP1Path · Size mismatch,  
-> return Invalid  
+> return `Invalid`  
 > Size condition not met  
 > video node · tryFormat  
 > Size condition met  
 > v1 · RkISP1Path · Select RAW candidate  
 > v1 → v2 · Absent  
 > v1 → v3 · Present  
-> v2 · RkISP1Path · No RAW candidate, return Invalid  
+> v2 · RkISP1Path · No RAW candidate, return `Invalid`  
 > v3 · RkISP1Path · Check against sensor size  
 > v3 → v4 · Mismatch  
 > v3 → v5 · Pass  
-> v4 · RkISP1Path · Size mismatch, return Invalid  
+> v4 · RkISP1Path · Size mismatch, return `Invalid`  
 > v5 · video node · tryFormat
 
 The sensor lookup uses `getFormat` of the sensor object. If the sensor implementation is `CameraSensorRaw`, this function does not search only for the exactly matching size. Among sizes at or above the request, it picks one with a close aspect ratio and a small area difference. So if a sensor configuration exists, the path compares the lookup result with `outputSize` again.
@@ -367,7 +367,7 @@ This is the main order of the success path. RAW Bayer order adjustment takes pla
 > When sensor configuration is present  
 > \[Continue validation\]  
 > Platform · platformValidate  
-> Not Invalid  
+> Not `Invalid`  
 > \[Stream trial\]  
 > video device · tryFormat and update  
 > Platform validation passed  
@@ -444,7 +444,7 @@ By the time the sensor step fails, the link setup stage has already passed.
 > pipeline · initLinks  
 > Enter configure  
 > Sensor after links  
-> CameraSensor · Apply to sensor  
+> `CameraSensor` · Apply to sensor  
 > Link step succeeded  
 > Failure  
 > Pass  
@@ -459,7 +459,7 @@ By the time the sensor step fails, the link setup stage has already passed.
 > ISP stage succeeded  
 > v1 · pipeline · initLinks  
 > v1 → v2 · Sensor after links  
-> v2 · CameraSensor · Apply to sensor  
+> v2 · `CameraSensor` · Apply to sensor  
 > v2 → v3 · Failure  
 > v2 → v4 · Pass  
 > v3 · pipeline · Abort, no link restore seen  
@@ -491,13 +491,13 @@ At the same point, it also clears the `External` stream flag. The order after th
 
 ### Flow from buffer cleanup to bridge setup
 
-Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, setFormat is called.
+Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, `setFormat` is called.
 
 > Flow from buffer cleanup to bridge setup  
 > pipeline · Clean up buffers/flags  
 > Enter configure  
 > Apply after cleanup  
-> CameraSensor · Apply config or setFormat  
+> `CameraSensor` · Apply config or `setFormat`  
 > Cleanup done  
 > Failure  
 > Success  
@@ -514,7 +514,7 @@ Buffer cleanup comes before applying the sensor settings, and bridge configurati
 > IPA succeeded  
 > v1 · pipeline · Clean up buffers/flags  
 > v1 → v2 · Apply after cleanup  
-> v2 · CameraSensor · Apply config or setFormat  
+> v2 · `CameraSensor` · Apply config or `setFormat`  
 > v2 → v3 · Failure  
 > v2 → v4 · Success  
 > v3 · pipeline · Abort; no buffer restore seen  
@@ -560,7 +560,7 @@ For a new sensor, record each of the following items as **Confirmed**, **Unconfi
 | tuning file | Whether there is a file for the platform to be used |
 | Video conditions | Whether the required resolution and frame rate are possible |
 
-CameraSensorHelper converts between sensor gain setting codes and actual gain factors, while a tuning file contains values that adjust image processing.
+`CameraSensorHelper` converts between sensor gain setting codes and actual gain factors, while a tuning file contains values that adjust image processing.
 
 ### Coverage of camera-sensor and bayer-format tests
 

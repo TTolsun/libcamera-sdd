@@ -7,12 +7,12 @@ English translation · human review pending. Review states below refer to the Ko
 When camera configuration fails and you are about to retry, some of the device connections may already be enabled. Do not assume that, because a function returned an error, the Media Links and Formats applied before it were also reverted automatically.
 
 <details open>
-<summary>Terms in this document: media link, Format, API, EINVAL, and 18 more</summary>
+<summary>Terms in this document: media link, Format, API, `EINVAL`, and 18 more</summary>
 
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
@@ -36,9 +36,9 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-A Media Link connects an output point of a device to an input point of the next device. In imx8-isi, MediaPipeline::init() finds and records the path from the Sensor to the processing device, but this search does not enable any Link.
+A Media Link connects an output point of a device to an input point of the next device. In imx8-isi, `MediaPipeline::init()` finds and records the path from the Sensor to the processing device, but this search does not enable any Link.
 
-During configuration, initLinks() activates the Links. CameraSensor then sets the Sensor Format, and MediaPipeline::configure() passes it to the downstream devices.
+During configuration, `initLinks()` activates the Links. `CameraSensor` then sets the Sensor Format, and `MediaPipeline::configure()` passes it to the downstream devices.
 
 If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.
 
@@ -102,9 +102,9 @@ Path search is the task of finding the connections from the Sensor to the target
 
 ### Calls from path recording to format propagation
 
-The match operation in imx8-isi calls MediaPipeline::init for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use.
+The match operation in imx8-isi calls `MediaPipeline::init` for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use.
 
-PipelineHandlerISI::configure then enables the links through initLinks, sets the sensor format through CameraSensor, and propagates it to the downstream devices.
+`PipelineHandlerISI::configure` then enables the links through initLinks, sets the sensor format through `CameraSensor`, and propagates it to the downstream devices.
 
 ```
 match: find and record a path for each Sensor
@@ -131,7 +131,7 @@ This is the call order in the configuration example, going through the first acq
 > MediaPipeline · Enable links with initLinks  
 > configure called after successful acquisition  
 > \[Success\]  
-> CameraSensor · Set sensor format  
+> `CameraSensor` · Set sensor format  
 > Link enabling succeeds  
 > \[Success\]  
 > MediaPipeline · Propagate format from first  
@@ -143,7 +143,7 @@ This is the call order in the configuration example, going through the first acq
 > v2 → v3 · Acquisition succeeds  
 > v3 · MediaPipeline · Enable links with initLinks  
 > v3 → v4 · Success  
-> v4 · CameraSensor · Set sensor format  
+> v4 · `CameraSensor` · Set sensor format  
 > v4 → v5 · Success  
 > v5 · MediaPipeline · Propagate format from first link
 
@@ -155,7 +155,7 @@ The starting sensor has no sink pad that was entered, so all of its source pads 
 
 The search does not look at the `ENABLED` flag, which indicates that a link is on, and it does not change the link state either. So links that are off also remain as candidates. Being a candidate does not mean that a link is on. This description applies to `MediaPipeline::init`, which `imx8-isi` uses.
 
-Each end of a route is specified by a pad number together with a stream number. Here, the stream number is a number attached to a route inside the device. Read it as distinct from a stream that means a camera video output.
+Each end of a route is specified by a pad number and a stream number. This stream number is associated with a route inside the device and is distinct from a stream that represents a camera video output.
 
 Call the links connected to the Formatter's two source pads A and B. If only the route on the A side is active, only link A is a candidate. In the following cases, both A and B are candidates.
 
@@ -296,7 +296,7 @@ The `configure` of **`rkisp1`** calls `initLinks`, which this handler has separa
 2. The sensor path is turned on.
 3. Only the paths that correspond to outputs included in the configuration are enabled.
 
-Here, path means an output path of the ISP, the device that processes images. There are a main path and a self path. The self path is included only if the device has it.
+A path is an output path of the ISP, the device that processes images. There are a main path and a self path; the self path is included only if the device has it.
 
 The previous link configuration is not restored even if a later step fails. A failure while disabling leaves only some links disabled. If there is an unknown stream, a `-EINVAL` error is returned after the links have been changed. This error indicates that a passed value or request is invalid.
 
@@ -343,12 +343,12 @@ A color space is information that defines how colors are interpreted and the ran
 
 The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
 
-After setFormat succeeds, if the code or size differs, it leaves the adjusted format in place and returns -EINVAL. If the code and size match, it continues even if the color space differs.
+After `setFormat` succeeds, if the code or size differs, it leaves the adjusted format in place and returns `-EINVAL`. If the code and size match, it continues even if the color space differs.
 
-> Continuation or -EINVAL return after format  
+> Continuation or `-EINVAL` return after format  
 > comparison  
 > MediaPipeline · Set format on sink pad  
-> setFormat call succeeds  
+> `setFormat` call succeeds  
 > Match  
 > Mismatch  
 > MediaPipeline · Allow color  
@@ -356,13 +356,13 @@ After setFormat succeeds, if the code or size differs, it leaves the adjusted fo
 > Code and size both match  
 > MediaPipeline · Leave  
 > adjusted format, return  
-> -EINVAL  
+> `-EINVAL`  
 > Code or size differs  
 > v1 · MediaPipeline · Set format on sink pad  
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
 > v2 · MediaPipeline · Allow color space difference and continue  
-> v3 · MediaPipeline · Leave adjusted format, return -EINVAL
+> v3 · MediaPipeline · Leave adjusted format, return `-EINVAL`
 
 ### Color space in kernel requests and the CSC flag
 
@@ -389,13 +389,13 @@ If a failure occurs in the format stage, you need to check not only the segment 
 - Enabled link
 - Sensor configuration
 - Format of the preceding segment
-- Adjusted sink format
+- `Adjusted` sink format
 
 No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.
 
 ### Object state and supplied settings after Camera::configure fails
 
-If the handler fails in Camera::configure, the activeStreams\_ list, each stream's configuration\_ value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
+If the handler fails in `Camera::configure`, the `activeStreams_` list, each stream's configuration\_ value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
 
 ### Propagation of a format mismatch error to Camera
 

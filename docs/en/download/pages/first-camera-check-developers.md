@@ -4,16 +4,16 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A program may start CameraManager successfully and still find the camera list empty. The fact that CameraManager has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.
+A program may start `CameraManager` successfully and still find the camera list empty. The fact that `CameraManager` has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.
 
 <details open>
-<summary>Terms in this document: CameraManager, Thread, match, Buffer, and 14 more</summary>
+<summary>Terms in this document: `CameraManager`, Thread, match, Buffer, and 14 more</summary>
 
-- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -32,17 +32,17 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-CameraManager::start() waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in match(), then creates and registers a Camera.
+`CameraManager::start()` waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in `match()`, then creates and registers a Camera.
 
-CameraManager manages the list, while each Handler manages the configuration of its devices.
+`CameraManager` manages the list, while each Handler manages the configuration of its devices.
 
-An application receives a copy of the current list through cameras() and then obtains the right to use a camera with acquire(), which is called acquiring it.
+An application receives a copy of the current list through `cameras()` and then obtains the right to use a camera with `acquire()`, which is called acquiring it.
 
-After acquiring it, the application creates a candidate configuration, applies it with configure(), prepares buffers and adds them to Requests. It then connects the completion signal requestCompleted, calls start(), and submits a Request with queueRequest().
+After acquiring it, the application creates a candidate configuration, applies it with `configure()`, prepares buffers and adds them to Requests. It then connects the completion signal `requestCompleted`, calls `start()`, and submits a Request with `queueRequest()`.
 
-When the completion notification arrives, check both the Request status and the frame status of the corresponding buffer before concluding that the first frame was received successfully. When capture is finished, stop with stop() and give the right of use back with release(), which is called releasing the camera.
+When the completion notification arrives, check the Request status and the corresponding buffer's frame status to determine whether the first frame was received successfully. When capture is finished, stop with `stop()` and give the right of use back with `release()`. This is called releasing the camera.
 
-Start reading from CameraManager::start(). If the list is empty, examine the matching and registration stages that come before the query function.
+Start reading from `CameraManager::start()`. If the list is empty, examine the matching and registration stages that come before the query function.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From UVC factory discovery to match success](#d1-view-registered-handler-paradox)
 
@@ -75,7 +75,7 @@ CamApp runs cam, while CameraSession selects and uses a single camera.
 > Responsibility  
 > Camera  
 > Enumerator  
-> CameraManager  
+> `CameraManager`  
 > handler  
 > creates  
 > registers cameras with  
@@ -84,7 +84,7 @@ CamApp runs cam, while CameraSession selects and uses a single camera.
 > than call order.  
 > v2 · Camera  
 > v4 · Enumerator  
-> v3 · CameraManager  
+> v3 · `CameraManager`  
 > v1 · handler  
 > v1 → v2 · creates  
 > v1 → v3 · registers cameras with  
@@ -113,7 +113,7 @@ So `start()` waits for a notification that initialization has finished. This is 
 
 ### Notification between the calling and manager threads
 
-When is initialization completion reported, and what does CameraManager::start() wait for before returning the result?
+When is initialization completion reported, and what does `CameraManager::start()` wait for before returning the result?
 
 > Notification between the calling and manager threads  
 > UML / Sequence  
@@ -139,7 +139,7 @@ The handler registers a camera with the `registerCamera()` function. This functi
 
 Therefore, a camera that is registered successfully during the initial matching enters the list before `start()` returns. Matching is the stage in which a handler finds the device it will be responsible for and tries to set up cameras.
 
-The exception is when the ID duplicates that of an existing camera. In this case, an error is logged and the camera is not added to the list.
+If the ID duplicates that of an existing camera, an error is logged and the camera is not added to the list.
 
 A successful `start()` does not mean that all devices are ready. A device that becomes ready late can be matched again later on the manager thread.
 
@@ -164,7 +164,7 @@ When the camera manager starts successfully, `CamApp` prints the list heading an
 > CamApp · List heading output  
 > Printed by run when listing is requested  
 > \[List query after the heading\]  
-> CameraManager · Current camera list copy  
+> `CameraManager` · Current camera list copy  
 > Locked cameras copy without new device discovery  
 > \[No entries in the copy\]  
 > CamApp · Empty list traversal end  
@@ -174,7 +174,7 @@ When the camera manager starts successfully, `CamApp` prints the list heading an
 > v1 → v2 · Successful startup and list option set  
 > v2 · CamApp · List heading output  
 > v2 → v3 · List query after the heading  
-> v3 · CameraManager · Current camera list copy  
+> v3 · `CameraManager` · Current camera list copy  
 > v3 → v4 · No entries in the copy  
 > v4 · CamApp · Empty list traversal end
 
@@ -191,7 +191,7 @@ The manager Thread stores the result of `init()` in a value called `status_`, an
 Even if the start succeeds, the list is empty if there is no registered camera. This diagram is a code path.
 
 > Startup wait and device enumeration  
-> 01 CamApp caller thread · Call start()  
+> 01 CamApp caller thread · Call `start()`  
 > Always  
 > Calling thread waits  
 > Start manager thread  
@@ -211,7 +211,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 > read status\_  
 > Continuation  
 > 04 manager thread ·  
-> Repeat match()  
+> Repeat `match()`  
 > attempts  
 > Continuation  
 > 06 manager thread ·  
@@ -219,7 +219,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 > notify  
 > Continuation  
 > Follow the link conditions and target event numbers, not the panel order.  
-> v1 · 01 CamApp caller thread · Call start()  
+> v1 · 01 CamApp caller thread · Call `start()`  
 > v1 → v2 · Calling thread waits  
 > v1 → v3 · Start manager thread  
 > v2 · 02 CamApp caller thread · Begin waiting  
@@ -228,13 +228,13 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 > v3 → v5 · Enumeration succeeded, factory available  
 > v3 → v6 · Enumeration failed or no factory  
 > v4 · 07 CamApp caller thread · End wait, read status\_  
-> v5 · 04 manager thread · Repeat match() attempts  
+> v5 · 04 manager thread · Repeat `match()` attempts  
 > v6 · 06 manager thread · Set, unlock, then notify
 
 The function that attempts matching is `match()`. The manager takes one factory, creates a new handler on each attempt, and calls this function. If `true` is returned, it creates yet another handler and tries again. If `false` is returned, it ends the loop for that factory.
 
 > Handler matching and camera registration  
-> 04 manager thread · A / Repeat match() attempts  
+> 04 manager thread · A / Repeat `match()` attempts  
 > Scan OK, factory exists  
 > Register camera  
 > (optional)  
@@ -243,30 +243,30 @@ The function that attempts matching is `match()`. The manager takes one factory,
 > registering, next attempt  
 > remains  
 > Back to A  
-> false, no factory  
+> `false`, no factory  
 > remaining (possibly with  
 > no registration)  
 > Go to C  
 > 05 pipeline handler · B / Register camera  
-> Configured, unique ID, 0+  
+> `Configured`, unique ID, 0+  
 > Additional registration  
 > Back to B  
-> match() returns, next  
+> `match()` returns, next  
 > attempt remains  
 > Back to A  
-> false, no factory  
+> `false`, no factory  
 > remaining  
 > Go to C  
 > 06 manager thread · C / Set, unlock, then notify  
 > Continuation  
-> v1 · 04 manager thread · Repeat match() attempts  
+> v1 · 04 manager thread · Repeat `match()` attempts  
 > v1 → v2 · Register camera (optional)  
 > v1 → v1 · Returns without registering, next attempt remains  
-> v1 → v3 · false, no factory remaining (possibly with no registration)  
+> v1 → v3 · `false`, no factory remaining (possibly with no registration)  
 > v2 · 05 pipeline handler · Register camera  
 > v2 → v2 · Additional registration  
-> v2 → v1 · match() returns, next attempt remains  
-> v2 → v3 · false, no factory remaining  
+> v2 → v1 · `match()` returns, next attempt remains  
+> v2 → v3 · `false`, no factory remaining  
 > v3 · 06 manager thread · Set, unlock, then notify
 
 After the notification, the manager thread behaves differently depending on the result. On success, it enters `exec()`, a loop that processes arriving messages. On failure, it runs `cleanup()`, which cleans up the list and the enumerator, and ends.
@@ -275,29 +275,29 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 
 > Execution branches by initialization result  
 > 06 manager thread · Set, unlock, then notify  
-> Fail -ENODEV, success 0  
+> Fail `-ENODEV`, success 0  
 > Completion condition met  
 > Initialization failed  
 > Initialization succeeded  
 > 07 CamApp caller  
 > thread · End wait,  
 > read status\_  
-> initialized\_ is true  
+> initialized\_ is `true`  
 > 08 manager thread ·  
-> Notify, cleanup(),  
+> Notify, `cleanup()`,  
 > exit  
 > Continuation  
 > 14 manager thread ·  
 > Notify, then run  
-> exec()  
+> `exec()`  
 > Continuation  
 > status is negative  
 > Success, -l specified  
 > Success, -l not specified  
-> (after the rest of run())  
+> (after the rest of `run()`)  
 > 09 CamApp caller  
 > thread · Call  
-> exit() and wait()  
+> `exit()` and `wait()`  
 > Continuation  
 > 11 CamApp caller  
 > thread · Print  
@@ -305,37 +305,37 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 > Continuation  
 > 15 CamApp caller  
 > thread · stop():  
-> exit(), wait()  
+> `exit()`, `wait()`  
 > Continuation  
 > v1 · 06 manager thread · Set, unlock, then notify  
 > v1 → v2 · Completion condition met  
 > v1 → v3 · Initialization failed  
 > v1 → v4 · Initialization succeeded  
 > v2 · 07 CamApp caller thread · End wait, read status\_  
-> v3 · 08 manager thread · Notify, cleanup(), exit  
-> v4 · 14 manager thread · Notify, then run exec()  
+> v3 · 08 manager thread · Notify, `cleanup()`, exit  
+> v4 · 14 manager thread · Notify, then run `exec()`  
 > v2 → v5 · status is negative  
 > v2 → v6 · Success, -l specified  
-> v2 → v7 · Success, -l not specified (after the rest of run())  
-> v5 · 09 CamApp caller thread · Call exit() and wait()  
+> v2 → v7 · Success, -l not specified (after the rest of `run()`)  
+> v5 · 09 CamApp caller thread · Call `exit()` and `wait()`  
 > v6 · 11 CamApp caller thread · Print list heading  
-> v7 · 15 CamApp caller thread · stop(): exit(), wait()
+> v7 · 15 CamApp caller thread · stop(): `exit()`, `wait()`
 
 If initialization fails, the error is printed after confirming that the manager thread has ended.
 
 > Thread exit and error output on init failure  
 > 08 manager thread · Notify,  
-> cleanup(), exit  
+> `cleanup()`, exit  
 > Init failed, has scanner  
 > 09 CamApp caller thread ·  
-> Call exit() and wait()  
+> Call `exit()` and `wait()`  
 > Read status is negative  
 > Manager thread terminates  
 > Return after wait completes  
 > 10 CamApp caller thread · Print error and fail  
-> start() returns nonzero  
-> v1 · 08 manager thread · Notify, cleanup(), exit  
-> v2 · 09 CamApp caller thread · Call exit() and wait()  
+> `start()` returns nonzero  
+> v1 · 08 manager thread · Notify, `cleanup()`, exit  
+> v2 · 09 CamApp caller thread · Call `exit()` and `wait()`  
 > v1 → v3 · Manager thread terminates  
 > v2 → v3 · Return after wait completes  
 > v3 · 10 CamApp caller thread · Print error and fail
@@ -347,42 +347,42 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 > 11 CamApp caller thread · Print list heading  
 > Init OK, -l given  
 > \[Request list\]  
-> 12 CamApp caller thread · Get cameras() copy  
+> 12 CamApp caller thread · Get `cameras()` copy  
 > -l given  
 > \[Iterate over copy\]  
 > 13 CamApp caller thread · Print each number,  
 > name  
 > Zero times if empty  
-> \[After the rest of run()\]  
-> 15 CamApp caller thread · stop(): exit(),  
-> wait()  
+> \[After the rest of `run()`\]  
+> 15 CamApp caller thread · stop(): `exit()`,  
+> `wait()`  
 > Continuation  
 > v1 · 11 CamApp caller thread · Print list heading  
 > v1 → v2 · Request list  
-> v2 · 12 CamApp caller thread · Get cameras() copy  
+> v2 · 12 CamApp caller thread · Get `cameras()` copy  
 > v2 → v3 · Iterate over copy  
 > v3 · 13 CamApp caller thread · Print each number, name  
-> v3 → v4 · After the rest of run()  
-> v4 · 15 CamApp caller thread · stop(): exit(), wait()
+> v3 → v4 · After the rest of `run()`  
+> v4 · 15 CamApp caller thread · stop(): `exit()`, `wait()`
 
 When an exit request is received, `exec()` ends, and the manager thread runs `cleanup()` and then terminates.
 
 > Shutdown request handling in the manager thread  
 > 14 manager thread · Notify,  
-> then run exec()  
+> then run `exec()`  
 > Initialization succeeded  
 > 15 CamApp caller thread ·  
-> stop(): exit(), wait()  
-> Init OK, run() done  
-> exec() ends  
+> stop(): `exit()`, `wait()`  
+> Init OK, `run()` done  
+> `exec()` ends  
 > Exit request  
-> 16 manager thread · End exec(), clean, exit  
+> 16 manager thread · End `exec()`, clean, exit  
 > Exit request received  
-> v1 · 14 manager thread · Notify, then run exec()  
-> v2 · 15 CamApp caller thread · stop(): exit(), wait()  
-> v1 → v3 · exec() ends  
+> v1 · 14 manager thread · Notify, then run `exec()`  
+> v2 · 15 CamApp caller thread · stop(): `exit()`, `wait()`  
+> v1 → v3 · `exec()` ends  
 > v2 → v3 · Exit request  
-> v3 · 16 manager thread · End exec(), clean, exit
+> v3 · 16 manager thread · End `exec()`, clean, exit
 
 The branches that lead to an empty list include the following. udev is a Linux system component that detects when devices are connected and disconnected, and libcamera uses it to find devices. A Dependency node is a device access point that must be ready before the media device can be used.
 
@@ -414,11 +414,11 @@ This result is not a contradiction. `Found registered` is a record that a factor
 
 For a camera to come into existence, several steps must succeed even after the factory is found. Inside `match()`, the UVC handler takes charge of the device, initializes the data, and then requests camera registration.
 
-Finding the factory is separate from registering a camera. If device acquisition or initialization fails, false is returned before registration. A duplicate ID is not added to the list.
+Finding the factory is separate from registering a camera. If device acquisition or initialization fails, `false` is returned before registration. A duplicate ID is not added to the list.
 
 > From UVC factory discovery to match success  
 > UML / Activity  
-> CameraManager · Registered UVC factory  
+> `CameraManager` · Registered UVC factory  
 > discovery  
 > Candidate found, camera presence not yet  
 > established  
@@ -433,9 +433,9 @@ Finding the factory is separate from registering a camera. If device acquisition
 > \[Remaining setup after the  
 > registration request\]  
 > UVC handler · Successful match return  
-> Returns true after hotplug setup  
+> Returns `true` after hotplug setup  
 > This is a successful UVC example on the path without a preferred list.  
-> v1 · CameraManager · Registered UVC factory discovery  
+> v1 · `CameraManager` · Registered UVC factory discovery  
 > v1 → v2 · Handler created and match called  
 > v2 · UVC handler · Device acquisition and data initialization  
 > v2 → v3 · Acquisition and initialization succeeded  
@@ -490,15 +490,15 @@ The acquisition branch is a code path.
 > Object present  
 > 02 CameraSession · Print not  
 > found, return  
-> Not found; no acquire()  
+> Not found; no `acquire()`  
 > 03 CameraSession · Call  
-> acquire()  
+> `acquire()`  
 > Camera object found  
 > Session creation failed (no object to  
 > release)  
 > Start checks  
 > 13 CamApp · Print error,  
-> -EINVAL  
+> `-EINVAL`  
 > Continuation  
 > 04 Camera · Check connection,  
 > state  
@@ -507,10 +507,10 @@ The acquisition branch is a code path.
 > v1 → v2 · No object  
 > v1 → v3 · Object present  
 > v2 · 02 CameraSession · Print not found, return  
-> v3 · 03 CameraSession · Call acquire()  
+> v3 · 03 CameraSession · Call `acquire()`  
 > v2 → v5 · Session creation failed (no object to release)  
 > v3 → v4 · Start checks  
-> v5 · 13 CamApp · Print error, -EINVAL  
+> v5 · 13 CamApp · Print error, `-EINVAL`  
 > v4 · 04 Camera · Check connection, state
 
 > State checks and handler device acquisition  
@@ -520,14 +520,14 @@ The acquisition branch is a code path.
 > Go to D  
 > Checks passed  
 > Go to B  
-> 05 PipelineHandler · B / Lock media devices  
+> 05 `PipelineHandler` · B / Lock media devices  
 > Checks OK, useCount\_==0  
 > Locking failed  
 > Go to E  
 > Locking succeeded or existing user  
 > present  
 > Go to C  
-> 06 PipelineHandler · C / Call acquireDevice()  
+> 06 `PipelineHandler` · C / Call `acquireDevice()`  
 > Locked or useCount\_\>0  
 > Failure, useCount\_==0  
 > Go to E  
@@ -537,33 +537,33 @@ The acquisition branch is a code path.
 > Go to F  
 > 09 CameraSession · D / Print failure, return  
 > Continuation  
-> 07 PipelineHandler · E / Unlock media devices  
+> 07 `PipelineHandler` · E / Unlock media devices  
 > Continuation  
-> 08 PipelineHandler · F / ++useCount\_, return true  
+> 08 `PipelineHandler` · F / ++useCount\_, return `true`  
 > Continuation  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
 > v1 → v2 · Checks passed  
-> v2 · 05 PipelineHandler · Lock media devices  
+> v2 · 05 `PipelineHandler` · Lock media devices  
 > v2 → v5 · Locking failed  
 > v2 → v3 · Locking succeeded or existing user present  
-> v3 · 06 PipelineHandler · Call acquireDevice()  
+> v3 · 06 `PipelineHandler` · Call `acquireDevice()`  
 > v3 → v5 · Failure, useCount\_==0  
 > v3 → v4 · Failure, useCount\_\>0  
 > v3 → v6 · Success  
 > v4 · 09 CameraSession · Print failure, return  
-> v5 · 07 PipelineHandler · Unlock media devices  
-> v6 · 08 PipelineHandler · ++useCount\_, return true
+> v5 · 07 `PipelineHandler` · Unlock media devices  
+> v6 · 08 `PipelineHandler` · ++useCount\_, return `true`
 
 > Follow-up processing by acquisition result  
-> 07 PipelineHandler · Unlock  
+> 07 `PipelineHandler` · Unlock  
 > media devices  
 > Lock fail/acq fail at 0  
-> 08 PipelineHandler ·  
-> ++useCount\_, return true  
-> acquireDevice() succeeds  
-> Return false  
-> Return true  
+> 08 `PipelineHandler` ·  
+> ++useCount\_, return `true`  
+> `acquireDevice()` succeeds  
+> Return `false`  
+> Return `true`  
 > 09 CameraSession · Print  
 > failure, return  
 > Link/state/handler fail  
@@ -573,20 +573,20 @@ The acquisition branch is a code path.
 > Session creation failed  
 > Acquisition succeeded  
 > 13 CamApp · Print error,  
-> -EINVAL  
+> `-EINVAL`  
 > Continuation  
 > 11 CameraSession · Create,  
 > apply, validate  
 > Continuation  
-> v1 · 07 PipelineHandler · Unlock media devices  
-> v2 · 08 PipelineHandler · ++useCount\_, return true  
-> v1 → v3 · Return false  
-> v2 → v4 · Return true  
+> v1 · 07 `PipelineHandler` · Unlock media devices  
+> v2 · 08 `PipelineHandler` · ++useCount\_, return `true`  
+> v1 → v3 · Return `false`  
+> v2 → v4 · Return `true`  
 > v3 · 09 CameraSession · Print failure, return  
 > v4 · 10 Camera · Set Acquired, return 0  
 > v3 → v6 · Session creation failed  
 > v4 → v5 · Acquisition succeeded  
-> v6 · 13 CamApp · Print error, -EINVAL  
+> v6 · 13 CamApp · Print error, `-EINVAL`  
 > v5 · 11 CameraSession · Create, apply, validate
 
 > Stream configuration results and session cleanup  
@@ -599,7 +599,7 @@ The acquisition branch is a code path.
 > 12 CameraSession · B / Print config fail, return  
 > Create/apply/check fails  
 > Session creation failed  
-> 13 CamApp · C / Print error, -EINVAL  
+> 13 CamApp · C / Print error, `-EINVAL`  
 > Session is not valid  
 > Destroy if camera\_ is present  
 > Go to E  
@@ -607,13 +607,13 @@ The acquisition branch is a code path.
 > Session is valid  
 > Execution finishes and the session is destroyed  
 > 15 CameraSession dtor · E / release(): by state  
-> Has camera\_; Running fails  
+> Has camera\_; `Running` fails  
 > v1 · 11 CameraSession · Create, apply, validate  
 > v1 → v2 · Configuration failed  
 > v1 → v4 · Configuration succeeded  
 > v2 · 12 CameraSession · Print config fail, return  
 > v2 → v3 · Session creation failed  
-> v3 · 13 CamApp · Print error, -EINVAL  
+> v3 · 13 CamApp · Print error, `-EINVAL`  
 > v3 → v5 · Destroy if camera\_ is present  
 > v4 · 14 CamApp · Print cam0, continue  
 > v4 → v5 · Execution finishes and the session is destroyed  
@@ -672,14 +672,14 @@ The function that gives back the right of use is `release()`. Check the cleanup 
 
 > From capture stop to access release  
 > UML / State machine  
-> Running  
+> `Running`  
 > Camera · Capture stop initiation / Stop call on a  
 > running camera  
 > Stopping  
 > Camera · Capture stop completion \[Handler stop  
 > operation returned\] / Handler stop complete with no  
 > pending requests  
-> Configured  
+> `Configured`  
 > Camera · Camera access release \[Release requested by  
 > the caller\] / State change after handler release during  
 > release  

@@ -62,7 +62,7 @@ Cameras connected before the callbacks are registered are handled differently de
 
 ## Internal and external classification by location and configuration
 
-This section explains the conditions and exceptions under which a camera is handled as external or internal. USB is a standard for connecting a computer and peripheral devices. A camera connected over USB is not always handled as external.
+A camera is handled as external or internal depending on the conditions, with some exceptions. USB is a standard for connecting a computer and peripheral devices. A camera connected over USB is not always handled as external.
 
 UVC is a standard that defines how video devices such as webcams communicate over USB. Some cameras are reported as external even though they are fixed to the device, such as a UVC camera built into a laptop. The code description states that the intent is to specify the location in the configuration file to correct such cases.
 
@@ -109,7 +109,7 @@ A previously seen camera is not reclassified, and even when registration is atte
 > Adapter · Try  
 > internal  
 > registration  
-> Configured location  
+> `Configured` location  
 > entry exists  
 > Adapter · Do not  
 > register  
@@ -216,7 +216,7 @@ The product behavior must include the case where opening fails after the notific
 
 ## Notification and opening failure diagnosis and release risks
 
-This section explains the information to secure first when there is no notification or opening fails, and the risks to review before release.
+This section explains what information to gather first when there is no notification or opening fails, and what risks to review before release.
 
 ### Registration logs for missing notifications
 

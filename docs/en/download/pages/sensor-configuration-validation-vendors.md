@@ -13,7 +13,7 @@ A Sensor that produced images in another program may stop at initialization in l
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
@@ -36,15 +36,15 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-Among the implementations that handle RAW sensors, CameraSensorRaw is selected for sensors that meet its match() conditions.
+Among the implementations that handle RAW sensors, `CameraSensorRaw` is selected for sensors that meet its `match()` conditions.
 
-CameraSensorHelper handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model.
+`CameraSensorHelper` handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model.
 
 Image quality tuning is separate from gain conversion and is prepared with a tuning file suited to the target platform and sensor.
 
-The current format selection in CameraSensorRaw does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
+The current format selection in `CameraSensorRaw` does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether exposure is measured in image lines.
+First check which implementation is selected for your target sensor. If it uses `CameraSensorRaw`, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether exposure is measured in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 
@@ -52,7 +52,7 @@ First check which implementation is selected for your target sensor. If it uses 
 
 ## Missing driver information and sensor initialization failure
 
-This section explains how to determine whether the driver provides the information that libcamera needs to initialize the Sensor. Even a driver that has produced images with another program cannot be assumed to be safe. This is because libcamera has to read more information than just the Format.
+Check whether the driver provides the information libcamera needs to initialize the Sensor. Even if a driver has produced images with another program, it may not provide everything libcamera needs, because libcamera must read information beyond the Format.
 
 The required information includes exposure and gain. Exposure is the setting for how long the Sensor receives light. Gain is the setting for the factor by which the Sensor signal is amplified.
 
@@ -82,32 +82,32 @@ If even one control is missing, an error is returned. In this case, a message sa
 If the area query or mandatory control check fails, sensor initialization does not proceed.
 
 > RAW sensor crop query and control checks  
-> CameraSensorRaw · Query crop areas  
+> `CameraSensorRaw` · Query crop areas  
 > Initializing  
 > Query OK  
 > Query failed  
-> CameraSensorRaw · Check  
+> `CameraSensorRaw` · Check  
 > mandatory controls  
 > Area query OK  
-> CameraSensorRaw · Init failed  
+> `CameraSensorRaw` · Init failed  
 > Area query failed  
 > All present  
 > Any missing  
-> CameraSensorRaw · Continue  
+> `CameraSensorRaw` · Continue  
 > init  
 > All six controls present  
-> CameraSensorRaw · Return  
+> `CameraSensorRaw` · Return  
 > error  
 > Control missing  
-> v1 · CameraSensorRaw · Query crop areas  
+> v1 · `CameraSensorRaw` · Query crop areas  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
-> v2 · CameraSensorRaw · Check mandatory controls  
-> v3 · CameraSensorRaw · Init failed  
+> v2 · `CameraSensorRaw` · Check mandatory controls  
+> v3 · `CameraSensorRaw` · Init failed  
 > v2 → v4 · All present  
 > v2 → v5 · Any missing  
-> v4 · CameraSensorRaw · Continue init  
-> v5 · CameraSensorRaw · Return error
+> v4 · `CameraSensorRaw` · Continue init  
+> v5 · `CameraSensorRaw` · Return error
 
 Please confirm the following with the driver supplier.
 
@@ -119,7 +119,7 @@ The unit of the exposure value must be image lines, that is, a number of lines i
 
 If you need to flip the image vertically or horizontally, there is more to check. It must be possible to write values to the flip controls.
 
-The order in which color pixels are arranged on a RAW Sensor is called the Bayer pattern. If flipping changes this pattern, the driver must report the change correctly.
+The arrangement of color pixels on a RAW Sensor is called the Bayer pattern. If flipping changes this pattern, the driver must report the change correctly.
 
 There is a difference between the documentation and the implementation. The driver requirements document classifies `V4L2_CID_CAMERA_ORIENTATION` and the Selection API as optional requirements. The Selection API is an interface for querying or setting rectangular areas such as the crop. However, `CameraSensorRaw` checks more strictly than the document, as described above.
 
@@ -127,7 +127,7 @@ There is also another kind of Sensor implementation, called `CameraSensorLegacy`
 
 ## Sensor-specific gain conversion and platform-specific tuning
 
-This section explains what to prepare for brightness and image quality beyond the mandatory controls. Having a control, interpreting its value correctly, and tuning image quality are separate preparation items.
+Brightness and image quality require preparation beyond the mandatory controls. Providing a control, interpreting its value correctly, and tuning image quality are separate tasks.
 
 The control value for analogue gain is called the gain code, and its unit differs from Sensor to Sensor. For example, a code of 100 does not mean that the gain is 100 times.
 
@@ -174,7 +174,7 @@ Format selection matches the bit depth and output size, and does not reflect the
 > Reject  
 > Sensor implementation · Match  
 > bit depth and output size  
-> Valid  
+> `Valid`  
 > Sensor implementation · Return  
 > -EINVAL: validity check  
 > failed  
@@ -199,7 +199,7 @@ Format selection matches the bit depth and output size, and does not reflect the
 
 The analog crop is not checked. Binning and skipping are only checked for being nonzero, and they are not used when selecting a Format or applying it to the Sensor.
 
-Therefore, modes with the same output size are not distinguished at this step, even if their crop or binning differs. A result where `isValid` is true also does not mean that the Sensor supports that combination.
+Therefore, modes with the same output size are not distinguished at this step, even if their crop or binning differs. A result where `isValid` is `true` also does not mean that the Sensor supports that combination.
 
 So do not use the output size as the only acceptance criterion. Write the required Field of view, crop, and downscaling method in your requirements. The Field of view is the extent of the scene that the camera captures at once. Then ask the driver supplier for evidence about that mode.
 
@@ -228,21 +228,21 @@ Even after validation passes, the pipeline apply stage can return a separate err
 > Camera validation and pipeline apply errors  
 > Camera · Call validate  
 > Access state check passed  
-> Valid  
+> `Valid`  
 > Any other result  
 > Camera · Call pipeline  
 > configure  
-> Result is Valid  
-> Camera · Return -EINVAL  
-> Result is not Valid  
+> Result is `Valid`  
+> Camera · Return `-EINVAL`  
+> Result is not `Valid`  
 > Apply failed  
 > Camera · Return apply error  
 > Pipeline fails  
 > v1 · Camera · Call validate  
-> v1 → v2 · Valid  
+> v1 → v2 · `Valid`  
 > v1 → v3 · Any other result  
 > v2 · Camera · Call pipeline configure  
-> v3 · Camera · Return -EINVAL  
+> v3 · Camera · Return `-EINVAL`  
 > v2 → v4 · Apply failed  
 > v4 · Camera · Return apply error
 

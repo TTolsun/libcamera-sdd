@@ -7,17 +7,17 @@ English translation · human review pending. Review states below refer to the Ko
 To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
 
 <details open>
-<summary>Terms in this document: Fence, Request, Buffer, FrameBufferAllocator, and 15 more</summary>
+<summary>Terms in this document: Fence, Request, Buffer, `FrameBufferAllocator`, and 15 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
-- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
@@ -25,19 +25,19 @@ To hand a Buffer that the display device is still reading back to the camera, yo
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **`std::move`**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
+- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-An application can provide externally allocated buffers or use FrameBufferAllocator. Confirm with the supplier that each Plane's fd, offset and length match the device Format.
+An application can provide externally allocated buffers or use `FrameBufferAllocator`. Confirm with the supplier that each Plane's fd, offset and length match the device Format.
 
-Responsibility for a Fence moves to the buffer only when Request::addBuffer() returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
+Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
-The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check releaseFence() on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
+The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check `releaseFence()` on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
 
 [From Camera Discovery to Capture Start · Start capture](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Buffers and stream start needed for queuing](#d1-fig-vendor-first-frame)
 
@@ -53,9 +53,9 @@ An app is a program that uses the camera. A stream is one output through which t
 
 Successful configuration means that the format, size, and buffer count have been decided. It does not mean that the memory for the image has been passed to the device, so the first frame may not arrive even if configuration succeeds.
 
-StreamConfiguration holds bufferCount, the number of buffers; stride, the byte distance between rows; and frameSize, the size of a frame.
+`StreamConfiguration` holds bufferCount, the number of buffers; stride, the byte distance between rows; and frameSize, the size of a frame.
 
-A separate FrameBuffer points to the actual memory. Each plane that holds part of the image data has an fd identifying its memory, an offset specifying its start, and a length specifying its size.
+A separate `FrameBuffer` points to the actual memory. Each plane that holds part of the image data has an fd identifying its memory, an offset specifying its start, and a length specifying its size.
 
 ### UVC slot preparation, stream start and buffer queuing
 
@@ -318,7 +318,7 @@ Request the following values as records from a real device.
 3. Return values and error logs for allocation, import, start, queue registration, and stop
 4. `status`, `sequence`, `timestamp`, and `bytesused` of the completed Buffer
 
-If a failure is recorded, identify where it occurred and apply the previously assigned responsibility for reclaiming resources. If queue registration fails, reclaim the buffer after receiving requestCompleted.
+If a failure is recorded, identify where it occurred and apply the previously assigned responsibility for reclaiming resources. If queue registration fails, reclaim the buffer after receiving `requestCompleted`.
 
 If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
 
@@ -363,7 +363,7 @@ However, the fact that one Buffer returned null must not by itself lead to the j
 
 ### Fences left with the caller after failed registration or invalidity
 
-std::move() is a C++ expression that permits a move, but it does not move anything by itself. If you pass a named fence variable, the caller still owns that fence after registration fails. Even if registration succeeds, an invalid fence is not moved, so check both the return value and the fence's validity.
+`std::move()` is a C++ expression that permits a move, but it does not move anything by itself. If you pass a named fence variable, the caller still owns that fence after registration fails. Even if registration succeeds, an invalid fence is not moved, so check both the return value and the fence's validity.
 
 Even if the return value is `0`, a fence that is null or invalid is not moved to the buffer.
 
@@ -371,11 +371,11 @@ Even if the return value is `0`, a fence that is null or invalid is not moved to
 
 This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.
 
-The buffer takes ownership of the fence only when Request::addBuffer() succeeds and the fence is valid. If registration fails, the caller can reuse or clean up the retained fence.
+The buffer takes ownership of the fence only when `Request::addBuffer()` succeeds and the fence is valid. If registration fails, the caller can reuse or clean up the retained fence.
 
 ### Contract conditions for fence passing and buffer pointers
 
-It is recommended that the rules for integrating an application include the following conditions. Below, a stream means one output through which the camera delivers video, and a pointer means a value that points to an object.
+We recommend including the following conditions in the app integration rules. A stream is one output through which the camera delivers video, and a pointer is a value that points to an object.
 
 - The caller keeps the fence in a named variable and then passes it on.
 - The caller checks the return value and also checks whether the variable is empty.
@@ -426,7 +426,7 @@ Who is responsible for the fence depends on the return value and on how the fenc
 
 ### Fence validity check limited to the fd number
 
-Here, "valid" only means that the fd number is 0 or greater. This check does not verify whether the fd is actually open or whether it is of a type that can be used as a fence.
+"`Valid`" only means that the fd number is 0 or greater. This check does not verify whether the fd is actually open or whether it is of a type that can be used as a fence.
 
 Therefore, the side that creates the fence must guarantee that it passes an fd that is open and usable as a fence.
 
@@ -589,7 +589,7 @@ Reclaiming or closing the fence does not make the memory safe to use. If the sig
 
 ### Re-registration conditions rejected with -EEXIST
 
-If re-registering a buffer fails with -EEXIST, check whether a previous fence remains on the buffer. Even after reclaiming the fence, the same error is returned if the request already has a buffer registered for the same stream.
+If re-registering a buffer fails with `-EEXIST`, check whether a previous fence remains on the buffer. Even after reclaiming the fence, the same error is returned if the request already has a buffer registered for the same stream.
 
 ### Reuse conditions for requests with fences
 

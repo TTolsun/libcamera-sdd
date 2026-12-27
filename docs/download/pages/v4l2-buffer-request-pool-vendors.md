@@ -21,21 +21,21 @@
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **QUERYCAP**: QUERYCAP은 장치의 드라이버 이름과 지원 기능을 확인하는 호출입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **ENUMINPUT**: 이 호환 계층에서 ENUMINPUT(VIDIOC_ENUMINPUT)은 인덱스 0인 입력 하나만 카메라 유형(V4L2_INPUT_TYPE_CAMERA)으로, QUERYCAP의 card 값을 이름으로 하여 알려 주며, 그 밖의 인덱스에는 EINVAL로 실패합니다.
+- **ENUMINPUT**: 이 호환 계층에서 ENUMINPUT(VIDIOC_ENUMINPUT)은 인덱스 0인 입력 하나만 카메라 유형(V4L2_INPUT_TYPE_CAMERA)으로, QUERYCAP의 card 값을 이름으로 하여 알려 주며, 그 밖의 인덱스에는 `EINVAL`로 실패합니다.
 - **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
-- **S_FMT**: V4L2에서 영상 포맷의 설정을 요청하는 동작이며, 호환 계층은 포맷을 확인한 뒤 Camera의 configure()로 적용합니다.
+- **`S_FMT`**: V4L2에서 영상 포맷의 설정을 요청하는 동작이며, 호환 계층은 포맷을 확인한 뒤 Camera의 `configure()`로 적용합니다.
 - **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **REQBUFS**: REQBUFS는 영상 버퍼를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
+- **`REQBUFS`**: `REQBUFS`는 영상 버퍼를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
 - **QUERYBUF**: QUERYBUF는 버퍼의 길이, 위치 값, 상태를 확인하는 호출입니다.
-- **QBUF**: V4L2에서 버퍼를 큐에 넣도록 요청하는 동작입니다. 호환 계층은 버퍼를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
-- **DQBUF**: DQBUF는 처리가 끝난 영상 버퍼의 정보를 앱이 돌려받는 호출입니다.
+- **`QBUF`**: V4L2에서 버퍼를 큐에 넣도록 요청하는 동작입니다. 호환 계층은 버퍼를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
+- **`DQBUF`**: `DQBUF`는 처리가 끝난 영상 버퍼의 정보를 앱이 돌려받는 호출입니다.
 - **EXPBUF**: EXPBUF는 영상 버퍼를 다른 처리부에 넘길 수 있도록 별도의 fd를 요청하는 호출입니다.
-- **STREAMON**: V4L2에서 영상 스트림의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **STREAMOFF**: STREAMOFF는 영상 스트리밍을 멈춰 달라고 요청하는 호출입니다.
-- **EAGAIN**: EAGAIN은 논블로킹으로 연 장치에서 DQBUF로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
+- **`STREAMON`**: V4L2에서 영상 스트림의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
+- **`STREAMOFF`**: `STREAMOFF`는 영상 스트리밍을 멈춰 달라고 요청하는 호출입니다.
+- **`EAGAIN`**: `EAGAIN`은 논블로킹으로 연 장치에서 `DQBUF`로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
 - **ERROR**: ERROR 플래그는 돌려받은 버퍼의 영상에 오류가 있어 정상 결과로 쓰면 안 된다는 표시입니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **`EBUSY`**: `EBUSY`는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 `PipelineHandler`가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 `QBUF`를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 `S_FMT`을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 `REQBUFS`를 호출할 때 받을 수 있습니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -73,26 +73,26 @@ open이나 QUERYCAP이 성공해도 카메라를 획득했다고 보장할 수�
 | --- | --- |
 | 장치와 입력 확인 | QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT |
 | 우선순위 | G_PRIORITY, S_PRIORITY |
-| 포맷 | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, S_FMT |
-| 버퍼 | REQBUFS, QUERYBUF, PREPARE_BUF, QBUF, DQBUF, EXPBUF |
-| 스트림과 프레임 간격 | STREAMON, STREAMOFF, G_PARM, S_PARM |
+| 포맷 | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, `S_FMT` |
+| 버퍼 | `REQBUFS`, QUERYBUF, PREPARE_BUF, `QBUF`, `DQBUF`, EXPBUF |
+| 스트림과 프레임 간격 | `STREAMON`, `STREAMOFF`, G_PARM, S_PARM |
 
 ## 정상 캡처의 호출 순서
 
 앱이 영상 한 장을 받기까지의 순서를 따라가 보겠습니다. 버퍼 설정, 대기, 해제는 처음에 연 원본 fd 하나로 처리하는 것이 안전합니다.
 
-S_FMT 뒤에는 돌려받은 포맷과 크기를 다시 읽어야 합니다. 요청한 값이 조정될 수 있기 때문입니다.
+`S_FMT` 뒤에는 돌려받은 포맷과 크기를 다시 읽어야 합니다. 요청한 값이 조정될 수 있기 때문입니다.
 
-QBUF는 색인 0부터 차례로 넣습니다. DQBUF는 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 QBUF해야 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.
+`QBUF`는 색인 0부터 차례로 넣습니다. `DQBUF`는 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 `QBUF`해야 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.
 
 ### <a id="d1-fig-vendors-normal-capture-flow"></a>원본 fd 하나의 캡처 흐름
 
 ```mermaid
 flowchart TB
-  v1["준비 · 장치와 Format 설정 · open, QUERYCAP, Format과 크기 열거, S_FMT 순으로 호출합니다."]
-  v2["Buffer · MMAP Buffer 확보 · REQBUFS 뒤 Buffer마다 QUERYBUF와 MMAP을 호출하며 PROT_READ와 MAP_SHARED를 지정합니다."]
+  v1["준비 · 장치와 포맷 설정 · open, QUERYCAP, 포맷과 크기 열거, S_FMT 순으로 호출합니다."]
+  v2["버퍼 · MMAP 버퍼 확보 · REQBUFS 뒤 버퍼마다 QUERYBUF와 MMAP을 호출하며 PROT_READ와 MAP_SHARED를 지정합니다."]
   v1 --> v2
-  v3["시작 · Buffer 접수와 시작 · 색인 0부터 QBUF한 뒤 STREAMON을 호출합니다."]
+  v3["시작 · 버퍼 접수와 시작 · 색인 0부터 QBUF한 뒤 STREAMON을 호출합니다."]
   v2 --> v3
   v4["반복 · 영상 수신과 반납 · poll, DQBUF, 영상 처리, 같은 색인의 QBUF를 반복합니다."]
   v3 --> v4
@@ -102,25 +102,25 @@ flowchart TB
 
 ## 반환 count와 해제 조건
 
-REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다. 앱의 반복문과 배열 크기는 반드시 반환 count를 기준으로 잡아 주세요. 영상 데이터를 앱의 다른 처리부로 넘길 때는 그 사용이 끝난 뒤에 QBUF와 해제를 진행해야 합니다.
+`REQBUFS`에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다. 앱의 반복문과 배열 크기는 반드시 반환 count를 기준으로 잡아 주세요. 영상 데이터를 앱의 다른 처리부로 넘길 때는 그 사용이 끝난 뒤에 `QBUF`와 해제를 진행해야 합니다.
 
 오류 코드 하나로 원인을 단정하지 말고 호환 계층 로그를 함께 확인해 주세요.
 
 정지 뒤 다시 시작하는 흐름과 해상도 변경은 실제 앱의 호출 순서로 따로 시험해야 합니다.
 
-받지 않은 완료가 있는 상태에서 정지하면 버퍼를 다시 할당해도 이전 완료 기록이 남을 수 있습니다. 재시작 뒤 첫 DQBUF가 이전 결과를 반영할 수 있고, 새 count가 더 작으면 내부 배열의 범위를 벗어날 위험이 있습니다.
+받지 않은 완료가 있는 상태에서 정지하면 버퍼를 다시 할당해도 이전 완료 기록이 남을 수 있습니다. 재시작 뒤 첫 `DQBUF`가 이전 결과를 반영할 수 있고, 새 count가 더 작으면 내부 배열의 범위를 벗어날 위험이 있습니다.
 
 | 상황 | 앱이 할 일 | 확인할 점 |
 | --- | --- | --- |
-| REQBUFS 성공 | 반환 count만큼 QUERYBUF와 MMAP 수행 | 요청한 개수를 그대로 쓰지 않기 |
-| 버퍼를 할당하는 REQBUFS의 실패 | 같은 카메라를 연 모든 fd에서 버퍼 ioctl과 MMAP을 중단하고 프로세스 재시작 | 닫고 다시 열기로 회복됐다고 보지 않기 |
-| DQBUF의 EAGAIN | 논블로킹 fd라면 poll로 다시 대기 | 블로킹 여부는 open 때의 설정 기준 |
-| ERROR 플래그 | 해당 영상을 정상 결과로 쓰지 않기 | DQBUF 성공과 영상 정상 여부 구분 |
+| `REQBUFS` 성공 | 반환 count만큼 QUERYBUF와 MMAP 수행 | 요청한 개수를 그대로 쓰지 않기 |
+| 버퍼를 할당하는 `REQBUFS`의 실패 | 같은 카메라를 연 모든 fd에서 버퍼 ioctl과 MMAP을 중단하고 프로세스 재시작 | 닫고 다시 열기로 회복됐다고 보지 않기 |
+| `DQBUF`의 `EAGAIN` | 논블로킹 fd라면 poll로 다시 대기 | 블로킹 여부는 open 때의 설정 기준 |
+| ERROR 플래그 | 해당 영상을 정상 결과로 쓰지 않기 | `DQBUF` 성공과 영상 정상 여부 구분 |
 | EXPBUF fd 전달 | 받는 쪽 사용 종료 뒤 fd를 따로 닫기 | 반환값이 0이어도 fd 값 확인 |
-| STREAMON 실패 | STREAMON 반복 대신 STREAMOFF, munmap, count 0의 REQBUFS 수행 | 해제 호출의 반환값도 확인 |
-| STREAMON 전에 QBUF만 하고 정지 | 다시 QBUF하기 전에 count 0의 REQBUFS로 해제하고 다시 구성 | STREAMOFF만으로는 대기 목록이 비지 않음 |
-| 캡처 중 정지한 뒤 재시작 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS, QUERYBUF와 MMAP, QBUF, STREAMON 순으로 다시 구성 | 정지 직후 바로 QBUF하면 취소된 버퍼에서 ENOMEM이 날 수 있으며, 다시 구성해도 이전 완료 기록이 남을 수 있으므로 재시작을 따로 시험 |
-| 버퍼 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | 매핑이나 실행 상태가 남으면 EBUSY |
-| 해상도 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 매핑과 실행 상태를 대신 막아 주지 않음 |
+| `STREAMON` 실패 | `STREAMON` 반복 대신 `STREAMOFF`, munmap, count 0의 `REQBUFS` 수행 | 해제 호출의 반환값도 확인 |
+| `STREAMON` 전에 `QBUF`만 하고 정지 | 다시 `QBUF`하기 전에 count 0의 `REQBUFS`로 해제하고 다시 구성 | `STREAMOFF`만으로는 대기 목록이 비지 않음 |
+| 캡처 중 정지한 뒤 재시작 | `STREAMOFF`, 모든 munmap, count 0의 `REQBUFS`, `S_FMT`, 새 `REQBUFS`, QUERYBUF와 MMAP, `QBUF`, `STREAMON` 순으로 다시 구성 | 정지 직후 바로 `QBUF`하면 취소된 버퍼에서 ENOMEM이 날 수 있으며, 다시 구성해도 이전 완료 기록이 남을 수 있으므로 재시작을 따로 시험 |
+| 버퍼 해제, count 0 | `STREAMOFF`와 모든 munmap 뒤에 요청 | 매핑이나 실행 상태가 남으면 `EBUSY` |
+| 해상도 변경과 재설정 | `STREAMOFF`, 모든 munmap, count 0의 `REQBUFS`, `S_FMT`, 새 `REQBUFS` 순으로 호출 | `S_FMT`과 count가 0보다 큰 `REQBUFS`는 매핑과 실행 상태를 대신 막아 주지 않음 |
 
 [앱 지원 기능과 연결 경로](https://ttolsun.github.io/libcamera-sdd/index.html#key-features) · [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

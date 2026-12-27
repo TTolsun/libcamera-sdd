@@ -5,14 +5,14 @@
 UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례로 내보내고, 가져오고, 장치 큐에 등록합니다. 버퍼를 만들었다고 해서 장치가 그 버퍼를 채울 준비까지 마친 것은 아닙니다.
 
 <details open>
-<summary>이 문서의 용어: UVC, 버퍼, FrameBufferAllocator, FrameBuffer 외 19개</summary>
+<summary>이 문서의 용어: UVC, 버퍼, `FrameBufferAllocator`, `FrameBuffer` 외 19개</summary>
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **FrameBufferAllocator**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **`FrameBufferAllocator`**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
+- **`FrameBuffer`**: `FrameBuffer`는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **파이프라인 핸들러**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` 핸들러는 USB 비디오 클래스 카메라를 맡습니다.
@@ -35,13 +35,13 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례�
 
 </details>
 
-FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
+`FrameBufferAllocator::allocate()`는 영상 한 장을 담을 `FrameBuffer`를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
 
-촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비합니다. 이어서 queueRequestDevice()가 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
+촬영을 시작하면 PipelineHandlerUVC가 `importBuffers()`로 가져오기를 준비합니다. 이어서 `queueRequestDevice()`가 `queueBuffer()`를 호출해 버퍼를 장치 큐에 등록합니다.
 
 영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 연결되어 사용 중인 DMA-BUF를 기록합니다.
 
-완료된 버퍼를 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()를 호출합니다.
+완료된 버퍼를 `dequeueBuffer()`로 꺼내고 `imageBufferReady()`를 거쳐 Request를 완료합니다. 정지할 때는 `streamOff()` 다음에 `releaseBuffers()`를 호출합니다.
 
 [UVC의 한 프레임 Request와 완료 · 파이프라인 핸들러](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
 
@@ -51,7 +51,7 @@ FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준�
 
 UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
 
-FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다.
+`FrameBuffer`는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 `FrameBufferAllocator`는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다.
 
 파이프라인 핸들러는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 영상 장치 객체를 통해 버퍼를 주고받습니다. 영상 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
 
@@ -76,13 +76,13 @@ FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 
 
 ```mermaid
 flowchart TB
-  v1["할당기 · Buffer 내보내기"]
-  v2["UVC Handler · Buffer 가져오기"]
-  v3["video 장치 · Stream 켜기"]
-  v4["video 장치 · Buffer Queue 등록"]
-  v5["UVC Handler · Buffer와 Request 완료"]
-  v6["UVC Handler · 정지와 해제"]
-  v1 -->|"Buffer 확보"| v2
+  v1["할당기 · 버퍼 내보내기"]
+  v2["UVC 핸들러 · 버퍼 가져오기"]
+  v3["영상 장치 · 스트림 켜기"]
+  v4["영상 장치 · 버퍼 큐 등록"]
+  v5["UVC 핸들러 · 버퍼와 Request 완료"]
+  v6["UVC 핸들러 · 정지와 해제"]
+  v1 -->|"버퍼 확보"| v2
   v2 -->|"성공"| v3
   v3 -->|"성공"| v4
   v4 -->|"장치 완료"| v5
@@ -117,9 +117,9 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  v1["video 장치 · MMAP Buffer 요청"]
-  v2["video 장치 · FrameBuffer 생성"]
-  v3["video 장치 · 장치 Buffer 관리 비우기"]
+  v1["영상 장치 · MMAP 버퍼 요청"]
+  v2["영상 장치 · FrameBuffer 생성"]
+  v3["영상 장치 · 장치 버퍼 관리 비우기"]
   v1 -->|"확보 성공"| v2
   v2 -->|"생성 성공"| v3
 ```
@@ -165,13 +165,13 @@ inode는 파일 객체를 식별하는 번호입니다. 번호가 다른 `fd`도
 
 ```mermaid
 flowchart TB
-  v1["FrameBuffer · 무효 Offset 여부 단언"]
-  v2["FrameBuffer · Offset과 누적 위치 비교 #40;시작값 0#41;"]
-  v3["FrameBuffer · 첫 Plane의 fd와 비교"]
+  v1["FrameBuffer · 무효 오프셋 여부 단언"]
+  v2["FrameBuffer · 오프셋과 누적 위치 비교 #40;시작값 0#41;"]
+  v3["FrameBuffer · 첫 플레인의 fd와 비교"]
   v4["FrameBuffer · 첫 fd와 inode 대조"]
   v5["FrameBuffer · 비연속 판정과 순회 중단"]
-  v6["FrameBuffer · 길이 누적 후 다음 Plane"]
-  v1 -->|"유효한 Offset"| v2
+  v6["FrameBuffer · 길이 누적 후 다음 플레인"]
+  v1 -->|"유효한 오프셋"| v2
   v2 -->|"누적 위치와 일치"| v3
   v2 -->|"누적 위치와 불일치"| v5
   v3 -->|"fd가 다름"| v4
@@ -210,10 +210,10 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  v1["video 장치 · File Descriptor 준비"]
-  v2["video 장치 · 장치 기능 확인"]
-  v3["video 장치 · 비활성 알림 생성"]
-  v4["video 장치 · Format 목록 초기화"]
+  v1["영상 장치 · 파일 디스크립터 준비"]
+  v2["영상 장치 · 장치 기능 확인"]
+  v3["영상 장치 · 비활성 알림 생성"]
+  v4["영상 장치 · 포맷 목록 초기화"]
   v1 -->|"성공"| v2
   v2 -->|"통과"| v3
   v3 -->|"이어서"| v4
@@ -261,9 +261,9 @@ Self Path의 시작이 실패하면, 앞서 등록해 둔 되돌리기 동작이
 
 ```mermaid
 flowchart TB
-  v1["RkISP1 Handler · Main Path 시작"]
-  v2["RkISP1 Handler · Self Path 시작 시도"]
-  v3["RkISP1 Handler · Main Path 되돌리기"]
+  v1["RkISP1 핸들러 · Main Path 시작"]
+  v2["RkISP1 핸들러 · Self Path 시작 시도"]
+  v3["RkISP1 핸들러 · Main Path 되돌리기"]
   v1 -->|"성공"| v2
   v2 -->|"실패"| v3
 ```
@@ -296,9 +296,9 @@ Driver에 Buffer 개수 요청
 
 ```mermaid
 flowchart TB
-  v1["video 장치 · Cache 존재 확인"]
-  v2["video 장치 · 기존 방식과 Cache 유지"]
-  v3["video 장치 · DMABUF 방식만 잔존"]
+  v1["영상 장치 · 캐시 존재 확인"]
+  v2["영상 장치 · 기존 방식과 캐시 유지"]
+  v3["영상 장치 · DMABUF 방식만 잔존"]
   v1 -->|"충돌"| v2
   v1 -->|"요청 실패"| v3
 ```
@@ -342,9 +342,9 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 ```mermaid
 flowchart TB
-  v1["Cache Index · 점유"]
-  v2["Cache Index · 빈 상태로 복귀"]
-  v3["Cache Index · 장치 Queue에 등록됨"]
+  v1["캐시 인덱스 · 점유"]
+  v2["캐시 인덱스 · 빈 상태로 복귀"]
+  v3["캐시 인덱스 · 장치 큐에 등록됨"]
   v1 -->|"실패"| v2
   v1 -->|"성공"| v3
 ```
@@ -379,22 +379,22 @@ UVC의 Request 완료는 버퍼의 성공을 뜻하지 않습니다.
 
 ```mermaid
 flowchart TB
-  v1["video 장치 · 완료 Buffer 꺼내기"]
-  v2["video 장치 · Index와 Queue 기록 정리"]
-  v3["video 장치 · 상태와 시각 기록"]
-  v4["UVC Handler · Request 완료"]
+  v1["영상 장치 · 완료 버퍼 꺼내기"]
+  v2["영상 장치 · 인덱스와 큐 기록 정리"]
+  v3["영상 장치 · 상태와 시각 기록"]
+  v4["UVC 핸들러 · Request 완료"]
   v1 -->|"정상"| v2
   v2 -->|"이어서"| v3
-  v3 -->|"완료 Signal"| v4
+  v3 -->|"완료 신호"| v4
 ```
 
 ### 버퍼 꺼내기 실패와 UVC의 상태 미확인
 
 `DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
-UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다.
+UVC의 `imageBufferReady`는 status를 확인하지 않고 timestamp를 Request의 `SensorTimestamp`에 넣은 뒤 Request를 완료합니다.
 
-성공한 streamOff가 취소 버퍼에 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 되므로 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
+성공한 `streamOff`에서 취소 버퍼에 대해 보낸 `bufferReady`가 이 함수에 도달하면 함수는 유효하지 않은 timestamp를 읽습니다. 따라서 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
 
 ## streamOff 결과에 따른 버퍼와 큐 상태
 
@@ -419,10 +419,10 @@ UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의
 
 ```mermaid
 flowchart TB
-  v1["video 장치 · Buffer가 등록된 Streaming"]
-  v2["video 장치 · 정상 정지"]
-  v3["video 장치 · 정지 실패 상태 유지"]
-  v4["video 장치 · Cache 없는 Queue 기록 잔존"]
+  v1["영상 장치 · 버퍼가 등록된 스트리밍"]
+  v2["영상 장치 · 정상 정지"]
+  v3["영상 장치 · 정지 실패 상태 유지"]
+  v4["영상 장치 · 캐시 없는 큐 기록 잔존"]
   v1 -->|"성공"| v2
   v1 -->|"실패"| v3
   v3 -->|"UVC의 해제"| v4
@@ -456,11 +456,11 @@ UVC의 `stopDevice`는 `streamOff`의 결과를 확인하지 않고 `releaseBuff
 
 ```mermaid
 flowchart TB
-  v1["cam · Buffer 할당"]
+  v1["cam · 버퍼 할당"]
   v2["cam · Request 구성"]
   v3["cam · 출력 처리기 시작"]
   v4["cam · 카메라 시작"]
-  v5["cam · Request Queue 전달"]
+  v5["cam · Request 큐 전달"]
   v1 -->|"성공"| v2
   v2 -->|"이어서"| v3
   v3 -->|"성공"| v4

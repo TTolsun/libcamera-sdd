@@ -1,14 +1,14 @@
 # 센서 모드의 선택과 적용
 
-tryFormat() 시험이 성공한 포맷을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
+`tryFormat()` 시험이 성공한 포맷을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 `setFormat()`의 결과를 다시 확인해야 합니다.
 
-센서 모드는 센서가 내보내는 영상의 크기와 포맷 같은 조건이며, 앱이 받으려는 스트림 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 핸들러가 센서 포맷을 골라 CameraSensor의 setFormat()에 넘깁니다.
+센서 모드는 센서가 내보내는 영상의 크기와 포맷 같은 조건이며, 앱이 받으려는 스트림 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 핸들러가 센서 포맷을 골라 `CameraSensor`의 `setFormat()`에 넘깁니다.
 
-SensorConfiguration을 지정했을 때 처리하는 방법은 핸들러마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 센서 포맷을 setFormat()에 넘깁니다.
+SensorConfiguration을 지정했을 때 처리하는 방법은 핸들러마다 다릅니다. RkISP1은 `applyConfiguration()`으로 적용하지만, imx8-isi의 `configure()`는 검증 단계에서 계산한 센서 포맷을 `setFormat()`에 넘깁니다.
 
-핸들러는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
+핸들러는 선택을, `CameraSensor`는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
 
-지정한 값이 반영되는지는 대상 핸들러의 configure()에서 확인하십시오. 실제 포맷은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 포맷도 함께 확인해야 합니다.
+지정한 값이 반영되는지는 대상 핸들러의 `configure()`에서 확인하십시오. 실제 포맷은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 포맷도 함께 확인해야 합니다.
 
 [공개 API와 장치별 처리의 책임 · 파이프라인 핸들러](index.md#fig-architecture) · [포맷 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
 {: .chapter-route}
@@ -17,7 +17,7 @@ SensorConfiguration을 지정했을 때 처리하는 방법은 핸들러마다 �
 
 ## 스트림 요청에서 센서 설정까지의 담당 흐름 {#developer-sensor-format-overview}
 
-앱은 카메라 출력 하나를 뜻하는 스트림의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 파이프라인 핸들러가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+앱은 카메라 출력 하나를 뜻하는 스트림의 설정을 `CameraConfiguration`에 담습니다. 장치별 처리는 파이프라인 핸들러가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
 정상 동작은 다음 순서로 진행합니다.
 
@@ -66,12 +66,12 @@ SensorConfiguration이 있으면: Sensor Object의 applyConfiguration 호출
 
 ~~~mermaid
 flowchart TB
-  v1["Sensor · Pixel Array 준비"]
-  v2["Sensor · Analog Crop"]
-  v3["Sensor · Binning·Skipping"]
-  v4["Sensor · Digital Crop"]
-  v5["Sensor · Frame 출력"]
-  v1 -->|"Pixel 영역"| v2
+  v1["센서 · 픽셀 배열 준비"]
+  v2["센서 · 아날로그 크롭"]
+  v3["센서 · 비닝·스키핑"]
+  v4["센서 · 디지털 크롭"]
+  v5["센서 · 프레임 출력"]
+  v1 -->|"픽셀 영역"| v2
   v2 -->|"잘라낸 영역"| v3
   v3 -->|"축소 결과"| v4
   v4 -->|"최종 영역"| v5
@@ -119,18 +119,18 @@ flowchart TB
 
 ### 포맷 후보 유무에 따른 설정과 오류 분기 {#fig-developer-sensor-apply-configuration}
 
-반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다. isValid 실패도 -EINVAL입니다.
+반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다. isValid 실패도 `-EINVAL`입니다.
 
-유효한 설정에서 요청한 비트 깊이에 맞는 code와 정확한 출력 크기의 후보가 없으면 -EINVAL을 반환합니다. 반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다.
+유효한 설정에서 요청한 비트 깊이에 맞는 code와 정확한 출력 크기의 후보가 없으면 `-EINVAL`을 반환합니다. 반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다.
 
-setFormat이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 포맷이 그곳에 반환됩니다. 반전으로 베이어 순서와 code가 바뀔 수도 있습니다.
+`setFormat`이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 포맷이 그곳에 반환됩니다. 반전으로 베이어 순서와 code가 바뀔 수도 있습니다.
 
 ~~~mermaid
 flowchart TB
   v1["CameraSensor · 설정값 확인"]
   v2["CameraSensor · code와 크기 선택"]
-  v3["CameraSensor · Flip 설정"]
-  v4["subdev · Format 설정"]
+  v3["CameraSensor · 반전 설정"]
+  v4["subdev · 포맷 설정"]
   v5["CameraSensor · -EINVAL 반환"]
   v1 -->|"유효"| v2
   v2 -->|"후보 있음"| v3
@@ -175,9 +175,9 @@ RkISP1의 스트림 설정 전체는 `RkISP1CameraConfiguration::validate` 함�
 
 센서가 지원하는 RAW 포맷만 후보로 삼습니다. 센서 설정이 있으면 그중에서 비트 수가 설정의 비트 깊이와 같은 포맷만 남깁니다. 센서 설정이 없으면 비트 수로 후보를 거르지 않습니다.
 
-요청 포맷이 위의 조건을 통과하고 목록에서 일치하는 포맷을 찾으면 확인을 멈춥니다. 이 경우 목록에서 뒤에 있는 RAW 포맷은 후보에 들어가지 않습니다.
+요청 포맷이 위 조건을 통과하고 목록의 항목과 일치하면 확인을 멈춥니다. 따라서 목록에서 그 뒤에 있는 RAW 포맷은 후보에 들어가지 않습니다.
 
-반면 요청한 RAW 포맷이 위의 조건에 맞지 않으면, 그 포맷을 만나도 멈추지 않고 뒤의 포맷을 계속 확인합니다. 이렇게 제외된 요청 포맷은 지원하지 않는 포맷으로 처리합니다.
+요청한 RAW 포맷이 위 조건에 맞지 않으면 탐색은 그 포맷에서 멈추지 않고 뒤의 포맷을 계속 확인합니다. 이렇게 제외된 요청 포맷은 지원하지 않는 포맷으로 처리합니다.
 
 아래 표의 `NV12`는 처리 영상 포맷의 하나입니다. 영상 노드는 운영체제가 제공하는 영상 장치 접근 지점이고, `tryFormat`은 이 장치에 포맷을 시험하는 호출입니다.
 
@@ -196,15 +196,15 @@ RkISP1의 스트림 설정 전체는 `RkISP1CameraConfiguration::validate` 함�
 
 ### RAW 후보와 크기 검사에서 포맷 시험까지의 분기 {#fig-developer-rkisp1-path-format}
 
-센서 설정이 있는 경우만 나타냈습니다. tryFormat 호출이 실패해도 Invalid입니다.
+센서 설정이 있는 경우만 나타냈습니다. tryFormat 호출이 실패해도 `Invalid`입니다.
 
 ~~~mermaid
 flowchart TB
   v1["RkISP1Path · RAW 후보 선택"]
   v2["RkISP1Path · RAW 후보가 없어 Invalid 반환"]
-  v3["RkISP1Path · Sensor 크기 대조"]
+  v3["RkISP1Path · 센서 크기 대조"]
   v4["RkISP1Path · 크기 조건 불일치로 Invalid 반환"]
-  v5["Video Node · tryFormat"]
+  v5["영상 노드 · tryFormat"]
   v1 -->|"없음"| v2
   v1 -->|"있음"| v3
   v3 -->|"불일치"| v4
@@ -261,15 +261,15 @@ Raspberry Pi의 스트림 설정은 `RPiCameraConfiguration::validate` 함수가
 
 ~~~mermaid
 flowchart TB
-  v1["설정 검증 · 기준 결정: Sensor 설정, 가장 큰 RAW, 가장 큰 출력 순"]
+  v1["설정 검증 · 기준 결정: 센서 설정, 가장 큰 RAW, 가장 큰 출력 순"]
   v2["CameraData · findBestFormat"]
   v3["설정 검증 · 설정 일치 확인"]
-  v4["Platform · platformValidate"]
+  v4["플랫폼 · platformValidate"]
   v5["video device · tryFormat과 반영"]
   v1 -->|"요청 조건"| v2
-  v2 -->|"선택 Format"| v3
+  v2 -->|"선택 포맷"| v3
   v3 -->|"검증 계속"| v4
-  v4 -->|"Stream 시험"| v5
+  v4 -->|"스트림 시험"| v5
 ~~~
 
 ### SensorConfiguration 유무별 일치 조건과 적용 포맷 {#developer-raspberry-pi-validation-part-1}
@@ -333,15 +333,15 @@ RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않�
 
 ~~~mermaid
 flowchart TB
-  v1["Pipeline · initLinks"]
-  v2["CameraSensor · Sensor 적용"]
-  v3["Pipeline · 중단, Media Link 복원 안 보임"]
-  v4["Pipeline · Pipe·ISP 설정"]
+  v1["파이프라인 · initLinks"]
+  v2["CameraSensor · 센서 적용"]
+  v3["파이프라인 · 중단, 미디어 링크 복원 안 보임"]
+  v4["파이프라인 · 파이프·ISP 설정"]
   v5["RkISP1Path · 경로 설정"]
-  v1 -->|"Media Link 뒤 Sensor"| v2
+  v1 -->|"미디어 링크 뒤 센서"| v2
   v2 -->|"실패"| v3
   v2 -->|"통과"| v4
-  v4 -->|"Format 전달"| v5
+  v4 -->|"포맷 전달"| v5
 ~~~
 
 ### 실패 단계별 미디어 링크·크기 조절기 잔여 설정 {#developer-rkisp1-configure-failure-part-1}
@@ -368,16 +368,16 @@ Raspberry Pi의 구성을 장치에 적용하는 함수는 `PipelineHandlerBase:
 
 ### 버퍼 정리부터 브리지 설정까지의 흐름 {#fig-developer-raspberry-pi-configure-failure}
 
-버퍼 정리가 센서 적용보다 먼저이고 브리지 설정이 마지막입니다. 센서 설정이 있으면 applyConfiguration을, 없으면 setFormat을 호출합니다.
+버퍼 정리가 센서 적용보다 먼저이고 브리지 설정이 마지막입니다. 센서 설정이 있으면 applyConfiguration을, 없으면 `setFormat`을 호출합니다.
 
 ~~~mermaid
 flowchart TB
-  v1["Pipeline · Buffer·Flag 정리"]
+  v1["파이프라인 · 버퍼·플래그 정리"]
   v2["CameraSensor · 설정 적용 또는 setFormat"]
-  v3["Pipeline · 중단, Buffer 복원 안 보임"]
-  v4["Platform · platformConfigure"]
+  v3["파이프라인 · 중단, 버퍼 복원 안 보임"]
+  v4["플랫폼 · platformConfigure"]
   v5["IPA · configureIPA"]
-  v6["Bridge · Media Link·Pad 설정"]
+  v6["브리지 · 미디어 링크·패드 설정"]
   v1 -->|"정리 뒤 적용"| v2
   v2 -->|"실패"| v3
   v2 -->|"성공"| v4
@@ -421,7 +421,7 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 | 튜닝 파일 | 사용할 플랫폼의 파일이 있는지 확인합니다 |
 | 영상 조건 | 필요한 해상도와 프레임 속도가 가능한지 확인합니다 |
 
-CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환하며, 튜닝 파일은 영상 처리를 조정하는 값을 담습니다.
+`CameraSensorHelper`는 센서의 게인 설정 코드와 실제 배율을 변환하며, 튜닝 파일은 영상 처리를 조정하는 값을 담습니다.
 
 ### camera-sensor와 bayer-format의 확인 범위 {#developer-sensor-exceptions-test-scope-part-3}
 

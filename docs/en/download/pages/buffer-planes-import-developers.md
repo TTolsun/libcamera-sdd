@@ -7,13 +7,13 @@ English translation · human review pending. Review states below refer to the Ko
 As a video frame is received from a UVC camera, the same memory is exported, imported, and registered in the device queue in turn. Creating a buffer does not mean that the device is ready to fill it.
 
 <details open>
-<summary>Terms in this document: UVC, Buffer, FrameBufferAllocator, FrameBuffer, and 19 more</summary>
+<summary>Terms in this document: UVC, Buffer, `FrameBufferAllocator`, `FrameBuffer`, and 19 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -37,13 +37,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
+`FrameBufferAllocator::allocate()` prepares a `FrameBuffer` to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
-When capture starts, PipelineHandlerUVC prepares to import buffers using importBuffers(). Then queueRequestDevice() calls queueBuffer() to add the buffer to the device queue.
+When capture starts, PipelineHandlerUVC prepares to import buffers using `importBuffers()`. Then `queueRequestDevice()` calls `queueBuffer()` to add the buffer to the device queue.
 
 The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number.
 
-A completed buffer is dequeued with dequeueBuffer(), and the Request is completed through imageBufferReady(). When stopping, releaseBuffers() is called after streamOff().
+A completed buffer is dequeued with `dequeueBuffer()`, and the Request is completed through `imageBufferReady()`. When stopping, `releaseBuffers()` is called after `streamOff()`.
 
 [UVC single-frame request and completion · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [State transitions through stop results and UVC release](#d1-fig-dev-streamoff-state)
 
@@ -53,7 +53,7 @@ A completed buffer is dequeued with dequeueBuffer(), and the Request is complete
 
 UVC is a standard that defines how video devices, such as webcams, communicate with a computer over USB. libcamera is an open-source library for handling cameras on Linux and other systems. A program receives one image, that is, one frame, through libcamera.
 
-FrameBuffer holds the memory layout and capture result for one frame, and FrameBufferAllocator can optionally create buffers. A stream is one image output, and a request is a unit of work containing the buffer and controls to use for that output.
+`FrameBuffer` holds the memory layout and capture result for one frame, and `FrameBufferAllocator` can optionally create buffers. A stream is one image output, and a request is a unit of work containing the buffer and controls to use for that output.
 
 A pipeline handler is an object that takes care of the processing that differs by device type, and `PipelineHandlerUVC` takes care of UVC cameras. This object exchanges Buffers through a video device object. The video device object handles one V4L2 video device. V4L2 is the Kernel interface in Linux through which programs control video devices.
 
@@ -138,7 +138,7 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > Video device · Request MMAP buffers  
 > No existing cache  
 > \[Buffers obtained\]  
-> Video device · Create FrameBuffer  
+> Video device · Create `FrameBuffer`  
 > Requested count obtained  
 > \[Creation succeeded\]  
 > Video device · Clear device buffer  
@@ -146,7 +146,7 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > All buffers created successfully  
 > v1 · Video device · Request MMAP buffers  
 > v1 → v2 · Buffers obtained  
-> v2 · Video device · Create FrameBuffer  
+> v2 · Video device · Create `FrameBuffer`  
 > v2 → v3 · Creation succeeded  
 > v3 · Video device · Clear device buffer management
 
@@ -183,18 +183,18 @@ An inode is a number that identifies a file object. Even a `fd` with a different
 
 The result of the determination is stored in `isContiguous_`. Therefore, if `offset` is not 0, it is non-contiguous even if there is only one plane.
 
-The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is true. `length` has no default initial value, so you must fill it in.
+The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is `true`. `length` has no default initial value, so you must fill it in.
 
 ### Plane contiguity: offset and memory checks
 
 This loop does not check any planes after the first mismatch.
 
 > Plane contiguity: offset and memory checks  
-> FrameBuffer · A / Assert offset is not invalid  
+> `FrameBuffer` · A / Assert offset is not invalid  
 > Plane loop  
-> Valid offset  
+> `Valid` offset  
 > B / Compare offset with running sum (starts at 0)  
-> Valid offset  
+> `Valid` offset  
 > Matches running sum  
 > Go to C  
 > Differs from running sum  
@@ -215,19 +215,19 @@ This loop does not check any planes after the first mismatch.
 > Differs from running sum / Different inode  
 > F / Add length, move to next plane  
 > Same fd / Same inode  
-> v1 · FrameBuffer · Assert offset is not invalid  
-> v1 → v2 · Valid offset  
-> v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
+> v1 · `FrameBuffer` · Assert offset is not invalid  
+> v1 → v2 · `Valid` offset  
+> v2 · `FrameBuffer` · Compare offset with running sum (starts at 0)  
 > v2 → v3 · Matches running sum  
 > v2 → v5 · Differs from running sum  
-> v3 · FrameBuffer · Compare fd with first fd  
+> v3 · `FrameBuffer` · Compare fd with first fd  
 > v3 → v4 · Different fd  
 > v3 → v6 · Same fd  
-> v4 · FrameBuffer · Compare inode with first fd  
+> v4 · `FrameBuffer` · Compare inode with first fd  
 > v4 → v5 · Different inode  
 > v4 → v6 · Same inode  
-> v5 · FrameBuffer · Mark non-contiguous and stop loop  
-> v6 · FrameBuffer · Add length, move to next plane
+> v5 · `FrameBuffer` · Mark non-contiguous and stop loop  
+> v6 · `FrameBuffer` · Add length, move to next plane
 
 ### Early exit and validation gaps in plane checks
 
@@ -286,7 +286,7 @@ A failure partway through opening returns an error. Neither of the two `open` fu
 
 RkISP1 is the name of the ISP built into some Rockchip chips, and of its driver. An ISP is a processing unit that turns raw Sensor data into usable images. The RkISP1 pipeline handler starts several components in a different way from UVC.
 
-RkISP1 has main path and self path as candidate output paths. main path starts when `isEnabled` is true. self path starts when both `hasSelfPath_` and `isEnabled` are true.
+RkISP1 has main path and self path as candidate output paths. main path starts when `isEnabled` is `true`. self path starts when both `hasSelfPath_` and `isEnabled` are `true`.
 
 ### Minimum buffer count and ISP internal buffers
 
@@ -296,7 +296,7 @@ A dewarper is a device that performs tasks such as lens distortion correction af
 
 ### Buffer import and streaming in RkISP1Path::start
 
-Each path starts with `RkISP1Path::start`. This function imports buffers and turns on streaming. If both succeed, it sets `running_`, which records whether the path has started, to true.
+Each path starts with `RkISP1Path::start`. This function imports buffers and turns on streaming. If both succeed, it sets `running_`, which records whether the path has started, to `true`.
 
 ```
 reject if running_ is true
@@ -308,7 +308,7 @@ on success, set running_ to true
 
 ### Duplicate start rejection and startup failure cleanup
 
-- If `running_` is already true, `-EBUSY` is returned to prevent a duplicate start.
+- If `running_` is already `true`, `-EBUSY` is returned to prevent a duplicate start.
 - If `importBuffers` fails, it returns without a separate release.
 - If `streamOn` fails, `releaseBuffers` is called.
 
@@ -420,9 +420,9 @@ On a failure after the index is acquired, the scope exit guard returns it.
 > Failure  
 > Success  
 > Cache index · Return to free  
-> Plane check or QBUF fails  
+> Plane check or `QBUF` fails  
 > Cache index · Queued to device  
-> QBUF succeeds  
+> `QBUF` succeeds  
 > v1 · Cache index · Occupied  
 > v1 → v2 · Failure  
 > v1 → v3 · Success  
@@ -461,7 +461,7 @@ Request completion in UVC does not mean that the Buffer succeeded.
 > UML / Activity  
 > video device · Dequeue completed buffer  
 > Completion notification  
-> \[Valid\]  
+> \[`Valid`\]  
 > video device · Clear index and queue record  
 > Index is queued  
 > \[Next\]  
@@ -469,9 +469,9 @@ Request completion in UVC does not mean that the Buffer succeeded.
 > Cleanup done  
 > \[Completion signal\]  
 > UVC handler · Complete request  
-> bufferReady received  
+> `bufferReady` received  
 > v1 · video device · Dequeue completed buffer  
-> v1 → v2 · Valid  
+> v1 → v2 · `Valid`  
 > v2 · video device · Clear index and queue record  
 > v2 → v3 · Next  
 > v3 · video device · Record status and timestamp  
@@ -482,9 +482,9 @@ Request completion in UVC does not mean that the Buffer succeeded.
 
 If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
 
-UVC's imageBufferReady puts timestamp into the request's SensorTimestamp and completes the request without checking status.
+UVC's `imageBufferReady` puts timestamp into the request's `SensorTimestamp` and completes the request without checking status.
 
-If bufferReady sent by a successful streamOff for a cancelled buffer reaches this function, it reads an invalid timestamp, so the application must check the buffer's status separately from request completion.
+If `bufferReady` sent for a cancelled buffer by a successful `streamOff` reaches this function, the function reads an invalid timestamp. The app must therefore check the buffer's status separately from request completion.
 
 ## Buffer and queue state by streamOff result
 
@@ -513,10 +513,10 @@ If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fail
 > Success  
 > Failure  
 > video device · Normal stop  
-> STREAMOFF succeeds  
+> `STREAMOFF` succeeds  
 > video device · Stop-failure  
 > state persists  
-> STREAMOFF fails  
+> `STREAMOFF` fails  
 > UVC release  
 > video device · Queue records remain without  
 > cache  
@@ -533,7 +533,7 @@ If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fail
 
 `stopDevice` of UVC calls `releaseBuffers` without checking the result of `streamOff`. If the stop failed and Buffers remained in the queue, the cache is gone, and only the queue records and the previous state may remain.
 
-`RkISP1Path::stop` releases the buffers and sets `running_` to false even after logging a failure warning. If `running_` is already false, it does nothing.
+`RkISP1Path::stop` releases the buffers and sets `running_` to `false` even after logging a failure warning. If `running_` is already `false`, it does nothing.
 
 ### Unsafe cache access for indices left after release
 
