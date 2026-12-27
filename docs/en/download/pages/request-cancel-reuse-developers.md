@@ -32,7 +32,7 @@ Even when `ReuseBuffers` preserves Buffer associations, Fences are not recovered
 
 ## Camera state transitions for stop and restart
 
-The Camera class's stop function returns 0 immediately if the camera is not running. If it is running, the function changes the state to CameraStopping, waits for the pipeline's stop function to finish, and then changes the state to CameraConfigured.
+`Camera::stop()` immediately returns 0 if the camera is not running. If it is running but the access check fails, it returns an error without changing the state. Otherwise, it sets the state to CameraStopping and waits for `PipelineHandler::stop()` to finish, then sets the state to CameraConfigured and returns 0.
 
 The start function proceeds only in the configured state and changes to CameraRunning only when pipeline start succeeds. The caller must synchronize functions that affect state, such as start and stop, so that they do not overlap.
 
@@ -40,7 +40,7 @@ The start function proceeds only in the configured state and changes to CameraRu
 | --- | --- | --- |
 | Pre-stop | CameraRunning | Acceptance checks proceed |
 | Stop in progress | CameraStopping | Access error |
-| Stop return | CameraConfigured | Access error |
+| `Running` camera stopped successfully | CameraConfigured | Access error |
 | Start success | CameraRunning | Acceptance checks resume |
 
 ## Cancellation responsibility for device and pending requests
