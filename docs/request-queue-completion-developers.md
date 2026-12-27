@@ -1,15 +1,13 @@
-# Request 준비부터 순서에 따른 완료 발신까지
+# Request 제출과 완료
 
-접수에 성공한 Request가 장치 등록 단계에서 취소되는 경우가 있습니다. 어디서 실패했는지에 따라 확인할 반환값과 완료 경로가 달라집니다.
+Application이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 Signal은 A를 건너뛰어 B부터 발신되지 않습니다.
 
-Camera::queueRequest()가 Buffer 없는 Request를 거절하면 그 Request는 Queue에 들어가지 않습니다. 반면 접수 뒤 PipelineHandlerUVC::queueRequestDevice()에서 Buffer 자리를 확보하거나 장치에 등록하는 데 실패하면 공통 처리에서 취소와 완료가 진행됩니다. 따라서 반환값뿐 아니라 이후 신호까지 추적해야 합니다.
-
-**B의 Buffer와 Request 상태가 먼저 완료되면 어느 Request의 완료 Signal을 Application에 먼저 보낼까요?**
+Request는 Stream별 Buffer와 촬영 설정을 묶은 작업 단위이며, Camera::queueRequest()의 0 반환은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. 접수된 Request는 PipelineHandler::queueRequest()의 Queue에 들어가고 준비가 끝나면 장치별 queueRequestDevice()로 전달됩니다. completeBuffer()는 끝난 Buffer를 바로 알리지만, completeRequest()는 Queue 앞에서부터 상태가 확정된 Request만 순서대로 알립니다. 장치 처리와 순서 관리를 나누었으므로 Handler마다 완료 시점이 달라도 Application은 일정한 Signal 발신 순서를 따를 수 있지만, 서로 다른 Thread의 Callback 실행 순서까지 보장되지는 않습니다.
 
 [UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#fig-developers-order)
 {: .chapter-route}
 
-[동시 장치 등록 수와 완료 Signal 발신 순서의 제품 시험 판정](request-queue-completion-vendors.md#acceptance)
+[Request 처리와 복구](request-queue-completion-vendors.md)
 
 ## Request에 담긴 Buffer와 접수 조건 {#request}
 
@@ -31,7 +29,7 @@ A의 상태도 확정되면 completeRequest는 Queue 선두부터 A와 B의 신�
 
 ### B가 먼저 끝난 경우의 신호 발신 {#fig-developers-order}
 
-A와 B가 각각 Buffer 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 Buffer가 먼저 끝나고 completeRequest도 B부터 호출되더라도 Request 완료 Signal은 A 다음 B 순서로 보냅니다.
+A와 B가 각각 Buffer 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 Buffer가 먼저 끝나고 completeRequest도 B부터 호출되더라도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.
 
 ~~~mermaid
 flowchart TB
@@ -42,9 +40,9 @@ flowchart TB
   v2 --> v3
   v4["A · 처리 완료 · Buffer를 알리고 Request 상태를 확정합니다."]
   v3 --> v4
-  v5["A · 완료 Signal 발신 · A의 Request 완료 Signal을 발신합니다."]
+  v5["A · 완료 Signal 발신 · A의 Request 완료 신호를 발신합니다."]
   v4 --> v5
-  v6["B · 완료 Signal 발신 · B의 Request 완료 Signal을 발신합니다."]
+  v6["B · 완료 Signal 발신 · B의 Request 완료 신호를 발신합니다."]
   v5 --> v6
 ~~~
 
@@ -77,7 +75,7 @@ flowchart TB
 
 PipelineHandlerUVC::queueRequestDevice는 Stream Buffer를 찾고 Control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 Cache Slot이 없거나 Control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
 
-상위 접수에 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 Buffer를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 Request와는 다릅니다. 앞 Request가 Pending이면 Request 완료 Signal을 보내기까지 기다립니다.
+이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 Buffer를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 Request와 다르며 앞 Request가 Pending이면 Request 완료 신호 발신은 기다립니다.
 
 UVC는 video_의 bufferReady Signal을 UVCCameraData::imageBufferReady에 연결합니다. Buffer가 정상적으로 준비되면 V4L2VideoDevice::bufferAvailable이 Buffer를 꺼내 이 Signal을 보냅니다. imageBufferReady는 Buffer의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.
 

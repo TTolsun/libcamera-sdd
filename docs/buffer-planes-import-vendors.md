@@ -1,15 +1,13 @@
-# 첫 Frame 미수신에 대비한 Buffer 책임과 인수 확인 조건
+# 외부 Buffer와 Fence
 
-UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 생각해 보겠습니다. 영상 한 장을 담을 Buffer를 누가 공급하고 언제 회수할지에 따라 시험과 장애 대응이 달라집니다.
+화면 장치가 아직 읽고 있는 Buffer를 카메라에 다시 넘기려면 먼저 끝났다는 신호를 기다려야 합니다. 두 Buffer 가운데 한쪽 신호만 도착한 채 시간이 만료되면 Request는 취소되지만 Buffer마다 남는 Fence는 다릅니다.
 
-Plane이 두 개인 같은 Buffer라도 장치 Format이 Plane 하나를 요구하면 두 Plane 사이에 틈이 있을 때 Queue 등록이 거절됩니다. 장치 Format이 두 Plane을 요구하면 연속성 검사를 통과할 수 있습니다. 다만 Plane의 시작 위치는 전달되지 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.
-
-**UVC 카메라 설정이 성공한 뒤 첫 Frame을 기다리려면 무엇이 필요한가요?**
+Application은 외부에서 할당한 Buffer를 제공하거나 FrameBufferAllocator를 사용할 수 있으며, Plane별 fd, Offset, length가 장치 Format에 맞는지 공급사와 확인해야 합니다. Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence 책임이 Buffer로 옮겨지므로, 이름 있는 Variable로 전달하고 반환값과 Variable 상태를 확인해 주십시오. 300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 만료된 경우에는 Request 완료 뒤 모든 Buffer에 releaseFence()를 확인하고, 남은 Fence를 처리한 뒤 앞선 사용이 끝났는지 확인해 다시 사용해야 합니다.
 
 [카메라 발견부터 촬영 시작까지 · 촬영 시작](index.md#fig-discovery) · [Queue 등록에 필요한 Buffer 확보와 Stream 시작](#fig-vendor-first-frame)
 {: .chapter-route}
 
-[Plane 수에 따른 Queue 검사와 Index 반환](buffer-planes-import-developers.md#dev-queue-index)
+[Buffer 할당과 등록](buffer-planes-import-developers.md) · [Fence 대기와 회수](fence-ownership-developers.md)
 
 ## 첫 Frame 대기의 성립 조건과 Buffer 책임 {#vendor-first-frame}
 
@@ -57,7 +55,7 @@ flowchart TB
 
 ### 단계별 반환값과 오류 로그 {#vendor-first-frame-part-3}
 
-Request는 영상 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입니다. Application은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 Request를 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
+Request는 영상 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입니다. Application은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 요청을 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
 
 공급사에는 할당, 가져오기, 시작, Queue 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 Frame을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
@@ -77,7 +75,7 @@ Request는 영상 Capture에 사용할 Buffer와 Control 값을 담은 작업 �
 
 여러 Plane은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 Plane은 Pixel Format의 색 성분에 대응합니다. 장치 Format이 요구하는 V4L2 Plane 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 Interface입니다.
 
-아래 표는 밝기 성분 plane(0)과 색 차이 성분 plane(1)을 가진 640×480 영상의 단순화한 예시입니다. `offset`은 시작 위치, `length`는 길이이며, 끝 위치는 둘을 더한 값입니다. 단위는 Byte입니다.
+아래 표는 밝기 성분 Plane(0)과 색 차이 성분 Plane(1)을 가진 640×480 영상의 단순화한 예시입니다. `offset`은 시작 위치, `length`는 길이이며, 끝 위치는 둘을 더한 값입니다. 단위는 Byte입니다.
 
 | 배치 | Plane | `fd` | `offset` | `length` | 끝 위치 |
 |---|---|---|---|---|---|
@@ -248,14 +246,232 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 
 시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.
 
-## 적용 결정에 필요한 합의와 성공 기준 {#reader-guide}
+## Fence의 의미와 결과별 책임 {#vendor-fence-responsibility}
 
-| 확인할 것 | 이 장에서 볼 내용 |
+Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집니다.
+
+### Buffer, Fence, fd의 책임 관계 {#vendor-fence-responsibility-part-1}
+
+Buffer는 영상 데이터를 담는 Memory이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 File Descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
+
+### Request와 Buffer 등록의 관계 {#vendor-fence-responsibility-part-2}
+
+Request는 촬영에 사용할 Buffer와 Control 값을 담아 카메라에 넣는 작업 단위입니다. 카메라를 다루는 Library인 libcamera가 이 Request를 처리합니다.
+
+등록은 Application이 Buffer를 Request에 연결하는 호출입니다. 이때 Fence를 함께 넘길 수 있으며, 등록 Function을 부르는 쪽을 호출자라고 합니다.
+
+등록 Function은 결과를 반환값으로 알려 줍니다. `0`은 성공이고 음수는 실패입니다.
+
+### 등록 성공과 신호 도착 시의 Fence 처리 {#vendor-fence-responsibility-part-3}
+
+정상이라면 등록이 `0`을 반환하고, Library는 Fence의 신호를 기다립니다. 신호가 도착하면 Library가 Fence를 닫습니다.
+
+대기에는 시간 제한이 있으며, 제한 시간이 지나 만료되는 상황을 Timeout이라고 합니다. Request의 처리가 끝나면 Library는 Application이 미리 등록해 둔 Function을 호출하는데, 이를 Request 완료 Callback이라고 합니다.
+
+회수는 Buffer에 남은 Fence를 꺼내어 그 책임을 호출자가 가져오는 일입니다. `releaseFence()`가 이 일을 하며, Buffer에 Fence가 없으면 아무것도 가리키지 않는 값인 null을 반환합니다.
+
+### 등록 및 신호 결과별 Fence 책임 {#vendor-fence-responsibility-part-4}
+
+아래 표의 각 행은 하나의 결과입니다. 둘째 열은 그때 Fence를 가진 쪽이고, 셋째 열은 Application이 할 일입니다.
+
+| 결과 | Fence를 가진 쪽 | Application의 책임 |
+|---|---|---|
+| 등록 성공: 반환값 `0`, 유효한 Fence | Buffer | 넘긴 Fence를 따로 닫지 않고, Request가 완료될 때까지 Buffer를 유지합니다. |
+| 등록 실패: 음수 반환값 | 이름 있는 Variable로 보관했다면 호출자 | Fence를 다시 사용하거나 닫습니다. |
+| 신호 도착 | Library가 Buffer에서 꺼내 닫음 | 그 Fence를 회수하거나 닫지 않습니다. |
+| Timeout | 신호가 오지 않은 Fence는 Buffer에 남음 | Request 완료 뒤에 회수하고 처리 방법을 정합니다. |
+
+모든 신호가 도착하는 상황을 시험하면, Request가 완료되고 `releaseFence()`가 null을 반환하는 결과를 기대합니다.
+
+다만 Buffer 하나에서 null이 반환되었다는 것만으로 모든 신호가 도착했다고 판단해서는 안 됩니다. 일부 신호만 도착해 Request가 취소된 경우에도 신호를 받은 Buffer에서는 null이 반환됩니다.
+
+### 등록 실패나 무효 Fence의 호출자 잔류 {#vendor-fence-responsibility-part-5}
+
+std::move()는 C++에서 이동을 허용하는 표현이지만 그 자체로 이동하지는 않습니다. 이름 있는 Fence Variable을 넘겼다면 등록 실패 뒤에도 호출자가 그 Fence를 갖고 있습니다. 등록에 성공해도 Fence가 유효하지 않으면 이동하지 않으므로 반환값과 Fence의 유효성을 함께 확인합니다.
+
+반환값이 `0`이어도 Fence가 null이거나 유효하지 않으면 Buffer로 옮겨지지 않습니다.
+
+## 등록 반환값에 따른 소유권 계약 {#vendor-registration-contract}
+
+등록 호출에서 Fence의 소유권, 곧 Fence를 정리할 책임이 옮겨지는 조건을 설명합니다.
+
+Request::addBuffer()가 성공하고 Fence도 유효할 때만 Buffer가 Fence를 맡습니다. 실패하면 호출자는 보관한 Fence를 다시 사용하거나 정리할 수 있습니다.
+
+### Fence 전달과 Buffer Pointer의 계약 조건 {#vendor-registration-contract-part-1}
+
+Application을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 권장합니다. 아래의 Stream은 카메라가 영상을 내보내는 출력 하나를 뜻하고, Pointer는 Object를 가리키는 값을 뜻합니다.
+
+- 호출자는 Fence를 이름 있는 Variable에 보관한 뒤 넘깁니다.
+- 호출자는 반환값을 확인하고, Variable이 비었는지도 확인합니다.
+- Buffer Pointer는 null이 아니어야 합니다. 구현은 Buffer가 null인지 검사하지 않습니다.
+
+### -EINVAL과 -EEXIST의 거절 조건 {#vendor-registration-contract-part-2}
+
+`-EINVAL`은 Stream Pointer가 null인 경우입니다. 구현은 Stream이 null인지만 검사합니다.
+
+`-EEXIST`는 이미 있는 것 때문에 등록을 거절했다는 값입니다. Buffer에 이전 Fence가 남았거나, 같은 Stream에 Buffer가 이미 있는 경우에 반환됩니다.
+
+### 이동되지 않은 임시 Fence의 파괴 {#vendor-registration-contract-part-3}
+
+임시 Fence는 이름 있는 Variable에 담지 않고 호출 자리에서 바로 만든 Fence입니다. 임시 Fence가 이동하지 않으면 그 호출 문장이 끝날 때 파괴되고, Fence가 가진 fd가 유효했다면 함께 닫힙니다.
+
+호출자는 그 Fence를 다시 얻을 수 없습니다.
+
+### 등록 결과와 전달 형태별 Fence 책임 {#fig-vendor-registration-contract}
+
+Fence의 책임자는 반환값과 전달 형태에 따라 갈립니다.
+
+~~~mermaid
+flowchart TB
+  v1["Application · Fence 등록 요청"]
+  v2["Buffer · Fence 소유"]
+  v3["Application · Fence 유지"]
+  v4["임시 Object · 파괴와 fd 닫힘"]
+  v1 -->|"등록 성공"| v2
+  v1 -->|"실패, 이름 보관"| v3
+  v1 -->|"실패, 임시 전달"| v4
+~~~
+
+### fd 번호에 한정된 Fence 유효성 검사 {#vendor-registration-contract-part-4}
+
+여기서 "유효하다"는 fd 번호가 0 이상이라는 뜻일 뿐입니다. 이 검사는 fd의 실제 열림 상태와 Fence로 쓸 수 있는 종류를 확인하지 않습니다.
+
+따라서 Fence를 생성하는 쪽은 열려 있고 Fence로 쓸 수 있는 fd를 넘기도록 보장해야 합니다.
+
+## 신호 대기와 Timeout의 적용 범위 {#vendor-wait-timeout}
+
+`300ms` 시간 제한이 적용되는 구간과 적용되지 않는 구간을 설명합니다.
+
+Request를 카메라에 넣으면 Library는 장치에 제출하기 전에 Buffer의 Fence 신호를 기다립니다. 장치에 제출한다는 것은 Request를 카메라 장치에 넘겨 촬영에 쓰게 하는 일입니다.
+
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Library의 담당자입니다. Pipeline Handler는 이 대기에 `300ms`를 적용합니다.
+
+정상이라면 제한 시간 안에 모든 신호가 도착하고, Request는 장치에 제출할 대상이 됩니다.
+
+아래 표는 왼쪽 열의 항목별로 타이머가 동작하는 방식을 보여 줍니다. Queue는 Request가 처리 차례를 기다리는 목록입니다.
+
+| 항목 | 동작 |
 |---|---|
-| 해결할 문제 | 실패 지점마다 남는 상태를 나누어 확인하면 Cache 해제와 Buffer 회수를 누가 언제 해야 하는지 정할 수 있습니다. |
-| 적용 조건 | UVC 경로를 대상으로 하며, Buffer 공급자와 삭제 주체, 외부 Buffer의 회수 주체를 먼저 합의하셔야 합니다. |
-| 시작할 곳 | 공급 측에 `FrameBuffer`의 Plane별 `fd`, `offset`, `length`를 확인해 달라고 요청하세요. 장치 Format의 Plane 수와 0이 아닌 `offset`의 지원 여부도 먼저 확인해 달라고 요청하세요. |
-| 성공 기준 | 정상 경로에서는 완료 Buffer의 `status`가 `FrameSuccess`이고, Queue 등록 실패에서는 `requestCompleted`를 받은 뒤에 Buffer를 회수하는 것이 관찰되면 됩니다. |
-| 다음 확인 | 실패하면 공급사에 반환값과 오류 로그를 보고 할당, 가져오기, 시작, Queue 등록, 정지 중 어느 단계에서 실패했는지 구분해 달라고 요청하세요. |
+| 시작 시점 | Request가 Queue에 들어와 대기 준비를 시작할 때입니다. |
+| 적용 단위 | Fence마다가 아니라 Request 하나에 타이머 하나입니다. |
+| 일부 신호 도착 | 타이머를 다시 시작하지 않습니다. |
+| Fence가 없는 Request | 타이머 없이 바로 준비를 마칩니다. |
 
-[해당 절부터 읽기](#vendor-failure-recovery)
+### 신호 도착 여부에 따른 장치 제출과 Request 취소 {#fig-vendor-wait-timeout}
+
+Request 하나의 타이머가 모든 Fence의 대기를 제한합니다.
+
+~~~mermaid
+flowchart TB
+  v1["Library · Fence 대기 시작"]
+  v2["Library · 장치 제출 대상"]
+  v3["Library · Request 취소 처리"]
+  v1 -->|"모든 신호 도착"| v2
+  v1 -->|"일부 신호 없음"| v3
+~~~
+
+### 300ms Fence 대기 상한의 적용 한계 {#vendor-wait-timeout-part-1}
+
+`300ms`는 Fence 대기의 상한입니다. 장치의 촬영 시간이나 Request 완료 Callback까지의 시간을 제한하지 않습니다.
+
+완료 Callback은 Request를 넣은 순서를 따릅니다. 따라서 만료 시점보다 늦게 올 수 있습니다.
+
+Library는 Fence의 fd를 읽을 수 있다는 알림이 생겼는지를 보고 신호를 판단합니다. Fence의 오류 상태를 따로 조회하는 처리는 없습니다.
+
+신호를 만드는 쪽은 제한 시간 안에 신호가 도착하도록 책임져야 합니다.
+
+## 일부 신호와 만료의 관측 결과 {#vendor-partial-signal}
+
+일부 신호만 도착했을 때 Request와 Buffer가 어떤 상태로 완료되는지 설명합니다.
+
+Stream 두 개의 Buffer A와 B에 각각 Fence를 붙인 Request를 예로 듭니다. A의 신호는 `300ms` 안에 도착하고 B의 신호는 도착하지 않는 경우입니다.
+
+이 경우 Request 전체는 취소 상태를 뜻하는 `RequestCancelled`로 완료됩니다. A는 신호를 받았어도 장치에 제출되기 전이므로 함께 취소됩니다. Fence가 없는 Buffer가 Request에 더 있어도 마찬가지입니다.
+
+아래 표의 왼쪽 열은 관측할 항목이고, 나머지 두 열은 Buffer별 결과입니다.
+
+| 관측 항목 | Buffer A | Buffer B |
+|---|---|---|
+| Fence | 신호 시점에 닫힘 | Buffer에 남음 |
+| Buffer 결과 | 취소 | 취소 |
+| 완료 뒤 `releaseFence()` | null | 남은 Fence |
+
+### 두 Buffer의 서로 다른 Fence 상태 {#fig-vendor-partial-signal}
+
+두 Buffer는 함께 취소되지만 남은 Fence는 다릅니다.
+
+A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호를 알림으로 처리해 Fence가 해제된 뒤에도 B가 기다리고 있다면, 준비 타이머 300ms가 만료될 때 두 Buffer가 함께 취소됩니다. Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.
+
+~~~mermaid
+flowchart TB
+  v1["Library · A Fence 닫기"]
+  v2["Library · 두 Buffer 취소"]
+  v3["Application · A 회수 결과 null"]
+  v4["Application · B Fence 회수"]
+  v1 -->|"300ms 만료"| v2
+  v2 -->|"Buffer A 확인"| v3
+  v2 -->|"Buffer B 확인"| v4
+~~~
+
+### Fence 신호와 Buffer·Request 완료의 구분 {#vendor-partial-signal-part-1}
+
+Fence 신호는 Buffer 완료가 아닙니다. 신호는 장치에 제출할 준비 조건 하나를 채운 것입니다.
+
+Library는 Buffer 하나의 처리가 끝나면 Buffer 완료 알림을 보냅니다. 이 알림이 먼저 올 때에는 Request가 아직 처리 중 상태인 `RequestPending`일 수 있습니다.
+
+따라서 Request 완료 Callback이 호출된 뒤 Fence를 회수하기로 정합니다.
+
+### 카메라 정지 취소 시의 미신호 Fence 잔류 {#vendor-partial-signal-part-2}
+
+카메라를 정지해 대기 Request가 취소될 때에도 신호가 오지 않은 Fence는 Buffer에 남습니다. 따라서 회수 절차는 Timeout에만 두지 말고 취소 처리에도 두어야 합니다.
+
+## 남은 Fence의 회수와 재등록 조건 {#vendor-recovery}
+
+취소된 Request의 Buffer를 다음 촬영에 다시 쓰기 위한 조건을 설명합니다.
+
+Library는 신호가 오지 않은 Fence를 닫지 않고 Buffer에 남깁니다. 남은 Fence를 어떻게 처리할지는 Application이 결정합니다.
+
+### 회수와 재등록의 순서 {#vendor-recovery-part-1}
+
+1. Request 완료 Callback에서 취소 상태를 확인합니다.
+2. Buffer Pointer를 따로 보관합니다.
+3. 각 Buffer에 `releaseFence()`를 호출합니다. null이 아니면 그 Fence의 책임이 호출자에게 넘어옵니다.
+4. 앞선 작업이 끝났는지 확인하거나, 같은 Fence를 다음 등록에 다시 넘길지 정합니다.
+5. 해당 Stream이 비어 있는 Request에 Buffer를 추가하고 반환값을 확인합니다. 정상이라면 `0`이 반환됩니다.
+
+### 남은 Fence의 책임 이동 {#fig-vendor-recovery}
+
+회수는 책임 이동이며 Memory 사용의 안전 확인은 별도 단계입니다.
+
+~~~mermaid
+flowchart TB
+  v1["Application · 취소 완료 확인"]
+  v2["Application · releaseFence 회수"]
+  v3["Application · 처리 방법 결정"]
+  v4["Application · 빈 Request에 재등록"]
+  v1 -->|"완료 뒤"| v2
+  v2 -->|"소유권 확보"| v3
+  v3 -->|"대기 방법 확정"| v4
+~~~
+
+### 회수, 닫기, 안전 확인의 차이 {#vendor-recovery-part-2}
+
+세 동작은 서로 다릅니다. 아래 표는 각 동작이 뜻하는 범위를 보여 줍니다.
+
+| 동작 | 의미 |
+|---|---|
+| 회수 | 책임이 Buffer에서 호출자로 옮겨집니다. fd는 열린 채입니다. |
+| 닫기 | 호출자의 fd를 정리합니다. 신호를 보내는 동작이 아닙니다. |
+| 안전 확인 | 앞선 작업이 Buffer 사용을 끝냈는지 판단합니다. |
+
+회수했거나 닫았다고 해서 Memory를 써도 안전한 것은 아닙니다. 신호가 오지 않았다면 앞선 작업이 아직 Buffer를 사용하고 있을 수 있습니다.
+
+### -EEXIST로 거절되는 재등록 조건 {#vendor-recovery-part-3}
+
+재등록이 -EEXIST로 거절되면 Buffer에 이전 Fence가 남아 있는지 확인합니다. 회수한 뒤에도 같은 Stream에 Buffer가 이미 등록된 Request라면 같은 오류가 반환됩니다.
+
+### Fence 사용 Request의 재사용 조건 {#vendor-recovery-part-4}
+
+`reuse()`는 Request를 새로 만들지 않고 다시 쓸 수 있게 초기화합니다. Fence를 쓰는 Request는 Buffer를 비우는 기본 `reuse()`를 사용하거나 Request를 새로 만듭니다.
+
+`ReuseBuffers`는 앞서 넣은 Buffer를 유지한 채 Request를 다시 쓰는 선택값입니다. 이 방식은 Fence 검사를 거치지 않으므로 사용하지 않기로 약속합니다.

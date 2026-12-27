@@ -4,10 +4,10 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera is an open-source library for managing complex cameras on Linux, Android, and ChromeOS. A camera may appear in the list but still fail to deliver its first frame. The vendor path helps you assess device support conditions and test results. The developer path follows the code to find where behavior diverged.
+Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way. Customer developers can start from the feature they want to implement to find what the product provides by default and what they need to handle. New developers can follow the flow of a single Frame to learn why responsibilities are divided as they are.
 
 <details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 31 others</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 30 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -15,7 +15,6 @@ libcamera is an open-source library for managing complex cameras on Linux, Andro
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
 - **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
@@ -41,7 +40,7 @@ libcamera is an open-source library for managing complex cameras on Linux, Andro
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **ID**: A name or number assigned to distinguish one particular item from others.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 
@@ -528,12 +527,12 @@ Use the table below to find chapters for your area.
 | CameraManager | [External camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) | [Camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html) |
 | Camera | [Concurrent stream combinations](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) | [Stream candidate validation](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) |
 | Camera hardware | [New sensor conditions](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) | [Sensor format selection and application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html) |
-| V4L2 driver | [Path setup and retries](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-vendors.html) | [Link activation and format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html) |
+| V4L2 driver | [Path setup and retries](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-path-overview) | [Link activation and format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html) |
 | FrameBuffer | [dmabuf supply and reclamation](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) | [Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) |
-| FrameBuffer | [Dividing fence responsibilities](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html) | [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) |
+| FrameBuffer | [Dividing fence responsibilities](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-fence-responsibility) | [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) |
 | Request | [Request capacity and ordering](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) | [Request queue completion flow](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) |
-| Request | [Restart reclaim verdict](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-vendors.html) | [Cancel and reuse tracing](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) |
-| Camera | [Switch failure recovery criteria](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-vendors.html) | [Reconfiguration failure trace](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) |
+| Request | [Restart reclaim verdict](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#restart-case) | [Cancel and reuse tracing](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) |
+| Camera | [Switch failure recovery criteria](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#preview-switch) | [Reconfiguration failure trace](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) |
 
 ## Installation and first-frame verification
 
@@ -573,39 +572,35 @@ For your first success, check the following three things in turn and use the rec
 
 [Detailed acquisition and frame completion checks](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html#first-success-boundaries)
 
-## Adoption and support decisions for customers
+## Paths starting from the feature to implement
 
-First establish the target device, configuration, and required operating conditions. Then distinguish what you have observed, from listing the camera through capturing an image, from conditions you have yet to verify. In each chapter, review product support and test results. When you need to understand why behavior differs, turn to the developer explanation for that topic.
+Customer developers should first check the boundary between default behavior and board-specific extensions in Product structure and first frame. Then choose the feature you need. To connect a device, read the Pipeline Handler and Sensor topics. To match video output and Memory, read the Stream configuration and external Buffer topics. To integrate with your product platform, read the request handling and Android camera topics. You do not need to read every chapter in order.
 
-If you have a candidate device for adoption, you first need to classify where it falls within the supported scope. So if you are responsible for a candidate device, read [The chapter on the camera list and the supported scope](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) in the list below first.
+- [Product Structure and First Frame](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) — Understand what libcamera provides by default and check the success criteria for the first Frame on a new board.
+- [New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — Decide whether to use an existing Pipeline Handler or implement a new one, and check the matching result.
+- [Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) — Find the information a Sensor Driver must provide and where to implement gain conversion.
+- [Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) — Determine whether the output combination your product needs passes validation and application.
+- [External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) — Connect external Buffers and decide Fence responsibilities and how to reclaim them after expiry.
+- [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
+- [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
 
-- [When the camera list is empty, so you cannot tell whether it is supported](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html): You can classify the scope of support and judge the conditions for a first success. You can also decide the next action according to the observed result.
-- [When you want to adopt a handler made by a vendor](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html): You can judge the success conditions for adoption and what to check when a device is not recognized. You can also judge when devices are released.
-- [When you want to decide whether to offer external cameras](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html): You can judge how external and internal cameras are classified on Android and the scope of concurrent use. You can also check what to do when opening fails after a camera notification is received.
-- [When you need to receive both raw images and images for on-screen display](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html): You can judge whether the target board supports this combination and the conditions for stopping the integration. The original data from the Sensor is called Raw.
-- [When you want to bring up a new Sensor on a new board](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html): You can judge what material you need to obtain in addition to video output. You can also judge which items remain to be checked before deciding on adoption.
-- [When setting up the path from the Sensor to the video input device fails](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-vendors.html): You can judge the conditions for treating the configuration result as normal and what to check before retrying. You can also judge how far the test results can be trusted.
-- [When setting acceptance conditions for the case where the first frame does not arrive](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
-- [When the signal that the image memory may be used does not arrive in time](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html): You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
-- [Setting Concurrent Request Capacity and Completion Order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html): Define request capacity and completion order as separate product requirements and test them on the device.
-- [When deciding acceptance of a product that stops and restarts the camera](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-vendors.html): Criteria for judging missed reclaim after stop and repeated restart, conditions for holding adoption, and test records.
-- [When defining product recovery procedures and pass criteria after a failed preview configuration switch](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-vendors.html): Conditions for holding request submission after a failed configuration switch, with the sequence, stop criteria, and record items for safe recovery testing.
+## Path following the flow of a single Frame
 
-## Execution and failure tracing for developers
+If you are new to the project, we recommend following a single Frame. Start with camera discovery and the first frame, look at Stream candidates and path assignment, then continue through Buffer allocation and registration to Request submission and completion to get the overall flow. Read the remaining chapters when you have questions about a point in this flow or need to deal with stopping and errors.
 
-Look for boundaries where outcomes diverge, such as discovery and registration, configuration and application, or request acceptance and device submission. At each boundary, compare inputs, state, return values, and notification records. Follow the relevant implementation and next points to check in the chapter where the behavior is first explained.
+[Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) → [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) → [Buffer allocation and registration](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) → [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html)
 
-- [When the camera list is empty or acquisition fails](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html): You can trace the order in which the list is built and the right to use a camera is obtained. You can also check where the responsibility for releasing that right lies.
-- [When you need to know how a handler finds and uses devices](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html): you can trace the path from handler registration and creation, through claiming and using a device, to returning it. You can also check what happens when a camera ID, the name that identifies a camera, is duplicated.
-- [When there is a problem with the notification or opening of an external camera on Android](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html): You can trace the order of camera registration, notification, opening, and removal. You can also check the state after a failure and the risks of concurrent execution.
-- [When configuring or allocating the requested video output fails](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html): You can trace the order in which configuration candidates are generated and validated, and the hardware-specific rules for assigning outputs. You can also check the processing order of capture requests.
-- [When the image size and data representation cannot be applied to the Sensor](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html): You can trace the order of selection and application for each Platform and the state that remains after a failure. You can also check the requirements for a new Sensor.
-- [When Format configuration fails after the links between devices are enabled](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html): You can trace the call order that finds the data path, enables the links, and then matches the formats. A Format is the image size and the way the data is represented. You can also check the state that remains after a failure.
-- [When buffer handling fails on a UVC camera](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
-- [When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html): You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
-- [When a Later Request Buffer Finishes First](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html): Follow the code from request preparation and device registration to buffer completion and ordered signals.
-- [When changing code that resubmits requests after stop, or tracing its failures](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html): Function-level trace from the state transition of the stop call to pending request cancellation, deferred callbacks, fences, and resubmission failure.
-- [When tracing whether an old Request is rejected after a configuration failure, or the cause of an error code](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html): A trace from the failure points of configure() to the checks in queueRequest() and the error conversion in V4L2CameraProxy.
+- [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) — Follow the flow from manager startup to camera registration and list retrieval.
+- [Handler selection](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) — Understand why Handler creation repeats or ends depending on the return value of match().
+- [Connection notification and acquisition](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html) — Understand why adding, opening, and removing a camera are separate stages on Android.
+- [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) — Find the branches where configuration candidates are validated and applied, and where they are rejected.
+- [Sensor modes](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html) — Learn who chooses the Sensor Format and where to check what was actually applied.
+- [Media Links and Formats](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html) — Trace the state left on the device when configuration fails partway.
+- [Buffer allocation and registration](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) — Follow how a Buffer holding one image moves from allocation to return.
+- [Fence waiting and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) — Determine who owns and must clean up a Fence depending on the outcome.
+- [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) — Distinguish Request acceptance from completion and understand the order of completion notifications.
+- [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
+- [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) — Distinguish passing internal checks from Object validity after applying a configuration fails.
 
 ## Source version and verification limits
 

@@ -1,15 +1,13 @@
-# Route 탐색·Media Link 활성화·Format 전파의 호출 추적
+# Media Link와 Format 전파
 
-경로를 찾은 뒤 구성에 실패하면 탐색 결과와 장치에 남은 설정을 따로 살펴야 합니다. 이 장에서는 경로를 기록하는 호출부터 Media Link와 Format을 적용하는 호출까지 따라가며 실패 지점을 구분합니다.
+카메라 구성이 실패해 다시 시도하려는데 장치의 연결 일부가 이미 켜져 있을 수 있습니다. Function이 오류를 반환해도 그 전에 적용한 Media Link와 Format까지 자동으로 되돌아갔다고 가정하면 안 됩니다.
 
-imx8-isi 구성에서 MediaPipeline::initLinks가 둘째 Media Link에서 실패하면 첫 Media Link는 켜진 채 남고 Sensor Format을 설정하는 단계에는 도달하지 않습니다. 반면 MediaPipeline::configure가 Sink Pad의 크기가 조정된 것을 발견하면 이미 적용된 Format을 남긴 채 오류를 반환합니다. 따라서 같은 구성 실패라도 어떤 상태를 다시 조회해야 하는지 달라집니다.
-
-**Sink Pad의 Format이 달라지면 MediaPipeline은 언제 오류를 반환하나요?**
+Media Link는 장치의 출력 지점과 다음 장치의 입력 지점을 잇는 연결이며, imx8-isi에서는 MediaPipeline::init()이 Sensor부터 처리 장치까지의 경로를 찾아 기록합니다. 이 탐색은 Link를 켜지 않으며, 구성 단계의 initLinks()가 Link를 활성화한 뒤 CameraSensor가 Sensor Format을 설정하고 MediaPipeline::configure()가 뒤쪽 장치로 전달합니다. 둘째 Link의 활성화가 실패하면 첫 Link는 켜진 채 남을 수 있고, Format 전파 중 크기 조정이 발견되면 이미 적용한 Format이 남을 수 있습니다. 경로 기록과 장치 적용이 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [Format 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
 {: .chapter-route}
 
-[재시도 전 장치 상태와 Media Link Cache의 대조](media-links-format-negotiation-vendors.md#vendor-retry-and-test-trust)
+[새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md)
 
 ## Sensor에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
 

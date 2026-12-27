@@ -1,22 +1,22 @@
-# Conditional fence moves in addBuffer and the fence handling flow
+# Fence waiting and reclamation
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Start with a request that is rejected when the same buffer is registered again because a fence remains on it. A fence is a readiness signal that indicates an earlier operation has completed, and either the caller or the buffer is responsible for cleaning it up, depending on the registration result.
+When you try to add a completed Buffer again, addBuffer() may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
 
 <details open>
-<summary>Terms in this document: Buffer, Request, EEXIST, File descriptor, and 6 more</summary>
+<summary>Terms in this document: Fence, Request, FrameBuffer, EEXIST, and 6 more</summary>
 
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
-- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - **std::unique_ptr**: A C++ smart pointer that solely owns one object.
 
@@ -24,13 +24,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-If Request::addBuffer() finds an existing fence and returns -EEXIST, the newly passed named fence remains with the caller. If the check passes and the passed fence is valid, it moves to the buffer. Failing to check whether the move occurred on the failure path can leave the caller's fence uncleaned, leaking a file descriptor.
-
-**When is a request finalized as cancelled after a fence wait expires?**
+Request::addBuffer() moves ownership of the Fence to the FrameBuffer when its checks pass and the Fence is valid. If it rejects the call with -EEXIST, the newly passed Fence remains with the caller. PipelineHandler::queueRequest() puts the Request in a queue and calls prepare() to watch the Fence. When the signal arrives, the Library closes the Fence and submits prepared Requests to the device in order. A Request whose wait has expired is cancelled without being sent to the device. A Fence left in a Buffer after expiry or cancellation must be reclaimed with releaseFence(), and you must confirm that the earlier use of the Buffer has finished.
 
 [Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
 
-[Reclaiming a remaining fence after request completion and checking safety](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html#vendor-recovery)
+[External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html)
 
 ## Objects around a fence and the normal flow
 

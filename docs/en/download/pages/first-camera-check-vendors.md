@@ -1,20 +1,26 @@
-# Support criteria and next steps for an empty camera list
+# Product Structure and First Frame
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-During a camera test, you may request a list and find no devices. Before halting adoption, let’s separate what has been confirmed from what still needs investigation.
+libcamera provides a common flow in which an Application finds a camera, acquires it, configures Streams, and submits Requests to receive video. Pipeline Handlers take care of processing that differs by device type, while CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning. For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
 <details open>
-<summary>Terms in this document: libcamera, API, Kernel, pipeline handler, and 14 more</summary>
+<summary>Terms in this document: libcamera, Stream, Request, CameraSensorHelper, and 19 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+- **ID**: A name or number assigned to distinguish one particular item from others.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
 - **Dedicated Handler**: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Generic Handler**: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.
@@ -23,22 +29,26 @@ During a camera test, you may request a list and find no devices. Before halting
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-The next test differs depending on whether the list is empty or contains an entry that cannot be acquired. For an empty list, first check whether the device and handler are ready. For an acquisition failure, preserve the error message for the selected camera. Appearing in the list does not guarantee that exclusive access can be acquired.
-
-**Does an empty list from cam -l mean the device is unsupported?**
+libcamera manages the camera list with CameraManager and delegates device-specific handling to Pipeline Handlers, so as a customer, first check the target device's Kernel Driver, the Handlers included in the build, the pipelines_match_list setting, and device access permissions. For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single Frame with cam -c 1 --capture=1. If there is no suitable Handler or Sensor support, you need to consider extending that part. The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
 
 [From Camera Discovery to Capture Start · Camera register](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
-[Trace the code paths for camera selection and acquisition failures](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#selection-acquire-fork)
+- [New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — Decide whether to use an existing Pipeline Handler or implement a new one, and check the matching result.
+- [Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) — Find the information a Sensor Driver must provide and where to implement gain conversion.
+- [Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) — Determine whether the output combination your product needs passes validation and application.
+- [External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) — Connect external Buffers and decide Fence responsibilities and how to reclaim them after expiry.
+- [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
+- [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
+
+[Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html)
 
 ## Roles of cam, camera manager and handlers
 
@@ -67,89 +77,6 @@ If a camera appears in the list, select that camera and acquire it. Acquisition 
 > v1 · cam  
 > v1 → v2 · Starts and lists cameras  
 > v2 → v3 · Handles each device
-
-## Empty list versus unsupported device
-
-Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
-
-To check, run `cam -l`, which requests the camera list. If all is normal, numbered camera entries appear under the heading `Available cameras:`. If the list is empty, there are no entries under the heading, as follows.
-
-```
-Available cameras:
-```
-
-The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.
-
-This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
-
-`CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
-
-### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
-
-These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
-
-The list can be empty even if startup succeeds. The diagram alone does not explain why.
-
-> cam -l startup and list results  
-> CamApp (calling thread) · Call to start()  
-> Always  
-> Startup failed  
-> Startup OK, -l specified  
-> CamApp (calling thread) ·  
-> Startup error and failure  
-> Negative return value  
-> CamApp (calling thread) ·  
-> Heading and list lookup  
-> Startup OK, -l specified  
-> No entries  
-> Entries present  
-> CamApp (calling thread) ·  
-> Empty list with no entries  
-> Zero entries printed  
-> CamApp (calling thread) ·  
-> Number and name per entry  
-> One or more entries  
-> These are conditional branches, not concurrent execution. The list can be  
-> empty even when startup succeeds, and this diagram does not show why it is  
-> empty.  
-> v1 · CamApp (calling thread) · Call to start()  
-> v1 → v2 · Startup failed  
-> v1 → v3 · Startup OK, -l specified  
-> v2 · CamApp (calling thread) · Startup error and failure  
-> v3 · CamApp (calling thread) · Heading and list lookup  
-> v3 → v4 · No entries  
-> v3 → v5 · Entries present  
-> v4 · CamApp (calling thread) · Empty list with no entries  
-> v5 · CamApp (calling thread) · Number and name per entry
-
-If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
-
-## <a id="d1-support-scope-classification"></a>Documented handler coverage by device
-
-Here we determine **whether there is a handler to take on the target device**. libcamera leaves the processing that differs between devices to a handler, so check this first when you evaluate adoption.
-
-A Dedicated handler is a handler made separately for a specific hardware platform. A platform refers collectively to the chip and board that will use the camera, and the drivers that run on them. A Generic handler takes charge of multiple devices that can be handled in the same way.
-
-Find the name of your target device in the table below. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment.
-
-The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. USB Video Class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. `uvcvideo` and `simple` in parentheses are the names of the processing that is responsible for the corresponding target.
-
-| Category | Targets listed in the official documentation | Judgment |
-| --- | --- | --- |
-| Dedicated handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | Verify on the actual device. |
-| Generic handler | USB Video Class cameras (`uvcvideo`), i.MX7, IPU6 and Allwinner Sun6i (`simple`) | Verify on the actual device. |
-| Not listed | Targets not named above | **Further verification** is required. |
-
-Even if the name of a candidate device for adoption does not appear in the table, do not rule it out right away. Classify such a device as one that needs further checking.
-
-To confirm whether a device is supported, you need to check the following conditions together. A build is the process of turning source code into executables and libraries, or the result of that process.
-
-1. Check that the target device and its kernel driver are present on the system.
-2. Check that your build includes the corresponding handler.
-3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
-4. Check that the account running the program can access the device.
-
-Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
 
 ## Success criteria for listing, acquisition and frames
 
@@ -247,6 +174,89 @@ The first completion line proves only that 1 request that was not cancelled comp
 
 In execution order, the cause message comes first. However, `cam` sends messages through two output streams, `cerr` and `cout`. If you collect the two streams together, the order may appear to be different.
 
+## Documented handler coverage by device
+
+Here we determine **whether there is a handler to take on the target device**. libcamera leaves the processing that differs between devices to a handler, so check this first when you evaluate adoption.
+
+A Dedicated handler is a handler made separately for a specific hardware platform. A platform refers collectively to the chip and board that will use the camera, and the drivers that run on them. A Generic handler takes charge of multiple devices that can be handled in the same way.
+
+Find the name of your target device in the table below. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment.
+
+The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. USB Video Class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. `uvcvideo` and `simple` in parentheses are the names of the processing that is responsible for the corresponding target.
+
+| Category | Targets listed in the official documentation | Judgment |
+| --- | --- | --- |
+| Dedicated handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | Verify on the actual device. |
+| Generic handler | USB Video Class cameras (`uvcvideo`), i.MX7, IPU6 and Allwinner Sun6i (`simple`) | Verify on the actual device. |
+| Not listed | Targets not named above | **Further verification** is required. |
+
+Even if the name of a candidate device for adoption does not appear in the table, do not rule it out right away. Classify such a device as one that needs further checking.
+
+To confirm whether a device is supported, you need to check the following conditions together. A build is the process of turning source code into executables and libraries, or the result of that process.
+
+1. Check that the target device and its kernel driver are present on the system.
+2. Check that your build includes the corresponding handler.
+3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
+4. Check that the account running the program can access the device.
+
+Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
+
+## Empty list versus unsupported device
+
+Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
+
+To check, run `cam -l`, which requests the camera list. If all is normal, numbered camera entries appear under the heading `Available cameras:`. If the list is empty, there are no entries under the heading, as follows.
+
+```
+Available cameras:
+```
+
+The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.
+
+This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
+
+`CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
+
+### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
+
+These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
+
+The list can be empty even if startup succeeds. The diagram alone does not explain why.
+
+> cam -l startup and list results  
+> CamApp (calling thread) · Call to start()  
+> Always  
+> Startup failed  
+> Startup OK, -l specified  
+> CamApp (calling thread) ·  
+> Startup error and failure  
+> Negative return value  
+> CamApp (calling thread) ·  
+> Heading and list lookup  
+> Startup OK, -l specified  
+> No entries  
+> Entries present  
+> CamApp (calling thread) ·  
+> Empty list with no entries  
+> Zero entries printed  
+> CamApp (calling thread) ·  
+> Number and name per entry  
+> One or more entries  
+> These are conditional branches, not concurrent execution. The list can be  
+> empty even when startup succeeds, and this diagram does not show why it is  
+> empty.  
+> v1 · CamApp (calling thread) · Call to start()  
+> v1 → v2 · Startup failed  
+> v1 → v3 · Startup OK, -l specified  
+> v2 · CamApp (calling thread) · Startup error and failure  
+> v3 · CamApp (calling thread) · Heading and list lookup  
+> v3 → v4 · No entries  
+> v3 → v5 · Entries present  
+> v4 · CamApp (calling thread) · Empty list with no entries  
+> v5 · CamApp (calling thread) · Number and name per entry
+
+If the list is empty, do not conclude that the device is "unsupported". Go on to check the support conditions and the observed results.
+
 ## Follow-up actions by observed output
 
 Here, you decide what to do next according to the output you observed.
@@ -282,15 +292,3 @@ When you ask about support, send the following materials with your inquiry.
 - Handlers included in the build
 
 The order of checks above is a suggestion for narrowing down the cause. It is not a table for determining the cause.
-
-## Adoption conditions and success criteria
-
-| What to check | In this chapter |
-| --- | --- |
-| Problem to solve | libcamera delegates device-specific camera processing to a pipeline handler and provides a single API to higher-level programs. |
-| Applicability conditions | The target device and kernel driver must be present on the system, and you must also check whether the relevant handler is included in the build, the handler restriction settings, and the access permissions of the executing account. |
-| Where to start | First, use the support coverage table to classify whether the target device falls under a dedicated handler, a generic handler, or is not listed. |
-| Success criteria | First success is the state in which the camera entry in `cam -l`, successful acquisition, and completion of one frame have each been separately verified and recorded. |
-| Next checks | If the list is empty, run `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l` and include the command, full output, exit code, device model, and handlers included in the build with your support inquiry. |
-
-[Start with the relevant section](#d1-support-scope-classification)

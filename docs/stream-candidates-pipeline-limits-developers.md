@@ -1,15 +1,13 @@
-# 후보 생성·검증 순서와 Stream 배정 실패 추적
+# Stream 후보와 경로 배정
 
-Application이 Stream 후보를 얻었는데도 장치에 적용할 설정은 달라지거나 거절될 수 있습니다. 이 장에서는 후보 생성부터 검증과 적용까지 각 Function이 맡은 판단을 따라가며 원인이 갈리는 지점을 찾습니다.
+미리보기용 설정 후보를 받아 크기 하나를 바꾼 뒤 적용했더니 거절될 수 있습니다. 후보는 확정된 구성이 아니라 검증을 시작하기 위한 출발점입니다.
 
-RkISP1에서 경로가 둘일 때 처리 영상, RAW, 처리 영상 순서로 직접 구성하고 선행 검사를 통과했다고 가정해 보겠습니다. validate()는 먼저 셋째 항목을 잘라 내고 RAW를 지워 이 단계에서 처리 영상 하나를 남깁니다. RAW가 첫 항목이면 이 단계에서 나머지 항목을 제거합니다. 누락된 출력을 조사할 때는 선행 검사와 이후 검증 결과뿐 아니라 검증 전 순서와 항목을 잘라 낸 시점도 함께 확인해야 합니다.
-
-**validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?**
+Camera::generateConfiguration()은 원하는 용도를 뜻하는 StreamRole 목록을 받아, Handler가 만든 CameraConfiguration 후보를 돌려줍니다. Stream은 카메라의 영상 출력 하나이며, Application은 후보를 고친 뒤 validate()로 그대로 사용 가능한 Valid, 값이 바뀐 Adjusted, 구성할 수 없는 Invalid를 확인합니다. Camera::configure()는 그사이 달라진 값이 장치에 전달되지 않도록 다시 검증하고 Valid인 설정만 Handler에 넘깁니다. 상태 검사는 Camera가, 출력 조합과 경로 배정은 장치별 Handler가 맡으므로 거절 원인은 이 두 단계를 나누어 찾으면 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [configure의 거절 분기와 Active Stream 갱신](#fig-dev-configure-revalidation)
 {: .chapter-route}
 
-[RAW와 미리보기 동시 수신의 보드 시험과 중단 조건](stream-candidates-pipeline-limits-vendors.md#vendor-raw-and-preview)
+[출력 조합과 Stream](stream-candidates-pipeline-limits-vendors.md)
 
 ## Stream 설정의 Object 관계와 적용 순서 {#dev-basic-parts}
 
@@ -395,26 +393,26 @@ VC4의 코드 주석은 RAW 하나 "또는" 처리 영상 두 개라고 적고 �
 
 ### 준비 상태와 Queue 순서에 따른 장치 전달 {#dev-requests-and-buffers-part-1}
 
-Application은 원하는 만큼 Request를 Queue에 넣을 수 있습니다. Handler는 Request를 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 Request가 준비되지 않았으면 뒤의 Request도 앞지르지 않습니다.
+Application은 원하는 만큼 Request를 Queue에 넣을 수 있습니다. Handler는 Request를 대기 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 Request가 준비되지 않았으면 뒤의 Request도 앞지르지 않습니다.
 
 Handler는 장치에 동시에 보내는 Request의 한도를 `maxQueuedRequestsDevice_`에 가지고 있습니다. 장치에 들어간 Request의 수가 이 값에 이르면 나머지는 기다립니다.
 
 ```text
-Request를 Queue 뒤에 넣습니다
+Request를 대기 Queue 뒤에 넣습니다
 장치의 Request 수가 한도이면 기다립니다
 맨 앞 Request의 준비가 끝나지 않았으면 기다립니다
 맨 앞 Request를 꺼내 장치에 보냅니다
 전달에 실패하면 그 Request를 취소합니다
 ```
 
-### Queue와 장치 처리 사이의 전달 조건 {#fig-dev-requests-and-buffers}
+### 대기 Queue와 장치 처리 사이의 전달 조건 {#fig-dev-requests-and-buffers}
 
 Queue에 넣은 Request 수와 장치에서 처리 중인 Request 수는 다를 수 있습니다.
 
 ~~~mermaid
 flowchart TB
   v1["Application · Request Queueing"]
-  v2["Handler · Queue 보관"]
+  v2["Handler · 대기 Queue 보관"]
   v3["Handler · 전달 조건 확인"]
   v4["장치 · Request 처리"]
   v1 -->|"접수"| v2

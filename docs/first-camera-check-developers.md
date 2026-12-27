@@ -1,15 +1,15 @@
-# CameraManager 목록 생성과 획득 실패 경로
+# 카메라 발견과 첫 Frame
 
-등록된 Handler를 찾았다는 로그를 보고 목록을 조회했는데 카메라가 없을 수 있습니다. 발견부터 등록과 획득까지 어디에서 흐름이 갈라지는지 따라가 보겠습니다.
+프로그램에서 manager 시작에는 성공했는데 카메라 목록이 비어 있을 수 있습니다. 시작이 성공했다는 것과 카메라를 찾아 등록했다는 것, 그 카메라를 사용할 수 있게 됐다는 것은 서로 다른 일입니다.
 
-CameraManager::Private::init()은 장치 탐색기를 생성하거나 장치를 열거하는 데 실패하면 오류를 반환합니다. 하지만 매칭 결과 카메라가 없어도 초기화는 성공할 수 있습니다. CameraManager::cameras()는 장치를 다시 찾지 않고 현재 목록을 복사합니다. 따라서 결과가 비어 있다면 조회 Function보다 앞서 일어난 매칭과 등록의 로그를 살펴야 합니다.
-
-**UVC Factory 발견 로그가 있는데 목록은 왜 비어 있을까요?**
+처음에는 CameraManager::start()를 따라가 보시면 좋습니다. 이 Function은 전용 manager Thread가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다리며, 그사이 장치 종류별 처리를 맡는 Pipeline Handler가 match()에서 담당 장치를 찾아 Camera를 만들고 등록합니다. Application은 cameras()로 현재 목록의 복사본을 받은 뒤 acquire()로 사용권을 얻는데 이를 획득이라고 합니다. 획득한 뒤에는 설정 후보를 만들어 configure()로 적용하고, Buffer를 준비해 Request에 담습니다. 이어서 완료 Signal인 requestCompleted를 연결하고 start()를 호출한 다음 queueRequest()로 Request를 제출합니다. 완료 통지를 받으면 Request 상태가 성공인지 확인해야 첫 Frame을 받았다고 판단할 수 있습니다. 촬영을 마치면 stop()으로 중지하고 release()로 사용권을 돌려주며, 이를 반환이라고 합니다. 목록 관리는 CameraManager가, 장치별 구성은 Handler가 맡으므로 빈 목록을 조사할 때는 조회 Function보다 앞선 매칭과 등록 단계를 살피면 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · Handler 매칭](index.md#fig-discovery) · [UVC Factory 발견에서 매칭 성공까지](#view-registered-handler-paradox)
 {: .chapter-route}
 
-[대상 장치의 Handler 기재 범위와 추가 확인 조건](first-camera-check-vendors.md#support-scope-classification)
+[Stream 후보와 경로](stream-candidates-pipeline-limits-developers.md) → [Buffer 할당과 등록](buffer-planes-import-developers.md) → [Request 제출과 완료](request-queue-completion-developers.md)
+
+[제품 구조와 첫 Frame](first-camera-check-vendors.md)
 
 ## 카메라 발견·등록·사용의 Object 관계 {#participants}
 

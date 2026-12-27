@@ -1,14 +1,17 @@
-# CameraManager 목록 생성과 획득 실패 경로
+# 카메라 발견과 첫 Frame
 
 검토용 문서
 
-등록된 Handler를 찾았다는 로그를 보고 목록을 조회했는데 카메라가 없을 수 있습니다. 발견부터 등록과 획득까지 어디에서 흐름이 갈라지는지 따라가 보겠습니다.
+프로그램에서 manager 시작에는 성공했는데 카메라 목록이 비어 있을 수 있습니다. 시작이 성공했다는 것과 카메라를 찾아 등록했다는 것, 그 카메라를 사용할 수 있게 됐다는 것은 서로 다른 일입니다.
 
 <details open>
-<summary>이 문서의 용어: CameraManager, UVC, libcamera, Thread 외 11개</summary>
+<summary>이 문서의 용어: CameraManager, match, Request, UVC 외 13개</summary>
 
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+- **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
@@ -21,19 +24,18 @@
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
-- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-CameraManager::Private::init()은 장치 탐색기를 생성하거나 장치를 열거하는 데 실패하면 오류를 반환합니다. 하지만 매칭 결과 카메라가 없어도 초기화는 성공할 수 있습니다. CameraManager::cameras()는 장치를 다시 찾지 않고 현재 목록을 복사합니다. 따라서 결과가 비어 있다면 조회 Function보다 앞서 일어난 매칭과 등록의 로그를 살펴야 합니다.
-
-**UVC Factory 발견 로그가 있는데 목록은 왜 비어 있을까요?**
+처음에는 CameraManager::start()를 따라가 보시면 좋습니다. 이 Function은 전용 manager Thread가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다리며, 그사이 장치 종류별 처리를 맡는 Pipeline Handler가 match()에서 담당 장치를 찾아 Camera를 만들고 등록합니다. Application은 cameras()로 현재 목록의 복사본을 받은 뒤 acquire()로 사용권을 얻는데 이를 획득이라고 합니다. 획득한 뒤에는 설정 후보를 만들어 configure()로 적용하고, Buffer를 준비해 Request에 담습니다. 이어서 완료 Signal인 requestCompleted를 연결하고 start()를 호출한 다음 queueRequest()로 Request를 제출합니다. 완료 통지를 받으면 Request 상태가 성공인지 확인해야 첫 Frame을 받았다고 판단할 수 있습니다. 촬영을 마치면 stop()으로 중지하고 release()로 사용권을 돌려주며, 이를 반환이라고 합니다. 목록 관리는 CameraManager가, 장치별 구성은 Handler가 맡으므로 빈 목록을 조사할 때는 조회 Function보다 앞선 매칭과 등록 단계를 살피면 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · Handler 매칭](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [UVC Factory 발견에서 매칭 성공까지](#d1-view-registered-handler-paradox)
 
-[대상 장치의 Handler 기재 범위와 추가 확인 조건](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#support-scope-classification)
+[Stream 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) → [Buffer 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) → [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
+
+[제품 구조와 첫 Frame](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)
 
 ## 카메라 발견·등록·사용의 Object 관계
 

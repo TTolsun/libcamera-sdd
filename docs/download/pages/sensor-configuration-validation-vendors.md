@@ -1,96 +1,46 @@
-# 새 보드 Sensor 도입의 지원 조건과 설정 실패 점검
+# 새 Sensor 연결과 튜닝
 
 검토용 문서
 
-새 보드에서 Sensor 영상이 나오더라도 원하는 Field of View와 Frame 간격까지 확보된 것은 아닙니다. 도입을 결정하기 전에 Driver와 Sensor별 자료를 확인하고 대상 보드에서 요구한 Mode를 시험해야 합니다.
+다른 프로그램에서는 영상이 나오던 Sensor가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera는 영상 Format뿐 아니라 노출, 게인, 타이밍, 영역 정보도 Driver에서 읽기 때문입니다.
 
 <details open>
-<summary>이 문서의 용어: Sensor, Field of View, Binning, Skipping 외 16개</summary>
+<summary>이 문서의 용어: libcamera, RAW, match, CameraSensorHelper 외 18개</summary>
 
-- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **Field of View**: 카메라가 한 번에 담는 장면의 범위입니다. 같은 출력 크기라도 Sensor에서 읽는 영역이 다르면 이 범위가 달라질 수 있으므로, Resolution만 보고 원하는 장면이 담긴다고 판단하지 마세요.
-- **Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
-- **Skipping**: 인접한 일부 Pixel을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- **RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
+- **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+- **CameraSensorHelper**: Sensor별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
+- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **Pixel Array**: Sensor에 놓인 전체 Pixel의 격자입니다. 영상에 쓰지 않는 Pixel도 포함합니다.
+- **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - **Selection API**: Sensor의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 Interface입니다.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
-- **Pixel Array**: Sensor에 놓인 전체 Pixel의 격자입니다. 영상에 쓰지 않는 Pixel도 포함합니다.
-- **RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
 - **Analog Crop**: Pixel Array의 활성 영역 가운데 Sensor가 읽어 내는 부분을 고르는 것입니다.
+- **Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- **Skipping**: 인접한 일부 Pixel을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
+- **Field of View**: 카메라가 한 번에 담는 장면의 범위입니다. 같은 출력 크기라도 Sensor에서 읽는 영역이 다르면 이 범위가 달라질 수 있으므로, Resolution만 보고 원하는 장면이 담긴다고 판단하지 마세요.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **Pixel Rate**: Sensor 출력의 타이밍 계산에 쓰는 초당 Pixel 수입니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 Flag로 나타냅니다.
 - **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Pixel Rate**: Sensor 출력의 타이밍 계산에 쓰는 초당 Pixel 수입니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-출력 크기가 같더라도 실제로 읽어낸 영역이 다르면 Field of View가 달라질 수 있습니다. Binning과 Skipping은 Field of View를 유지하면서 크기를 줄입니다. 현재 Sensor 설정 적용 구현은 크기를 계산할 때 crop과 축소를 반영하지 않습니다. 따라서 요청값이 적용되었다고 가정하지 말고 대상 보드에서 실제 영역을 확인합니다. 현재 여백과 Pixel 속도로 계산한 Frame 시간도 실측 간격과 비교해 도입 조건을 판단합니다.
-
-**계산한 Frame 간격과 실측값이 다르면 무엇을 확인하나요?**
+RAW Sensor를 다루는 구현 가운데 CameraSensorRaw는 match() 조건에 맞는 Sensor에 선택되므로, 대상 Sensor에 어느 구현이 선택되는지 먼저 확인해 주십시오. CameraSensorRaw를 사용한다면 crop 영역 조회와 아날로그 게인, 노출, 수평·수직 여백, Pixel 속도, 배치 정보 Control이 필요하므로 Driver 공급자에게 지원 여부와 노출 단위가 영상의 줄 수인지를 확인해 주십시오. Sensor마다 다른 gain code와 실제 배율의 변환은 CameraSensorHelper가 맡으므로 사용할 libcamera 버전에 해당 모델이 없으면 추가 구현이 필요합니다. 화질 튜닝은 게인 변환과 별개이며 대상 Platform과 Sensor에 맞는 Tuning File로 준비합니다. 초기화에 성공한 뒤에는 요청한 크기, 실제 Field of View, Frame 간격을 보드에서 측정해야 합니다. CameraSensorRaw의 현재 Format 선택에는 Analog Crop과 축소 계수 요청이 반영되지 않습니다.
 
 [카메라 발견부터 촬영 시작까지 · 설정 적용](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [요청 기록부터 Frame 간격 실측까지](#d1-fig-vendor-device-comparison)
 
-[Format 시험과 적용 사이의 반전 설정 실패 및 적용 후 반환 Format](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html#developer-try-versus-set-format)
+[Sensor Mode](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html)
 
-## Sensor 도입 판단의 준비 항목과 점검 순서
-
-이 절에서는 도입 판단에 필요한 준비 항목, 항목 사이의 관계, 확인 순서를 설명합니다.
-
-Sensor를 사용하려면 Hardware를 움직이는 Kernel Driver가 필요합니다. libcamera가 Driver에서 영상 크기, 데이터 표현 방식인 Format, 설정 항목인 Control을 읽을 수 있는지 확인합니다. Sensor 영역 정보를 확인하려면 Driver가 Selection API를 지원하는지도 확인합니다.
-
-Driver가 준비되어도 다음 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, Sensor마다 다른 설정값을 해석합니다.
-
-둘째는 영상 처리를 조정하는 값을 담은 Tuning File입니다. Tuning File은 Platform별로 확인합니다. Platform은 칩과 보드, 그 위의 Driver를 묶어 가리키는 말입니다.
-
-마지막으로 Sensor Mode를 확인합니다. Sensor Mode는 Sensor가 어느 영역을 읽고 어떤 크기와 방식으로 영상을 내보낼지 정해지는 동작 조합입니다.
-
-Sensor Mode에서 확인할 것은 필요한 Resolution과 Frame Rate가 나오는지입니다. Resolution은 영상의 가로와 세로 Pixel 수이고, Pixel은 영상을 이루는 점 하나입니다. Frame Rate는 1초에 내보내는 영상 장수입니다.
-
-점검 순서는 다음과 같습니다.
-
-1. Sensor와 보드의 물리적 연결을 확인합니다.
-2. Kernel Driver가 제공하는 Control과 영역 정보를 확인합니다.
-3. Sensor별 helper를 확인합니다.
-4. 대상 Platform용 Tuning File을 확인합니다.
-5. 필요한 Resolution과 Frame Rate를 확인합니다.
-
-## 지원 Sensor 목록의 보장 범위
-
-이 절에서는 지원 목록에 Sensor 이름이 있을 때 판단할 수 있는 범위를 설명합니다.
-
-지원 목록은 libcamera가 지원하는 Sensor를 제조사와 모델별로 적은 것입니다. 특정 보드에서 통합한 결과를 적은 목록은 아닙니다.
-
-아래 표에서는 왼쪽 열에서 제조사를 찾고, 오른쪽 열에서 도입하려는 Sensor의 모델 이름을 찾습니다.
-
-| 제조사 | 목록에 있는 모델 |
-| --- | --- |
-| Sony | `IMX214`, `IMX219`, `IMX258`, `IMX283`, `IMX290`, `IMX296`, `IMX327`, `IMX335`, `IMX415`, `IMX462`, `IMX477`, `IMX519`, `IMX708` |
-| Omnivision | `OV2685`, `OV2740`, `OV4689`, `OV5640`, `OV5647`, `OV5670`, `OV5675`, `OV5693`, `OV7251`, `OV8858`, `OV8865`, `OV9281`, `OV13858`, `OV64A40` |
-| On-Semi | `AR0144`, `AR0521` |
-| ST-Microelectronics | `VD56G3` |
-| Galaxy Core | `GC05A2`, `GC08A3` |
-
-공식 설명에 따르면 물리적 연결이 올바르게 처리되면 지원 Platform에서 사용할 수 있습니다. 다만 통합 작업이 필요할 수 있다는 설명도 함께 있습니다.
-
-따라서 목록에 이름이 있어도 다음 세 가지는 알 수 없습니다.
-
-- 원하는 Sensor Mode
-- 화질을 조정하는 tuning의 상태
-- 대상 Platform에서 검증했는지 여부
-
-목록에서 이름을 찾았더라도 앞의 다섯 가지 점검 항목을 각각 확인하세요.
-
-목록에 없는 Sensor도 Linux Kernel이 지원하면 확장할 수 있다고 안내되어 있습니다. 이때 필요한 작업량은 따로 확인해야 합니다.
-
-## <a id="d1-vendor-driver-requirements"></a>Driver 정보 부족과 Sensor 초기화 실패
+## Driver 정보 부족과 Sensor 초기화 실패
 
 이 절에서는 Driver가 libcamera의 Sensor 초기화에 필요한 정보를 제공하는지 판단하는 방법을 설명합니다. 다른 프로그램에서 영상이 나온 Driver라도 안심할 수 없습니다. libcamera는 Format 외의 정보를 더 읽어야 하기 때문입니다.
 
@@ -217,6 +167,45 @@ Raspberry Pi는 가장 큰 RAW 출력을 기준으로 삼습니다. RAW 출력�
 
 RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 Driver의 이름입니다. ISP는 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. libcamera에서는 같은 이름의 Pipeline Handler가 이 ISP를 맡습니다. 이 Handler는 영상이 나갈 경로를 배정한 뒤에 Sensor Format을 고릅니다.
 
+## 설정 검증 성공과 적용 결과의 차이
+
+이 절에서는 설정 검증을 통과한 결과를 적용 성공으로 볼 수 있는지 설명합니다.
+
+`Camera`는 libcamera에서 카메라를 다루는 Object입니다. 설정 처리에는 설정을 검증하는 `validate` 단계가 있습니다. 검증한 설정을 적용하는 단계는 `configure`입니다.
+
+`Camera`의 `configure`는 접근 상태를 확인하고 `validate`를 호출합니다. 검증 결과에는 그대로 유효하다는 `Valid`와 값이 조정되었다는 `Adjusted` 등이 있습니다. 결과가 `Valid`가 아니면 `Adjusted`인 경우에도 `-EINVAL`을 반환합니다.
+
+`Valid`이면 이어서 Pipeline Handler의 `configure`를 호출합니다. 여기에서 실패하면 그 오류 값이 그대로 전달됩니다.
+
+### Camera의 검증 결과와 Pipeline 적용 오류
+
+검증을 통과한 뒤에도 Pipeline 적용 단계에서 별도의 오류가 반환될 수 있습니다.
+
+```mermaid
+flowchart TB
+  v1["Camera · validate 호출"]
+  v2["Camera · Pipeline configure 호출"]
+  v3["Camera · -EINVAL 반환"]
+  v4["Camera · 적용 오류 반환"]
+  v1 -->|"Valid"| v2
+  v1 -->|"그 밖의 결과"| v3
+  v2 -->|"적용 실패"| v4
+```
+
+Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 Format 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
+
+성공을 반환하더라도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
+
+Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer Pattern 순서가 달라질 수도 있습니다.
+
+실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계에서 실패했는지 확인하세요. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하세요.
+
+Platform에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
+
+RkISP1 Pipeline Handler는 Sensor보다 Media Link를 먼저 설정합니다. Media Link는 장치와 장치를 잇는 연결입니다. `configure`에는 Media Link를 되돌리는 코드가 보이지 않으므로, Sensor 단계가 실패하면 바뀐 Media Link가 남을 수 있습니다. 영상 출력 경로의 설정 단계에서 실패하면 Sensor와 ISP의 설정은 이미 끝난 상태입니다.
+
+Raspberry Pi는 Sensor를 설정하기 전에 Buffer를 해제합니다. Buffer는 영상 한 장의 데이터를 담는 Memory입니다. 또한 영상 출력에 붙어 있던 `External` 표시를 지웁니다. 실패한 뒤에 이를 복원하는 코드는 보이지 않으므로, 해제되고 지워진 상태가 남을 수 있습니다.
+
 ## 여백과 Pixel Rate에 따른 Frame 시간
 
 이 절에서는 출력 크기가 같은 Mode의 Frame Rate가 같다고 볼 수 있는지 설명합니다.
@@ -266,45 +255,6 @@ flowchart TB
 
 `CameraSensorRaw`가 만드는 Sensor 타이밍 정보를 볼 때는 주의가 필요합니다. 이 정보의 총 길이 범위는 여백의 최솟값과 최댓값으로 만든 것입니다. 지금 적용 중인 여백을 나타내지 않습니다.
 
-## 설정 검증 성공과 적용 결과의 차이
-
-이 절에서는 설정 검증을 통과한 결과를 적용 성공으로 볼 수 있는지 설명합니다.
-
-`Camera`는 libcamera에서 카메라를 다루는 Object입니다. 설정 처리에는 설정을 검증하는 `validate` 단계가 있습니다. 검증한 설정을 적용하는 단계는 `configure`입니다.
-
-`Camera`의 `configure`는 접근 상태를 확인하고 `validate`를 호출합니다. 검증 결과에는 그대로 유효하다는 `Valid`와 값이 조정되었다는 `Adjusted` 등이 있습니다. 결과가 `Valid`가 아니면 `Adjusted`인 경우에도 `-EINVAL`을 반환합니다.
-
-`Valid`이면 이어서 Pipeline Handler의 `configure`를 호출합니다. 여기에서 실패하면 그 오류 값이 그대로 전달됩니다.
-
-### Camera의 검증 결과와 Pipeline 적용 오류
-
-검증을 통과한 뒤에도 Pipeline 적용 단계에서 별도의 오류가 반환될 수 있습니다.
-
-```mermaid
-flowchart TB
-  v1["Camera · validate 호출"]
-  v2["Camera · Pipeline configure 호출"]
-  v3["Camera · -EINVAL 반환"]
-  v4["Camera · 적용 오류 반환"]
-  v1 -->|"Valid"| v2
-  v1 -->|"그 밖의 결과"| v3
-  v2 -->|"적용 실패"| v4
-```
-
-Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 Format 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
-
-성공을 반환하더라도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
-
-Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer Pattern 순서가 달라질 수도 있습니다.
-
-실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계에서 실패했는지 확인하세요. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하세요.
-
-Platform에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
-
-RkISP1 Pipeline Handler는 Sensor보다 Media Link를 먼저 설정합니다. Media Link는 장치와 장치를 잇는 연결입니다. `configure`에는 Media Link를 되돌리는 코드가 보이지 않으므로, Sensor 단계가 실패하면 바뀐 Media Link가 남을 수 있습니다. 영상 출력 경로의 설정 단계에서 실패하면 Sensor와 ISP의 설정은 이미 끝난 상태입니다.
-
-Raspberry Pi는 Sensor를 설정하기 전에 Buffer를 해제합니다. Buffer는 영상 한 장의 데이터를 담는 Memory입니다. 또한 영상 출력에 붙어 있던 `External` 표시를 지웁니다. 실패한 뒤에 이를 복원하는 코드는 보이지 않으므로, 해제되고 지워진 상태가 남을 수 있습니다.
-
 ## 적용 조건과 Frame 시간의 실측 대조
 
 이 절에서는 계산한 Frame 시간과 실제 장치의 값이 다를 때의 확인 순서를 설명합니다. 계산식을 의심하기 전에, 계산에 넣은 조건이 장치에 실제로 적용되었는지부터 확인해야 합니다.
@@ -338,14 +288,30 @@ flowchart TB
 
 libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 근거로 삼을 수 없습니다. 이 시험 코드에는 `applyConfiguration` 호출이 없기 때문입니다. 따라서 Sensor 설정이 적용되는지는 위 순서에 따라 대상 보드에서 확인하세요.
 
-## Sensor 도입 결정의 적용 조건과 성공 기준
+## 지원 Sensor 목록의 보장 범위
 
-| 확인할 것 | 이 장에서 볼 내용 |
+이 절에서는 지원 목록에 Sensor 이름이 있을 때 판단할 수 있는 범위를 설명합니다.
+
+지원 목록은 libcamera가 지원하는 Sensor를 제조사와 모델별로 적은 것입니다. 특정 보드에서 통합한 결과를 적은 목록은 아닙니다.
+
+아래 표에서는 왼쪽 열에서 제조사를 찾고, 오른쪽 열에서 도입하려는 Sensor의 모델 이름을 찾습니다.
+
+| 제조사 | 목록에 있는 모델 |
 | --- | --- |
-| 해결할 문제 | Driver Control, Sensor별 helper, Tuning File, 실제 Mode를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
-| 적용 조건 | RAW Sensor를 `CameraSensorRaw`로 다루는지부터 공급자에게 확인하고, 대상 Platform과 libcamera 버전, 필요한 Resolution과 Frame Rate를 정해 두셔야 합니다. |
-| 시작할 곳 | 먼저 Driver 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 Control과 영역 조회의 지원 여부, 노출 값의 단위를 확인하세요. |
-| 성공 기준 | 대상 보드에서 돌려받은 출력 크기와 Format이 요청과 같고, 현재 Analog Crop을 읽은 값과 Driver 설정 자료로 확인한 Binning·Skipping이 요구와 일치하며, 측정한 Frame 간격과 화질이 정해 둔 요구를 충족하는지를 성공 기준으로 삼으시기 바랍니다. |
-| 다음 확인 | Sensor 초기화가 거부되면 로그를 공급자에게 전달하고 어느 Control 또는 영역 조회가 빠졌는지 확인해 달라고 요청하세요. |
+| Sony | `IMX214`, `IMX219`, `IMX258`, `IMX283`, `IMX290`, `IMX296`, `IMX327`, `IMX335`, `IMX415`, `IMX462`, `IMX477`, `IMX519`, `IMX708` |
+| Omnivision | `OV2685`, `OV2740`, `OV4689`, `OV5640`, `OV5647`, `OV5670`, `OV5675`, `OV5693`, `OV7251`, `OV8858`, `OV8865`, `OV9281`, `OV13858`, `OV64A40` |
+| On-Semi | `AR0144`, `AR0521` |
+| ST-Microelectronics | `VD56G3` |
+| Galaxy Core | `GC05A2`, `GC08A3` |
 
-[해당 절부터 읽기](#d1-vendor-driver-requirements)
+공식 설명에 따르면 물리적 연결이 올바르게 처리되면 지원 Platform에서 사용할 수 있습니다. 다만 통합 작업이 필요할 수 있다는 설명도 함께 있습니다.
+
+따라서 목록에 이름이 있어도 다음 세 가지는 알 수 없습니다.
+
+- 원하는 Sensor Mode
+- 화질을 조정하는 tuning의 상태
+- 대상 Platform에서 검증했는지 여부
+
+목록에서 이름을 찾았더라도 앞의 다섯 가지 점검 항목을 각각 확인하세요.
+
+목록에 없는 Sensor도 Linux Kernel이 지원하면 확장할 수 있다고 안내되어 있습니다. 이때 필요한 작업량은 따로 확인해야 합니다.

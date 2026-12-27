@@ -1,15 +1,13 @@
-# 카메라 알림·열기·제거의 실행 흐름과 실패 조건
+# 연결 알림과 카메라 사용권
 
-외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록에 카메라가 등록돼 있는지, Callback이 있는지에 따라 같은 분리도 서로 다른 결과로 이어집니다.
+Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 이어지는 열기까지 성공했다고 볼 수는 없습니다. 분리할 때도 목록에서 사라지는 시점과 카메라 Object가 사라지는 시점은 다를 수 있습니다.
 
-CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바로 반환합니다. 등록된 외장 카메라가 있고 Callback이 없으면 null Pointer를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 한편 CameraManager::Private::removeCamera가 카메라를 목록에서 지워도 Application의 Camera 참조는 남을 수 있습니다. 따라서 목록에서 제거됐다는 사실만으로 Object의 수명이 끝났다고 판단하면 안 됩니다.
-
-**Callback 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
+Android Adapter에서는 CameraHalManager::cameraAdded()부터 읽어 보시면 됩니다. 이 Function은 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣으며, 등록된 Callback이 있을 때 존재를 뜻하는 PRESENT를 알립니다. 실제 열기는 CameraHalManager::open()을 거쳐 CameraDevice::open()이 처리하므로, 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다. 제거는 cameraRemoved()가 맡으며, 현재 코드는 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. Application이 Camera 참조를 가지고 있으면 Camera Object는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다. PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
 [Application에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#fig-dev-removal-branches)
 {: .chapter-route}
 
-[연결부터 재연결까지의 제품 시험 기록과 출시 전 확인 조건](hotplug-exclusive-access-vendors.md#vendor-first-checks)
+[Android 알림과 열기](hotplug-exclusive-access-vendors.md)
 
 ## libcamera와 Android 사이의 Object별 책임 {#dev-entry-points}
 

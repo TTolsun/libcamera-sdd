@@ -1,26 +1,28 @@
-# Conditions and stop criteria for simultaneous Raw and preview capture
+# Output Combinations and Stream Configuration
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-During board testing, a request for preview and Raw together may return no configuration candidate. Raw is the original image data from the sensor. This chapter examines when a product that needs both images at the same time can continue testing and when it must stop pursuing the configuration.
+Consider requesting preview and RAW together and getting nullptr back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
 
 <details open>
-<summary>Terms in this document: Raw, Sensor, RkISP1, ISP, and 14 more</summary>
+<summary>Terms in this document: Stream, Raw, libcamera, CameraConfiguration, and 16 more</summary>
 
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
@@ -32,13 +34,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-In rkisp1, even if a combined role request is rejected, you can continue with additional tests if you obtain a candidate for each role separately. Even if you add processed video and Raw directly to a configuration with two paths, validation removes either Raw or processed video according to the first entry if the preliminary checks pass. A product that requires both outputs at the same time must not adopt the configuration merely because a candidate can be created.
-
-**Should testing stop if there is no candidate for the preview and Raw combination?**
+libcamera provides a flow in which a candidate configuration is created from roles, which express the intended use, adjusted with validate(), and applied with configure(). In your Application, record the original request, compare the number of Streams, Format and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0. The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time. If this combination is essential, you need to examine the platform's internal code. RkISP1CameraConfiguration::validate() keeps only the first Stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first Stream, making all Streams either RAW or processed. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An Application does not call these platform functions directly; they are the code you open when modifying the platform. Do not assume that changing validation alone is enough; also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the Stream limit.
 
 [From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
-[Candidate rejection for combined roles and removal of a directly added Raw entry](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
+[Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html)
 
 ## Configuration stages and checks for stream combinations
 
@@ -190,7 +190,7 @@ You must also check the following cases.
 - If processed video is the first entry and the sensor cannot produce a compatible YUV/RGB output, the result is `Invalid`.
 - If no suitable sensor size is found within the restricted width, the result is also `Invalid`.
 
-## <a id="d1-vendor-stream-limits"></a>Per-camera stream limits by board configuration
+## Per-camera stream limits by board configuration
 
 Here we determine the maximum number of streams that one camera on the target board can receive.
 
@@ -321,15 +321,3 @@ Next, check the upper limit of the board, and fill in the five conditions above 
 `cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
 
 However, it may fail to catch values that had already changed at the candidate creation step. So you must not rely on this option alone.
-
-## Adoption checks for the target board
-
-| What to check | In this chapter |
-| --- | --- |
-| Problem to solve | Calculating the upper limits for the board configuration first makes it possible to filter out unsupported stream combinations before they are finalized as requirements. |
-| Applicability conditions | The upper-limit rules concern `rkisp1` and `imx8-isi`, so you need to know the target board's platform, number of cameras, and pipe or path configuration. |
-| Where to start | Write down the required number of streams and the acceptable ranges of formats and sizes, then ask the development team for the `validate()` and `configure()` results for that combination. |
-| Success criteria | The configuration stage criteria are considered met if all required streams remain, formats and sizes are within the acceptable ranges, and `configure()` returns 0. |
-| Next checks | If the criteria are not met, do not rely on a single status value; compare the entry count, formats, and sizes of the original request and the result to identify the condition under which they diverged. |
-
-[Start with the relevant section](#d1-vendor-stream-limits)

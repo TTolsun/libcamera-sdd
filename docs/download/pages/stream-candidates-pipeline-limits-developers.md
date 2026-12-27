@@ -1,13 +1,15 @@
-# 후보 생성·검증 순서와 Stream 배정 실패 추적
+# Stream 후보와 경로 배정
 
 검토용 문서
 
-Application이 Stream 후보를 얻었는데도 장치에 적용할 설정은 달라지거나 거절될 수 있습니다. 이 장에서는 후보 생성부터 검증과 적용까지 각 Function이 맡은 판단을 따라가며 원인이 갈리는 지점을 찾습니다.
+미리보기용 설정 후보를 받아 크기 하나를 바꾼 뒤 적용했더니 거절될 수 있습니다. 후보는 확정된 구성이 아니라 검증을 시작하기 위한 출발점입니다.
 
 <details open>
-<summary>이 문서의 용어: RkISP1, RAW, Sensor, ISP 외 19개</summary>
+<summary>이 문서의 용어: Stream, StreamRole, CameraConfiguration, RAW 외 21개</summary>
 
-- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **StreamRole**: 미리보기, 녹화, 정지 영상, RAW처럼 원하는 용도를 알려 주는 값입니다.
+- **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 Object입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
 - **RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
@@ -17,11 +19,11 @@ Application이 Stream 후보를 얻었는데도 장치에 적용할 설정은 �
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing Interface입니다.
 - **YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
+- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **Dewarper**: 렌즈 Distortion Correction 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - **Crossbar**: 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다.
 - **Media Bus Code**: Sensor와 Hardware 블록 사이에서 주고받는 데이터 Format을 나타내는 값입니다.
 - **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 Pixel의 색을 나타내는 방식입니다.
-- **ISI Channel**: ISI 안에서 영상 입력을 처리하는 Hardware 단위입니다. i.MX8MP의 ISI에는 2개가 있습니다.
 - **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 Hardware 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 Platform을 구분할 때 씁니다.
 - **PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 Hardware의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
@@ -35,13 +37,11 @@ Application이 Stream 후보를 얻었는데도 장치에 적용할 설정은 �
 
 </details>
 
-RkISP1에서 경로가 둘일 때 처리 영상, RAW, 처리 영상 순서로 직접 구성하고 선행 검사를 통과했다고 가정해 보겠습니다. validate()는 먼저 셋째 항목을 잘라 내고 RAW를 지워 이 단계에서 처리 영상 하나를 남깁니다. RAW가 첫 항목이면 이 단계에서 나머지 항목을 제거합니다. 누락된 출력을 조사할 때는 선행 검사와 이후 검증 결과뿐 아니라 검증 전 순서와 항목을 잘라 낸 시점도 함께 확인해야 합니다.
-
-**validate()의 조정을 수락했는데 configure()가 거절할 수 있나요?**
+Camera::generateConfiguration()은 원하는 용도를 뜻하는 StreamRole 목록을 받아, Handler가 만든 CameraConfiguration 후보를 돌려줍니다. Stream은 카메라의 영상 출력 하나이며, Application은 후보를 고친 뒤 validate()로 그대로 사용 가능한 Valid, 값이 바뀐 Adjusted, 구성할 수 없는 Invalid를 확인합니다. Camera::configure()는 그사이 달라진 값이 장치에 전달되지 않도록 다시 검증하고 Valid인 설정만 Handler에 넘깁니다. 상태 검사는 Camera가, 출력 조합과 경로 배정은 장치별 Handler가 맡으므로 거절 원인은 이 두 단계를 나누어 찾으면 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · 설정 적용](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [configure의 거절 분기와 Active Stream 갱신](#d1-fig-dev-configure-revalidation)
 
-[RAW와 미리보기 동시 수신의 보드 시험과 중단 조건](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#vendor-raw-and-preview)
+[출력 조합과 Stream](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html)
 
 ## Stream 설정의 Object 관계와 적용 순서
 
@@ -427,26 +427,26 @@ VC4의 코드 주석은 RAW 하나 "또는" 처리 영상 두 개라고 적고 �
 
 ### 준비 상태와 Queue 순서에 따른 장치 전달
 
-Application은 원하는 만큼 Request를 Queue에 넣을 수 있습니다. Handler는 Request를 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 Request가 준비되지 않았으면 뒤의 Request도 앞지르지 않습니다.
+Application은 원하는 만큼 Request를 Queue에 넣을 수 있습니다. Handler는 Request를 대기 Queue에 두고, 준비가 끝난 것부터 넣은 순서대로 장치에 보냅니다. 맨 앞의 Request가 준비되지 않았으면 뒤의 Request도 앞지르지 않습니다.
 
 Handler는 장치에 동시에 보내는 Request의 한도를 `maxQueuedRequestsDevice_`에 가지고 있습니다. 장치에 들어간 Request의 수가 이 값에 이르면 나머지는 기다립니다.
 
 ```
-Request를 Queue 뒤에 넣습니다
+Request를 대기 Queue 뒤에 넣습니다
 장치의 Request 수가 한도이면 기다립니다
 맨 앞 Request의 준비가 끝나지 않았으면 기다립니다
 맨 앞 Request를 꺼내 장치에 보냅니다
 전달에 실패하면 그 Request를 취소합니다
 ```
 
-### Queue와 장치 처리 사이의 전달 조건
+### 대기 Queue와 장치 처리 사이의 전달 조건
 
 Queue에 넣은 Request 수와 장치에서 처리 중인 Request 수는 다를 수 있습니다.
 
 ```mermaid
 flowchart TB
   v1["Application · Request Queueing"]
-  v2["Handler · Queue 보관"]
+  v2["Handler · 대기 Queue 보관"]
   v3["Handler · 전달 조건 확인"]
   v4["장치 · Request 처리"]
   v1 -->|"접수"| v2

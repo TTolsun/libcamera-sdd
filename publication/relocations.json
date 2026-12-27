@@ -1,0 +1,87 @@
+{
+  "media-links-format-negotiation-vendors.html": {
+    "page": "pipeline-factory-handler-lifetime-vendors.html",
+    "fragments": {
+      "vendor-path-overview": "vendor-path-overview",
+      "vendor-candidate-and-active-route": "vendor-candidate-and-active-route",
+      "vendor-candidate-and-active-route-part-1": "vendor-candidate-and-active-route-part-1",
+      "fig-vendor-candidate-and-active-route": "fig-vendor-candidate-and-active-route",
+      "vendor-candidate-and-active-route-part-2": "vendor-candidate-and-active-route-part-2",
+      "map-vendor-candidate-and-active-route-part-2": "map-vendor-candidate-and-active-route-part-2",
+      "vendor-candidate-and-active-route-part-3": "vendor-candidate-and-active-route-part-3",
+      "vendor-candidate-and-active-route-part-4": "vendor-candidate-and-active-route-part-4",
+      "vendor-candidate-and-active-route-part-5": "vendor-candidate-and-active-route-part-5",
+      "vendor-retry-and-test-trust": "vendor-retry-and-test-trust",
+      "vendor-retry-and-test-trust-part-1": "vendor-retry-and-test-trust-part-1",
+      "vendor-retry-and-test-trust-part-2": "vendor-retry-and-test-trust-part-2",
+      "fig-vendor-retry-and-test-trust": "fig-vendor-retry-and-test-trust",
+      "vendor-retry-and-test-trust-part-3": "vendor-retry-and-test-trust-part-3",
+      "vendor-retry-and-test-trust-part-5": "vendor-retry-and-test-trust-part-5",
+      "vendor-retry-and-test-trust-part-4": "vendor-retry-and-test-trust-part-4",
+      "reader-guide": "vendor-path-overview"
+    },
+    "default": "vendor-path-overview"
+  },
+  "fence-ownership-vendors.html": {
+    "page": "buffer-planes-import-vendors.html",
+    "fragments": {
+      "vendor-fence-responsibility": "vendor-fence-responsibility",
+      "vendor-fence-responsibility-part-1": "vendor-fence-responsibility-part-1",
+      "vendor-fence-responsibility-part-2": "vendor-fence-responsibility-part-2",
+      "vendor-fence-responsibility-part-3": "vendor-fence-responsibility-part-3",
+      "vendor-fence-responsibility-part-4": "vendor-fence-responsibility-part-4",
+      "vendor-fence-responsibility-part-5": "vendor-fence-responsibility-part-5",
+      "vendor-registration-contract": "vendor-registration-contract",
+      "vendor-registration-contract-part-1": "vendor-registration-contract-part-1",
+      "vendor-registration-contract-part-2": "vendor-registration-contract-part-2",
+      "vendor-registration-contract-part-3": "vendor-registration-contract-part-3",
+      "fig-vendor-registration-contract": "fig-vendor-registration-contract",
+      "vendor-registration-contract-part-4": "vendor-registration-contract-part-4",
+      "vendor-wait-timeout": "vendor-wait-timeout",
+      "fig-vendor-wait-timeout": "fig-vendor-wait-timeout",
+      "vendor-wait-timeout-part-1": "vendor-wait-timeout-part-1",
+      "vendor-partial-signal": "vendor-partial-signal",
+      "fig-vendor-partial-signal": "fig-vendor-partial-signal",
+      "vendor-partial-signal-part-1": "vendor-partial-signal-part-1",
+      "vendor-partial-signal-part-2": "vendor-partial-signal-part-2",
+      "vendor-recovery": "vendor-recovery",
+      "vendor-recovery-part-1": "vendor-recovery-part-1",
+      "fig-vendor-recovery": "fig-vendor-recovery",
+      "vendor-recovery-part-2": "vendor-recovery-part-2",
+      "vendor-recovery-part-3": "vendor-recovery-part-3",
+      "vendor-recovery-part-4": "vendor-recovery-part-4",
+      "vendor-verification": "vendor-fence-responsibility",
+      "vendor-verification-part-1": "vendor-fence-responsibility",
+      "reader-guide": "vendor-fence-responsibility"
+    },
+    "default": "vendor-fence-responsibility"
+  },
+  "request-cancel-reuse-vendors.html": {
+    "page": "request-queue-completion-vendors.html",
+    "fragments": {
+      "restart-case": "restart-case",
+      "stop": "stop",
+      "fig-vendors-stop": "fig-vendors-stop",
+      "repeat-verdict": "repeat-verdict",
+      "fig-vendors-repeat-verdict": "fig-vendors-repeat-verdict",
+      "hold-conditions": "restart-case",
+      "test-record": "restart-case",
+      "reader-guide": "restart-case"
+    },
+    "default": "restart-case"
+  },
+  "reconfigure-request-validation-vendors.html": {
+    "page": "request-queue-completion-vendors.html",
+    "fragments": {
+      "preview-switch": "preview-switch",
+      "validity": "validity",
+      "fig-vendors-validity": "fig-vendors-validity",
+      "pass-criteria": "preview-switch",
+      "safe-test": "safe-test",
+      "fig-vendors-safe-test": "fig-vendors-safe-test",
+      "test-record": "preview-switch",
+      "reader-guide": "preview-switch"
+    },
+    "default": "preview-switch"
+  }
+}

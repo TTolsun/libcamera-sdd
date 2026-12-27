@@ -1,11 +1,13 @@
-# 재설정 실패 뒤의 Request 검사 추적
+# 재설정 실패 후의 Request 유효성
 
-장치에 설정을 적용하지 못하면 Camera의 activeStreams_에 A의 Stream이 남을 수 있습니다. 이때 내부 검사를 통과할 수 있는지와 API가 보장하는 Object의 유효 기간은 따로 판단해야 합니다.
+A 설정으로 촬영한 뒤 B 설정을 적용하다 실패했는데, A의 Request가 검사를 통과할 수 있습니다. 접수됐다는 결과만으로 A의 설정과 Object를 계속 안전하게 사용할 수 있다고 판단하면 안 됩니다.
 
-**B 설정 실패 뒤 A의 Request를 제출하면 어느 검사에서 걸리고 어디까지 통과할 수 있을까요?**
+Camera::configure()는 Handler의 적용이 성공한 뒤에 활성 Stream 목록을 교체하므로, Handler 단계에서 실패하면 A의 Stream이 목록에 남을 수 있습니다. queueRequest()는 카메라 상태, 소속, Request 상태와 설정 목록, Buffer를 확인한 뒤 Buffer의 Stream Pointer가 활성 목록에 있는지 검사합니다. 따라서 stop() 뒤 B의 configure()가 실패했더라도, start()에 다시 성공하고 A의 Request를 재준비해 제출하면 검사를 통과할 수 있습니다. 이는 내부 검사의 한계를 보여 주는 대역 사례이므로 실제 장치에서 시도하지 마십시오. 같은 Stream Pointer는 크기나 Format이 바뀌었는지 알려 주지 않고 장치에는 B의 설정 일부가 이미 적용됐을 수 있으므로, 검사 통과를 안전한 사용으로 보면 안 됩니다. 안전하게 재개하려면 사용할 설정의 configure()가 0을 반환한 뒤 그 설정의 Stream으로 Buffer와 Request를 새로 준비하고, start()까지 성공한 다음에 제출해 주십시오.
 
 [설정과 Request Object의 참조와 수명 · Camera](index.md#fig-objects) · [A의 Request가 만나는 검사 지점](#fig-developers-validity)
 {: .chapter-route}
+
+[Request 처리와 복구](request-queue-completion-vendors.md)
 
 ## 그대로 제출한다는 말의 조건 {#dev-scene}
 
@@ -101,4 +103,4 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
-[직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [Request 재개를 허용하는 시점](reconfigure-request-validation-vendors.md#validity)
+[직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [Request 재개를 허용하는 시점](request-queue-completion-vendors.md#validity)

@@ -1,18 +1,17 @@
-# Tracing factory registration, match() loops and device release
+# Handler Selection and Device Claiming
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-The manager's camera list may not grow even after a handler reports that it has registered a camera. Following this difference reveals a failure path where repeated matching and object lifetime meet.
+Seeing the manager create another Handler even after match() has succeeded once may look like duplicate behavior. This repetition uses a new Object to check whether there are more devices that have not yet been taken on.
 
 <details open>
-<summary>Terms in this document: match, ID, API, Exit code, and 25 more</summary>
+<summary>Terms in this document: match, ID, API, libcamera, and 24 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -43,13 +42,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-When addCamera() stores a new ID, the Camera holds a reference to its handler. For a duplicate ID, addCamera() returns without storing it or reporting the outcome. If a handler whose registrations were all rejected has no other strong references, the device may be released and become available again. When an implementation keeps returning true from match(), trace repeated attempts on the same device.
-
-**Why create another handler after match() succeeds?**
+An Object that creates Pipeline Handlers is called a Factory. When the create() function of a Factory registered with REGISTER_PIPELINE_HANDLER creates a new Handler, the manager calls match(). If match() claims the devices it handles, registers a camera and returns true, the manager tries again with a new Handler. If it returns false, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with Camera::acquire(). A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Retry or exit based on the match() result](#d1-fig-match-loop)
 
-[Test distinguishing vendor handler attempts and camera IDs in runs with the same exit code](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#same-exit-code)
+[New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
 
 ## Handler-related objects and processing flow
 

@@ -1,98 +1,48 @@
-# Sensor support conditions and setup failure checks for new boards
+# New Sensor Integration and Tuning
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Even if a sensor produces images on a new board, it may not yet deliver the required field of view and frame interval. Before deciding to adopt it, review the driver and sensor documentation and test the required mode on the target board.
+A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
 <details open>
-<summary>Terms in this document: Sensor, Field of view, binning, skipping, and 16 more</summary>
+<summary>Terms in this document: libcamera, Raw, match, CameraSensorHelper, and 18 more</summary>
 
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
-- **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
+- **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Bit Depth**: The number of bits used to represent one pixel value.
 - **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
+- **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
+- **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
+- **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-The same output size can yield different fields of view when the actual readout regions differ. Binning and skipping reduce size while preserving the field of view. The current sensor configuration implementation ignores crop and subsampling when calculating size, so do not assume the requested values were applied; check the actual region on the target board. To assess the requirements, also compare the frame time calculated from the current blanking values and pixel rate with the measured frame interval.
-
-**What should I check if the calculated frame interval differs from the measured value?**
+Among the implementations that handle RAW Sensors, CameraSensorRaw is selected for Sensors that meet its match() conditions, so first check which implementation is selected for your target Sensor. If it uses CameraSensorRaw, crop region queries and Controls for analogue gain, exposure, horizontal and vertical blanking, Pixel rate and layout information are required, so ask the Driver supplier to confirm support and whether the exposure unit is image lines. Conversion between each Sensor's gain code and the actual gain is handled by CameraSensorHelper, so additional implementation is needed if the libcamera version you use does not include that model. Image quality tuning is separate from gain conversion and is prepared with a Tuning File suited to the target Platform and Sensor. After initialization succeeds, measure the requested size, actual Field of View and Frame interval on the board. The current Format selection in CameraSensorRaw does not reflect Analog Crop or downscaling factor requests.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 
-[Flip control failure between format testing and application, and the format returned after application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html#developer-try-versus-set-format)
+[Sensor modes](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html)
 
-## Readiness items and check order for sensor adoption
-
-This section explains the preparation items needed for the adoption decision, the relationships between the items, and the order of checking them.
-
-Using a sensor requires a kernel driver that controls the hardware. Check whether libcamera can read the format, which describes the image size and data representation, and the controls, which are configuration settings, from the driver. Also check whether the driver supports the Selection API for sensor region information.
-
-Even when the driver is ready, two things must be checked separately. The first is a component called the helper, which interprets setting values that differ from Sensor to Sensor.
-
-The second is the tuning file, which contains values that adjust image processing. Check the tuning file for each Platform. Platform is a term that refers collectively to the chip, the board, and the drivers on them.
-
-Finally, check the Sensor mode. A Sensor mode is an operating combination that determines which region the Sensor reads and at what size and in what way it outputs images.
-
-What to check in a Sensor mode is whether it delivers the required resolution and frame rate. The resolution is the number of pixels across and down an image, and a pixel is a single dot that makes up the image. The frame rate is the number of images output per second.
-
-The check order is as follows.
-
-1. Check the physical connection between the sensor and the board.
-2. Check the controls and region information provided by the kernel driver.
-3. Check the sensor-specific helper.
-4. Check the tuning file for the target platform.
-5. Check the required resolution and frame rate.
-
-## Scope of the supported sensor list
-
-This section explains what you can conclude when a sensor name is in the support list.
-
-The support list records the Sensors that libcamera supports, by manufacturer and model. It is not a list of integration results on a particular board.
-
-In the table below, find the manufacturer in the left column, and find the model name of the sensor you want to adopt in the right column.
-
-| Manufacturer | Models in the list |
-| --- | --- |
-| Sony | `IMX214`, `IMX219`, `IMX258`, `IMX283`, `IMX290`, `IMX296`, `IMX327`, `IMX335`, `IMX415`, `IMX462`, `IMX477`, `IMX519`, `IMX708` |
-| Omnivision | `OV2685`, `OV2740`, `OV4689`, `OV5640`, `OV5647`, `OV5670`, `OV5675`, `OV5693`, `OV7251`, `OV8858`, `OV8865`, `OV9281`, `OV13858`, `OV64A40` |
-| On-Semi | `AR0144`, `AR0521` |
-| ST-Microelectronics | `VD56G3` |
-| Galaxy Core | `GC05A2`, `GC08A3` |
-
-According to the official description, it can be used on supported platforms if the physical connection is handled correctly. However, the description also says that integration work may be needed.
-
-So even if a name is in the list, you cannot know the following three things.
-
-- Desired sensor mode
-- State of the tuning that adjusts image quality
-- Whether it has been verified on the target platform
-
-Even if you find the name in the list, check each of the five inspection items above.
-
-The guidance says that Sensors not on the list can also be added if the Linux Kernel supports them. The amount of work required in that case must be checked separately.
-
-## <a id="d1-vendor-driver-requirements"></a>Missing driver information and sensor initialization failure
+## Missing driver information and sensor initialization failure
 
 This section explains how to determine whether the driver provides the information that libcamera needs to initialize the Sensor. Even a driver that has produced images with another program cannot be assumed to be safe. This is because libcamera has to read more information than just the Format.
 
@@ -255,6 +205,57 @@ Raspberry Pi uses the largest RAW output as the reference. If there is no RAW ou
 
 RkISP1 is the name of an ISP, and of its driver, found in some Rockchip chips and other hardware. An ISP is a processing unit that turns raw Sensor data into usable images. In libcamera, the pipeline handler of the same name is in charge of this ISP. This handler selects the Sensor Format after it assigns the paths through which images will be output.
 
+## Differences between validation success and applied results
+
+This section explains whether a result that passed configuration validation can be regarded as successfully applied.
+
+`Camera` is the object that handles a camera in libcamera. Configuration handling has a `validate` step that validates the configuration. The step that applies the validated configuration is `configure`.
+
+`configure` of `Camera` checks the access state and calls `validate`. The validation results include `Valid`, meaning valid as is, and `Adjusted`, meaning values were adjusted. If the result is not `Valid`, it returns `-EINVAL`, even in the case of `Adjusted`.
+
+If it is `Valid`, it then calls `configure` of the pipeline handler. If this fails, that error value is passed on as is.
+
+### Camera validation and pipeline apply errors
+
+Even after validation passes, the pipeline apply stage can return a separate error.
+
+> Camera validation and pipeline apply errors  
+> Camera · Call validate  
+> Access state check passed  
+> Valid  
+> Any other result  
+> Camera · Call pipeline  
+> configure  
+> Result is Valid  
+> Camera · Return -EINVAL  
+> Result is not Valid  
+> Apply failed  
+> Camera · Return apply error  
+> Pipeline fails  
+> Even after validation passes, the pipeline apply stage can return a  
+> separate error.  
+> v1 · Camera · Call validate  
+> v1 → v2 · Valid  
+> v1 → v3 · Any other result  
+> v2 · Camera · Call pipeline configure  
+> v3 · Camera · Return -EINVAL  
+> v2 → v4 · Apply failed  
+> v4 · Camera · Return apply error
+
+Even if a format test passes, application can fail while setting flip controls. If format application fails afterward, the changed flip values may remain, so check the state after failure on the target board as well.
+
+A successful return also does not mean that the request and the result are the same. The driver may change the size and the format code before returning them. The format code is a value that indicates the data format.
+
+`applyConfiguration`, which applies the Sensor configuration, returns success without comparing the returned values with the request again. The Bayer arrangement order may also change depending on flipping.
+
+If it fails, use the log to determine at which stage it failed: `validate`, flip setting, or format setting. Even if it succeeds, compare the returned size and format with the requested values.
+
+On some Platforms, side effects may remain after applying fails.
+
+The RkISP1 pipeline handler configures the links before the Sensor. A link is a connection between one device and another. No code that reverts the links is visible in `configure`, so the changed links may remain if the Sensor step fails. If a failure occurs in the step that configures a video output path, the Sensor and ISP have already been configured.
+
+Raspberry Pi releases the Buffers before it configures the Sensor. A Buffer is memory that holds the data of one image. It also clears the `External` mark that was attached to the video outputs. No code that restores these after a failure is visible, so the released and cleared state may remain.
+
 ## Frame time from blanking and pixel rate
 
 This section explains whether modes with the same output size can be assumed to have the same frame rate.
@@ -315,57 +316,6 @@ Therefore, read the current `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, and `V4L2_CID_
 
 Take care when reading the Sensor timing information that `CameraSensorRaw` creates. The total length range in this information is built from the minimum and maximum blanking values. It does not represent the blanking currently in effect.
 
-## Differences between validation success and applied results
-
-This section explains whether a result that passed configuration validation can be regarded as successfully applied.
-
-`Camera` is the object that handles a camera in libcamera. Configuration handling has a `validate` step that validates the configuration. The step that applies the validated configuration is `configure`.
-
-`configure` of `Camera` checks the access state and calls `validate`. The validation results include `Valid`, meaning valid as is, and `Adjusted`, meaning values were adjusted. If the result is not `Valid`, it returns `-EINVAL`, even in the case of `Adjusted`.
-
-If it is `Valid`, it then calls `configure` of the pipeline handler. If this fails, that error value is passed on as is.
-
-### Camera validation and pipeline apply errors
-
-Even after validation passes, the pipeline apply stage can return a separate error.
-
-> Camera validation and pipeline apply errors  
-> Camera · Call validate  
-> Access state check passed  
-> Valid  
-> Any other result  
-> Camera · Call pipeline  
-> configure  
-> Result is Valid  
-> Camera · Return -EINVAL  
-> Result is not Valid  
-> Apply failed  
-> Camera · Return apply error  
-> Pipeline fails  
-> Even after validation passes, the pipeline apply stage can return a  
-> separate error.  
-> v1 · Camera · Call validate  
-> v1 → v2 · Valid  
-> v1 → v3 · Any other result  
-> v2 · Camera · Call pipeline configure  
-> v3 · Camera · Return -EINVAL  
-> v2 → v4 · Apply failed  
-> v4 · Camera · Return apply error
-
-Even if a format test passes, application can fail while setting flip controls. If format application fails afterward, the changed flip values may remain, so check the state after failure on the target board as well.
-
-A successful return also does not mean that the request and the result are the same. The driver may change the size and the format code before returning them. The format code is a value that indicates the data format.
-
-`applyConfiguration`, which applies the Sensor configuration, returns success without comparing the returned values with the request again. The Bayer arrangement order may also change depending on flipping.
-
-If it fails, use the log to determine at which stage it failed: `validate`, flip setting, or format setting. Even if it succeeds, compare the returned size and format with the requested values.
-
-On some Platforms, side effects may remain after applying fails.
-
-The RkISP1 pipeline handler configures the links before the Sensor. A link is a connection between one device and another. No code that reverts the links is visible in `configure`, so the changed links may remain if the Sensor step fails. If a failure occurs in the step that configures a video output path, the Sensor and ISP have already been configured.
-
-Raspberry Pi releases the Buffers before it configures the Sensor. A Buffer is memory that holds the data of one image. It also clears the `External` mark that was attached to the video outputs. No code that restores these after a failure is visible, so the released and cleared state may remain.
-
 ## Measured checks of applied settings and frame time
 
 This section explains what to check, and in what order, when the calculated frame time differs from the value on the actual device. Before doubting the formula, first check that the conditions used in the calculation were actually applied to the device.
@@ -412,14 +362,30 @@ Also recording conditions that can affect the frame length, such as the exposure
 
 The `camera-sensor` test in libcamera cannot be used as evidence to confirm that the Sensor configuration is applied. This is because the test code has no `applyConfiguration` call. Therefore, confirm that the Sensor configuration is applied on the target board, following the order above.
 
-## Conditions and success criteria for sensor adoption
+## Scope of the supported sensor list
 
-| What to check | In this chapter |
+This section explains what you can conclude when a sensor name is in the support list.
+
+The support list records the Sensors that libcamera supports, by manufacturer and model. It is not a list of integration results on a particular board.
+
+In the table below, find the manufacturer in the left column, and find the model name of the sensor you want to adopt in the right column.
+
+| Manufacturer | Models in the list |
 | --- | --- |
-| Problem to solve | Checking the driver controls, per-sensor helper, tuning file, and actual modes separately can reveal preparation items that are easy to miss when an adoption decision is based on video output alone. |
-| Applicability conditions | First confirm with the supplier whether the RAW sensor is handled as `CameraSensorRaw`, and define the target platform, libcamera version, and required resolution and frame rate. |
-| Where to start | First, ask the driver supplier whether the six required controls, including `V4L2_CID_EXPOSURE`, and the region queries are supported, and what units the exposure values use. |
-| Success criteria | Use the following as success criteria: on the target board, the returned output size and format match the request; the current analog crop readback and the binning/skipping confirmed from driver configuration data match the requirements; and the measured frame interval and image quality meet the defined requirements. |
-| Next checks | If sensor initialization is rejected, send the log to the supplier and ask them to identify which control or region query is missing. |
+| Sony | `IMX214`, `IMX219`, `IMX258`, `IMX283`, `IMX290`, `IMX296`, `IMX327`, `IMX335`, `IMX415`, `IMX462`, `IMX477`, `IMX519`, `IMX708` |
+| Omnivision | `OV2685`, `OV2740`, `OV4689`, `OV5640`, `OV5647`, `OV5670`, `OV5675`, `OV5693`, `OV7251`, `OV8858`, `OV8865`, `OV9281`, `OV13858`, `OV64A40` |
+| On-Semi | `AR0144`, `AR0521` |
+| ST-Microelectronics | `VD56G3` |
+| Galaxy Core | `GC05A2`, `GC08A3` |
 
-[Start with the relevant section](#d1-vendor-driver-requirements)
+According to the official description, it can be used on supported platforms if the physical connection is handled correctly. However, the description also says that integration work may be needed.
+
+So even if a name is in the list, you cannot know the following three things.
+
+- Desired sensor mode
+- State of the tuning that adjusts image quality
+- Whether it has been verified on the target platform
+
+Even if you find the name in the list, check each of the five inspection items above.
+
+The guidance says that Sensors not on the list can also be added if the Linux Kernel supports them. The amount of work required in that case must be checked separately.

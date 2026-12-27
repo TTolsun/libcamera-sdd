@@ -1,125 +1,87 @@
-# Vendor handler adoption checks and device claim lifetime
+# New Boards and Pipeline Handlers
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A camera may not appear in the list of a product that includes a vendor handler. First check whether that handler was actually tried to distinguish a configuration issue from a device matching failure.
+You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
 
 <details open>
-<summary>Terms in this document: Exit code, ID, libcamera, pipeline handler, and 13 more</summary>
+<summary>Terms in this document: libcamera, Inheritance, match, DEBUG, and 20 more</summary>
 
-- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
-- **ID**: A name or number assigned to distinguish one particular item from others.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
+- **ID**: A name or number assigned to distinguish one particular item from others.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
-- **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
-- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
-- **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
+- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
+- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
+- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
+- **Competing Link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-Imagine comparing two runs on the same device with a defined preference list: one excludes the vendor's name and the other includes it. When the name is absent, that handler is not selected through the list. Both runs may exit with code 0, so check the attempt and success logs together with the expected camera ID when deciding whether the test passes.
-
-**If there is a preference list, are other handlers tried too?**
+If an existing Handler can take on the target device, set the names and order to try with LIBCAMERA_PIPELINES_MATCH_LIST or pipelines_match_list in the configuration file. When a list is present, Handlers not on it are not tried. If no Handler can take the device on, implement match() in a class derived from libcamera's PipelineHandler and register it with REGISTER_PIPELINE_HANDLER. match() must find and acquire the required Media Device and return true if camera setup succeeds, or false if there is nothing more to take on or setup fails. After a true result, matching is tried again with a new Handler Object. For the first check, enable debug logging for the Camera category with LIBCAMERA_LOG_LEVELS=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
 
-[Assessment of device occupancy, drivers, and entities when device discovery returns no results](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#device-match)
+[Handler selection](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) · [Media Links and Formats](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html)
 
-## From device discovery to camera setup
+## Vendor handler registration and return conditions
 
-To judge whether this applies, you need to know the relationship between the manager, handlers, factories, and devices. The manager is the point of contact in libcamera that finds devices and manages the camera list, and its name is `CameraManager`.
+Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
 
-A pipeline handler handles a particular type of device, and a factory creates new instances of that handler. Registering a factory does not mean a device has been found. The manager calls match() on a handler it creates to attempt device discovery and camera configuration.
+A vendor handler must inherit from PipelineHandler and be registered with a name using REGISTER_PIPELINE_HANDLER to be considered for matching. Registration adds a factory that creates the handler to the list.
 
-Here, a device means a media device. Media devices are provided by the Kernel, the central part of the operating system. A handler acquires the devices it will use. To acquire a device means to hold it for its own exclusive use, so that other handlers skip it.
+### Build inclusion, registration name and camera ID checks
 
-If `match()` returns true, a new handler from the same factory tries again. If it returns false, the attempts for that factory end.
+Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.
 
-### Device Discovery Responsibilities
+| Check order | What to check | Related views and behavior |
+| --- | --- | --- |
+| 1 | Check that the handler is included in the build. | The name does not appear in the `Found registered` logs even when run without a list. |
+| 2 | Check that the registered name does not collide with another handler. | Name lookup picks only the first matching factory. |
+| 3 | If you use a preference list, check that the same name is in it. | It is passed over with no attempt log. |
+| 4 | Check the `matched` log and the camera ID. | It may have been tried, but no device met the conditions or initialization failed. |
 
-> Device Discovery Responsibilities  
-> Responsibility  
-> Responsibility  
-> Media device  
-> handler  
-> Factory  
-> Camera manager  
-> Selects and requests creation  
-> Creates a new object  
-> Finds and acquires  
-> The connections show responsibilities including creation and ownership as  
-> well as calls.  
-> v4 · Media device  
-> v3 · handler  
-> v2 · Factory  
-> v1 · Camera manager  
-> v1 → v2 · Selects and requests creation  
-> v2 → v3 · Creates a new object  
-> v3 → v4 · Finds and acquires
+The code does not check whether names collide, so the vendor must manage this.
 
-### Logs and camera IDs for a successful match
+### The true and false return contract of match()
 
-If everything is normal, the log keeps a record that the vendor handler was tried and a record of success, and the expected ID appears in the camera list. A log is a record of actions that a program leaves. An ID is a name that distinguishes one camera.
+The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.
 
-The check uses a command-line program called `cam`. The command below turns on logging at the `DEBUG` level, which also records internal behavior, prints the camera list, and then shows the Exit code. The Exit code is the number that a program returns when it finishes.
+To succeed and return true, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
 
-`LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`
+If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
 
-The `Found` log means that the handler was tried. It does not mean that a device was found. Confirm success with the `matched` log and the camera list under `Available cameras:`.
+### True returns that can prolong retries indefinitely
 
-### Missing attempt logs and the preference list
+- If it returns true without reserving a device, the next handler may return true again under the same conditions.
+- If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
+- The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
 
-Even if you received a delivery with the vendor handler included in the build, the log may show no record of an attempt. A build is the process of turning source code into executables and libraries.
+### Failure and success returns in the RkISP1 handler
 
-In this case, first check the preference list of the test environment before looking for a device fault. The preference list is a setting that defines the names and order of the handlers to try. This is because handlers that are not on the list are not tried.
+The RkISP1 handler returns false if it cannot acquire a matching device, verify its hardware revision, or initialize its device nodes. It attempts to create a camera for each sensor, which receives light and produces image data, and returns true if it creates at least one.
 
-## Pass criteria with exit code 0 and camera IDs
-
-When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
-
-We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
-
-### Test commands for preference list values
-
-The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
-
-In the command below, `uvcvideo` is the handler for USB video class cameras. `vimc` is the handler for a virtual media driver used for testing without a real camera. A driver is software that the Kernel uses to operate hardware. `invalid` is a value for testing a name that is not registered.
-
-The left column of the table is the command to run, and the right column is the expected range of attempts. Run them in order from the top. The two handlers must be included in the build to be tried.
-
-| Command | Expected range of attempts |
-| --- | --- |
-| `unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | All registered handlers if the configuration file has no list |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | No attempt |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | `uvcvideo` |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | Order: `vimc`, `uvcvideo`, `uvcvideo` |
-| `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | The list in the configuration file if there is one; otherwise, all registered handlers |
-
-### Failure verdict for missing matched logs
-
-For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
-
-If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
-
-### Configuration file state in test records
-
-The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
-
-## <a id="d1-preferred-list"></a>Attempt scope set by the preference list
+## Attempt scope set by the preference list
 
 What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, **the scope of attempts itself narrows to the list.**
 
@@ -238,191 +200,256 @@ If a user configuration file exists, the search does not move on to the system c
 
 In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.
 
-## Vendor handler registration and return conditions
+## Pass criteria with exit code 0 and camera IDs
 
-Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
+When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
 
-A vendor handler must inherit from PipelineHandler and be registered with a name using REGISTER_PIPELINE_HANDLER to be considered for matching. Registration adds a factory that creates the handler to the list.
+We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
 
-### Build inclusion, registration name and camera ID checks
+### Test commands for preference list values
 
-Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.
+The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
 
-| Check order | What to check | Related views and behavior |
-| --- | --- | --- |
-| 1 | Check that the handler is included in the build. | The name does not appear in the `Found registered` logs even when run without a list. |
-| 2 | Check that the registered name does not collide with another handler. | Name lookup picks only the first matching factory. |
-| 3 | If you use a preference list, check that the same name is in it. | It is passed over with no attempt log. |
-| 4 | Check the `matched` log and the camera ID. | It may have been tried, but no device met the conditions or initialization failed. |
+In the command below, `uvcvideo` is the handler for USB video class cameras. `vimc` is the handler for a virtual media driver used for testing without a real camera. A driver is software that the Kernel uses to operate hardware. `invalid` is a value for testing a name that is not registered.
 
-The code does not check whether names collide, so the vendor must manage this.
+The left column of the table is the command to run, and the right column is the expected range of attempts. Run them in order from the top. The two handlers must be included in the build to be tried.
 
-### The true and false return contract of match()
-
-The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until false is returned.
-
-To succeed and return true, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
-
-If it could not create a camera, it must return false. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
-
-### True returns that can prolong retries indefinitely
-
-- If it returns true without reserving a device, the next handler may return true again under the same conditions.
-- If it returns true without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
-- The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
-
-### Failure and success returns in the RkISP1 handler
-
-The RkISP1 handler returns false if it cannot acquire a matching device, verify its hardware revision, or initialize its device nodes. It attempts to create a camera for each sensor, which receives light and produces image data, and returns true if it creates at least one.
-
-## Matching conditions for undetected devices
-
-If your device is not picked up, determine whether the conditions the handler requires match the device's composition. The conditions are defined by the driver name and entities. An entity is a component that makes up a media device.
-
-A device node is an access point that the operating system provides so that an entity can be opened and used. Below, 'node' means a device node.
-
-A Regular expression is a notation that uses symbols to describe the pattern of the string to find. A handler requires entity names as exact names or Regular expressions.
-
-### Driver name and entity condition table
-
-Fill in the table below from the top. 'Common rule' is how the decision is made, and 'RkISP1 example' is an example from one handler. The example values are not common rules for all handlers. In 'Your value', write the details of your own device.
-
-A required entity is one that must be present, and an optional entity is one that the handler decides on separately. Additional initialization is the further preparation the handler performs after the conditions are met.
-
-| Check item | Common rule | RkISP1 example | Your value |
-| --- | --- | --- | --- |
-| Reservation state | Devices already reserved are not examined. | Same |  |
-| Driver name | Must be exactly equal. | rkisp1 |  |
-| Required entities | The name must be equal and a device node must exist. | rkisp1_isp, rkisp1_resizer_mainpath, rkisp1_mainpath, rkisp1_stats, rkisp1_params |  |
-| Regex entities | Partial name matches are allowed, and the order rule is followed. | Not used |  |
-| Optional entities | The handler decides separately. | rkisp1_selfpath |  |
-| Additional initialization | Defined by the handler. | Hardware revision, node opening, camera creation per sensor |  |
-
-### Regex entity results by encounter order
-
-For each Regular expression, the device's entity list is examined in a fixed order. The left column of the table below is the order in which entities with matching names appear, and the right column is the decision result.
-
-| Order of entities whose names match | Result |
+| Command | Expected range of attempts |
 | --- | --- |
-| One with a node | Succeeds. |
-| One with a node followed by another match (with or without a node) | Fails. A `Multiple entities match regex` error is logged. |
-| One without a node followed by one with a node | Skips the item without a node and succeeds. |
-| Only items without nodes | Fails. |
+| `unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | All registered handlers if the configuration file has no list |
+| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | No attempt |
+| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | `uvcvideo` |
+| `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | Order: `vimc`, `uvcvideo`, `uvcvideo` |
+| `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | The list in the configuration file if there is one; otherwise, all registered handlers |
 
-### Empty entity conditions and failures after matching
+### Failure verdict for missing matched logs
 
-If both the required entity conditions and the regular expression conditions are empty, a match is made on the driver name alone. Include the necessary entities in the conditions so that unintended devices are not reserved.
+For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
 
-Even if a device satisfies the condition table, no camera is created if initialization fails. Also, even if `match()` succeeds, registration in the camera list is not guaranteed. This is because a duplicate ID is rejected.
+If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
 
-## Device return timing after camera release()
+### Configuration file state in test records
 
-When you review application code, distinguish between ending the use of a camera and the handler returning its devices. Doing `release()` on a camera does not mean that the handler returns its devices.
+The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
 
-Obtaining the right to use a camera chosen from the list is called acquisition (`acquire`), and `release()` is the function that gives that right back. While a camera is in use, its devices are locked so that other libcamera processes cannot use them. A Process is one running program. This lock is effective among participants that follow the same method.
+## Camera path components and conditions for a normal state
 
-### Handler lifetime through strong references
+The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.
 
-The manager's camera list and shared pointers held by an application are strong references that keep a Camera alive. A Camera also holds a strong reference to the handler that created it, so an application that retains a reference can keep the device acquired. The handler is destroyed and releases the device only when its last strong reference disappears.
+A link is a connection between a source pad of one device and a sink pad of another device. A link has an enabled or disabled state.
 
-### Resources freed by release, stop and destruction
+A route is a setting that connects a sink pad and a source pad within one device. A route that is currently set to be connected is called an active route.
 
-In the table below, the middle column is what that action releases, and the last column is what still remains afterward. The enumerator is the part that finds the system's devices and manages them as a list.
+A Format is the size and data representation that devices must match when they exchange video. Video can be sent only when the Formats of the two connected pads match.
 
-| Behavior | What is freed | What remains |
-| --- | --- | --- |
-| Last `Camera::release()` | Inter-process lock | Device reservation by the handler |
-| `CameraManager` stop | Camera references held by the manager | Camera references held by the application |
-| Handler destruction | Device reservation | Device objects, while the enumerator is alive |
+libcamera is an open source library for handling cameras on Linux and other systems. The part of libcamera that handles the processing for each device type is called a pipeline handler, or handler for short.
 
-### Camera reference release before manager stop
+To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.
 
-In the shutdown procedure, we recommend that you first release the camera references held by the application, and then stop the manager.
+If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
-### Device return outcome by reference release order
+## Candidate paths checked against actual device state
 
-You must stop the manager after releasing all of the application's camera references. If the last reference is released after the stop, the deletion request is not processed, so the handler may remain and keep holding the device.
+What you need to decide here is whether the result that a path was found also matches the actual device state.
 
-> Device return outcome by reference release order  
-> handler · A / Reserves the device and registers the camera.  
-> match() succeeds  
-> Camera use  
-> Go to B  
-> Exit without use  
-> Go to D  
-> Camera · B / Takes an inter-process lock.  
-> Application's acquire() succeeds  
-> Use ended  
-> Camera · C / release() unlocks the lock. The device reservation  
-> remains.  
-> Last use released  
-> Manager stop  
-> Manager · D / Releases its own camera references while stopping.  
-> Application calls stop()  
-> References released first  
-> Go to E  
-> References remain  
-> Go to F  
-> handler · E / Returns the reserved devices on destruction.  
-> Application holds no camera references  
-> Application · F / The reference is released late, so the return  
-> is not guaranteed.  
-> Reference kept at stop  
-> The manager must be stopped only after the application has released all of  
-> its camera references. If the last reference is released after the stop,  
-> the deletion request is not processed, so the handler and the device  
-> reservation may remain.  
-> v1 · handler · Reserves the device and registers the camera.  
-> v1 → v2 · Camera use  
-> v1 → v4 · Exit without use  
-> v2 · Camera · Takes an inter-process lock.  
-> v2 → v3 · Use ended  
-> v3 · Camera · release() unlocks the lock. The device reservation remains.  
-> v3 → v4 · Manager stop  
-> v4 · Manager · Releases its own camera references while stopping.  
-> v4 → v5 · References released first  
-> v4 → v6 · References remain  
-> v5 · handler · Returns the reserved devices on destruction.  
-> v6 · Application · The reference is released late, so the return is not guaranteed.
+### Candidate paths versus link activation
 
-### Lock period within the device claim
+The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.
 
-The device hold lasts for as long as the handler keeps the device, and the lock is applied only while the application is using the camera.
+A `crossbar` is a switching device that connects several sensor inputs to video processing paths. The formatter in the example has two source pads. The two pads are connected to the `crossbar` by link A and link B, respectively.
 
-> Lock period within the device claim  
+A candidate path found by MediaPipeline is different from a path that is actually enabled. If only the route toward A is active at the sink pad reached by the search, only A becomes a candidate. If no active route can be obtained, all source pads become candidates. Even if you enable the link to A, you must separately check whether the device accepts the requested format unchanged.
+
+### Link candidate selection from active formatter routes
+
+Illustrative configuration. Candidate selection is independent of whether links are enabled.
+
+> Link candidate selection from active formatter routes  
+> MediaPipeline · Query formatter active routes  
+> Formatter reached via a sink pad  
+> Only A active  
+> No active route obtained for this sink  
+> MediaPipeline · Only link A  
+> selected as candidate  
+> Only A-side active route obtained  
+> for reached sink pad  
+> MediaPipeline · Expand both  
+> links A and B as candidates  
+> No active route obtained for  
+> reached sink pad  
+> Illustrative configuration. Candidate selection is independent of whether  
+> links are enabled.  
+> v1 · MediaPipeline · Query formatter active routes  
+> v1 → v2 · Only A active  
+> v1 → v3 · No active route obtained for this sink  
+> v2 · MediaPipeline · Only link A selected as candidate  
+> v3 · MediaPipeline · Expand both links A and B as candidates
+
+### Timing of ISI route, link and format setup
+
+ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.
+
+1. In the `match` stage, which finds the devices, the path is recorded and a routing table is created. The routing table is the list of routes to apply to the `crossbar`. The `MediaPipeline` processing that records the path does not change links or routes. At this stage, the routing table is not written to the `crossbar` device.
+2. Obtaining the right to use a camera is called acquisition. The routing table is applied to the device at the first acquisition.
+3. In the `configure` stage, which configures the camera, the links are enabled first. Then the sensor format is set and passed on to the following devices in turn.
+
+If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.
+
+Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
+
+### Route and Format Application
+
+> Route and Format Application  
+> Record paths and build the table  
+> Links and routes are not changed and the route table  
+> is not written to the device at this point.  
+> 1  
+> Discover  
+> First · Apply the table on  
+> first acquisition  
+> If applying the route table  
+> fails camera acquisition also  
+> fails.  
+> Later · Camera already  
+> acquired  
+> If a camera is already  
+> acquired the route table is  
+> not applied again.  
+> 2  
+> Set links and formats  
+> Links are enabled first and the sensor format is  
+> passed to downstream devices.  
+> 3  
+> Configure  
+> Determine state after success  
+> Routes are checked after successful acquisition and  
+> links and formats after successful configuration.  
+> 4  
+> Check  
+> The first and subsequent acquisition cases are alternatives rather than  
+> sequential steps.  
+> v1 · Discover · Record paths and build the table · Links and routes are not changed and the route table is not written to the device at this point.  
+> v2 v1 → v2 · First · Apply the table on first acquisition · If applying the route table fails camera acquisition also fails. · v1\>v2  
+> v3 v1 → v3 · Later · Camera already acquired · If a camera is already acquired the route table is not applied again. · v1\>v3  
+> v4 · v2 → v4 · v3 → v4 · Configure · Set links and formats · Links are enabled first and the sensor format is passed to downstream devices. · v2\>v4 · v3\>v4  
+> v5 v4 → v5 · Check · Determine state after success · Routes are checked after successful acquisition and links and formats after successful configuration. · v4\>v5
+
+### Route, link, and actual format criteria
+
+The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
+
+An indicator of the state of a link is called a flag. The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled. The `MEDIA_LNK_FL_IMMUTABLE` flag indicates that a program cannot change the enabled state.
+
+A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.
+
+The first column of the table below is the value to check, and the second column is what to look for in that value.
+
+| Values to check | What to look at |
+| --- | --- |
+| Route state | Sink pad and source pad that are actively connected inside a device |
+| Link state | Two flags of a link between devices |
+| Actual Format | Code, size, and color space read back from each pad |
+
+The expected result is that the required path is connected and the formats match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
+
+### Color space omitted from format propagation checks
+
+The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.
+
+If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
+
+### Special cases in route fallback and color space conversion
+
+In the following cases, the search treats all source pads as candidates. The result is the same even if other sink pads have active routes.
+
+- When the device does not support routing
+- When the sink pad that was reached has no active route
+- When opening or querying the device fails
+- When the source pad number of a route is wrong
+
+Therefore, you must not judge that the routes are correct solely from the fact that the path search succeeded.
+
+V4L2 is the kernel interface that programs on Linux use to control video devices. If the driver returns `V4L2_COLORSPACE_DEFAULT` as the color space, libcamera's color space value is left empty (`std::nullopt`).
+
+RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
+
+## Retry conditions and test coverage after setup failure
+
+What you need to decide here is whether it is acceptable to retry the same settings as they are.
+
+### Partially applied settings and cached link state
+
+In the example, if enabling the link on the crossbar side fails after the link on the sensor side has been enabled, the earlier link remains enabled. A failure during format propagation also leaves settings that have already been applied in place, so failure does not mean the original state has been restored.
+
+libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
+
+The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only `flags()` cannot reveal a device state that another party has changed.
+
+### Failure stage identification and device state requery
+
+Check in the following order.
+
+1. Identify the failed step from the log and the return value. For example, the handler in charge of the ISI leaves the log `Failed to set up pipe links` if it cannot enable a link.
+2. Check the actual link state by a method that queries the kernel again, such as `media-ctl -p`. Query routes and active formats again from the device as well.
+3. Compare the queried link state with the `flags()` values.
+4. Check how the handler you use treats links on retry.
+
+### Kernel query, cache check, recovery review
+
+A recommended inspection order, not a recovery procedure that the code performs automatically.
+
+Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the flags() cache, then check how the handler resets links.
+
+> Kernel query, cache check, recovery review  
 > UML / Activity  
-> Handler · Claim the device  
-> During device matching, not yet locked  
-> \[Application acquires the camera\]  
-> Handler · Lock the device  
-> First camera acquisition  
-> \[Last use is released\]  
-> Handler · Unlock the device  
-> The claim remains  
-> \[Last strong handler reference  
-> disappears\]  
-> Handler · Release the device claim  
-> During handler destruction  
-> This is a normal single-camera case. A claim means the handler holds the  
-> device, while a lock keeps other libcamera processes from using it during  
-> camera use. Unlocking does not end the claim, which lasts until the handler  
-> is destroyed.  
-> v1 · Handler · Claim the device  
-> v1 → v2 · Application acquires the camera  
-> v2 · Handler · Lock the device  
-> v2 → v3 · Last use is released  
-> v3 · Handler · Unlock the device  
-> v3 → v4 · Last strong handler reference disappears  
-> v4 · Handler · Release the device claim
+> Developer · Check failed step and return  
+> value  
+> Configure call fails  
+> \[Re-query device\]  
+> Developer · Re-query links, routes and  
+> formats from kernel  
+> Failed step identified  
+> \[Compare cache\]  
+> Developer · Compare queried link state with  
+> flags() cache  
+> Actual device state known  
+> \[Review recovery method\]  
+> Developer · Check how handler resets links  
+> Cache/device agreement known  
+> A recommended inspection order, not a recovery procedure that the code  
+> performs automatically.  
+> v1 · Developer · Check failed step and return value  
+> v1 → v2 · Re-query device  
+> v2 · Developer · Re-query links, routes and formats from kernel  
+> v2 → v3 · Compare cache  
+> v3 · Developer · Compare queried link state with flags() cache  
+> v3 → v4 · Review recovery method  
+> v4 · Developer · Check how handler resets links
 
-## Checks for the adoption decision
+### Recovery from mismatched cached and device link states
 
-| What to check | In this chapter |
-| --- | --- |
-| Problem to solve | Using a preference list lets you configure which handlers are attempted and in what order. |
-| Applicability conditions | The vendor handler must be included in the build, and its registered name must not collide with that of another handler. |
-| Where to start | In the same runtime environment as the application, check the `LIBCAMERA_PIPELINES_MATCH_LIST` environment variable and `pipelines_match_list` in the configuration file to see whether a preferred list is actually in effect. If a list is defined, check that it includes the vendor handler name. If there is no list, all registered factories are tried by default, so leave it unset instead of creating a new list just to add the name. |
-| Success criteria | Check the DEBUG log for the vendor handler's attempt and the `matched` record; the expected ID must appear in the camera list. |
-| Next checks | If there is no record of an attempt, check the spelling of the names in the list and whether an environment variable takes precedence. If the name is still absent from `Found registered` when run without the list, ask the vendor whether it is included in the build. |
+`initLinks` skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only `initLinks` may not enable that link again.
 
-[Start with the relevant section](#d1-preferred-list)
+In this case, review the approach of the `rkisp1` handler. This handler is responsible for Rockchip's image processing device.
+
+This method uses `disableLinks` to disable all changeable links, which brings the device state and the cache into agreement, and then enables the required links again.
+
+However, `disableLinks` applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.
+
+### Test-specific coverage and unexecuted checks
+
+Each test checks a different scope, so trust a test result only within that scope. For example, the `color-space` test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.
+
+If the required conditions are not met, a test may be unable to perform its check. Such a result must not be treated as a pass. For example, if `media_device_link_test`, which checks link flag changes, cannot perform its check, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment.
+
+On your own company's board, you should make each of the following three a separate test item.
+
+- Activation failure
+- Inactive route
+- Format that differs only in color space
+
+### Handler-specific residual state and limits of object state
+
+The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
+
+If `configure` fails, the state of the camera object is not updated. Even if the previous state was Configured, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.

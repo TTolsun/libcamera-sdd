@@ -1,15 +1,17 @@
-# Candidate generation, validation order, and stream assignment failures
+# Stream Candidates and Path Assignment
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Even after an application obtains a stream configuration candidate, the configuration applied to the device may change or be rejected. This chapter follows the decisions each function makes from candidate generation through validation and application, showing where the outcomes diverge.
+You may receive a candidate configuration for preview, change one size, apply it and have it rejected. A candidate is not a finalized configuration but a starting point for validation.
 
 <details open>
-<summary>Terms in this document: RkISP1, Raw, Sensor, ISP, and 19 more</summary>
+<summary>Terms in this document: Stream, StreamRole, CameraConfiguration, Raw, and 21 more</summary>
 
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
+- **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -19,11 +21,11 @@ Even after an application obtains a stream configuration candidate, the configur
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **YUV**: A way of representing image color as one brightness component and two color difference components.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI in the i.MX8MP has 2 of them.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
@@ -37,13 +39,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-In rkisp1, when there are two paths and you directly configure entries in the order processed video, Raw, and processed video, validate() first cuts off the third entry and then removes Raw if the preliminary checks pass, leaving one processed video entry at this stage. If Raw is first, it removes the other entries at this stage. When investigating a missing output, check the preliminary and subsequent validation results, the order before validation, and when truncation occurs.
-
-**Can configure() reject a configuration after validate() adjustments were accepted?**
+Camera::generateConfiguration() takes a list of StreamRole values, which express the intended uses, and returns a CameraConfiguration candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application calls validate() to determine whether it is Valid and usable as is, Adjusted with changed values, or Invalid and impossible to configure. Camera::configure() validates again so that values changed in the meantime are not passed to the device, and hands only a Valid configuration to the Handler. Camera is responsible for the state checks and the device-specific Handler for output combinations and path assignment, so look for the cause of a rejection in these two stages separately.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Rejection paths and active stream updates in configure](#d1-fig-dev-configure-revalidation)
 
-[Board testing and stop conditions for simultaneous Raw and preview capture](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-raw-and-preview)
+[Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html)
 
 ## Stream configuration objects and application order
 

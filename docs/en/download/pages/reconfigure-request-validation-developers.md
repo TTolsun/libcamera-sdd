@@ -1,17 +1,16 @@
-# Tracing Request checks after a failed reconfiguration
+# Request Validity after Reconfiguration Failure
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-If device apply fails, the Stream of A may remain in activeStreams\_ of the Camera. The possibility of passing internal checks and the object lifetime guaranteed by the API require separate judgments.
+After capturing with configuration A and then failing while applying configuration B, a Request for A may still pass the checks. Do not conclude from acceptance alone that the settings and Objects of A can still be used safely.
 
 <details open>
-<summary>Terms in this document: Request, Stream, API, pipeline handler, and 19 more</summary>
+<summary>Terms in this document: Request, Stream, pipeline handler, Thread, and 19 more</summary>
 
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
@@ -31,15 +30,18 @@ If device apply fails, the Stream of A may remain in activeStreams\_ of the Came
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-**If a Request of A is submitted after configuration B fails, which check stops it and how far can it pass?**
+Camera::configure() replaces the list of active Streams only after the Handler has applied the configuration successfully, so if it fails at the Handler stage, the Streams of A may remain in the list. queueRequest() checks the camera state, ownership, the Request status and settings list, and the Buffers, and then checks whether the Stream Pointer of each Buffer is in the active list. So even if configure() for B fails after stop(), a Request for A may pass the checks if start() succeeds again and the Request is prepared again and submitted. This is a stand-in case that shows the limits of the internal checks, so do not try it on a real device. An identical Stream Pointer does not tell you whether the size or Format has changed, and some of the settings of B may already have been applied to the device, so passing the checks does not mean that use is safe. To resume safely, wait until configure() returns 0 for the configuration you will use, prepare new Buffers and Requests with the Streams of that configuration, and submit only after start() has also succeeded.
 
 [Configuration and Request Lifetimes · Camera](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Check points met by a Request of A](#d1-fig-developers-validity)
+
+[Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html)
 
 ## Conditions behind submitting as is
 
@@ -175,4 +177,4 @@ First confirm the configure() return value and failure point, then identify whic
 
 When making changes, use the flow that builds Buffer and Request objects with stream() from the new configuration after a successful new configure(). For further background, continue with the explanations of revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.
 
-[Validation of added configurations and configure rechecks](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [Head request preparation and submission queues](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#resubmit-failure) · [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-vendors.html#validity)
+[Validation of added configurations and configure rechecks](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [Head request preparation and submission queues](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#resubmit-failure) · [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#validity)

@@ -1,16 +1,15 @@
-# Factory 등록부터 match() 반복과 장치 반환까지의 추적
+# Handler 선택과 장치 점유
 
 검토용 문서
 
-Handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭이 반복되는 과정과 Object의 수명이 맞물리는 실패 경로를 확인할 수 있습니다.
+match()가 한 번 성공했는데도 관리자가 Handler를 또 만드는 장면을 만나면 중복 동작처럼 보일 수 있습니다. 이 반복은 아직 맡지 않은 장치가 더 있는지 새 Object로 확인하는 과정입니다.
 
 <details open>
-<summary>이 문서의 용어: match, ID, API, Exit Code 외 25개</summary>
+<summary>이 문서의 용어: match, ID, API, libcamera 외 24개</summary>
 
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
@@ -41,13 +40,11 @@ Handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메�
 
 </details>
 
-addCamera()가 새 ID를 저장하면 Camera가 Handler를 붙잡습니다. 하지만 ID가 중복되면 저장하지 않고 결과를 알리지 않은 채 반환합니다. 모든 등록이 거절된 Handler에 다른 강한 참조가 없다면 장치가 다시 반환될 수 있습니다. 따라서 match()가 계속 true를 내는 구현에서는 같은 장치에 반복해서 시도하는지 추적해야 합니다.
-
-**match()가 성공한 뒤에도 Handler를 새로 만드는 이유는 무엇인가요?**
+Pipeline Handler를 만드는 Object를 Factory라고 하며, REGISTER_PIPELINE_HANDLER로 등록된 Factory의 create()가 새 Handler를 만들면 관리자가 match()를 호출합니다. match()가 담당 장치를 점유하고 카메라를 등록해 true를 반환하면 관리자는 새 Handler로 다시 시도하고, false를 반환하면 그 Factory의 반복을 마칩니다. 점유는 Handler가 장치를 쓰고 있다고 표시하는 일이고, Application이 Camera::acquire()로 얻는 사용권과는 다릅니다. 등록된 Camera가 Handler를 계속 붙잡지만, 중복 ID로 등록이 모두 거절되고 다른 강한 참조가 없으면 장치가 다시 반환될 수 있으므로 같은 장치를 반복해서 시도하는지 확인해야 합니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#d1-fig-match-loop)
 
-[Exit Code가 같은 실행에서 공급사 Handler의 시도와 카메라 ID를 구분하는 시험](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#same-exit-code)
+[새 보드와 Handler](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html)
 
 ## Handler 관련 Object와 처리 흐름
 

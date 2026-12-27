@@ -1,15 +1,13 @@
-# Factory 등록부터 match() 반복과 장치 반환까지의 추적
+# Handler 선택과 장치 점유
 
-Handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭이 반복되는 과정과 Object의 수명이 맞물리는 실패 경로를 확인할 수 있습니다.
+match()가 한 번 성공했는데도 관리자가 Handler를 또 만드는 장면을 만나면 중복 동작처럼 보일 수 있습니다. 이 반복은 아직 맡지 않은 장치가 더 있는지 새 Object로 확인하는 과정입니다.
 
-addCamera()가 새 ID를 저장하면 Camera가 Handler를 붙잡습니다. 하지만 ID가 중복되면 저장하지 않고 결과를 알리지 않은 채 반환합니다. 모든 등록이 거절된 Handler에 다른 강한 참조가 없다면 장치가 다시 반환될 수 있습니다. 따라서 match()가 계속 true를 내는 구현에서는 같은 장치에 반복해서 시도하는지 추적해야 합니다.
-
-**match()가 성공한 뒤에도 Handler를 새로 만드는 이유는 무엇인가요?**
+Pipeline Handler를 만드는 Object를 Factory라고 하며, REGISTER_PIPELINE_HANDLER로 등록된 Factory의 create()가 새 Handler를 만들면 관리자가 match()를 호출합니다. match()가 담당 장치를 점유하고 카메라를 등록해 true를 반환하면 관리자는 새 Handler로 다시 시도하고, false를 반환하면 그 Factory의 반복을 마칩니다. 점유는 Handler가 장치를 쓰고 있다고 표시하는 일이고, Application이 Camera::acquire()로 얻는 사용권과는 다릅니다. 등록된 Camera가 Handler를 계속 붙잡지만, 중복 ID로 등록이 모두 거절되고 다른 강한 참조가 없으면 장치가 다시 반환될 수 있으므로 같은 장치를 반복해서 시도하는지 확인해야 합니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#fig-match-loop)
 {: .chapter-route}
 
-[Exit Code가 같은 실행에서 공급사 Handler의 시도와 카메라 ID를 구분하는 시험](pipeline-factory-handler-lifetime-vendors.md#same-exit-code)
+[새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md)
 
 ## Handler 관련 Object와 처리 흐름 {#overview}
 

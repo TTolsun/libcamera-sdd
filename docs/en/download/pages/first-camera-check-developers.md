@@ -1,16 +1,19 @@
-# CameraManager list creation and acquisition failure paths
+# Camera Discovery and the First Frame
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may see a log saying a registered handler was found, then query the list and find no cameras. Let’s follow the flow from discovery through registration and acquisition to see where the paths diverge.
+A program may start the manager successfully and still find the camera list empty. A successful start, the discovery and registration of a camera, and that camera becoming available for use are three different things.
 
 <details open>
-<summary>Terms in this document: CameraManager, UVC, libcamera, Thread, and 11 more</summary>
+<summary>Terms in this document: CameraManager, match, Request, UVC, and 13 more</summary>
 
 - **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -23,19 +26,18 @@ You may see a log saying a registered handler was found, then query the list and
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-CameraManager::Private::init() returns an error if device enumerator creation or enumeration fails, but initialization can succeed even if matching finds no cameras. CameraManager::cameras() then copies the current list rather than discovering devices again, so investigate the earlier matching and registration logs when the result is empty.
-
-**Why is the list empty when the log shows that the UVC factory was found?**
+A good place to begin is CameraManager::start(). This function waits until the dedicated manager Thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which is responsible for one kind of device, finds the devices it handles in match(), then creates and registers a Camera. An application receives a copy of the current list through cameras() and then obtains the right to use a camera with acquire(), which is called acquiring it. After acquiring it, create a candidate configuration, apply it with configure(), prepare Buffers and add them to Requests. Next, connect the completion Signal requestCompleted, call start(), and submit a Request with queueRequest(). When the completion notification arrives, check that the Request status is successful before concluding that you have received the first Frame. When capture is finished, stop with stop() and give the right of use back with release(), which is called releasing the camera. CameraManager manages the list and each Handler manages the configuration of its devices, so when investigating an empty list, look at the matching and registration stages that come before the query function.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From UVC factory discovery to match success](#d1-view-registered-handler-paradox)
 
-[Handler coverage for the target device and conditions for further checks](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html#support-scope-classification)
+[Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) → [Buffer allocation and registration](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) → [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html)
+
+[Product Structure and First Frame](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html)
 
 ## Object relationships for camera discovery, registration, and use
 

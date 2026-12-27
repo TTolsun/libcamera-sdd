@@ -1,22 +1,22 @@
-# Pipeline handler sensor format selection, application, and failure state
+# Sensor Mode Selection and Application
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-After a sensor configuration is applied, the format returned by the driver may differ from the one selected by the caller. Track the selection function's result separately from the value applied to the device to find where the difference arose.
+When you apply a Format that passed a tryFormat() test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of setFormat() must be checked again.
 
 <details open>
-<summary>Terms in this document: pipeline handler, Sensor, Format, EINVAL, and 36 more</summary>
+<summary>Terms in this document: Format, Stream, SensorConfiguration, RkISP1, and 37 more</summary>
 
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Bit Depth**: The number of bits used to represent one pixel value.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -31,9 +31,10 @@ After a sensor configuration is applied, the format returned by the driver may d
 - **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 - **VBLANK**: The vertical blanking added after the visible lines in one frame.
 - **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
-- **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
 - **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
+- **Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
+- **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Video Node**: A V4L2 device node that a program opens to exchange video data.
@@ -54,13 +55,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-CameraSensorRaw::getFormat selects a candidate whose dimensions are at least as large as requested, but CameraSensorRaw::applyConfiguration returns -EINVAL if no format with the requested bit depth has exactly the requested width and height. RkISP1 validation returns Invalid when an explicitly requested sensor output size differs from the selected size. Because applyConfiguration currently ignores crop and subsampling when calculating size, check the inputs and return values at each stage separately.
-
-**What happens if there is no sensor format candidate or flip is unsupported?**
+A Sensor Mode is a set of conditions, such as the size and format of the video that the Sensor outputs, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler picks a Sensor Format and passes it to setFormat() of CameraSensor. What happens when one is specified depends on the Handler. RkISP1 applies it with applyConfiguration(), whereas configure() in imx8-isi passes the Sensor Format computed during validation to setFormat(). So check configure() of your target Handler to see whether the specified values take effect. The actual Format is ultimately decided by the device Driver in the Kernel, so check both the return value and the Format handed back. The Handler is responsible for selection and CameraSensor for Sensor control, so you can trace where a difference arose by separating selection from application.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Setup and error paths by format availability](#d1-fig-developer-sensor-apply-configuration)
 
-[Target board comparison of the applied format, current region and frame interval](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-device-comparison)
+[Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html)
 
 ## Responsibilities from stream request to sensor setup
 

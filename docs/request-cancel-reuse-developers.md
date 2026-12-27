@@ -1,11 +1,13 @@
-# 중지 시 취소 순서와 Request 재사용 조건
+# Request 취소와 재사용
 
-장치에 넣은 Request와 아직 넣지 않은 Request는 취소를 맡는 코드가 다릅니다. 완료 통지, Request 초기화, 재제출 접수가 각각 무엇을 보장하는지 따라가면 다시 쓸 수 있는 시점을 판단할 수 있습니다.
+카메라를 중지할 때 어떤 Request는 이미 장치에 있고 어떤 Request는 아직 차례를 기다립니다. 완료 통지를 받았다고 곧바로 다시 제출하면 카메라 상태나 남은 Fence 때문에 실패할 수 있습니다.
 
-**중지 Function은 왜 대기 중인 Request를 먼저 따로 옮기면서도 그 Request의 취소는 장치를 정지한 뒤에 처리할까요?**
+PipelineHandler::stop()은 아직 제출하지 않은 Request를 별도 Queue로 옮긴 뒤 stopDevice()를 호출하며, 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다. 다시 사용할 때는 Request::reuse()로 상태를 초기화하되 설정과 결과가 비워진다는 점을 고려해야 합니다. ReuseBuffers로 Buffer 연결을 유지해도 Fence는 자동으로 회수되지 않으므로 releaseFence()로 처리하고, 카메라가 다시 실행 중일 때 제출해야 합니다.
 
 [UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [공통 중지 Function의 정리 순서](#fig-developers-stop)
 {: .chapter-route}
+
+[Request 처리와 복구](request-queue-completion-vendors.md)
 
 ## 중지와 재시작의 카메라 상태 전이 {#state-transition}
 
@@ -93,4 +95,4 @@ stop Function을 바꿀 때는 장치 Request와 대기 Request를 함께 남긴
 
 UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 Buffer 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
 
-[Queue 검사 순서와 Index 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-cancel-reuse-vendors.md#stop)
+[Queue 검사 순서와 Index 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-queue-completion-vendors.md#stop)

@@ -1,36 +1,34 @@
-# External camera notification, classification, and open-failure handling
+# Android Camera Notification and Opening
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may connect an external camera and receive a presence notification, yet still be unable to open its video stream. To claim hotplug support in a product, verify the connection notification and actual use separately.
+When you connect an external camera, the PRESENT notification may arrive, yet opening it may return an error. If the camera is removed or another Process obtains ownership after the notification is received, a successful connection and successful use diverge.
 
 <details open>
-<summary>Terms in this document: Process, PRESENT, HAL, Android framework, and 6 more</summary>
+<summary>Terms in this document: PRESENT, HAL, Callback, Android framework, and 6 more</summary>
 
-- **Process**: A single running program. If you run the same program twice, there are two processes.
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **Callback**: A function registered in advance to be called when a state change occurs.
 - **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **ID**: A name or number assigned to distinguish one particular item from others.
-- **Resource Cost**: An estimate, from 0 to 100, of how much shared hardware is used when a camera is in use. A larger value means more use. The HAL reports it for each camera. If the sum for cameras not reported as devices that cannot be used together is 100 or less, Android considers that they can be open at the same time.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-Even with the same external camera, an initialization failure prevents registration with the adapter and produces no presence notification. If registration succeeds but another process acquires access afterward, opening the camera may fail after the notification. Record notification and open results separately for both tests to establish release criteria and identify the failed stage.
-
-**Can an external camera fail to open after a PRESENT notification?**
+The Android HAL Adapter reports PRESENT when camera registration succeeds and a Callback exists. External cameras that were connected before Callback registration and are still present are reported when the Callback is registered. Check the per-camera location entry in the HAL configuration file: an internal candidate without an entry is not registered, and a camera reported as external is classified as internal if you assign it front or back. The Adapter rechecks the Callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately. If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails. If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera and Failed to initialize camera. If opening fails, record the error code and define retry and user guidance in your product.
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
 
-[Risk of external camera removal and object deletion before callback registration](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html#dev-removal-branches)
+[Connection notification and acquisition](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html)
 
 ## Notification and opening structure for external cameras
 
@@ -54,103 +52,6 @@ A connected camera is then used in the following order.
 In a normal connection of an external camera, both receipt of `PRESENT` and a successful open occur. Opening is a separate step from the notification, so it can fail even if the notification was received. Therefore, you must connect a camera on the target product and check each of the two results.
 
 Cameras connected before the callbacks are registered are handled differently depending on whether they are external or internal. If an external camera remains in the list, the adapter reports `PRESENT` when the callbacks are registered. No notification is sent for internal cameras at this time. This is because internal cameras are considered to already exist when the Android framework loads the adapter.
-
-## <a id="d1-vendor-requirement-levels"></a>Requirement levels for hotplug and camera use
-
-This section explains how to distinguish, among the customer's requests, the items that are requirements from the items to be decided in the product. A Process is one running program. A configuration file is a file that records values such as the camera location, and it contains per-camera setting entries.
-
-The table below is a starting point for comparison with customer requirements. 'Required' in the 'Category' column means that the item is in the public requirements document; it does not mean that the implementation has been verified. 'Optional' is an item for the product to decide, and 'Unconfirmed' is an item that still needs to be checked. The 'Item' column is the content of the requirement, and the 'Description' column is the related behavior or what to do first.
-
-| Item | Item | Description |
-| --- | --- | --- |
-| Required | Support for connection and disconnection (hotplug) | The adapter has a path that reports additions and removals. |
-| Required | Each camera is used by only one process at a time | The adapter acquires exclusive use of the camera when it opens it. |
-| Optional (product decision) | Whether to offer external cameras as a product feature | The adapter can also register an external camera that has no configuration entry. |
-| Optional (product decision) | Concurrent use of multiple cameras | You must first define the situations in which cameras are used together in the product. |
-| Unconfirmed | Actual concurrent operation of the desired camera combination | This must be checked on the target device. |
-
-### Shared hardware and limits of reported concurrency values
-
-Cameras may share the same hardware path that processes images. While one Process is using such a camera, another Process may be unable to acquire it. Even then, the other Process can still query the camera list.
-
-The adapter reports camera information that includes 'devices that cannot be used together' and 'Resource cost'. Resource cost is an estimate of the amount of shared hardware used when the camera is in use.
-
-The public adapter leaves the list of devices that cannot be used together empty and reports the Resource cost as 0. It puts the same values in every camera, so you must not use these values to conclude that concurrent use is possible.
-
-## PRESENT notification versus successful opening
-
-PRESENT indicates that a camera is registered, so successful opening must be tested separately.
-
-### Registration conditions for PRESENT delivery
-
-Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.
-
-A stream is one output through which a camera delivers video. Metadata here is information that holds the characteristics of the camera.
-
-If acquisition or initialization fails, the camera is not added to the list and there is no notification.
-
-If a callback already exists at registration, it receives `PRESENT` immediately. An external camera registered before the callback receives `PRESENT` when the callback is registered, if the camera is still in the list. Therefore, the notification is not missed merely because the camera was connected first.
-
-### Open-time checks of callback, camera list, and access
-
-When the adapter receives an open request, it checks the following conditions again.
-
-1. The notification callback must be registered.
-2. The camera with the requested ID must still be in the list.
-3. Exclusive use of the camera must be newly obtained at that time.
-
-If any one of these conditions is not met after the notification is received, the adapter returns an error.
-
-### <a id="d1-fig-vendor-present-not-open"></a>Notification timing and open outcomes
-
-If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
-
-An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
-
-> Notification timing and open outcomes  
-> Adapter · External camera registration  
-> Acquire and init succeed  
-> Callback exists  
-> No callback  
-> Adapter · Immediate PRESENT  
-> Callback exists at cameraAdded  
-> Adapter · PRESENT from  
-> setCallbacks  
-> Called later, camera still listed  
-> After notification  
-> After notification  
-> Framework · Open request  
-> Depends on product behavior  
-> Checks pass  
-> Checks fail  
-> Adapter · Open succeeds  
-> ID exists, acquire succeeds  
-> Adapter · Return error  
-> No ID or acquire fails  
-> If acquisition or initialization fails during registration, there is no  
-> notification, and opening can still fail after a notification is received.  
-> v1 · Adapter · External camera registration  
-> v1 → v2 · Callback exists  
-> v1 → v3 · No callback  
-> v2 · Adapter · Immediate PRESENT  
-> v3 · Adapter · PRESENT from setCallbacks  
-> v2 → v4 · After notification  
-> v3 → v4 · After notification  
-> v4 · Framework · Open request  
-> v4 → v5 · Checks pass  
-> v4 → v6 · Checks fail  
-> v5 · Adapter · Open succeeds  
-> v6 · Adapter · Return error
-
-### Separate tests for notification and opening
-
-Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
-
-If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code is a value that tells you what kind of failure the request had.
-
-### Product behavior for open failures after notification
-
-The product behavior must include the case where opening fails after the notification is received. The product must decide whether to retry and how to inform the user.
 
 ## Internal and external classification by location and configuration
 
@@ -235,6 +136,81 @@ If a camera reconnects with the same camera identifier within the same process, 
 
 A camera classified as built-in does not increase the number of cameras reported by the adapter again, even when it reconnects. Removing a built-in camera does not send a `NOT_PRESENT` notification, and the reported number of cameras does not decrease either.
 
+## PRESENT notification versus successful opening
+
+PRESENT indicates that a camera is registered, so successful opening must be tested separately.
+
+### Registration conditions for PRESENT delivery
+
+Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.
+
+A stream is one output through which a camera delivers video. Metadata here is information that holds the characteristics of the camera.
+
+If acquisition or initialization fails, the camera is not added to the list and there is no notification.
+
+If a callback already exists at registration, it receives `PRESENT` immediately. An external camera registered before the callback receives `PRESENT` when the callback is registered, if the camera is still in the list. Therefore, the notification is not missed merely because the camera was connected first.
+
+### Open-time checks of callback, camera list, and access
+
+When the adapter receives an open request, it checks the following conditions again.
+
+1. The notification callback must be registered.
+2. The camera with the requested ID must still be in the list.
+3. Exclusive use of the camera must be newly obtained at that time.
+
+If any one of these conditions is not met after the notification is received, the adapter returns an error.
+
+### <a id="d1-fig-vendor-present-not-open"></a>Notification timing and open outcomes
+
+If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
+
+An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
+
+> Notification timing and open outcomes  
+> Adapter · External camera registration  
+> Acquire and init succeed  
+> Callback exists  
+> No callback  
+> Adapter · Immediate PRESENT  
+> Callback exists at cameraAdded  
+> Adapter · PRESENT from  
+> setCallbacks  
+> Called later, camera still listed  
+> After notification  
+> After notification  
+> Framework · Open request  
+> Depends on product behavior  
+> Checks pass  
+> Checks fail  
+> Adapter · Open succeeds  
+> ID exists, acquire succeeds  
+> Adapter · Return error  
+> No ID or acquire fails  
+> If acquisition or initialization fails during registration, there is no  
+> notification, and opening can still fail after a notification is received.  
+> v1 · Adapter · External camera registration  
+> v1 → v2 · Callback exists  
+> v1 → v3 · No callback  
+> v2 · Adapter · Immediate PRESENT  
+> v3 · Adapter · PRESENT from setCallbacks  
+> v2 → v4 · After notification  
+> v3 → v4 · After notification  
+> v4 · Framework · Open request  
+> v4 → v5 · Checks pass  
+> v4 → v6 · Checks fail  
+> v5 · Adapter · Open succeeds  
+> v6 · Adapter · Return error
+
+### Separate tests for notification and opening
+
+Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
+
+If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code is a value that tells you what kind of failure the request had.
+
+### Product behavior for open failures after notification
+
+The product behavior must include the case where opening fails after the notification is received. The product must decide whether to retry and how to inform the user.
+
 ## Notification and opening failure diagnosis and release risks
 
 This section explains the information to secure first when there is no notification or opening fails, and the risks to review before release.
@@ -276,15 +252,3 @@ The following two risks must be reviewed before release.
 
 - If an external camera is disconnected before the notification callback is registered, the code has a path that performs an invalid memory access.
 - Safe shutdown when an open camera is disconnected is marked as remaining implementation work.
-
-## Applicability and acceptance criteria for external camera support
-
-| What to check | In this chapter |
-| --- | --- |
-| Problem to solve | Separating required items, product decision items, and unverified items helps avoid promising that notification support alone guarantees camera usability. |
-| Applicability conditions | This guide applies to products that use the Android adapter of libcamera. |
-| Where to start | First, decide whether external cameras will be offered as a product feature. If any camera is to be treated as internal, check the location entry in the configuration file with the development team. |
-| Success criteria | For the connection criterion, check by recording receipt of `PRESENT` and a successful camera open separately. For the disconnection criterion, check receipt of `NOT_PRESENT`, that no abnormal termination occurs when disconnecting while open, and that disconnecting before callback registration is safe (receiving a notification before registration is not required). Both criteria must be met. |
-| Next checks | If no notification arrives, collect the logs from the registration process; if opening fails, collect the error code at that time and the logs immediately preceding it, and send them to the development team. |
-
-[Start with the relevant section](#d1-vendor-requirement-levels)

@@ -1,18 +1,24 @@
-# 빈 카메라 목록의 지원 판단 조건과 대처
+# 제품 구조와 첫 Frame
 
 검토용 문서
 
-카메라 시험에서 목록을 요청했는데 아무 장치도 보이지 않을 수 있습니다. 이때 도입을 중단하기 전에 무엇이 확인되었고 무엇이 아직 남았는지 나누어 보겠습니다.
+libcamera는 Application이 카메라를 찾고, 사용권을 얻고, Stream을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, Sensor별 게인 변환과 화질 튜닝은 CameraSensorHelper와 Tuning File이 뒷받침합니다. 따라서 새 보드에서는 모든 것을 새로 만들기보다 기존 Handler와 Sensor 지원이 대상 장치를 맡을 수 있는지 먼저 확인하고, 부족한 부분을 확장하시면 됩니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, API, Kernel, Pipeline Handler 외 14개</summary>
+<summary>이 문서의 용어: libcamera, Stream, Request, CameraSensorHelper 외 19개</summary>
 
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **CameraSensorHelper**: Sensor별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
+- **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 File Descriptor로 감싼 Object입니다. Buffer에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
-- **Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
-- **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
+- **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
+- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Plane**: 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
 - **Dedicated Handler**: 특정 Hardware Platform을 위해 따로 만든 Pipeline Handler입니다. 공식 문서의 지원 목록에 대상 Platform과 함께 적혀 있습니다.
 - **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - **Generic Handler**: 특정 Platform 하나가 아니라 USB 카메라처럼 같은 방식으로 다룰 수 있는 여러 장치를 맡는 Pipeline Handler입니다.
@@ -21,22 +27,26 @@
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **NXP**: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
 - **RK3399**: Rockchip이 만든 프로세서 칩의 모델명으로, 연산 장치와 영상 관련 기능을 하나의 칩에 담고 있습니다.
-- **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Plane**: 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
+- **Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
+- **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-같은 장치라도 목록에 항목이 없을 때와 항목은 있지만 획득에 실패할 때는 다음 시험이 달라집니다. 목록이 비어 있다면 장치와 Handler의 준비 조건부터 확인합니다. 항목은 있지만 획득에 실패했다면 선택한 카메라의 획득 실패 Message를 보존해야 합니다. 목록에 표시되더라도 사용권 획득까지 보장하지 않기 때문입니다.
-
-**cam -l에서 빈 목록이 나오면 미지원 장치일까요?**
+libcamera는 CameraManager로 카메라 목록을 관리하고, 장치 종류별 처리는 Pipeline Handler에 맡기므로 고객사는 먼저 대상 장치의 Kernel Driver, 빌드에 포함된 Handler, pipelines_match_list 설정, 장치 접근 권한을 확인해 주십시오. 첫 실행은 cam -l로 목록을 확인하고 cam -c 1로 획득과 기본 설정을 시도한 뒤 cam -c 1 --capture=1로 Frame 한 개의 완료 줄을 확인하는 순서입니다. 맞는 Handler나 Sensor 지원이 없으면 해당 부분의 확장을 검토해야 합니다. 첫 완료 줄은 Request 한 개가 취소되지 않고 처리되었다는 것까지만 보여 주므로 영상 내용, 화면 표시, 연속 촬영은 따로 확인해 주십시오.
 
 [카메라 발견부터 촬영 시작까지 · 카메라 등록](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [cam -l의 시작과 목록 결과](#d1-fig-empty-list-verdict)
 
-[카메라 선택과 획득 실패의 코드 경로 추적](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html#selection-acquire-fork)
+- [새 보드와 Handler](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
+- [Sensor 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — Sensor Driver가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
+- [출력 조합과 Stream](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
+- [외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 Buffer를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
+- [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
+- [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
+
+[카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)
 
 ## cam·카메라 관리자·Handler의 역할 관계
 
@@ -58,70 +68,6 @@ flowchart TB
   v1 -->|"시작하고 목록 조회"| v2
   v2 -->|"장치별 처리 분담"| v3
 ```
-
-## 빈 목록과 미지원 판정의 구분
-
-여기에서는 빈 목록만으로 장치를 '미지원'으로 판정할 수 있는지 판단합니다. 결론은 **빈 목록만으로는 판정할 수 없다**는 것입니다.
-
-확인할 때에는 카메라 목록을 요청하는 `cam -l`을 실행합니다. 정상이라면 `Available cameras:`라는 머리말 아래에 번호가 붙은 카메라 항목이 나옵니다. 목록이 비어 있으면 다음처럼 머리말 아래에 항목이 없습니다.
-
-```
-Available cameras:
-```
-
-위 예시는 로그 줄을 제외한 목록 부분입니다. 로그는 프로그램이 동작 상황을 남기는 기록입니다.
-
-이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit Code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
-
-아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 Thread는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 Function입니다.
-
-### <a id="d1-fig-empty-list-verdict"></a>cam -l의 시작과 목록 결과
-
-조건에 따라 선택되는 분기이며 동시 실행이 아닙니다. 시작에 성공해도 목록은 비어 있을 수 있고, 이 그림은 비어 있는 원인을 나타내지 않습니다.
-
-시작에 성공해도 목록은 비어 있을 수 있습니다. 그림만으로는 빈 목록의 원인을 알 수 없습니다.
-
-```mermaid
-flowchart TB
-  v1["CamApp#40;호출 Thread#41; · start#40;#41; 호출"]
-  v2["CamApp#40;호출 Thread#41; · 시작 오류 출력과 실패 종료"]
-  v3["CamApp#40;호출 Thread#41; · 머리말 출력과 목록 조회"]
-  v4["CamApp#40;호출 Thread#41; · 항목 없는 빈 목록"]
-  v5["CamApp#40;호출 Thread#41; · 항목별 번호와 이름 출력"]
-  v1 -->|"시작 실패"| v2
-  v1 -->|"시작 성공, -l 지정"| v3
-  v3 -->|"항목 없음"| v4
-  v3 -->|"항목 있음"| v5
-```
-
-목록이 비어 있으면 '미지원'으로 확정하지 않습니다. 이어서 지원 조건과 관찰 결과를 확인합니다.
-
-## <a id="d1-support-scope-classification"></a>장치별 Handler 기재 범위
-
-여기에서는 **대상 장치를 맡을 Handler가 있는지**를 판단합니다. libcamera는 장치마다 다른 처리를 Handler에 맡기므로 도입을 검토할 때에는 이것부터 확인합니다.
-
-Dedicated Handler는 특정 Hardware Platform을 위해 따로 만든 Handler입니다. Platform은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다. Generic Handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
-
-아래 표에서 대상 장치의 이름을 찾습니다. 첫째 열은 분류이고, 둘째 열은 공식 문서에 기재된 대상이며, 셋째 열은 판단입니다.
-
-둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 Hardware 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 Intel의 일부 Platform에서 카메라 영상 신호를 처리하는 Hardware입니다. USB 비디오 Class는 웹캠 같은 영상 장치가 USB 연결로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 `uvcvideo`와 `simple`은 해당 대상을 맡는 처리의 이름입니다.
-
-| 분류 | 공식 문서에 기재된 대상 | 판단 |
-| --- | --- | --- |
-| Dedicated Handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | 실제 장치에서 확인합니다. |
-| Generic Handler | USB 비디오 Class 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
-| 미기재 | 위에 없는 대상 | **추가 확인**이 필요합니다. |
-
-도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.
-
-지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드로 실행 파일과 Library를 만드는 과정이나 그 결과물입니다.
-
-1. 대상 장치와 Kernel Driver가 시스템에 있는지 확인합니다.
-2. 사용하는 빌드에 해당 Handler가 포함되어 있는지 확인합니다.
-3. 시도할 Handler를 제한하는 설정(`pipelines_match_list`)이 있는지 확인합니다. 이 설정에 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
-4. 실행 계정이 장치에 접근할 수 있는지 확인합니다.
-
-문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 Driver이므로 제품 지원 대상과 구분합니다. `vimc`에서 성공해도 실제 Hardware 지원이 증명되지는 않습니다.
 
 ## 목록·획득·Frame의 성공 기준
 
@@ -193,6 +139,70 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 
 실행할 때는 원인 Message가 먼저 나옵니다. 다만 `cam`은 Message를 `cerr`와 `cout`이라는 두 출력 통로로 내보냅니다. 두 통로를 합쳐 수집하면 순서가 바뀌어 보일 수 있습니다.
 
+## 장치별 Handler 기재 범위
+
+여기에서는 **대상 장치를 맡을 Handler가 있는지**를 판단합니다. libcamera는 장치마다 다른 처리를 Handler에 맡기므로 도입을 검토할 때에는 이것부터 확인합니다.
+
+Dedicated Handler는 특정 Hardware Platform을 위해 따로 만든 Handler입니다. Platform은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다. Generic Handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
+
+아래 표에서 대상 장치의 이름을 찾습니다. 첫째 열은 분류이고, 둘째 열은 공식 문서에 기재된 대상이며, 셋째 열은 판단입니다.
+
+둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 Hardware 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 Intel의 일부 Platform에서 카메라 영상 신호를 처리하는 Hardware입니다. USB 비디오 Class는 웹캠 같은 영상 장치가 USB 연결로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 `uvcvideo`와 `simple`은 해당 대상을 맡는 처리의 이름입니다.
+
+| 분류 | 공식 문서에 기재된 대상 | 판단 |
+| --- | --- | --- |
+| Dedicated Handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | 실제 장치에서 확인합니다. |
+| Generic Handler | USB 비디오 Class 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
+| 미기재 | 위에 없는 대상 | **추가 확인**이 필요합니다. |
+
+도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.
+
+지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드로 실행 파일과 Library를 만드는 과정이나 그 결과물입니다.
+
+1. 대상 장치와 Kernel Driver가 시스템에 있는지 확인합니다.
+2. 사용하는 빌드에 해당 Handler가 포함되어 있는지 확인합니다.
+3. 시도할 Handler를 제한하는 설정(`pipelines_match_list`)이 있는지 확인합니다. 이 설정에 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
+4. 실행 계정이 장치에 접근할 수 있는지 확인합니다.
+
+문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 Driver이므로 제품 지원 대상과 구분합니다. `vimc`에서 성공해도 실제 Hardware 지원이 증명되지는 않습니다.
+
+## 빈 목록과 미지원 판정의 구분
+
+여기에서는 빈 목록만으로 장치를 '미지원'으로 판정할 수 있는지 판단합니다. 결론은 **빈 목록만으로는 판정할 수 없다**는 것입니다.
+
+확인할 때에는 카메라 목록을 요청하는 `cam -l`을 실행합니다. 정상이라면 `Available cameras:`라는 머리말 아래에 번호가 붙은 카메라 항목이 나옵니다. 목록이 비어 있으면 다음처럼 머리말 아래에 항목이 없습니다.
+
+```
+Available cameras:
+```
+
+위 예시는 로그 줄을 제외한 목록 부분입니다. 로그는 프로그램이 동작 상황을 남기는 기록입니다.
+
+이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit Code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
+
+아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 Thread는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 Function입니다.
+
+### <a id="d1-fig-empty-list-verdict"></a>cam -l의 시작과 목록 결과
+
+조건에 따라 선택되는 분기이며 동시 실행이 아닙니다. 시작에 성공해도 목록은 비어 있을 수 있고, 이 그림은 비어 있는 원인을 나타내지 않습니다.
+
+시작에 성공해도 목록은 비어 있을 수 있습니다. 그림만으로는 빈 목록의 원인을 알 수 없습니다.
+
+```mermaid
+flowchart TB
+  v1["CamApp#40;호출 Thread#41; · start#40;#41; 호출"]
+  v2["CamApp#40;호출 Thread#41; · 시작 오류 출력과 실패 종료"]
+  v3["CamApp#40;호출 Thread#41; · 머리말 출력과 목록 조회"]
+  v4["CamApp#40;호출 Thread#41; · 항목 없는 빈 목록"]
+  v5["CamApp#40;호출 Thread#41; · 항목별 번호와 이름 출력"]
+  v1 -->|"시작 실패"| v2
+  v1 -->|"시작 성공, -l 지정"| v3
+  v3 -->|"항목 없음"| v4
+  v3 -->|"항목 있음"| v5
+```
+
+목록이 비어 있으면 '미지원'으로 확정하지 않습니다. 이어서 지원 조건과 관찰 결과를 확인합니다.
+
 ## 관찰 출력별 후속 조치
 
 여기에서는 관찰한 출력에 따라 다음에 할 일을 정합니다.
@@ -228,15 +238,3 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 - 빌드에 포함한 Handler
 
 위의 확인 순서는 원인을 좁히기 위한 제안이며, 원인 판정표가 아닙니다.
-
-## 도입 결정의 적용 조건과 성공 기준
-
-| 확인할 것 | 이 장에서 볼 내용 |
-| --- | --- |
-| 해결할 문제 | libcamera는 장치마다 다른 카메라 처리를 Pipeline Handler에 맡기고, 상위 프로그램에는 하나의 API를 제공합니다. |
-| 적용 조건 | 대상 장치와 Kernel Driver가 시스템에 있어야 하며, 해당 Handler의 빌드 포함 여부와 Handler 제한 설정, 실행 계정의 접근 권한도 함께 확인해야 합니다. |
-| 시작할 곳 | 먼저 지원 범위 표에서 대상 장치가 Dedicated Handler, Generic Handler, 미기재 중 어디에 속하는지 분류해 주십시오. |
-| 성공 기준 | 첫 성공은 `cam -l`의 카메라 항목, 획득 성공, Frame 1개 완료를 각각 따로 확인해 기록한 상태입니다. |
-| 다음 확인 | 목록이 비어 있으면 `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l`을 실행하고, 명령과 전체 출력, Exit Code, 장치 모델, 빌드에 포함한 Handler를 지원 문의에 함께 전달해 주십시오. |
-
-[해당 절부터 읽기](#d1-support-scope-classification)

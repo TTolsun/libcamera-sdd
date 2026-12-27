@@ -1,17 +1,19 @@
-# From request preparation to ordered completion signals
+# Request submission and completion
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A request that was accepted can still be canceled during device registration. The return value to check and the completion path depend on where the failure occurred.
+An application may submit A and then B, and the video for B may be ready first. Even so, the Request completion Signal is not emitted for B first by skipping over A.
 
 <details open>
-<summary>Terms in this document: Buffer, UVC, Request, Thread, and 5 more</summary>
+<summary>Terms in this document: Request, Stream, Callback, UVC, and 7 more</summary>
 
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
+- **Callback**: A function registered in advance to be called when a state change occurs.
+- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
@@ -23,13 +25,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-If Camera::queueRequest() rejects a request with no buffers, the request does not enter the queue. If buffer slot allocation or device registration fails later in PipelineHandlerUVC::queueRequestDevice(), common processing cancels and completes the request. Trace the subsequent signals as well as the return value.
-
-**If B's buffer and request state are completed first, which request completion signal is emitted to the app first?**
+A Request is a unit of work that bundles per-Stream Buffers with capture settings. A return value of 0 from Camera::queueRequest() only means that the Request was accepted, not that capture succeeded. An accepted Request enters the queue of PipelineHandler::queueRequest() and, once ready, is passed to the device-specific queueRequestDevice(). completeBuffer() reports a finished Buffer immediately, whereas completeRequest() reports, in order from the front of the queue, only those Requests whose status has been finalized. Device processing and order management are separated, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Signal Emission When B Finishes First](#d1-fig-developers-order)
 
-[Product test assessment of concurrent device registrations and completion signal order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#acceptance)
+[Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html)
 
 ## Request buffers and acceptance conditions
 

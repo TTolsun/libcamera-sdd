@@ -1,24 +1,26 @@
-# UVC buffer handling call order and stage-specific failure causes
+# Buffer allocation and registration
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-If buffers remain queued when UVC capture is stopped, check which resources the completion handler accesses during the stop operation. Follow the state from exporting and importing buffers through borrowing and returning indices.
+While one video frame is being received from a UVC camera, the same Memory goes through export, import and registration in the device queue in turn. The fact that a Buffer has been created does not mean that the device is ready to fill it.
 
 <details open>
-<summary>Terms in this document: UVC, Buffer, dmabuf, USB, and 17 more</summary>
+<summary>Terms in this document: UVC, FrameBufferAllocator, FrameBuffer, Request, and 19 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
@@ -35,13 +37,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-If a cache already exists, importBuffers fails before changing the memory type. If the buffer count request fails, however, the DMABUF memory type remains in place without a cache. To distinguish these failures, inspect the return value and memoryType\_ as well as whether a cache existed before the call and the failure log.
-
-**What state remains if buffers are released after `STREAMOFF` fails on UVC?**
+FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame. With UVC, Memory created by the device is exported as DMA-BUF so that it can be shared. When capture starts, PipelineHandlerUVC prepares for import with importBuffers(), and queueRequestDevice() calls queueBuffer() to register the Buffer in the device queue. The Cache of the video device Object records which DMA-BUF is associated with and in use for each Index, the device's Buffer number. A completed Buffer is taken out with dequeueBuffer() and completes the Request by way of imageBufferReady(). When stopping, releaseBuffers() is called after streamOff().
 
 [UVC single-frame request and completion · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [State transitions through stop results and UVC release](#d1-fig-dev-streamoff-state)
 
-[Buffer layout and failure records for acceptance testing on an actual device](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-acceptance-values)
+[External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html)
 
 ## Buffer movement for one UVC frame
 

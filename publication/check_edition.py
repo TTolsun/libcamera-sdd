@@ -9,6 +9,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 ROOT = Path(__file__).resolve().parents[1] / "docs"
 SITE = "https://ttolsun.github.io/libcamera-sdd/"
 EXPECTED = set(json.loads(Path(__file__).with_name("reading-pages.json").read_bytes()))
+REDIRECTS = json.loads(Path(__file__).with_name("relocations.json").read_bytes())
 GUIDE_VIEWS = ["fig-stack", "fig-architecture", "fig-objects",
                "fig-discovery", "fig-frame", "fig-feedback"]
 
@@ -110,10 +111,22 @@ def check():
             actual[path.relative_to(ROOT).as_posix()] = hashlib.sha256(content).hexdigest()
     if actual != expected:
         raise ValueError("Files or hashes differ from the release manifest")
-    verify_titles(ROOT, Path(__file__).with_name("titles.sha256").read_text("ascii").strip())
+    verify_titles(ROOT, Path(__file__).with_name("titles.sha256").read_text("ascii").strip(), REDIRECTS)
     routes = {}
     for lang, base in (("ko", ROOT), ("en", ROOT / "en")):
-        pages = {p.name: Page(p, lang) for p in base.glob("*.html")}
+        pages = {p.name: Page(p, lang) for p in base.glob("*.html") if p.name not in REDIRECTS}
+        for old, spec in REDIRECTS.items():
+            if (old in EXPECTED or Path(old).name != old or not old.endswith(".html")
+                    or spec["page"] not in pages or not spec["fragments"]
+                    or spec["default"] not in pages[spec["page"]].anchors
+                    or not set(spec["fragments"].values()) <= pages[spec["page"]].anchors):
+                raise ValueError(f"Invalid relocated section in {old}")
+            text = (base / old).read_text("utf8")
+            if (f'lang="{lang}"' not in text
+                    or f'href="{spec["page"]}#{spec["default"]}"' not in text
+                    or json.dumps(list(spec["fragments"].items())) not in text
+                    or f'location.replace("{spec["page"]}#"' not in text):
+                raise ValueError(f"Invalid bookmark forwarding in {old}")
         check_section_links(pages)
         routes[lang] = {n: (p.headings, p.figures, p.section_links) for n, p in pages.items()}
         if not {"index.html", "glossary.html"} <= pages.keys() or not any(p.figures for p in pages.values()):

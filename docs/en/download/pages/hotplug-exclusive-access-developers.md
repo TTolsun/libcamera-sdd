@@ -1,23 +1,24 @@
-# Camera notification, open and removal flows with failure conditions
+# Connection Notifications and the Right to Use a Camera
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When an external camera is disconnected, libcamera removes it from its list and signals the Android adapter. The same disconnection can lead to different outcomes depending on whether the camera is registered in the adapter list and whether a callback is present.
+Receiving a PRESENT notification after plugging an external camera into an Android device does not mean that the subsequent open has also succeeded. On removal too, the time at which the camera disappears from the list may differ from the time at which the camera Object disappears.
 
 <details open>
-<summary>Terms in this document: libcamera, CameraManager, HAL, Android framework, and 13 more</summary>
+<summary>Terms in this document: PRESENT, Callback, NOT_PRESENT, HAL, and 14 more</summary>
 
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
+- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
+- **Callback**: A function registered in advance to be called when a state change occurs.
+- **NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
@@ -31,13 +32,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-CameraHalManager::cameraRemoved returns immediately if the camera is absent from the adapter list. However, if a registered external camera is present and there is no callback, it dereferences a null pointer without checking it, resulting in undefined behavior. Even after CameraManager::Private::removeCamera removes the camera from its list, an application may still hold a reference to the Camera, so removal from the list alone does not mean the object’s lifetime has ended.
-
-**What happens if an external camera is disconnected before callbacks are registered?**
+In the Android Adapter, start reading from CameraHalManager::cameraAdded(). This function classifies the camera, creates a CameraDevice and adds it to the list if initialize() succeeds. If a Callback is registered, it then reports PRESENT, which signifies that the camera exists. The actual open goes through CameraHalManager::open() and is handled by CameraDevice::open(), so the temporary acquisition made while preparing information must be distinguished from the acquisition made for opening. Removal is handled by cameraRemoved(), and the current code deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera Object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe. The PRESENT and NOT_PRESENT notifications are behavior specific to Android.
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 
-[Product test records from connection through reconnection and conditions for pre-release checks](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html#vendor-first-checks)
+[Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html)
 
 ## Object responsibilities between libcamera and Android
 

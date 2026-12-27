@@ -1,24 +1,26 @@
-# RAW·미리보기 동시 수신 조건과 중단 기준
+# 출력 조합과 Stream 설정
 
 검토용 문서
 
-보드 시험에서 미리보기와 RAW를 함께 요청했는데 후보가 돌아오지 않을 수 있습니다. RAW는 Sensor의 원본 영상 데이터입니다. 이 장에서는 두 영상을 동시에 받아야 하는 제품이 어떤 조건에서 시험을 이어가고 적용을 중단할지 살펴봅니다.
+미리보기와 RAW를 함께 요청했는데 설정 후보 대신 nullptr이 돌아오는 상황을 생각해 보십시오. 항목을 직접 추가해도 검증을 거치면서 한쪽이 사라지거나 Format이 바뀔 수 있습니다.
 
 <details open>
-<summary>이 문서의 용어: RAW, Sensor, RkISP1, ISP 외 14개</summary>
+<summary>이 문서의 용어: Stream, RAW, libcamera, CameraConfiguration 외 16개</summary>
 
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
-- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 Object입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
+- **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
+- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing Interface입니다.
 - **YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
 - **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 Pixel의 색을 나타내는 방식입니다.
 - **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
-- **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 Hardware 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 Platform을 구분할 때 씁니다.
 - **PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 Hardware의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
@@ -30,13 +32,11 @@
 
 </details>
 
-RkISP1에서 같은 조합의 역할 요청이 거절되더라도 두 단일 역할의 후보를 각각 얻었다면 직접 추가 시험을 이어갈 수 있습니다. 두 경로가 있는 설정에 처리 영상과 RAW를 직접 넣더라도, 검증이 선행 검사를 통과하면 첫 항목의 종류에 따라 RAW 또는 처리 영상이 제거됩니다. 두 영상을 동시에 받아야 하는 제품은 후보를 만들 수 있다는 사실만으로 채택해서는 안 됩니다.
-
-**미리보기와 RAW의 조합 후보가 없으면 시험을 멈춰야 하나요?**
+libcamera는 원하는 용도인 역할로 설정 후보를 만들고, validate()로 조정하며, configure()로 적용하는 흐름을 제공합니다. 고객사 Application은 원래 요청을 기록해 두고 CameraConfiguration의 validate() 전후로 Stream 수, Format, 크기를 비교한 뒤 Camera::configure()가 0을 반환하는지 확인해 주십시오. RkISP1과 imx8-isi의 현재 구성에서는 처리 영상과 RAW를 동시에 받을 수 없습니다. 이 조합이 필수라면 Platform 내부 코드를 살펴야 합니다. RkISP1CameraConfiguration::validate()는 첫 Stream이 RAW면 그 하나만 남기고, 처리 영상이면 RAW 항목을 지웁니다. ISICameraConfiguration::validate()는 첫 Stream의 종류에 따라 validateRaw()나 validateYuv()를 호출해 모든 Stream을 RAW 또는 처리 영상 한 종류로 맞춥니다. 장치에 설정을 적용하는 코드는 PipelineHandlerRkISP1::configure()와 PipelineHandlerISI::configure()입니다. 이 Platform Function들은 Application이 직접 호출하는 대상이 아니라 Platform을 수정할 때 여는 코드입니다. 검증만 바꾸면 된다고 가정하지 말고 장치의 경로 지원과 적용 코드까지 확인해 주십시오. 후보의 항목 수가 둘이거나 Stream 상한 이내라는 사실만으로 원하는 조합이 지원된다고 판단해서도 안 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · 설정 검증](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [후보 유무와 검사 결과에 따른 시험 분기](#d1-fig-vendor-raw-and-preview)
 
-[역할 조합의 후보 거절과 직접 추가한 RAW 항목의 제거 순서](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
+[Stream 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html)
 
 ## 영상 조합의 설정 단계와 확인 순서
 
@@ -165,7 +165,7 @@ flowchart TB
 - 처리 영상이 첫 항목인데 Sensor가 호환되는 YUV/RGB 출력을 만들 수 없으면 `Invalid`가 됩니다.
 - 제한된 폭 안에서 알맞은 Sensor 크기를 찾지 못해도 `Invalid`가 됩니다.
 
-## <a id="d1-vendor-stream-limits"></a>보드 구성별 카메라당 Stream 상한
+## 보드 구성별 카메라당 Stream 상한
 
 여기에서는 대상 보드의 카메라 한 대가 Stream을 최대 몇 개까지 받을 수 있는지 판단합니다.
 
@@ -286,15 +286,3 @@ Buffer 수만 늘어난 경우처럼 허용할 수 있는 조정도 있습니다
 `cam`은 libcamera의 검증 도구입니다. 이 도구의 `--strict-formats` 옵션은 `validate()`가 설정을 조정하면 진행을 막습니다.
 
 그러나 후보를 만드는 단계에서 이미 바뀐 값은 잡아내지 못할 수 있습니다. 따라서 이 옵션에만 기대어서는 안 됩니다.
-
-## 대상 보드의 적용 판단 항목
-
-| 확인할 것 | 이 장에서 볼 내용 |
-| --- | --- |
-| 해결할 문제 | 보드 구성에 맞는 상한을 먼저 계산하면 지원할 수 없는 Stream 조합을 요구사항으로 확정하기 전에 걸러낼 수 있습니다. |
-| 적용 조건 | 상한 규칙은 `rkisp1`과 `imx8-isi`에 관한 것이므로, 대상 보드의 Platform과 카메라 수, Pipe 또는 경로 구성을 알아야 합니다. |
-| 시작할 곳 | 필요한 Stream 수와 Format, 크기의 허용 범위를 적은 뒤 그 조합의 `validate()`와 `configure()` 결과를 개발팀에 요청해 주십시오. |
-| 성공 기준 | 필요한 Stream이 모두 남고 Format과 크기가 허용 범위 안이며 `configure()`가 0을 반환하면 설정 단계의 기준을 충족한 것으로 봅니다. |
-| 다음 확인 | 기준에 미달하면 상태 값 하나만 보지 말고 원래 요청과 결과의 항목 수, Format, 크기를 비교해 어느 조건에서 달라졌는지 확인해 주십시오. |
-
-[해당 절부터 읽기](#d1-vendor-stream-limits)

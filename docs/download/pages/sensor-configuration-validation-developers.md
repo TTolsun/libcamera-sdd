@@ -1,20 +1,20 @@
-# Pipeline Handler의 Sensor Format 선택·적용과 실패 후 상태
+# Sensor Mode의 선택과 적용
 
 검토용 문서
 
-Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌려준 Format이 다를 수 있습니다. 선택 Function의 결과와 실제 장치에 적용된 값을 나누어 추적하면 차이가 생긴 지점을 찾을 수 있습니다.
+tryFormat() 시험이 성공한 Format을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
 
 <details open>
-<summary>이 문서의 용어: Pipeline Handler, Sensor, Format, EINVAL 외 36개</summary>
+<summary>이 문서의 용어: Format, Stream, SensorConfiguration, RkISP1 외 37개</summary>
 
-- **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
-- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **SensorConfiguration**: Application이 Sensor의 Bit Depth, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
-- **Flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. Sensor에 따라 Bayer 순서가 바뀔 수 있습니다.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 Object입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
+- **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
@@ -29,9 +29,10 @@ Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌
 - **HBLANK**: 한 줄에서 보이는 Pixel 뒤에 더해지는 수평 여백입니다.
 - **VBLANK**: 한 Frame에서 보이는 줄 뒤에 더해지는 수직 여백입니다.
 - **D-PHY**: 카메라와 칩 사이에서 영상 신호를 주고받는 물리 계층의 표준입니다. MIPI가 정한 여러 물리 계층 가운데 하나입니다.
-- **SensorConfiguration**: Application이 Sensor의 Bit Depth, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
 - **Media Bus Code**: Sensor와 Hardware 블록 사이에서 주고받는 데이터 Format을 나타내는 값입니다.
+- **Flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. Sensor에 따라 Bayer 순서가 바뀔 수 있습니다.
 - **subdev**: Sensor처럼 영상 장치를 구성하는 부품을 사용자 공간에서 개별로 제어하도록 드러낸 V4L2 장치입니다.
+- **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **Transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
 - **RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Video Node**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 Device Node입니다.
@@ -52,13 +53,11 @@ Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌
 
 </details>
 
-CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고릅니다. 하지만 CameraSensorRaw::applyConfiguration은 요청한 Bit Depth에 맞는 Format 중 폭과 높이가 요청과 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 크기를 계산할 때 현재 crop과 subsampling을 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
-
-**Sensor Format 후보가 없거나 Flip을 지원하지 않으면 어떻게 되나요?**
+Sensor Mode는 Sensor가 내보내는 영상의 크기와 Format 같은 조건이며, Application이 받으려는 Stream 크기와 다를 수 있습니다. Application이 SensorConfiguration을 지정하지 않으면 Handler가 Sensor Format을 골라 CameraSensor의 setFormat()에 넘깁니다. 지정한 경우의 처리는 Handler마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 Sensor Format을 setFormat()에 넘깁니다. 따라서 지정한 값이 반영되는지는 대상 Handler의 configure()에서 확인해 주십시오. 실제 Format은 마지막에 Kernel의 장치 Driver가 정하므로 반환값과 돌려받은 Format을 함께 확인해야 합니다. 선택은 Handler가, Sensor 제어는 CameraSensor가 맡아 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-architecture) · [Format 후보 유무에 따른 설정과 오류 분기](#d1-fig-developer-sensor-apply-configuration)
 
-[적용 Format과 현재 영역 및 Frame 간격의 대상 보드 대조](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-device-comparison)
+[Sensor 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html)
 
 ## Stream 요청에서 Sensor 설정까지의 담당 흐름
 

@@ -1,22 +1,24 @@
-# UVC Buffer 처리의 호출 순서와 단계별 실패 원인
+# Buffer 할당과 등록
 
 검토용 문서
 
-UVC 촬영을 멈출 때 Queue에 Buffer가 남아 있다면, 정지 과정에서 완료 처리 중 어떤 자원에 접근하는지 확인해야 합니다. Buffer를 내보내고 가져오는 단계부터 Index를 빌리고 반환하는 단계까지 상태를 따라가 보겠습니다.
+UVC 카메라에서 영상 한 장을 받는 동안 같은 Memory는 내보내기, 가져오기, 장치 Queue 등록을 차례로 거칩니다. Buffer를 만들었다는 사실만으로 장치가 그 Buffer를 채울 준비까지 마친 것은 아닙니다.
 
 <details open>
-<summary>이 문서의 용어: UVC, Buffer, DMA-BUF, USB 외 17개</summary>
+<summary>이 문서의 용어: UVC, FrameBufferAllocator, FrameBuffer, Request 외 19개</summary>
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
+- **FrameBufferAllocator**: Application이 다른 곳에서 Buffer를 구하기 어려울 때 카메라를 통해 Buffer를 만들 수 있는 선택적 할당기입니다.
+- **FrameBuffer**: FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 File Descriptor로 감싼 Object입니다. Buffer에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
-- **FrameBuffer**: FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-- **FrameBufferAllocator**: Application이 다른 곳에서 Buffer를 구하기 어려울 때 카메라를 통해 Buffer를 만들 수 있는 선택적 할당기입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
+- **DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
 - **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
 - **File Descriptor**: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
@@ -33,13 +35,11 @@ UVC 촬영을 멈출 때 Queue에 Buffer가 남아 있다면, 정지 과정에�
 
 </details>
 
-importBuffers는 기존 Cache가 있으면 Memory 방식을 바꾸기 전에 실패합니다. Buffer 개수 요청이 실패하면 Cache는 없지만 Memory 방식은 DMABUF로 남습니다. 두 실패를 구별하려면 반환값과 memoryType\_뿐 아니라 호출 전에 Cache가 있었는지, 어떤 실패가 기록됐는지도 확인해야 합니다.
-
-**UVC에서 `STREAMOFF`가 실패한 뒤 Buffer를 해제하면 어떤 상태가 남나요?**
+FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비하며, UVC에서는 장치가 만든 Memory를 함께 쓸 수 있는 DMA-BUF로 내보냅니다. 촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 장치 Queue에 등록합니다. 장치의 Buffer 번호인 Index마다 어떤 DMA-BUF가 연결되어 사용 중인지는 video 장치 Object의 Cache가 기록합니다. 완료된 Buffer는 dequeueBuffer()로 꺼내 imageBufferReady()를 거쳐 Request를 완료하며, 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
 
 [UVC의 한 Frame Request와 완료 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
 
-[실제 장치 인수에 필요한 Buffer 배치와 실패 기록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html#vendor-acceptance-values)
+[외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
 
 ## UVC 한 Frame의 Buffer 이동
 
@@ -60,7 +60,7 @@ video 장치 Object는 두 값을 기억합니다. `memoryType_`은 Buffer의 Me
 1. 할당기의 `allocate` Function이 Buffer를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 Buffer 관리를 비웁니다.
 2. UVC Handler의 `start` Function이 `importBuffers`로 Buffer를 가져옵니다. 성공하면 Memory 방식은 `DMABUF`가 되고 빈 Cache가 만들어집니다.
 3. 시작 Control 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. Handler의 `queueRequestDevice` Function이 Request에서 Buffer를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 Queue에 등록합니다.
+4. Handler의 `queueRequestDevice` Function이 Request에서 Buffer를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 Queue(Queue)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 Buffer를 꺼냅니다. Buffer가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
 6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 Buffer 관리를 해제합니다.
 

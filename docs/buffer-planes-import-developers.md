@@ -1,15 +1,13 @@
-# UVC Buffer 처리의 호출 순서와 단계별 실패 원인
+# Buffer 할당과 등록
 
-UVC 촬영을 멈출 때 Queue에 Buffer가 남아 있다면, 정지 과정에서 완료 처리 중 어떤 자원에 접근하는지 확인해야 합니다. Buffer를 내보내고 가져오는 단계부터 Index를 빌리고 반환하는 단계까지 상태를 따라가 보겠습니다.
+UVC 카메라에서 영상 한 장을 받는 동안 같은 Memory는 내보내기, 가져오기, 장치 Queue 등록을 차례로 거칩니다. Buffer를 만들었다는 사실만으로 장치가 그 Buffer를 채울 준비까지 마친 것은 아닙니다.
 
-importBuffers는 기존 Cache가 있으면 Memory 방식을 바꾸기 전에 실패합니다. Buffer 개수 요청이 실패하면 Cache는 없지만 Memory 방식은 DMABUF로 남습니다. 두 실패를 구별하려면 반환값과 memoryType_뿐 아니라 호출 전에 Cache가 있었는지, 어떤 실패가 기록됐는지도 확인해야 합니다.
-
-**UVC에서 `STREAMOFF`가 실패한 뒤 Buffer를 해제하면 어떤 상태가 남나요?**
+FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비하며, UVC에서는 장치가 만든 Memory를 함께 쓸 수 있는 DMA-BUF로 내보냅니다. 촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 장치 Queue에 등록합니다. 장치의 Buffer 번호인 Index마다 어떤 DMA-BUF가 연결되어 사용 중인지는 video 장치 Object의 Cache가 기록합니다. 완료된 Buffer는 dequeueBuffer()로 꺼내 imageBufferReady()를 거쳐 Request를 완료하며, 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
 
 [UVC의 한 Frame Request와 완료 · Pipeline Handler](index.md#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#fig-dev-streamoff-state)
 {: .chapter-route}
 
-[실제 장치 인수에 필요한 Buffer 배치와 실패 기록](buffer-planes-import-vendors.md#vendor-acceptance-values)
+[외부 Buffer와 Fence](buffer-planes-import-vendors.md)
 
 ## UVC 한 Frame의 Buffer 이동 {#dev-uvc-one-frame}
 
@@ -30,7 +28,7 @@ video 장치 Object는 두 값을 기억합니다. `memoryType_`은 Buffer의 Me
 1. 할당기의 `allocate` Function이 Buffer를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 Buffer 관리를 비웁니다.
 2. UVC Handler의 `start` Function이 `importBuffers`로 Buffer를 가져옵니다. 성공하면 Memory 방식은 `DMABUF`가 되고 빈 Cache가 만들어집니다.
 3. 시작 Control 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. Handler의 `queueRequestDevice` Function이 Request에서 Buffer를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 Queue에 등록합니다.
+4. Handler의 `queueRequestDevice` Function이 Request에서 Buffer를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 Queue(Queue)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 Buffer를 꺼냅니다. Buffer가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
 6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 Buffer 관리를 해제합니다.
 

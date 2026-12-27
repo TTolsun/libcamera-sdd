@@ -1,15 +1,13 @@
-# Pipeline Handler의 Sensor Format 선택·적용과 실패 후 상태
+# Sensor Mode의 선택과 적용
 
-Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌려준 Format이 다를 수 있습니다. 선택 Function의 결과와 실제 장치에 적용된 값을 나누어 추적하면 차이가 생긴 지점을 찾을 수 있습니다.
+tryFormat() 시험이 성공한 Format을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
 
-CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고릅니다. 하지만 CameraSensorRaw::applyConfiguration은 요청한 Bit Depth에 맞는 Format 중 폭과 높이가 요청과 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 크기를 계산할 때 현재 crop과 subsampling을 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
-
-**Sensor Format 후보가 없거나 Flip을 지원하지 않으면 어떻게 되나요?**
+Sensor Mode는 Sensor가 내보내는 영상의 크기와 Format 같은 조건이며, Application이 받으려는 Stream 크기와 다를 수 있습니다. Application이 SensorConfiguration을 지정하지 않으면 Handler가 Sensor Format을 골라 CameraSensor의 setFormat()에 넘깁니다. 지정한 경우의 처리는 Handler마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 Sensor Format을 setFormat()에 넘깁니다. 따라서 지정한 값이 반영되는지는 대상 Handler의 configure()에서 확인해 주십시오. 실제 Format은 마지막에 Kernel의 장치 Driver가 정하므로 반환값과 돌려받은 Format을 함께 확인해야 합니다. 선택은 Handler가, Sensor 제어는 CameraSensor가 맡아 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [Format 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
 {: .chapter-route}
 
-[적용 Format과 현재 영역 및 Frame 간격의 대상 보드 대조](sensor-configuration-validation-vendors.md#vendor-device-comparison)
+[Sensor 연결과 튜닝](sensor-configuration-validation-vendors.md)
 
 ## Stream 요청에서 Sensor 설정까지의 담당 흐름 {#developer-sensor-format-overview}
 

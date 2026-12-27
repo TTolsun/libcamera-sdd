@@ -1,21 +1,22 @@
-# 카메라 알림·열기·제거의 실행 흐름과 실패 조건
+# 연결 알림과 카메라 사용권
 
 검토용 문서
 
-외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록에 카메라가 등록돼 있는지, Callback이 있는지에 따라 같은 분리도 서로 다른 결과로 이어집니다.
+Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 이어지는 열기까지 성공했다고 볼 수는 없습니다. 분리할 때도 목록에서 사라지는 시점과 카메라 Object가 사라지는 시점은 다를 수 있습니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, CameraManager, HAL, Android Framework 외 13개</summary>
+<summary>이 문서의 용어: PRESENT, Callback, NOT_PRESENT, HAL 외 14개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
-- **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+- **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
+- **Callback**: 상태가 바뀌었을 때 호출하도록 미리 등록하는 Function입니다.
+- **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
 - **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Android Framework**: Android에서 Application과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
@@ -29,13 +30,11 @@
 
 </details>
 
-CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바로 반환합니다. 등록된 외장 카메라가 있고 Callback이 없으면 null Pointer를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 한편 CameraManager::Private::removeCamera가 카메라를 목록에서 지워도 Application의 Camera 참조는 남을 수 있습니다. 따라서 목록에서 제거됐다는 사실만으로 Object의 수명이 끝났다고 판단하면 안 됩니다.
-
-**Callback 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
+Android Adapter에서는 CameraHalManager::cameraAdded()부터 읽어 보시면 됩니다. 이 Function은 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣으며, 등록된 Callback이 있을 때 존재를 뜻하는 PRESENT를 알립니다. 실제 열기는 CameraHalManager::open()을 거쳐 CameraDevice::open()이 처리하므로, 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다. 제거는 cameraRemoved()가 맡으며, 현재 코드는 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. Application이 Camera 참조를 가지고 있으면 Camera Object는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다. PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
 [Application에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#d1-fig-dev-removal-branches)
 
-[연결부터 재연결까지의 제품 시험 기록과 출시 전 확인 조건](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html#vendor-first-checks)
+[Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html)
 
 ## libcamera와 Android 사이의 Object별 책임
 

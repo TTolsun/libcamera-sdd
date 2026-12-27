@@ -1,15 +1,13 @@
-# addBuffer의 조건부 이동과 Fence 처리 흐름
+# Fence 대기와 회수
 
-같은 Buffer를 다시 등록했는데 Fence가 남아 있어 Request가 거절되는 상황을 살펴봅니다. Fence는 앞선 작업이 끝났음을 알리는 준비 신호입니다. 등록 결과에 따라 호출자와 Buffer 중 한쪽이 Fence를 정리할 책임을 집니다.
+완료된 Buffer를 다시 등록하려는데 이전 Fence가 남아 있어 addBuffer()가 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 지금 누가 소유하는지 알아야 안전하게 정리할 수 있습니다.
 
-Request::addBuffer()가 기존 Fence를 발견해 -EEXIST를 반환하면 새로 전달한 이름 있는 Fence는 호출자에게 남습니다. 검사를 통과하고 유효한 Fence를 넘기면 Fence는 Buffer로 이동합니다. 실패했을 때 Fence가 이동했는지 확인하지 않으면 호출자가 남은 Fence를 정리하지 못해 File Descriptor가 누출될 수 있습니다.
-
-**Fence 대기가 만료되면 Request는 언제 취소 상태로 확정되나요?**
+Request::addBuffer()는 검사를 통과하고 Fence가 유효할 때 그 소유권을 FrameBuffer로 옮기며, -EEXIST로 거절하면 새로 전달한 Fence는 호출자에게 남습니다. PipelineHandler::queueRequest()는 Request를 Queue에 넣고 prepare()를 호출해 Fence를 감시합니다. 신호가 오면 Library가 Fence를 닫고 준비된 Request를 순서에 따라 장치에 제출하며, 대기가 만료된 Request는 장치에 보내지 않고 취소합니다. 만료나 취소 뒤 Buffer에 남은 Fence는 releaseFence()로 회수하고 앞선 Buffer 사용이 끝났는지 확인해야 합니다.
 
 [설정과 Request Object의 참조와 수명 · Request](index.md#fig-objects) · [신호와 만료의 완료 경로](#fig-dev-signal-cancel)
 {: .chapter-route}
 
-[Request 완료 뒤 남은 Fence의 회수와 안전 확인](fence-ownership-vendors.md#vendor-recovery)
+[외부 Buffer와 Fence](buffer-planes-import-vendors.md)
 
 ## Fence를 둘러싼 Object와 정상 흐름 {#dev-overview}
 
@@ -280,6 +278,6 @@ Fence를 붙이는 코드는 Request를 다시 Queue에 넣는 `requestRequeue()
 | 처음 열 코드 | `notifierActivated()`에서 Fence를 닫고 감시자를 지우는 순서를 먼저 확인한 다음, `FenceTest`의 Fence 부착 조건을 살펴봅니다. |
 | 변경 예시 | 신호 처리를 바꾸기 전에 시험이 Fence 부착 분기에 도달하도록 조건을 고치고, `addBuffer()`와 `queueRequest()`의 반환값 및 완료 횟수를 확인하는 단언을 추가합니다. |
 | 영향 범위 | 마지막 신호를 판단하는 방식을 바꾸면 타이머 해제와 `prepared` Signal의 시점이 달라져, Queue에서 뒤에 있는 Request의 처리에도 영향을 줄 수 있습니다. |
-| 회귀 시험 | 두 Buffer 중 하나의 Fence에만 신호를 보내는 시험을 추가해 보세요. Request가 `RequestCancelled`가 되고, 완료 뒤 `releaseFence()`가 신호를 받은 Buffer에서는 null을, 다른 Buffer에서는 남은 Fence를 반환하는지 확인합니다. |
+| 회귀 시험 | 두 Buffer 중 하나의 Fence만 신호하는 시험을 추가해, 요청이 `RequestCancelled`가 되고 완료 뒤 `releaseFence()`가 신호된 Buffer에서는 null, 다른 Buffer에서는 남은 Fence를 반환하는지 확인하기를 제안합니다. |
 
 [해당 절부터 읽기](#dev-fence-test)
