@@ -137,4 +137,4 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 [직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#validity)
 
-[파일과 풀 상태](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)
+[파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

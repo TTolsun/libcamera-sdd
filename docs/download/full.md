@@ -421,7 +421,7 @@ cam -l
 - [Request 제출과 완료](#doc-19) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
 - [Request 취소와 재사용](#doc-20) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
 - [재설정 실패](#doc-21) — 설정 적용이 실패한 뒤 내부 검사 통과와 Object 유효성을 구분합니다.
-- [파일과 풀 상태](#doc-22) — 파일 Object, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
+- [파일별 제어 권한과 공유 풀](#doc-22) — 파일 Object, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
 
 ## 기준 버전과 확인 한계
 
@@ -3109,7 +3109,7 @@ REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다
 | Buffer 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | Mapping이나 실행 상태가 남으면 EBUSY |
 | Resolution 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 Mapping과 실행 상태를 대신 막아 주지 않음 |
 
-[Application 지원 기능과 연결 경로](#d1-key-features) · [파일과 풀 상태](#doc-22)
+[Application 지원 기능과 연결 경로](#d1-key-features) · [파일별 제어 권한과 공유 풀](#doc-22)
 
 <a id="doc-11"></a>
 
@@ -7106,7 +7106,7 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 
 [Queue 검사 순서와 Index 반환](#d17-dev-queue-index) · [Fence 회수와 Request 재사용](#d18-dev-release-reuse) · [UVC Buffer 등록과 오류 전파](#d19-uvc) · [중지 직후의 회수 누락 판정](#d8-stop)
 
-[파일과 풀 상태](#doc-22)
+[파일별 제어 권한과 공유 풀](#doc-22)
 
 <a id="doc-21"></a>
 
@@ -7251,7 +7251,7 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 [직접 추가한 설정의 검증과 configure 재검증](#d14-dev-configure-revalidation) · [구성 실패 후의 잔존 설정](#d16-dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](#d19-queue) · [즉시 거절과 접수 후 취소의 재제출 실패](#d20-resubmit-failure) · [Request 재개를 허용하는 시점](#d8-validity)
 
-[파일과 풀 상태](#doc-22)
+[파일별 제어 권한과 공유 풀](#doc-22)
 
 <a id="doc-22"></a>
 

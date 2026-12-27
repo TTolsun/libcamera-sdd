@@ -112,4 +112,4 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 
 [Queue 검사 순서와 Index 반환](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html#dev-queue-index) · [Fence 회수와 Request 재사용](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#uvc) · [중지 직후의 회수 누락 판정](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#stop)
 
-[파일과 풀 상태](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)
+[파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

@@ -378,7 +378,7 @@ cam -l
 - [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
 - [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
 - [재설정 실패](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) — 설정 적용이 실패한 뒤 내부 검사 통과와 Object 유효성을 구분합니다.
-- [파일과 풀 상태](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) — 파일 Object, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
+- [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) — 파일 Object, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
 
 ## 기준 버전과 확인 한계
 

@@ -123,4 +123,4 @@ Do not determine the cause from a single error code, but check the compatibility
 | Buffer release with count 0 | Request after STREAMOFF and every munmap | EBUSY while mappings or running state remain |
 | Resolution change and reconfiguration | Call STREAMOFF, every munmap, REQBUFS with count 0, S_FMT, and a new REQBUFS in that order | S_FMT and REQBUFS with count above 0 do not guard against mappings or running state for you |
 
-[Application features and integration paths](https://ttolsun.github.io/libcamera-sdd/en/index.html#key-features) · [Files and Pool State](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)
+[Application features and integration paths](https://ttolsun.github.io/libcamera-sdd/en/index.html#key-features) · [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)

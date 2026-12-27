@@ -646,7 +646,7 @@ If you are new to the project, we recommend following a single Frame. Start with
 - [Request submission and completion](#doc-19) — Distinguish Request acceptance from completion and understand the order of completion notifications.
 - [Request cancellation and reuse](#doc-20) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
 - [Reconfiguration failure](#doc-21) — Distinguish passing internal checks from Object validity after applying a configuration fails.
-- [Files and Pool State](#doc-22) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
+- [Per-file control and shared pool](#doc-22) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
 
 ## Source version and verification limits
 
@@ -3865,7 +3865,7 @@ Do not determine the cause from a single error code, but check the compatibility
 | Buffer release with count 0 | Request after STREAMOFF and every munmap | EBUSY while mappings or running state remain |
 | Resolution change and reconfiguration | Call STREAMOFF, every munmap, REQBUFS with count 0, S_FMT, and a new REQBUFS in that order | S_FMT and REQBUFS with count above 0 do not guard against mappings or running state for you |
 
-[Application features and integration paths](#d1-key-features) · [Files and Pool State](#doc-22)
+[Application features and integration paths](#d1-key-features) · [Per-file control and shared pool](#doc-22)
 
 <a id="doc-11"></a>
 
@@ -9103,7 +9103,7 @@ UVC stop failure is not covered by success path testing, so keep it as an error 
 
 [Queue check order and index return](#d17-dev-queue-index) · [Fence retrieval and request reuse](#d18-dev-release-reuse) · [UVC buffer registration and error propagation](#d19-uvc) · [Judging missed reclaim right after stop](#d8-stop)
 
-[Files and Pool State](#doc-22)
+[Per-file control and shared pool](#doc-22)
 
 <a id="doc-21"></a>
 
@@ -9290,7 +9290,7 @@ When making changes, use the flow that builds Buffer and Request objects with st
 
 [Validation of added configurations and configure rechecks](#d14-dev-configure-revalidation) · [Settings left after configuration failure](#d16-dev-state-after-configure-failure) · [Head request preparation and submission queues](#d19-queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](#d20-resubmit-failure) · [Point at which request resumption is allowed](#d8-validity)
 
-[Files and Pool State](#doc-22)
+[Per-file control and shared pool](#doc-22)
 
 <a id="doc-22"></a>
 

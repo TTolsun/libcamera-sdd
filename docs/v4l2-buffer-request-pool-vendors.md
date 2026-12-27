@@ -63,4 +63,4 @@ REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다
 | Buffer 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | Mapping이나 실행 상태가 남으면 EBUSY |
 | Resolution 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 Mapping과 실행 상태를 대신 막아 주지 않음 |
 
-[Application 지원 기능과 연결 경로](index.md#key-features) · [파일과 풀 상태](v4l2-buffer-request-pool-developers.md)
+[Application 지원 기능과 연결 경로](index.md#key-features) · [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)
