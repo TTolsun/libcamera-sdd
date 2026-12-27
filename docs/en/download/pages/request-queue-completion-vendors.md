@@ -9,7 +9,7 @@ In a capture test, several requests may be accepted even though the required num
 <details open>
 <summary>Terms in this document: buffer, UVC, Request, FrameMetadata, and 4 more</summary>
 
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **FrameMetadata**: Information that holds the completion status, sequence number, timestamp, and bytes used per plane.

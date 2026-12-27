@@ -1,45 +1,45 @@
-# 새 보드 센서 도입의 지원 조건과 설정 실패 점검
+# 새 보드 Sensor 도입의 지원 조건과 설정 실패 점검
 
-새 보드에서 센서 영상이 나오더라도 원하는 화각과 프레임 간격까지 확보된 것은 아닙니다. 도입을 결정하기 전에 드라이버와 센서별 자료를 확인하고 대상 보드에서 요구한 모드를 시험해야 합니다.
+새 보드에서 Sensor 영상이 나오더라도 원하는 Field of view와 Frame 간격까지 확보된 것은 아닙니다. 도입을 결정하기 전에 Driver와 Sensor별 자료를 확인하고 대상 보드에서 요구한 Mode를 시험해야 합니다.
 
-같은 출력 크기라도 실제 읽어낸 영역이 다르면 화각이 달라질 수 있습니다. binning과 skipping은 화각을 유지하면서 크기를 줄입니다. 현재 센서 설정 적용 구현은 crop과 축소를 크기 계산에 반영하지 않으므로 요청값이 적용되었다고 가정하지 말고 대상 보드의 실제 영역을 확인합니다. 현재 여백과 화소 속도로 계산한 프레임 시간도 실측 간격과 비교해 도입 조건을 판단합니다.
+같은 출력 크기라도 실제 읽어낸 영역이 다르면 Field of view가 달라질 수 있습니다. binning과 skipping은 Field of view를 유지하면서 크기를 줄입니다. 현재 Sensor 설정 적용 구현은 crop과 축소를 크기 계산에 반영하지 않으므로 요청값이 적용되었다고 가정하지 말고 대상 보드의 실제 영역을 확인합니다. 현재 여백과 Pixel 속도로 계산한 Frame 시간도 실측 간격과 비교해 도입 조건을 판단합니다.
 
-**계산한 프레임 간격과 실측값이 다르면 무엇을 확인하나요?**
+**계산한 Frame 간격과 실측값이 다르면 무엇을 확인하나요?**
 
-[카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [요청 기록부터 프레임 간격 실측까지](#fig-vendor-device-comparison)
+[카메라 발견부터 촬영 시작까지 · 설정 적용](index.md#fig-discovery) · [요청 기록부터 Frame 간격 실측까지](#fig-vendor-device-comparison)
 {: .chapter-route}
 
-[형식 시험과 적용 사이의 반전 설정 실패 및 적용 후 반환 형식](sensor-configuration-validation-developers.md#developer-try-versus-set-format)
+[Format 시험과 적용 사이의 반전 설정 실패 및 적용 후 반환 Format](sensor-configuration-validation-developers.md#developer-try-versus-set-format)
 
-## 센서 도입 판단의 준비 항목과 점검 순서 {#vendor-overview}
+## Sensor 도입 판단의 준비 항목과 점검 순서 {#vendor-overview}
 
 이 절에서는 도입 판단에 필요한 준비 항목, 항목 사이의 관계, 확인 순서를 설명합니다.
 
-센서를 사용하려면 하드웨어를 움직이는 커널 드라이버가 필요합니다. libcamera가 드라이버에서 영상의 크기와 데이터 표현 방식인 형식과 설정 항목인 control을 읽을 수 있는지 확인합니다. 센서 영역 정보는 드라이버의 Selection API 지원 여부도 확인합니다.
+Sensor를 사용하려면 Hardware를 움직이는 Kernel Driver가 필요합니다. libcamera가 Driver에서 영상의 크기와 데이터 표현 방식인 Format과 설정 항목인 control을 읽을 수 있는지 확인합니다. Sensor 영역 정보는 Driver의 Selection API 지원 여부도 확인합니다.
 
-드라이버가 준비되어도 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, 센서마다 다른 설정값을 해석합니다.
+Driver가 준비되어도 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, Sensor마다 다른 설정값을 해석합니다.
 
-둘째는 영상 처리를 조정하는 값을 담은 tuning 파일입니다. tuning 파일은 플랫폼별로 확인합니다. 플랫폼은 칩과 보드, 그 위의 드라이버를 묶어 가리키는 말입니다.
+둘째는 영상 처리를 조정하는 값을 담은 tuning 파일입니다. tuning 파일은 Platform별로 확인합니다. Platform은 칩과 보드, 그 위의 Driver를 묶어 가리키는 말입니다.
 
-마지막으로 센서 모드를 확인합니다. 센서 모드는 센서가 어느 영역을 읽고 어떤 크기와 방식으로 영상을 내보낼지 정해지는 동작 조합입니다.
+마지막으로 Sensor Mode를 확인합니다. Sensor Mode는 Sensor가 어느 영역을 읽고 어떤 크기와 방식으로 영상을 내보낼지 정해지는 동작 조합입니다.
 
-센서 모드에서 확인할 것은 필요한 해상도와 프레임률이 나오는지입니다. 해상도는 영상의 가로와 세로 화소 수이고, 화소는 영상을 이루는 점 하나입니다. 프레임률은 1초에 내보내는 영상 장수입니다.
+Sensor Mode에서 확인할 것은 필요한 Resolution과 Frame Rate가 나오는지입니다. Resolution은 영상의 가로와 세로 Pixel 수이고, Pixel은 영상을 이루는 점 하나입니다. Frame Rate는 1초에 내보내는 영상 장수입니다.
 
 점검 순서는 다음과 같습니다.
 
-1. 센서와 보드의 물리적 연결을 확인합니다.
-2. 커널 드라이버가 제공하는 control과 영역 정보를 확인합니다.
-3. 센서별 helper를 확인합니다.
-4. 대상 플랫폼용 tuning 파일을 확인합니다.
-5. 필요한 해상도와 프레임률을 확인합니다.
+1. Sensor와 보드의 물리적 연결을 확인합니다.
+2. Kernel Driver가 제공하는 control과 영역 정보를 확인합니다.
+3. Sensor별 helper를 확인합니다.
+4. 대상 Platform용 tuning 파일을 확인합니다.
+5. 필요한 Resolution과 Frame Rate를 확인합니다.
 
-## 지원 센서 목록의 보장 범위 {#vendor-supported-sensor-list}
+## 지원 Sensor 목록의 보장 범위 {#vendor-supported-sensor-list}
 
-이 절에서는 지원 목록에 센서 이름이 있을 때 판단할 수 있는 범위를 설명합니다.
+이 절에서는 지원 목록에 Sensor 이름이 있을 때 판단할 수 있는 범위를 설명합니다.
 
-지원 목록은 libcamera가 지원하는 센서를 제조사와 모델별로 적은 것입니다. 특정 보드에서 통합한 결과를 적은 목록은 아닙니다.
+지원 목록은 libcamera가 지원하는 Sensor를 제조사와 모델별로 적은 것입니다. 특정 보드에서 통합한 결과를 적은 목록은 아닙니다.
 
-아래 표에서는 왼쪽 열에서 제조사를 찾고, 오른쪽 열에서 도입하려는 센서의 모델 이름을 찾습니다.
+아래 표에서는 왼쪽 열에서 제조사를 찾고, 오른쪽 열에서 도입하려는 Sensor의 모델 이름을 찾습니다.
 
 | 제조사 | 목록에 있는 모델 |
 | --- | --- |
@@ -49,31 +49,31 @@
 | ST-Microelectronics | `VD56G3` |
 | Galaxy Core | `GC05A2`, `GC08A3` |
 
-공식 설명에 따르면 물리적 연결이 올바르게 처리되면 지원 플랫폼에서 사용할 수 있습니다. 다만 통합 작업이 필요할 수 있다는 설명도 함께 있습니다.
+공식 설명에 따르면 물리적 연결이 올바르게 처리되면 지원 Platform에서 사용할 수 있습니다. 다만 통합 작업이 필요할 수 있다는 설명도 함께 있습니다.
 
 따라서 목록에 이름이 있어도 다음 세 가지는 알 수 없습니다.
 
-- 원하는 센서 모드
+- 원하는 Sensor Mode
 - 화질을 조정하는 tuning의 상태
-- 대상 플랫폼에서 검증했는지 여부
+- 대상 Platform에서 검증했는지 여부
 
 목록에서 이름을 찾았더라도 앞의 다섯 가지 점검 항목을 각각 확인하시기 바랍니다.
 
-목록에 없는 센서도 Linux 커널이 지원하면 확장할 수 있다고 안내되어 있습니다. 이때 필요한 작업량은 따로 확인해야 합니다.
+목록에 없는 Sensor도 Linux Kernel이 지원하면 확장할 수 있다고 안내되어 있습니다. 이때 필요한 작업량은 따로 확인해야 합니다.
 
-## 드라이버 정보 부족과 센서 초기화 실패 {#vendor-driver-requirements}
+## Driver 정보 부족과 Sensor 초기화 실패 {#vendor-driver-requirements}
 
-이 절에서는 드라이버가 libcamera의 센서 초기화에 필요한 정보를 제공하는지 판단하는 방법을 설명합니다. 다른 프로그램에서 영상이 나온 드라이버라도 안심할 수 없습니다. libcamera는 형식 외의 정보를 더 읽어야 하기 때문입니다.
+이 절에서는 Driver가 libcamera의 Sensor 초기화에 필요한 정보를 제공하는지 판단하는 방법을 설명합니다. 다른 프로그램에서 영상이 나온 Driver라도 안심할 수 없습니다. libcamera는 Format 외의 정보를 더 읽어야 하기 때문입니다.
 
-필요한 정보에는 노출과 게인이 있습니다. 노출은 센서가 빛을 받는 시간에 관한 설정입니다. 게인은 센서 신호를 키우는 배율에 관한 설정입니다.
+필요한 정보에는 노출과 게인이 있습니다. 노출은 Sensor가 빛을 받는 시간에 관한 설정입니다. 게인은 Sensor 신호를 키우는 배율에 관한 설정입니다.
 
-출력 타이밍에 관한 정보도 필요합니다. 수평 여백은 한 줄에서 보이는 화소 뒤에 더해지는 길이입니다. 수직 여백은 한 장에서 보이는 줄 뒤에 더해지는 줄 수입니다. 화소 속도는 타이밍 계산에 쓰는 초당 화소 수입니다.
+출력 타이밍에 관한 정보도 필요합니다. 수평 여백은 한 줄에서 보이는 Pixel 뒤에 더해지는 길이입니다. 수직 여백은 한 장에서 보이는 줄 뒤에 더해지는 줄 수입니다. Pixel 속도는 타이밍 계산에 쓰는 초당 Pixel 수입니다.
 
 배치 정보는 카메라가 기기의 어디에 놓였는지 알리는 값입니다.
 
-영역 정보에서 pixel array는 센서에 놓인 전체 화소의 격자를 뜻합니다. crop 영역은 그 격자에서 잘라 사용하는 사각형 범위입니다.
+영역 정보에서 pixel array는 Sensor에 놓인 전체 Pixel의 격자를 뜻합니다. crop 영역은 그 격자에서 잘라 사용하는 사각형 범위입니다.
 
-RAW는 영상 처리 장치를 거치기 전의 센서 데이터입니다. RAW 센서를 다루는 구현은 `CameraSensorRaw`이며, 아래 여섯 control을 필수로 검사합니다. 표의 왼쪽 열은 control의 이름이고, 오른쪽 열은 그 control의 쓰임입니다.
+RAW는 영상 처리 장치를 거치기 전의 Sensor 데이터입니다. RAW Sensor를 다루는 구현은 `CameraSensorRaw`이며, 아래 여섯 control을 필수로 검사합니다. 표의 왼쪽 열은 control의 이름이고, 오른쪽 열은 그 control의 쓰임입니다.
 
 | control | 쓰임 |
 | --- | --- |
@@ -81,16 +81,16 @@ RAW는 영상 처리 장치를 거치기 전의 센서 데이터입니다. RAW �
 | `V4L2_CID_EXPOSURE` | 노출 |
 | `V4L2_CID_HBLANK` | 수평 여백 |
 | `V4L2_CID_VBLANK` | 수직 여백 |
-| `V4L2_CID_PIXEL_RATE` | 화소 속도 |
+| `V4L2_CID_PIXEL_RATE` | Pixel 속도 |
 | `V4L2_CID_CAMERA_ORIENTATION` | 카메라의 배치 정보 |
 
 정상이라면 `CameraSensorRaw`는 기본 crop 영역과 현재 crop 영역을 읽습니다. 그리고 여섯 control을 모두 확인한 뒤 다음 초기화를 진행합니다.
 
-control이 하나라도 없으면 오류를 반환합니다. 이때 커널 드라이버를 수정해야 한다는 안내가 로그에 남습니다. 로그는 프로그램이 남기는 동작 기록입니다. 두 crop 영역 중 하나를 읽지 못해도 초기화는 실패합니다.
+control이 하나라도 없으면 오류를 반환합니다. 이때 Kernel Driver를 수정해야 한다는 안내가 로그에 남습니다. 로그는 프로그램이 남기는 동작 기록입니다. 두 crop 영역 중 하나를 읽지 못해도 초기화는 실패합니다.
 
-### RAW 센서의 영역 조회와 필수 control 검사 {#fig-vendor-driver-requirements}
+### RAW Sensor의 영역 조회와 필수 control 검사 {#fig-vendor-driver-requirements}
 
-영역 조회나 필수 control 검사에서 실패하면 센서 초기화가 진행되지 않습니다.
+영역 조회나 필수 control 검사에서 실패하면 Sensor 초기화가 진행되지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -105,118 +105,118 @@ flowchart TB
   v2 -->|"하나라도 없음"| v5
 ~~~
 
-드라이버 공급자에게 다음을 확인하시기 바랍니다.
+Driver 공급자에게 다음을 확인하시기 바랍니다.
 
-- 어느 센서 구현 경로를 사용하는지
+- 어느 Sensor 구현 경로를 사용하는지
 - 여섯 control과 영역 조회를 지원하는지
 - 노출 값의 단위가 무엇인지
 
-노출 값의 단위는 image line, 곧 영상의 줄 수여야 합니다. 이를 지키지 않는 드라이버는 잘못된 결과를 냅니다. 위의 검사는 control이 있는지만 보고 단위는 판별하지 않습니다. 따라서 검사를 통과했다고 값이 올바른 것은 아닙니다.
+노출 값의 단위는 image line, 곧 영상의 줄 수여야 합니다. 이를 지키지 않는 Driver는 잘못된 결과를 냅니다. 위의 검사는 control이 있는지만 보고 단위는 판별하지 않습니다. 따라서 검사를 통과했다고 값이 올바른 것은 아닙니다.
 
 영상의 상하좌우 반전이 필요하면 확인할 것이 더 있습니다. 반전 control에 값을 쓸 수 있어야 합니다.
 
-RAW 센서에서 색 화소가 배열되는 순서는 Bayer 배열이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 드라이버가 그 변화를 올바르게 알려야 합니다.
+RAW Sensor에서 색 Pixel이 배열되는 순서는 Bayer 배열이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 Driver가 그 변화를 올바르게 알려야 합니다.
 
-문서와 구현 사이에는 차이가 있습니다. 드라이버 요구사항 문서는 `V4L2_CID_CAMERA_ORIENTATION`과 Selection API를 선택 요구사항으로 분류합니다. Selection API는 crop 같은 사각형 범위를 조회하거나 지정하는 접점입니다. 그러나 `CameraSensorRaw`는 위와 같이 문서보다 엄격하게 검사합니다.
+문서와 구현 사이에는 차이가 있습니다. Driver 요구사항 문서는 `V4L2_CID_CAMERA_ORIENTATION`과 Selection API를 선택 요구사항으로 분류합니다. Selection API는 crop 같은 사각형 범위를 조회하거나 지정하는 접점입니다. 그러나 `CameraSensorRaw`는 위와 같이 문서보다 엄격하게 검사합니다.
 
-센서 구현에는 `CameraSensorLegacy`라는 다른 종류도 있습니다. 이 구현은 드라이버에 배치 정보가 없으면 경고를 남기고 오류 값을 설정합니다. 영역을 읽지 못하면 기본값으로 대신합니다.
+Sensor 구현에는 `CameraSensorLegacy`라는 다른 종류도 있습니다. 이 구현은 Driver에 배치 정보가 없으면 경고를 남기고 오류 값을 설정합니다. 영역을 읽지 못하면 기본값으로 대신합니다.
 
-## 센서별 게인 변환과 플랫폼별 화질 조정 {#vendor-helper-tuning}
+## Sensor별 게인 변환과 Platform별 화질 조정 {#vendor-helper-tuning}
 
 이 절에서는 필수 control 외에 밝기와 화질을 위해 준비할 항목을 설명합니다. control이 있는 것, 값을 올바르게 해석하는 것, 화질을 조정하는 것은 서로 다른 준비 항목입니다.
 
-아날로그 게인의 control 값은 gain code라고 하며, 센서마다 단위가 다릅니다. 예를 들어 code가 100이라고 해서 게인이 100배라는 뜻은 아닙니다.
+아날로그 게인의 control 값은 gain code라고 하며, Sensor마다 단위가 다릅니다. 예를 들어 code가 100이라고 해서 게인이 100배라는 뜻은 아닙니다.
 
-code와 실제 배율을 서로 변환하려면 센서별 helper가 필요합니다. 코드에서 이 구성 요소의 이름은 `CameraSensorHelper`입니다.
+code와 실제 배율을 서로 변환하려면 Sensor별 helper가 필요합니다. 코드에서 이 구성 요소의 이름은 `CameraSensorHelper`입니다.
 
-tuning 파일은 플랫폼의 영상 처리에 맞춰 따로 확인해야 합니다. 한 플랫폼에서 쓰는 파일이 있다고 해서 다른 플랫폼의 준비가 끝난 것은 아닙니다.
+tuning 파일은 Platform의 영상 처리에 맞춰 따로 확인해야 합니다. 한 Platform에서 쓰는 파일이 있다고 해서 다른 Platform의 준비가 끝난 것은 아닙니다.
 
 아래 표의 왼쪽 열은 점검할 항목이고, 오른쪽 열은 공급자에게 요청할 자료입니다.
 
 | 점검 항목 | 공급자에게 요청할 확인 자료 |
 | --- | --- |
-| helper | 해당 센서 모델의 등록 여부와 게인 변환 규칙 |
-| tuning | 대상 플랫폼과 센서 모델에 맞는 파일 |
-| 화질 | 대상 조명과 모드에서 평가한 결과 |
+| helper | 해당 Sensor 모델의 등록 여부와 게인 변환 규칙 |
+| tuning | 대상 Platform과 Sensor 모델에 맞는 파일 |
+| 화질 | 대상 조명과 Mode에서 평가한 결과 |
 
-helper와 tuning 파일은 사용할 libcamera 버전에서 센서 모델 이름으로 확인하시기 바랍니다. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
+helper와 tuning 파일은 사용할 libcamera 버전에서 Sensor 모델 이름으로 확인하시기 바랍니다. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
 
-## 센서 모드 요청의 반영 범위 {#vendor-sensor-mode-request}
+## Sensor Mode 요청의 반영 범위 {#vendor-sensor-mode-request}
 
-이 절에서는 요청한 센서 모드가 그대로 선택된다고 볼 수 있는지 설명합니다.
+이 절에서는 요청한 Sensor Mode가 그대로 선택된다고 볼 수 있는지 설명합니다.
 
-애플리케이션은 `SensorConfiguration`이라는 설정 묶음에 센서 모드의 조건을 적을 수 있습니다. 이는 센서를 잘 아는 애플리케이션을 위한 방법입니다. 적을 수 있는 항목은 다음과 같습니다.
+Application은 `SensorConfiguration`이라는 설정 묶음에 Sensor Mode의 조건을 적을 수 있습니다. 이는 Sensor를 잘 아는 Application을 위한 방법입니다. 적을 수 있는 항목은 다음과 같습니다.
 
-- bit depth: 화소 값 하나를 나타내는 비트 수입니다.
-- analog crop: 센서의 화소 중에서 읽어 낼 부분을 고르는 것입니다.
-- binning: 같은 색의 인접 화소 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
-- skipping: 인접한 일부 화소를 읽지 않고 건너뛰어 크기를 줄이는 방식입니다.
-- 출력 크기: 센서가 내보내는 영상의 가로와 세로 크기입니다.
+- bit depth: Pixel 값 하나를 나타내는 비트 수입니다.
+- analog crop: Sensor의 Pixel 중에서 읽어 낼 부분을 고르는 것입니다.
+- binning: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- skipping: 인접한 일부 Pixel을 읽지 않고 건너뛰어 크기를 줄이는 방식입니다.
+- 출력 크기: Sensor가 내보내는 영상의 가로와 세로 크기입니다.
 
 적은 항목이 모두 실제 선택에 쓰이는 것은 아닙니다. 먼저 `SensorConfiguration`의 `isValid`가 기본 검사를 합니다. 이 검사는 bit depth, binning 계수, skipping 증분이 0이 아닌지와 출력 크기가 비어 있지 않은지를 봅니다.
 
-그다음 센서 구현의 `applyConfiguration`이 설정을 적용합니다. `CameraSensorRaw`와 `CameraSensorLegacy` 모두 기본 검사 후 bit depth가 맞는 형식을 고릅니다. 그리고 출력 크기의 폭과 높이가 정확히 같은 형식을 찾습니다.
+그다음 Sensor 구현의 `applyConfiguration`이 설정을 적용합니다. `CameraSensorRaw`와 `CameraSensorLegacy` 모두 기본 검사 후 bit depth가 맞는 Format을 고릅니다. 그리고 출력 크기의 폭과 높이가 정확히 같은 Format을 찾습니다.
 
-정상적으로 일치하는 형식이 있으면 센서 구현은 반전과 형식 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 형식이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
+정상적으로 일치하는 Format이 있으면 Sensor 구현은 반전과 Format 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 Format이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
 
-### bit depth·출력 크기 대조와 형식 적용 {#fig-vendor-sensor-mode-request}
+### bit depth·출력 크기 대조와 Format 적용 {#fig-vendor-sensor-mode-request}
 
-형식 선택은 bit depth와 출력 크기를 대조하며, analog crop과 축소 계수는 반영하지 않습니다.
+Format 선택은 bit depth와 출력 크기를 대조하며, analog crop과 축소 계수는 반영하지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["센서 구현 · 기본 유효성 검사"]
-  v2["센서 구현 · bit depth와 출력 크기 대조"]
-  v3["센서 구현 · 유효성 검사 실패로 -EINVAL 반환"]
-  v4["센서 구현 · 반전과 형식 설정 시도"]
-  v5["센서 구현 · 일치 항목이 없어 -EINVAL 반환"]
+  v1["Sensor 구현 · 기본 유효성 검사"]
+  v2["Sensor 구현 · bit depth와 출력 크기 대조"]
+  v3["Sensor 구현 · 유효성 검사 실패로 -EINVAL 반환"]
+  v4["Sensor 구현 · 반전과 Format 설정 시도"]
+  v5["Sensor 구현 · 일치 항목이 없어 -EINVAL 반환"]
   v1 -->|"통과"| v2
   v1 -->|"거부"| v3
   v2 -->|"일치"| v4
   v2 -->|"불일치"| v5
 ~~~
 
-analog crop은 검사하지 않습니다. binning과 skipping은 0이 아닌지만 확인하며, 형식을 고르거나 센서에 적용할 때는 사용하지 않습니다.
+analog crop은 검사하지 않습니다. binning과 skipping은 0이 아닌지만 확인하며, Format을 고르거나 Sensor에 적용할 때는 사용하지 않습니다.
 
-따라서 crop이나 binning이 달라도 출력 크기가 같은 모드는 이 단계에서 구분되지 않습니다. `isValid`가 참이라는 결과도 센서가 그 조합을 지원한다는 뜻은 아닙니다.
+따라서 crop이나 binning이 달라도 출력 크기가 같은 Mode는 이 단계에서 구분되지 않습니다. `isValid`가 참이라는 결과도 Sensor가 그 조합을 지원한다는 뜻은 아닙니다.
 
-그러므로 출력 크기만 승인 기준으로 삼지 마시기 바랍니다. 필요한 화각과 crop, 축소 방식을 요구사항에 적으십시오. 화각은 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 드라이버 공급자에게 해당 모드의 근거를 요청하시기 바랍니다.
+그러므로 출력 크기만 승인 기준으로 삼지 마시기 바랍니다. 필요한 Field of view와 crop, 축소 방식을 요구사항에 적으십시오. Field of view는 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 Driver 공급자에게 해당 Mode의 근거를 요청하시기 바랍니다.
 
-애플리케이션이 센서 설정을 지정하지 않으면 pipeline handler가 모드를 고릅니다. pipeline handler는 장치 종류별 처리를 맡는 구성 요소이며, 고르는 규칙은 플랫폼에 따라 다릅니다.
+Application이 Sensor 설정을 지정하지 않으면 pipeline handler가 Mode를 고릅니다. pipeline handler는 장치 종류별 처리를 맡는 구성 요소이며, 고르는 규칙은 Platform에 따라 다릅니다.
 
-Raspberry Pi는 가장 큰 RAW 출력을 기준으로 삼습니다. RAW 출력이 없으면 기본 bit depth와 가장 큰 출력의 크기를 기준으로 삼습니다. 이 기준으로 형식을 고르는 함수는 `findBestFormat`입니다.
+Raspberry Pi는 가장 큰 RAW 출력을 기준으로 삼습니다. RAW 출력이 없으면 기본 bit depth와 가장 큰 출력의 크기를 기준으로 삼습니다. 이 기준으로 Format을 고르는 Function은 `findBestFormat`입니다.
 
-RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. libcamera에서는 같은 이름의 pipeline handler가 이 ISP를 맡습니다. 이 handler는 영상이 나갈 경로를 배정한 뒤에 센서 형식을 고릅니다.
+RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 Driver의 이름입니다. ISP는 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. libcamera에서는 같은 이름의 pipeline handler가 이 ISP를 맡습니다. 이 handler는 영상이 나갈 경로를 배정한 뒤에 Sensor Format을 고릅니다.
 
-## 여백과 pixel rate에 따른 프레임 시간 {#vendor-frame-time-estimate}
+## 여백과 pixel rate에 따른 Frame 시간 {#vendor-frame-time-estimate}
 
-이 절에서는 출력 크기가 같은 모드의 프레임률이 같다고 볼 수 있는지 설명합니다.
+이 절에서는 출력 크기가 같은 Mode의 Frame Rate가 같다고 볼 수 있는지 설명합니다.
 
-프레임은 영상 한 장이고, 프레임 시간은 한 장을 내보내는 데 걸리는 시간입니다. 프레임 시간은 보이는 화소에 여백까지 더한 총 길이와 pixel rate로 정해집니다. pixel rate는 앞에서 설명한 화소 속도입니다.
+Frame은 영상 한 장이고, Frame 시간은 한 장을 내보내는 데 걸리는 시간입니다. Frame 시간은 보이는 Pixel에 여백까지 더한 총 길이와 pixel rate로 정해집니다. pixel rate는 앞에서 설명한 Pixel 속도입니다.
 
-다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 센서의 사양이나 측정 결과가 아닙니다. 목록의 디지털 crop은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
+다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 Sensor의 사양이나 측정 결과가 아닙니다. 목록의 디지털 crop은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
 
 - analog crop: 3840×2160
 - binning: 가로와 세로 각각 2
 - skipping: 1(건너뛰지 않음)
 - 별도의 디지털 crop은 적용하지 않습니다.
 - 출력 크기: 1920×1080
-- 수평 여백: 280화소
+- 수평 여백: 280 Pixel
 - 수직 여백: 45줄
-- pixel rate: 초당 74,250,000화소
+- pixel rate: 초당 74,250,000 Pixel
 
 이 예에서는 skipping과 디지털 crop이 크기를 바꾸지 않습니다. 따라서 crop의 가로와 세로를 각각 2로 나눈 값이 출력 크기입니다.
 
 - 출력 폭 = 3840 ÷ 2 = 1920
 - 출력 높이 = 2160 ÷ 2 = 1080
-- 총 줄 길이 = 1920 + 280 = 2200 화소
-- 총 프레임 길이 = 1080 + 45 = 1125 줄
-- 프레임 시간 = 2200 × 1125 ÷ 74,250,000 = 약 0.03333초(33.33 ms)
-- 프레임률 = 약 30 fps
+- 총 줄 길이 = 1920 + 280 = 2200 Pixel
+- 총 Frame 길이 = 1080 + 45 = 1125 줄
+- Frame 시간 = 2200 × 1125 ÷ 74,250,000 = 약 0.03333초(33.33 ms)
+- Frame Rate = 약 30 fps
 
-fps는 1초당 프레임 수를 뜻합니다.
+fps는 1초당 Frame 수를 뜻합니다.
 
-### 가정한 crop·binning 모드의 프레임 시간 계산 {#fig-vendor-frame-time-estimate}
+### 가정한 crop·binning Mode의 Frame 시간 계산 {#fig-vendor-frame-time-estimate}
 
 별도의 디지털 crop이 없다고 가정한 계산입니다.
 
@@ -231,17 +231,17 @@ flowchart TB
   v3 -->|"pixel rate로 나눔"| v4
 ~~~
 
-한 줄의 시간은 2200 ÷ 74,250,000초로 약 29.63 µs입니다. 노출을 줄 수로 표현하는 드라이버에서는 이 값이 노출 시간을 해석하는 기준이 됩니다. 같은 출력 크기라도 여백이나 pixel rate가 다르면 결과가 달라집니다.
+한 줄의 시간은 2200 ÷ 74,250,000초로 약 29.63 µs입니다. 노출을 줄 수로 표현하는 Driver에서는 이 값이 노출 시간을 해석하는 기준이 됩니다. 같은 출력 크기라도 여백이나 pixel rate가 다르면 결과가 달라집니다.
 
 따라서 실제 장치에서 현재 `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, `V4L2_CID_PIXEL_RATE` 값을 읽어 다시 계산하시기 바랍니다.
 
-`CameraSensorRaw`가 만드는 센서 타이밍 정보를 볼 때는 주의가 필요합니다. 이 정보의 총 길이 범위는 여백의 최솟값과 최댓값으로 만든 것입니다. 지금 적용 중인 여백을 나타내지 않습니다.
+`CameraSensorRaw`가 만드는 Sensor 타이밍 정보를 볼 때는 주의가 필요합니다. 이 정보의 총 길이 범위는 여백의 최솟값과 최댓값으로 만든 것입니다. 지금 적용 중인 여백을 나타내지 않습니다.
 
 ## 설정 검증 성공과 적용 결과의 차이 {#vendor-try-versus-apply}
 
 이 절에서는 설정 검증을 통과한 결과를 적용 성공으로 볼 수 있는지 설명합니다.
 
-`Camera`는 libcamera에서 카메라를 다루는 객체입니다. 설정 처리에는 설정을 검증하는 `validate` 단계가 있습니다. 검증한 설정을 적용하는 단계는 `configure`입니다.
+`Camera`는 libcamera에서 카메라를 다루는 Object입니다. 설정 처리에는 설정을 검증하는 `validate` 단계가 있습니다. 검증한 설정을 적용하는 단계는 `configure`입니다.
 
 `Camera`의 `configure`는 접근 상태를 확인하고 `validate`를 호출합니다. 검증 결과에는 그대로 유효하다는 `Valid`와 값이 조정되었다는 `Adjusted` 등이 있습니다. 결과가 `Valid`가 아니면 `Adjusted`인 경우에도 `-EINVAL`을 반환합니다.
 
@@ -262,61 +262,61 @@ flowchart TB
   v2 -->|"적용 실패"| v4
 ~~~
 
-형식 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 형식 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
+Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 Format 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
 
-성공 반환도 요청과 결과가 같다는 뜻은 아닙니다. 드라이버는 크기와 형식 code를 바꾸어 돌려줄 수 있습니다. 형식 code는 데이터 형식을 나타내는 값입니다.
+성공 반환도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
 
-센서 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer 배열 순서가 달라질 수도 있습니다.
+Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer 배열 순서가 달라질 수도 있습니다.
 
-실패하면 로그에서 `validate`, 반전 설정, 형식 설정 중 어느 단계인지 나누어 확인하시기 바랍니다. 성공한 경우에도 반환된 크기와 형식을 요청값과 비교하시기 바랍니다.
+실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계인지 나누어 확인하시기 바랍니다. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하시기 바랍니다.
 
-플랫폼에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
+Platform에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
 
-RkISP1 pipeline handler는 센서보다 링크를 먼저 설정합니다. 링크는 장치와 장치를 잇는 연결입니다. `configure`에는 링크를 되돌리는 코드가 보이지 않으므로, 센서 단계가 실패하면 바뀐 링크가 남을 수 있습니다. 영상 출력 경로의 설정 단계에서 실패하면 센서와 ISP의 설정은 이미 끝난 상태입니다.
+RkISP1 pipeline handler는 Sensor보다 media link를 먼저 설정합니다. media link는 장치와 장치를 잇는 연결입니다. `configure`에는 media link를 되돌리는 코드가 보이지 않으므로, Sensor 단계가 실패하면 바뀐 media link가 남을 수 있습니다. 영상 출력 경로의 설정 단계에서 실패하면 Sensor와 ISP의 설정은 이미 끝난 상태입니다.
 
-Raspberry Pi는 센서를 설정하기 전에 버퍼를 해제합니다. 버퍼는 영상 한 장의 데이터를 담는 메모리입니다. 또한 영상 출력에 붙어 있던 `External` 표시를 지웁니다. 실패한 뒤에 이를 복원하는 코드는 보이지 않으므로, 해제되고 지워진 상태가 남을 수 있습니다.
+Raspberry Pi는 Sensor를 설정하기 전에 Buffer를 해제합니다. Buffer는 영상 한 장의 데이터를 담는 Memory입니다. 또한 영상 출력에 붙어 있던 `External` 표시를 지웁니다. 실패한 뒤에 이를 복원하는 코드는 보이지 않으므로, 해제되고 지워진 상태가 남을 수 있습니다.
 
-## 적용 조건과 프레임 시간의 실측 대조 {#vendor-device-comparison}
+## 적용 조건과 Frame 시간의 실측 대조 {#vendor-device-comparison}
 
-이 절에서는 계산한 프레임 시간과 실제 장치의 값이 다를 때의 확인 순서를 설명합니다. 계산식을 의심하기 전에, 계산에 넣은 조건이 장치에 실제로 적용되었는지부터 확인해야 합니다.
+이 절에서는 계산한 Frame 시간과 실제 장치의 값이 다를 때의 확인 순서를 설명합니다. 계산식을 의심하기 전에, 계산에 넣은 조건이 장치에 실제로 적용되었는지부터 확인해야 합니다.
 
 1. 요청한 bit depth, crop, binning·skipping, 출력 크기를 기록합니다.
-2. 적용 후 돌려받은 출력 크기와 형식 code를 기록합니다.
-3. 현재 analog crop을 읽습니다. binning·skipping은 드라이버 설정 자료로 따로 확인합니다.
-4. 현재 수평·수직 여백과 pixel rate를 읽어 프레임 시간을 다시 계산합니다.
-5. 연속 프레임의 간격을 측정해 계산값과 비교합니다.
+2. 적용 후 돌려받은 출력 크기와 Format code를 기록합니다.
+3. 현재 analog crop을 읽습니다. binning·skipping은 Driver 설정 자료로 따로 확인합니다.
+4. 현재 수평·수직 여백과 pixel rate를 읽어 Frame 시간을 다시 계산합니다.
+5. 연속 Frame의 간격을 측정해 계산값과 비교합니다.
 
-### 요청 기록부터 프레임 간격 실측까지 {#fig-vendor-device-comparison}
+### 요청 기록부터 Frame 간격 실측까지 {#fig-vendor-device-comparison}
 
 도입 시 수행할 비교 순서입니다.
 
-요청값과 적용된 형식 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 프레임 간격을 측정해 계산값과 비교합니다.
+요청값과 적용된 Format 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 Frame 간격을 측정해 계산값과 비교합니다.
 
 ~~~mermaid
 flowchart TB
   v1["검토자 · 요청값 기록"]
-  v2["검토자 · 적용 형식과 영역 확인"]
+  v2["검토자 · 적용 Format과 영역 확인"]
   v3["검토자 · 현재 타이밍 값으로 계산"]
-  v4["검토자 · 프레임 간격 측정·비교"]
+  v4["검토자 · Frame 간격 측정·비교"]
   v1 -->|"적용 후"| v2
   v2 -->|"조건 확인"| v3
   v3 -->|"실측 대조"| v4
 ~~~
 
-차이가 나면 앞 단계의 기록부터 대조하시기 바랍니다. crop이나 축소 방식이 요청과 다르면 화각이 달라질 수 있습니다. 여백이나 pixel rate가 다르면 프레임 시간이 달라집니다.
+차이가 나면 앞 단계의 기록부터 대조하시기 바랍니다. crop이나 축소 방식이 요청과 다르면 Field of view가 달라질 수 있습니다. 여백이나 pixel rate가 다르면 Frame 시간이 달라집니다.
 
-노출 설정처럼 프레임 길이에 영향을 줄 수 있는 조건도 함께 기록해 두면 원인을 좁히는 데 도움이 됩니다.
+노출 설정처럼 Frame 길이에 영향을 줄 수 있는 조건도 함께 기록해 두면 원인을 좁히는 데 도움이 됩니다.
 
-libcamera의 `camera-sensor` 시험은 센서 설정의 적용을 확인하는 근거로 삼을 수 없습니다. 이 시험 코드에는 `applyConfiguration` 호출이 없기 때문입니다. 따라서 센서 설정의 적용은 위 순서에 따라 대상 보드에서 확인하시기 바랍니다.
+libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 근거로 삼을 수 없습니다. 이 시험 코드에는 `applyConfiguration` 호출이 없기 때문입니다. 따라서 Sensor 설정의 적용은 위 순서에 따라 대상 보드에서 확인하시기 바랍니다.
 
-## 센서 도입 결정의 적용 조건과 성공 기준 {#reader-guide}
+## Sensor 도입 결정의 적용 조건과 성공 기준 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 해결할 문제 | 드라이버 control, 센서별 helper, tuning 파일, 실제 모드를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
-| 적용 조건 | RAW 센서를 `CameraSensorRaw`로 다루는지부터 공급자에게 확인하고, 대상 플랫폼과 libcamera 버전, 필요한 해상도와 프레임률을 정해 두셔야 합니다. |
-| 시작할 곳 | 먼저 드라이버 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 control과 영역 조회의 지원 여부, 노출 값의 단위를 요청하시기 바랍니다. |
-| 성공 기준 | 대상 보드에서 돌려받은 출력 크기와 형식이 요청과 같고, 현재 analog crop을 읽은 값과 드라이버 설정 자료로 확인한 binning·skipping이 요구와 일치하며, 측정한 프레임 간격과 화질이 정해 둔 요구를 충족하는지를 성공 기준으로 삼으시기 바랍니다. |
-| 다음 확인 | 센서 초기화가 거부되면 로그를 공급자에게 전달하여 어느 control 또는 영역 조회가 빠졌는지 확인을 요청하시기 바랍니다. |
+| 해결할 문제 | Driver control, Sensor별 helper, tuning 파일, 실제 Mode를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
+| 적용 조건 | RAW Sensor를 `CameraSensorRaw`로 다루는지부터 공급자에게 확인하고, 대상 Platform과 libcamera 버전, 필요한 Resolution과 Frame Rate를 정해 두셔야 합니다. |
+| 시작할 곳 | 먼저 Driver 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 control과 영역 조회의 지원 여부, 노출 값의 단위를 요청하시기 바랍니다. |
+| 성공 기준 | 대상 보드에서 돌려받은 출력 크기와 Format이 요청과 같고, 현재 analog crop을 읽은 값과 Driver 설정 자료로 확인한 binning·skipping이 요구와 일치하며, 측정한 Frame 간격과 화질이 정해 둔 요구를 충족하는지를 성공 기준으로 삼으시기 바랍니다. |
+| 다음 확인 | Sensor 초기화가 거부되면 로그를 공급자에게 전달하여 어느 control 또는 영역 조회가 빠졌는지 확인을 요청하시기 바랍니다. |
 
 [해당 절부터 읽기](#vendor-driver-requirements)

@@ -9,7 +9,7 @@ Consider a UVC webcam that configures successfully but never delivers its first 
 <details open>
 <summary>Terms in this document: Buffer, UVC, Format, bufferCount, and 7 more</summary>
 
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.

@@ -42,7 +42,7 @@ After a sensor configuration is applied, the format returned by the driver may d
 - **Internal pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
 - **resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
 - **media graph**: A graph showing how the devices, pads and links that make up a camera are connected.
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.

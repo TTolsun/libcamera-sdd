@@ -9,7 +9,7 @@ Imagine needing to return an image buffer to the camera while the display device
 <details open>
 <summary>Terms in this document: Buffer, FrameBuffer, File descriptor, libcamera, and 4 more</summary>
 
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **FrameBuffer**: An object that has both the layout of the planes holding a frame and the completion metadata.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.

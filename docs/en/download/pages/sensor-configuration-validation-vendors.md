@@ -28,7 +28,7 @@ Even if a sensor produces images on a new board, it may not yet deliver the requ
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **pixel rate**: The number of pixels per second used to calculate sensor output timing.
 - **media link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 

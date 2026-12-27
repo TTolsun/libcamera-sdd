@@ -10,7 +10,7 @@ If buffers remain queued when UVC capture is stopped, check which resources the 
 <summary>Terms in this document: UVC, Buffer, dmabuf, USB, and 17 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.

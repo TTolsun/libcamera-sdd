@@ -9,7 +9,7 @@ The return of the stop call alone is not enough to judge that every request can 
 <details open>
 <summary>Terms in this document: Buffer, UVC, Request, libcamera, and 1 more</summary>
 
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.

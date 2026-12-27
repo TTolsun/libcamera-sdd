@@ -1,104 +1,104 @@
-# addBuffer의 조건부 이동과 펜스 처리 흐름
+# addBuffer의 조건부 이동과 Fence 처리 흐름
 
-같은 버퍼를 다시 등록했는데 펜스가 남아 있어 요청이 거절되는 장면에서 시작합니다. 펜스는 앞선 작업의 완료를 알리는 준비 신호이며, 등록 결과에 따라 호출자와 버퍼 중 한쪽이 그 정리 책임을 가집니다.
+같은 Buffer를 다시 등록했는데 Fence가 남아 있어 요청이 거절되는 장면에서 시작합니다. Fence는 앞선 작업의 완료를 알리는 준비 신호이며, 등록 결과에 따라 호출자와 Buffer 중 한쪽이 그 정리 책임을 가집니다.
 
-Request::addBuffer()가 기존 펜스를 발견해 -EEXIST를 반환하면 새로 전달한 이름 있는 펜스는 호출자에게 남지만, 검사를 통과하고 유효한 펜스를 넘기면 버퍼로 이동합니다. 실패 경로에서 이동 여부를 확인하지 않으면 호출자가 남은 펜스를 정리하지 못해 파일 디스크립터가 누출될 수 있습니다.
+Request::addBuffer()가 기존 Fence를 발견해 -EEXIST를 반환하면 새로 전달한 이름 있는 Fence는 호출자에게 남지만, 검사를 통과하고 유효한 Fence를 넘기면 Buffer로 이동합니다. 실패 경로에서 이동 여부를 확인하지 않으면 호출자가 남은 Fence를 정리하지 못해 File descriptor가 누출될 수 있습니다.
 
-**펜스 대기가 만료되면 요청은 언제 취소 상태로 확정되나요?**
+**Fence 대기가 만료되면 요청은 언제 취소 상태로 확정되나요?**
 
-[설정과 요청 객체의 참조와 수명 · Request](index.md#fig-objects) · [신호와 만료의 완료 경로](#fig-dev-signal-cancel)
+[설정과 Request Object의 참조와 수명 · Request](index.md#fig-objects) · [신호와 만료의 완료 경로](#fig-dev-signal-cancel)
 {: .chapter-route}
 
-[요청 완료 뒤 남은 펜스의 회수와 안전 확인](fence-ownership-vendors.md#vendor-recovery)
+[Request 완료 뒤 남은 Fence의 회수와 안전 확인](fence-ownership-vendors.md#vendor-recovery)
 
-## 펜스를 둘러싼 객체와 정상 흐름 {#dev-overview}
+## Fence를 둘러싼 Object와 정상 흐름 {#dev-overview}
 
-libcamera에서 FrameBuffer는 영상 버퍼를, Request는 스트림별 버퍼와 제어 값을 담는 촬영 요청을 나타냅니다. 스트림은 영상 출력 하나이며, 애플리케이션은 버퍼에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 파이프라인 핸들러는 펜스 준비가 성공한 요청을 장치에 제출하고, 대기 시간이 만료되어 취소된 요청은 장치에 제출하지 않고 완료합니다.
+libcamera에서 FrameBuffer는 영상 Buffer를, Request는 Stream별 Buffer와 제어 값을 담는 촬영 요청을 나타냅니다. Stream은 영상 출력 하나이며, Application은 Buffer에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 pipeline handler는 Fence 준비가 성공한 요청을 장치에 제출하고, 대기 시간이 만료되어 취소된 요청은 장치에 제출하지 않고 완료합니다.
 
 정상 동작의 순서는 다음과 같습니다.
 
-1. 애플리케이션이 fd로 펜스를 만듭니다.
-2. 버퍼를 요청에 등록하면 펜스가 버퍼로 옮겨집니다.
-3. 애플리케이션이 요청을 카메라의 큐에 넣습니다.
-4. 펜스가 신호되면 라이브러리가 펜스를 닫습니다.
-5. 모든 펜스가 신호되면 요청은 큐 순서에 따라 장치에 제출됩니다.
-6. 처리가 끝나면 애플리케이션은 요청 완료 콜백(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
+1. Application이 fd로 Fence를 만듭니다.
+2. Buffer를 요청에 등록하면 Fence가 Buffer로 옮겨집니다.
+3. Application이 요청을 카메라의 Queue에 넣습니다.
+4. Fence가 신호되면 Library가 Fence를 닫습니다.
+5. 모든 Fence가 신호되면 요청은 Queue 순서에 따라 장치에 제출됩니다.
+6. 처리가 끝나면 Application은 Request 완료 Callback(미리 등록해 두면 상태가 바뀔 때 호출되는 Function)을 받습니다.
 
-## 버퍼 등록 검사와 조건부 이동 {#dev-add-buffer}
+## Buffer 등록 검사와 조건부 이동 {#dev-add-buffer}
 
-`Request` 객체의 `addBuffer()`는 스트림, 버퍼, 선택적인 펜스를 받아 버퍼를 요청에 등록하는 함수입니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
+`Request` Object의 `addBuffer()`는 Stream, Buffer, 선택적인 Fence를 받아 Buffer를 요청에 등록하는 Function입니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
 
 ### 검사와 등록의 순서 {#dev-add-buffer-order}
 
-1. 스트림 포인터 `stream`이 널(아무 객체도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
-2. 버퍼에 펜스가 남아 있으면, 이미 있는 항목 때문에 거절한다는 뜻의 오류 `-EEXIST`를 반환합니다.
-3. 요청이 스트림별 버퍼를 담는 `bufferMap_`에 같은 스트림이 이미 있으면 `-EEXIST`를 반환합니다.
-4. 버퍼에 요청을 설정하고, 완료되지 않은 버퍼의 모음인 `pending_`에 넣습니다.
-5. 펜스가 널이 아니고 유효한 fd를 가지면 버퍼의 `setFence()` 함수로 펜스를 옮깁니다. 그 뒤 `0`을 반환합니다.
+1. Stream Pointer `stream`이 null(아무 Object도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
+2. Buffer에 Fence가 남아 있으면, 이미 있는 항목 때문에 거절한다는 뜻의 오류 `-EEXIST`를 반환합니다.
+3. 요청이 Stream별 Buffer를 담는 `bufferMap_`에 같은 Stream이 이미 있으면 `-EEXIST`를 반환합니다.
+4. Buffer에 요청을 설정하고, 완료되지 않은 Buffer의 모음인 `pending_`에 넣습니다.
+5. Fence가 null이 아니고 유효한 fd를 가지면 Buffer의 `setFence()` Function으로 Fence를 옮깁니다. 그 뒤 `0`을 반환합니다.
 
-남은 펜스를 검사하는 이유는 코드 주석에 적혀 있듯이 오래된 펜스를 기다리지 않기 위해서입니다. 거절한 경우에는 `bufferMap_`, `pending_`, 펜스가 바뀌지 않습니다.
+남은 Fence를 검사하는 이유는 코드 주석에 적혀 있듯이 오래된 Fence를 기다리지 않기 위해서입니다. 거절한 경우에는 `bufferMap_`, `pending_`, Fence가 바뀌지 않습니다.
 
 ```text
-stream이 널이면 EINVAL로 거절
-버퍼에 펜스가 남았으면 EEXIST로 거절
-같은 스트림이 등록돼 있으면 EEXIST로 거절
-버퍼를 요청에 등록
-펜스가 유효하면 버퍼로 이동
+stream이 null이면 EINVAL로 거절
+Buffer에 Fence가 남았으면 EEXIST로 거절
+같은 Stream이 등록돼 있으면 EEXIST로 거절
+Buffer를 요청에 등록
+Fence가 유효하면 Buffer로 이동
 0 반환
 ```
 
 ### 소유권이 옮겨지는 조건 {#dev-add-buffer-move}
 
-`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 펜스 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
+`std::unique_ptr`는 Object 하나를 단독으로 소유하는 C++ 스마트 Pointer입니다. `addBuffer()`의 Fence Argument 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
 
-실제 이동은 함수 안의 `setFence(std::move(fence))`에 도달해야 일어납니다. 따라서 `-EEXIST`를 받으면 호출자의 `fence` 변수는 비지 않고 계속 펜스를 소유합니다.
+실제 이동은 Function 안의 `setFence(std::move(fence))`에 도달해야 일어납니다. 따라서 `-EEXIST`를 받으면 호출자의 `fence` Variable은 비지 않고 계속 Fence를 소유합니다.
 
 ### addBuffer의 거절과 수락 경로 {#fig-dev-add-buffer}
 
-버퍼 등록 성공과 펜스 이동은 별도 조건입니다.
+Buffer 등록 성공과 Fence 이동은 별도 조건입니다.
 
 ~~~mermaid
 flowchart TB
   v1["Request · 입력 검사"]
   v2["Request · EINVAL 반환"]
   v3["Request · EEXIST 반환"]
-  v4["Request · 버퍼 등록"]
-  v5["FrameBuffer · 펜스 소유와 0 반환"]
+  v4["Request · Buffer 등록"]
+  v5["FrameBuffer · Fence 소유와 0 반환"]
   v6["Request · 이동 없이 0 반환"]
   v1 -->|"stream 없음"| v2
   v1 -->|"기존 항목 있음"| v3
   v1 -->|"검사 통과"| v4
   v4 -->|"isValid 참"| v5
-  v4 -->|"펜스 없음 또는 무효"| v6
+  v4 -->|"Fence 없음 또는 무효"| v6
 ~~~
 
 ### 이동하지 않는 경우와 입력의 한계 {#dev-add-buffer-limits}
 
-호출 인자 자리에서 `std::make_unique<Fence>()`로 만든 임시 객체가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
+호출 Argument 자리에서 `std::make_unique<Fence>()`로 만든 임시 Object가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
 
-널이거나 무효인 펜스를 넘겨도 `0`을 받을 수 있습니다. 이때 버퍼는 펜스 감시 없이 처리됩니다.
+null이거나 무효인 Fence를 넘겨도 `0`을 받을 수 있습니다. 이때 Buffer는 Fence 감시 없이 처리됩니다.
 
-주석은 `-EINVAL`을 버퍼가 유효한 스트림을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 널인 경우만 거릅니다. 버퍼 포인터 `buffer`의 널 검사는 없습니다.
+주석은 `-EINVAL`을 Buffer가 유효한 Stream을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 null인 경우만 거릅니다. Buffer Pointer `buffer`의 null 검사는 없습니다.
 
-요청은 버퍼의 포인터만 저장합니다. 따라서 호출자는 요청 완료 콜백까지 버퍼를 유지해야 합니다.
+요청은 Buffer의 Pointer만 저장합니다. 따라서 호출자는 Request 완료 Callback까지 Buffer를 유지해야 합니다.
 
-`setFence()`를 검사보다 앞으로 옮기면 실패한 호출에서도 호출자가 소유권을 잃습니다. 펜스의 유효성을 확인하는 `isValid()` 조건을 바꾸면 `0`을 반환한 뒤의 소유자가 달라집니다.
+`setFence()`를 검사보다 앞으로 옮기면 실패한 호출에서도 호출자가 소유권을 잃습니다. Fence의 유효성을 확인하는 `isValid()` 조건을 바꾸면 `0`을 반환한 뒤의 소유자가 달라집니다.
 
-## 펜스 감시와 요청 타이머 {#dev-prepare-timeout}
+## Fence 감시와 요청 타이머 {#dev-prepare-timeout}
 
-`PipelineHandler`는 파이프라인 핸들러의 기반 클래스입니다. 이 클래스의 `queueRequest()`는 요청을 대기열 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 요청을 장치에 넘길 준비가 되도록 펜스 대기를 설정하는 함수입니다.
+`PipelineHandler`는 pipeline handler의 기반 Class입니다. 이 Class의 `queueRequest()`는 요청을 대기열 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 요청을 장치에 넘길 준비가 되도록 Fence 대기를 설정하는 Function입니다.
 
 ### 감시자와 타이머의 생성 {#dev-prepare-steps}
 
-1. `pending_`에서 펜스가 있는 버퍼마다 `EventNotifier`를 만듭니다. 이 객체는 fd에 읽기 이벤트가 생기면 알려 주는 감시자입니다.
+1. `pending_`에서 Fence가 있는 Buffer마다 `EventNotifier`를 만듭니다. 이 Object는 fd에 읽기 이벤트가 생기면 알려 주는 감시자입니다.
 2. 감시자가 없으면 준비 상태 `prepared_`를 켜고, 준비가 끝났음을 알리는 `prepared` 신호를 바로 내보냅니다. 이때 시간 값은 쓰이지 않습니다.
 3. 감시자가 있고 시간 값이 `0ms`가 아니면 정해 둔 시간이 지나면 알려 주는 `Timer`를 시작합니다.
 
-`prepare()`는 신호를 기다리며 호출 스레드(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 생성자가 아닌 `prepare()`에서 만드는 이유는 파이프라인 핸들러 스레드에 묶기 위해서입니다.
+`prepare()`는 신호를 기다리며 호출 Thread(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 Constructor가 아닌 `prepare()`에서 만드는 이유는 pipeline handler Thread에 묶기 위해서입니다.
 
 ```text
 요청을 대기열에 추가
-펜스가 있는 버퍼마다 감시자 생성
+Fence가 있는 Buffer마다 감시자 생성
 감시자가 없으면 바로 준비 완료 알림
 감시자가 있으면 300ms 타이머 시작
 신호를 기다리지 않고 반환
@@ -113,48 +113,48 @@ flowchart TB
   v1["PipelineHandler · prepare 호출"]
   v2["Request · prepared 즉시 발생"]
   v3["Request · 신호와 Timer 대기"]
-  v1 -->|"펜스 없음"| v2
-  v1 -->|"펜스 있음"| v3
+  v1 -->|"Fence 없음"| v2
+  v1 -->|"Fence 있음"| v3
 ~~~
 
-`prepared` 신호는 `doQueueRequests()` 함수로 연결됩니다. 이 함수는 큐 순서대로 요청을 처리하며, 맨 앞 요청이 준비되지 않았으면 멈춥니다.
+`prepared` 신호는 `doQueueRequests()` Function으로 연결됩니다. 이 Function은 Queue 순서대로 요청을 처리하며, 맨 앞 요청이 준비되지 않았으면 멈춥니다.
 
 ### 시간 제한의 범위 {#dev-prepare-limits}
 
-타이머는 요청 하나에 한 개이며, 일부 펜스만 신호되어도 다시 시작하지 않습니다. `300ms`는 펜스 대기에만 적용되고 장치 처리 시간에는 적용되지 않습니다.
+타이머는 요청 하나에 한 개이며, 일부 Fence만 신호되어도 다시 시작하지 않습니다. `300ms`는 Fence 대기에만 적용되고 장치 처리 시간에는 적용되지 않습니다.
 
-`prepare()`에 `0ms`를 넘기면 타이머가 없습니다. 이 경우에는 펜스가 신호되거나 요청이 취소되기 전까지 대기합니다.
+`prepare()`에 `0ms`를 넘기면 타이머가 없습니다. 이 경우에는 Fence가 신호되거나 요청이 취소되기 전까지 대기합니다.
 
-타이머를 만드는 위치를 옮길 때에는 실행 스레드를 함께 검토해야 합니다. 시간 값을 바꾸면 펜스 신호를 만드는 쪽과의 계약도 바뀝니다.
+타이머를 만드는 위치를 옮길 때에는 실행 Thread를 함께 검토해야 합니다. 시간 값을 바꾸면 Fence 신호를 만드는 쪽과의 계약도 바뀝니다.
 
 ## 신호, 만료, 취소의 상태 변화 {#dev-signal-cancel}
 
-감시 중인 요청은 마지막 펜스가 신호되거나 타이머가 만료되면 `prepared` 신호를 내보냅니다.
+감시 중인 요청은 마지막 Fence가 신호되거나 타이머가 만료되면 `prepared` 신호를 내보냅니다.
 
-### 펜스가 신호된 경우 {#dev-signal}
+### Fence가 신호된 경우 {#dev-signal}
 
-`notifierActivated()`는 감시자가 신호를 알렸을 때 해당 버퍼 하나를 처리하는 함수입니다.
+`notifierActivated()`는 감시자가 신호를 알렸을 때 해당 Buffer 하나를 처리하는 Function입니다.
 
-1. 버퍼의 `releaseFence()` 함수로 펜스를 꺼냅니다. 반환값을 버리므로 펜스가 파괴되고 fd가 닫힙니다.
+1. Buffer의 `releaseFence()` Function으로 Fence를 꺼냅니다. 반환값을 버리므로 Fence가 파괴되고 fd가 닫힙니다.
 2. 해당 감시자를 지웁니다.
 3. 감시자가 남았으면 타이머를 유지한 채 반환합니다.
 4. 마지막 신호이면 타이머를 지우고 `prepared`를 내보냅니다.
 
-펜스 신호는 `pending_`의 버퍼 수를 줄이지 않습니다. 버퍼 완료는 `completeBuffer()` 함수가 따로 처리합니다.
+Fence 신호는 `pending_`의 Buffer 수를 줄이지 않습니다. Buffer 완료는 `completeBuffer()` Function이 따로 처리합니다.
 
 ### 시간이 만료된 경우 {#dev-expire}
 
-`timeout()`은 타이머가 만료되면 실행되는 함수입니다. 감시자를 지우고, 요청을 취소하는 `cancel()`을 거쳐 `prepared`를 내보냅니다.
+`timeout()`은 타이머가 만료되면 실행되는 Function입니다. 감시자를 지우고, 요청을 취소하는 `cancel()`을 거쳐 `prepared`를 내보냅니다.
 
-`cancel()`이 호출하는 `doCancelRequest()`는 `pending_`의 모든 버퍼를 취소하고, 버퍼마다 `bufferCompleted` 신호를 발생시킵니다. 펜스 신호를 이미 받은 버퍼와 펜스가 없는 버퍼도 포함됩니다.
+`cancel()`이 호출하는 `doCancelRequest()`는 `pending_`의 모든 Buffer를 취소하고, Buffer마다 `bufferCompleted` 신호를 발생시킵니다. Fence 신호를 이미 받은 Buffer와 Fence가 없는 Buffer도 포함됩니다.
 
 ### 요청 상태가 확정되는 시점 {#dev-cancel-status}
 
-`cancel()`은 앞에서 설명한 버퍼 취소와 `bufferCompleted` 신호 발생을 바로 수행합니다. 그리고 요청에 취소 표시 `cancelled_`를 남긴 뒤 `pending_`, 감시자, 타이머를 비웁니다. 다만 요청의 완료 상태는 이 함수에서 확정하지 않습니다. 완료 상태는 다음 순서로 확정됩니다.
+`cancel()`은 앞에서 설명한 Buffer 취소와 `bufferCompleted` 신호 발생을 바로 수행합니다. 그리고 요청에 취소 표시 `cancelled_`를 남긴 뒤 `pending_`, 감시자, 타이머를 비웁니다. 다만 요청의 완료 상태는 이 Function에서 확정하지 않습니다. 완료 상태는 다음 순서로 확정됩니다.
 
-1. `doQueueRequests()`가 큐 순서에 따라 요청을 꺼냅니다.
+1. `doQueueRequests()`가 Queue 순서에 따라 요청을 꺼냅니다.
 2. 요청 하나를 넘겨받는 `doQueueRequest()`는 취소 표시가 있으면 장치 제출 없이 `completeRequest()`를 호출합니다.
-3. 이 과정에서 `Private::complete()` 함수가 요청 상태를 취소됨을 뜻하는 `RequestCancelled`로 설정합니다.
+3. 이 과정에서 `Private::complete()` Function이 요청 상태를 취소됨을 뜻하는 `RequestCancelled`로 설정합니다.
 
 따라서 만료 처리와 상태 확정은 서로 다른 시점일 수 있습니다.
 
@@ -162,107 +162,107 @@ flowchart TB
 
 만료 처리와 요청 상태 확정은 서로 다른 시점일 수 있습니다.
 
-만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 요청의 큐 차례에 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.
+만료 시 Buffer를 취소하고 prepared를 내보냅니다. 이후 취소된 요청의 Queue 차례에 장치 제출을 생략하고 RequestCancelled를 확정하므로 두 시점은 다를 수 있습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["Request · 펜스 감시"]
-  v2["Request · 펜스 닫기와 prepared"]
-  v3["Request · 버퍼 취소와 prepared"]
+  v1["Request · Fence 감시"]
+  v2["Request · Fence 닫기와 prepared"]
+  v3["Request · Buffer 취소와 prepared"]
   v4["PipelineHandler · RequestCancelled 확정"]
   v1 -->|"마지막 신호"| v2
   v1 -->|"만료"| v3
   v3 -->|"장치 제출 생략"| v4
 ~~~
 
-### 취소 원인에 따른 펜스 잔존 {#dev-cancel-leftover}
+### 취소 원인에 따른 Fence 잔존 {#dev-cancel-leftover}
 
-캡처를 멈추는 `stop()` 함수도 대기 요청을 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 펜스는 버퍼에 남습니다.
+Capture를 멈추는 `stop()` Function도 대기 요청을 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 Fence는 Buffer에 남습니다.
 
-반면 장치 제출에 실패해 취소된 요청은 펜스 대기를 이미 마친 상태입니다. 취소 상태만으로 펜스가 남았는지 판단하지 말고 `releaseFence()`의 반환값을 확인해야 합니다.
+반면 장치 제출에 실패해 취소된 요청은 Fence 대기를 이미 마친 상태입니다. 취소 상태만으로 Fence가 남았는지 판단하지 말고 `releaseFence()`의 반환값을 확인해야 합니다.
 
-## 펜스 회수와 요청 재사용 {#dev-release-reuse}
+## Fence 회수와 Request 재사용 {#dev-release-reuse}
 
-회수는 버퍼에 남은 펜스를 애플리케이션이 꺼내 가져오는 일입니다. `FrameBuffer`의 `releaseFence()`는 펜스의 `std::unique_ptr`를 호출자에게 옮깁니다. 다시 호출하면 널을 반환합니다.
+회수는 Buffer에 남은 Fence를 Application이 꺼내 가져오는 일입니다. `FrameBuffer`의 `releaseFence()`는 Fence의 `std::unique_ptr`를 호출자에게 옮깁니다. 다시 호출하면 null을 반환합니다.
 
 ### 반환값과 fd의 소유 {#dev-release-ownership}
 
-`UniqueFD`는 fd 하나를 단독으로 소유하고, 소멸할 때 닫는 객체입니다. 펜스는 fd를 이 객체에 담아 보관합니다. 어떤 함수를 쓰는지에 따라 fd를 닫는 책임이 다음과 같이 달라집니다.
+`UniqueFD`는 fd 하나를 단독으로 소유하고, 소멸할 때 닫는 Object입니다. Fence는 fd를 이 Object에 담아 보관합니다. 어떤 Function을 쓰는지에 따라 fd를 닫는 책임이 다음과 같이 달라집니다.
 
 | 코드 | 결과 |
 |---|---|
-| `releaseFence()`의 반환값 보관 | 호출자가 펜스를 소유합니다. |
-| `releaseFence()`의 반환값 버림 | 펜스가 파괴되고 fd가 닫힙니다. |
-| `Fence::release()` | `UniqueFD`를 반환하며, 그 객체가 사라질 때 fd가 닫힙니다. |
+| `releaseFence()`의 반환값 보관 | 호출자가 Fence를 소유합니다. |
+| `releaseFence()`의 반환값 버림 | Fence가 파괴되고 fd가 닫힙니다. |
+| `Fence::release()` | `UniqueFD`를 반환하며, 그 Object가 사라질 때 fd가 닫힙니다. |
 | `UniqueFD::release()` | 닫지 않고 정수 fd를 넘기므로 호출자가 닫아야 합니다. |
 | `fd().get()` | 빌린 번호이므로 따로 닫으면 안 됩니다. |
 
-회수는 펜스를 신호하는 일이 아닙니다. 앞선 작업이 버퍼 사용을 끝냈다는 보장도 없습니다. 다시 기다리려면 회수한 펜스를 새 등록에 넘길 수 있습니다.
+회수는 Fence를 신호하는 일이 아닙니다. 앞선 작업이 Buffer 사용을 끝냈다는 보장도 없습니다. 다시 기다리려면 회수한 Fence를 새 등록에 넘길 수 있습니다.
 
-`releaseFence()`에는 대기 중인 버퍼의 회수를 막는 검사가 없습니다. 감시 중인 fd가 닫히지 않도록 요청이 완료된 뒤에 호출해야 합니다.
+`releaseFence()`에는 대기 중인 Buffer의 회수를 막는 검사가 없습니다. 감시 중인 fd가 닫히지 않도록 요청이 완료된 뒤에 호출해야 합니다.
 
 ### 재사용 방식 {#dev-reuse-modes}
 
-완료된 요청을 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 펜스는 등록 전에 회수해야 합니다. ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 펜스를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 펜스를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+완료된 요청을 초기화하는 기본 reuse()는 Buffer 목록을 비우므로, 미리 보관한 Buffer를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다. ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 Buffer가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
 
-### 재사용 방식별 펜스 검사 {#fig-dev-release-reuse}
+### 재사용 방식별 Fence 검사 {#fig-dev-release-reuse}
 
-ReuseBuffers는 addBuffer의 잔존 펜스 검사를 거치지 않습니다.
+ReuseBuffers는 addBuffer의 잔존 Fence 검사를 거치지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["애플리케이션 · reuse 선택"]
-  v2["애플리케이션 · 회수 뒤 addBuffer"]
-  v3["Request · 검사 없이 버퍼 재투입"]
-  v4["Request · 남은 펜스 재감시"]
-  v1 -->|"버퍼 목록 비움"| v2
-  v1 -->|"버퍼 목록 유지"| v3
-  v3 -->|"펜스 잔존"| v4
+  v1["Application · reuse 선택"]
+  v2["Application · 회수 뒤 addBuffer"]
+  v3["Request · 검사 없이 Buffer 재투입"]
+  v4["Request · 남은 Fence 재감시"]
+  v1 -->|"Buffer 목록 비움"| v2
+  v1 -->|"Buffer 목록 유지"| v3
+  v3 -->|"Fence 잔존"| v4
 ~~~
 
 ### ReuseBuffers 사용의 제한 {#dev-reuse-limits}
 
-`ReuseBuffers` 뒤에는 같은 스트림의 버퍼가 이미 있습니다. 그래서 펜스를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 펜스를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
+`ReuseBuffers` 뒤에는 같은 Stream의 Buffer가 이미 있습니다. 그래서 Fence를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 Fence를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
 
-`reuse()`에 펜스 해제를 추가하면 fd를 닫는 시점과 책임자가 바뀝니다.
+`reuse()`에 Fence 해제를 추가하면 fd를 닫는 시점과 책임자가 바뀝니다.
 
-## 결과별 펜스 소유자 {#dev-ownership-results}
+## 결과별 Fence 소유자 {#dev-ownership-results}
 
-펜스의 소유자는 등록과 대기의 결과에 따라 정해집니다.
+Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 |---|---|---|---|
-| 등록 성공 | `addBuffer()`의 `setFence()` | 버퍼 | 라이브러리의 대기 처리로 넘어갑니다. |
-| 등록 실패 | `addBuffer()`의 조기 반환 | 인자로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
-| 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
-| 만료 | `timeout()` | 버퍼 | 애플리케이션이 회수합니다. |
+| 등록 성공 | `addBuffer()`의 `setFence()` | Buffer | Library의 대기 처리로 넘어갑니다. |
+| 등록 실패 | `addBuffer()`의 조기 반환 | Argument로 넘긴 Object | 호출자가 정리합니다. 임시 Object는 자동으로 파괴됩니다. |
+| 신호 | `notifierActivated()` | 없음 | Library가 `releaseFence()`로 꺼내 닫습니다. |
+| 만료 | `timeout()` | Buffer | Application이 회수합니다. |
 
-펜스를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 펜스가 유효하면 펜스를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 File descriptor의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 Buffer로 이동하며 Fence Object 자체는 복사하거나 이동하지 않습니다.
 
-## 펜스 시험 코드의 검사 범위 {#dev-fence-test}
+## Fence 시험 코드의 검사 범위 {#dev-fence-test}
 
-`FenceTest`는 펜스 처리를 검사하는 시험 클래스입니다. 펜스 대용으로 `eventfd` 두 개를 만듭니다. `eventfd`는 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd입니다.
+`FenceTest`는 Fence 처리를 검사하는 시험 Class입니다. Fence 대용으로 `eventfd` 두 개를 만듭니다. `eventfd`는 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd입니다.
 
 만료 시나리오는 다음 항목을 검사하도록 작성되어 있습니다.
 
 - `addBuffer()`가 `0`을 반환합니다.
 - 만료된 요청의 상태가 `RequestCancelled`입니다.
-- `releaseFence()`가 유효한 펜스를 반환합니다.
+- `releaseFence()`가 유효한 Fence를 반환합니다.
 - 회수한 fd 번호가 처음과 같습니다.
 
 ### 신호 시나리오가 도달하지 않는 분기 {#dev-fence-test-signal}
 
 신호 시나리오는 의도한 경로를 지나지 않습니다. 원인은 두 시나리오에 쓰는 완료 번호에 있습니다. 완료 번호는 요청이 몇 번째로 완료되었는지를 1부터 센 값입니다.
 
-시험은 버퍼 수를 `nbuffers_`에 담습니다. 만료를 검사할 완료 번호인 `expiredRequestId_`는 `nbuffers_`와 같은 값입니다. 신호를 검사할 완료 번호인 `signalledRequestId_`는 그 두 배입니다.
+시험은 Buffer 수를 `nbuffers_`에 담습니다. 만료를 검사할 완료 번호인 `expiredRequestId_`는 `nbuffers_`와 같은 값입니다. 신호를 검사할 완료 번호인 `signalledRequestId_`는 그 두 배입니다.
 
-펜스를 붙이는 코드는 요청을 다시 큐에 넣는 `requestRequeue()` 함수 안에 있습니다. 이 코드는 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 펜스를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다.
+Fence를 붙이는 코드는 요청을 다시 Queue에 넣는 `requestRequeue()` Function 안에 있습니다. 이 코드는 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 Fence를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다.
 
-그런데 시험의 요청 완료 콜백은 완료 번호가 `expiredRequestId_`이면 만료 검사를 하고 바로 함수를 끝냅니다. 이 번호에서는 `requestRequeue()`가 호출되지 않습니다. 따라서 펜스를 붙이는 조건이 맞는 순간에 그 조건을 확인하는 코드가 실행되지 않습니다.
+그런데 시험의 Request 완료 Callback은 완료 번호가 `expiredRequestId_`이면 만료 검사를 하고 바로 Function을 끝냅니다. 이 번호에서는 `requestRequeue()`가 호출되지 않습니다. 따라서 Fence를 붙이는 조건이 맞는 순간에 그 조건을 확인하는 코드가 실행되지 않습니다.
 
-결과적으로 두 번째 fd인 `eventFd2_`는 펜스로 옮겨지지 않고, 시험의 타이머는 그 fd에 값을 쓰기만 합니다. 그래서 신호 처리를 고친 뒤 이 시험이 통과해도 수정한 경로가 검증되었다고 보기는 어렵습니다.
+결과적으로 두 번째 fd인 `eventFd2_`는 Fence로 옮겨지지 않고, 시험의 타이머는 그 fd에 값을 쓰기만 합니다. 그래서 신호 처리를 고친 뒤 이 시험이 통과해도 수정한 경로가 검증되었다고 보기는 어렵습니다.
 
-신호 처리를 수정할 때에는 펜스를 붙이는 분기에 도달하는 시험과 완료 횟수를 확인하는 단언(기대한 조건이 맞는지 검사하는 코드)을 먼저 보강해야 합니다.
+신호 처리를 수정할 때에는 Fence를 붙이는 분기에 도달하는 시험과 완료 횟수를 확인하는 단언(기대한 조건이 맞는지 검사하는 코드)을 먼저 보강해야 합니다.
 
 ### 그 밖의 검사 한계 {#dev-fence-test-limits}
 
@@ -270,16 +270,16 @@ flowchart TB
 
 시험의 반복문은 시간 제한으로 끝나도 완료 횟수를 확인하지 않습니다. 그러므로 통과 결과만으로 만료 검사가 수행되었다고 볼 수 없습니다.
 
-등록 실패, 임시 객체, 일부 펜스만 신호된 경우, 정지에 따른 취소, 재등록, `ReuseBuffers`는 검사하지 않습니다.
+등록 실패, 임시 Object, 일부 Fence만 신호된 경우, 정지에 따른 취소, 재등록, `ReuseBuffers`는 검사하지 않습니다.
 
-## 펜스 처리 변경의 영향과 회귀 시험 {#reader-guide}
+## Fence 처리 변경의 영향과 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 책임을 나눈 효과 | 신호가 도착한 펜스는 라이브러리가 닫고 만료까지 신호가 없는 펜스는 버퍼에 남으므로, 닫기 오류와 회수 누락을 경로별로 나누어 점검할 수 있습니다. |
-| 처음 열 코드 | `notifierActivated()`에서 펜스를 닫고 감시자를 지우는 순서를 먼저 확인한 다음, `FenceTest`의 펜스 부착 조건을 살펴봅니다. |
-| 변경 예시 | 신호 처리를 바꾸기 전에 시험이 펜스 부착 분기에 도달하도록 조건을 고치고, `addBuffer()`와 `queueRequest()`의 반환값 및 완료 횟수를 확인하는 단언을 추가합니다. |
-| 영향 범위 | 마지막 신호를 판단하는 방식을 바꾸면 타이머 해제와 `prepared` 신호의 시점이 달라져, 큐에서 뒤에 있는 요청의 처리에도 영향을 줄 수 있습니다. |
-| 회귀 시험 | 두 버퍼 중 하나의 펜스만 신호하는 시험을 추가해, 요청이 `RequestCancelled`가 되고 완료 뒤 `releaseFence()`가 신호된 버퍼에서는 널, 다른 버퍼에서는 남은 펜스를 반환하는지 확인하기를 제안합니다. |
+| 책임을 나눈 효과 | 신호가 도착한 Fence는 Library가 닫고 만료까지 신호가 없는 Fence는 Buffer에 남으므로, 닫기 오류와 회수 누락을 경로별로 나누어 점검할 수 있습니다. |
+| 처음 열 코드 | `notifierActivated()`에서 Fence를 닫고 감시자를 지우는 순서를 먼저 확인한 다음, `FenceTest`의 Fence 부착 조건을 살펴봅니다. |
+| 변경 예시 | 신호 처리를 바꾸기 전에 시험이 Fence 부착 분기에 도달하도록 조건을 고치고, `addBuffer()`와 `queueRequest()`의 반환값 및 완료 횟수를 확인하는 단언을 추가합니다. |
+| 영향 범위 | 마지막 신호를 판단하는 방식을 바꾸면 타이머 해제와 `prepared` 신호의 시점이 달라져, Queue에서 뒤에 있는 요청의 처리에도 영향을 줄 수 있습니다. |
+| 회귀 시험 | 두 Buffer 중 하나의 Fence만 신호하는 시험을 추가해, 요청이 `RequestCancelled`가 되고 완료 뒤 `releaseFence()`가 신호된 Buffer에서는 null, 다른 Buffer에서는 남은 Fence를 반환하는지 확인하기를 제안합니다. |
 
 [해당 절부터 읽기](#dev-fence-test)

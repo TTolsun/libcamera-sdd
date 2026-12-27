@@ -9,7 +9,7 @@ Start with a request that is rejected when the same buffer is registered again b
 <details open>
 <summary>Terms in this document: Buffer, Request, EEXIST, File descriptor, and 6 more</summary>
 
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **Request**: A unit of work that holds the buffers and control values for capture and is queued to the camera.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **File descriptor**: A number that refers to a file or device opened by a program. The program uses this number to request reads, writes, and locks.

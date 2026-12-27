@@ -22,7 +22,7 @@ libcamera is an open-source library for managing complex cameras on Linux, Andro
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Buffer**: Memory that holds the data of one captured image. The app and the camera take turns using it.
+- **Buffer**: A memory region used to hold data. In a camera system, it can be used to store and transfer image data between devices, and may hold a whole image or part of one depending on its use and format.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **CameraConfiguration**: An object that holds stream configurations in order and validates them together.

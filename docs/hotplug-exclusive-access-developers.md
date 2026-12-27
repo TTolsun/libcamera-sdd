@@ -1,45 +1,45 @@
 # 카메라 알림·열기·제거의 실행 흐름과 실패 조건
 
-외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android 어댑터에 제거를 알립니다. 어댑터 목록의 등록 상태와 콜백 유무에 따라 같은 분리도 서로 다른 결과로 이어집니다.
+외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록의 등록 상태와 Callback 유무에 따라 같은 분리도 서로 다른 결과로 이어집니다.
 
-CameraHalManager::cameraRemoved는 어댑터 목록에 카메라가 없으면 바로 반환하지만, 등록된 외장 카메라가 있고 콜백이 없으면 널 포인터를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 반면 CameraManager::Private::removeCamera가 목록에서 지워도 애플리케이션의 Camera 참조는 남을 수 있으므로, 목록 제거만 보고 객체 수명이 끝났다고 판단하면 안 됩니다.
+CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바로 반환하지만, 등록된 외장 카메라가 있고 Callback이 없으면 null Pointer를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 반면 CameraManager::Private::removeCamera가 목록에서 지워도 Application의 Camera 참조는 남을 수 있으므로, 목록 제거만 보고 Object 수명이 끝났다고 판단하면 안 됩니다.
 
-**콜백 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
+**Callback 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
 
-[앱에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 여부·분류·콜백에 따른 제거 결과](#fig-dev-removal-branches)
+[앱에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#fig-dev-removal-branches)
 {: .chapter-route}
 
 [연결부터 재연결까지의 제품 시험 기록과 출시 전 확인 조건](hotplug-exclusive-access-vendors.md#vendor-first-checks)
 
-## libcamera와 Android 사이의 객체별 책임 {#dev-entry-points}
+## libcamera와 Android 사이의 Object별 책임 {#dev-entry-points}
 
-Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
+Android framework와 libcamera 사이의 Adapter에서 어떤 Object가 목록과 알림을 맡는지부터 살펴봅니다.
 
-libcamera에서 카메라 목록을 관리하는 객체는 `CameraManager`입니다. 이 객체는 전용 스레드에서 일합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
+libcamera에서 카메라 목록을 관리하는 Object는 `CameraManager`입니다. 이 Object는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
-카메라 한 대는 `Camera` 객체로 나타냅니다. 장치 종류마다 다른 처리는 pipeline handler라는 담당 객체가 맡습니다.
+카메라 한 대는 `Camera` Object로 나타냅니다. 장치 종류마다 다른 처리는 pipeline handler라는 담당 Object가 맡습니다.
 
-어댑터 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. 어댑터는 `Camera` 하나를 `CameraDevice` 객체로 감싸서 보관합니다.
+Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` Object로 감싸서 보관합니다.
 
-`CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 함수를 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 함수를 이 신호에 연결합니다.
+`CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 Function을 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 Function을 이 신호에 연결합니다.
 
-Android 프레임워크는 어댑터에 콜백을 등록합니다. 콜백은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
+Android framework는 Adapter에 Callback을 등록합니다. Callback은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 Function입니다.
 
-어댑터는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
+Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
 
-추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android 어댑터에 속합니다.
+추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android Adapter에 속합니다.
 
 대표 흐름은 다음과 같습니다. 여기에서 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
 
-1. 프레임워크가 콜백을 등록합니다.
+1. Framework가 Callback을 등록합니다.
 2. 외장 카메라가 연결됩니다.
-3. 어댑터가 카메라를 알립니다.
-4. 프레임워크가 카메라를 엽니다.
+3. Adapter가 카메라를 알립니다.
+4. Framework가 카메라를 엽니다.
 5. 카메라가 제거됩니다.
 
-코드를 읽을 때는 아래 표의 함수부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 클래스이고, `PipelineHandler`는 pipeline handler의 클래스입니다.
+코드를 읽을 때는 아래 표의 Function부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 Class이고, `PipelineHandler`는 pipeline handler의 Class입니다.
 
-| 클래스 | 먼저 읽을 함수 | 역할 |
+| Class | 먼저 읽을 Function | 역할 |
 |---|---|---|
 | `CameraManager::Private` | `addCamera`, `removeCamera` | 목록을 바꾼 뒤 `cameraAdded`, `cameraRemoved` 신호를 보냅니다. |
 | `CameraHalManager` | `cameraAdded`, `cameraRemoved`, `setCallbacks`, `open` | ID를 정하고 Android에 상태를 알립니다. |
@@ -49,23 +49,23 @@ Android 프레임워크는 어댑터에 콜백을 등록합니다. 콜백은 상
 
 ## 카메라 추가와 PRESENT 알림의 성립 조건 {#dev-add-notification}
 
-카메라가 추가되면 어댑터는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 콜백 `callbacks_`가 있어야 합니다.
+카메라가 추가되면 Adapter는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 Callback `callbacks_`가 있어야 합니다.
 
-1. 먼저 `CameraManager` 쪽의 `addCamera` 함수가 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
-2. 이 함수는 목록의 잠금을 푼 뒤 `cameraAdded` 신호를 보냅니다.
+1. 먼저 `CameraManager` 쪽의 `addCamera` Function이 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
+2. 이 Function은 목록의 잠금을 푼 뒤 `cameraAdded` 신호를 보냅니다.
 3. `CameraHalManager`가 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
-4. 이어서 이 객체의 `initialize` 함수를 호출해 카메라 정보를 준비합니다.
-5. 성공하면 어댑터의 목록 `cameras_`에 넣고, 콜백이 있으면 `PRESENT`를 보냅니다.
+4. 이어서 이 Object의 `initialize` Function을 호출해 카메라 정보를 준비합니다.
+5. 성공하면 Adapter의 목록 `cameras_`에 넣고, Callback이 있으면 `PRESENT`를 보냅니다.
 
 ```text
 목록에 추가: ID 문자열의 중복 검사
 잠금을 푼 뒤 추가 신호 전송
-어댑터: 분류 결정과 CameraDevice 생성
-초기화 성공 시 어댑터 목록에 등록
-콜백이 있으면 PRESENT 알림
+Adapter: 분류 결정과 CameraDevice 생성
+초기화 성공 시 Adapter 목록에 등록
+Callback이 있으면 PRESENT 알림
 ```
 
-### 초기화 결과와 콜백 유무에 따른 추가 처리 {#fig-dev-add-notification}
+### 초기화 결과와 Callback 유무에 따른 추가 처리 {#fig-dev-add-notification}
 
 추가 시점의 알림에는 ID 1000 이상이라는 조건이 없습니다.
 
@@ -80,19 +80,19 @@ flowchart TB
   v1 -->|"cameraAdded"| v2
   v2 -->|"성공"| v3
   v2 -->|"실패"| v4
-  v3 -->|"콜백 있음"| v5
-  v3 -->|"콜백 없음"| v6
+  v3 -->|"Callback 있음"| v5
+  v3 -->|"Callback 없음"| v6
 ~~~
 
 예외와 주의점은 다음과 같습니다.
 
-- 이 시점의 알림에는 ID 번호에 대한 조건이 없습니다. 따라서 콜백 등록 뒤에 추가되는 내장 카메라도 `PRESENT`를 받습니다.
-- 콜백이 없으면 카메라는 목록에 남고 알림만 나가지 않습니다.
+- 이 시점의 알림에는 ID 번호에 대한 조건이 없습니다. 따라서 Callback 등록 뒤에 추가되는 내장 카메라도 `PRESENT`를 받습니다.
+- Callback이 없으면 카메라는 목록에 남고 알림만 나가지 않습니다.
 - 초기화에 실패하면 목록 등록과 알림이 모두 없습니다.
 
 ## 정수 ID와 facing의 결정 규칙 {#dev-identity-priority}
 
-어댑터는 추가된 카메라의 정수 ID와 facing을 정합니다. facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 facing 결정은 서로 다른 단계입니다.
+Adapter는 추가된 카메라의 정수 ID와 facing을 정합니다. facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 facing 결정은 서로 다른 단계입니다.
 
 판단에는 두 가지 자료를 씁니다. 하나는 카메라가 가진 속성이며, 위치는 `Location`, 회전 각도는 `Rotation`입니다. 다른 하나는 HAL 설정 파일에 카메라별로 적는 항목입니다.
 
@@ -140,33 +140,33 @@ facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 - 설정의 위치 값은 front와 back만 받고, rotation은 0 이상 360 미만이어야 합니다. 하나라도 어긋나면 파일 전체가 무효입니다.
 - 설정 파일이 있어도 열 수 없으면 없는 파일처럼 처리합니다.
 - 설정 항목이 없는 외장 카메라에도 "설정에 기술되지 않았다"는 오류 로그가 남습니다. 이 로그만으로는 등록 실패라고 판단할 수 없습니다.
-- ID 문자열과 정수 ID의 대응은 프로세스 메모리에만 있고, 카메라를 제거해도 남습니다. 프로세스는 실행 중인 프로그램 하나입니다. 포트를 바꾸거나 재시작한 뒤에도 번호가 같다고 보장할 수 없습니다.
+- ID 문자열과 정수 ID의 대응은 Process Memory에만 있고, 카메라를 제거해도 남습니다. Process는 실행 중인 프로그램 하나입니다. 포트를 바꾸거나 재시작한 뒤에도 번호가 같다고 보장할 수 없습니다.
 - 새 카메라의 초기화가 실패하면 대응 관계와 카메라 개수를 갱신하지 않습니다.
 
-## 콜백 등록 시 외장 카메라 재알림 {#dev-callback-replay}
+## Callback 등록 시 외장 카메라 재알림 {#dev-callback-replay}
 
-`setCallbacks`는 프레임워크가 콜백을 어댑터에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 것에만 `PRESENT`를 다시 보냅니다.
+`setCallbacks`는 Framework가 Callback을 Adapter에 등록할 때 호출하는 Function입니다. 이 Function은 Callback을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 것에만 `PRESENT`를 다시 보냅니다.
 
-목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 어댑터의 목록에 접근하는 함수들이 함께 쓰는 잠금입니다.
+목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 Adapter의 목록에 접근하는 Function들이 함께 쓰는 잠금입니다.
 
 ```text
-전달받은 콜백 저장
-어댑터 잠금 획득
+전달받은 Callback 저장
+Adapter 잠금 획득
 목록의 카메라를 하나씩 확인
 ID가 1000 이상이면 PRESENT 재전송
 ```
 
-외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android 프레임워크는 모듈(어댑터)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 콜백 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
+외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android framework는 Module(Adapter)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 Callback 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
 
-예를 들어 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
+예를 들어 외장 카메라를 먼저 꽂고 Callback을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
 
-### 콜백 저장 후 목록 순회와 재전송 대상 {#fig-dev-callback-replay}
+### Callback 저장 후 목록 순회와 재전송 대상 {#fig-dev-callback-replay}
 
-콜백 저장은 잠금보다 먼저 일어납니다.
+Callback 저장은 잠금보다 먼저 일어납니다.
 
 ~~~mermaid
 flowchart TB
-  v1["프레임워크 · setCallbacks 호출"]
+  v1["Framework · setCallbacks 호출"]
   v2["CameraHalManager · callbacks#95; 저장"]
   v3["CameraHalManager · 목록 순회"]
   v4["CameraHalManager · PRESENT 재전송"]
@@ -179,22 +179,22 @@ flowchart TB
 
 예외와 주의점은 다음과 같습니다.
 
-- `callbacks_` 대입은 `mutex_`를 잡기 **전에** 일어납니다. 다른 스레드의 추가, 제거, 열기와 겹치면 동기화되지 않은 접근이 됩니다.
+- `callbacks_` 대입은 `mutex_`를 잡기 **전에** 일어납니다. 다른 Thread의 추가, 제거, 열기와 겹치면 동기화되지 않은 접근이 됩니다.
 - 추가 처리와 겹치면 같은 카메라의 `PRESENT`가 두 번 갈 가능성이 있습니다. 따라서 알림이 정확히 한 번 온다고 가정할 수 없습니다.
-- 콜백을 다시 등록하면 외장 카메라의 알림이 반복될 수 있습니다.
+- Callback을 다시 등록하면 외장 카메라의 알림이 반복될 수 있습니다.
 
 ## 등록용 임시 획득과 열기용 사용권 {#dev-temporary-acquire}
 
-`acquire`는 카메라의 사용권을 얻는 함수이고, `release`는 사용권을 돌려주는 함수입니다. 어댑터는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
+`acquire`는 카메라의 사용권을 얻는 Function이고, `release`는 사용권을 돌려주는 Function입니다. Adapter는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
 
-등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계는 스트림(영상 출력) 구성과 정적 메타데이터를 만든 뒤 사용권을 반환합니다. 정적 메타데이터는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
+등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계는 Stream(영상 출력) 구성과 정적 Metadata를 만든 뒤 사용권을 반환합니다. 정적 Metadata는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
-실제 열기는 `CameraDevice::open`에서 합니다. 이 함수는 사용권을 얻은 뒤 장치 구조체를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 구조체는 프레임워크에 넘기는 객체이며, 그 안의 `priv` 포인터는 해당 `CameraDevice`를 가리킵니다.
+실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object이며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
 
 ```text
 등록: 임시 획득, 정보 생성, 사용권 반환
 열기: 사용권 다시 획득
-성공하면 장치 구조체를 채우고 사용권 유지
+성공하면 장치 Struct를 채우고 사용권 유지
 닫기: 영상 처리를 멈춘 뒤 사용권 반환
 ```
 
@@ -219,30 +219,30 @@ flowchart TB
 
 예외와 주의점은 다음과 같습니다.
 
-- 등록 시점에 다른 프로세스가 장치를 잠그고 있으면 임시 획득이 실패합니다. 이 경우 카메라는 등록되지 않고 `PRESENT`도 없습니다.
+- 등록 시점에 다른 Process가 장치를 잠그고 있으면 임시 획득이 실패합니다. 이 경우 카메라는 등록되지 않고 `PRESENT`도 없습니다.
 - 임시 획득에 성공했어도 나중에 열 때는 사용권을 얻지 못할 수 있습니다.
-- `close`는 `stop`을 호출한 뒤 `release`를 호출합니다. 객체가 먼저 삭제되는 경우는 [카메라 제거](#dev-removal-branches)에서 설명하는 위험에 해당합니다.
+- `close`는 `stop`을 호출한 뒤 `release`를 호출합니다. Object가 먼저 삭제되는 경우는 [카메라 제거](#dev-removal-branches)에서 설명하는 위험에 해당합니다.
 
 ## 열기 실패의 계층별 오류 변환 {#dev-return-values}
 
 열기에 실패하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 원인이 합쳐지거나 버려집니다.
 
-열기 진입점은 Android의 열기 요청을 처음 받는 함수입니다. 이 함수는 어댑터의 `CameraHalManager::open`을 거쳐 `CameraDevice::open`과 `Camera::acquire`로 내려갑니다. `Camera::acquire`는 다시 pipeline handler에 획득을 맡깁니다.
+열기 진입점은 Android의 열기 요청을 처음 받는 Function입니다. 이 Function은 Adapter의 `CameraHalManager::open`을 거쳐 `CameraDevice::open`과 `Camera::acquire`로 내려갑니다. `Camera::acquire`는 다시 pipeline handler에 획득을 맡깁니다.
 
 `-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
 
 | 계층 | 조건 | 반환 |
 |---|---|---|
-| `CameraHalManager::open` | 콜백 없음 또는 ID 없음 | `-ENODEV` |
+| `CameraHalManager::open` | Callback 없음 또는 ID 없음 | `-ENODEV` |
 | `Camera::acquire` | 분리됨 | `-ENODEV` |
 | `Camera::acquire` | Available 상태가 아님 | `-EBUSY` |
 | `PipelineHandler::acquire` | 장치 잠금 실패 또는 `acquireDevice` 실패 | `false`, 상위에서 `-EBUSY` |
 | Android 열기 진입점 | `-EBUSY` | `-EUSERS` |
 | Android 열기 진입점 | 그 밖의 오류 | 그대로 전달 |
 
-이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. 어댑터의 두 `open` 함수는 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 프로세스가 사용 중이라고 확정할 수 없습니다.
+이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. Adapter의 두 `open` Function은 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 Process가 사용 중이라고 확정할 수 없습니다.
 
-아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 어댑터의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
+아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 Adapter의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
 
 ### 열기 진입점에 전달되는 -EBUSY {#fig-dev-return-values}
 
@@ -255,38 +255,38 @@ flowchart TB
   v1 -->|"장치 열기 결과가 -EBUSY"| v2
 ~~~
 
-같은 잠금 방식을 따르는 다른 libcamera 프로세스는 공유 장치를 획득하지 못할 수 있습니다. 같은 프로세스에서는 획득 횟수 useCount_를 공유하고 마지막 release에서 잠금을 풉니다.
+같은 잠금 방식을 따르는 다른 libcamera Process는 공유 장치를 획득하지 못할 수 있습니다. 같은 Process에서는 획득 횟수 useCount_를 공유하고 마지막 release에서 잠금을 풉니다.
 
 예외와 주의점은 다음과 같습니다.
 
-- 로그에 "다른 프로세스가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. 이 함수는 handler가 획득에 필요한 자원을 준비하는 함수입니다.
+- 로그에 "다른 Process가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. 이 Function은 handler가 획득에 필요한 자원을 준비하는 Function입니다.
 - 열기에 실패하면 결과를 돌려줄 `*device`에 값을 쓰지 않으며, 알림 철회나 재시도는 없습니다.
-- 초기화 함수 `hal_init`은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.
+- 초기화 Function `hal_init`은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.
 - 열기 진입점은 문자열을 숫자로 바꾸는 `atoi`의 결과를 검사하지 않습니다. 따라서 숫자가 아닌 이름이 0으로 해석될 수 있습니다.
 
-## 카메라 제거의 알림 조건과 객체 삭제 위험 {#dev-removal-branches}
+## 카메라 제거의 알림 조건과 Object 삭제 위험 {#dev-removal-branches}
 
-카메라가 분리되면 libcamera와 어댑터가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 어댑터 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
+카메라가 분리되면 libcamera와 Adapter가 각자의 목록에서 카메라를 지웁니다. 그런데 Callback이 없는 상태에서 Adapter 목록의 외장 카메라를 제거하면 null Pointer를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 Memory 접근이 됩니다.
 
 1. `Camera::disconnect`가 실행 중 상태를 `Configured`(설정된 상태)로 바꾸고 분리 표시를 한 뒤 `disconnected` 신호를 보냅니다.
-2. `removeCamera` 함수가 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` 신호를 보냅니다.
-3. 어댑터가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
-4. ID가 1000 이상이면 콜백이 null인지 검사하지 않고 `NOT_PRESENT`를 알립니다.
-5. 어댑터가 `CameraDevice`를 삭제합니다.
+2. `removeCamera` Function이 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` 신호를 보냅니다.
+3. Adapter가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
+4. ID가 1000 이상이면 Callback이 null인지 검사하지 않고 `NOT_PRESENT`를 알립니다.
+5. Adapter가 `CameraDevice`를 삭제합니다.
 
 ```text
 카메라에 분리 표시
 관리자 목록에서 지우고 제거 신호 전송
-어댑터 목록에 없으면 종료
-외장이면 콜백 검사 없이 NOT_PRESENT 알림
+Adapter 목록에 없으면 종료
+외장이면 Callback 검사 없이 NOT_PRESENT 알림
 CameraDevice 삭제
 ```
 
-### 등록 여부·분류·콜백에 따른 제거 결과 {#fig-dev-removal-branches}
+### 등록 여부·분류·Callback에 따른 제거 결과 {#fig-dev-removal-branches}
 
 삭제 전에 열림이나 실행 여부를 검사하지 않습니다.
 
-CameraHalManager 목록에 등록된 외장 카메라라면 콜백이 없을 때 null 포인터를 역참조합니다. 목록에 없으면 바로 반환합니다.
+CameraHalManager 목록에 등록된 외장 카메라라면 Callback이 없을 때 null Pointer를 역참조합니다. 목록에 없으면 바로 반환합니다.
 
 ~~~mermaid
 flowchart TB
@@ -297,33 +297,33 @@ flowchart TB
   v5["CameraHalManager · null 역참조"]
   v1 -->|"미등록"| v2
   v1 -->|"내장"| v3
-  v1 -->|"콜백 있음"| v4
-  v1 -->|"콜백 없음"| v5
+  v1 -->|"Callback 있음"| v4
+  v1 -->|"Callback 없음"| v5
 ~~~
 
 예외와 주의점은 다음과 같습니다.
 
-- ID가 1000 미만이면 콜백을 호출하지 않고 삭제합니다.
-- 콜백을 등록하기 전에 외장 카메라를 제거하는 순서는 안전하다고 볼 수 없습니다.
-- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. 프레임워크에 넘긴 장치 구조체와 그 `priv` 포인터가 삭제된 객체를 가리킬 위험이 있습니다.
-- 어댑터의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.
+- ID가 1000 미만이면 Callback을 호출하지 않고 삭제합니다.
+- Callback을 등록하기 전에 외장 카메라를 제거하는 순서는 안전하다고 볼 수 없습니다.
+- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. Framework에 넘긴 장치 Struct와 그 `priv` Pointer가 삭제된 Object를 가리킬 위험이 있습니다.
+- Adapter의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 Object를 사용하기 전에도 제거가 끼어들 수 있습니다.
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
 - 대기 중인 요청(영상 촬영 작업)의 처리는 남은 과제로 표시되어 있습니다.
 
-## 어댑터 잠금의 교착과 콜백 재진입 위험 {#dev-locks-reentrancy}
+## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험 {#dev-locks-reentrancy}
 
-어댑터는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 프레임워크의 콜백을 호출합니다. 이 때문에 교착과 재진입의 위험이 있습니다.
+Adapter는 `mutex_`를 잡은 채 다른 Thread의 작업을 기다리거나 Framework의 Callback을 호출합니다. 이 때문에 Deadlock과 Reentrancy의 위험이 있습니다.
 
-첫째 위험은 교착입니다. 교착은 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. 교착은 다음 순서에서 생길 수 있습니다.
+첫째 위험은 Deadlock입니다. Deadlock은 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. Deadlock은 다음 순서에서 생길 수 있습니다.
 
-1. 어댑터의 `open`이 `mutex_`를 잡습니다.
-2. `Camera::acquire`가 `CameraManager` 스레드에 blocking 호출(끝날 때까지 기다리는 호출)을 보냅니다.
-3. 그 스레드가 `cameraAdded`나 `cameraRemoved`에서 같은 `mutex_`를 기다리고 있으면, 두 스레드가 서로를 기다리게 됩니다.
+1. Adapter의 `open`이 `mutex_`를 잡습니다.
+2. `Camera::acquire`가 `CameraManager` Thread에 blocking 호출(끝날 때까지 기다리는 호출)을 보냅니다.
+3. 그 Thread가 `cameraAdded`나 `cameraRemoved`에서 같은 `mutex_`를 기다리고 있으면, 두 Thread가 서로를 기다리게 됩니다.
 
 ```text
-호출 스레드: 어댑터 잠금 획득
-관리자 스레드: 추가나 제거를 처리하며 같은 잠금 대기
-호출 스레드: 관리자 스레드의 획득 작업 완료 대기
+호출 Thread: Adapter 잠금 획득
+관리자 Thread: 추가나 제거를 처리하며 같은 잠금 대기
+호출 Thread: 관리자 Thread의 획득 작업 완료 대기
 결과: 서로 대기
 ```
 
@@ -331,31 +331,31 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["호출 스레드 · mutex#95; 획득"]
-  v2["CameraManager 스레드 · mutex#95; 대기"]
-  v3["호출 스레드 · blocking acquire 대기"]
-  v4["두 스레드 · 서로 대기"]
+  v1["호출 Thread · mutex#95; 획득"]
+  v2["CameraManager Thread · mutex#95; 대기"]
+  v3["호출 Thread · blocking acquire 대기"]
+  v4["두 Thread · 서로 대기"]
   v1 -->|"이벤트 겹침"| v2
   v1 -->|"열기 계속"| v3
   v2 -->|"잠금 미해제"| v4
   v3 -->|"응답 없음"| v4
 ~~~
 
-둘째 위험은 재진입입니다. 재진입은 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다. 추가, 제거, 재알림의 콜백은 잠금 안에서 호출됩니다. `mutex_`는 같은 스레드가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 콜백이 같은 스레드에서 `open`이나 카메라 정보를 조회하는 함수 `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
+둘째 위험은 Reentrancy입니다. Reentrancy는 Function이 끝나기 전에 같은 Object의 Function이 다시 호출되는 것입니다. 추가, 제거, 재알림의 Callback은 잠금 안에서 호출됩니다. `mutex_`는 같은 Thread가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 Callback이 같은 Thread에서 `open`이나 카메라 정보를 조회하는 Function `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
 
-교착 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 교착 순서에 해당하지 않습니다. 이 예외는 교착에 관한 것이며, 재진입 위험에 대한 예외가 아닙니다.
+Deadlock 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` Thread에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 Thread의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 Deadlock 순서에 해당하지 않습니다. 이 예외는 Deadlock에 관한 것이며, Reentrancy 위험에 대한 예외가 아닙니다.
 
-## 기존 시험의 검증 범위와 어댑터 통합 시험 {#dev-test-scope}
+## 기존 시험의 검증 범위와 Adapter 통합 시험 {#dev-test-scope}
 
-libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind하고, `CameraManager`의 제거 신호와 추가 신호를 각각 1000ms 안에 받는지 확인합니다. unbind는 커널 드라이버와 장치의 연결을 끊는 일이고, bind는 장치를 드라이버에 연결하는 일입니다.
+libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind하고, `CameraManager`의 제거 신호와 추가 신호를 각각 1000ms 안에 받는지 확인합니다. unbind는 Kernel Driver와 장치의 연결을 끊는 일이고, bind는 장치를 Driver에 연결하는 일입니다.
 
 `statemachine` 시험은 카메라 상태 전이와 잘못된 상태에서의 호출을 확인합니다.
 
-`hotplug-cameras` 시험을 하려면 `uvcvideo` 드라이버가 적재되어 있어야 합니다. 이 드라이버는 UVC 장치를 맡는 커널 드라이버입니다. `statemachine` 시험에는 시험할 장치가 있어야 합니다.
+`hotplug-cameras` 시험을 하려면 `uvcvideo` Driver가 적재되어 있어야 합니다. 이 Driver는 UVC 장치를 맡는 Kernel Driver입니다. `statemachine` 시험에는 시험할 장치가 있어야 합니다.
 
-두 시험 모두 어댑터의 `PRESENT` 알림, ID 분류, 콜백이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
+두 시험 모두 Adapter의 `PRESENT` 알림, ID 분류, Callback이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
 
-1. 콜백 등록 전의 외장 카메라 추가와 제거
+1. Callback 등록 전의 외장 카메라 추가와 제거
 2. 설정에 따른 분류와 재연결 ID
 3. 열기 실패의 반환값
 4. 열기와 제거의 경합(여러 실행 흐름이 겹치는 상황)
@@ -363,14 +363,14 @@ libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind
 
 사내 코드에서는 `cameraRemoved`가 `NOT_PRESENT`를 호출하기 전에 `callbacks_`가 null인지 검사하는지부터 확인해야 합니다.
 
-## 콜백 없는 제거의 수정 범위와 회귀 시험 {#reader-guide}
+## Callback 없는 제거의 수정 범위와 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
 | 책임을 나눈 효과 | `CameraHalManager`는 ID와 알림을, `Camera`는 사용권과 분리 상태를, `CameraDevice`는 실제 열기를 맡으므로 실패가 발생한 계층을 나누어 추적할 수 있습니다. |
 | 처음 열 코드 | `CameraHalManager`의 `cameraRemoved`를 먼저 열고, 이어서 `setCallbacks`와 `open`을 확인해 주십시오. |
-| 변경 예시 | 콜백이 없을 때도 안전하게 제거해야 한다면 `NOT_PRESENT` 호출 전의 `callbacks_` 널 검사와, `mutex_`를 잡기 전에 일어나는 `callbacks_` 대입을 함께 점검해 주십시오. |
-| 영향 범위 | 널 검사를 추가해도 열림 여부를 확인하지 않고 `CameraDevice`를 삭제하는 위험은 남으므로 객체 수명은 따로 검토해야 합니다. |
-| 회귀 시험 | 콜백 등록 전에 외장 카메라를 연결했다가 제거한 뒤 콜백을 등록하는 시험을 추가하고, 잘못된 메모리 접근과 해당 카메라의 `PRESENT`가 없기를 기대 결과로 삼으십시오. |
+| 변경 예시 | Callback이 없을 때도 안전하게 제거해야 한다면 `NOT_PRESENT` 호출 전의 `callbacks_` null 검사와, `mutex_`를 잡기 전에 일어나는 `callbacks_` 대입을 함께 점검해 주십시오. |
+| 영향 범위 | null 검사를 추가해도 열림 여부를 확인하지 않고 `CameraDevice`를 삭제하는 위험은 남으므로 Object 수명은 따로 검토해야 합니다. |
+| 회귀 시험 | Callback 등록 전에 외장 카메라를 연결했다가 제거한 뒤 Callback을 등록하는 시험을 추가하고, 잘못된 Memory 접근과 해당 카메라의 `PRESENT`가 없기를 기대 결과로 삼으십시오. |
 
 [해당 절부터 읽기](#dev-removal-branches)

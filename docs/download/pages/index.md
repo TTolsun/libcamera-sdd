@@ -2,106 +2,106 @@
 
 검토용 문서
 
-libcamera는 Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루는 오픈 소스 라이브러리입니다. 카메라가 목록에 보여도 첫 영상이 오지 않을 수 있습니다. 고객사용 경로에서는 장치의 지원 조건과 시험 결과를 판단하고, 개발자용 경로에서는 어느 단계에서 동작이 갈렸는지 코드를 따라갑니다.
+libcamera는 Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루는 Open Source Library입니다. 카메라가 목록에 보여도 첫 영상이 오지 않을 수 있습니다. 고객사용 경로에서는 장치의 지원 조건과 시험 결과를 판단하고, 개발자용 경로에서는 어느 단계에서 동작이 갈렸는지 코드를 따라갑니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, 센서, 커널, pipeline handler 외 31개</summary>
+<summary>이 문서의 용어: libcamera, Sensor, Kernel, pipeline handler 외 31개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-- **센서**: 빛을 받아 화소 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
-- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 클래스 카메라를 맡습니다.
-- **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
-- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
-- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **CPU**: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.
-- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 스레드에서 일합니다.
-- **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- **Sensor**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
+- **pipeline handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` handler는 USB 비디오 Class 카메라를 맡습니다.
+- **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
+- **Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
+- **Android framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
+- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **CPU**: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치이며, 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 Platform에서만 IPA가 필요합니다.
+- **CameraManager**: 프로그램이 libcamera에 처음 말을 거는 창구입니다. 장치를 찾고, 카메라 목록을 관리하며, 전용 Thread에서 일합니다.
+- **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
-- **버퍼**: 촬영한 영상 한 장의 데이터를 담는 메모리입니다. 앱과 카메라가 번갈아 사용합니다.
-- **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.
-- **CameraConfiguration**: 스트림 설정을 순서대로 담고 함께 검증하는 객체입니다.
-- **Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다.
-- **Request**: 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다.
-- **FrameBuffer**: 프레임을 담는 플레인 배치와 완료 메타데이터를 함께 가지는 객체입니다.
-- **FrameBufferAllocator**: 응용이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만드는 선택적 할당기입니다.
-- **FrameMetadata**: 완료 상태, 순번, 시각, 플레인별 사용 바이트를 담는 정보입니다.
+- **HAL**: Android framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
+- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 카메라에서는 영상 데이터의 저장과 장치 간 전달에 사용할 수 있으며, 용도와 Format에 따라 영상 전체 또는 일부를 담을 수 있습니다.
+- **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
+- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 영상 처리 Algorithm Module입니다.
+- **CameraConfiguration**: Stream 설정을 순서대로 담고 함께 검증하는 Object입니다.
+- **Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다.
+- **Request**: Capture에 사용할 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다.
+- **FrameBuffer**: Frame을 담는 plane 배치와 완료 Metadata를 함께 가지는 Object입니다.
+- **FrameBufferAllocator**: 응용이 다른 곳에서 Buffer를 구하기 어려울 때 카메라를 통해 Buffer를 만드는 선택적 할당기입니다.
+- **FrameMetadata**: 완료 상태, 순번, 시각, plane별 사용 Byte를 담는 정보입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
-- **형식**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 형식이 맞아야 영상을 흘려보낼 수 있습니다.
-- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.
-- **Raw**: ISP의 처리 영상 형식으로 바꾸기 전의 센서 Bayer 데이터입니다.
-- **CSI**: CSI는 카메라 센서의 영상 신호를 수신 장치로 전달하는 카메라 직렬 인터페이스입니다.
-- **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.
+- **Raw**: ISP의 처리 영상 Format으로 바꾸기 전의 Sensor Bayer 데이터입니다.
+- **CSI**: CSI는 카메라 Sensor의 영상 신호를 수신 장치로 전달하는 카메라 직렬 Interface입니다.
+- **ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **RK3399**: Rockchip이 만든 프로세서 칩의 모델명으로, 연산 장치와 영상 관련 기능을 하나의 칩에 담고 있습니다.
-- **media link**: 한 장치의 소스 패드와 다른 장치의 싱크 패드를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **dmabuf**: 장치와 프로세스 사이에서 같은 메모리를 파일 디스크립터로 공유하는 리눅스의 버퍼 객체입니다.
-- **Fence**: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 객체입니다.
+- **media link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 Flag로 나타냅니다.
+- **dmabuf**: 장치와 Process 사이에서 같은 Memory를 File descriptor로 공유하는 Linux의 Buffer Object입니다.
+- **Fence**: 앞선 작업이 끝났음을 알리는 준비 신호를 fd로 감싼 Object입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
-- **SDD**: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
+- **SDD**: Software의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-## 하드웨어 추상화와 지원 조건
+## Hardware 추상화와 지원 조건
 
-구조가 복잡한 카메라는 여러 하드웨어를 함께 제어해야 영상을 얻을 수 있습니다. 예를 들어 센서는 빛을 받아 영상 데이터를 내보내고, 수신부는 센서가 보낸 신호를 해석합니다. `ISP`는 센서의 원본 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+구조가 복잡한 카메라는 여러 Hardware를 함께 제어해야 영상을 얻을 수 있습니다. 예를 들어 Sensor는 빛을 받아 영상 데이터를 내보내고, 수신부는 Sensor가 보낸 신호를 해석합니다. `ISP`는 Sensor의 원본 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
-이러한 하드웨어의 구성은 장치마다 달라서 장치에 맞춘 처리가 필요한 경우가 많습니다. libcamera의 설계 목적은 하드웨어의 차이를 감추고, 카메라를 쓰는 프로그램에 일관된 사용 방법을 제공하는 것입니다. 이 페이지에서는 그런 프로그램을 앱이라고 부릅니다.
+이러한 Hardware의 구성은 장치마다 달라서 장치에 맞춘 처리가 필요한 경우가 많습니다. libcamera의 설계 목적은 Hardware의 차이를 감추고, 카메라를 쓰는 프로그램에 일관된 사용 방법을 제공하는 것입니다. 이 페이지에서는 그런 프로그램을 앱이라고 부릅니다.
 
 예를 들어 영상 한 장을 받으려는 앱은 다음 순서를 따릅니다.
 
 1. libcamera에 카메라 목록을 요청해서 받습니다.
 2. 카메라 하나를 골라 사용권을 얻습니다. 이 단계를 획득이라고 합니다.
 3. 받을 영상의 설정을 정하고 촬영을 요청합니다.
-4. 요청한 영상 한 장이 처리를 마치고 돌아오면 받습니다. 이 상태를 프레임 하나가 완료되었다고 합니다.
+4. 요청한 영상 한 장이 처리를 마치고 돌아오면 받습니다. 이 상태를 Frame 하나가 완료되었다고 합니다.
 
 다만 모든 장치를 지원한다는 뜻은 아닙니다. 지원 여부는 장치별 조건에 따라 달라집니다. 예를 들면 다음 조건이 있습니다.
 
-- 커널 드라이버: 운영체제의 중심 부분에서 하드웨어를 움직이는 코드입니다.
+- Kernel Driver: 운영체제의 중심 부분에서 Hardware를 움직이는 코드입니다.
 - pipeline handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 handler라고 합니다.
-- 빌드 구성: 소스 코드를 실행 파일과 라이브러리로 만드는 과정인 빌드에서 정한 설정입니다.
+- 빌드 구성: 소스 코드를 실행 파일과 Library로 만드는 과정인 빌드에서 정한 설정입니다.
 
 ## 앱 지원 기능과 연결 경로
 
 libcamera를 쓰는 앱에는 다음과 같은 기능이 제공됩니다.
 
-- 시스템에 있는 카메라를 확인합니다. 커널 장치가 지원하면 카메라가 연결되거나 분리될 때 알림도 받습니다.
-- 카메라 한 대를 한 번에 한 프로세스, 즉 실행 중인 프로그램 하나만 사용합니다.
-- 카메라 한 대에서 시스템이 허용하는 범위 안의 여러 영상 출력을 동시에 받습니다. 이 출력 하나를 스트림이라고 합니다.
-- 영상 한 장마다 촬영 설정값을 지정합니다. 적용할 수 있는 정도는 하드웨어와 그 아래 소프트웨어의 능력에 따라 다릅니다.
+- 시스템에 있는 카메라를 확인합니다. Kernel 장치가 지원하면 카메라가 연결되거나 분리될 때 알림도 받습니다.
+- 카메라 한 대를 한 번에 한 Process, 즉 실행 중인 프로그램 하나만 사용합니다.
+- 카메라 한 대에서 시스템이 허용하는 범위 안의 여러 영상 출력을 동시에 받습니다. 이 출력 하나를 Stream이라고 합니다.
+- 영상 한 장마다 촬영 설정값을 지정합니다. 적용할 수 있는 정도는 Hardware와 그 아래 Software의 능력에 따라 다릅니다.
 - 카메라가 어떤 기능을 지원하는지 조회합니다.
-- `3A`는 자동 노출, 자동 화이트 밸런스, 자동 초점을 뜻하며, 각 기능의 지원 여부는 플랫폼과 카메라에 따라 다릅니다.
+- `3A`는 자동 노출, 자동 화이트 밸런스, 자동 초점을 뜻하며, 각 기능의 지원 여부는 Platform과 카메라에 따라 다릅니다.
 
 libcamera를 직접 호출하지 않고 연결하는 경로도 있습니다.
 
-- `GStreamer`: 영상을 받아 전송하는 것과 같은 처리를 연결해 구성하는 프레임워크에서 사용합니다.
-- `V4L2` 호환 계층: Linux의 영상 장치용 커널 인터페이스인 `V4L2`를 쓰던 기존 앱에서 사용합니다.
+- `GStreamer`: 영상을 받아 전송하는 것과 같은 처리를 연결해 구성하는 Framework에서 사용합니다.
+- `V4L2` 호환 계층: Linux의 영상 장치용 Kernel Interface인 `V4L2`를 쓰던 기존 앱에서 사용합니다.
 - `Android Camera HAL`: Android의 시스템 코드와 카메라 구현 사이를 잇는 계층에서 사용합니다.
 
-위의 내용은 프로젝트가 밝힌 의도와 범위입니다. 가능한 스트림 조합과 설정 항목은 장치마다 확인해야 합니다.
+위의 내용은 프로젝트가 밝힌 의도와 범위입니다. 가능한 Stream 조합과 설정 항목은 장치마다 확인해야 합니다.
 
-## 카메라 관리·장치 처리·영상 알고리즘의 분담
+## 카메라 관리·장치 처리·영상 Algorithm의 분담
 
-libcamera는 카메라 관리, 장치별 처리, 영상 알고리즘의 책임을 나눕니다. 장치마다 다른 부분을 공통 부분과 분리하려는 구조입니다.
+libcamera는 카메라 관리, 장치별 처리, 영상 Algorithm의 책임을 나눕니다. 장치마다 다른 부분을 공통 부분과 분리하려는 구조입니다.
 
 각 부분은 다음과 같이 이어집니다.
 
-1. `CameraManager`는 앱이 libcamera를 처음 사용하는 창구입니다. 카메라 목록을 관리하며, 커널 장치가 지원하면 연결과 분리를 알립니다.
+1. `CameraManager`는 앱이 libcamera를 처음 사용하는 창구입니다. 카메라 목록을 관리하며, Kernel 장치가 지원하면 연결과 분리를 알립니다.
 2. `pipeline handler`는 자신이 맡을 장치를 찾고, 그 장치를 카메라로 구성합니다. 맡을 장치를 찾는 일을 매칭이라고 합니다.
 3. 앱은 목록에서 고른 `Camera`를 통해 획득, 설정, 촬영을 요청합니다. `Camera`는 카메라 한 대를 나타내며, 앱이 기능을 요청하는 접점인 API를 제공합니다.
-4. 영상 데이터가 여러 하드웨어를 거쳐 처리되는 경로를 파이프라인이라고 합니다. `pipeline handler`는 이 경로를 설정하고 실행합니다.
-5. 필요한 플랫폼에서는 `IPA`가 `3A` 등의 알고리즘으로 `ISP`를 제어합니다. `IPA`는 화질 설정값을 계산하는 영상 처리 알고리즘 모듈이고, 플랫폼은 칩, 보드, 드라이버를 묶어 가리키는 말입니다.
+4. 영상 데이터가 여러 Hardware를 거쳐 처리되는 경로를 Pipeline이라고 합니다. `pipeline handler`는 이 경로를 설정하고 실행합니다.
+5. 필요한 Platform에서는 `IPA`가 `3A` 등의 Algorithm으로 `ISP`를 제어합니다. `IPA`는 화질 설정값을 계산하는 영상 처리 Algorithm Module이고, Platform은 칩, 보드, Driver를 묶어 가리키는 말입니다.
 
-모든 요청이 위의 구성 요소를 전부 거치는 것은 아닙니다. 특히 `IPA`는 컴퓨터의 중앙 처리 장치인 CPU가 `ISP`를 제어하는 플랫폼에만 필요합니다. `ISP`가 내장된 센서는 `IPA` 모듈로 제어하지 않습니다.
+모든 요청이 위의 구성 요소를 전부 거치는 것은 아닙니다. 특히 `IPA`는 컴퓨터의 중앙 처리 장치인 CPU가 `ISP`를 제어하는 Platform에만 필요합니다. `ISP`가 내장된 Sensor는 `IPA` Module로 제어하지 않습니다.
 
 ### 앱에서 카메라까지의 연결 경로
 
-카메라를 처음 연결할 때 어떤 인터페이스부터 사용해야 할지 막힐 수 있습니다. 기존 앱의 종류에 따라 libcamera까지 어떤 경로를 선택해야 할까요?
+카메라를 처음 연결할 때 어떤 Interface부터 사용해야 할지 막힐 수 있습니다. 기존 앱의 종류에 따라 libcamera까지 어떤 경로를 선택해야 할까요?
 
 ```mermaid
 flowchart TB
@@ -113,7 +113,7 @@ flowchart TB
   v6["V4L2 호환층"]
   v7["GStreamer 앱"]
   v8["GStreamer 요소"]
-  v9["Android 프레임워크"]
+  v9["Android framework"]
   v10["Android HAL"]
   v11["Media Device"]
   v12["Video Device"]
@@ -123,20 +123,20 @@ flowchart TB
   v4 -->|"공개 API 연결"| v2
   v5 -->|"영상 장치 접근"| v6
   v6 -->|"호환 접근 전달"| v2
-  v7 -->|"캡처 요소 사용"| v8
-  v8 -->|"카메라 캡처 연결"| v2
+  v7 -->|"Capture 요소 사용"| v8
+  v8 -->|"카메라 Capture 연결"| v2
   v9 -->|"카메라 HAL 사용"| v10
   v10 -->|"카메라 관리 연결"| v2
-  v2 -->|"미디어 장치 제어"| v11
+  v2 -->|"Media Device 제어"| v11
   v2 -->|"영상 장치 제어"| v12
   v2 -->|"하위 장치 제어"| v13
 ```
 
-C++ 앱이라면 공개 C++ 인터페이스에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 라이브러리를 설치하고 대상 프로세스를 실행할 때 LD_PRELOAD로 불러와야 합니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 캡처 요소를, Android 카메라 프레임워크는 하드웨어 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 노드를 여러 카메라가 공유할 때 매핑에 주의해야 합니다. libcamera 아래에서는 사용자 공간과 커널의 경계를 넘어 Media Controller, V4L2 Video Device, V4L2 Subdev 인터페이스로 장치를 제어합니다.
+C++ 앱이라면 공개 C++ Interface에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 Library를 설치하고 대상 Process를 실행할 때 LD_PRELOAD로 불러와야 합니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 Capture 요소를, Android 카메라 Framework는 Hardware 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 Node를 여러 카메라가 공유할 때 mapping에 주의해야 합니다. libcamera 아래에서는 사용자 공간과 Kernel의 경계를 넘어 Media Controller, V4L2 Video Device, V4L2 Subdev Interface로 장치를 제어합니다.
 
 ### 공개 API와 장치별 처리의 책임
 
-카메라는 목록에 보이는데 첫 영상이 오지 않을 때가 있습니다. 공개 인터페이스 뒤에서 어느 구성 요소가 장치별 동작을 맡을까요?
+카메라는 목록에 보이는데 첫 영상이 오지 않을 때가 있습니다. 공개 Interface 뒤에서 어느 구성 요소가 장치별 동작을 맡을까요?
 
 ```mermaid
 flowchart TB
@@ -144,98 +144,98 @@ flowchart TB
   v2["공개 API"]
   v3["CameraManager"]
   v4["Camera"]
-  v5["관리자 스레드"]
+  v5["관리자 Thread"]
   v6["Pipeline Handler"]
   v7["공통 코어"]
-  v8["지원 클래스"]
-  v9["V4L2 드라이버"]
+  v8["지원 Class"]
+  v9["V4L2 Driver"]
   v10["IPA"]
   v11["IPA 관리자"]
-  v12["IPA 프로세스 격리"]
+  v12["IPA Process 격리"]
   v1 -->|"카메라 기능 사용"| v2
   v2 -->|"카메라 목록 관리"| v3
   v2 -->|"설정과 촬영 접근"| v4
-  v3 -->|"관리자 스레드 시작"| v5
-  v3 -->|"장치별 핸들러 생성"| v6
+  v3 -->|"관리자 Thread 시작"| v5
+  v3 -->|"장치별 Handler 생성"| v6
   v4 -->|"공통 카메라 처리"| v7
   v7 -->|"장치별 처리 위임"| v6
   v6 -->|"공통 지원 기능 사용"| v8
-  v6 -->|"커널 장치 제어"| v9
-  v6 -->|"영상 알고리즘 연동"| v10
+  v6 -->|"Kernel 장치 제어"| v9
+  v6 -->|"영상 Algorithm 연동"| v10
   v3 -->|"IPA 관리자 초기화"| v11
   v11 -->|"서명과 강제 격리 설정에 따른 선택"| v12
 ```
 
-먼저 카메라 목록을 관리하는 CameraManager::start와 CameraManager::cameras를 확인하고, 이어서 개별 카메라를 나타내는 Camera의 설정과 요청 제출을 확인합니다. 공통 코어는 장치별 PipelineHandler에 처리를 맡기고, 지원 클래스는 커널 인터페이스와 버퍼 관리 같은 공통 작업을 돕습니다. CameraManager는 별도 스레드에서 초기화와 이벤트를 처리하며, 영상 처리 알고리즘인 IPA는 호스트가 제어하는 영상 처리 장치가 필요한 경우에 연동됩니다. IPAManager::createIPA는 강제 격리가 설정되지 않고 모듈 서명이 유효할 때 같은 프로세스의 스레드 방식을 선택합니다. 강제 격리, 공개키 부재 또는 서명 검증 실패 시에는 별도 프로세스의 격리 방식을 선택하며, 이때 프로세스 간 통신인 IPC가 필요합니다. 프록시를 불러오지 못하면 IPA 생성은 실패합니다.
+먼저 카메라 목록을 관리하는 CameraManager::start와 CameraManager::cameras를 확인하고, 이어서 개별 카메라를 나타내는 Camera의 설정과 요청 제출을 확인합니다. 공통 코어는 장치별 PipelineHandler에 처리를 맡기고, 지원 Class는 Kernel Interface와 Buffer 관리 같은 공통 작업을 돕습니다. CameraManager는 별도 Thread에서 초기화와 이벤트를 처리하며, 영상 처리 Algorithm인 IPA는 호스트가 제어하는 영상 처리 장치가 필요한 경우에 연동됩니다. IPAManager::createIPA는 강제 격리가 설정되지 않고 Module 서명이 유효할 때 같은 Process의 Thread 방식을 선택합니다. 강제 격리, 공개키 부재 또는 서명 검증 실패 시에는 별도 Process의 격리 방식을 선택하며, 이때 Process 간 통신인 IPC가 필요합니다. Proxy를 불러오지 못하면 IPA 생성은 실패합니다.
 
-### 설정과 요청 객체의 참조와 수명
+### 설정과 Request Object의 참조와 수명
 
-촬영 요청을 만들었는데 어떤 버퍼를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 스트림, 요청은 서로 무엇을 참조할까요?
+촬영 요청을 만들었는데 어떤 Buffer를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 Stream, 요청은 서로 무엇을 참조할까요?
 
 ```mermaid
 flowchart TB
   v1["CameraManager"]
   v2["Camera"]
   v3["카메라 설정"]
-  v4["스트림 설정"]
+  v4["Stream 설정"]
   v5["Stream"]
   v6["카메라 속성"]
   v7["제어 목록"]
   v8["Request"]
   v9["FrameBuffer"]
-  v10["버퍼 할당자"]
-  v11["메타데이터"]
+  v10["Buffer 할당자"]
+  v11["Metadata"]
   v1 -->|"카메라 공유 참조"| v2
   v2 -->|"설정 후보 생성"| v3
-  v3 -->|"스트림 설정 포함"| v4
-  v4 -->|"적용된 스트림 연결"| v5
-  v2 -->|"카메라 스트림 제공"| v5
+  v3 -->|"Stream 설정 포함"| v4
+  v4 -->|"적용된 Stream 연결"| v5
+  v2 -->|"카메라 Stream 제공"| v5
   v2 -->|"수명 동안 정적 속성"| v6
   v2 -->|"지원 제어와 제약 제공"| v7
-  v2 -->|"호출자 소유 요청 생성"| v8
-  v8 -->|"스트림별 버퍼 연결"| v5
-  v8 -->|"완료까지 버퍼 참조"| v9
-  v10 -->|"선택적 버퍼 할당"| v9
+  v2 -->|"호출자 소유 Request 생성"| v8
+  v8 -->|"Stream별 Buffer 연결"| v5
+  v8 -->|"완료까지 Buffer 참조"| v9
+  v10 -->|"선택적 Buffer 할당"| v9
   v8 -->|"요청 결과 정보"| v11
 ```
 
-CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 Stream을 확인합니다. Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 Stream에 최대 한 개의 FrameBuffer 참조를 연결하므로 요청 완료까지 버퍼를 유지해야 합니다. FrameBufferAllocator는 선택 사항이며 할당한 버퍼는 해당 스트림을 free하거나 할당자를 파괴하면 무효가 됩니다. Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, 요청의 Controls와 Metadata는 요청별 값이며 FrameBuffer의 FrameMetadata는 버퍼 완료부터 재사용 또는 삭제 전까지 유효합니다. CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
+CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 Stream을 확인합니다. Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 Stream에 최대 한 개의 FrameBuffer 참조를 연결하므로 Request 완료까지 Buffer를 유지해야 합니다. FrameBufferAllocator는 선택 사항이며 할당한 Buffer는 해당 Stream을 free하거나 할당자를 파괴하면 무효가 됩니다. Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, 요청의 Controls와 Metadata는 요청별 값이며 FrameBuffer의 FrameMetadata는 Buffer 완료부터 재사용 또는 삭제 전까지 유효합니다. CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
 
 ### 카메라 발견부터 촬영 시작까지
 
-카메라 목록에는 장치가 보이지만 첫 프레임이 오지 않을 수 있습니다. 발견 이후 어느 단계까지 성공했는지 어떻게 구분할까요?
+카메라 목록에는 장치가 보이지만 첫 Frame이 오지 않을 수 있습니다. 발견 이후 어느 단계까지 성공했는지 어떻게 구분할까요?
 
 ```mermaid
 flowchart TB
   v1["CameraManager"]
   v2["장치 열거"]
-  v3["핸들러 매칭"]
+  v3["Handler 매칭"]
   v4["카메라 등록"]
   v5["독점 획득"]
   v6["설정 후보"]
   v7["설정 검증"]
   v8["설정 적용"]
-  v9["버퍼 준비"]
+  v9["Buffer 준비"]
   v10["촬영 시작"]
   v11["실패 확인"]
   v1 -->|"장치 열거 시작"| v2
-  v2 -->|"핸들러 매칭 시도"| v3
+  v2 -->|"Handler 매칭 시도"| v3
   v3 -->|"일치 카메라 등록"| v4
   v4 -->|"카메라 독점 획득"| v5
-  v5 -->|"스트림 설정 후보 생성"| v6
+  v5 -->|"Stream 설정 후보 생성"| v6
   v6 -->|"후보 검증과 조정"| v7
   v7 -->|"유효한 설정 적용"| v8
-  v8 -->|"활성 스트림 버퍼 준비"| v9
+  v8 -->|"Active Stream Buffer 준비"| v9
   v9 -->|"촬영 시작"| v10
   v7 -->|"유효하지 않은 후보"| v11
   v10 -->|"시작 실패 반환"| v11
 ```
 
-CameraManager::start의 장치 열거와 PipelineHandler의 매칭 및 등록을 확인한 다음 Camera::acquire의 독점 획득 결과를 확인합니다. 다른 사용자가 이미 획득했거나 같은 핸들러의 카메라가 다른 libcamera 인스턴스에서 사용 중이면 획득이 실패할 수 있으며, 목록에서 카메라를 볼 수 있다는 사실만으로 사용권이 보장되지는 않습니다. 선호 핸들러 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다. Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 Valid는 변경 없이 유효함을, Adjusted는 조정 후 유효함을, Invalid는 조정할 수 없음을 뜻합니다. Adjusted일 때는 값이 바뀌거나 스트림이 제거될 수 있으므로 앱의 요구에 맞는지 확인합니다. 이어서 Camera::configure, 버퍼 준비, Camera::start의 반환값을 차례로 확인합니다. Camera::configure는 완전히 유효한 설정만 받으며 검증을 통과한 설정도 적용 단계에서 실패할 수 있습니다. 예를 들어 USB 영상 장치 규격인 UVC의 검증은 스트림을 하나로 제한하고 필요하면 장치를 잠시 열어 형식을 시험하므로 발견이나 후보 생성만으로 설정 성공을 보장하지 않습니다. 요청 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 제어 맵, 버퍼와 활성 스트림을 검사합니다.
+CameraManager::start의 장치 열거와 PipelineHandler의 매칭 및 등록을 확인한 다음 Camera::acquire의 독점 획득 결과를 확인합니다. 다른 사용자가 이미 획득했거나 같은 Handler의 카메라가 다른 libcamera Instance에서 사용 중이면 획득이 실패할 수 있으며, 목록에서 카메라를 볼 수 있다는 사실만으로 사용권이 보장되지는 않습니다. 선호 Handler 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다. Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 Valid는 변경 없이 유효함을, Adjusted는 조정 후 유효함을, Invalid는 조정할 수 없음을 뜻합니다. Adjusted일 때는 값이 바뀌거나 Stream이 제거될 수 있으므로 앱의 요구에 맞는지 확인합니다. 이어서 Camera::configure, Buffer 준비, Camera::start의 반환값을 차례로 확인합니다. Camera::configure는 완전히 유효한 설정만 받으며 검증을 통과한 설정도 적용 단계에서 실패할 수 있습니다. 예를 들어 USB 영상 장치 규격인 UVC의 검증은 Stream을 하나로 제한하고 필요하면 장치를 잠시 열어 Format을 시험하므로 발견이나 후보 생성만으로 설정 성공을 보장하지 않습니다. 요청 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 제어 맵, Buffer와 Active Stream을 검사합니다.
 
-### UVC의 한 프레임 요청과 완료
+### UVC의 한 Frame 요청과 완료
 
-UVC(USB Video Class)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 펜스 없는 버퍼 한 개를 담은 촬영 요청인 Request를 보내는 정상 사례를 따라갑니다. 첫 프레임이 오지 않을 때는 요청 접수, 장치 제출, 버퍼 회수, 요청 완료를 서로 다른 확인 지점으로 보아야 합니다.
+UVC(USB Video Class)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 Stream에 앱이 Fence 없는 Buffer 한 개를 담은 촬영 요청인 Request를 보내는 정상 사례를 따라갑니다. 첫 Frame이 오지 않을 때는 요청 접수, 장치 제출, Buffer 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.
 
 ```mermaid
 flowchart TB
@@ -243,56 +243,56 @@ flowchart TB
   v2["Request"]
   v3["Camera"]
   v4["Pipeline Handler"]
-  v5["V4L2 드라이버"]
-  v6["카메라 하드웨어"]
+  v5["V4L2 Driver"]
+  v6["카메라 Hardware"]
   v7["FrameBuffer"]
-  v1 -->|"버퍼를 담아 구성"| v2
-  v1 -->|"요청 큐 등록"| v3
+  v1 -->|"Buffer를 담아 구성"| v2
+  v1 -->|"Request Queue 등록"| v3
   v3 -->|"비동기 처리 전달"| v4
-  v4 -->|"버퍼 제출"| v5
-  v6 -->|"캡처 영상이 담김"| v7
+  v4 -->|"Buffer 제출"| v5
+  v6 -->|"Capture 영상이 담김"| v7
   v5 -->|"dequeue 뒤 준비 통지"| v4
-  v4 -->|"요청 완료 처리"| v3
+  v4 -->|"Request 완료 처리"| v3
   v3 -->|"완료 신호 전달"| v1
 ```
 
-queueRequest의 0 반환은 비동기 처리를 넘겼다는 뜻이며, 장치 제출이나 캡처 성공을 뜻하지 않습니다. 버퍼 완료 신호인 bufferCompleted와 요청 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
+queueRequest의 0 반환은 비동기 처리를 넘겼다는 뜻이며, 장치 제출이나 Capture 성공을 뜻하지 않습니다. Buffer 완료 신호인 bufferCompleted와 Request 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 Metadata 상태에서 취소나 오류 여부를 확인해야 합니다.
 
-통지가 없으면 요청 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.
+통지가 없으면 요청 준비와 Buffer 제출을 확인한 다음, V4L2VideoDevice가 처리된 Buffer를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 Buffer를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 Buffer를 다시 갖추어야 합니다.
 
-펜스는 버퍼를 사용해도 되는 시점을 알리는 동기화 신호입니다. PipelineHandler::doQueueRequests는 대기열 선두 요청의 준비가 끝나지 않으면 뒤의 준비된 요청도 기다리게 합니다. 기다림 자체가 취소를 뜻하지는 않지만, 펜스가 정상적으로 신호되지 않아 준비에 실패하거나 시간 초과가 발생하면 해당 요청은 취소됩니다. 준비 실패로 FrameBuffer에 펜스가 남았다면 FrameBuffer::releaseFence로 회수하고 적절히 처리한 뒤 버퍼를 다시 사용해야 합니다. 취소된 요청도 완료 통지를 받으므로 상태를 확인합니다. Request::reuse의 ReuseBuffers는 기존 버퍼 연결을 유지하지만 펜스는 재사용하지 않으므로 펜스를 사용하는 경우에는 이 옵션을 사용하지 말고 필요한 버퍼와 펜스를 다시 추가합니다.
+Fence는 Buffer를 사용해도 되는 시점을 알리는 동기화 신호입니다. PipelineHandler::doQueueRequests는 대기열 선두 요청의 준비가 끝나지 않으면 뒤의 준비된 요청도 기다리게 합니다. 기다림 자체가 취소를 뜻하지는 않지만, Fence가 정상적으로 신호되지 않아 준비에 실패하거나 시간 초과가 발생하면 해당 요청은 취소됩니다. 준비 실패로 FrameBuffer에 Fence가 남았다면 FrameBuffer::releaseFence로 회수하고 적절히 처리한 뒤 Buffer를 다시 사용해야 합니다. 취소된 요청도 완료 통지를 받으므로 상태를 확인합니다. Request::reuse의 ReuseBuffers는 기존 Buffer 연결을 유지하지만 Fence는 재사용하지 않으므로 Fence를 사용하는 경우에는 이 옵션을 사용하지 말고 필요한 Buffer와 Fence를 다시 추가합니다.
 
 ### RKISP1 비RAW 영상의 제어 되먹임
 
-영상이 나오더라도 밝기나 색이 기대와 다를 수 있습니다. 센서 신호가 CSI 수신부를 거치고 별도의 왜곡 보정기 없이 영상 버퍼를 받는 RKISP1의 비RAW 경로에서는 영상 통계가 어떻게 다음 제어로 이어질까요?
+영상이 나오더라도 밝기나 색이 기대와 다를 수 있습니다. Sensor 신호가 CSI 수신부를 거치고 별도의 Distortion Correction기 없이 영상 Buffer를 받는 RKISP1의 비RAW 경로에서는 영상 통계가 어떻게 다음 제어로 이어질까요?
 
 ```mermaid
 flowchart TB
-  v1["센서"]
+  v1["Sensor"]
   v2["CSI 수신부"]
   v3["영상 처리 장치"]
   v4["FrameBuffer"]
   v5["영상 통계"]
   v6["IPA"]
   v7["Request"]
-  v8["처리 파라미터"]
+  v8["처리 Parameter"]
   v9["지연 제어"]
-  v10["요청 메타데이터"]
-  v1 -->|"수신부 연결 시 센서 신호"| v2
+  v10["요청 Metadata"]
+  v1 -->|"수신부 연결 시 Sensor 신호"| v2
   v2 -->|"수신부 연결 시 ISP 입력"| v3
   v3 -->|"처리 영상 출력"| v4
   v3 -->|"비RAW 영상 통계"| v5
   v5 -->|"통계 처리 전달"| v6
   v7 -->|"요청 제어 전달"| v6
   v6 -->|"영상 처리 값 계산"| v8
-  v8 -->|"핸들러가 버퍼 큐 제출"| v3
-  v6 -->|"센서 제어 대기열"| v9
+  v8 -->|"Handler가 Buffer Queue 제출"| v3
+  v6 -->|"Sensor 제어 대기열"| v9
   v9 -->|"지연 고려 제어 적용"| v1
-  v6 -->|"처리 메타데이터 통지"| v10
+  v6 -->|"처리 Metadata 통지"| v10
   v10 -->|"요청 결과에 병합"| v7
 ```
 
-PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다. 비RAW 경로에서는 통계 버퍼의 bufferReady 신호가 PipelineHandlerRkISP1::statBufferReady에 연결되고, 이 함수가 통계 버퍼와 센서 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다. IPARkISP1::processStats는 활성 알고리즘을 실행한 뒤 setSensorControls와 metadataReady 신호로 센서 제어와 메타데이터를 전달합니다. 지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다. DelayedControls는 센서별 지연과 프레임 시작을 고려해 제어를 적용합니다. 다만 IPARkISP1::setControls에는 프레임 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 프레임을 단정할 수 없습니다. 통계 버퍼가 취소되면 메타데이터 처리를 끝낸 것으로 표시하며, 요청 완료에는 모든 요청 버퍼와 메타데이터 처리 및 비RAW 파라미터 회수가 필요합니다.
+PipelineHandlerRkISP1::initLinks에서 Sensor부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다. 비RAW 경로에서는 통계 Buffer의 bufferReady 신호가 PipelineHandlerRkISP1::statBufferReady에 연결되고, 이 Function이 통계 Buffer와 Sensor 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다. IPARkISP1::processStats는 활성 Algorithm을 실행한 뒤 setSensorControls와 metadataReady 신호로 Sensor 제어와 Metadata를 전달합니다. 지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다. DelayedControls는 Sensor별 지연과 Frame 시작을 고려해 제어를 적용합니다. 다만 IPARkISP1::setControls에는 Frame 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 Frame을 단정할 수 없습니다. 통계 Buffer가 취소되면 Metadata 처리를 끝낸 것으로 표시하며, Request 완료에는 모든 요청 Buffer와 Metadata 처리 및 비RAW Parameter 회수가 필요합니다.
 
 아래 표에서 영역에 맞는 장을 찾을 수 있습니다.
 
@@ -301,15 +301,15 @@ PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP�
 | CameraManager | [지원 첫 점검](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) | [카메라 목록과 획득](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) |
 | Pipeline Handler | [공급사 handler 도입](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) | [handler 매칭과 점유](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) |
 | CameraManager | [외장 카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) | [카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) |
-| Camera | [동시 스트림 조합](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) | [스트림 후보 생성·검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) |
-| 카메라 하드웨어 | [새 센서 도입 조건](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) | [센서 형식 선택·적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) |
-| V4L2 드라이버 | [경로 설정과 재시도](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-vendors.html) | [링크 활성화·형식 전파](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) |
-| FrameBuffer | [dmabuf 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) | [버퍼 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) |
-| FrameBuffer | [펜스 책임 분담](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html) | [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) |
+| Camera | [동시 Stream 조합](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) | [Stream 후보 생성·검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) |
+| 카메라 Hardware | [새 Sensor 도입 조건](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) | [Sensor Format 선택·적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) |
+| V4L2 Driver | [경로 설정과 재시도](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-vendors.html) | [media link 활성화·Format 전파](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) |
+| FrameBuffer | [dmabuf 공급과 회수](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) | [Buffer 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) |
+| FrameBuffer | [Fence 책임 분담](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html) | [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) |
 | Request | [요청 용량과 완료 순서](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) | [요청 대기열 구현](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) |
 | Request | [재시작 회수 판정](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-vendors.html) | [취소와 재사용 추적](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) |
 
-## 설치와 첫 프레임 확인
+## 설치와 첫 Frame 확인
 
 터미널에서 명령을 실행할 줄 알면 따라 할 수 있습니다. 아래 순서는 Debian/Ubuntu를 기준으로 합니다.
 
@@ -343,9 +343,9 @@ cam -l
 
 1. `cam -l`의 출력에 카메라 항목이 보입니다.
 2. 그 카메라의 획득이 성공합니다.
-3. 프레임 1개가 완료됩니다.
+3. Frame 1개가 완료됩니다.
 
-[획득과 프레임 완료의 상세 확인 방법](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#first-success-boundaries)
+[획득과 Frame 완료의 상세 확인 방법](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#first-success-boundaries)
 
 ## 고객사용 도입·지원 판단
 
@@ -356,11 +356,11 @@ cam -l
 - [카메라 목록이 비어 있어 지원 여부를 알 수 없을 때](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html): 지원 범위를 분류하고 첫 성공의 조건을 판단할 수 있습니다. 관찰한 결과에 따라 다음에 할 행동도 정할 수 있습니다.
 - [공급사가 만든 handler를 도입하려 할 때](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html): 도입의 성공 조건과 장치가 인식되지 않을 때의 확인 사항을 판단할 수 있습니다. 장치가 반환되는 시점도 판단할 수 있습니다.
 - [외장 카메라의 제공 여부를 정하려 할 때](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html): Android에서의 외장·내장 분류와 동시 사용 범위를 판단할 수 있습니다. 카메라 알림을 받은 뒤 열기에 실패할 때의 대처도 확인할 수 있습니다.
-- [원본 영상과 화면 표시용 영상을 함께 받아야 할 때](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html): 대상 보드가 이 조합을 지원하는지와 적용을 중단할 조건을 판단할 수 있습니다. 센서의 원본 데이터는 Raw라고 합니다.
-- [새 보드에 새 센서를 도입하려 할 때](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html): 영상 출력 외에 더 받아야 하는 자료를 판단할 수 있습니다. 도입을 결정하기 전에 남은 확인 항목도 판단할 수 있습니다.
-- [센서에서 영상 입력 장치까지의 경로 설정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-vendors.html): 설정 결과를 정상으로 볼 조건과 재시도 전의 확인 사항을 판단할 수 있습니다. 시험 결과를 믿을 수 있는 범위도 판단할 수 있습니다.
-- [첫 프레임이 오지 않는 상황에 대비해 인수 조건을 정할 때](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html): USB 웹캠 같은 영상 장치의 통신 표준인 UVC를 쓰는 카메라가 대상입니다. 영상 한 장을 담는 메모리인 버퍼의 인수 조건과 실패 뒤의 회수 책임, 공급사에 요청할 실제 값을 판단할 수 있습니다.
-- [영상 메모리를 써도 된다는 신호가 제때 오지 않을 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html): 이 준비 신호인 펜스(fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 메모리를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
+- [원본 영상과 화면 표시용 영상을 함께 받아야 할 때](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html): 대상 보드가 이 조합을 지원하는지와 적용을 중단할 조건을 판단할 수 있습니다. Sensor의 원본 데이터는 Raw라고 합니다.
+- [새 보드에 새 Sensor를 도입하려 할 때](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html): 영상 출력 외에 더 받아야 하는 자료를 판단할 수 있습니다. 도입을 결정하기 전에 남은 확인 항목도 판단할 수 있습니다.
+- [Sensor에서 영상 입력 장치까지의 경로 설정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-vendors.html): 설정 결과를 정상으로 볼 조건과 재시도 전의 확인 사항을 판단할 수 있습니다. 시험 결과를 믿을 수 있는 범위도 판단할 수 있습니다.
+- [첫 Frame이 오지 않는 상황에 대비해 인수 조건을 정할 때](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html): USB 웹캠 같은 영상 장치의 통신 표준인 UVC를 쓰는 카메라가 대상입니다. 영상 한 장을 담는 Memory인 Buffer의 인수 조건과 실패 뒤의 회수 책임, 공급사에 요청할 실제 값을 판단할 수 있습니다.
+- [영상 Memory를 써도 된다는 신호가 제때 오지 않을 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html): 이 준비 신호인 Fence(fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 Memory를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
 - [동시 요청 수와 완료 순서를 정할 때](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html): 동시 요청 수와 완료 통지 순서를 제품 요구로 정하고 실제 장치에서 시험합니다.
 - [카메라를 멈췄다가 다시 켜는 제품의 합격 여부를 정할 때](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-vendors.html): 중지 뒤 회수 누락과 반복 재시작을 판정하는 기준, 적용 보류 조건, 시험 기록을 정리합니다.
 
@@ -371,14 +371,14 @@ cam -l
 - [카메라 목록이 비거나 획득이 실패할 때](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html): 목록이 만들어지고 카메라의 사용권을 얻는 순서를 추적할 수 있습니다. 사용권을 반환할 책임이 어디에 있는지도 확인할 수 있습니다.
 - [handler가 장치를 찾고 사용하는 과정을 알아야 할 때](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html): handler의 등록과 생성부터 장치를 차지해 쓰다가 반환하기까지를 추적할 수 있습니다. 카메라의 식별 이름인 ID가 중복될 때의 처리도 확인할 수 있습니다.
 - [Android에서 외장 카메라의 알림이나 열기에 문제가 있을 때](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html): 카메라의 등록, 알림, 열기, 제거 순서를 추적할 수 있습니다. 실패한 뒤의 상태와 동시 실행의 위험도 확인할 수 있습니다.
-- [요청한 영상 출력의 설정이나 배정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html): 설정 후보를 생성하고 검증하는 순서와 하드웨어별 출력 배정 규칙을 추적할 수 있습니다. 촬영 요청의 처리 순서도 확인할 수 있습니다.
-- [센서에 영상의 크기와 데이터 표현 방식을 적용하지 못할 때](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html): 플랫폼별 선택·적용 순서와 실패 뒤에 남는 상태를 추적할 수 있습니다. 새 센서의 요구사항도 확인할 수 있습니다.
-- [장치 사이의 연결을 켠 뒤 형식 설정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html): 데이터 경로를 찾고 연결을 켠 뒤 형식을 맞추는 호출 순서를 추적할 수 있습니다. 형식은 영상의 크기와 데이터 표현 방식이며, 실패한 뒤에 남는 상태도 확인할 수 있습니다.
-- [UVC 카메라의 버퍼 처리가 실패할 때](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html): 영상을 담을 메모리를 마련해 장치에 맡기고 돌려받는 호출 순서를 추적할 수 있습니다. 단계별 실패 원인과 실패한 뒤에 남는 상태도 확인할 수 있습니다.
-- [영상 메모리의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html): 앞선 작업이 메모리 사용을 끝냈음을 알리는 펜스(fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
-- [뒤 요청의 버퍼가 먼저 끝날 때](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html): 요청의 준비와 장치 등록부터 버퍼 완료와 순서에 따른 신호 발신까지 코드를 따라갑니다.
-- [중지 뒤 요청을 다시 제출하는 코드를 바꾸거나 실패를 추적할 때](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html): 중지 호출의 상태 전이부터 대기 요청 취소, 지연 콜백, 펜스와 재제출 실패까지 함수로 추적합니다.
+- [요청한 영상 출력의 설정이나 배정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html): 설정 후보를 생성하고 검증하는 순서와 Hardware별 출력 배정 규칙을 추적할 수 있습니다. 촬영 요청의 처리 순서도 확인할 수 있습니다.
+- [Sensor에 영상의 크기와 데이터 표현 방식을 적용하지 못할 때](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html): Platform별 선택·적용 순서와 실패 뒤에 남는 상태를 추적할 수 있습니다. 새 Sensor의 요구사항도 확인할 수 있습니다.
+- [장치 사이의 연결을 켠 뒤 Format 설정이 실패할 때](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html): 데이터 경로를 찾고 연결을 켠 뒤 Format을 맞추는 호출 순서를 추적할 수 있습니다. Format은 영상의 크기와 데이터 표현 방식이며, 실패한 뒤에 남는 상태도 확인할 수 있습니다.
+- [UVC 카메라의 Buffer 처리가 실패할 때](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html): 영상을 담을 Memory를 마련해 장치에 맡기고 돌려받는 호출 순서를 추적할 수 있습니다. 단계별 실패 원인과 실패한 뒤에 남는 상태도 확인할 수 있습니다.
+- [영상 Memory의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html): 앞선 작업이 Memory 사용을 끝냈음을 알리는 Fence(fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
+- [뒤 요청의 Buffer가 먼저 끝날 때](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html): 요청의 준비와 장치 등록부터 Buffer 완료와 순서에 따른 신호 발신까지 코드를 따라갑니다.
+- [중지 뒤 요청을 다시 제출하는 코드를 바꾸거나 실패를 추적할 때](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html): 중지 호출의 상태 전이부터 대기 요청 취소, 지연 Callback, Fence와 재제출 실패까지 Function으로 추적합니다.
 
 ## 기준 버전과 확인 한계
 
-이 문서는 공개 libcamera v0.8.0, 커밋 `9b18b442`를 기준으로 설명합니다. AI가 생성한 비공식 SDD, 즉 소프트웨어의 구조와 동작을 정리한 설계 문서입니다. 실제 장치의 지원 여부와 동작은 적용할 제품에서 확인해야 합니다.
+이 문서는 공개 libcamera v0.8.0, 커밋 `9b18b442`를 기준으로 설명합니다. AI가 생성한 비공식 SDD, 즉 Software의 구조와 동작을 정리한 설계 문서입니다. 실제 장치의 지원 여부와 동작은 적용할 제품에서 확인해야 합니다.

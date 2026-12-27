@@ -1,6 +1,6 @@
-# 팩토리 등록부터 match() 반복과 장치 반환까지의 추적
+# Factory 등록부터 match() 반복과 장치 반환까지의 추적
 
-handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭 반복과 객체 수명이 만나는 실패 분기를 확인할 수 있습니다.
+handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭 반복과 Object 수명이 만나는 실패 분기를 확인할 수 있습니다.
 
 addCamera()가 새 ID를 저장하면 Camera가 handler를 붙잡지만, 중복 ID는 저장하지 않고 결과를 알리지 않은 채 반환합니다. 모든 등록이 거절된 handler에 다른 강한 참조가 없다면 장치가 다시 반환될 수 있으므로, match()가 계속 true를 내는 구현에서는 같은 장치의 반복 시도를 추적해야 합니다.
 
@@ -9,98 +9,98 @@ addCamera()가 새 ID를 저장하면 Camera가 handler를 붙잡지만, 중복 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#fig-match-loop)
 {: .chapter-route}
 
-[종료 코드가 같은 실행에서 공급사 handler의 시도와 카메라 ID를 구분하는 시험](pipeline-factory-handler-lifetime-vendors.md#same-exit-code)
+[Exit code가 같은 실행에서 공급사 handler의 시도와 카메라 ID를 구분하는 시험](pipeline-factory-handler-lifetime-vendors.md#same-exit-code)
 
-## handler 관련 객체와 처리 흐름 {#overview}
+## handler 관련 Object와 처리 흐름 {#overview}
 
 ### 관리자·열거기·handler의 역할 관계 {#overview-part-1}
 
-libcamera는 카메라를 다루는 라이브러리입니다. 그 안에서 장치를 찾고 카메라 목록을 관리하는 객체가 `CameraManager`이며, 아래에서는 관리자라고 부릅니다. 관리자는 전용 스레드에서 일합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
+libcamera는 카메라를 다루는 Library입니다. 그 안에서 장치를 찾고 카메라 목록을 관리하는 Object가 `CameraManager`이며, 아래에서는 관리자라고 부릅니다. 관리자는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
-관리자는 열거기를 사용합니다. 열거기는 시스템의 장치를 조사하여 목록으로 가지고 있는 객체입니다.
+관리자는 열거기를 사용합니다. 열거기는 시스템의 장치를 조사하여 목록으로 가지고 있는 Object입니다.
 
-목록에 담기는 것은 미디어 장치입니다. 운영체제의 중심 부분을 커널이라고 합니다. 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체가 `MediaDevice`입니다.
+목록에 담기는 것은 Media Device입니다. 운영체제의 중심 부분을 Kernel이라고 합니다. Kernel의 Media Device 하나를 libcamera 안에서 나타내는 Object가 `MediaDevice`입니다.
 
-미디어 장치는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 장치 노드가 있는 것이 있습니다. 장치 노드는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
+Media Device는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 Device node가 있는 것이 있습니다. Device node는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
 
-장치 종류마다 다른 처리를 맡는 객체는 pipeline handler이며, 아래에서는 handler라고 부릅니다. handler를 새로 만드는 객체는 팩토리입니다.
+장치 종류마다 다른 처리를 맡는 Object는 pipeline handler이며, 아래에서는 handler라고 부릅니다. handler를 새로 만드는 Object는 Factory입니다.
 
-handler는 맡을 장치를 찾으면 `Camera` 객체를 만듭니다. 응용 프로그램은 이 객체로 카메라를 사용합니다.
+handler는 맡을 장치를 찾으면 `Camera` Object를 만듭니다. 응용 프로그램은 이 Object로 카메라를 사용합니다.
 
 ### 등록·사용·반환의 정상 흐름 {#overview-part-2}
 
-1. 팩토리가 팩토리 목록에 등록됩니다.
+1. Factory가 Factory 목록에 등록됩니다.
 2. 관리자가 장치를 열거합니다. 열거는 시스템의 장치를 조사하여 목록으로 만드는 일입니다.
-3. 관리자가 팩토리를 골라 handler를 만듭니다.
+3. 관리자가 Factory를 골라 handler를 만듭니다.
 4. handler가 장치를 찾아 점유합니다. 점유는 그 장치를 쓰고 있다는 표시를 남기는 일입니다.
 5. handler가 카메라를 관리자에 등록합니다.
 6. 응용 프로그램이 카메라를 획득하여 사용하고 해제합니다. 획득은 사용권을 얻는 일입니다.
 7. 카메라와 handler가 삭제되면서 장치의 점유가 풀립니다.
 
-## 팩토리 등록 {#factory-registration}
+## Factory 등록 {#factory-registration}
 
-팩토리 등록은 handler를 만들 수 있는 객체를 명단에 올리는 일입니다. 명단에 있다고 해서 담당할 장치를 찾았다는 뜻은 아닙니다.
+Factory 등록은 handler를 만들 수 있는 Object를 명단에 올리는 일입니다. 명단에 있다고 해서 담당할 장치를 찾았다는 뜻은 아닙니다.
 
 누가 handler를 만들 수 있는지가 먼저 정해지므로, 등록은 장치를 찾는 단계보다 앞에 있습니다.
 
-1. 매크로가 정적 팩토리 객체를 선언합니다. 매크로는 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름이며, 여기에서 쓰는 것은 `REGISTER_PIPELINE_HANDLER`입니다.
-2. 팩토리의 기반 클래스는 생성자에서 등록 함수를 호출합니다. 이 클래스의 이름은 `PipelineHandlerFactoryBase`입니다.
-3. 등록 함수 `registerType()`은 팩토리를 목록 끝에 추가합니다.
-4. 이 목록은 `factories()` 함수가 돌려줍니다.
+1. Macro가 정적 Factory Object를 선언합니다. Macro는 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름이며, 여기에서 쓰는 것은 `REGISTER_PIPELINE_HANDLER`입니다.
+2. Factory의 기반 Class는 Constructor에서 등록 Function을 호출합니다. 이 Class의 이름은 `PipelineHandlerFactoryBase`입니다.
+3. 등록 Function `registerType()`은 Factory를 목록 끝에 추가합니다.
+4. 이 목록은 `factories()` Function이 돌려줍니다.
 
-선언되는 객체의 타입은 `PipelineHandlerFactory`입니다.
+선언되는 Object의 타입은 `PipelineHandlerFactory`입니다.
 
-나중에 handler가 필요하면 팩토리의 `create()` 함수를 호출합니다. 이 함수는 내부의 `createInstance()`로 새 handler를 만듭니다. 그리고 팩토리 이름을 붙여 공유 포인터로 돌려줍니다. 공유 포인터는 여러 곳에서 같은 객체를 함께 가리키며, 가리키는 곳이 남아 있으면 객체가 사라지지 않게 하는 C++의 도구입니다.
+나중에 handler가 필요하면 Factory의 `create()` Function을 호출합니다. 이 Function은 내부의 `createInstance()`로 새 handler를 만듭니다. 그리고 Factory 이름을 붙여 Shared pointer로 돌려줍니다. Shared pointer는 여러 곳에서 같은 Object를 함께 가리키며, 가리키는 곳이 남아 있으면 Object가 사라지지 않게 하는 C++의 도구입니다.
 
-장치를 찾는 함수인 `match()`는 `create()` 단계에서 호출하지 않습니다.
+장치를 찾는 Function인 `match()`는 `create()` 단계에서 호출하지 않습니다.
 
-팩토리 목록은 함수 안의 정적 변수이므로 처음 사용할 때 초기화됩니다. 소스 주석에 따르면 링크 순서에 의존하지 않고 초기화되게 하려는 것입니다.
+Factory 목록은 Function 안의 정적 Variable이므로 처음 사용할 때 초기화됩니다. 소스 주석에 따르면 media link 순서에 의존하지 않고 초기화되게 하려는 것입니다.
 
 장치 전용 처리를 handler에 두는 구조는 공통 부분과 장치 전용 부분을 나누려는 설계 의도에 따른 것입니다.
 
-다만 정적 변수를 쓴다고 해서 팩토리 **사이의** 등록 순서까지 보장되지는 않습니다. 팩토리 이름이 겹치는지도 검사하지 않습니다.
+다만 정적 Variable을 쓴다고 해서 Factory **사이의** 등록 순서까지 보장되지는 않습니다. Factory 이름이 겹치는지도 검사하지 않습니다.
 
 ### 자기 등록과 이름 조회를 거친 handler 생성 {#view-factory-registration}
 
-등록한 팩토리를 관리자가 나중에 조회하는 방법은 설정에 따라 다릅니다. 시도할 handler의 이름과 순서를 적은 설정 값을 아래에서는 우선 목록이라고 부릅니다.
+등록한 Factory를 관리자가 나중에 조회하는 방법은 설정에 따라 다릅니다. 시도할 handler의 이름과 순서를 적은 설정 값을 아래에서는 우선 목록이라고 부릅니다.
 
-우선 목록이 있으면 목록의 이름으로 팩토리를 조회합니다. 목록이 없으면 등록 순서대로 모든 팩토리를 시도합니다. 아래 그림은 우선 목록이 있는 경로만 보여 줍니다.
+우선 목록이 있으면 목록의 이름으로 Factory를 조회합니다. 목록이 없으면 등록 순서대로 모든 Factory를 시도합니다. 아래 그림은 우선 목록이 있는 경로만 보여 줍니다.
 
 ~~~mermaid
 flowchart TB
-  v1["정적 팩토리 · 자기 등록 요청"]
-  v2["등록 함수 · 팩토리 목록에 추가"]
-  v3["관리자 · 이름으로 팩토리 조회"]
-  v4["팩토리 · 새 handler 생성"]
-  v1 -->|"기반 생성자 실행"| v2
+  v1["정적 Factory · 자기 등록 요청"]
+  v2["등록 Function · Factory 목록에 추가"]
+  v3["관리자 · 이름으로 Factory 조회"]
+  v4["Factory · 새 handler 생성"]
+  v1 -->|"기반 Constructor 실행"| v2
   v2 -->|"이후 관리자 초기화, 우선 목록 있음"| v3
   v3 -->|"일치하는 이름 발견"| v4
 ~~~
 
-## 팩토리 선택 순서 {#factory-selection}
+## Factory 선택 순서 {#factory-selection}
 
-팩토리 선택은 관리자가 어느 팩토리를 어떤 순서로 시도할지 정하는 일입니다.
+Factory 선택은 관리자가 어느 Factory를 어떤 순서로 시도할지 정하는 일입니다.
 
-관리자의 초기화 함수는 `CameraManager::Private::init()`입니다. 이 함수는 먼저 `IPAManager` 객체를 만듭니다. 이름에 있는 IPA는 화질 설정값을 계산하는 영상 처리 알고리즘 모듈입니다.
+관리자의 초기화 Function은 `CameraManager::Private::init()`입니다. 이 Function은 먼저 `IPAManager` Object를 만듭니다. 이름에 있는 IPA는 화질 설정값을 계산하는 영상 처리 Algorithm Module입니다.
 
 이어서 열거기를 만들고 장치를 열거합니다. 열거기 생성이나 열거에 실패하면 오류 값 `-ENODEV`를 반환합니다.
 
-성공하면 팩토리를 선택하는 `createPipelineHandlers()` 함수를 호출합니다. 그 뒤에 열거기의 신호를 같은 함수에 연결합니다. 신호는 연결해 둔 함수를 실행시키는 알림이며, 여기에서 연결하는 것은 `devicesAdded`입니다. 따라서 이 신호가 발생하면 팩토리 선택부터 다시 수행합니다.
+성공하면 Factory를 선택하는 `createPipelineHandlers()` Function을 호출합니다. 그 뒤에 열거기의 신호를 같은 Function에 연결합니다. 신호는 연결해 둔 Function을 실행시키는 알림이며, 여기에서 연결하는 것은 `devicesAdded`입니다. 따라서 이 신호가 발생하면 Factory 선택부터 다시 수행합니다.
 
 선택 방법은 우선 목록이 있는지에 따라 나뉩니다. 우선 목록에 해당하는 설정 값은 `pipelines_match_list`입니다.
 
-- **값이 있으면** 목록 순서대로 이름에 맞는 팩토리를 찾습니다. 찾는 함수는 `getFactoryByName()`입니다. 찾지 못한 이름은 건너뛰고, 목록을 마치면 반환합니다. 목록 밖의 팩토리는 시도하지 않습니다.
-- **값이 없으면** 등록 목록의 순서대로 모든 팩토리를 시도합니다.
+- **값이 있으면** 목록 순서대로 이름에 맞는 Factory를 찾습니다. 찾는 Function은 `getFactoryByName()`입니다. 찾지 못한 이름은 건너뛰고, 목록을 마치면 반환합니다. 목록 밖의 Factory는 시도하지 않습니다.
+- **값이 없으면** 등록 목록의 순서대로 모든 Factory를 시도합니다.
 
-GlobalConfiguration은 사용자 설정 파일과 전역 후보를 순서대로 찾고, 비어 있지 않은 환경 변수로 목록을 덮어씁니다. 파일이 없으면 다음 후보를 찾지만 열기나 해석 오류 또는 버전 불일치가 나면 탐색을 끝냅니다.
+GlobalConfiguration은 사용자 설정 파일과 전역 후보를 순서대로 찾고, 비어 있지 않은 Environment variable로 목록을 덮어씁니다. 파일이 없으면 다음 후보를 찾지만 열기나 해석 오류 또는 버전 불일치가 나면 탐색을 끝냅니다.
 
-팩토리를 하나 고르면 관리자는 매칭을 시도합니다. 매칭은 handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+Factory를 하나 고르면 관리자는 매칭을 시도합니다. 매칭은 handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 
-반복 매칭은 같은 팩토리로 새 handler를 만들어 매칭하는 일을 되풀이하는 것입니다. 매칭이 한 번 실패하면 반복이 끝나고, 다음 이름이나 다음 팩토리로 넘어갑니다.
+반복 매칭은 같은 Factory로 새 handler를 만들어 매칭하는 일을 되풀이하는 것입니다. 매칭이 한 번 실패하면 반복이 끝나고, 다음 이름이나 다음 Factory로 넘어갑니다.
 
 ### 우선 목록 유무에 따른 시도 경로 {#fig-factory-selection}
 
-반복 매칭이 끝나면 다음 이름이나 다음 팩토리를 시도합니다. 목록이 있는 경로에서는 전체 팩토리 경로로 돌아가지 않습니다.
+반복 매칭이 끝나면 다음 이름이나 다음 Factory를 시도합니다. 목록이 있는 경로에서는 전체 Factory 경로로 돌아가지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -116,7 +116,7 @@ flowchart TB
   v2 -->|"못 찾음"| v5
   v3 -->|"순서대로"| v4
   v4 -->|"남은 이름 있음"| v2
-  v4 -->|"남은 팩토리 있음"| v3
+  v4 -->|"남은 Factory 있음"| v3
   v4 -->|"남은 것 없음"| v6
   v5 -->|"남은 이름 있음"| v2
   v5 -->|"남은 이름 없음"| v6
@@ -126,13 +126,13 @@ flowchart TB
 
 ## 새 handler를 사용하는 반복 매칭 {#match-loop}
 
-매칭을 수행하는 것은 handler의 `match()` 함수이며, 결과를 `true`나 `false`로 반환합니다.
+매칭을 수행하는 것은 handler의 `match()` Function이며, 결과를 `true`나 `false`로 반환합니다.
 
-관리자의 `pipelineFactoryMatch()` 함수는 팩토리 하나를 받아 매칭을 반복합니다. 반복할 때마다 **새 handler를 만들고** 매칭을 시도합니다. `true`이면 한 번 더 시도하고, 첫 `false`에서 끝냅니다.
+관리자의 `pipelineFactoryMatch()` Function은 Factory 하나를 받아 매칭을 반복합니다. 반복할 때마다 **새 handler를 만들고** 매칭을 시도합니다. `true`이면 한 번 더 시도하고, 첫 `false`에서 끝냅니다.
 
 ```text
 반복:
-    팩토리로 새 handler 생성
+    Factory로 새 handler 생성
     handler의 match() 호출
     false이면 반복 종료
     true이면 성공을 기록하고 다시 시도
@@ -141,7 +141,7 @@ flowchart TB
 대표적인 흐름은 다음과 같습니다.
 
 1. 첫 handler가 장치를 점유하고 카메라를 등록한 뒤 `true`를 반환합니다.
-2. 같은 팩토리가 두 번째 handler를 만듭니다.
+2. 같은 Factory가 두 번째 handler를 만듭니다.
 3. 두 번째 handler의 검색은 이미 점유한 장치를 건너뜁니다.
 4. 남은 장치가 없으면 `false`가 되어 반복이 끝납니다.
 
@@ -155,7 +155,7 @@ match()가 true를 반환하면 새 handler를 만들어 다시 시도하고 fal
 
 ~~~mermaid
 flowchart TB
-  v1["팩토리 · 새 handler 생성"]
+  v1["Factory · 새 handler 생성"]
   v2["handler · match 판정"]
   v3["관리자 · 성공 로그"]
   v4["관리자 · 반복 종료"]
@@ -171,23 +171,23 @@ flowchart TB
 
 ## 장치 검색 조건 {#device-match}
 
-handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색은 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치한 장치를 반환합니다. 드라이버 이름이 일치해야 하며 정확한 이름으로 지정한 각 entity는 이름이 일치하고 장치 노드도 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
+handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색은 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치한 장치를 반환합니다. Driver 이름이 일치해야 하며 정확한 이름으로 지정한 각 entity는 이름이 일치하고 Device node도 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
 
 `DeviceMatch::match()`는 아래 순서로 판정합니다.
 
-1. 드라이버 이름이 다르면 `false`입니다.
-2. 지정한 정확한 이름마다 장치 노드가 있는 entity를 찾습니다. 이름은 같지만 노드가 없는 entity는 건너뛰고 계속 찾습니다.
-3. 정규식마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
+1. Driver 이름이 다르면 `false`입니다.
+2. 지정한 정확한 이름마다 Device node가 있는 entity를 찾습니다. 이름은 같지만 Node가 없는 entity는 건너뛰고 계속 찾습니다.
+3. Regular expression마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
 4. 모두 통과하면 `true`입니다.
 
-### 점유·드라이버·entity 검사 분기 {#fig-device-match}
+### 점유·Driver·entity 검사 분기 {#fig-device-match}
 
 후보가 더 없으면 검색 결과는 nullptr입니다.
 
 ~~~mermaid
 flowchart TB
   v1["열거기 · 점유 확인"]
-  v2["DeviceMatch · 드라이버 비교"]
+  v2["DeviceMatch · Driver 비교"]
   v3["DeviceMatch · entity 검사"]
   v4["열거기 · 장치 반환"]
   v5["열거기 · 다음 후보"]
@@ -199,40 +199,40 @@ flowchart TB
   v3 -->|"미충족"| v5
 ~~~
 
-entity 조건이 하나도 없으면 드라이버 이름만 같아도 통과합니다.
+entity 조건이 하나도 없으면 Driver 이름만 같아도 통과합니다.
 
-정규식 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 정규식에 맞고 장치 노드도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. 정규식마다 다음 규칙이 적용됩니다.
+Regular expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 Regular expression에 맞고 Device node도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. Regular expression마다 다음 규칙이 적용됩니다.
 
-- 유효한 일치를 찾기 전에 나온 노드 없는 entity는 건너뜁니다.
+- 유효한 일치를 찾기 전에 나온 Node 없는 entity는 건너뜁니다.
 - 끝까지 유효한 일치가 없으면 `false`입니다.
 - 유효한 일치를 찾은 뒤에 이름이 맞는 entity가 또 나오면 중복 일치 오류가 되어 `false`입니다.
 
-마지막 규칙은 두 번째 entity에 노드가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **노드 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
+마지막 규칙은 두 번째 entity에 Node가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **Node 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
 
-| 정규식에 일치하는 entity의 순서 | 이 정규식 검사의 결과 |
+| Regular expression에 일치하는 entity의 순서 | 이 Regular expression 검사의 결과 |
 |---|---|
-| 노드 없음, 노드 있음 | 통과 |
-| 노드 있음, 노드 없음 | 중복 일치 오류로 실패 |
-| 노드 없음만 있음 | 유효한 일치가 없어 실패 |
-| 노드 있음, 노드 있음 | 중복 일치 오류로 실패 |
+| Node 없음, Node 있음 | 통과 |
+| Node 있음, Node 없음 | 중복 일치 오류로 실패 |
+| Node 없음만 있음 | 유효한 일치가 없어 실패 |
+| Node 있음, Node 있음 | 중복 일치 오류로 실패 |
 
-## 장치 점유와 프로세스 잠금 {#acquire-and-lock}
+## 장치 점유와 Process 잠금 {#acquire-and-lock}
 
-점유와 잠금은 이름이 비슷하지만 서로 다른 단계입니다. 점유는 매칭 중에 장치를 쓰고 있다는 표시를 남기는 일입니다. 잠금은 카메라를 획득할 때 다른 프로세스의 사용을 막는 일입니다. 프로세스는 실행 중인 프로그램 하나입니다.
+점유와 잠금은 이름이 비슷하지만 서로 다른 단계입니다. 점유는 매칭 중에 장치를 쓰고 있다는 표시를 남기는 일입니다. 잠금은 카메라를 획득할 때 다른 Process의 사용을 막는 일입니다. Process는 실행 중인 프로그램 하나입니다.
 
-점유를 맡는 함수는 `MediaDevice::acquire()`입니다. 이 함수는 장치를 열고 객체에 점유 표시를 남깁니다.
+점유를 맡는 Function은 `MediaDevice::acquire()`입니다. 이 Function은 장치를 열고 Object에 점유 표시를 남깁니다.
 
-잠금을 맡는 함수는 `MediaDevice::lock()`입니다. 이 함수는 프로세스 사이의 잠금을 겁니다. 이때 사용하는 것은 파일이나 장치에 잠금을 걸거나 푸는 `lockf` 함수입니다.
+잠금을 맡는 Function은 `MediaDevice::lock()`입니다. 이 Function은 Process 사이의 잠금을 겁니다. 이때 사용하는 것은 파일이나 장치에 잠금을 걸거나 푸는 `lockf` Function입니다.
 
 ### 매칭 중의 장치 점유 {#acquire-and-lock-part-1}
 
-`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 handler의 장치 목록에 보관합니다. handler가 소멸할 때에는 소멸자가 장치의 `release()`를 호출하여 점유를 풉니다.
+`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 handler의 장치 목록에 보관합니다. handler가 소멸할 때에는 Destructor가 장치의 `release()`를 호출하여 점유를 풉니다.
 
 ### 카메라 획득 중의 잠금 {#acquire-and-lock-part-2}
 
-잠금은 카메라를 사용하는 동안 다른 libcamera 프로세스의 사용을 막으려는 것입니다. 같은 방식을 따르는 참여자 사이에서 유효합니다.
+잠금은 카메라를 사용하는 동안 다른 libcamera Process의 사용을 막으려는 것입니다. 같은 방식을 따르는 참여자 사이에서 유효합니다.
 
-응용 프로그램이 `Camera::acquire()`를 호출하면 이 함수는 `PipelineHandler::acquire()`를 호출합니다. handler는 자신을 사용 중인 횟수를 `useCount_`에 기록합니다. 잠금 다음에는 카메라별 준비를 하는 `acquireDevice()` 함수를 호출합니다.
+응용 프로그램이 `Camera::acquire()`를 호출하면 이 Function은 `PipelineHandler::acquire()`를 호출합니다. handler는 자신을 사용 중인 횟수를 `useCount_`에 기록합니다. 잠금 다음에는 카메라별 준비를 하는 `acquireDevice()` Function을 호출합니다.
 
 ```text
 useCount_가 0이면 handler의 모든 장치 잠금
@@ -268,7 +268,7 @@ flowchart TB
 
 ### 잠금 확인과 실패 반환값의 한계 {#acquire-and-lock-part-4}
 
-점유 표시를 읽는 `busy()`는 잠금을 확인하지 않습니다. 따라서 장치 검색은 다른 프로세스의 잠금을 검사하지 않습니다.
+점유 표시를 읽는 `busy()`는 잠금을 확인하지 않습니다. 따라서 장치 검색은 다른 Process의 잠금을 검사하지 않습니다.
 
 `acquireMediaDevice()`는 검색에 실패해도, 점유에 실패해도 `nullptr`을 반환합니다. 점유에 실패하면 다음 후보를 다시 찾지 않습니다.
 
@@ -282,27 +282,27 @@ flowchart TB
 
 아래 내용에 필요한 용어는 다음과 같습니다.
 
-- ISP는 이미지 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- stats는 ISP가 만든 영상 통계를 받는 장치 노드입니다.
-- params는 ISP에 처리 설정값을 전달하는 장치 노드입니다.
+- ISP는 이미지 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+- stats는 ISP가 만든 영상 통계를 받는 Device node입니다.
+- params는 ISP에 처리 설정값을 전달하는 Device node입니다.
 - main path와 self path는 rkisp1 ISP의 두 출력 경로입니다.
 - sensor는 빛을 받아 영상 데이터를 내보내는 부품입니다.
 
-순서 2의 하드웨어 리비전은 하드웨어의 버전을 나타내는 값입니다.
+순서 2의 Hardware revision은 Hardware의 버전을 나타내는 값입니다.
 
 | 순서 | 조건 | 결과 |
 |---|---|---|
 | 1 | 필수 entity를 갖춘 rkisp1 장치를 점유하지 못합니다. | `false` |
-| 2 | 하드웨어 리비전이 없습니다. | 오류 로그 후 `false` |
-| 3 | ISP, stats, params 노드 열기 또는 main path 초기화에 실패합니다. | `false` |
+| 2 | Hardware revision이 없습니다. | 오류 로그 후 `false` |
+| 3 | ISP, stats, params Node 열기 또는 main path 초기화에 실패합니다. | `false` |
 | 4 | self path가 있는데 초기화에 실패합니다. | `false` |
 | 5 | sensor entity마다 `createCamera()`를 호출합니다. | 하나라도 0이면 `true` |
 
-표의 마지막 함수 `createCamera()`는 sensor 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 sensor의 ID를 가진 `Camera`를 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 그다음에 카메라를 등록하는 `registerCamera()` 함수를 호출하고 0을 반환합니다.
+표의 마지막 Function `createCamera()`는 sensor 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 sensor의 ID를 가진 `Camera`를 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 그다음에 카메라를 등록하는 `registerCamera()` Function을 호출하고 0을 반환합니다.
 
 ### 공통 초기화와 sensor별 생성 결과 {#fig-rkisp1-branches}
 
-공통 초기화에는 리비전 확인, 노드 열기, 경로 초기화가 포함됩니다.
+공통 초기화에는 리비전 확인, Node 열기, 경로 초기화가 포함됩니다.
 
 ~~~mermaid
 flowchart TB
@@ -319,31 +319,31 @@ flowchart TB
   v3 -->|"성공 없음"| v5
 ~~~
 
-self path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 바로잡는 하드웨어인 DW100도 필수 조건이 아닙니다.
+self path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 바로잡는 Hardware인 DW100도 필수 조건이 아닙니다.
 
 `createCamera()`는 다음 중 하나가 실패하면 0이 아닌 값을 반환합니다.
 
 - sensor까지의 경로 초기화
-- sensor 객체 생성
+- sensor Object 생성
 - IPA 로딩
 
 반면 실패해도 카메라 생성을 계속하는 조회가 있습니다. `createCamera()`는 지원하는 params block이 무엇인지 조회합니다. params block은 ISP에 전달하는 처리 설정값을 기능별로 나눈 묶음입니다. 이 조회에 실패하면 오류 로그를 남기고, 기본값을 사용하여 카메라 생성을 계속합니다.
 
 sensor 두 개 중 하나만 성공해도 `true`입니다. sensor entity가 없거나 모두 실패하면 `false`입니다. 장치를 점유한 뒤에 `false`가 되면 handler가 소멸하면서 장치를 반환합니다.
 
-`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 소멸자에 맡깁니다.
+`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 Destructor에 맡깁니다.
 
 ## 카메라 등록과 중복 ID {#duplicate-camera-id}
 
-카메라 등록은 handler가 만든 카메라를 handler와 관리자의 목록에 올리는 일입니다. handler의 `registerCamera()` 함수는 다음 순서로 동작합니다.
+카메라 등록은 handler가 만든 카메라를 handler와 관리자의 목록에 올리는 일입니다. handler의 `registerCamera()` Function은 다음 순서로 동작합니다.
 
-1. handler의 목록에 카메라의 약한 참조를 추가합니다. 약한 참조는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
-2. handler가 점유한 장치가 있으면 video node의 장치 번호를 모읍니다. video node는 프로그램이 영상 데이터를 주고받을 때 여는 장치 노드이며, 여기에서는 영상을 받아 내는 것을 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
-3. 관리자에 카메라를 추가하는 `addCamera()` 함수를 호출합니다.
+1. handler의 목록에 카메라의 Weak reference를 추가합니다. Weak reference는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
+2. handler가 점유한 장치가 있으면 video node의 장치 번호를 모읍니다. video node는 프로그램이 영상 데이터를 주고받을 때 여는 Device node이며, 여기에서는 영상을 받아 내는 것을 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
+3. 관리자에 카메라를 추가하는 `addCamera()` Function을 호출합니다.
 
 점유한 장치가 없는 가상 handler는 2번 단계를 건너뜁니다.
 
-`addCamera()`는 관리자 스레드에서 목록을 보호하는 mutex를 잡고 카메라 ID를 비교합니다. 새 ID이면 카메라를 목록에 저장합니다. 그 뒤에 mutex를 풀고 `cameraAdded` 신호를 냅니다.
+`addCamera()`는 관리자 Thread에서 목록을 보호하는 mutex를 잡고 카메라 ID를 비교합니다. 새 ID이면 카메라를 목록에 저장합니다. 그 뒤에 mutex를 풀고 `cameraAdded` 신호를 냅니다.
 
 ### ID 판정과 결과 없는 반환 {#fig-duplicate-camera-id}
 
@@ -372,39 +372,39 @@ flowchart TB
   v1 -->|"목록에서 같은 ID 발견"| v2
 ~~~
 
-이 함수의 반환형은 `void`이므로 handler는 거절 사실을 알 수 없습니다. 거절되어도 `createCamera()`는 0을 반환하고 `match()`는 `true`가 될 수 있습니다.
+이 Function의 반환형은 `void`이므로 handler는 거절 사실을 알 수 없습니다. 거절되어도 `createCamera()`는 0을 반환하고 `match()`는 `true`가 될 수 있습니다.
 
-거절된 카메라는 관리자 스레드에서 만든 것입니다. 따라서 마지막 참조가 사라지면 삭제를 뒤로 미루지 않고 바로 삭제되며, 카메라가 가진 handler 참조도 함께 풀립니다.
+거절된 카메라는 관리자 Thread에서 만든 것입니다. 따라서 마지막 참조가 사라지면 삭제를 뒤로 미루지 않고 바로 삭제되며, 카메라가 가진 handler 참조도 함께 풀립니다.
 
 한 handler의 카메라가 모두 거절되면 그 handler를 붙잡는 카메라가 없어집니다. 그러면 반복 한 회가 끝날 때 장치를 반환하고, 다음 handler가 같은 장치를 다시 점유할 수 있습니다.
 
 이 경우에는 같은 과정이 끝없이 반복될 가능성이 있습니다. 다만 파생 handler가 다른 강한 참조를 보관하면 결과가 달라질 수 있습니다. 강한 참조는 대상이 살아 있게 유지하는 참조입니다.
 
-## 객체 수명과 지연 삭제 {#object-lifetime}
+## Object 수명과 지연 삭제 {#object-lifetime}
 
-객체 수명은 handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, 약한 참조는 유지하지 않습니다.
+Object 수명은 handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, Weak reference는 유지하지 않습니다.
 
 | 소유자 | 대상 | 참조 종류 |
 |---|---|---|
-| `pipelineFactoryMatch()`의 지역 변수 | handler | 강한 참조, 반복 한 회 동안 |
+| `pipelineFactoryMatch()`의 지역 Variable | handler | 강한 참조, 반복 한 회 동안 |
 | `CameraManager::Private` | `Camera` | 강한 참조 |
-| 응용 프로그램 | `Camera` | 보관한 공유 포인터는 강한 참조 |
+| 응용 프로그램 | `Camera` | 보관한 Shared pointer는 강한 참조 |
 | `Camera::Private` | handler | 강한 참조 |
-| handler | `Camera` | 약한 참조 |
+| handler | `Camera` | Weak reference |
 | handler | 점유한 `MediaDevice` | 강한 참조 |
 | 열거기 | `MediaDevice` | 강한 참조 |
 
-handler가 카메라를 약하게 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 handler의 마지막 참조가 사라지면, handler의 소멸자가 점유를 해제합니다.
+handler가 카메라를 약하게 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 handler의 마지막 참조가 사라지면, handler의 Destructor가 점유를 해제합니다.
 
-`Camera`의 삭제자는 현재 스레드를 확인합니다. 카메라의 소속 스레드이면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 스레드가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
+`Camera`의 삭제자는 현재 Thread를 확인합니다. 카메라의 소속 Thread이면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 Thread가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
 
-### 스레드에 따른 삭제와 handler 참조 해제 {#fig-object-lifetime}
+### Thread에 따른 삭제와 handler 참조 해제 {#fig-object-lifetime}
 
 다른 카메라가 같은 handler를 붙잡고 있으면 장치는 반환되지 않습니다.
 
 ~~~mermaid
 flowchart TB
-  v1["삭제자 · 스레드 확인"]
+  v1["삭제자 · Thread 확인"]
   v2["삭제자 · 즉시 삭제"]
   v3["삭제자 · 삭제 예약"]
   v4["Camera · handler 참조 해제"]
@@ -418,14 +418,14 @@ flowchart TB
 
 ### 관리자 정지에서 장치 반환까지의 참조 해제 {#view-object-lifetime}
 
-관리자를 정리하는 `cleanup()` 함수는 다음 순서로 동작합니다.
+관리자를 정리하는 `cleanup()` Function은 다음 순서로 동작합니다.
 
 1. `devicesAdded` 연결을 끊습니다.
 2. 카메라 목록을 비웁니다.
 3. 밀린 지연 삭제를 처리합니다.
 4. 열거기를 해제합니다.
 
-소스 주석에 따르면, 열거기가 미디어 장치를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 이벤트 루프가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. 이벤트 루프는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.
+소스 주석에 따르면, 열거기가 Media Device를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 Event loop가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. Event loop는 Thread가 도착한 이벤트와 Message를 차례로 꺼내 처리하는 반복 작업입니다.
 
 ~~~mermaid
 flowchart TB
@@ -448,7 +448,7 @@ flowchart TB
 
 테스트가 있다는 것과 위험을 검증했다는 것은 서로 다릅니다. 아래 표는 테스트마다 확인하는 범위를 구분합니다.
 
-표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. Hotplug는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
+표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 Driver입니다. Hotplug는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 
 | 테스트 | 확인하는 것 | 확인하지 않는 것 |
 |---|---|---|
@@ -458,22 +458,22 @@ flowchart TB
 
 추가할 테스트로는 다음 세 가지를 권합니다.
 
-- 정규식의 entity 순서
+- Regular expression의 entity 순서
 - 잠금 경합
 - 장치를 가진 handler의 중복 ID
 
-`CameraIdTest`의 가짜 handler는 미디어 장치를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
+`CameraIdTest`의 가짜 handler는 Media Device를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
 
-`HotplugTest`로 검증하려면 uvcvideo 드라이버와 root 권한이 필요합니다. root 권한은 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
+`HotplugTest`로 검증하려면 uvcvideo Driver와 root privileges이 필요합니다. root privileges은 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 
 ## 중복 ID 처리 변경의 영향과 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 책임을 나눈 효과 | handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, handler의 마지막 참조가 사라지면 소멸자가 장치 점유를 해제합니다. |
+| 책임을 나눈 효과 | handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, handler의 마지막 참조가 사라지면 Destructor가 장치 점유를 해제합니다. |
 | 처음 열 코드 | `pipelineFactoryMatch()`에서 `match()`의 반복 조건을 확인한 뒤, `registerCamera()`와 `addCamera()`의 중복 ID 처리를 이어서 열어 주십시오. |
 | 변경 예시 | 등록이 모두 거절되면 `match()`가 `false`를 반환해야 한다는 요구라면, `void`인 등록 결과를 `addCamera()`에서 `createCamera()`까지 전달할 방법을 점검해 주십시오. |
-| 영향 범위 | 등록 함수의 반환형을 바꾸면 다른 handler의 호출부도 점검해야 하며, `false`로 반복이 끝나면 같은 종류의 뒤쪽 장치는 그 반복에서 시도되지 않습니다. |
-| 회귀 시험 | 시험 제안으로, 미디어 장치를 점유하는 가짜 handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
+| 영향 범위 | 등록 Function의 반환형을 바꾸면 다른 handler의 호출부도 점검해야 하며, `false`로 반복이 끝나면 같은 종류의 뒤쪽 장치는 그 반복에서 시도되지 않습니다. |
+| 회귀 시험 | 시험 제안으로, Media Device를 점유하는 가짜 handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
 
 [해당 절부터 읽기](#duplicate-camera-id)
