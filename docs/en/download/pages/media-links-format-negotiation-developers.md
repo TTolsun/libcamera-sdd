@@ -342,7 +342,8 @@ The first link uses the sensor setup result as the request. If there is no next 
 
 After setFormat succeeds, if the code or size differs, it leaves the adjusted format in place and returns -EINVAL. If the code and size match, it continues even if the color space differs.
 
-> Continuation or -EINVAL return after format comparison  
+> Continuation or -EINVAL return after format  
+> comparison  
 > MediaPipeline · Set format on sink pad  
 > setFormat call succeeds  
 > Match  
