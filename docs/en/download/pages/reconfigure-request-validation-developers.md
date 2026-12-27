@@ -65,7 +65,7 @@ Even when all preceding checks pass and 0 is returned, this means that the reque
 
 ### <a id="d1-fig-developers-validity"></a>Check points met by a Request of A
 
-If submitted without start() after A is stopped, a connected Camera returns -EACCES at the state check. Even assuming that start() succeeded, submitting a completed or cancelled Request without reuse() results in -EINVAL at the Pending check.
+If a request is submitted without calling start() after A is stopped, a connected Camera returns -EACCES at the state check. Even assuming that start() succeeded, submitting a completed or cancelled Request without reuse() returns -EINVAL at the Pending check.
 
 If reuse() and Buffer setup are done and every other condition is met, the Request may be accepted with a return value of 0 because the Stream of A remains in activeStreams\_ after the handler failure. This acceptance does not guarantee that the objects of A are valid or safe.
 

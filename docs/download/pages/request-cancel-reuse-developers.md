@@ -30,9 +30,9 @@ ReuseBuffers로 버퍼 연결을 유지해도 Fence는 자동으로 회수되지
 
 ## 중지와 재시작의 카메라 상태 전이
 
-Camera 클래스의 stop 함수는 실행 중이 아니면 바로 0을 반환합니다. 실행 중이면 상태를 CameraStopping으로 바꾸고, Pipeline의 stop 함수가 끝날 때까지 기다린 뒤 CameraConfigured로 바꿉니다.
+Camera 클래스의 stop 함수는 실행 중이 아니면 바로 0을 반환합니다. 실행 중이면 상태를 CameraStopping으로 바꾸고, 파이프라인의 stop 함수가 끝날 때까지 기다린 뒤 CameraConfigured로 바꿉니다.
 
-start 함수는 설정을 완료한 상태에서만 진행합니다. Pipeline 시작에 성공해야 상태를 CameraRunning으로 바꿉니다. 호출자는 start와 stop처럼 상태에 영향을 주는 함수가 서로 겹치지 않게 동기화해야 합니다.
+start 함수는 설정을 완료한 상태에서만 진행합니다. 파이프라인 시작에 성공해야 상태를 CameraRunning으로 바꿉니다. 호출자는 start와 stop처럼 상태에 영향을 주는 함수가 서로 겹치지 않게 동기화해야 합니다.
 
 | 단계 | 카메라 상태 | 새 Request 접수 |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ PipelineHandler 클래스의 stop 함수는 waitingRequests\_를 지역 큐와 �
 
 ### <a id="d1-fig-developers-stop"></a>공통 중지 함수의 정리 순서
 
-완료 처리가 대기 Request를 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. stopDevice 함수가 장치 쪽 Request를 모두 완료한다는 조건에서 이 순서가 유지됩니다.
+완료 처리 중에 대기 Request를 장치에 다시 넣지 않도록 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. 이 순서는 stopDevice 함수가 장치 쪽 Request를 모두 완료한다는 조건에서 유지됩니다.
 
 ```mermaid
 flowchart TB
@@ -74,7 +74,7 @@ streamOff가 실패하면 이 취소 통지가 발생하지 않는데도 반환�
 
 ## 두 재사용 방식과 남은 Fence
 
-Request 완료 뒤 reuse 함수를 호출하면 Request 상태가 Pending으로 돌아가고 controls와 메타데이터가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 함수가 처리 중인 Request를 거절해 줄 것이라고 기대하면 안 됩니다.
+Request가 완료된 뒤 reuse 함수를 호출하면 Request 상태가 Pending으로 돌아가고 controls와 메타데이터가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 합니다. 처리 중인 Request를 reuse 함수가 거절해 줄 것이라고 기대하면 안 됩니다.
 
 ReuseBuffers를 지정하면 기존 버퍼를 다시 연결하고, 기본 방식에서는 연결을 비우므로 addBuffer로 버퍼를 다시 연결해야 합니다. 두 방식 모두 버퍼의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
 
@@ -97,7 +97,7 @@ flowchart TB
 
 Camera 클래스의 queueRequest는 상태, Request의 카메라, Pending 여부, controls, 버퍼와 스트림을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
-0을 반환했다는 것은 Pipeline 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 Request가 끝나지 않았다면 통지는 뒤로 밀립니다.
+0을 반환했다는 것은 파이프라인 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 Request가 끝나지 않았다면 통지는 뒤로 밀립니다.
 
 다른 스레드에서 queueRequest와 stop을 겹쳐 부를 때의 메시지 도착 순서는 여기서 확인한 코드만으로 확정하지 않습니다. 앱은 재제출과 중지를 조정하고, 라이브러리의 내부 전달 순서를 추측해 회수 책임을 생략하지 않아야 합니다.
 
@@ -116,7 +116,7 @@ flowchart TB
 
 stop 함수를 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 상태에서 통지 순서와 두 큐의 비움을 확인해 보세요. 완료 콜백의 즉시 재제출, 늦은 재제출, Fence가 남은 두 재사용 방식도 별도 사례로 시험해야 합니다.
 
-UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 버퍼 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
+UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남겨 두세요. 시작에 실패한 뒤 상태와 버퍼 해제도 확인하세요. 다만 재시작에 성공했다고 해서 이전 Request가 자동으로 초기화되거나 다시 제출된다고 가정하지 마세요.
 
 [큐 검사 순서와 인덱스 반환](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html#dev-queue-index) · [Fence 회수와 Request 재사용](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html#dev-release-reuse) · [UVC 버퍼 등록과 오류 전파](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#uvc) · [중지 직후의 회수 누락 판정](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#stop)
 

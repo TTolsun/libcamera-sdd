@@ -20,7 +20,7 @@
 다만 libcamera가 모든 장치를 지원하는 것은 아닙니다. 지원 여부는 장치별로 다음과 같은 조건에 따라 달라집니다.
 
 - 커널 Driver: 운영체제의 중심 부분에서 하드웨어를 움직이는 코드입니다.
-- Pipeline Handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 Handler라고 합니다.
+- 파이프라인 Handler: libcamera 안에서 장치 종류마다 다른 처리를 맡는 코드이며, 줄여서 핸들러라고 합니다.
 - 빌드 구성: 소스 코드를 실행 파일과 라이브러리로 만들 때 적용하는 설정입니다.
 
 ## 앱 지원 기능과 연결 경로 {#key-features}
@@ -51,7 +51,7 @@ libcamera는 카메라 관리, 장치별 처리, 영상 알고리즘의 책임�
 1. `CameraManager`는 앱이 libcamera를 처음 사용하는 창구입니다. 카메라 목록을 관리하며, 커널 장치가 지원하면 연결과 분리를 알립니다.
 2. `Pipeline Handler`는 자신이 맡을 장치를 찾고, 그 장치를 카메라로 구성합니다. 맡을 장치를 찾는 일을 match라고 합니다.
 3. 앱은 목록에서 고른 `Camera`에 사용권 획득, 설정, 촬영을 요청합니다. `Camera`는 카메라 한 대를 나타내며, 앱이 기능을 요청할 수 있는 API를 제공합니다.
-4. 영상 데이터가 여러 하드웨어를 거쳐 처리되는 경로를 Pipeline이라고 합니다. `Pipeline Handler`는 이 경로를 설정하고 실행합니다.
+4. 영상 데이터가 여러 하드웨어를 거쳐 처리되는 경로를 파이프라인이라고 합니다. `Pipeline Handler`는 이 경로를 설정하고 실행합니다.
 5. 필요한 플랫폼에서는 `IPA`가 `3A` 등의 알고리즘으로 `ISP`를 제어합니다. `IPA`는 화질 설정값을 계산하는 영상 처리 알고리즘을 담은 모듈입니다. 플랫폼은 칩, 보드, 드라이버를 묶어 가리킵니다.
 
 모든 Request가 위의 구성 요소를 전부 거치는 것은 아닙니다. 특히 `IPA`는 컴퓨터의 중앙 처리 장치인 CPU가 `ISP`를 제어하는 플랫폼에만 필요합니다. `ISP`가 내장된 센서는 `IPA` 모듈로 제어하지 않습니다.
@@ -210,9 +210,9 @@ flowchart TB
 
 CameraManager::start는 장치를 열거하고 PipelineHandler는 장치를 매칭해 등록합니다.
 
-Camera::acquire는 카메라를 독점 획득합니다. 다른 사용자가 이미 획득했거나 같은 Handler의 카메라가 다른 libcamera Instance에서 사용 중이면 획득이 실패할 수 있으므로, 목록에 보이는 것만으로 사용권이 보장되지는 않습니다.
+Camera::acquire는 카메라를 독점 획득합니다. 다른 사용자가 이미 획득했거나 같은 핸들러의 카메라가 다른 libcamera 인스턴스에서 사용 중이면 획득이 실패할 수 있으므로, 목록에 보이는 것만으로 사용권이 보장되지는 않습니다.
 
-선호 Handler 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다.
+선호 핸들러 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다.
 
 Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 결과를 확인합니다.
 
@@ -226,7 +226,7 @@ Request 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태
 
 ### UVC의 한 프레임 Request와 완료 {#fig-frame}
 
-UVC(USB Video 클래스)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다.
+UVC(USB Video Class)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다.
 
 첫 프레임이 오지 않을 때는 Request 접수, 장치 제출, 버퍼 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.
 
@@ -253,7 +253,7 @@ queueRequest가 0을 반환했다는 것은 비동기 처리로 넘겼다는 뜻
 
 bufferCompleted는 버퍼 완료 신호이고 requestCompleted는 Request 완료 신호입니다. 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
 
-통지가 없으면 Request 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다.
+통지가 없으면 Request 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 파이프라인 핸들러에 중계했는지 확인합니다.
 
 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.
 
@@ -312,11 +312,11 @@ PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP�
 | 구성 요소 | For Vendors | For Developers |
 | --- | --- | --- |
 | CameraManager | [지원 첫 점검](first-camera-check-vendors.md) | [카메라 목록과 획득](first-camera-check-developers.md) |
-| Pipeline Handler | [공급사 Handler 도입](pipeline-factory-handler-lifetime-vendors.md) | [Handler 매칭과 점유](pipeline-factory-handler-lifetime-developers.md) |
+| 파이프라인 핸들러 | [공급사 핸들러 도입](pipeline-factory-handler-lifetime-vendors.md) | [핸들러 매칭과 점유](pipeline-factory-handler-lifetime-developers.md) |
 | CameraManager | [외장 카메라 알림·열기](hotplug-exclusive-access-vendors.md) | [카메라 알림·열기](hotplug-exclusive-access-developers.md) |
 | Camera | [동시 스트림 조합](stream-candidates-pipeline-limits-vendors.md) | [스트림 후보 생성·검증](stream-candidates-pipeline-limits-developers.md) |
 | 카메라 하드웨어 | [새 센서 도입 조건](sensor-configuration-validation-vendors.md) | [센서 포맷 선택·적용](sensor-configuration-validation-developers.md) |
-| V4L2 드라이버 | [경로 설정과 재시도](pipeline-factory-handler-lifetime-vendors.md#vendor-path-overview) | [Media Link 활성화·포맷 전파](media-links-format-negotiation-developers.md) |
+| V4L2 드라이버 | [경로 설정과 재시도](pipeline-factory-handler-lifetime-vendors.md#vendor-path-overview) | [미디어 링크 활성화·포맷 전파](media-links-format-negotiation-developers.md) |
 | FrameBuffer | [DMA-BUF 공급과 회수](buffer-planes-import-vendors.md) | [버퍼 처리](buffer-planes-import-developers.md) |
 | FrameBuffer | [Fence 책임 분담](buffer-planes-import-vendors.md#vendor-fence-responsibility) | [Fence 소유권과 회수](fence-ownership-developers.md) |
 | Request | [Request 용량과 완료 순서](request-queue-completion-vendors.md) | [Request 큐 구현](request-queue-completion-developers.md) |
@@ -365,10 +365,10 @@ cam -l
 
 고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다.
 
-장치를 연결하려면 Pipeline Handler와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
+장치를 연결하려면 파이프라인 핸들러와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
 
 - [제품 구조와 첫 프레임](first-camera-check-vendors.md) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
-- [새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
+- [새 보드와 핸들러](pipeline-factory-handler-lifetime-vendors.md) — 기존 파이프라인 핸들러를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
 - [센서 연결과 튜닝](sensor-configuration-validation-vendors.md) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
 - [출력 조합과 스트림](stream-candidates-pipeline-limits-vendors.md) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
 - [외부 버퍼와 Fence](buffer-planes-import-vendors.md) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
@@ -384,12 +384,12 @@ cam -l
 
 [카메라 발견](first-camera-check-developers.md) → [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) → [버퍼 할당과 등록](buffer-planes-import-developers.md) → [Request 제출과 완료](request-queue-completion-developers.md)
 
-- [카메라 발견](first-camera-check-developers.md) — 카메라 관리자 시작에서 카메라 등록과 목록 조회까지의 흐름을 따라갑니다.
-- [Handler 선택](pipeline-factory-handler-lifetime-developers.md) — match()의 반환값에 따라 Handler 생성이 반복되거나 끝나는 이유를 이해합니다.
+- [카메라 발견](first-camera-check-developers.md) — 카메라 관리자가 어떻게 시작되고 카메라가 어떻게 등록되며 목록을 어떻게 조회하는지 따라갑니다.
+- [핸들러 선택](pipeline-factory-handler-lifetime-developers.md) — match()의 반환값에 따라 핸들러 생성이 반복되거나 끝나는 이유를 이해합니다.
 - [연결 알림과 사용권](hotplug-exclusive-access-developers.md) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
 - [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
 - [센서 모드](sensor-configuration-validation-developers.md) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
-- [Media Link와 포맷](media-links-format-negotiation-developers.md) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
+- [미디어 링크와 포맷](media-links-format-negotiation-developers.md) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
 - [버퍼 할당과 등록](buffer-planes-import-developers.md) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
 - [Fence 대기와 회수](fence-ownership-developers.md) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
 - [Request 제출과 완료](request-queue-completion-developers.md) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.

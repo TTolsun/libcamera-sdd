@@ -4,15 +4,15 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-While one video frame is being received from a UVC camera, the same Memory goes through export, import and registration in the device queue in turn. The fact that a Buffer has been created does not mean that the device is ready to fill it.
+As a video frame is received from a UVC camera, the same memory is exported, imported, and registered in the device queue in turn. Creating a buffer does not mean that the device is ready to fill it.
 
 <details open>
-<summary>Terms in this document: UVC, FrameBufferAllocator, FrameBuffer, Buffer, and 19 more</summary>
+<summary>Terms in this document: UVC, Buffer, FrameBufferAllocator, FrameBuffer, and 19 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
@@ -41,9 +41,9 @@ FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame.
 
 When capture starts, PipelineHandlerUVC prepares to import buffers using importBuffers(). Then queueRequestDevice() calls queueBuffer() to add the buffer to the device queue.
 
-The video device object's cache records which DMA-BUF is associated with and in use for each Index, the device's buffer number.
+The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number.
 
-A completed buffer is taken out with dequeueBuffer() and completes the Request by way of imageBufferReady(). When stopping, releaseBuffers() is called after streamOff().
+A completed buffer is dequeued with dequeueBuffer(), and the Request is completed through imageBufferReady(). When stopping, releaseBuffers() is called after streamOff().
 
 [UVC single-frame request and completion · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [State transitions through stop results and UVC release](#d1-fig-dev-streamoff-state)
 

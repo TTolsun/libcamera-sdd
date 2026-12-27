@@ -17,7 +17,7 @@ V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 �
 
 V4L2Camera의 requestPool_은 Request 객체를 소유합니다. 같은 클래스의 pendingRequests_는 그중 제출을 기다리는 객체를 가리키는 포인터 목록이며 객체를 소유하지 않습니다. 파일마다 owner_ 여부는 달라도 이 풀은 함께 씁니다.
 
-완료 통지에는 파일 객체에 저장한 처음의 eventfd 번호를 씁니다. 원본 fd를 닫고 복제 fd만 남기면 닫힌 번호에 읽고 쓰게 됩니다. 번호가 재사용되면 다른 파일에 접근할 위험도 있습니다. 코드 판독에 따른 판단이며 실행으로 재현하지는 않았습니다.
+완료를 통지할 때는 파일 객체에 저장한 처음의 eventfd 번호를 씁니다. 원본 파일 디스크립터를 닫고 복제본만 남기면 닫힌 번호로 읽고 쓰게 됩니다. 번호가 재사용되면 다른 파일에 접근할 위험도 있습니다. 이는 코드를 읽고 내린 판단이며 실행으로 재현하지는 않았습니다.
 
 ### 파일 객체와 참조 수의 변화 {#fig-developers-files-and-proxy}
 
@@ -72,7 +72,7 @@ STREAMON 전의 QBUF는 V4L2Camera::qbuf에서 Request에 버퍼를 붙여 pendi
 
 완료 콜백인 V4L2Camera::requestComplete는 cookie의 색인과 결과를 저장한 뒤 대기 중인 앱에 알립니다.
 
-블로킹 DQBUF는 기다리기 전에 proxyMutex_를 풉니다. 잠금을 쥔 채 기다리면 같은 프록시의 STREAMOFF 같은 호출이 들어올 수 없기 때문입니다. 깨어난 뒤에는 실행 상태를 다시 확인합니다. 논블로킹 파일은 완료가 없으면 EAGAIN을 받습니다.
+블로킹 DQBUF는 기다리기 전에 proxyMutex_의 잠금을 풉니다. 잠금을 쥔 채 기다리면 같은 프록시에 대한 STREAMOFF 같은 호출이 들어올 수 없기 때문입니다. 깨어난 뒤에는 실행 상태를 다시 확인합니다. 논블로킹 파일에서는 완료된 작업이 없으면 EAGAIN을 받습니다.
 
 DQBUF는 완료된 색인을 직접 고르지 않고 currentBuf_를 순서대로 돌립니다. 색인 0부터 접수하고 같은 순서로 완료한다는 가정에 기대는 구조입니다. 순서가 어긋나면 반환 색인과 실제 완료가 다를 수 있습니다.
 
@@ -97,7 +97,7 @@ flowchart TB
 
 Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 STREAMOFF는 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 QBUF가 ENOMEM으로 실패할 수 있습니다.
 
-실행 중이 아닐 때의 STREAMOFF는 풀 전체에 reuse를 호출하지만 pendingRequests_는 비우지 않습니다. STREAMON 전에 QBUF, STREAMOFF, QBUF를 차례로 부르거나 start 실패 뒤에 정지하고 다시 접수하면 같은 Request가 목록에 중복됩니다. count 0의 REQBUFS는 이 목록을 비웁니다.
+실행 중이 아닐 때 STREAMOFF를 호출하면 풀 전체에 reuse를 호출하지만 pendingRequests_는 비우지 않습니다. STREAMON 전에 QBUF, STREAMOFF, QBUF를 차례로 호출하거나 시작에 실패한 뒤 정지하고 다시 접수하면 같은 Request가 목록에 중복됩니다. count가 0인 REQBUFS는 pendingRequests_ 목록을 비웁니다.
 
 stop이 실패하면 isRunning_은 참으로 남고 대기자를 깨우는 단계에 가지 못합니다. 그래도 대기 목록과 프록시의 버퍼 플래그는 이미 지워집니다.
 

@@ -39,7 +39,7 @@ If opening fails, record the error code and define retry and user guidance in yo
 
 ## Notification and opening structure for external cameras
 
-What the product must decide is whether to offer external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document only says 'hotplug support', you must separately define how far counts as passing.
+The product must define whether it supports external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document says only 'hotplug support', you must also define which behavior counts as a pass.
 
 ### Callback relationship between adapter and framework
 
@@ -208,7 +208,7 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 
 Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
 
-If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code is a value that tells you what kind of failure the request had.
+If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code indicates what kind of failure occurred.
 
 ### Product behavior for open failures after notification
 

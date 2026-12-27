@@ -642,7 +642,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 
 [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) → [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) → [Buffer allocation and registration](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) → [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html)
 
-- [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) — Follow the flow from manager startup to camera registration and list retrieval.
+- [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) — Follow how the camera manager starts, how cameras are registered, and how the list is retrieved.
 - [Handler selection](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) — Understand why Handler creation repeats or ends depending on the return value of match().
 - [Connection notification and acquisition](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html) — Understand why adding, opening, and removing a camera are separate stages on Android.
 - [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) — Find the branches where configuration candidates are validated and applied, and where they are rejected.

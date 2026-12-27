@@ -59,7 +59,7 @@ An ioctl that is not on the supported list, including control calls such as QUER
 
 Compare the ioctl calls your application uses with the supported list below.
 
-The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto, and you can specify -Dv4l2=enabled to set it explicitly.
+The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto; to enable it explicitly, specify -Dv4l2=enabled.
 
 After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging.
 

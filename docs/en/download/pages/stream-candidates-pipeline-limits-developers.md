@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 You may receive a candidate configuration for preview, change one size, apply it and have it rejected. A candidate is not a finalized configuration but a starting point for validation.
 
 <details open>
-<summary>Terms in this document: Stream, StreamRole, CameraConfiguration, Raw, and 21 more</summary>
+<summary>Terms in this document: Stream, StreamRole, CameraConfiguration, Raw, and 23 more</summary>
 
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
@@ -34,6 +34,8 @@ You may receive a candidate configuration for preview, change one size, apply it
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
@@ -772,7 +774,7 @@ For a role combination that received no candidate, capture behavior is not verif
 
 ### Viewfinder–Raw and concurrent camera verification
 
-Test on one target board in the following order. For a product with two cameras, also check completion when both cameras are used simultaneously.
+Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture from both cameras in the app. When the app receives a requestCompleted notification from either camera, check that the corresponding request status is Request::RequestComplete. For each camera, check that the frame status of every buffer is FrameMetadata::FrameSuccess.
 
 1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
 2. Build the same combination by hand and compare the results of `validate()` and `configure()`.

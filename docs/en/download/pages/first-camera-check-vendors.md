@@ -4,17 +4,18 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera provides a common flow for an Application to find and acquire a camera, configure Streams, and submit Requests to receive video. Pipeline Handlers handle device-specific processing. CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
+An app uses libcamera to find and acquire a camera, configure streams, and submit Requests to receive video. A Pipeline Handler handles device-specific processing. CameraSensorHelper and tuning files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
-<summary>Terms in this document: libcamera, Stream, Request, CameraSensorHelper, and 21 more</summary>
+<summary>Terms in this document: libcamera, Request, CameraSensorHelper, Sensor, and 22 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
@@ -176,7 +177,7 @@ Capture can fail to start even if session configuration succeeds. A completion l
 
 ### Limits of completion and failure messages
 
-The first completion line proves only that 1 request that was not cancelled completed and that `cam` processed it. This line does not prove that the image content is correct. It also does not prove that saving to a file, displaying on screen, or continuous capture succeeded. This output process does not check the error status of the buffer either.
+The first completion line shows only that 1 request completed without being cancelled and that `cam` processed it. It does not show whether the image content is correct. It also does not show whether saving to a file, displaying on screen, or continuous capture succeeded. The code that produces this output does not check the buffer's error status either.
 
 `Failed to create camera session` alone does not tell you which step failed: selection, acquisition, or configuration. Therefore, you also need to check the surrounding cause messages in the full output.
 

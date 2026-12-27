@@ -2,29 +2,29 @@
 
 검토용 문서
 
-UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리는 내보내기, 가져오기, 장치 큐 등록을 차례로 거칩니다. 버퍼를 만들었다는 사실만으로 장치가 그 버퍼를 채울 준비까지 마친 것은 아닙니다.
+UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례로 내보내고, 가져오고, 장치 큐에 등록합니다. 버퍼를 만들었다고 해서 장치가 그 버퍼를 채울 준비까지 마친 것은 아닙니다.
 
 <details open>
-<summary>이 문서의 용어: UVC, FrameBufferAllocator, FrameBuffer, 버퍼 외 19개</summary>
+<summary>이 문서의 용어: UVC, 버퍼, FrameBufferAllocator, FrameBuffer 외 19개</summary>
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **FrameBufferAllocator**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
 - **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-- **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
+- **파이프라인 핸들러**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` 핸들러는 USB 비디오 클래스 카메라를 맡습니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **DMA-BUF**: 장치와 프로세스가 파일 디스크립터를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 패드의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **inode**: 파일 객체를 식별하는 번호이며, 서로 다른 fd가 같은 객체를 가리키는지 비교할 때 사용합니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
+- **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 파이프라인 핸들러가 있습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
@@ -39,11 +39,11 @@ FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준�
 
 촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비합니다. 이어서 queueRequestDevice()가 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
 
-video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
+영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 연결되어 사용 중인 DMA-BUF를 기록합니다.
 
-완료된 버퍼는 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
+완료된 버퍼를 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()를 호출합니다.
 
-[UVC의 한 프레임 Request와 완료 · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
+[UVC의 한 프레임 Request와 완료 · 파이프라인 핸들러](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#d1-fig-dev-streamoff-state)
 
 [외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
 
@@ -53,24 +53,24 @@ UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을
 
 FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다.
 
-Pipeline Handler는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 video 장치 객체를 통해 버퍼를 주고받습니다. video 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
+파이프라인 핸들러는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 영상 장치 객체를 통해 버퍼를 주고받습니다. 영상 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
 
 버퍼 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 버퍼를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 프로세스가 같은 메모리를 함께 쓰게 해 주는 Linux의 버퍼 객체입니다. 가져오기는 이미 있는 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다.
 
-video 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 메모리 방식입니다. `MMAP`은 드라이버가 할당한 버퍼를 쓰는 방식이고, `DMABUF`는 DMA-BUF를 받아 쓰는 방식입니다. `cache_`는 장치의 버퍼 번호(인덱스)마다 어떤 DMA-BUF가 연결되었고 사용 중인지를 기록하는 버퍼 캐시입니다.
+영상 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 메모리 방식입니다. `MMAP`은 드라이버가 할당한 버퍼를 쓰는 방식이고, `DMABUF`는 DMA-BUF를 받아 쓰는 방식입니다. `cache_`는 장치의 버퍼 번호(인덱스)마다 어떤 DMA-BUF가 연결되었고 사용 중인지를 기록하는 버퍼 캐시입니다.
 
 ### 버퍼 내보내기부터 정지 후 해제까지
 
 할당기를 쓰는 UVC 예시에서 한 프레임은 다음 순서로 처리됩니다.
 
 1. 할당기의 `allocate` 함수가 버퍼를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 버퍼 관리를 비웁니다.
-2. UVC Handler의 `start` 함수가 `importBuffers`로 버퍼를 가져옵니다. 성공하면 메모리 방식은 `DMABUF`가 되고 빈 캐시가 만들어집니다.
+2. UVC 핸들러의 `start` 함수가 `importBuffers`로 버퍼를 가져옵니다. 성공하면 메모리 방식은 `DMABUF`가 되고 빈 캐시가 만들어집니다.
 3. 시작 제어 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(스트리밍)을 켭니다.
-4. Handler의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 제어 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(큐)에 등록합니다.
+4. 핸들러의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 제어 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(Queue)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 버퍼를 꺼냅니다. 버퍼가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
 6. 정지할 때는 `stopDevice`가 `streamOff`로 스트리밍을 끕니다. 이어서 `releaseBuffers`로 장치의 버퍼 관리를 해제합니다.
 
-### 할당기, Handler, video 장치의 직렬 호출
+### 할당기, 핸들러, 영상 장치의 직렬 호출
 
 한 프레임의 정상 경로만 직렬로 나타낸 것입니다.
 
@@ -189,7 +189,7 @@ flowchart TB
 
 ## 장치를 여는 두 방식과 초기 상태
 
-video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 플레인을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
+영상 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 플레인을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
 
 장치를 열면 장치 기능이나 호출할 때 넘긴 인자에 맞춰 `bufferType_`을 다시 정합니다. 장치를 여는 함수 `open`은 두 가지 방식으로 호출할 수 있습니다. 하나는 인자 없이 장치를 열고, 다른 하나는 이미 열린 파일 디스크립터를 받습니다.
 
@@ -225,7 +225,7 @@ flowchart TB
 
 ## RkISP1의 버퍼 수와 경로 시작
 
-RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 Pipeline Handler는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
+RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 파이프라인 핸들러는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
 
 RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Main Path는 `isEnabled`가 참일 때 시작합니다. Self Path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
 
