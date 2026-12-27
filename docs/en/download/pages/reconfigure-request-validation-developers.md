@@ -37,7 +37,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-Camera::configure() replaces the list of active Streams only after the Handler has applied the configuration successfully, so if it fails at the Handler stage, the Streams of A may remain in the list. queueRequest() checks the camera state, ownership, the Request status and settings list, and the Buffers, and then checks whether the Stream Pointer of each Buffer is in the active list. So even if configure() for B fails after stop(), a Request for A may pass the checks if start() succeeds again and the Request is prepared again and submitted. This is a stand-in case that shows the limits of the internal checks, so do not try it on a real device. An identical Stream Pointer does not tell you whether the size or Format has changed, and some of the settings of B may already have been applied to the device, so passing the checks does not mean that use is safe. To resume safely, wait until configure() returns 0 for the configuration you will use, prepare new Buffers and Requests with the Streams of that configuration, and submit only after start() has also succeeded.
+Camera::configure() replaces the active Stream list after the Handler successfully applies the configuration. queueRequest() checks the camera state, ownership, Request status and settings list, and Buffers, then checks whether each Buffer's Stream Pointer is in the active list.
+
+If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if configure() for B fails after stop(), a Request for A may pass the checks if start() succeeds again and the Request is prepared again and submitted. This is a stand-in case that shows the limits of the internal checks, so do not try it on a real device.
+
+An identical Stream Pointer does not reveal whether the size or Format has changed, and some of B's settings may already have been applied to the device. Passing the checks therefore does not mean that use is safe.
+
+To resume safely, wait until configure() returns 0 for the configuration you will use, then prepare new Buffers and Requests with that configuration's Streams. Submit only after start() has also succeeded.
 
 [Configuration and Request Lifetimes · Camera](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Check points met by a Request of A](#d1-fig-developers-validity)
 

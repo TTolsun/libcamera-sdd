@@ -34,7 +34,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-libcamera provides a flow in which a candidate configuration is created from roles, which express the intended use, adjusted with validate(), and applied with configure(). In your Application, record the original request, compare the number of Streams, Format and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0. The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time. If this combination is essential, you need to examine the platform's internal code. RkISP1CameraConfiguration::validate() keeps only the first Stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first Stream, making all Streams either RAW or processed. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An Application does not call these platform functions directly; they are the code you open when modifying the platform. Do not assume that changing validation alone is enough; also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the Stream limit.
+libcamera provides a flow in which a candidate configuration is created from roles, which express the intended use, adjusted with validate(), and applied with configure(). In your application, record the original request, compare the number of streams, format, and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0.
+
+The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time. RkISP1CameraConfiguration::validate() keeps only the first stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream, making all streams either RAW or processed.
+
+If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform. Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.
 
 [From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
@@ -281,7 +285,9 @@ If validate() returns Adjusted, compare the changed entries with the original re
 
 ### Configuration adjustment and Adjusted result on recheck
 
-In this hypothetical case, configure rechecks a configuration whose earlier adjustment was accepted, and gets Adjusted. Camera then rejects the request by returning -EINVAL to its caller. Adjusted from the first check is not itself a permanent failure. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.
+When the first check returns Adjusted, the adjustment can be accepted. Adjusted from that first check is not itself a permanent failure.
+
+In the hypothetical case where configure rechecks the configuration with the accepted adjustment and gets Adjusted, Camera rejects the request by returning -EINVAL to its caller. Valid on the recheck is only a precondition for applying the configuration and does not guarantee success.
 
 > Configuration adjustment and Adjusted result on recheck  
 > UML / Sequence  

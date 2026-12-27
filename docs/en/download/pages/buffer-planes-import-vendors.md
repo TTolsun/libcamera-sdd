@@ -7,13 +7,13 @@ English translation · human review pending. Review states below refer to the Ko
 To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
 
 <details open>
-<summary>Terms in this document: Fence, Request, FrameBufferAllocator, fd, and 15 more</summary>
+<summary>Terms in this document: Fence, Request, Buffer, FrameBufferAllocator, and 15 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
@@ -33,7 +33,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-An Application can provide externally allocated Buffers or use FrameBufferAllocator, and you should confirm with the supplier that each Plane's fd, offset and length match the device Format. Responsibility for a Fence moves to the Buffer only when Request::addBuffer() returns 0 and the Fence is valid, so pass it in a named Variable and check both the return value and the state of the Variable. The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. In case of expiry, after the Request completes, check releaseFence() on every Buffer, handle any remaining Fence, and reuse the Buffer only after confirming that the earlier use has finished.
+An application can provide externally allocated buffers or use FrameBufferAllocator. Confirm with the supplier that each Plane's fd, offset and length match the device Format.
+
+Responsibility for a Fence moves to the buffer only when Request::addBuffer() returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
+
+The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check releaseFence() on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
 
 [From Camera Discovery to Capture Start · Start capture](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Buffers and stream start needed for queuing](#d1-fig-vendor-first-frame)
 

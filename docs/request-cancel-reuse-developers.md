@@ -2,7 +2,11 @@
 
 카메라를 중지할 때 어떤 Request는 이미 장치에 있고 어떤 Request는 아직 차례를 기다립니다. 완료 통지를 받았다고 곧바로 다시 제출하면 카메라 상태나 남은 Fence 때문에 실패할 수 있습니다.
 
-PipelineHandler::stop()은 아직 제출하지 않은 Request를 별도 Queue로 옮긴 뒤 stopDevice()를 호출하며, 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다. 다시 사용할 때는 Request::reuse()로 상태를 초기화하되 설정과 결과가 비워진다는 점을 고려해야 합니다. ReuseBuffers로 Buffer 연결을 유지해도 Fence는 자동으로 회수되지 않으므로 releaseFence()로 처리하고, 카메라가 다시 실행 중일 때 제출해야 합니다.
+PipelineHandler::stop()은 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 stopDevice()를 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다.
+
+Request를 다시 사용할 때는 Request::reuse()로 상태를 초기화합니다. 이때 설정과 결과는 비워집니다.
+
+ReuseBuffers로 버퍼 연결을 유지해도 Fence는 자동으로 회수되지 않습니다. 버퍼에 남은 Fence는 releaseFence()로 회수해 처리하고 앞선 버퍼 사용이 끝났는지 확인하십시오. 카메라가 다시 실행 중일 때 Request를 제출하십시오.
 
 [UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [공통 중지 Function의 정리 순서](#fig-developers-stop)
 {: .chapter-route}
@@ -11,9 +15,9 @@ PipelineHandler::stop()은 아직 제출하지 않은 Request를 별도 Queue로
 
 ## 중지와 재시작의 카메라 상태 전이 {#state-transition}
 
-Camera Class의 stop Function은 실행 중이 아니면 바로 0을 반환합니다. 실행 중이면 상태를 CameraStopping으로 바꾸고, Pipeline의 stop Function이 끝날 때까지 기다린 뒤 CameraConfigured로 바꿉니다.
+Camera 클래스의 stop 함수는 실행 중이 아니면 바로 0을 반환합니다. 실행 중이면 상태를 CameraStopping으로 바꾸고, Pipeline의 stop 함수가 끝날 때까지 기다린 뒤 CameraConfigured로 바꿉니다.
 
-start Function은 설정을 완료한 상태에서만 진행합니다. Pipeline 시작에 성공해야 상태를 CameraRunning으로 바꿉니다. 호출자는 start와 stop처럼 상태에 영향을 주는 Function이 서로 겹치지 않게 동기화해야 합니다.
+start 함수는 설정을 완료한 상태에서만 진행합니다. Pipeline 시작에 성공해야 상태를 CameraRunning으로 바꿉니다. 호출자는 start와 stop처럼 상태에 영향을 주는 함수가 서로 겹치지 않게 동기화해야 합니다.
 
 | 단계 | 카메라 상태 | 새 Request 접수 |
 | --- | --- | --- |
@@ -24,13 +28,13 @@ start Function은 설정을 완료한 상태에서만 진행합니다. Pipeline 
 
 ## 장치 Request와 대기 Request의 취소 책임 {#stop}
 
-PipelineHandler Class의 stop Function은 waitingRequests_를 지역 Queue와 맞바꾼 뒤 stopDevice를 호출합니다. 장치에 넘긴 Request는 stopDevice가 완료해야 하고, 지역 Queue의 Request는 공통 코드가 cancel과 doQueueRequest를 차례로 호출해 정리합니다.
+PipelineHandler 클래스의 stop 함수는 waitingRequests_를 지역 큐와 맞바꾼 뒤 stopDevice를 호출합니다. 장치에 넘긴 Request는 stopDevice가 완료해야 하고, 지역 큐의 Request는 공통 코드가 cancel과 doQueueRequest를 차례로 호출해 정리합니다.
 
 대기 중인 Request도 doQueueRequest에서 순번을 받아 queuedRequests_에 잠시 들어갑니다. 취소 표시가 있으므로 queueRequestDevice를 호출하지 않고 completeRequest에서 완료 처리합니다.
 
 ### 공통 중지 Function의 정리 순서 {#fig-developers-stop}
 
-완료 처리가 대기 Request를 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. stopDevice Function이 장치 쪽 Request를 모두 완료한다는 조건에서 이 순서가 유지됩니다.
+완료 처리가 대기 Request를 장치에 다시 넣는 일을 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. stopDevice 함수가 장치 쪽 Request를 모두 완료한다는 조건에서 이 순서가 유지됩니다.
 
 ~~~mermaid
 flowchart TB
@@ -45,19 +49,19 @@ flowchart TB
 
 ## 완료 통지와 지연 Callback의 처리 시점 {#completion-callback}
 
-completeRequest Function은 선두 Request가 끝났을 때만 queuedRequests_에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 Callback이 Request를 초기화해 queueRequest를 부르면, 카메라 상태가 실행 중이 아니어서 -EACCES를 받습니다.
+completeRequest 함수는 선두 Request가 끝났을 때만 queuedRequests_에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 콜백이 Request를 초기화해 queueRequest를 부르면, 카메라 상태가 실행 중이 아니어서 -EACCES를 받습니다.
 
-Signal의 수신 Object가 다른 Thread에 속하면 Slot은 나중에 실행될 수 있습니다. Application이 직접 만든 작업 Queue도 후속 처리를 늦출 수 있으므로, stop의 반환을 Application의 모든 Callback 작업이 끝났다는 보장으로 해석하면 안 됩니다.
+신호의 수신 객체가 다른 스레드에 속하면 Slot은 나중에 실행될 수 있습니다. 앱이 직접 만든 작업 큐도 후속 처리를 늦출 수 있으므로, stop의 반환을 앱의 모든 콜백 작업이 끝났다는 보장으로 해석하면 안 됩니다.
 
-UVC에서는 stopDevice가 호출한 streamOff가 성공하면 취소된 Buffer가 imageBufferReady를 거쳐 처리되고 Request가 완료됩니다. streamOff가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 Queue 검사에 걸릴 수 있습니다.
+UVC에서는 stopDevice가 호출한 streamOff가 성공하면 취소된 버퍼가 imageBufferReady를 거쳐 처리되고 Request가 완료됩니다. streamOff가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다.
 
 ## 두 재사용 방식과 남은 Fence {#reuse-fence}
 
-Request 완료 뒤 reuse Function을 호출하면 Request 상태가 Pending으로 돌아가고 controls와 Metadata가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 Function이 처리 중인 Request를 거절해 줄 것이라고 기대하면 안 됩니다.
+Request 완료 뒤 reuse 함수를 호출하면 Request 상태가 Pending으로 돌아가고 controls와 메타데이터가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 하며, 이 함수가 처리 중인 Request를 거절해 줄 것이라고 기대하면 안 됩니다.
 
-ReuseBuffers를 지정하면 기존 Buffer를 다시 연결하고, 기본 방식에서는 연결을 비우므로 addBuffer로 Buffer를 다시 연결해야 합니다. 두 방식 모두 Buffer의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
+ReuseBuffers를 지정하면 기존 버퍼를 다시 연결하고, 기본 방식에서는 연결을 비우므로 addBuffer로 버퍼를 다시 연결해야 합니다. 두 방식 모두 버퍼의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
 
-중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 Buffer에 남길 수 있습니다. 재사용할 Buffer마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 Buffer 사용이 끝났는지 확인한 뒤 제출하세요. 다음 촬영에도 새 Fence가 필요하면 ReuseBuffers 대신 기본 방식을 쓰고 addBuffer로 Buffer와 Fence를 함께 등록합니다.
+중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 버퍼에 남길 수 있습니다. 재사용할 버퍼마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 버퍼 사용이 끝났는지 확인한 뒤 제출하세요. 다음 촬영에도 새 Fence가 필요하면 ReuseBuffers 대신 기본 방식을 쓰고 addBuffer로 버퍼와 Fence를 함께 등록합니다.
 
 ### ReuseBuffers 경로의 Fence 분기 {#fig-developers-reuse-fence}
 
@@ -72,11 +76,11 @@ flowchart TB
 
 ## 즉시 거절과 접수 후 취소의 재제출 실패 {#resubmit-failure}
 
-Camera Class의 queueRequest는 상태, Request의 카메라, Pending 여부, controls, Buffer와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
+Camera 클래스의 queueRequest는 상태, Request의 카메라, Pending 여부, controls, 버퍼와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
 0을 반환했다는 것은 Pipeline 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 Request가 끝나지 않았다면 통지는 뒤로 밀립니다.
 
-다른 Thread에서 queueRequest와 stop을 겹쳐 부를 때의 Message 도착 순서는 여기서 확인한 코드만으로 확정하지 않습니다. Application은 재제출과 중지를 조정하고, Library의 내부 전달 순서를 추측해 회수 책임을 생략하지 않아야 합니다.
+다른 스레드에서 queueRequest와 stop을 겹쳐 부를 때의 메시지 도착 순서는 여기서 확인한 코드만으로 확정하지 않습니다. 앱은 재제출과 중지를 조정하고, 라이브러리의 내부 전달 순서를 추측해 회수 책임을 생략하지 않아야 합니다.
 
 ### 재제출 실패의 두 관측 경로 {#fig-developers-resubmit-failure}
 
@@ -91,9 +95,9 @@ flowchart TB
 
 ## 중지 경로 변경의 회귀 점검 {#reader-guide}
 
-stop Function을 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 상태에서 통지 순서와 두 Queue의 비움을 확인해 보세요. 완료 Callback의 즉시 재제출, 늦은 재제출, Fence가 남은 두 재사용 방식도 별도 사례로 시험해야 합니다.
+stop 함수를 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 상태에서 통지 순서와 두 큐의 비움을 확인해 보세요. 완료 콜백의 즉시 재제출, 늦은 재제출, Fence가 남은 두 재사용 방식도 별도 사례로 시험해야 합니다.
 
-UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 Buffer 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
+UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 버퍼 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
 
 [Queue 검사 순서와 Index 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-queue-completion-vendors.md#stop)
 

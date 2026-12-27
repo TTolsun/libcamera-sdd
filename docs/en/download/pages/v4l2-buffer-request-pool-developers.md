@@ -37,9 +37,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 ## Three fds and a Shared Proxy
 
-The first function to open is V4L2CompatManager::openat. It opens the real device and checks whether it is a camera node. If it matches, it closes the real fd and returns an eventfd. It then associates the fd number with a V4L2CameraFile. V4L2CompatManager::dup associates the same file object with one more new number. Opening again creates a new file object.
+The first function to open is V4L2CompatManager::openat. It opens the real device and checks whether it is a camera node. If it matches, the function closes the real fd, associates the eventfd number with a V4L2CameraFile, and then returns the eventfd.
 
-Responsibilities are divided among four classes. V4L2CompatManager maps fds to file objects. V4L2CameraFile holds values that differ for each open, such as priority and nonBlocking. V4L2CameraProxy, called Proxy for short, manages V4L2 state and owner\_, the permission to operate on Buffers. V4L2Camera handles the Camera and the Request pool. The requestPool\_ of V4L2Camera owns the Request objects. The pendingRequests\_ of the same class is a list of pointers to those waiting for submission and does not own them. Files differ in whether they are owner\_, but they share this pool.
+V4L2CompatManager::dup associates the same file object with one more new number. Opening again creates a new file object.
+
+Responsibilities are divided among four classes. V4L2CompatManager maps fds to file objects, and V4L2CameraFile holds values that differ for each open, such as priority and nonBlocking. V4L2CameraProxy, called Proxy for short, manages V4L2 state and owner\_, the permission to operate on Buffers. V4L2Camera handles the Camera and the Request pool.
+
+The requestPool\_ of V4L2Camera owns the Request objects. The pendingRequests\_ of the same class is a list of pointers to those waiting for submission and does not own them. Files differ in whether they are owner\_, but they share this pool.
 
 Completion notification uses the original eventfd number stored in the file object. If the original fd is closed and only the duplicate fd remains, reads and writes go to a closed number. If the number is reused, there is also a risk of accessing a different file. This judgment comes from reading the code and has not been reproduced by execution.
 

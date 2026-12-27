@@ -7,11 +7,10 @@ English translation · human review pending. Review states below refer to the Ko
 When you connect an external camera, the PRESENT notification may arrive, yet opening it may return an error. If the camera is removed or another Process obtains ownership after the notification is received, a successful connection and successful use diverge.
 
 <details open>
-<summary>Terms in this document: PRESENT, HAL, Callback, Android framework, and 6 more</summary>
+<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
 
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Callback**: A function registered in advance to be called when a state change occurs.
 - **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **NOT_PRESENT**: A status value that tells the framework a camera is gone.
@@ -24,7 +23,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-The Android HAL Adapter reports PRESENT when camera registration succeeds and a Callback exists. External cameras that were connected before Callback registration and are still present are reported when the Callback is registered. Check the per-camera location entry in the HAL configuration file: an internal candidate without an entry is not registered, and a camera reported as external is classified as internal if you assign it front or back. The Adapter rechecks the Callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately. If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails. If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera and Failed to initialize camera. If opening fails, record the error code and define retry and user guidance in your product.
+The Android HAL adapter reports PRESENT when camera registration succeeds and a callback exists. External cameras that were connected before callback registration and are still present are reported when the callback is registered. The adapter rechecks the callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately.
+
+Check the per-camera location entry in the HAL configuration file. An internal candidate without an entry is not registered, and a camera reported as external is classified as internal if you assign it front or back.
+
+If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails. If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, and Failed to initialize camera.
+
+If opening fails, record the error code and define retry and user guidance in your product.
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
 

@@ -13,12 +13,12 @@ Suppose you want to connect a V4L2 capture application that already works well t
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
-- **ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
 - **MMAP**: A memory method that uses buffers allocated by the V4L2 driver.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **USERPTR**: USERPTR is a method that uses app-provided memory for video buffers, and this compatibility layer does not support it.
 - **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **QUERYCTRL**: QUERYCTRL (VIDIOC_QUERYCTRL) is the V4L2 ioctl for querying control information, but it is not on this compatibility layer's supported list, so calling it on a camera fd opened through the layer fails with ENOTTY.
+- **ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
 - **ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **QUERYCAP**: QUERYCAP is a call that reports a device's driver name and capabilities.
@@ -47,9 +47,17 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 ## Call Sites to Check First in the Application
 
-The first place to look is the code where the application opens the device. The compatibility layer intercepts the open and openat families of C library calls. The connection is made only if the device number of the opened node is listed in the SystemDevices property of a camera. If no camera matches, the real device is opened as is, and the libcamerify -d log shows a No camera found for message with the path. Code that duplicates an fd with dup2 or fcntl is not intercepted and should be avoided.
+The compatibility layer intercepts the open and openat families of C library calls. A connection is made only if the device number of the opened node is listed in the SystemDevices property of a camera.
 
-The second place to look is the ioctl calls. The supported scope is single-planar VIDEO_CAPTURE, MMAP memory, and one Stream. An application that needs USERPTR, DMABUF input, multiplanar capture, or multiple Streams cannot be connected as is. Compare the ioctls your application uses with the supported list below. An ioctl that is not on the list, including control calls such as QUERYCTRL, G_CTRL, and S_CTRL, fails with ENOTTY. If you must have such features, consider an implementation that uses the libcamera API directly.
+If no camera matches, the real device is opened as is, and the libcamerify -d log shows a No camera found for message with the path. Code that duplicates an fd with dup2 or fcntl is not intercepted and should be avoided.
+
+First look at the code where the application opens the device. If it is not connected, check the message and path in the libcamerify -d log.
+
+The supported scope is single-planar VIDEO_CAPTURE, MMAP memory, and one Stream. An application that needs USERPTR, DMABUF input, multiplanar capture, or multiple Streams cannot be connected as is.
+
+An ioctl that is not on the supported list, including control calls such as QUERYCTRL, G_CTRL, and S_CTRL, fails with ENOTTY. If you must have such features, consider an implementation that uses the libcamera API directly.
+
+Compare the ioctl calls your application uses with the supported list below.
 
 The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto, and you can specify -Dv4l2=enabled to set it explicitly. After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging. A successful launch alone does not confirm the connection. Check that the driver value from QUERYCAP is libcamera.
 

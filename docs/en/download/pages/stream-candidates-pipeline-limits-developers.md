@@ -39,7 +39,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-Camera::generateConfiguration() takes a list of StreamRole values, which express the intended uses, and returns a CameraConfiguration candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application calls validate() to determine whether it is Valid and usable as is, Adjusted with changed values, or Invalid and impossible to configure. Camera::configure() validates again so that values changed in the meantime are not passed to the device, and hands only a Valid configuration to the Handler. Camera is responsible for the state checks and the device-specific Handler for output combinations and path assignment, so look for the cause of a rejection in these two stages separately.
+Camera::generateConfiguration() takes a list of StreamRole values expressing the intended uses and returns a CameraConfiguration candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with validate().
+
+The result of validate() is Valid if the configuration can be used as is, Adjusted if values have changed, or Invalid if it cannot be configured. Camera::configure() validates the configuration again and passes it to the Handler only if the result is Valid.
+
+Camera handles state checks, while the device-specific Handler handles output combinations and path assignment. Look for the cause of a rejection in these two stages separately.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Rejection paths and active stream updates in configure](#d1-fig-dev-configure-revalidation)
 

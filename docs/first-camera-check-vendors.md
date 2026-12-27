@@ -1,31 +1,35 @@
 # 제품 구조와 첫 Frame
 
-libcamera는 Application이 카메라를 찾고, 사용권을 얻고, Stream을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, Sensor별 게인 변환과 화질 튜닝은 CameraSensorHelper와 Tuning File이 뒷받침합니다. 따라서 새 보드에서는 모든 것을 새로 만들기보다 기존 Handler와 Sensor 지원이 대상 장치를 맡을 수 있는지 먼저 확인하고, 부족한 부분을 확장하시면 됩니다.
+libcamera는 앱이 카메라를 찾고, 사용권을 얻고, Stream을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, 센서별 게인 변환과 화질 튜닝은 CameraSensorHelper와 Tuning 파일이 뒷받침합니다. 따라서 새 보드에서는 모든 것을 새로 만들기보다 기존 Handler와 센서 지원이 대상 장치를 맡을 수 있는지 먼저 확인하고, 부족한 부분을 확장하시면 됩니다.
 
-libcamera는 CameraManager로 카메라 목록을 관리하고, 장치 종류별 처리는 Pipeline Handler에 맡기므로 고객사는 먼저 대상 장치의 Kernel Driver, 빌드에 포함된 Handler, pipelines_match_list 설정, 장치 접근 권한을 확인해 주십시오. 첫 실행은 cam -l로 목록을 확인하고 cam -c 1로 획득과 기본 설정을 시도한 뒤 cam -c 1 --capture=1로 Frame 한 개의 완료 줄을 확인하는 순서입니다. 맞는 Handler나 Sensor 지원이 없으면 해당 부분의 확장을 검토해야 합니다. 첫 완료 줄은 Request 한 개가 취소되지 않고 처리되었다는 것까지만 보여 주므로 영상 내용, 화면 표시, 연속 촬영은 따로 확인해 주십시오.
+libcamera는 CameraManager로 카메라 목록을 관리하고 장치 종류별 처리를 Pipeline Handler에 맡깁니다. 고객사는 대상 장치의 커널 드라이버, 빌드에 포함된 Handler, pipelines_match_list 설정, 장치 접근 권한을 먼저 확인해 주십시오.
+
+첫 실행에서는 cam -l로 목록을 확인하고 cam -c 1로 획득과 기본 설정을 시도한 뒤 cam -c 1 --capture=1로 프레임 한 개의 완료 줄을 확인합니다.
+
+맞는 Handler나 센서 지원이 없으면 해당 부분의 확장을 검토해야 합니다. 첫 완료 줄은 Request 한 개가 취소되지 않고 처리되었다는 것까지만 보여 주므로 영상 내용, 화면 표시, 연속 촬영은 따로 확인해 주십시오.
 
 [카메라 발견부터 촬영 시작까지 · 카메라 등록](index.md#fig-discovery) · [cam -l의 시작과 목록 결과](#fig-empty-list-verdict)
 {: .chapter-route}
 
 - [새 보드와 Handler](pipeline-factory-handler-lifetime-vendors.md) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
-- [Sensor 연결과 튜닝](sensor-configuration-validation-vendors.md) — Sensor Driver가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
+- [Sensor 연결과 튜닝](sensor-configuration-validation-vendors.md) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
 - [출력 조합과 Stream](stream-candidates-pipeline-limits-vendors.md) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
-- [외부 Buffer와 Fence](buffer-planes-import-vendors.md) — 외부 Buffer를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
+- [외부 Buffer와 Fence](buffer-planes-import-vendors.md) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](request-queue-completion-vendors.md) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](hotplug-exclusive-access-vendors.md) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
-- [V4L2 Application 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 Application을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
+- [V4L2 Application 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
 
 [카메라 발견](first-camera-check-developers.md)
 
 ## cam·카메라 관리자·Handler의 역할 관계 {#camera-basics}
 
-libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source Library이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 Hardware는 운영체제의 중심인 Kernel에서 장치별 Driver를 통해 다룹니다.
+libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source 라이브러리이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 하드웨어는 운영체제의 중심인 커널에서 장치별 드라이버를 통해 다룹니다.
 
 libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고 부릅니다. Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 match라고 합니다.
 
 `cam`은 libcamera를 사용해 카메라를 조회하고 시험하는 명령행 프로그램입니다. `cam`은 먼저 카메라 관리자(`CameraManager`)를 시작합니다. 카메라 관리자는 장치를 찾고 카메라 목록을 관리하는 창구입니다. `cam`은 이 관리자에게서 조회한 시점의 목록을 받아 출력합니다.
 
-목록에 카메라가 보이면 그 카메라를 골라 획득합니다. 획득은 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 그다음에 영상을 받을 방식을 설정하고 Frame을 받습니다. Frame은 영상 한 장입니다.
+목록에 카메라가 보이면 그 카메라를 골라 획득합니다. 획득은 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 그다음에 영상을 받을 방식을 설정하고 프레임을 받습니다. 프레임은 영상 한 장입니다.
 
 ### 카메라 조회의 역할 분담 {#map-camera-basics}
 
@@ -40,30 +44,30 @@ flowchart TB
 
 ## 목록·획득·Frame의 성공 기준 {#first-success-boundaries}
 
-여기에서는 첫 성공에 도달했는지 판단합니다. 첫 성공은 **목록에 카메라가 1개 이상 보이고, 획득에 성공하고, Frame 1개가 완료되는 것**입니다. 앞 단계의 성공이 다음 단계의 성공을 보장하지 않으므로 세 단계는 따로 기록해야 합니다.
+여기에서는 첫 성공에 도달했는지 판단합니다. 첫 성공은 **목록에 카메라가 1개 이상 보이고, 획득에 성공하고, 프레임 1개가 완료되는 것**입니다. 앞 단계의 성공이 다음 단계의 성공을 보장하지 않으므로 세 단계는 따로 기록해야 합니다.
 
 획득 뒤에는 세션 구성이 이어집니다. 세션 구성은 고른 카메라에서 영상을 받기 위한 설정을 준비하는 일입니다. 이때 만드는 기본 설정은 Stream에 대한 것입니다. Stream은 카메라가 영상을 내보내는 출력 하나입니다. Capture는 카메라에서 영상을 받아 오는 일입니다.
 
-아래 표의 열은 차례로 단계, 실행할 명령, 성공의 신호입니다. 명령의 `-c 1`은 1번 카메라를 고른다는 뜻이고, `--capture=1`은 Frame 1개를 Capture한다는 뜻입니다.
+아래 표의 열은 차례로 단계, 실행할 명령, 성공의 신호입니다. 명령의 `-c 1`은 1번 카메라를 고른다는 뜻이고, `--capture=1`은 프레임 1개를 Capture한다는 뜻입니다.
 
 | 단계 | 확인 방법 | 성공의 신호 |
 |---|---|---|
 | 1. 목록 | `cam -l` | 번호가 붙은 카메라 항목 |
 | 2. 획득 | `cam -c 1` | 획득 성공 |
-| 3. Frame | `cam -c 1 --capture=1` | Frame 1개의 완료 줄 |
+| 3. 프레임 | `cam -c 1 --capture=1` | 프레임 1개의 완료 줄 |
 
 목록이 비어 있으면 Capture 단계로 넘어가지 않습니다.
 
 ### 획득 성공과 설정 실패의 구별 문구 {#first-success-boundaries-part-1}
 
-`cam -c 1`은 카메라를 고른 뒤 획득과 기본 설정까지 시도합니다. 프로그램에서 API를 직접 쓰면 획득 Function `acquire()`가 0을 반환하는 것이 성공입니다. `cam`에는 획득 성공만 알리는 Message가 없으므로 다음 문구로 구분합니다.
+`cam -c 1`은 카메라를 고른 뒤 획득과 기본 설정까지 시도합니다. 프로그램에서 API를 직접 쓰면 획득 함수 `acquire()`가 0을 반환하는 것이 성공입니다. `cam`에는 획득 성공만 알리는 메시지가 없으므로 다음 문구로 구분합니다.
 
 - `Using camera … as cam0`는 획득과 세션 구성이 모두 성공했다는 뜻입니다. `cam0`는 `cam`이 첫 번째로 고른 카메라에 붙이는 이름입니다.
 - `Failed to get default stream configuration`은 획득에는 성공했고 세션 구성에서 실패했다는 뜻입니다. 이때 2단계는 "획득 성공, 설정 실패"로 나누어 기록합니다.
 
-`Using camera …`는 설정 내용을 담는 대상이 준비되었을 때 출력됩니다. 이 출력은 설정을 카메라에 적용했거나 Frame을 받았다는 뜻은 아닙니다.
+`Using camera …`는 설정 내용을 담는 대상이 준비되었을 때 출력됩니다. 이 출력은 설정을 카메라에 적용했거나 프레임을 받았다는 뜻은 아닙니다.
 
-아래 그림의 `CameraSession`은 `cam`이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 Object입니다. ID는 여러 카메라 가운데 하나를 구별하는 이름이나 번호입니다.
+아래 그림의 `CameraSession`은 `cam`이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 객체입니다. ID는 여러 카메라 가운데 하나를 구별하는 이름이나 번호입니다.
 
 ### cam -c 1의 선택·획득·구성 {#fig-first-success-boundaries}
 
@@ -86,7 +90,7 @@ flowchart TB
 
 ### Capture Frame의 완료 줄 {#first-success-boundaries-part-2}
 
-Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 Memory인 Buffer와 설정 값을 넣습니다.
+Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 메모리인 버퍼와 설정 값을 넣습니다.
 
 3단계에서는 `cam -c 1 --capture=1`을 실행하고 완료 줄이 나오는지 확인합니다. 완료 줄은 다음 형태입니다.
 
@@ -94,46 +98,46 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 <seconds>.<6-digit microseconds> (<fps> fps) cam0-stream0 seq: <6-digit number> bytesused: <byte count>
 ```
 
-`bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나를 Plane이라고 합니다. Plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
+`bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나를 Plane이라고 합니다. Plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
 
-`cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 Frame 완료로 세지 않습니다.
+`cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 프레임 완료로 세지 않습니다.
 
 세션 구성에 성공해도 Capture를 시작하지 못할 수 있습니다. Capture를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
 
 ### 완료 줄과 실패 Message의 증명 한계 {#first-success-boundaries-part-3}
 
-첫 완료 줄은 취소되지 않은 Request 1개가 완료되어 `cam`이 처리했다는 것까지만 증명합니다. 이 줄은 영상 내용의 정상 여부를 증명하지 않습니다. 파일 저장, 화면 표시, 연속 촬영의 성공도 증명하지 않습니다. 이 출력 과정에서는 Buffer의 오류 상태도 검사하지 않습니다.
+첫 완료 줄은 취소되지 않은 Request 1개가 완료되어 `cam`이 처리했다는 것까지만 증명합니다. 이 줄은 영상 내용의 정상 여부를 증명하지 않습니다. 파일 저장, 화면 표시, 연속 촬영의 성공도 증명하지 않습니다. 이 출력 과정에서는 버퍼의 오류 상태도 검사하지 않습니다.
 
-`Failed to create camera session`만으로는 선택, 획득, 설정 중 어느 단계가 실패했는지 알 수 없습니다. 따라서 전체 출력에서 앞뒤의 원인 Message를 함께 확인해야 합니다.
+`Failed to create camera session`만으로는 선택, 획득, 설정 중 어느 단계가 실패했는지 알 수 없습니다. 따라서 전체 출력에서 앞뒤의 원인 메시지를 함께 확인해야 합니다.
 
-실행할 때는 원인 Message가 먼저 나옵니다. 다만 `cam`은 Message를 `cerr`와 `cout`이라는 두 출력 통로로 내보냅니다. 두 통로를 합쳐 수집하면 순서가 바뀌어 보일 수 있습니다.
+실행할 때는 원인 메시지가 먼저 나옵니다. 다만 `cam`은 메시지를 `cerr`와 `cout`이라는 두 출력 통로로 내보냅니다. 두 통로를 합쳐 수집하면 순서가 바뀌어 보일 수 있습니다.
 
 ## 장치별 Handler 기재 범위 {#support-scope-classification}
 
 여기에서는 **대상 장치를 맡을 Handler가 있는지**를 판단합니다. libcamera는 장치마다 다른 처리를 Handler에 맡기므로 도입을 검토할 때에는 이것부터 확인합니다.
 
-Dedicated Handler는 특정 Hardware Platform을 위해 따로 만든 Handler입니다. Platform은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다. Generic Handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
+Dedicated Handler는 특정 하드웨어 플랫폼을 위해 따로 만든 Handler입니다. 플랫폼은 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다. Generic Handler는 같은 방식으로 다룰 수 있는 여러 장치를 맡습니다.
 
 아래 표에서 대상 장치의 이름을 찾습니다. 첫째 열은 분류이고, 둘째 열은 공식 문서에 기재된 대상이며, 셋째 열은 판단입니다.
 
-둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 Hardware 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 Intel의 일부 Platform에서 카메라 영상 신호를 처리하는 Hardware입니다. USB 비디오 Class는 웹캠 같은 영상 장치가 USB 연결로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 `uvcvideo`와 `simple`은 해당 대상을 맡는 처리의 이름입니다.
+둘째 열의 영문 이름은 회사, 칩, 보드, 영상 처리 하드웨어 등을 가리킵니다. 예를 들어 IPU3와 IPU6는 Intel의 일부 플랫폼에서 카메라 영상 신호를 처리하는 하드웨어입니다. USB 비디오 클래스는 웹캠 같은 영상 장치가 USB 연결로 컴퓨터와 통신하는 방법을 정한 표준입니다. 괄호 안의 `uvcvideo`와 `simple`은 해당 대상을 맡는 처리의 이름입니다.
 
 | 분류 | 공식 문서에 기재된 대상 | 판단 |
 |---|---|---|
 | Dedicated Handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | 실제 장치에서 확인합니다. |
-| Generic Handler | USB 비디오 Class 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
+| Generic Handler | USB 비디오 클래스 카메라(`uvcvideo`), i.MX7·IPU6·Allwinner Sun6i(`simple`) | 실제 장치에서 확인합니다. |
 | 미기재 | 위에 없는 대상 | **추가 확인**이 필요합니다. |
 
 도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.
 
-지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드로 실행 파일과 Library를 만드는 과정이나 그 결과물입니다.
+지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드로 실행 파일과 라이브러리를 만드는 과정이나 그 결과물입니다.
 
-1. 대상 장치와 Kernel Driver가 시스템에 있는지 확인합니다.
+1. 대상 장치와 커널 드라이버가 시스템에 있는지 확인합니다.
 2. 사용하는 빌드에 해당 Handler가 포함되어 있는지 확인합니다.
 3. 시도할 Handler를 제한하는 설정(`pipelines_match_list`)이 있는지 확인합니다. 이 설정에 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
 4. 실행 계정이 장치에 접근할 수 있는지 확인합니다.
 
-문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 Driver이므로 제품 지원 대상과 구분합니다. `vimc`에서 성공해도 실제 Hardware 지원이 증명되지는 않습니다.
+문서에 기재되어 있다는 사실은 특정 장치의 동작을 보장하지 않습니다. `vimc`는 실제 카메라 없이 시험하는 데 쓰는 가상 드라이버이므로 제품 지원 대상과 구분합니다. `vimc`에서 성공해도 실제 하드웨어 지원이 증명되지는 않습니다.
 
 ## 빈 목록과 미지원 판정의 구분 {#empty-list-verdict}
 
@@ -149,7 +153,7 @@ Available cameras:
 
 이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit Code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
 
-아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 Thread는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 Function입니다.
+아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 스레드는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 함수입니다.
 
 ### cam -l의 시작과 목록 결과 {#fig-empty-list-verdict}
 
@@ -182,21 +186,21 @@ flowchart TB
 LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 ```
 
-아래 표의 왼쪽 열에서 관찰한 내용을 찾은 뒤 오른쪽 열의 안내를 따라 확인합니다. 표에 나오는 Process는 실행 중인 프로그램 하나입니다. Ctrl-C는 실행 중인 `cam`을 중단할 때 누르는 키입니다.
+아래 표의 왼쪽 열에서 관찰한 내용을 찾은 뒤 오른쪽 열의 안내를 따라 확인합니다. 표에 나오는 프로세스는 실행 중인 프로그램 하나입니다. Ctrl-C는 실행 중인 `cam`을 중단할 때 누르는 키입니다.
 
 | 관찰한 내용 | 다음 행동 |
 |---|---|
 | `Failed to start camera manager`가 출력됩니다. | 시작 단계의 오류 문구를 보존하고 장치 탐색 환경을 확인합니다. |
-| 목록이 비어 있습니다. | Capture 단계로 넘어가지 않습니다. 장치와 Driver, Handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
+| 목록이 비어 있습니다. | Capture 단계로 넘어가지 않습니다. 장치와 드라이버, Handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
 | `Camera 1 not found`가 출력됩니다. | 획득 문제로 보지 말고 목록부터 해결합니다. |
-| `Failed to acquire camera …`가 출력됩니다. | 전체 출력에서 앞뒤의 원인 Message를 함께 전달합니다. 다른 Process가 점유했다고 단정하지 않습니다. |
+| `Failed to acquire camera …`가 출력됩니다. | 전체 출력에서 앞뒤의 원인 메시지를 함께 전달합니다. 다른 프로세스가 점유했다고 단정하지 않습니다. |
 | `Failed to get default stream configuration`이 출력됩니다. | 획득 호출은 성공했고 기본 설정 생성에서 실패했습니다. 2단계는 "획득 성공, 설정 실패"로 나누어 기록합니다. |
 | `Failed to update configuration`이나 `Camera configuration invalid`처럼 다른 설정 오류가 출력됩니다. | 획득 이후의 세션 구성 실패로 기록하고, 사용한 옵션과 오류 문구를 보존합니다. |
-| `Using camera … as cam0`가 출력됩니다. | 획득과 세션 구성에 성공한 것입니다. Frame 완료를 별도로 확인합니다. 목록에 카메라가 있으면 `cam -c 1 --capture=1`을 실행합니다. |
+| `Using camera … as cam0`가 출력됩니다. | 획득과 세션 구성에 성공한 것입니다. 프레임 완료를 별도로 확인합니다. 목록에 카메라가 있으면 `cam -c 1 --capture=1`을 실행합니다. |
 | `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, Capture 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
-| `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 Message를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 Message를 포함한 전체 출력을 보존합니다. |
-| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "Frame 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
-| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개가 완료된 것으로 기록합니다. 취소된 Request는 Frame 완료로 세지 않습니다. |
+| `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 메시지를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 메시지를 포함한 전체 출력을 보존합니다. |
+| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "프레임 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
+| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | 프레임 1개가 완료된 것으로 기록합니다. 취소된 Request는 프레임 완료로 세지 않습니다. |
 
 지원을 문의할 때에는 다음 자료를 함께 전달합니다.
 

@@ -25,7 +25,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-A Request is a unit of work that bundles per-Stream Buffers with capture settings. A return value of 0 from Camera::queueRequest() only means that the Request was accepted, not that capture succeeded. An accepted Request enters the queue of PipelineHandler::queueRequest() and, once ready, is passed to the device-specific queueRequestDevice(). completeBuffer() reports a finished Buffer immediately, whereas completeRequest() reports, in order from the front of the queue, only those Requests whose status has been finalized. Device processing and order management are separated, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
+A Request is a unit of work that bundles per-Stream Buffers with capture settings. An accepted Request enters the queue of PipelineHandler::queueRequest() and, once ready, is passed to the device-specific queueRequestDevice().
+
+A return value of 0 from Camera::queueRequest() means only that the Request was accepted, not that capture succeeded. completeBuffer() reports a finished Buffer immediately, whereas completeRequest() reports only Requests whose status has been finalized, in order from the front of the queue.
+
+Device processing and order management are separate, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Signal Emission When B Finishes First](#d1-fig-developers-order)
 

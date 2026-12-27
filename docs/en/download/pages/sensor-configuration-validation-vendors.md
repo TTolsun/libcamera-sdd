@@ -7,24 +7,24 @@ English translation · human review pending. Review states below refer to the Ko
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
 <details open>
-<summary>Terms in this document: libcamera, Raw, match, CameraSensorHelper, and 18 more</summary>
+<summary>Terms in this document: libcamera, Raw, Sensor, match, and 18 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
+- **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **Bit Depth**: The number of bits used to represent one pixel value.
 - **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
-- **Field of View**: The extent of the scene that the camera captures at one time. Reading only part of the Sensor narrows this extent.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
@@ -36,7 +36,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-Among the implementations that handle RAW Sensors, CameraSensorRaw is selected for Sensors that meet its match() conditions, so first check which implementation is selected for your target Sensor. If it uses CameraSensorRaw, crop region queries and Controls for analogue gain, exposure, horizontal and vertical blanking, Pixel rate and layout information are required, so ask the Driver supplier to confirm support and whether the exposure unit is image lines. Conversion between each Sensor's gain code and the actual gain is handled by CameraSensorHelper, so additional implementation is needed if the libcamera version you use does not include that model. Image quality tuning is separate from gain conversion and is prepared with a Tuning File suited to the target Platform and Sensor. After initialization succeeds, measure the requested size, actual Field of View and Frame interval on the board. The current Format selection in CameraSensorRaw does not reflect Analog Crop or downscaling factor requests.
+Among the implementations that handle RAW sensors, CameraSensorRaw is selected for sensors that meet its match() conditions. CameraSensorHelper handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model. Image quality tuning is separate from gain conversion and is prepared with a tuning file suited to the target platform and sensor.
+
+The current format selection in CameraSensorRaw does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
+
+First check which implementation is selected for your target sensor. If it uses CameraSensorRaw, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether the exposure unit is image lines.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 

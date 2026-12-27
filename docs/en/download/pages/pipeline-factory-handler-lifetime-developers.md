@@ -42,7 +42,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-An Object that creates Pipeline Handlers is called a Factory. When the create() function of a Factory registered with REGISTER_PIPELINE_HANDLER creates a new Handler, the manager calls match(). If match() claims the devices it handles, registers a camera and returns true, the manager tries again with a new Handler. If it returns false, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with Camera::acquire(). A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
+An object that creates Pipeline Handlers is called a Factory. When the create() function of a Factory registered with REGISTER_PIPELINE_HANDLER creates a new Handler, the manager calls match().
+
+If match() claims the devices it handles, registers a camera and returns true, the manager tries again with a new Handler. If it returns false, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with Camera::acquire().
+
+A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Retry or exit based on the match() result](#d1-fig-match-loop)
 

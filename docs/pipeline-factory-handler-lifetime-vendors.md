@@ -2,7 +2,11 @@
 
 공급받은 Handler를 빌드에 넣었는데 로그에 시도한 흔적이 보이지 않을 수 있습니다. 시도 기록은 디버그 로그이므로 먼저 로그 수준을 확인하고, 디버그 로그를 켜도 흔적이 없다면 매칭 코드를 고치기 전에 선호 목록이 그 Handler를 제외하고 있지 않은지 확인해야 합니다.
 
-기존 Handler가 대상 장치를 맡을 수 있다면 LIBCAMERA_PIPELINES_MATCH_LIST나 설정 파일의 pipelines_match_list로 시도할 이름과 순서를 정하며, 목록이 있으면 목록 밖의 Handler는 시도하지 않습니다. 맡을 Handler가 없다면 libcamera의 PipelineHandler를 Inheritance를 적용한 Class에서 match()를 구현하고 REGISTER_PIPELINE_HANDLER로 등록합니다. match()는 필요한 Media Device를 찾아 점유하고 카메라 구성에 성공하면 true를, 더 맡을 대상이 없거나 구성하지 못하면 false를 반환해야 하며, true이면 새 Handler Object로 다시 시도합니다. 첫 확인에서는 LIBCAMERA_LOG_LEVELS=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
+기존 Handler가 대상 장치를 맡을 수 있다면 LIBCAMERA_PIPELINES_MATCH_LIST나 설정 파일의 pipelines_match_list로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 Handler는 시도하지 않습니다.
+
+맡을 Handler가 없다면 libcamera의 PipelineHandler를 Inheritance를 적용한 클래스에서 match()를 구현하고 REGISTER_PIPELINE_HANDLER로 등록합니다. match()는 필요한 Media Device를 찾아 점유하고 카메라 구성에 성공하면 true를, 더 맡을 대상이 없거나 구성하지 못하면 false를 반환해야 합니다. true이면 새 Handler 객체로 다시 시도합니다.
+
+첫 확인에서는 LIBCAMERA_LOG_LEVELS=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
 
 [카메라 발견부터 촬영 시작까지 · Handler 매칭](index.md#fig-discovery) · [목록 유무와 반환값에 따른 Factory 반복](#fig-preferred-list)
 {: .chapter-route}
@@ -44,13 +48,13 @@
 
 ### RkISP1 Handler의 실패·성공 반환 조건 {#vendor-registration-part-4}
 
-RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 Hardware 버전인 Hardware Revision 확인 또는 Device Node 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 Sensor마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
+RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 하드웨어 버전인 하드웨어 Revision 확인 또는 Device Node 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 센서마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
 
 ## 선호 목록이 정하는 시도 범위 {#preferred-list}
 
 여기에서 판단할 것은 현재 설정에서 공급사 Handler가 시도되는지입니다. 선호 목록은 우선순위만 정하는 설정이 아닙니다. 목록이 있으면 **시도 범위 자체가 목록으로 좁아집니다.**
 
-목록은 Environment Variable `LIBCAMERA_PIPELINES_MATCH_LIST`나 설정 파일의 `pipelines_match_list` 항목으로 지정합니다. Environment Variable에 값이 있으면 설정 파일의 목록보다 우선합니다.
+목록은 환경 변수 `LIBCAMERA_PIPELINES_MATCH_LIST`나 설정 파일의 `pipelines_match_list` 항목으로 지정합니다. 환경 변수에 값이 있으면 설정 파일의 목록보다 우선합니다.
 
 정상이라면 목록을 쓰지 않거나, 목록에 공급사 Handler의 등록 이름이 들어 있습니다.
 
@@ -81,18 +85,18 @@ flowchart TB
 
 ### Environment Variable과 설정 파일의 조회 경로 {#preferred-list-part-1}
 
-Environment Variable을 바꾸지 말고, Application과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
+환경 변수를 바꾸지 말고, 앱과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
 1. `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`를 실행해 어떤 방식으로 시도했는지 봅니다. `Found listed`는 목록으로 시도했다는 뜻이고, `Found registered`는 등록된 Factory 전체를 시도했다는 뜻입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.
-2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 Environment Variable의 상태를 봅니다. 설정하지 않았으면 Exit Code가 1입니다. 빈 문자열이면 빈 줄이 출력되고 Exit Code가 0입니다.
-3. 사용자 설정 파일 `$XDG_CONFIG_HOME/libcamera/configuration.yaml`을 확인합니다. `XDG_CONFIG_HOME`은 사용자 설정 파일의 위치를 정하는 Environment Variable입니다. 이 Variable이 설정되어 있지 않으면 `~/.config/libcamera/configuration.yaml`을 확인합니다.
+2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 환경 변수의 상태를 봅니다. 설정하지 않았으면 Exit Code가 1입니다. 빈 문자열이면 빈 줄이 출력되고 Exit Code가 0입니다.
+3. 사용자 설정 파일 `$XDG_CONFIG_HOME/libcamera/configuration.yaml`을 확인합니다. `XDG_CONFIG_HOME`은 사용자 설정 파일의 위치를 정하는 환경 변수입니다. 이 변수가 설정되어 있지 않으면 `~/.config/libcamera/configuration.yaml`을 확인합니다.
 4. 사용자 설정 파일이 없으면 시스템 설정 파일을 확인합니다. `XDG_CONFIG_HOME`이 빈 문자열이어도 사용자 설정 파일은 읽지 않습니다.
 
 시스템 설정 파일의 위치는 빌드의 설치 위치 설정(`prefix`, `sysconfdir`, `datadir`)에 따라 달라집니다. 예를 들어 설치 위치 아래의 `etc`와 `share` 디렉터리를 사용하는 빌드는 다음 순서로 찾습니다. 먼저 `etc` 아래의 `libcamera/configuration.yaml`을 확인합니다. 이 파일이 없으면 `share` 아래의 `libcamera/configuration.yaml`을 확인합니다.
 
 첫 번째 파일이 있으면, 열기나 해석에 실패하거나 `version`이 1이 아니어도 두 번째 파일로 넘어가지 않습니다.
 
-실제 위치를 알려면 Application이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 `build`가 아니면 명령에 적힌 경로를 바꿔야 합니다.
+실제 위치를 알려면 앱이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 `build`가 아니면 명령에 적힌 경로를 바꿔야 합니다.
 
 ```bash
 grep -E "LIBCAMERA_(SYSCONF|DATA)_DIR" build/config.h
@@ -120,19 +124,19 @@ configuration:
 | 목록 값 있음 | 목록의 순서대로 시도합니다. | 목록 밖의 Factory는 시도하지 않습니다. |
 | 모르는 이름 | 건너뜁니다. | 경고 로그가 없습니다. |
 | 같은 이름의 반복 | 적은 횟수만큼 다시 시도합니다. | 중복을 제거하지 않습니다. |
-| Environment Variable이 빈 문자열 | 덮어쓰지 않습니다. | 설정 파일에 목록이 있으면 그 목록이 유지됩니다. |
+| 환경 변수가 빈 문자열 | 덮어쓰지 않습니다. | 설정 파일에 목록이 있으면 그 목록이 유지됩니다. |
 
-공급사 Handler가 시도 범위에 들어 있지 않으면 목록의 이름 철자와 Environment Variable의 값을 확인해 주십시오.
+공급사 Handler가 시도 범위에 들어 있지 않으면 목록의 이름 철자와 환경 변수의 값을 확인해 주십시오.
 
 ### 오타·빈 목록·보안 실행의 예외 {#preferred-list-part-3}
 
 모든 이름에 오타가 있어도 전체 시도로 되돌아가지 않습니다.
 
-반면 설정 파일의 목록이 이름이 하나도 없는 `[]`이고 Environment Variable에 값이 없으면, 등록된 Factory를 모두 시도합니다. 이때도 Environment Variable에 값이 있으면 그 값을 따릅니다.
+반면 설정 파일의 목록이 이름이 하나도 없는 `[]`이고 환경 변수에 값이 없으면, 등록된 Factory를 모두 시도합니다. 이때도 환경 변수에 값이 있으면 그 값을 따릅니다.
 
 사용자 설정 파일이 있으면, 해석에 실패하거나 `version`이 1이 아니어도 시스템 설정 파일로 넘어가지 않습니다. 이때는 `Configuration` 오류 로그를 확인해 주십시오.
 
-Secure Execution Environment에서는 Environment Variable을 읽지 않을 수 있습니다. Secure Execution Environment는 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 일부 기능을 제한하는 상태입니다.
+Secure Execution 환경에서는 환경 변수를 읽지 않을 수 있습니다. Secure Execution 환경은 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 일부 기능을 제한하는 상태입니다.
 
 ## Exit Code 0과 카메라 ID의 합격 기준 {#same-exit-code}
 
@@ -142,9 +146,9 @@ Secure Execution Environment에서는 Environment Variable을 읽지 않을 수 
 
 ### 선호 목록 값별 시험 명령 {#same-exit-code-part-1}
 
-선호 목록은 Environment Variable `LIBCAMERA_PIPELINES_MATCH_LIST`로 지정할 수 있습니다. Environment Variable은 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
+선호 목록은 환경 변수 `LIBCAMERA_PIPELINES_MATCH_LIST`로 지정할 수 있습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
 
-아래 명령의 `uvcvideo`는 USB 비디오 Class 카메라를 맡는 Handler입니다. `vimc`는 실제 카메라 없이 시험하는 가상 미디어 Driver를 맡는 Handler입니다. Driver는 Kernel이 Hardware를 움직일 때 쓰는 Software입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
+아래 명령의 `uvcvideo`는 USB 비디오 클래스 카메라를 맡는 Handler입니다. `vimc`는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 Handler입니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 Software입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
 
 표의 왼쪽 열은 실행할 명령이고, 오른쪽 열은 기대하는 시도 범위입니다. 위에서부터 차례로 실행해 주십시오. 두 Handler는 빌드에 포함되어 있어야 시도됩니다.
 
@@ -168,7 +172,7 @@ Secure Execution Environment에서는 Environment Variable을 읽지 않을 수 
 
 ## 카메라 경로의 구성 요소와 정상 조건 {#vendor-path-overview}
 
-Sensor가 내보낸 영상 데이터는 여러 장치를 차례로 지나 영상 입력 장치에 도착합니다. 장치에서 데이터가 들어오거나 나가는 연결 지점을 Pad라고 합니다. 들어오는 쪽은 Sink Pad이고, 나가는 쪽은 Source Pad입니다.
+센서가 내보낸 영상 데이터는 여러 장치를 차례로 지나 영상 입력 장치에 도착합니다. 장치에서 데이터가 들어오거나 나가는 연결 지점을 Pad라고 합니다. 들어오는 쪽은 Sink Pad이고, 나가는 쪽은 Source Pad입니다.
 
 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이 Media Link입니다. Media Link는 켜져 있거나 꺼져 있습니다.
 
@@ -176,7 +180,7 @@ Route는 한 장치 안에서 Sink Pad와 Source Pad를 이어 주는 설정입�
 
 Format은 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 보낼 수 있습니다.
 
-libcamera는 Linux 등에서 카메라를 다루는 Open Source Library입니다. libcamera에서 장치 종류별 처리를 맡는 부분을 Pipeline Handler라고 하며, 줄여서 Handler라고 부릅니다.
+libcamera는 Linux 등에서 카메라를 다루는 Open Source 라이브러리입니다. libcamera에서 장치 종류별 처리를 맡는 부분을 Pipeline Handler라고 하며, 줄여서 Handler라고 부릅니다.
 
 정상이라고 판단하려면 필요한 Media Link가 켜져 있어야 합니다. 각 Pad에서 다시 읽은 Format도 요구와 맞아야 합니다. 이 값들은 정해지는 시점이 서로 다르므로 알맞은 시점에 읽어야 합니다.
 
@@ -188,9 +192,9 @@ libcamera는 Linux 등에서 카메라를 다루는 Open Source Library입니다
 
 ### 후보 경로와 Media Link 활성화의 구분 {#vendor-candidate-and-active-route-part-1}
 
-다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 이 예시에서는 Sensor가 Formatter에 연결되어 있습니다. Formatter는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다.
+다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 이 예시에서는 센서가 Formatter에 연결되어 있습니다. Formatter는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다.
 
-`crossbar`는 여러 Sensor 입력을 영상 처리 통로에 연결하는 전환 장치입니다. 예시의 Formatter에는 Source Pad가 두 개 있습니다. 두 Pad는 각각 Media Link A와 Media Link B로 `crossbar`에 이어져 있습니다.
+`crossbar`는 여러 센서 입력을 영상 처리 통로에 연결하는 전환 장치입니다. 예시의 Formatter에는 Source Pad가 두 개 있습니다. 두 Pad는 각각 Media Link A와 Media Link B로 `crossbar`에 이어져 있습니다.
 
 MediaPipeline이 찾은 후보 경로가 실제로 켜진 경로와 같지는 않습니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 Format을 그대로 받아들이는지는 따로 확인해야 합니다.
 
@@ -213,7 +217,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하�
 
 1. 장치를 찾는 `match` 단계에서는 경로를 기록하고, `crossbar`에 적용할 Route 목록인 Route 표를 만듭니다. 경로를 기록하는 `MediaPipeline`의 처리는 Media Link와 Route를 바꾸지 않습니다. 이 단계에서는 Route 표를 `crossbar` 장치에 쓰지 않습니다.
 2. 카메라 사용권을 얻는 것을 획득이라고 합니다. 처음 획득할 때 Route 표를 장치에 적용합니다.
-3. 카메라를 설정하는 `configure` 단계에서는 Media Link를 먼저 켭니다. 그다음 Sensor Format을 설정하고 뒤의 장치들에 차례로 전달합니다.
+3. 카메라를 설정하는 `configure` 단계에서는 Media Link를 먼저 켭니다. 그다음 센서 Format을 설정하고 뒤의 장치들에 차례로 전달합니다.
 
 Route 표 적용이 실패하면 카메라 획득도 실패합니다. 이미 획득한 카메라가 있으면 Route 표를 다시 적용하지 않습니다.
 
@@ -237,9 +241,9 @@ flowchart TB
 
 ### Route, Media Link, 실제 Format의 판정 항목 {#vendor-candidate-and-active-route-part-3}
 
-Kernel은 운영체제의 중심 부분이며 Driver를 통해 Hardware를 움직입니다. `media-ctl -p`처럼 Kernel에 다시 조회하는 방법을 쓰면 실제 Media Link 상태를 알 수 있습니다.
+커널은 운영체제의 중심 부분이며 드라이버를 통해 하드웨어를 움직입니다. `media-ctl -p`처럼 커널에 다시 조회하는 방법을 쓰면 실제 Media Link 상태를 알 수 있습니다.
 
-Media Link의 상태를 나타내는 표시를 Flag라고 합니다. `MEDIA_LNK_FL_ENABLED` Flag는 Media Link가 켜진 상태를 나타냅니다. `MEDIA_LNK_FL_IMMUTABLE` Flag는 프로그램에서 켜짐 상태를 바꿀 수 없음을 나타냅니다.
+Media Link의 상태를 나타내는 표시를 플래그라고 합니다. `MEDIA_LNK_FL_ENABLED` 플래그는 Media Link가 켜진 상태를 나타냅니다. `MEDIA_LNK_FL_IMMUTABLE` 플래그는 프로그램에서 켜짐 상태를 바꿀 수 없음을 나타냅니다.
 
 Format에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있습니다. Color Space는 색의 기준과 값의 범위 등을 정하는 정보입니다.
 
@@ -248,7 +252,7 @@ Format에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있
 | 확인할 값 | 볼 내용 |
 |---|---|
 | Route 상태 | 장치 안에서 활성으로 이어진 Sink Pad와 Source Pad |
-| Media Link 상태 | 장치 사이 Media Link의 두 Flag |
+| Media Link 상태 | 장치 사이 Media Link의 두 플래그 |
 | 실제 Format | 각 Pad에서 다시 읽은 코드, 크기, Color Space |
 
 기대하는 결과는 필요한 경로가 이어져 있고 Format이 요구와 맞는 것입니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.
@@ -270,7 +274,7 @@ Format을 차례로 전달하는 공통 처리는 코드와 크기만 비교합�
 
 그러므로 경로 탐색에 성공했다는 사실만으로 Route가 올바르다고 판단해서는 안 됩니다.
 
-V4L2는 Linux에서 프로그램이 영상 장치를 제어할 때 사용하는 Kernel Interface입니다. Driver가 Color Space로 `V4L2_COLORSPACE_DEFAULT`를 돌려주면 libcamera의 Color Space 값은 비어 있는 상태(`std::nullopt`)가 됩니다.
+V4L2는 Linux에서 프로그램이 영상 장치를 제어할 때 사용하는 커널 인터페이스입니다. 드라이버가 Color Space로 `V4L2_COLORSPACE_DEFAULT`를 돌려주면 libcamera의 Color Space 값은 비어 있는 상태(`std::nullopt`)가 됩니다.
 
 RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcamera가 알 수 없는 코드에 기본값이 아닌 Color Space가 붙어 있으면, libcamera는 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.
 
@@ -280,18 +284,18 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 ### 부분 적용된 설정과 Media Link 상태 Cache {#vendor-retry-and-test-trust-part-1}
 
-예시에서 Sensor 쪽 Media Link를 켠 뒤 Crossbar 쪽 Media Link 활성화에 실패하면 앞서 켠 Media Link가 남습니다. Format 전파 중 실패한 경우에도 이미 적용한 설정은 되돌리지 않으므로 실패가 원상 복구를 뜻하지 않습니다.
+예시에서 센서 쪽 Media Link를 켠 뒤 Crossbar 쪽 Media Link 활성화에 실패하면 앞서 켠 Media Link가 남습니다. Format 전파 중 실패한 경우에도 이미 적용한 설정은 되돌리지 않으므로 실패가 원상 복구를 뜻하지 않습니다.
 
-libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 여기에서는 Cache라고 부릅니다. `flags()`는 장치를 다시 조회하지 않고 Cache의 Media Link 상태를 반환합니다.
+libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 여기에서는 캐시라고 부릅니다. `flags()`는 장치를 다시 조회하지 않고 캐시의 Media Link 상태를 반환합니다.
 
-Cache는 libcamera가 Media Link를 켜거나 끄는 데 성공하면 갱신됩니다. 그러므로 `flags()`만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.
+캐시는 libcamera가 Media Link를 켜거나 끄는 데 성공하면 갱신됩니다. 그러므로 `flags()`만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.
 
 ### 실패 단계 식별과 장치 상태 재조회 {#vendor-retry-and-test-trust-part-2}
 
 다음 순서로 확인하십시오.
 
 1. 실패한 단계를 로그와 반환값으로 구분합니다. 예를 들어 ISI를 맡는 Handler는 Media Link를 켜지 못하면 `Failed to set up pipe links`라는 로그를 남깁니다.
-2. `media-ctl -p`처럼 Kernel에 다시 조회하는 방법으로 실제 Media Link 상태를 확인합니다. Route와 활성 Format도 장치에서 다시 조회합니다.
+2. `media-ctl -p`처럼 커널에 다시 조회하는 방법으로 실제 Media Link 상태를 확인합니다. Route와 활성 Format도 장치에서 다시 조회합니다.
 3. 조회한 Media Link 상태를 `flags()` 값과 비교합니다.
 4. 사용하는 Handler가 재시도 때 Media Link를 어떻게 다루는지 확인합니다.
 
@@ -299,7 +303,7 @@ Cache는 libcamera가 Media Link를 켜거나 끄는 데 성공하면 갱신됩�
 
 권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.
 
-실패 단계와 반환값을 확인하고 Media Link와 Route 및 Format을 Kernel에서 다시 조회합니다. Media Link 상태를 flags() Cache와 비교한 뒤 Handler의 Media Link 재설정 방식을 확인합니다.
+실패 단계와 반환값을 확인하고 Media Link와 Route 및 Format을 커널에서 다시 조회합니다. Media Link 상태를 flags() 캐시와 비교한 뒤 Handler의 Media Link 재설정 방식을 확인합니다.
 
 ~~~mermaid
 flowchart TB
@@ -314,19 +318,19 @@ flowchart TB
 
 ### Cache와 장치의 Media Link 상태 불일치 복구 {#vendor-retry-and-test-trust-part-3}
 
-`initLinks`는 Cache에 켜짐으로 기록된 Media Link를 건너뜁니다. 그러므로 Cache는 켜짐인데 장치는 꺼짐이면, `initLinks`만 재시도해서는 그 Media Link가 다시 켜지지 않을 수 있습니다.
+`initLinks`는 캐시에 켜짐으로 기록된 Media Link를 건너뜁니다. 그러므로 캐시는 켜짐인데 장치는 꺼짐이면, `initLinks`만 재시도해서는 그 Media Link가 다시 켜지지 않을 수 있습니다.
 
 이때는 `rkisp1` Handler의 방식을 검토합니다. 이 Handler는 Rockchip의 영상 처리 장치를 맡습니다.
 
-이 방식은 `disableLinks`로 변경 가능한 Media Link를 모두 꺼서 장치 상태와 Cache를 맞춘 뒤, 필요한 Media Link를 다시 켭니다.
+이 방식은 `disableLinks`로 변경 가능한 Media Link를 모두 꺼서 장치 상태와 캐시를 맞춘 뒤, 필요한 Media Link를 다시 켭니다.
 
-다만 `disableLinks`는 Media Device 전체에 적용됩니다. Media Device는 Kernel이 관련 장치와 연결을 묶어 관리하는 단위입니다. 따라서 같은 Media Device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
+다만 `disableLinks`는 Media Device 전체에 적용됩니다. Media Device는 커널이 관련 장치와 연결을 묶어 관리하는 단위입니다. 따라서 같은 Media Device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
 
 ### 시험별 검증 범위와 미수행 항목 {#vendor-retry-and-test-trust-part-5}
 
 시험마다 확인하는 범위가 다르므로, 시험 결과는 그 범위 안에서만 믿어야 합니다. 예를 들어 `color-space` 시험은 Color Space 값과 문자열 사이의 변환만 검사합니다. 이 시험은 Pad 사이에서 Format을 맞추는 과정을 검사하지 않습니다.
 
-필요한 조건이 갖추어지지 않으면 시험이 검사를 수행하지 못할 수 있습니다. 이런 결과는 통과로 보지 않아야 합니다. 예를 들어 Media Link Flag 변경을 검사하는 `media_device_link_test`가 검사를 수행하지 못하면 그 동작은 검증되지 않은 것입니다. 크기 보정을 검사하는 `test_formats`도 마찬가지입니다.
+필요한 조건이 갖추어지지 않으면 시험이 검사를 수행하지 못할 수 있습니다. 이런 결과는 통과로 보지 않아야 합니다. 예를 들어 Media Link 플래그 변경을 검사하는 `media_device_link_test`가 검사를 수행하지 못하면 그 동작은 검증되지 않은 것입니다. 크기 보정을 검사하는 `test_formats`도 마찬가지입니다.
 
 자사 보드에서는 다음 세 가지를 각각 시험 항목으로 두어야 합니다.
 
@@ -338,4 +342,4 @@ flowchart TB
 
 Handler마다 실패 뒤에 남는 상태가 다릅니다. 예를 들어 `simple` Handler는 Competing Link를 끄면서 경로를 설정합니다. Competing Link는 사용할 경로의 장치에 이어져 있지만 그 경로에는 쓰지 않는 Media Link입니다.
 
-`configure`가 실패하면 카메라 Object의 상태는 갱신되지 않습니다. 이전 상태가 설정 완료를 뜻하는 Configured였더라도 Hardware가 이전 구성으로 돌아갔다는 뜻은 아닙니다.
+`configure`가 실패하면 카메라 객체의 상태는 갱신되지 않습니다. 이전 상태가 설정 완료를 뜻하는 Configured였더라도 하드웨어가 이전 구성으로 돌아갔다는 뜻은 아닙니다.

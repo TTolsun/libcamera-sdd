@@ -2,27 +2,32 @@
 
 검토용 문서
 
-외장 카메라를 연결하자 PRESENT 알림은 왔는데 열기에서 오류가 돌아올 수 있습니다. 알림을 받은 뒤 카메라가 제거되었거나 다른 Process가 사용권을 얻었다면 연결 성공과 사용 성공이 갈립니다.
+외장 카메라를 연결하자 PRESENT 알림은 왔는데 열기에서 오류가 돌아올 수 있습니다. 알림을 받은 뒤 카메라가 제거되었거나 다른 프로세스가 사용권을 얻었다면 연결 성공과 사용 성공이 갈립니다.
 
 <details open>
-<summary>이 문서의 용어: PRESENT, HAL, Callback, Android Framework 외 6개</summary>
+<summary>이 문서의 용어: PRESENT, HAL, Android Framework, libcamera 외 5개</summary>
 
 - **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
-- **Callback**: 상태가 바뀌었을 때 호출하도록 미리 등록하는 Function입니다.
-- **Android Framework**: Android에서 Application과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- **HAL**: Android Framework와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
 - **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
+- **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-Android HAL의 Adapter는 카메라 등록에 성공하고 Callback이 있을 때 PRESENT를 알리며, Callback 등록 전에 연결되어 남아 있는 외장 카메라는 Callback 등록 시 알립니다. 고객사는 HAL 설정 파일의 카메라별 위치 항목을 확인해야 하며, 내장 후보에 항목이 없으면 등록되지 않고 외장으로 보고된 카메라에 앞면이나 뒷면을 지정하면 내장으로 분류됩니다. Adapter는 열 때 Callback, 카메라 목록, 독점 사용권을 다시 확인하므로 알림 수신과 열기 성공을 각각 시험해 주십시오. 알림이 없으면 먼저 HAL 초기화 로그를 확인해 주십시오. 설정 파일이 있지만 유효하지 않으면 HAL configuration file is not valid가 남고 초기화가 실패합니다. 초기화를 통과했다면 등록 로그에서 HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, Failed to initialize camera를 찾으십시오. 열기에 실패하면 오류 코드를 기록한 뒤 재시도와 사용자 안내를 제품에서 정해야 합니다.
+Android HAL의 Adapter는 카메라 등록에 성공하고 콜백이 있을 때 PRESENT를 알립니다. 콜백 등록 전에 연결되어 등록 시점에도 남아 있는 외장 카메라는 콜백을 등록할 때 알립니다. Adapter는 열 때 콜백, 카메라 목록, 독점 사용권을 다시 확인하므로 알림 수신과 열기 성공을 각각 시험해 주십시오.
+
+HAL 설정 파일의 카메라별 위치 항목을 확인해야 합니다. 내장 후보에 항목이 없으면 등록되지 않고, 외장으로 보고된 카메라에 앞면이나 뒷면을 지정하면 내장으로 분류됩니다.
+
+알림이 없으면 먼저 HAL 초기화 로그를 확인해 주십시오. 설정 파일이 있지만 유효하지 않으면 HAL configuration file is not valid가 남고 초기화가 실패합니다. 초기화를 통과했다면 등록 로그에서 HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, Failed to initialize camera를 찾으십시오.
+
+열기에 실패하면 오류 코드를 기록한 뒤 재시도와 사용자 안내를 제품에서 정해야 합니다.
 
 [Application에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 시점별 알림과 열기 결과](#d1-fig-vendor-present-not-open)
 
@@ -34,7 +39,7 @@ Android HAL의 Adapter는 카메라 등록에 성공하고 Callback이 있을 �
 
 ### Adapter와 Framework의 Callback 관계
 
-Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 Framework와 libcamera를 연결합니다. Callback이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. Callback 등록 전에 추가된 외장 카메라는 Callback 등록 시 PRESENT로 알립니다.
+Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 Framework와 libcamera를 연결합니다. 콜백이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. 콜백 등록 전에 추가된 외장 카메라는 콜백 등록 시 PRESENT로 알립니다.
 
 ### 카메라 등록부터 독점 사용권 획득까지
 
@@ -49,7 +54,7 @@ Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 Framework�
 
 외장 카메라가 정상적으로 연결되면 `PRESENT` 알림을 받고 카메라 열기에도 성공합니다. 열기는 알림과 별개의 단계이므로 알림을 받았더라도 실패할 수 있습니다. 따라서 대상 제품에서 카메라를 연결하고 두 결과를 각각 확인해야 합니다.
 
-Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 Callback을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android Framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
+콜백이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 콜백을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android Framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
 
 ## 위치 보고와 설정에 따른 내장·외장 분류
 
@@ -59,11 +64,11 @@ UVC는 웹캠 같은 영상 장치가 USB로 통신하는 방법을 정한 표�
 
 ### 새 카메라의 위치·설정별 등록 결과
 
-새 카메라는 현재 Process에서 아직 등록에 성공한 적이 없는 카메라입니다. 내장 후보는 내장 카메라로 등록할지를 검토하는 카메라입니다. 위치 정보가 아예 없는 새 카메라도 내장 후보로 처리합니다.
+새 카메라는 현재 프로세스에서 아직 등록에 성공한 적이 없는 카메라입니다. 내장 후보는 내장 카메라로 등록할지를 검토하는 카메라입니다. 위치 정보가 아예 없는 새 카메라도 내장 후보로 처리합니다.
 
 이미 등록에 성공한 적이 있는 카메라는 다시 분류하지 않고, 이전 ID와 분류로 다시 등록을 시도합니다.
 
-아래 표의 '상황' 열은 장치가 보고한 값과 설정 상태를, '결과' 열은 Adapter의 처리를 보여 줍니다. 설정에 따른 분류는 새 카메라에 적용합니다. 표의 `init`은 HAL Module을 초기화할 때 호출하는 Function입니다.
+아래 표의 '상황' 열은 장치가 보고한 값과 설정 상태를, '결과' 열은 Adapter의 처리를 보여 줍니다. 설정에 따른 분류는 새 카메라에 적용합니다. 표의 `init`은 HAL 모듈을 초기화할 때 호출하는 함수입니다.
 
 | 상황 | 결과 |
 | --- | --- |
@@ -72,7 +77,7 @@ UVC는 웹캠 같은 영상 장치가 USB로 통신하는 방법을 정한 표�
 | 내장 후보인데 설정 파일이나 해당 항목이 없습니다. | 등록하지 않으며 알림도 없습니다. |
 | 설정 파일의 내용이 잘못되었습니다. | 내부 초기화가 중단되어 내장과 외장 카메라가 모두 등록되지 않습니다. |
 
-설정 파일이 잘못된 경우에도 Module `init`은 성공(0)을 반환합니다. 오류 코드로는 드러나지 않으므로 `HAL configuration file is not valid` 로그를 확인해야 합니다.
+설정 파일이 잘못된 경우에도 모듈 `init`은 성공(0)을 반환합니다. 오류 코드로는 드러나지 않으므로 `HAL configuration file is not valid` 로그를 확인해야 합니다.
 
 ### 식별자 이력과 위치 설정의 등록 분기
 
@@ -103,7 +108,7 @@ flowchart TB
 
 ### 재연결 카메라의 ID·분류와 알림
 
-같은 Process 안에서 카메라가 같은 식별자로 다시 연결되면 이전 ID와 분류를 유지합니다. Callback이 있고 재등록에 성공하면 Adapter는 내장 카메라에 대해서도 `PRESENT` 알림을 보냅니다.
+같은 프로세스 안에서 카메라가 같은 식별자로 다시 연결되면 이전 ID와 분류를 유지합니다. 콜백이 있고 재등록에 성공하면 Adapter는 내장 카메라에 대해서도 `PRESENT` 알림을 보냅니다.
 
 내장으로 분류된 카메라는 다시 연결되어도 Adapter가 보고하는 카메라 개수를 다시 늘리지 않습니다. 내장 카메라는 제거해도 `NOT_PRESENT` 알림을 보내지 않으며, 보고하는 카메라 개수도 줄지 않습니다.
 
@@ -113,19 +118,19 @@ PRESENT는 등록된 카메라가 있다는 알림이므로 열기 성공과 별
 
 ### PRESENT 전달을 위한 등록 조건
 
-알림을 보내려면 먼저 등록이 성공해야 합니다. Adapter는 등록 중에 카메라를 잠시 획득해 기능 정보를 읽습니다. 이때 Stream과 Metadata도 초기화합니다.
+알림을 보내려면 먼저 등록이 성공해야 합니다. Adapter는 등록 중에 카메라를 잠시 획득해 기능 정보를 읽습니다. 이때 Stream과 메타데이터도 초기화합니다.
 
-Stream은 카메라가 영상을 내보내는 출력 하나입니다. Metadata는 여기에서 카메라의 특성을 담는 정보입니다.
+Stream은 카메라가 영상을 내보내는 출력 하나입니다. 메타데이터는 여기에서 카메라의 특성을 담는 정보입니다.
 
 획득이나 초기화에 실패하면 카메라는 목록에 추가되지 않고 알림도 없습니다.
 
-등록할 때 Callback이 이미 있으면 `PRESENT`를 바로 받습니다. Callback보다 먼저 등록된 외장 카메라는 목록에 남아 있다면 Callback을 등록할 때 `PRESENT`를 받습니다. 따라서 먼저 연결했다는 이유만으로 알림을 놓치지는 않습니다.
+등록할 때 콜백이 이미 있으면 `PRESENT`를 바로 받습니다. 콜백보다 먼저 등록된 외장 카메라는 목록에 남아 있다면 콜백을 등록할 때 `PRESENT`를 받습니다. 따라서 먼저 연결했다는 이유만으로 알림을 놓치지는 않습니다.
 
 ### 열기 시점의 Callback·목록·사용권 재검사
 
 Adapter는 열기 요청을 받을 때 다음 조건을 다시 검사합니다.
 
-1. 알림 Callback이 등록되어 있어야 합니다.
+1. 알림 콜백이 등록되어 있어야 합니다.
 2. 요청한 ID의 카메라가 목록에 남아 있어야 합니다.
 3. 카메라의 독점 사용권을 그때 새로 얻어야 합니다.
 
@@ -173,7 +178,7 @@ flowchart TB
 
 - `Failed to temporarily acquire the camera`: 등록 중에 카메라를 잠시 획득하지 못했습니다.
 - `Failed to initialize camera`: 카메라 초기화에 실패해 목록 추가와 알림이 생략되었습니다.
-- `HAL configuration file is not valid`: 설정 파일이 잘못되어 내부 초기화가 중단되었습니다. 이때도 Module `init`은 성공(0)을 반환합니다.
+- `HAL configuration file is not valid`: 설정 파일이 잘못되어 내부 초기화가 중단되었습니다. 이때도 모듈 `init`은 성공(0)을 반환합니다.
 
 ### 열기 오류 코드별 확인 대상
 
@@ -181,11 +186,11 @@ flowchart TB
 
 | 열기 요청의 결과 | 먼저 확인할 것 |
 | --- | --- |
-| `-EUSERS` | 이미 열린 카메라인지, 다른 Process가 사용 중인지, 장치 자원 획득이 실패했는지 확인합니다. |
-| `-ENODEV` | Callback 등록 여부, ID, 카메라 분리 여부를 확인합니다. |
+| `-EUSERS` | 이미 열린 카메라인지, 다른 프로세스가 사용 중인지, 장치 자원 획득이 실패했는지 확인합니다. |
+| `-ENODEV` | 콜백 등록 여부, ID, 카메라 분리 여부를 확인합니다. |
 | 그 밖의 값 | 값을 그대로 기록하고 개발팀에 전달합니다. |
 
-`-EUSERS`라는 값만으로 다른 Application이 사용 중이라고 단정해서는 안 됩니다. 여러 원인이 같은 값으로 바뀌기 때문입니다.
+`-EUSERS`라는 값만으로 다른 앱이 사용 중이라고 단정해서는 안 됩니다. 여러 원인이 같은 값으로 바뀌기 때문입니다.
 
 ### 연결부터 재연결까지의 시험 기록
 
@@ -202,5 +207,5 @@ HAL ID가 로그에 남으려면 HAL의 DEBUG 로그를 켜야 합니다. DEBUG 
 
 다음 두 위험은 출시 전에 반드시 검토해야 합니다.
 
-- 알림 Callback을 등록하기 전에 외장 카메라가 분리되면, 코드상 잘못된 Memory 접근이 일어나는 경로가 있습니다.
+- 알림 콜백을 등록하기 전에 외장 카메라가 분리되면, 코드상 잘못된 메모리 접근이 일어나는 경로가 있습니다.
 - 열려 있는 카메라가 분리될 때의 안전한 종료는 구현이 남은 과제로 표시되어 있습니다.

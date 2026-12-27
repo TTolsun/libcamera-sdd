@@ -7,10 +7,9 @@ English translation · human review pending. Review states below refer to the Ko
 Receiving a PRESENT notification after plugging an external camera into an Android device does not mean that the subsequent open has also succeeded. On removal too, the time at which the camera disappears from the list may differ from the time at which the camera Object disappears.
 
 <details open>
-<summary>Terms in this document: PRESENT, Callback, NOT_PRESENT, HAL, and 14 more</summary>
+<summary>Terms in this document: PRESENT, NOT_PRESENT, HAL, libcamera, and 13 more</summary>
 
 - **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
-- **Callback**: A function registered in advance to be called when a state change occurs.
 - **NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -32,7 +31,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-In the Android Adapter, start reading from CameraHalManager::cameraAdded(). This function classifies the camera, creates a CameraDevice and adds it to the list if initialize() succeeds. If a Callback is registered, it then reports PRESENT, which signifies that the camera exists. The actual open goes through CameraHalManager::open() and is handled by CameraDevice::open(), so the temporary acquisition made while preparing information must be distinguished from the acquisition made for opening. Removal is handled by cameraRemoved(), and the current code deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera Object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe. The PRESENT and NOT_PRESENT notifications are behavior specific to Android.
+In the Android adapter, CameraHalManager::cameraAdded() classifies the camera, creates a CameraDevice and adds it to the list if initialize() succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
+
+The actual open goes through CameraHalManager::open() and is handled by CameraDevice::open(). Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.
+
+Removal is handled by cameraRemoved(), which currently deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe. The PRESENT and NOT_PRESENT notifications are specific to Android.
+
+Start reading from CameraHalManager::cameraAdded(), then examine CameraDevice::open() and cameraRemoved(), which handle opening and removal.
 
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 

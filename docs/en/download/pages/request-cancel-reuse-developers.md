@@ -7,20 +7,24 @@ English translation · human review pending. Review states below refer to the Ko
 When a camera is stopped, some Requests are already at the device while others are still waiting their turn. Resubmitting one as soon as you receive its completion notification may fail because of the camera state or a remaining Fence.
 
 <details open>
-<summary>Terms in this document: Request, Fence, UVC, EACCES, and 2 more</summary>
+<summary>Terms in this document: Request, Fence, Buffer, UVC, and 2 more</summary>
 
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
 
-PipelineHandler::stop() moves the Requests not yet submitted to a separate queue and then calls stopDevice(). Requests already handed to the device must be completed by the device-specific code. The common code then cancels the waiting Requests in order, so the earlier device Requests can be cleared first. To use a Request again, reset its state with Request::reuse(), bearing in mind that its settings and results are cleared. Even if ReuseBuffers keeps the Buffer associations, Fences are not recovered automatically, so handle them with releaseFence() and submit the Request while the camera is running again.
+PipelineHandler::stop() moves Requests that have not yet been submitted to a separate queue, then calls stopDevice(). Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first.
+
+To use a Request again, reset its state with Request::reuse(). This clears its settings and results.
+
+Even when ReuseBuffers preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with releaseFence(), and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Cleanup order of the common stop function](#d1-fig-developers-stop)
 
