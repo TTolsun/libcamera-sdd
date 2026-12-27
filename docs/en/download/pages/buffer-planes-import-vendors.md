@@ -15,7 +15,7 @@ To hand a Buffer that the display device is still reading back to the camera, yo
 - **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
 - **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
+- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
 - **Stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
@@ -49,11 +49,11 @@ This section explains the conditions under which you can wait for the first fram
 
 ### Stream configuration versus buffer memory
 
-An app is a program that uses the camera. A stream is one output through which the camera sends video. The app first sets the stream's resolution and pixel format. A pixel format is the way pixels are represented as data.
+The app first sets the stream's resolution and pixel format.
 
 Successful configuration means that the format, size, and buffer count have been decided. It does not mean that the memory for the image has been passed to the device, so the first frame may not arrive even if configuration succeeds.
 
-`StreamConfiguration` holds bufferCount, the number of buffers; stride, the byte distance between rows; and frameSize, the size of a frame.
+`StreamConfiguration` holds `bufferCount`, the number of buffers; stride, the byte distance between rows; and `frameSize`, the size of a frame.
 
 A separate `FrameBuffer` points to the actual memory. Each plane that holds part of the image data has an fd identifying its memory, an offset specifying its start, and a length specifying its size.
 
@@ -243,7 +243,7 @@ This section explains what remains at each failure point, and who must reclaim t
 
 The cache records the link between the device's Buffer numbers (indexes) and memory, and whether each is in use. `memoryType_` is the memory type value that the device object remembers. The queue record is the list of buffers that have entered the device queue.
 
-`VIDIOC_QBUF` is a call that asks the driver to queue a buffer. `queueBuffer` is a function that registers one buffer with this call. `streamOff` is a function that stops the device's stream. The request completion notification is `requestCompleted`, and `FrameCancelled` is the status of a canceled buffer.
+`VIDIOC_QBUF` asks the driver to queue a buffer, and `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` is the request completion notification, and `FrameCancelled` is the status of a canceled buffer.
 
 The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.
 
@@ -299,7 +299,7 @@ Therefore, even if you receive the buffer completion notification first, keep th
 
 ### streamOff cancellation scope and stop-failure recovery limits
 
-Cancellation on a queuing failure differs from cancellation by `streamOff`. If queuing fails, the common processing code cancels that request even if the stream is not stopped. On stop, `streamOff` directly cancels the buffers already queued in the device queue.
+Cancellation on a queuing failure differs from cancellation by `streamOff`: if queuing fails, the common processing code cancels that request even if the stream is not stopped, while `streamOff` directly cancels the buffers already queued in the device queue on stop.
 
 UVC does not check or record the result of `streamOff`. Therefore, even if `Camera::stop`, which stops the camera, returns 0, this is not enough to conclude that the device stopped normally.
 
@@ -375,7 +375,7 @@ The buffer takes ownership of the fence only when `Request::addBuffer()` succeed
 
 ### Contract conditions for fence passing and buffer pointers
 
-We recommend including the following conditions in the app integration rules. A stream is one output through which the camera delivers video, and a pointer is a value that points to an object.
+We recommend including the following conditions in the app integration rules.
 
 - The caller keeps the fence in a named variable and then passes it on.
 - The caller checks the return value and also checks whether the variable is empty.
@@ -440,7 +440,7 @@ A pipeline handler is the part of the library responsible for the processing tha
 
 In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.
 
-The table below shows how the timer behaves for each item in the left column. A queue is a list where requests wait for their turn to be processed.
+The table below shows how the timer behaves for each item in the left column.
 
 | Item | Behavior |
 | --- | --- |

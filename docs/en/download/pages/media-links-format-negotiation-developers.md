@@ -52,7 +52,7 @@ A sensor is a component that receives light and outputs video data. In the examp
 
 A formatter is a device in the middle of the path that adapts the format of the pixel data, and it may be absent depending on the product configuration. The `crossbar` is a switching device that connects several sensor inputs to the processing paths of the ISI. The ISI is the part of the i.MX8 family that receives video input and processes its size and format.
 
-A pad is a connection point where data enters or leaves a device. The side where data enters is called a sink pad, and the side where it leaves is called a source pad. A link is a connection from a source pad of one device to a sink pad of the next device, and it is either enabled or disabled.
+A pad is a connection point where data enters or leaves a device: a sink pad receives data, and a source pad sends it out. A link connects a source pad of one device to a sink pad of the next device and is either enabled or disabled.
 
 The formatter in the example has two source pads. A setting that connects a sink pad to a source pad inside a device is called a route. A route that is currently set to be used is an active route.
 
@@ -151,7 +151,7 @@ This is the call order in the configuration example, going through the first acq
 
 The search is breadth-first: it examines devices in order, starting with the nearest ones. It therefore finds the path with the fewest devices.
 
-The starting sensor has no sink pad that was entered, so all of its source pads are examined. From the next device onward, the `routedSourcePads` function checks the active routes. It checks the routes of the sink pad through which the search entered.
+The starting sensor has no sink pad through which the search entered, so all its source pads are examined. From the next device onward, `routedSourcePads` checks the active routes of the sink pad through which the search entered.
 
 The search does not look at the `ENABLED` flag, which indicates that a link is on, and it does not change the link state either. So links that are off also remain as candidates. Being a candidate does not mean that a link is on. This description applies to `MediaPipeline::init`, which `imx8-isi` uses.
 
@@ -296,7 +296,7 @@ The `configure` of **`rkisp1`** calls `initLinks`, which this handler has separa
 2. The sensor path is turned on.
 3. Only the paths that correspond to outputs included in the configuration are enabled.
 
-A path is an output path of the ISP, the device that processes images. There are a main path and a self path; the self path is included only if the device has it.
+A path is an output path of the ISP. There are a main path and a self path; the self path is included only if the device has it.
 
 The previous link configuration is not restored even if a later step fails. A failure while disabling leaves only some links disabled. If there is an unknown stream, a `-EINVAL` error is returned after the links have been changed. This error indicates that a passed value or request is invalid.
 
@@ -327,7 +327,7 @@ Repeat for each link in order:
   If different, return -EINVAL (next link is not configured)
 ```
 
-For the first link, the sensor configuration result is requested on the sink pad. For the links after it, the format of the source pad is read with `getFormat`. That value is then requested on the opposite sink pad with `setFormat`.
+For the first link, the sensor configuration result is requested on the sink pad; for subsequent links, the source pad format is read with `getFormat` and requested on the opposite sink pad with `setFormat`.
 
 A call that passes only a pad number is forwarded as a call for stream 0. This 0 is a stream number inside the device. It does not refer to a video output of the camera. In this case, the default for the configuration target is `ActiveFormat`, which applies to the actual state instead of only testing.
 
@@ -395,7 +395,7 @@ No handling that reverts this is visible in this code. Apart from the hardware, 
 
 ### Object state and supplied settings after Camera::configure fails
 
-If the handler fails in `Camera::configure`, the `activeStreams_` list, each stream's configuration\_ value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
+If the handler fails in `Camera::configure`, the `activeStreams_` list, each stream's `configuration_` value, and the camera state are not updated. However, the stream pointers in the supplied configuration are cleared at the start of the call, after which the configuration is validated, so you cannot assume they retain their original values after failure.
 
 ### Propagation of a format mismatch error to Camera
 

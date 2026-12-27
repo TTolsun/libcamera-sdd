@@ -29,7 +29,7 @@ You may receive a candidate configuration for preview, change one size, apply it
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
-- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
+- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
 - **Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
 - **vimc**: A virtual media driver used for testing without a physical camera.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
@@ -164,7 +164,7 @@ Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration,
 
 Specifying only a size still counts as having a stream option. In this case, `Raw` is not tried again. If you need Raw, you must specify `raw` directly in the role.
 
-Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if --strict-formats passes, compare the pixelFormat and size of each entry with the original request.
+Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if `--strict-formats` passes, compare the `pixelFormat` and `size` of each entry with the original request.
 
 For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is `true` for a candidate with Raw in a processed video role.
 
@@ -299,7 +299,7 @@ Truncation to the upper limit comes before Raw cleanup. So if you put in `[YUV, 
 
 If there are two entries and the first entry fits both paths, evaluation starts with the second entry. This is because the first entry can also be handled on whichever path the second entry does not use. If both entries fit either path, the second gets the main path and the first gets the self path.
 
-If there is no self path, test only the main path in the following order. Otherwise, test each entry in the following order.
+If there is no self path, test only the main path in the following order; otherwise, test each entry in that order.
 
 1. Tests the main path without adjusting any values.
 2. Tests the self path without adjustment.
@@ -357,7 +357,7 @@ If there are two entries and the first fits both paths, the second entry is eval
 
 The dewarper is a device that processes the video again after the ISP output, for purposes such as lens distortion correction. For processed images that use the dewarper, different decision criteria apply in attempts 1 and 2 above. This chapter calls these two attempts the attempts without adjustment.
 
-In this case, values are checked in two places. First, the main path or the self path checks the values of the ISP output. Then the dewarper checks the values of the video that it will output. The dewarper output is separate from the ISP path, so the size is restored to the originally requested value before it is checked.
+First, the main or self path checks the ISP output values. Then the dewarper checks the values of the video it will output. Because the dewarper output is separate from the ISP path, its size is restored to the originally requested value before the check.
 
 How an attempt without adjustment is judged depends on whether the dewarper is used. When the dewarper is not used, the attempt fails if a value changes in the check by the path, and the dewarper output is not checked.
 
@@ -385,7 +385,7 @@ A code comment in `configure()` explains that the i.MX8MP, one of the i.MX8 fami
 
 ## Pipe allocation and unsupported combinations in imx8-isi
 
-`imx8-isi` first fixes the upper limit on the number of streams per camera, before it checks configuration combinations. It is fixed at the matching stage. Matching is the stage where the handler finds the devices it will take charge of and configures the camera.
+`imx8-isi` fixes the per-camera stream limit during matching, before checking configuration combinations.
 
 ### Per-camera pipe share and stream limit
 
@@ -401,7 +401,7 @@ The `validate()` of `imx8-isi` cuts off the entries that exceed the limit and ma
 
 If the first entry is Raw, the `validateRaw` function validates it. If the first entry is processed video, the `validateYuv` function handles it.
 
-A media bus code is a value that represents the data Format exchanged between the Sensor and hardware blocks, and it is called code below. RGB is a way of representing color with red, green, and blue components.
+A media bus code represents the data Format exchanged between the Sensor and hardware blocks; below, it is called code. RGB is a way of representing color with red, green, and blue components.
 
 | Item | First entry is Raw (`validateRaw`) | First entry is processed video (`validateYuv`) |
 | --- | --- | --- |
@@ -781,7 +781,7 @@ Test on one target board in the following order. If the product has two cameras,
 
 ### From candidate request to manual comparison
 
-In the success scenario, where the app directly requests Viewfinder and Raw and receives a candidate, compare the app's request with the actual result. If there is no candidate, run a separate test that builds the configuration by hand.
+In the success scenario, where the app directly requests Viewfinder and Raw and receives a candidate, compare the requested values with the actual result. If there is no candidate, run a separate test that builds the configuration by hand.
 
 > From candidate request to manual comparison  
 > UML / Activity  

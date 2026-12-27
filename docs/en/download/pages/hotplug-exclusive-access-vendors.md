@@ -68,7 +68,7 @@ UVC is a standard that defines how video devices such as webcams communicate ove
 
 ### New camera registration by location and configuration
 
-A new camera is a camera that has not yet been successfully registered in the current process. An internal candidate is a camera being considered for registration as an internal camera. A new camera with no location information at all is also handled as an internal candidate.
+A new camera is one that has not yet been successfully registered in the current process. An internal candidate is a camera being considered for registration as an internal camera; this includes a new camera with no location information at all.
 
 A camera that has been registered successfully before is not classified again; registration is retried with the previous ID and classification.
 
@@ -129,7 +129,7 @@ A previously seen camera is not reclassified, and even when registration is atte
 
 ### Location configuration and registration checks for internal cameras
 
-If there is a camera to be treated as built-in, check the location entry in the configuration file with the development team. It is normal if the camera is registered as shown in the results in the table. If it is registered differently or there is no notification, check the configuration entry and the log.
+If a camera is to be treated as built-in, check the location entry in the configuration file with the development team. Registration is normal if it matches the results in the table. If it differs or there is no notification, look for the cause in the configuration entry and the log.
 
 ### Precedence between reported and configured locations
 
@@ -208,7 +208,7 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 
 Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
 
-If there is no notification, check the log of the registration process. A log is a record that a program leaves while it is running. If opening fails, check the error code. An error code indicates what kind of failure occurred.
+If there is no notification, inspect the log from the registration process. If opening fails, check the error code.
 
 ### Product behavior for open failures after notification
 
@@ -240,14 +240,14 @@ Do not conclude from the value `-EUSERS` alone that another app is using the cam
 
 ### Test records from connection through reconnection
 
-Ask the development team to run connection, notification, open, disconnection, and reconnection once, in that order, on the target product. Ask them to record the following items for each connection.
+Ask the development team to run connection, notification, open, disconnection, and reconnection once in that order on the target product, and to record the following items for each connection.
 
 - Camera identifiers
 - HAL ID
 - Notification received
 - Error codes and logs
 
-For the HAL ID to appear in the log, you must enable the HAL's Debug log. The Debug log is a record that captures details down to the internal operation of the program.
+For the HAL ID to appear in the log, you must enable the HAL's Debug log.
 
 ### Risks of removal before callback registration or during use
 

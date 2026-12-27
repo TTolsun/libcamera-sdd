@@ -55,7 +55,7 @@ Customer developers can start from the feature they want to implement to find wh
 
 A camera with a complex structure can produce images only when several pieces of hardware are controlled together. For example, the Sensor receives light and outputs image data, and the receiver interprets the signal sent by the Sensor. The `ISP` is a processing unit that turns raw Sensor data into usable images.
 
-Hardware configurations differ between devices, so device-specific processing is often needed. libcamera hides these differences and gives programs that use cameras a consistent way to access them. This page calls such programs apps.
+Hardware configurations differ between devices, so device-specific processing is often needed. libcamera hides these differences and gives apps that use cameras a consistent way to access them.
 
 For example, an app that wants to receive one image follows this order.
 
@@ -183,7 +183,7 @@ When first connecting to a camera, you may be unsure which interface to use. Whi
 
 For a C++ app, start with the public C++ interface. For a Python app, check `CameraManager` in the optional Python bindings.
 
-To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through LD_PRELOAD when starting the target process.
+To use the V4L2 compatibility layer with an existing Video4Linux2 video app, install the compatibility shared library and load it through `LD_PRELOAD` when starting the target process.
 
 The compatibility layer aims to support functionality at the level of UVC cameras used for video conferencing, where possible, so it does not guarantee every V4L2 feature or app behavior. The compatibility layer compares device numbers with the SystemDevices property of each Camera and selects the first match, so take care with mappings when multiple cameras share a node.
 
@@ -261,9 +261,9 @@ A camera may appear in the list without delivering its first frame. Which compon
 
 The common core delegates processing to a device-specific `PipelineHandler`, while support classes help with common tasks such as kernel interfaces and buffer management. `CameraManager` handles initialization and events on a separate thread. IPA, which implements image processing algorithms, is integrated when a host-controlled image processing device is needed.
 
-`IPAManager::createIPA` selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC. IPA creation fails if the proxy cannot be loaded.
+`IPAManager::createIPA` selects a thread in the same process when forced isolation is disabled and the module signature is valid. If isolation is forced, the public key is missing, or signature verification fails, it selects isolation in a separate process, which requires inter-process communication, or IPC; IPA creation fails if the proxy cannot be loaded.
 
-First, examine `CameraManager::start` and `CameraManager::cameras`, which manage the camera list. Then examine the configuration and request submission of Camera, which represents an individual camera.
+First, examine `CameraManager::start`, which starts the manager, and `CameraManager::cameras`, which retrieves the camera list. Then follow how an individual Camera is configured and requests are submitted.
 
 ### Configuration and Request Lifetimes
 
@@ -476,7 +476,7 @@ A return value of 0 from `queueRequest` means the request has been handed off fo
 
 `bufferCompleted` signals buffer completion, while `requestCompleted` signals request completion. Even after receiving a notification, the app must check the Request status and the `FrameBuffer` metadata status for cancellation or errors.
 
-If no notification arrives, check request preparation and buffer submission, then check whether `V4L2VideoDevice` received the processed buffer back through dequeue. Next, check whether `V4L2VideoDevice` relayed that buffer to the UVC Pipeline Handler through the `bufferReady` signal.
+If no notification arrives, check request preparation and buffer submission, then check whether `V4L2VideoDevice` received the processed buffer back through dequeue and relayed it to the UVC Pipeline Handler through the `bufferReady` signal.
 
 To resubmit a completed Request, it must be restored to the `Pending` state and supplied with the buffers to use.
 
@@ -559,7 +559,7 @@ DelayedControls applies controls taking sensor-specific delays and frame starts 
 
 Request completion requires all request buffers, metadata processing, and recovery of non-RAW parameters.
 
-If a statistics buffer is cancelled, metadata processing is marked complete. In the RAW path, sensor control history is passed to processStats without a statistics buffer only if the image buffer was not cancelled. If the image buffer is cancelled, metadata processing is marked complete.
+If a statistics buffer is cancelled, metadata processing is marked complete. In the RAW path, sensor control history is passed to processStats without a statistics buffer only if the image buffer was not cancelled; if the image buffer is cancelled, metadata processing is marked complete.
 
 In `PipelineHandlerRkISP1::initLinks`, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists.
 

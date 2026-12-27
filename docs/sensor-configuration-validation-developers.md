@@ -123,7 +123,7 @@ flowchart TB
 
 유효한 설정에서 요청한 비트 깊이에 맞는 code와 정확한 출력 크기의 후보가 없으면 `-EINVAL`을 반환합니다. 반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다.
 
-`setFormat`이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 포맷이 그곳에 반환됩니다. 반전으로 베이어 순서와 code가 바뀔 수도 있습니다.
+`setFormat`이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. `sensorFormat`을 제공했다면 성공 시 실제 적용 포맷이 그곳에 반환됩니다. 반전으로 베이어 순서와 code가 바뀔 수도 있습니다.
 
 ~~~mermaid
 flowchart TB
@@ -290,7 +290,7 @@ RAW 스트림과 출력 스트림은 별도 목록에 담습니다. 두 종류�
 
 ## tryFormat 시험과 setFormat 적용의 차이 {#developer-try-versus-set-format}
 
-`tryFormat`은 포맷을 시험하는 호출입니다. `setFormat`은 장치 상태를 바꾸는 호출입니다. 따라서 검증에서 `Valid`를 받아도 `configure`가 오류를 돌려줄 수 있습니다.
+`tryFormat`은 포맷을 시험하고, `setFormat`은 장치 상태를 바꿉니다. 따라서 검증에서 `Valid`를 받아도 `configure`가 오류를 반환할 수 있습니다.
 
 | 대상 | 시험 | 적용 |
 | --- | --- | --- |

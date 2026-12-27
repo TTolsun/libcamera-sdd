@@ -7,12 +7,14 @@ English translation · human review pending. Review states below refer to the Ko
 An application may submit A and then B, and the video for B may be ready first. Even so, the Request completion Signal is not emitted for B first by skipping over A.
 
 <details open>
-<summary>Terms in this document: Request, Buffer, Callback, UVC, and 6 more</summary>
+<summary>Terms in this document: Request, Buffer, Callback, UVC, and 8 more</summary>
 
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Callback**: A function registered in advance to be called when a state change occurs.
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
+- **EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
+- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
@@ -40,7 +42,10 @@ Imagine that an app submits A and then B to the same camera and observes B's buf
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
-Start with `Camera::queueRequest`. It rejects a request if the camera is not `Running` or is disconnected. The same applies if the request belongs to another camera or is not `Pending`. A request also cannot be submitted if its control list is invalid, it has no buffer, or it uses an inactive stream.
+- `Camera::queueRequest` rejects the request if the camera is disconnected or not `Running`.
+- The function returns `-EXDEV` if another camera created the request, or `-EINVAL` if the request is not `Pending`.
+- Check the control list's `infoMap()`. The function returns `-EINVAL` if it differs from the address of this camera's `controls()`.
+- The function returns `-EINVAL` if there are no buffers or a buffer is associated with an inactive stream.
 
 ## Buffer completion and ordered request signals
 
@@ -91,7 +96,7 @@ Assume A and B each have one buffer, are accepted in order without fences, and a
 
 The accepted request pointer is passed to `PipelineHandler::queueRequest` on the `CameraManager` thread. The app must manage the lifetime of the Request and associated buffers so they remain valid until it handles the completion notification.
 
-waitingRequests\_ tracks requests that are not yet ready or are waiting because of the device request limit. The prepared signal is connected to `PipelineHandler::doQueueRequests`, and A and B are prepared immediately because they have no fences.
+`waitingRequests_` tracks requests that are not yet ready or are waiting because of the device request limit. The prepared signal is connected to `PipelineHandler::doQueueRequests`, and A and B are prepared immediately because they have no fences.
 
 Submission stops if an earlier request is not ready or the device request limit has been reached. Even if a later request is ready, it cannot overtake the head of the same camera's queue.
 
@@ -135,7 +140,7 @@ If there is no empty V4L2 cache slot, control handling fails, or VIDIOC_QBUF fai
 
 If registration fails after the higher-level request has already been accepted, common code calls cancelRequest to cancel the remaining buffers and handle completion. This differs from a request rejected by `Camera::queueRequest` at the outset. If an earlier request is `Pending`, emission of the request completion signal waits.
 
-UVC connects the video\_ `bufferReady` signal to `UVCCameraData::imageBufferReady`. On the normal buffer-ready path, `V4L2VideoDevice::bufferAvailable` dequeues the buffer and emits this signal.
+UVC connects the `video_` `bufferReady` signal to `UVCCameraData::imageBufferReady`. On the normal buffer-ready path, `V4L2VideoDevice::bufferAvailable` dequeues the buffer and emits this signal.
 
 `imageBufferReady` records the buffer timestamp in `SensorTimestamp` and calls completeBuffer and `completeRequest` in order.
 

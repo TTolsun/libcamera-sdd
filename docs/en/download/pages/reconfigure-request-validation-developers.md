@@ -65,7 +65,7 @@ Even when all preceding checks pass and 0 is returned, this means that the reque
 
 ### <a id="d1-fig-developers-validity"></a>Check points met by a Request of A
 
-If a request is submitted without calling `start()` after A is stopped, a connected Camera returns `-EACCES` at the state check. Even assuming that `start()` succeeded, submitting a completed or cancelled Request without `reuse()` returns `-EINVAL` at the `Pending` check.
+If a request is submitted without calling `start()` after A is stopped, a connected Camera returns `-EACCES` at the state check. Even if `start()` succeeded, submitting a completed or cancelled Request without `reuse()` returns `-EINVAL` at the `Pending` check.
 
 If `reuse()` and Buffer setup are done and every other condition is met, the Request may be accepted with a return value of 0 because the Stream of A remains in `activeStreams_` after the handler failure. This acceptance does not guarantee that the objects of A are valid or safe.
 
@@ -155,7 +155,7 @@ If the handler succeeds but does not attach a Stream, LOG(Camera, Fatal) leads t
 
 Even assuming that A and B use different Stream objects, a failed B handler does not newly register the B object in `activeStreams_`. Cases where B succeeds and fails must be separated to read correctly why a Request of A is rejected.
 
-If the same Stream pointer is attached again in B, the ownership check cannot distinguish the configuration change. For example, the UVC success path attaches the same stream\_ object, but this fact is no evidence that the Buffer of A fits the size and format of B.
+If the same Stream pointer is attached again in B, the ownership check cannot distinguish the configuration change. For example, the UVC success path attaches the same `stream_` object, but this fact is no evidence that the Buffer of A fits the size and format of B.
 
 | Assumption | Stream lookup for A | Limit of interpretation |
 | --- | --- | --- |
@@ -168,11 +168,11 @@ If the same Stream pointer is attached again in B, the ownership check cannot di
 
 If the `S_FMT` call fails, do not call `QBUF` until a new configuration succeeds and Buffers are allocated again. Check this counterexample only on a test double.
 
-`configure()` in `V4L2Camera` changes the internal config\_ to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be `nullptr`.
+`configure()` in `V4L2Camera` changes the internal `config_` to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be `nullptr`.
 
 If `QBUF` is then called while the previous Buffers are still allocated, `qbuf()` may read an empty Buffer list out of bounds before `addBuffer()` performs its checks, and the process may crash.
 
-In `S_FMT`, V4L2CameraProxy converts every `configure()` error from vcam\_ to `-EINVAL` and finally sets errno to `EINVAL`. Errors from earlier acquisition or format checks follow different paths, so not every `EINVAL` from `S_FMT` is classified as the same cause.
+In `S_FMT`, V4L2CameraProxy converts every `configure()` error from `vcam_` to `-EINVAL` and finally sets errno to `EINVAL`. Errors from earlier acquisition or format checks follow different paths, so not every `EINVAL` from `S_FMT` is classified as the same cause.
 
 In `streamOn()`, the running flag remains set even if submission of pending Request objects fails partway after a successful `start()`. The next `STREAMON` may return 0, so do not interpret this as acceptance of all pending Request objects.
 

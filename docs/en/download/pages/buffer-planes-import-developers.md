@@ -29,7 +29,7 @@ As a video frame is received from a UVC camera, the same memory is exported, imp
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **bufferCount**: A configuration value giving the number of buffers to use for one stream.
+- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 
@@ -59,7 +59,7 @@ A pipeline handler is an object that takes care of the processing that differs b
 
 Buffer handling involves two kinds of preparation. Exporting means taking a Buffer created by the device out as a dmabuf that can also be used elsewhere. A dmabuf is a Linux buffer object that lets a device and a Process use the same memory together. Importing means preparing the device to receive and use an existing dmabuf.
 
-The video device object remembers two values. `memoryType_` is the memory type of the buffers. `MMAP` uses buffers allocated by the driver, and `DMABUF` receives and uses dmabufs. `cache_` is a buffer cache that records, for each buffer number (index) of the device, which dmabuf is attached and whether it is in use.
+The video device object remembers two values. `memoryType_` is the buffer memory type: `MMAP` uses driver-allocated buffers, while `DMABUF` receives dmabufs. The buffer cache `cache_` records which dmabuf is attached to each device buffer index and whether it is in use.
 
 ### From buffer export to release after stop
 
@@ -286,11 +286,11 @@ A failure partway through opening returns an error. Neither of the two `open` fu
 
 RkISP1 is the name of the ISP built into some Rockchip chips, and of its driver. An ISP is a processing unit that turns raw Sensor data into usable images. The RkISP1 pipeline handler starts several components in a different way from UVC.
 
-RkISP1 has main path and self path as candidate output paths. main path starts when `isEnabled` is `true`. self path starts when both `hasSelfPath_` and `isEnabled` are `true`.
+RkISP1 has two candidate output paths: main path starts when `isEnabled` is `true`, and self path starts when both `hasSelfPath_` and `isEnabled` are `true`.
 
 ### Minimum buffer count and ISP internal buffers
 
-bufferCount is the number of buffers for one stream, and kRkISP1MinBufferCount is 4 during configuration validation. A setting below 4 is not accepted as valid and is raised to 4 when adjusted. For non-RAW images, four parameter buffers for passing configuration values and four buffers for receiving statistics are allocated.
+`bufferCount` is the number of buffers for one stream, and kRkISP1MinBufferCount is 4 during configuration validation. A setting below 4 is not accepted as valid and is raised to 4 when adjusted. For non-RAW images, four parameter buffers for passing configuration values and four buffers for receiving statistics are allocated.
 
 A dewarper is a device that performs tasks such as lens distortion correction after the ISP output. When this device is used, 4 internal Buffers of the ISP are exported from main path. However, the count passed when starting main path is the `bufferCount` of the main stream.
 
@@ -358,7 +358,7 @@ It first checks whether a cache exists, and then changes `memoryType_`. This ord
 
 ### Memory type and cache state by failure cause
 
-Even for the same import failure, the remaining memoryType\_ and cache differ.
+Even for the same import failure, the remaining `memoryType_` and cache differ.
 
 > Memory type and cache state by failure cause  
 > video device · Check for cache  
@@ -377,7 +377,7 @@ Even for the same import failure, the remaining memoryType\_ and cache differ.
 > v2 · video device · Keep existing method and cache  
 > v3 · video device · Only DMABUF method remains
 
-`start` of UVC returns immediately, without `releaseBuffers`, if the import fails. If applying control values or `streamOn` fails after a successful import, it calls `releaseBuffers` and returns the original error.
+If import fails, UVC's `start` returns immediately without `releaseBuffers`. If applying control values or `streamOn` fails after a successful import, it calls `releaseBuffers` and returns the original error.
 
 `releaseBuffers` deletes the cache and requests 0 buffers from the driver. It does not reset `memoryType_` to `MMAP`. UVC discards the error from this release request.
 
@@ -442,7 +442,7 @@ Registration with the `DMABUF` method passes only `fd` and does not pass `offset
 
 `dequeueBuffer` takes out a buffer that has finished processing, using a kernel call named `DQBUF`. If the index taken out is in the queue record, it returns the index to the cache and deletes the queue record.
 
-Next, it writes the Buffer's metadata. Metadata here is the information that holds the completion status `status`, sequence number `sequence`, time `timestamp`, and bytes used per plane `bytesused`. If V4L2 has set the error flag, the status is `FrameError`; otherwise, it is `FrameSuccess`. The sequence number and time are recorded as well.
+Next, it writes the buffer metadata: completion status `status`, sequence number `sequence`, time `timestamp`, and bytes used per plane `bytesused`. The status is `FrameError` if V4L2 has set the error flag, or `FrameSuccess` otherwise.
 
 The values that can be read differ depending on the state.
 
@@ -480,7 +480,7 @@ Request completion in UVC does not mean that the Buffer succeeded.
 
 ### Dequeue failures and unchecked buffer status in UVC
 
-If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
+If `DQBUF` fails or returns an index absent from the queue record, `dequeueBuffer` returns `nullptr` without emitting `bufferReady`. In both cases, it returns before `put` and deletion of the queue record, so `dequeueBuffer` leaves cache occupancy, `queuedBuffers_`, and `memoryType_` unchanged.
 
 UVC's `imageBufferReady` puts timestamp into the request's `SensorTimestamp` and completes the request without checking status.
 

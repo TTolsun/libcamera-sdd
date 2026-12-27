@@ -44,7 +44,7 @@ For a new board, rather than building everything from scratch, first check wheth
 
 libcamera manages the camera list with `CameraManager` and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
 
-For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 --capture=1.
+For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 `--capture=1`.
 
 If there is no suitable Handler or Sensor support, consider extending that part. The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
 
@@ -64,7 +64,7 @@ If there is no suitable Handler or Sensor support, consider extending that part.
 
 libcamera is an open source library for working with cameras on Linux, Android, and other platforms. It provides an API, a common interface through which programs request functionality. The kernel, the core of the operating system, controls the hardware through device-specific drivers.
 
-Inside libcamera, a pipeline handler takes care of the processing that differs for each kind of device. Below, it is called a handler for short. The step in which a handler finds the device it is responsible for and tries to set up a camera is called matching.
+In libcamera, a pipeline handler handles device-specific processing. Below, it is called a handler. The step in which it finds a device to manage and tries to set up a camera is called matching.
 
 `cam` is a command-line program that uses libcamera to query and test cameras. `cam` first starts the camera manager (`CameraManager`). The camera manager is the point of contact that finds devices and manages the camera list. `cam` gets the list as of the time of the query from this manager and prints it.
 
@@ -220,7 +220,7 @@ To check, run `cam -l`, which requests the camera list. If all is normal, number
 Available cameras:
 ```
 
-The example above is the list portion, without the log lines. A log is a record that a program leaves about what it is doing.
+The example above is the list portion, without the log lines.
 
 This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
 

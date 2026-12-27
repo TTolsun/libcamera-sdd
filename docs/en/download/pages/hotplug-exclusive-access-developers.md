@@ -362,7 +362,7 @@ A case where Manager returns `-EBUSY` to HAL. HAL passes it to its caller as `-E
 > v1 → v2 · Device open yields `-EBUSY`  
 > v2 · Manager · Return `-EBUSY`
 
-Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count useCount\_ is shared, and the lock is released on the final release.
+Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count `useCount_` is shared, and the lock is released on the final release.
 
 The exceptions and cautions are as follows.
 
@@ -433,7 +433,7 @@ The exceptions and cautions are as follows.
 
 While holding `mutex_`, the adapter waits for work on another Thread or calls the framework's callbacks. Because of this, there are risks of deadlock and reentrancy.
 
-The first risk is deadlock. Deadlock is a state in which two or more execution flows cannot proceed because each waits for the other's work to finish. Deadlock can occur in the following order.
+The first risk is deadlock, which can occur in the following sequence.
 
 1. The adapter's `open` acquires `mutex_`.
 2. `Camera::acquire` sends a blocking call (a call that waits until it finishes) to the `CameraManager` thread.

@@ -64,7 +64,7 @@ What the list contains are media devices. The central part of an operating syste
 
 A media device consists of components called entities. Some entities have a device node. A device node is an access point that the operating system provides so that an entity can be opened and used.
 
-The object in charge of the handling that differs for each device type is the pipeline handler, called the handler below. The object that creates a new handler is a factory.
+The pipeline handler, called the handler below, is the object responsible for device-specific processing. A factory creates new handlers.
 
 When the handler finds a device to take on, it creates a `Camera` object. The application uses the camera through this object.
 
@@ -103,7 +103,7 @@ However, using a static variable does not guarantee the registration order **bet
 
 ### Handler creation by registration and lookup
 
-How the manager later looks up the registered factories depends on the settings. The setting value that lists the names and order of the handlers to try is called the priority list below.
+How the manager later looks up registered factories depends on the settings. Below, the setting value listing the names and order of the handlers to try is called the priority list.
 
 If there is a priority list, factories are looked up by the names in the list. If there is no list, all factories are tried in registration order. The figure below shows only the path with a priority list.
 
@@ -341,7 +341,7 @@ The function in charge of locking is `MediaDevice::lock()`. This function places
 
 The lock is intended to prevent other libcamera processes from using the camera while it is in use. It is effective among participants that follow the same scheme.
 
-When the application calls `Camera::acquire()`, this function calls `PipelineHandler::acquire()`. The handler records in `useCount_` the number of times it is in use. After locking, it calls the `acquireDevice()` function, which does the per-camera preparation.
+When the application calls `Camera::acquire()`, that function calls `PipelineHandler::acquire()`. The handler records its use count in `useCount_`. After locking, it calls `acquireDevice()` to prepare the individual camera.
 
 ```
 If useCount_ is 0, lock all of the handler's devices
@@ -631,7 +631,7 @@ According to a source comment, this order is intended to ensure that all cameras
 > v4 → v5 · Claimed devices are cleaned up  
 > v5 · Handler · Return the claimed device
 
-The manager and application strongly reference the Camera, the Camera strongly references the handler, and the handler strongly references the claimed device. The handler references the Camera weakly. If the application retains its Camera reference, deletion and device return are delayed even after the manager stops.
+The manager and application strongly reference the Camera, the Camera strongly references the handler, and the handler strongly references the claimed device while weakly referencing the Camera. If the application retains its Camera reference, deletion and device return are delayed even after the manager stops.
 
 A camera that still has external references is not deleted even by this procedure.
 
