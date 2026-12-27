@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way. Customer developers can start from the feature they want to implement to find what the product provides by default and what they need to handle. New developers can follow the flow of a single Frame to learn why responsibilities are divided as they are.
 
 <details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 30 more</summary>
+<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 31 others</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
@@ -40,6 +40,7 @@ Using libcamera's public examples, this document explains how a camera is discov
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
+- **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
@@ -583,6 +584,7 @@ Customer developers should first check the boundary between default behavior and
 - [External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) — Connect external Buffers and decide Fence responsibilities and how to reclaim them after expiry.
 - [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
 - [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
+- [V4L2 App Connection](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) — Covers the call sites to check first, the normal sequence, release, and error checks when connecting an existing V4L2 application through libcamerify.
 
 ## Path following the flow of a single Frame
 
@@ -601,6 +603,7 @@ If you are new to the project, we recommend following a single Frame. Start with
 - [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) — Distinguish Request acceptance from completion and understand the order of completion notifications.
 - [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
 - [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) — Distinguish passing internal checks from Object validity after applying a configuration fails.
+- [Files and Pool State](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
 
 ## Source version and verification limits
 

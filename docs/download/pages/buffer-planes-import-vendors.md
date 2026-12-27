@@ -5,11 +5,12 @@
 화면 장치가 아직 읽고 있는 Buffer를 카메라에 다시 넘기려면 먼저 끝났다는 신호를 기다려야 합니다. 두 Buffer 가운데 한쪽 신호만 도착한 채 시간이 만료되면 Request는 취소되지만 Buffer마다 남는 Fence는 다릅니다.
 
 <details open>
-<summary>이 문서의 용어: Fence, Request, FrameBufferAllocator, Buffer 외 14개</summary>
+<summary>이 문서의 용어: Fence, Request, FrameBufferAllocator, fd 외 15개</summary>
 
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 File Descriptor로 감싼 Object입니다. Buffer에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **FrameBufferAllocator**: Application이 다른 곳에서 Buffer를 구하기 어려울 때 카메라를 통해 Buffer를 만들 수 있는 선택적 할당기입니다.
+- **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
 - **bufferCount**: Stream 하나에 사용할 Buffer의 수를 나타내는 설정 값입니다.

@@ -5,7 +5,7 @@
 완료된 Buffer를 다시 등록하려는데 이전 Fence가 남아 있어 addBuffer()가 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 지금 누가 소유하는지 알아야 안전하게 정리할 수 있습니다.
 
 <details open>
-<summary>이 문서의 용어: Fence, Request, FrameBuffer, EEXIST 외 6개</summary>
+<summary>이 문서의 용어: Fence, Request, FrameBuffer, EEXIST 외 7개</summary>
 
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 File Descriptor로 감싼 Object입니다. Buffer에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
@@ -13,6 +13,7 @@
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **File Descriptor**: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 Object입니다.

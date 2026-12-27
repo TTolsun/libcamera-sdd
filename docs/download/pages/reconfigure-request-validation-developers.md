@@ -23,7 +23,7 @@ A 설정으로 촬영한 뒤 B 설정을 적용하다 실패했는데, A의 Requ
 - **QBUF**: V4L2에서 Buffer를 Queue에 넣도록 요청하는 동작입니다. 호환 계층은 Buffer를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
 - **S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
 - **STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달되는 오류입니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 Buffer 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - **EXDEV**: 여기서는 Request를 만든 Camera와 Request를 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **ENOMEM**: 필요한 Memory나 Buffer를 확보하지 못했음을 나타내는 오류 코드입니다.
@@ -136,3 +136,5 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
 [직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#validity)
+
+[파일과 풀 상태](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

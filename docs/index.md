@@ -314,6 +314,7 @@ cam -l
 - [외부 Buffer와 Fence](buffer-planes-import-vendors.md) — 외부 Buffer를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](request-queue-completion-vendors.md) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](hotplug-exclusive-access-vendors.md) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
+- [V4L2 Application 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 Application을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
 
 ## 한 Frame의 흐름을 따라가는 경로 {#developer-path}
 
@@ -332,6 +333,7 @@ cam -l
 - [Request 제출과 완료](request-queue-completion-developers.md) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
 - [Request 취소와 재사용](request-cancel-reuse-developers.md) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
 - [재설정 실패](reconfigure-request-validation-developers.md) — 설정 적용이 실패한 뒤 내부 검사 통과와 Object 유효성을 구분합니다.
+- [파일과 풀 상태](v4l2-buffer-request-pool-developers.md) — 파일 Object, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
 
 ## 기준 버전과 확인 한계 {#document-basis}
 

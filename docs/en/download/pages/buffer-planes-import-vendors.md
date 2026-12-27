@@ -7,11 +7,12 @@ English translation · human review pending. Review states below refer to the Ko
 To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
 
 <details open>
-<summary>Terms in this document: Fence, Request, FrameBufferAllocator, Buffer, and 14 more</summary>
+<summary>Terms in this document: Fence, Request, FrameBufferAllocator, fd, and 15 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
 - **FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
+- **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **bufferCount**: A configuration value giving the number of buffers to use for one stream.

@@ -160,3 +160,5 @@ When changing the stop function, check notification order and emptying of both q
 UVC stop failure is not covered by success path testing, so keep it as an error injection case. Also check state and buffer release after start failure, but do not assume that a successful restart means automatic reset or resubmission of previous requests.
 
 [Queue check order and index return](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-queue-index) · [Fence retrieval and request reuse](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-release-reuse) · [UVC buffer registration and error propagation](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#uvc) · [Judging missed reclaim right after stop](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#stop)
+
+[Files and Pool State](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)

@@ -91,12 +91,15 @@
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.  
   관련 용어 · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   코드 · `FrameBuffer::Plane`
+- <a id="d1-term-dqbuf"></a>**DQBUF**: DQBUF는 처리가 끝난 영상 Buffer의 정보를 Application이 돌려받는 호출입니다.
 - <a id="d1-term-driver"></a>**Driver**: 운영체제에서 Hardware 장치를 제어하는 Software입니다. libcamera는 Driver에 Buffer를 요청하거나 등록해 영상 장치와 데이터를 주고받습니다.
+- <a id="d1-term-dup"></a>**dup**: dup은 이미 열린 대상을 함께 가리키는 새 fd를 만드는 호출입니다.
 - <a id="d1-term-dw100"></a>**DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 Hardware 장치의 모델 이름입니다.
 - <a id="d1-term-eacces"></a>**EACCES**: Camera::queueRequest는 카메라가 Running 상태가 아니면 Request를 Queue에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 -ENODEV를 반환합니다.  
   관련 용어 · [ENODEV](#d1-term-enodev) · [CameraRunning](#d1-term-camerarunning)  
   코드 · `Camera::queueRequest`
-- <a id="d1-term-ebusy"></a>**EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달되는 오류입니다.
+- <a id="d1-term-eagain"></a>**EAGAIN**: EAGAIN은 논블로킹으로 연 장치에서 DQBUF로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
+- <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 Buffer 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - <a id="d1-term-eexist"></a>**EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - <a id="d1-term-einval"></a>**EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - <a id="d1-term-enodev"></a>**ENODEV**: Camera::queueRequest에서 -ENODEV는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 Running 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.  
@@ -105,7 +108,10 @@
 - <a id="d1-term-enoent"></a>**ENOENT**: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 Buffer나 빈 Index가 없을 때 사용합니다.
 - <a id="d1-term-enolink"></a>**ENOLINK**: `MediaPipeline::init`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.
 - <a id="d1-term-enomem"></a>**ENOMEM**: 필요한 Memory나 Buffer를 확보하지 못했음을 나타내는 오류 코드입니다.
+- <a id="d1-term-enotty"></a>**ENOTTY**: ENOTTY는 호환 계층이 지원하지 않는 ioctl 요청을 받았을 때 반환하는 오류입니다.
+- <a id="d1-term-enuminput"></a>**ENUMINPUT**: 이 호환 계층에서 ENUMINPUT(VIDIOC_ENUMINPUT)은 Index 0인 입력 하나만 카메라 유형(V4L2_INPUT_TYPE_CAMERA)으로, QUERYCAP의 card 값을 이름으로 하여 알려 주며, 그 밖의 Index에는 EINVAL로 실패합니다.
 - <a id="d1-term-환경-변수"></a>**Environment Variable**: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
+- <a id="d1-term-error"></a>**ERROR**: ERROR Flag는 돌려받은 Buffer의 영상에 오류가 있어 정상 결과로 쓰면 안 된다는 표시입니다.
 - <a id="d1-term-eshutdown"></a>**ESHUTDOWN**: 정지 중인 대상에 작업을 요청했음을 나타내는 오류 코드입니다.
 - <a id="d1-term-eusers"></a>**EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 Process가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - <a id="d1-term-이벤트-루프"></a>**Event Loop**: Event Loop는 Thread에 도착한 Event와 Message를 반복해서 꺼내 처리합니다. Event Loop가 실행되지 않으면 그 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.  
@@ -116,11 +122,13 @@
   관련 용어 · [Request](#d1-term-request) · [EACCES](#d1-term-eacces)  
   코드 · `Camera::queueRequest`
 - <a id="d1-term-종료-코드"></a>**Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
+- <a id="d1-term-expbuf"></a>**EXPBUF**: EXPBUF는 영상 Buffer를 다른 처리부에 넘길 수 있도록 별도의 fd를 요청하는 호출입니다.
 - <a id="d1-term-export"></a>**Export**: 장치가 만든 Buffer를 다른 곳에서 쓸 수 있도록 DMA-BUF로 내보내는 작업입니다.
 - <a id="d1-term-external"></a>**EXTERNAL**: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
 - <a id="d1-term-facing"></a>**Facing**: 카메라가 기기의 앞면, 뒷면, 외장 중 어디에 있는 것으로 보고되는지 나타내는 값입니다.
 - <a id="d1-term-factory"></a>**Factory**: 필요한 Object를 만드는 역할을 맡은 Object입니다. libcamera에서는 등록된 Factory가 장치에 맞는 Pipeline Handler를 만드는 데 쓰입니다.
 - <a id="d1-term-factory-registration"></a>**Factory Registration**: 담당자를 만들 수 있도록 명단에 이름을 올리는 일입니다. 이름이 올라 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
+- <a id="d1-term-fd"></a>**fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - <a id="d1-term-fence"></a>**Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 File Descriptor로 감싼 Object입니다. Buffer에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. Buffer를 다시 등록할 때 남아 있는 Fence를 확인하세요.  
   관련 용어 · [ReuseBuffers](#d1-term-reusebuffers) · [FrameBuffer](#d1-term-framebuffer)  
   코드 · `Request::addBuffer`
@@ -187,6 +195,7 @@
 - <a id="d1-term-instance"></a>**Instance**: 어떤 프로그램이나 Object가 실제로 만들어져 동작하는 개별 단위입니다. 여러 libcamera Instance가 같은 장치에 접근하려 할 수 있어 장치 사용권을 확인합니다.
 - <a id="d1-term-interface"></a>**Interface**: 구성 요소들이 기능을 사용하거나 정보를 주고받는 방법을 정의한 경계입니다.
 - <a id="d1-term-내부-pipe"></a>**Internal Pipe**: RkISP1에서 영상 데이터가 Sensor부터 ISP까지 지나가는 장치와 Media Link의 묶음입니다. Pipeline Handler는 Sensor에 설정한 Format을 이 경로를 따라 ISP까지 전달합니다.
+- <a id="d1-term-ioctl"></a>**ioctl**: ioctl은 프로그램이 장치에 설정이나 제어 요청을 보낼 때 쓰는 호출입니다.
 - <a id="d1-term-ipa"></a>**IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 Module입니다. 영상 처리 Algorithm이 이 계산을 수행합니다.
 - <a id="d1-term-ipu3"></a>**IPU3**: Intel의 일부 프로세서 Platform에서 카메라 영상 신호를 처리하는 Hardware의 3세대 제품입니다.
 - <a id="d1-term-ipu6"></a>**IPU6**: Intel의 일부 프로세서 Platform에서 카메라 영상 신호를 처리하는 Hardware의 6세대 제품입니다.
@@ -198,6 +207,7 @@
 - <a id="d1-term-libcamera"></a>**libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - <a id="d1-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: libcamera의 로그 수준을 범주별로 지정하는 Environment Variable입니다. 범주와 수준을 지정하면 문제 조사에 필요한 상세 로그를 선택해 볼 수 있습니다.  
   관련 용어 · [Environment Variable](#d1-term-환경-변수) · [DEBUG](#d1-term-debug)
+- <a id="d1-term-libcamerify"></a>**libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 Application을 실행하는 스크립트입니다.
 - <a id="d1-term-library"></a>**Library**: 다른 프로그램이 사용할 수 있도록 기능을 모아 둔 Software입니다.
 - <a id="d1-term-line-length"></a>**Line Length**: Sensor가 한 줄을 처리하는 길이를 Pixel 단위로 나타낸 값이며, 출력 너비와 HBLANK의 합입니다.
 - <a id="d1-term-linux"></a>**Linux**: 컴퓨터의 장치와 자원을 관리하는 운영체제 Kernel입니다.
@@ -263,6 +273,9 @@
 - <a id="d1-term-프로세스"></a>**Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
 - <a id="d1-term-qbuf"></a>**QBUF**: V4L2에서 Buffer를 Queue에 넣도록 요청하는 동작입니다. 호환 계층은 Buffer를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.  
   관련 용어 · [V4L2](#d1-term-v4l2) · [STREAMON](#d1-term-streamon)
+- <a id="d1-term-querybuf"></a>**QUERYBUF**: QUERYBUF는 Buffer의 길이, 위치 값, 상태를 확인하는 호출입니다.
+- <a id="d1-term-querycap"></a>**QUERYCAP**: QUERYCAP은 장치의 Driver 이름과 지원 기능을 확인하는 호출입니다.
+- <a id="d1-term-queryctrl"></a>**QUERYCTRL**: QUERYCTRL(VIDIOC_QUERYCTRL)은 V4L2에서 Control 정보를 조회하는 ioctl이지만, 이 호환 계층의 지원 목록에는 없어 호환 계층이 연 카메라 fd에 호출하면 ENOTTY로 실패합니다.
 - <a id="d1-term-queue"></a>**Queue**: 나중에 처리할 항목을 모아 두는 대기열입니다. 예를 들어 Buffer를 장치의 Queue에 등록하면 장치가 이를 사용해 영상 데이터를 처리합니다.
 - <a id="d1-term-queueing"></a>**Queueing**: 항목을 나중에 처리할 수 있도록 Queue에 넣는 동작입니다.
 - <a id="d1-term-raw"></a>**RAW**: Sensor가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. Sensor에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
@@ -275,6 +288,7 @@
   코드 · `PipelineHandler`
 - <a id="d1-term-정규식"></a>**Regular Expression**: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
 - <a id="d1-term-release-release"></a>**Release (release)**: 획득한 사용권을 돌려주는 단계입니다.
+- <a id="d1-term-reqbufs"></a>**REQBUFS**: REQBUFS는 영상 Buffer를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
 - <a id="d1-term-request"></a>**Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.  
   관련 용어 · [Stream](#d1-term-stream) · [FrameBuffer](#d1-term-framebuffer) · [RequestComplete](#d1-term-requestcomplete) · [RequestCancelled](#d1-term-requestcancelled)  
   코드 · `Camera::queueRequest`
@@ -333,6 +347,7 @@
   관련 용어 · [Stream](#d1-term-stream) · [CameraConfiguration](#d1-term-cameraconfiguration)  
   코드 · `StreamConfiguration`
 - <a id="d1-term-streaming"></a>**Streaming**: 영상 같은 데이터를 연속해서 주고받는 동작입니다.
+- <a id="d1-term-streamoff"></a>**STREAMOFF**: STREAMOFF는 영상 Streaming을 멈춰 달라고 요청하는 호출입니다.
 - <a id="d1-term-streamon"></a>**STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.  
   관련 용어 · [QBUF](#d1-term-qbuf) · [Request](#d1-term-request)
 - <a id="d1-term-streamrole"></a>**StreamRole**: 미리보기, 녹화, 정지 영상, RAW처럼 원하는 용도를 알려 주는 값입니다.  
@@ -355,6 +370,7 @@
 - <a id="d1-term-unbind"></a>**unbind**: Kernel Driver와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
 - <a id="d1-term-uniquefd"></a>**UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 Object입니다.
 - <a id="d1-term-usb"></a>**USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
+- <a id="d1-term-userptr"></a>**USERPTR**: USERPTR은 Application이 마련한 Memory를 영상 Buffer로 쓰는 방식이며, 이 호환 계층은 지원하지 않습니다.
 - <a id="d1-term-uvc"></a>**UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - <a id="d1-term-v4l2"></a>**V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.  
   관련 용어 · [V4L2 Control](#d1-term-v4l2-control) · [Device Node](#d1-term-device-node)

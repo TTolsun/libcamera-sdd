@@ -96,3 +96,5 @@ stop Function을 바꿀 때는 장치 Request와 대기 Request를 함께 남긴
 UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남기시기 바랍니다. 시작 실패 뒤 상태와 Buffer 해제도 확인하되, 재시작 성공이 이전 Request의 자동 초기화나 재제출을 뜻한다고 가정하지 마세요.
 
 [Queue 검사 순서와 Index 반환](buffer-planes-import-developers.md#dev-queue-index) · [Fence 회수와 Request 재사용](fence-ownership-developers.md#dev-release-reuse) · [UVC Buffer 등록과 오류 전파](request-queue-completion-developers.md#uvc) · [중지 직후의 회수 누락 판정](request-queue-completion-vendors.md#stop)
+
+[파일과 풀 상태](v4l2-buffer-request-pool-developers.md)

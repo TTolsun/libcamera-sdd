@@ -25,7 +25,7 @@ After capturing with configuration A and then failing while applying configurati
 - **QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
 - **S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.
 - **STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
-- **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
+- **EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - **EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
@@ -178,3 +178,5 @@ First confirm the configure() return value and failure point, then identify whic
 When making changes, use the flow that builds Buffer and Request objects with stream() from the new configuration after a successful new configure(). For further background, continue with the explanations of revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.
 
 [Validation of added configurations and configure rechecks](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [Head request preparation and submission queues](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#resubmit-failure) · [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#validity)
+
+[Files and Pool State](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)

@@ -104,3 +104,5 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
 [직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [Request 재개를 허용하는 시점](request-queue-completion-vendors.md#validity)
+
+[파일과 풀 상태](v4l2-buffer-request-pool-developers.md)

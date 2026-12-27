@@ -13,6 +13,7 @@ libcamera는 CameraManager로 카메라 목록을 관리하고, 장치 종류별
 - [외부 Buffer와 Fence](buffer-planes-import-vendors.md) — 외부 Buffer를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](request-queue-completion-vendors.md) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](hotplug-exclusive-access-vendors.md) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
+- [V4L2 Application 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 Application을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
 
 [카메라 발견](first-camera-check-developers.md)
 

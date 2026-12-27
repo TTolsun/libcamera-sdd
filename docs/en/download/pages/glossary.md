@@ -93,12 +93,15 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
   Related · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   Code · `FrameBuffer::Plane`
+- <a id="d1-term-dqbuf"></a>**DQBUF**: DQBUF is the call an app uses to get back information about a finished video buffer.
 - <a id="d1-term-driver"></a>**Driver**: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with drivers to exchange data with video devices.
+- <a id="d1-term-dup"></a>**dup**: dup is a call that creates a new fd referring to the same already open item.
 - <a id="d1-term-dw100"></a>**DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
 - <a id="d1-term-eacces"></a>**EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.  
   Related · [ENODEV](#d1-term-enodev) · [CameraRunning](#d1-term-camerarunning)  
   Code · `Camera::queueRequest`
-- <a id="d1-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
+- <a id="d1-term-eagain"></a>**EAGAIN**: EAGAIN is an error that DQBUF can return on a nonblocking device when no frame is ready yet.
+- <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - <a id="d1-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d1-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - <a id="d1-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
@@ -107,7 +110,10 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-enoent"></a>**ENOENT**: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free index.
 - <a id="d1-term-enolink"></a>**ENOLINK**: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.
 - <a id="d1-term-enomem"></a>**ENOMEM**: An error code indicating that the required memory or buffers could not be obtained.
+- <a id="d1-term-enotty"></a>**ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.
+- <a id="d1-term-enuminput"></a>**ENUMINPUT**: In this compatibility layer, ENUMINPUT (VIDIOC_ENUMINPUT) reports only one input, at index 0, with the camera type (V4L2_INPUT_TYPE_CAMERA) and the QUERYCAP card value as its name, and fails with EINVAL for any other index.
 - <a id="d1-term-환경-변수"></a>**Environment Variable**: A setting passed to a program as a name and a value when the program is run.
+- <a id="d1-term-error"></a>**ERROR**: The ERROR flag marks a returned buffer whose frame has an error and should not be used as a good result.
 - <a id="d1-term-eshutdown"></a>**ESHUTDOWN**: An error code indicating that an operation was requested on a target that is stopping.
 - <a id="d1-term-eusers"></a>**EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - <a id="d1-term-이벤트-루프"></a>**Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.  
@@ -118,11 +124,13 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Related · [Request](#d1-term-request) · [EACCES](#d1-term-eacces)  
   Code · `Camera::queueRequest`
 - <a id="d1-term-종료-코드"></a>**Exit Code**: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
+- <a id="d1-term-expbuf"></a>**EXPBUF**: EXPBUF is a call that asks for a separate fd so a video buffer can be shared with another component.
 - <a id="d1-term-export"></a>**Export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - <a id="d1-term-external"></a>**EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d1-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - <a id="d1-term-factory"></a>**Factory**: An object responsible for creating other objects. In libcamera, registered factories are used to create Pipeline Handlers for devices.
 - <a id="d1-term-factory-registration"></a>**Factory Registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
+- <a id="d1-term-fd"></a>**fd**: An fd is a number a program uses to refer to an open file or device.
 - <a id="d1-term-fence"></a>**Fence**: A Fence is an Object that wraps a File Descriptor carrying a signal that earlier work has finished. Request::addBuffer() can return -EEXIST when a Fence is already present, so check for one before registering the Buffer again.  
   Related · [ReuseBuffers](#d1-term-reusebuffers) · [FrameBuffer](#d1-term-framebuffer)  
   Code · `Request::addBuffer`
@@ -189,6 +197,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-instance"></a>**Instance**: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access the same device, so device access rights are checked.
 - <a id="d1-term-interface"></a>**Interface**: A defined boundary through which components use functions or exchange information.
 - <a id="d1-term-내부-pipe"></a>**Internal Pipe**: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates the Format set on the Sensor along this path to the ISP.
+- <a id="d1-term-ioctl"></a>**ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
 - <a id="d1-term-ipa"></a>**IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - <a id="d1-term-ipu3"></a>**IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d1-term-ipu6"></a>**IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -200,6 +209,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-libcamera"></a>**libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - <a id="d1-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select detailed Logs for troubleshooting.  
   Related · [Environment Variable](#d1-term-환경-변수) · [DEBUG](#d1-term-debug)
+- <a id="d1-term-libcamerify"></a>**libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
 - <a id="d1-term-library"></a>**Library**: Software that provides reusable functionality to other programs.
 - <a id="d1-term-line-length"></a>**Line Length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - <a id="d1-term-linux"></a>**Linux**: An operating system kernel that manages a computer's devices and resources.
@@ -265,6 +275,9 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-프로세스"></a>**Process**: A single running program. If you run the same program twice, there are also two processes.
 - <a id="d1-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.  
   Related · [V4L2](#d1-term-v4l2) · [STREAMON](#d1-term-streamon)
+- <a id="d1-term-querybuf"></a>**QUERYBUF**: QUERYBUF is a call that reports a buffer's length, offset, and state.
+- <a id="d1-term-querycap"></a>**QUERYCAP**: QUERYCAP is a call that reports a device's driver name and capabilities.
+- <a id="d1-term-queryctrl"></a>**QUERYCTRL**: QUERYCTRL (VIDIOC_QUERYCTRL) is the V4L2 ioctl for querying control information, but it is not on this compatibility layer's supported list, so calling it on a camera fd opened through the layer fails with ENOTTY.
 - <a id="d1-term-queue"></a>**Queue**: A collection of items waiting to be processed. For example, a buffer queued to a device can be used to process image data.
 - <a id="d1-term-queueing"></a>**Queueing**: The act of placing an item in a queue for processing.
 - <a id="d1-term-raw"></a>**RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
@@ -277,6 +290,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Code · `PipelineHandler`
 - <a id="d1-term-정규식"></a>**Regular Expression**: A notation that uses symbols to describe the shape of the strings you want to find.
 - <a id="d1-term-release-release"></a>**Release (release)**: The stage in which the acquired right of use is handed back.
+- <a id="d1-term-reqbufs"></a>**REQBUFS**: REQBUFS is a call that requests video buffers, or asks to release them when the count is zero.
 - <a id="d1-term-request"></a>**Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.  
   Related · [Stream](#d1-term-stream) · [FrameBuffer](#d1-term-framebuffer) · [RequestComplete](#d1-term-requestcomplete) · [RequestCancelled](#d1-term-requestcancelled)  
   Code · `Camera::queueRequest`
@@ -335,6 +349,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Related · [Stream](#d1-term-stream) · [CameraConfiguration](#d1-term-cameraconfiguration)  
   Code · `StreamConfiguration`
 - <a id="d1-term-streaming"></a>**Streaming**: The continuous transfer of data, such as video.
+- <a id="d1-term-streamoff"></a>**STREAMOFF**: STREAMOFF is a call that asks video streaming to stop.
 - <a id="d1-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.  
   Related · [QBUF](#d1-term-qbuf) · [Request](#d1-term-request)
 - <a id="d1-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.  
@@ -357,6 +372,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-unbind"></a>**unbind**: Disconnecting a device from its Kernel driver. The Hotplug test uses this operation instead of physically unplugging the camera.
 - <a id="d1-term-uniquefd"></a>**UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - <a id="d1-term-usb"></a>**USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
+- <a id="d1-term-userptr"></a>**USERPTR**: USERPTR is a method that uses app-provided memory for video buffers, and this compatibility layer does not support it.
 - <a id="d1-term-uvc"></a>**UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - <a id="d1-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.  
   Related · [V4L2 Control](#d1-term-v4l2-control) · [Device Node](#d1-term-device-node)

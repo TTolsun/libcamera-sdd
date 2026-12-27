@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 When you try to add a completed Buffer again, addBuffer() may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
 
 <details open>
-<summary>Terms in this document: Fence, Request, FrameBuffer, EEXIST, and 6 more</summary>
+<summary>Terms in this document: Fence, Request, FrameBuffer, EEXIST, and 7 more</summary>
 
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.
@@ -15,6 +15,7 @@ When you try to add a completed Buffer again, addBuffer() may reject it because 
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **fd**: An fd is a number a program uses to refer to an open file or device.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
 - **UniqueFD**: An object that solely owns one fd and closes it when destroyed.

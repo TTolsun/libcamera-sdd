@@ -8,6 +8,7 @@
   "buffer-planes-import-vendors.html",
   "request-queue-completion-vendors.html",
   "hotplug-exclusive-access-vendors.html",
+  "v4l2-buffer-request-pool-vendors.html",
   "first-camera-check-developers.html",
   "pipeline-factory-handler-lifetime-developers.html",
   "hotplug-exclusive-access-developers.html",
@@ -18,5 +19,6 @@
   "fence-ownership-developers.html",
   "request-queue-completion-developers.html",
   "request-cancel-reuse-developers.html",
-  "reconfigure-request-validation-developers.html"
+  "reconfigure-request-validation-developers.html",
+  "v4l2-buffer-request-pool-developers.html"
 ]
