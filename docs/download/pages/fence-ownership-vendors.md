@@ -2,17 +2,17 @@
 
 검토용 문서
 
-화면 장치가 아직 읽는 영상 Buffer를 카메라에 다시 넘겨야 하는 상황을 생각해 보세요. Fence는 앞선 작업이 끝났다는 준비 신호를 전달해 두 장치의 Buffer 사용을 맞춥니다.
+화면 장치가 아직 읽고 있는 영상 Buffer를 카메라에 다시 넘겨야 할 때가 있습니다. Fence는 앞선 작업이 끝났다는 준비 신호를 전달해 두 장치가 Buffer를 사용하는 시점을 맞춥니다.
 
 <details open>
 <summary>이 문서의 용어: Buffer, FrameBuffer, File Descriptor, libcamera 외 4개</summary>
 
-- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **FrameBuffer**: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **FrameBuffer**: FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **File Descriptor**: File Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **std::move**: Object를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
-- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 
@@ -20,9 +20,9 @@
 
 </details>
 
-두 Buffer에 각각 유효한 Fence가 붙은 Request를 가정해 보세요. 두 신호가 모두 처리되는 경우와 하나만 처리된 뒤 대기 시간이 만료되는 경우에는 완료 후 Buffer별 Fence 회수 결과가 다릅니다. 후자의 경우 Request가 취소되어도 신호가 처리된 Buffer의 회수 결과는 null이므로, Buffer 하나만 확인하면 다른 Buffer에 남은 Fence의 처리 책임을 놓칠 수 있습니다.
+두 Buffer에 각각 유효한 Fence가 붙은 Request를 생각해 보세요. 두 신호가 모두 처리된 경우와 하나만 처리된 뒤 대기 시간이 만료된 경우에는 완료 후 각 Buffer에서 Fence를 회수한 결과가 다릅니다. 후자의 경우 Request가 취소되어도 신호가 처리된 Buffer의 회수 결과는 null입니다. 따라서 Buffer 하나만 확인하면 다른 Buffer에 남은 Fence를 처리할 책임을 놓칠 수 있습니다.
 
-**두 Buffer 중 A만 신호된 채 시간이 만료되면 Fence는 어떻게 되나요?**
+**두 Buffer 중 A의 신호만 처리된 채 시간이 만료되면 Fence는 어떻게 되나요?**
 
 [설정과 Request Object의 참조와 수명 · FrameBuffer](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [두 Buffer의 서로 다른 Fence 상태](#d1-fig-vendor-partial-signal)
 
@@ -65,7 +65,7 @@ Request는 촬영에 사용할 Buffer와 Control 값을 담아 카메라에 넣�
 
 모든 신호가 도착하는 상황을 시험하면, Request가 완료되고 `releaseFence()`가 null을 반환하는 결과를 기대합니다.
 
-다만 Buffer 하나가 null을 반환했다는 것만으로 모든 신호가 도착했다고 판단해서는 안 됩니다. 일부 신호만 도착해 Request가 취소된 경우에도 신호를 받은 Buffer는 null을 반환합니다.
+다만 Buffer 하나에서 null이 반환되었다는 것만으로 모든 신호가 도착했다고 판단해서는 안 됩니다. 일부 신호만 도착해 Request가 취소된 경우에도 신호를 받은 Buffer에서는 null이 반환됩니다.
 
 ### 등록 실패나 무효 Fence의 호출자 잔류
 
@@ -95,7 +95,7 @@ Application을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 
 
 ### 이동되지 않은 임시 Fence의 파괴
 
-임시 Fence는 이름 있는 Variable에 담지 않고 호출 자리에서 바로 만든 Fence입니다. 임시 Fence가 이동하지 않으면 그 호출 문장이 끝날 때 파괴되고, 유효한 fd였다면 함께 닫힙니다.
+임시 Fence는 이름 있는 Variable에 담지 않고 호출 자리에서 바로 만든 Fence입니다. 임시 Fence가 이동하지 않으면 그 호출 문장이 끝날 때 파괴되고, Fence가 가진 fd가 유효했다면 함께 닫힙니다.
 
 호출자는 그 Fence를 다시 얻을 수 없습니다.
 
@@ -158,13 +158,13 @@ flowchart TB
 
 완료 Callback은 Request를 넣은 순서를 따릅니다. 따라서 만료 시점보다 늦게 올 수 있습니다.
 
-Library는 Fence의 fd에서 읽을 수 있다는 알림이 생겼는지로 신호를 판단합니다. Fence의 오류 상태를 따로 조회하는 처리는 없습니다.
+Library는 Fence의 fd를 읽을 수 있다는 알림이 생겼는지를 보고 신호를 판단합니다. Fence의 오류 상태를 따로 조회하는 처리는 없습니다.
 
 신호를 만드는 쪽은 제한 시간 안에 신호가 도착하도록 책임져야 합니다.
 
 ## 일부 신호와 만료의 관측 결과
 
-일부 신호만 도착했을 때 Request와 Buffer가 끝나는 상태를 설명합니다.
+일부 신호만 도착했을 때 Request와 Buffer가 어떤 상태로 완료되는지 설명합니다.
 
 Stream 두 개의 Buffer A와 B에 각각 Fence를 붙인 Request를 예로 듭니다. A의 신호는 `300ms` 안에 도착하고 B의 신호는 도착하지 않는 경우입니다.
 
@@ -182,7 +182,7 @@ Stream 두 개의 Buffer A와 B에 각각 Fence를 붙인 Request를 예로 듭�
 
 두 Buffer는 함께 취소되지만 남은 Fence는 다릅니다.
 
-A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호가 알림으로 처리되어 Fence가 해제된 뒤에도 B가 기다리는 상태에서 준비 타이머 300ms가 만료되면 두 Buffer가 함께 취소됩니다. Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.
+A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호를 알림으로 처리해 Fence가 해제된 뒤에도 B가 기다리고 있다면, 준비 타이머 300ms가 만료될 때 두 Buffer가 함께 취소됩니다. Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.
 
 ```mermaid
 flowchart TB
@@ -201,7 +201,7 @@ Fence 신호는 Buffer 완료가 아닙니다. 신호는 장치에 제출할 준
 
 Library는 Buffer 하나의 처리가 끝나면 Buffer 완료 알림을 보냅니다. 이 알림이 먼저 올 때에는 Request가 아직 처리 중 상태인 `RequestPending`일 수 있습니다.
 
-따라서 Fence 회수는 Request 완료 Callback 뒤에 하는 것으로 정합니다.
+따라서 Request 완료 Callback이 호출된 뒤 Fence를 회수하기로 정합니다.
 
 ### 카메라 정지 취소 시의 미신호 Fence 잔류
 
@@ -254,9 +254,9 @@ flowchart TB
 
 ### Fence 사용 Request의 재사용 조건
 
-`reuse()`는 Request를 새로 만들지 않고 다시 쓸 수 있게 초기화하는 Function입니다. Fence를 쓰는 Request는 Buffer를 비우는 기본 `reuse()`를 사용하거나 Request를 새로 만듭니다.
+`reuse()`는 Request를 새로 만들지 않고 다시 쓸 수 있게 초기화합니다. Fence를 쓰는 Request는 Buffer를 비우는 기본 `reuse()`를 사용하거나 Request를 새로 만듭니다.
 
-`ReuseBuffers`는 앞서 넣은 Buffer를 유지한 채 Request를 다시 쓰게 하는 선택값입니다. 이 방식은 Fence 검사를 거치지 않으므로 사용하지 않는 것으로 계약합니다.
+`ReuseBuffers`는 앞서 넣은 Buffer를 유지한 채 Request를 다시 쓰는 선택값입니다. 이 방식은 Fence 검사를 거치지 않으므로 사용하지 않기로 약속합니다.
 
 ## 연동 시험의 관찰 항목
 

@@ -2,13 +2,13 @@
 
 검토용 문서
 
-외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록의 등록 상태와 Callback 유무에 따라 같은 분리도 서로 다른 결과로 이어집니다.
+외장 카메라가 분리되면 libcamera는 카메라를 목록에서 제거하고 Android Adapter에 제거를 알립니다. Adapter 목록에 카메라가 등록돼 있는지, Callback이 있는지에 따라 같은 분리도 서로 다른 결과로 이어집니다.
 
 <details open>
 <summary>이 문서의 용어: libcamera, CameraManager, HAL, Android Framework 외 13개</summary>
 
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
-- **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
+- **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
 - **Android Framework**: Android에서 Application과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
@@ -19,7 +19,7 @@
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
-- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
+- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달되는 오류입니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 Process가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - **unbind**: Kernel Driver와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
 - **bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
@@ -29,7 +29,7 @@
 
 </details>
 
-CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바로 반환하지만, 등록된 외장 카메라가 있고 Callback이 없으면 null Pointer를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 반면 CameraManager::Private::removeCamera가 목록에서 지워도 Application의 Camera 참조는 남을 수 있으므로, 목록 제거만 보고 Object 수명이 끝났다고 판단하면 안 됩니다.
+CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바로 반환합니다. 등록된 외장 카메라가 있고 Callback이 없으면 null Pointer를 검사하지 않고 역참조하므로 정의되지 않은 동작이 발생합니다. 한편 CameraManager::Private::removeCamera가 카메라를 목록에서 지워도 Application의 Camera 참조는 남을 수 있습니다. 따라서 목록에서 제거됐다는 사실만으로 Object의 수명이 끝났다고 판단하면 안 됩니다.
 
 **Callback 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
 
@@ -43,7 +43,7 @@ Android Framework와 libcamera 사이의 Adapter에서 어떤 Object가 목록�
 
 libcamera에서 카메라 목록을 관리하는 Object는 `CameraManager`입니다. 이 Object는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
-카메라 한 대는 `Camera` Object로 나타냅니다. 장치 종류마다 다른 처리는 Pipeline Handler라는 담당 Object가 맡습니다.
+카메라 한 대는 `Camera` Object 하나로 나타냅니다. 장치 종류마다 다른 처리는 Pipeline Handler라는 담당 Object가 맡습니다.
 
 Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` Object로 감싸서 보관합니다.
 
@@ -79,9 +79,9 @@ Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `P
 
 1. 먼저 `CameraManager` 쪽의 `addCamera` Function이 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
 2. 이 Function은 목록의 잠금을 푼 뒤 `cameraAdded` Signal을 보냅니다.
-3. `CameraHalManager`가 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
+3. `CameraHalManager`가 카메라를 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
 4. 이어서 이 Object의 `initialize` Function을 호출해 카메라 정보를 준비합니다.
-5. 성공하면 Adapter의 목록 `cameras_`에 넣고, Callback이 있으면 `PRESENT`를 보냅니다.
+5. 초기화에 성공하면 Adapter의 목록 `cameras_`에 카메라를 넣고, Callback이 있으면 `PRESENT`를 보냅니다.
 
 ```
 목록에 추가: ID 문자열의 중복 검사
@@ -112,7 +112,7 @@ flowchart TB
 
 예외와 주의점은 다음과 같습니다.
 
-- 이 시점의 알림에는 ID 번호에 대한 조건이 없습니다. 따라서 Callback 등록 뒤에 추가되는 내장 카메라도 `PRESENT`를 받습니다.
+- 이 시점의 알림에는 ID 번호에 대한 조건이 없습니다. 따라서 Callback을 등록한 뒤 내장 카메라가 추가되어도 `PRESENT` 알림이 전달됩니다.
 - Callback이 없으면 카메라는 목록에 남고 알림만 나가지 않습니다.
 - 초기화에 실패하면 목록 등록과 알림이 모두 없습니다.
 
@@ -171,7 +171,7 @@ Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 
 ## Callback 등록 시 외장 카메라 재알림
 
-`setCallbacks`는 Framework가 Callback을 Adapter에 등록할 때 호출하는 Function입니다. 이 Function은 Callback을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 것에만 `PRESENT`를 다시 보냅니다.
+`setCallbacks`는 Framework가 Callback을 Adapter에 등록할 때 호출하는 Function입니다. 이 Function은 Callback을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
 
 목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 Adapter의 목록에 접근하는 Function들이 함께 쓰는 잠금입니다.
 
@@ -213,7 +213,7 @@ flowchart TB
 
 `acquire`는 카메라의 사용권을 얻는 Function이고, `release`는 사용권을 돌려주는 Function입니다. Adapter는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
 
-등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계는 Stream(영상 출력) 구성과 정적 Metadata를 만든 뒤 사용권을 반환합니다. 정적 Metadata는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
+등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계에서는 Stream(영상 출력) 구성과 정적 Metadata를 만든 뒤 사용권을 반환합니다. 정적 Metadata는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
 실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object이며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
 
@@ -253,7 +253,7 @@ flowchart TB
 
 열기에 실패하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 원인이 합쳐지거나 버려집니다.
 
-열기 진입점은 Android의 열기 요청을 처음 받는 Function입니다. 이 Function은 Adapter의 `CameraHalManager::open`을 거쳐 `CameraDevice::open`과 `Camera::acquire`로 내려갑니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
+열기 진입점은 Android의 열기 요청을 처음 받는 Function입니다. 이 Function은 Adapter의 `CameraHalManager::open`을 호출하고, 이어서 `CameraDevice::open`과 `Camera::acquire`가 호출됩니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
 
 `-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 Handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
 
@@ -281,11 +281,11 @@ flowchart TB
   v1 -->|"장치 열기 결과가 -EBUSY"| v2
 ```
 
-같은 잠금 방식을 따르는 다른 libcamera Process는 공유 장치를 획득하지 못할 수 있습니다. 같은 Process에서는 획득 횟수 useCount\_를 공유하고 마지막 release에서 잠금을 풉니다.
+같은 잠금 방식을 따르는 다른 libcamera Process는 공유 장치를 획득하지 못할 수 있습니다. 같은 Process에서는 획득 횟수를 나타내는 useCount\_를 공유하고 마지막 release에서 잠금을 풉니다.
 
 예외와 주의점은 다음과 같습니다.
 
-- 로그에 "다른 Process가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. 이 Function은 Handler가 획득에 필요한 자원을 준비하는 Function입니다.
+- 로그에 "다른 Process가 사용 중"이라고 남아도 실제 원인은 `acquireDevice` 실패일 수 있습니다. Handler는 이 Function에서 획득에 필요한 자원을 준비합니다.
 - 열기에 실패하면 결과를 돌려줄 `*device`에 값을 쓰지 않으며, 알림 철회나 재시도는 없습니다.
 - 초기화 Function `hal_init`은 초기화 반환값을 버리고 항상 0을 반환합니다. 설정 오류와 시작 실패는 로그로 확인해야 합니다.
 - 열기 진입점은 문자열을 숫자로 바꾸는 `atoi`의 결과를 검사하지 않습니다. 따라서 숫자가 아닌 이름이 0으로 해석될 수 있습니다.
@@ -310,7 +310,7 @@ CameraDevice 삭제
 
 ### <a id="d1-fig-dev-removal-branches"></a>등록 여부·분류·Callback에 따른 제거 결과
 
-삭제 전에 열림이나 실행 여부를 검사하지 않습니다.
+삭제하기 전에 열려 있는지 또는 실행 중인지 검사하지 않습니다.
 
 CameraHalManager 목록에 등록된 외장 카메라라면 Callback이 없을 때 null Pointer를 역참조합니다. 목록에 없으면 바로 반환합니다.
 
@@ -334,7 +334,7 @@ flowchart TB
 - 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. Framework에 넘긴 장치 Struct와 그 `priv` Pointer가 삭제된 Object를 가리킬 위험이 있습니다.
 - Adapter의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 Object를 사용하기 전에도 제거가 끼어들 수 있습니다.
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
-- 대기 중인 Request(영상 촬영 작업)의 처리는 남은 과제로 표시되어 있습니다.
+- 대기 중인 Request(영상 촬영 작업)를 처리하는 일은 남은 과제로 표시되어 있습니다.
 
 ## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험
 

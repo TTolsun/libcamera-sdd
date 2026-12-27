@@ -2,7 +2,7 @@
 
 카메라 시험에서 목록을 요청했는데 아무 장치도 보이지 않을 수 있습니다. 이때 도입을 중단하기 전에 무엇이 확인되었고 무엇이 아직 남았는지 나누어 보겠습니다.
 
-같은 장치에서 목록에 항목이 없을 때와 항목은 있지만 획득이 실패할 때는 다음 시험이 달라집니다. 전자는 장치와 Handler의 준비 조건부터 확인하고, 후자는 선택한 카메라의 획득 실패 Message를 보존해야 합니다. 목록 표시는 사용권 획득까지 보장하지 않기 때문입니다.
+같은 장치라도 목록에 항목이 없을 때와 항목은 있지만 획득에 실패할 때는 다음 시험이 달라집니다. 목록이 비어 있다면 장치와 Handler의 준비 조건부터 확인합니다. 항목은 있지만 획득에 실패했다면 선택한 카메라의 획득 실패 Message를 보존해야 합니다. 목록에 표시되더라도 사용권 획득까지 보장하지 않기 때문입니다.
 
 **cam -l에서 빈 목록이 나오면 미지원 장치일까요?**
 
@@ -87,7 +87,7 @@ Dedicated Handler는 특정 Hardware Platform을 위해 따로 만든 Handler입
 
 도입 후보 장치의 이름이 표에 보이지 않더라도 곧바로 제외하지 않습니다. 이런 장치는 추가 확인이 필요한 대상으로 분류합니다.
 
-지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드를 실행 파일과 Library로 만드는 과정이나 그 결과물입니다.
+지원 여부를 확정하려면 다음 조건을 함께 확인해야 합니다. 빌드는 소스 코드로 실행 파일과 Library를 만드는 과정이나 그 결과물입니다.
 
 1. 대상 장치와 Kernel Driver가 시스템에 있는지 확인합니다.
 2. 사용하는 빌드에 해당 Handler가 포함되어 있는지 확인합니다.
@@ -144,7 +144,7 @@ flowchart TB
 
 ### Capture Frame의 완료 줄 {#first-success-boundaries-part-2}
 
-Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request는 영상을 담을 Memory인 Buffer와 설정 값을 담습니다.
+Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 Memory인 Buffer와 설정 값을 넣습니다.
 
 3단계에서는 `cam -c 1 --capture=1`을 실행하고 완료 줄이 나오는지 확인합니다. 완료 줄은 다음 형태입니다.
 
@@ -156,7 +156,7 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 
 `cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 Frame 완료로 세지 않습니다.
 
-세션 구성에 성공해도 Capture 시작이 실패할 수 있습니다. Capture를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
+세션 구성에 성공해도 Capture를 시작하지 못할 수 있습니다. Capture를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
 
 ### 완료 줄과 실패 Message의 증명 한계 {#first-success-boundaries-part-3}
 
@@ -164,7 +164,7 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 
 `Failed to create camera session`만으로는 선택, 획득, 설정 중 어느 단계가 실패했는지 알 수 없습니다. 따라서 전체 출력에서 앞뒤의 원인 Message를 함께 확인해야 합니다.
 
-실행 순서로는 원인 Message가 먼저입니다. 다만 `cam`은 Message를 `cerr`와 `cout`이라는 두 출력 통로로 내보냅니다. 두 통로를 합쳐 수집하면 순서가 바뀌어 보일 수 있습니다.
+실행할 때는 원인 Message가 먼저 나옵니다. 다만 `cam`은 Message를 `cerr`와 `cout`이라는 두 출력 통로로 내보냅니다. 두 통로를 합쳐 수집하면 순서가 바뀌어 보일 수 있습니다.
 
 ## 관찰 출력별 후속 조치 {#observation-next-action}
 
@@ -176,7 +176,7 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 ```
 
-아래 표는 왼쪽 열에서 관찰한 내용을 찾고, 오른쪽 열의 행동을 따르는 방식으로 읽습니다. 표에 나오는 Process는 실행 중인 프로그램 하나입니다. Ctrl-C는 실행 중인 `cam`을 중단할 때 누르는 키입니다.
+아래 표의 왼쪽 열에서 관찰한 내용을 찾은 뒤 오른쪽 열의 안내를 따라 확인합니다. 표에 나오는 Process는 실행 중인 프로그램 하나입니다. Ctrl-C는 실행 중인 `cam`을 중단할 때 누르는 키입니다.
 
 | 관찰한 내용 | 다음 행동 |
 |---|---|
@@ -190,7 +190,7 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 | `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, Capture 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
 | `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 Message를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 Message를 포함한 전체 출력을 보존합니다. |
 | `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "Frame 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
-| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개의 완료로 기록합니다. 취소된 Request는 Frame 완료로 세지 않습니다. |
+| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개가 완료된 것으로 기록합니다. 취소된 Request는 Frame 완료로 세지 않습니다. |
 
 지원을 문의할 때에는 다음 자료를 함께 전달합니다.
 

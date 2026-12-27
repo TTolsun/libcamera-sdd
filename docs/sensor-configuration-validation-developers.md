@@ -2,7 +2,7 @@
 
 Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌려준 Format이 다를 수 있습니다. 선택 Function의 결과와 실제 장치에 적용된 값을 나누어 추적하면 차이가 생긴 지점을 찾을 수 있습니다.
 
-CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고르지만 CameraSensorRaw::applyConfiguration은 요청한 Bit Depth에 맞는 Format 중 폭과 높이가 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 현재 crop과 subsampling을 크기 계산에서 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
+CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고릅니다. 하지만 CameraSensorRaw::applyConfiguration은 요청한 Bit Depth에 맞는 Format 중 폭과 높이가 요청과 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 크기를 계산할 때 현재 crop과 subsampling을 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
 
 **Sensor Format 후보가 없거나 Flip을 지원하지 않으면 어떻게 되나요?**
 
@@ -77,7 +77,7 @@ flowchart TB
 
 ### 여백과 Pixel Rate에 따른 Frame 시간 {#developer-sensor-mode-model-part-2}
 
-Frame 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 출력 높이에 수직 여백 VBLANK를 더한 Frame 길이를 곱한 뒤 초당 Pixel 수인 Pixel Rate로 나눕니다. 예를 들어 HBLANK가 280, VBLANK가 45이고 Pixel Rate가 초당 148,500,000 Pixel이라면 2200에 1125를 곱해 나눈 결과는 약 16.67ms입니다.
+Frame 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 출력 높이에 수직 여백 VBLANK를 더한 Frame 길이를 곱한 뒤, 그 결과를 초당 Pixel 수인 Pixel Rate로 나누어 구합니다. 예를 들어 HBLANK가 280, VBLANK가 45이고 Pixel Rate가 초당 148,500,000 Pixel이라면 2200에 1125를 곱해 나눈 결과는 약 16.67ms입니다.
 
 ### 개념 모델과 현재 구현의 적용 범위 차이 {#developer-sensor-mode-model-part-3}
 
@@ -85,7 +85,7 @@ Frame 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 �
 
 개념 모델과 현재 구현은 같지 않습니다. `SensorConfiguration`에는 `analogCrop`, `binning`, `skipping` 필드가 있습니다. 그러나 Sensor에 설정을 적용하는 `applyConfiguration`은 이 값들을 Sensor에 설정하지 않습니다.
 
-다음에는 원하는 Mode의 Bit Depth와 출력 크기를 적어 두시기 바랍니다. 그 조합이 Sensor가 알려 주는 Format 목록에 있는지 확인하시기 바랍니다.
+다음에는 원하는 Mode의 Bit Depth와 출력 크기를 적어 두세요. 그 조합이 Sensor가 알려 주는 Format 목록에 있는지 확인하세요.
 
 ## SensorConfiguration의 Sensor 적용 동작 {#developer-sensor-apply-configuration}
 
@@ -106,7 +106,7 @@ Sensor를 구현한 Class는 `CameraSensorRaw`와 `CameraSensorLegacy` 두 가�
 
 1. `isValid`를 확인합니다.
 2. `bitDepth`가 같은 Bayer Media Bus Code만 남깁니다. Media Bus Code는 Hardware 블록 사이의 데이터 Format을 나타내는 값이고, Bayer는 Sensor의 빨강, 초록, 파랑 Pixel 배열을 뜻합니다.
-3. 남은 code에서 `outputSize`와 너비, 높이가 정확히 같은 크기를 찾습니다.
+3. 남은 code에서 너비와 높이가 `outputSize`와 정확히 같은 크기를 찾습니다.
 4. `setFormat`으로 Flip과 subdev Format을 설정합니다. Flip은 영상을 좌우나 상하로 뒤집는 동작이고, subdev는 Sensor 같은 부품을 따로 제어하는 장치입니다.
 
 앞의 세 단계에서 유효한 설정이나 후보를 얻지 못하면 `-EINVAL`을 돌려줍니다. `EINVAL`은 값이나 요청이 올바르지 않다는 오류 이름입니다.
@@ -115,7 +115,7 @@ Sensor를 구현한 Class는 `CameraSensorRaw`와 `CameraSensorLegacy` 두 가�
 
 Flip을 지원하지 않으면 Flip 설정 없이 Format을 설정합니다. isValid 실패도 -EINVAL입니다.
 
-유효한 설정에서 요청한 Bit Depth에 맞는 code와 정확한 출력 크기의 후보가 없으면 -EINVAL을 반환합니다. Flip을 지원하지 않으면 Flip 설정 없이 Format을 설정합니다. setFormat이 성공해도 이 Function은 Driver가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 Format이 그곳에 반환됩니다. Flip으로 Bayer 순서와 code가 바뀔 수도 있습니다.
+유효한 설정에서 요청한 Bit Depth에 맞는 code와 정확한 출력 크기를 가진 후보가 없으면 -EINVAL을 반환합니다. Flip을 지원하지 않으면 Flip 설정 없이 Format을 설정합니다. setFormat이 성공해도 이 Function은 Driver가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용된 Format이 그곳에 반환됩니다. Flip으로 Bayer 순서와 code가 바뀔 수도 있습니다.
 
 ~~~mermaid
 flowchart TB
@@ -134,7 +134,7 @@ flowchart TB
 
 ### 검증 단계와 적용 단계의 Format 선택 차이 {#developer-sensor-apply-configuration-part-3}
 
-Sensor 설정이 있으면 두 Platform의 `configure`는 Format Variable의 Pointer를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 그 Variable은 적용 Function이 Bit Depth와 정확한 크기로 다시 고른 결과로 덮어써집니다.
+Sensor 설정이 있으면 두 Platform의 `configure`는 Format을 담는 Variable의 Pointer를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 적용 Function이 Bit Depth와 정확한 크기를 기준으로 다시 고른 결과로 그 Variable을 덮어씁니다.
 
 검증에서는 `getFormat`이나 `findBestFormat`이라는 선택 Function을 씁니다. 선택 규칙이 다르므로, 검증에서 고른 code와 적용한 code가 같다고 가정하지 않습니다.
 
@@ -144,7 +144,7 @@ Sensor 설정이 있으면 두 Platform의 `configure`는 Format Variable의 Poi
 - Driver가 크기나 code를 바꾸어 돌려주어도 `V4L2Subdevice::setFormat`은 0을 반환할 수 있습니다. 적용 Function은 돌려받은 값을 요청과 다시 비교하지 않습니다.
 - 출력 Argument `sensorFormat`은 성공한 경우에만 기록됩니다.
 
-따라서 반환값 0만으로 요청한 Mode가 그대로 적용되었다고 판단하면 안 됩니다. 다음에는 적용 뒤의 `sensorFormat`에서 code와 크기를 읽어 요청과 비교하시기 바랍니다.
+따라서 반환값 0만으로 요청한 Mode가 그대로 적용되었다고 판단하면 안 됩니다. 다음에는 적용 뒤의 `sensorFormat`에서 code와 크기를 읽어 요청과 비교하세요.
 
 code를 비교할 때에는 Flip의 영향을 고려해야 합니다. Sensor에 따라 Flip을 적용하면 Bayer 순서가 바뀌고, code도 달라질 수 있습니다. `CameraSensorRaw`의 소스 주석은 방향 변환으로 Bayer 순서가 바뀐 경우에 실제 적용 Format을 돌려주는 것이 의미가 있다고 적고 있습니다. 그러므로 code가 다르다는 사실만으로는 오류인지 판단할 수 없습니다.
 
@@ -167,7 +167,7 @@ RkISP1의 Stream 설정 전체는 `RkISP1CameraConfiguration::validate` Function
 
 Sensor가 지원하는 RAW Format만 후보로 삼습니다. Sensor 설정이 있으면 그중에서 비트 수가 설정의 Bit Depth와 같은 Format만 남깁니다. Sensor 설정이 없으면 비트 수로 후보를 거르지 않습니다.
 
-요청 Format이 위의 조건을 통과해 목록에서 일치하면 확인을 멈춥니다. 이 경우 목록에서 뒤에 있는 RAW Format은 후보에 들어가지 않습니다.
+요청 Format이 위의 조건을 통과하고 목록에서 일치하는 Format을 찾으면 확인을 멈춥니다. 이 경우 목록에서 뒤에 있는 RAW Format은 후보에 들어가지 않습니다.
 
 반면 요청한 RAW Format이 위의 조건에 맞지 않으면, 그 Format을 만나도 멈추지 않고 뒤의 Format을 계속 확인합니다. 이렇게 제외된 요청 Format은 지원하지 않는 Format으로 처리합니다.
 
@@ -219,15 +219,15 @@ Sensor 설정이 있으면 `configure`는 여기서 고른 Format을 적용 code
 
 ### 크기·Format 목록과 RAW 후보의 경계 조건 {#developer-rkisp1-path-format-part-4}
 
-`RkISP1Path::filterSensorResolution`은 경로의 ISP 한도를 넘는 Sensor 크기를 걸러 내는 Function입니다. 그리고 남은 목록의 마지막 항목을 돌려줍니다.
+`RkISP1Path::filterSensorResolution`은 경로의 ISP 한도를 넘는 Sensor 크기를 걸러 내고 남은 목록의 마지막 항목을 돌려주는 Function입니다.
 
 모든 Sensor 크기가 한도를 넘는 경우를 막는 코드는 보이지 않습니다. 이때는 빈 목록에 `back()`을 호출하게 될 수 있습니다.
 
-Driver의 Format 열거가 비면 경로는 기본 Format 목록으로 대체합니다. Resolution 한도는 경로에 미리 지정한 값을 유지합니다.
+Driver가 열거한 Format 목록이 비어 있으면 이 경로에서는 기본 Format 목록을 대신 사용합니다. Resolution 한도는 경로에 미리 지정한 값을 유지합니다.
 
 Sensor 설정이 있는 상태에서 처리 영상 Format을 요청할 때도 Format 목록 확인은 요청 Format에서 끝납니다. 요청한 처리 영상 Format이 비트 수가 맞는 RAW보다 목록에서 먼저 나오면, 그 RAW는 확인되지 않아 RAW 후보가 빈 채로 남습니다. 이때는 처리 영상을 요청했더라도 위 표의 첫 번째 상황에 해당하여 `Invalid`가 될 수 있습니다.
 
-다음에는 `accumulatedSensorSize`가 갱신되는 위치에서 어떤 Stream의 크기가 반영되는지 확인하시기 바랍니다.
+다음에는 `accumulatedSensorSize`가 갱신되는 위치에서 어떤 Stream의 크기가 반영되는지 확인하세요.
 
 ## Raspberry Pi의 점수 기반 Sensor Format 검증 {#developer-raspberry-pi-validation}
 
@@ -245,7 +245,7 @@ Raspberry Pi의 Stream 설정은 `RPiCameraConfiguration::validate` Function이 
 
 그다음 RAW Stream의 Bayer 순서를 방향 변환에 맞게 고칩니다. 이어서 Platform별 검증 Function인 `platformValidate`를 실행합니다.
 
-마지막으로 Video Node에 `tryFormat`을 호출합니다. 돌려받은 결과는 Stream 설정에 반영합니다.
+마지막으로 Video Node에서 `tryFormat`을 호출합니다. 돌려받은 결과는 Stream 설정에 반영합니다.
 
 ### 기준 결정부터 Video Node 시험까지의 흐름 {#fig-developer-raspberry-pi-validation}
 
@@ -278,7 +278,7 @@ Sensor 설정이 있으면 고른 Format의 Bit Depth와 크기가 설정과 정
 
 RAW Stream과 출력 Stream은 별도 목록에 담습니다. 두 종류를 섞는 동작을 바꿀 때에는 `platformValidate`까지 읽으시기 바랍니다.
 
-다음에는 검증 로그의 `Format`과 `Score`를 보고 어떤 후보가 왜 선택되었는지 확인하시기 바랍니다.
+다음으로 검증 로그의 `Format`과 `Score`를 보고 어떤 후보가 왜 선택되었는지 확인하세요.
 
 ## tryFormat 시험과 setFormat 적용의 차이 {#developer-try-versus-set-format}
 
@@ -306,7 +306,7 @@ RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않�
 
 Flip을 먼저 설정하므로, 뒤의 Format 설정이 실패하면 Flip 값만 바뀐 채 남을 수 있습니다.
 
-다음에는 로그를 먼저 보고, `validate` 결과에서 난 오류와 `configure` 안의 장치 설정에서 난 오류를 구분하시기 바랍니다.
+다음에는 로그를 먼저 보고, `validate` 결과에서 난 오류와 `configure` 안의 장치 설정에서 난 오류를 구분하세요.
 
 ## RkISP1의 Media Link·Sensor·경로 설정과 실패 상태 {#developer-rkisp1-configure-failure}
 
@@ -344,11 +344,11 @@ Sensor 단계가 실패해도 앞에서 바꾼 Media Link를 되돌리는 코드
 
 한 경로 안에서는 Resizer를 설정한 뒤 Video Node를 설정합니다. Resizer는 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 이 순서 때문에 마지막 Format 비교에서 실패하면 Resizer 설정이 남을 수 있습니다.
 
-다음에는 마지막 성공 로그를 찾아 Sensor, ISP, 경로 중 어느 단계에서 멈추었는지 확인하시기 바랍니다. 장치와 Media Link의 연결 관계를 나타내는 Media Graph에서 Media Link 상태도 함께 확인하시기 바랍니다.
+다음에는 마지막 성공 로그를 찾아 Sensor, ISP, 경로 중 어느 단계에서 멈추었는지 확인하세요. 장치와 Media Link의 연결 관계를 나타내는 Media Graph에서 Media Link 상태도 함께 확인하세요.
 
 ## Raspberry Pi의 Buffer·Sensor·Bridge 설정과 실패 상태 {#developer-raspberry-pi-configure-failure}
 
-Raspberry Pi의 구성을 장치에 적용하는 Function은 `PipelineHandlerBase::configure`입니다. Sensor를 건드리기 전에 Buffer를 해제합니다. Buffer는 영상 한 장의 데이터를 담는 Memory입니다.
+Raspberry Pi의 구성을 장치에 적용하는 Function은 `PipelineHandlerBase::configure`입니다. 이 Function은 Sensor를 설정하기 전에 Buffer를 해제합니다. Buffer는 영상 한 장의 데이터를 담는 Memory입니다.
 
 같은 시점에 `External` Stream Flag도 지웁니다. 이후 순서는 다음과 같습니다.
 
@@ -385,9 +385,9 @@ Bridge 설정은 마지막 단계입니다. Sensor나 IPA 단계에서 실패하
 
 반대로 Bridge의 Pad Format 설정에서 실패하면 Sensor, Platform, IPA 설정과 일부 Media Link 변경이 남을 수 있습니다. Media Link를 켜고 끄는 `setEnabled`의 반환값은 이 부분에서 검사하지 않습니다.
 
-RkISP1은 Sensor 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 아니면 중단합니다. 이 조건을 바꿀 때에는 하위 Function의 반환 규칙을 확인하시기 바랍니다.
+RkISP1은 Sensor 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 아니면 중단합니다. 이 조건을 바꿀 때에는 하위 Function의 반환 규칙을 확인하세요.
 
-다음에는 실패 뒤의 코드가 이전 Buffer를 다시 사용하지 않는지 확인하시기 바랍니다. 구성과 Buffer 할당을 다시 수행하는 흐름도 점검하시기 바랍니다.
+다음에는 실패 뒤의 코드가 이전 Buffer를 다시 사용하지 않는지 확인하세요. 구성과 Buffer 할당을 다시 수행하는 흐름도 점검하세요.
 
 ## 새 Sensor의 통합 요구사항과 시험 범위 {#developer-sensor-exceptions-test-scope}
 
@@ -422,7 +422,7 @@ CameraSensorHelper는 Sensor의 게인 설정 코드와 실제 배율을 변환�
 
 ### 크기·Control·적용 실패의 추가 시험 사례 {#developer-sensor-exceptions-test-scope-part-4}
 
-다음에는 아래 상황을 각각 별도 시험 사례로 만들고 반환값과 남은 상태를 확인하시기 바랍니다.
+다음에는 아래 상황을 각각 별도 시험 사례로 만들고 반환값과 남은 상태를 확인하세요.
 
 - 지원하지 않는 출력 크기를 요청합니다.
 - 필수 Control이 없습니다.
@@ -434,9 +434,9 @@ CameraSensorHelper는 Sensor의 게인 설정 코드와 실제 배율을 변환�
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
 | 책임을 나눈 효과 | Pipeline Handler의 Format 선택과 Sensor 구현의 Format 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
-| 처음 열 코드 | `CameraSensorRaw::applyConfiguration`을 먼저 열고, 같은 순서로 동작하는 `CameraSensorLegacy::applyConfiguration`을 이어서 확인하시기 바랍니다. |
-| 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 Function에서 `setFormat` 뒤의 결과를 비교하고 Flip에 따른 Bayer 순서 변화를 허용할지 함께 정하시기 바랍니다. |
+| 처음 열 코드 | `CameraSensorRaw::applyConfiguration`을 먼저 열고, 같은 순서로 동작하는 `CameraSensorLegacy::applyConfiguration`을 이어서 확인하세요. |
+| 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 Function에서 `setFormat` 뒤의 결과를 비교하세요. Flip에 따른 Bayer 순서 변화를 허용할지도 함께 정하세요. |
 | 영향 범위 | 새 오류를 반환하는 시점에는 Flip과 Sensor Format이 이미 바뀌었을 수 있고, RkISP1의 Media Link 변경이나 Raspberry Pi의 Buffer 해제도 앞서 실행된 상태입니다. |
-| 회귀 시험 | Driver가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하고, 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지 시험하시기 바랍니다. |
+| 회귀 시험 | Driver가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하세요. 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지도 시험하세요. |
 
 [해당 절부터 읽기](#developer-sensor-apply-configuration)

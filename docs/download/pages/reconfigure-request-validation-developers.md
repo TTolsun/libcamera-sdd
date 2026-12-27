@@ -2,13 +2,13 @@
 
 검토용 문서
 
-장치 적용이 실패하면 Camera의 activeStreams\_에 A의 Stream이 남을 수 있습니다. 내부 검사의 통과 가능성과 API가 보장하는 Object의 유효 기간은 서로 다르게 판단해야 합니다.
+장치에 설정을 적용하지 못하면 Camera의 activeStreams\_에 A의 Stream이 남을 수 있습니다. 이때 내부 검사를 통과할 수 있는지와 API가 보장하는 Object의 유효 기간은 따로 판단해야 합니다.
 
 <details open>
 <summary>이 문서의 용어: Request, Stream, API, Pipeline Handler 외 19개</summary>
 
-- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위이므로 둘을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
@@ -21,11 +21,11 @@
 - **ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.
 - **NDEBUG**: 정의하면 ASSERT의 디버그 검사를 비활성화하지만 LOG의 Fatal 중단 동작은 끄지 않는 빌드 Macro입니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
-- **QBUF**: V4L2에서 Buffer를 Queue에 넣는 요청이며, 호환 계층은 이를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
+- **QBUF**: V4L2에서 Buffer를 Queue에 넣도록 요청하는 동작입니다. 호환 계층은 Buffer를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
 - **S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
 - **STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
-- **EXDEV**: EXDEV는 여기서 Request를 만든 Camera와 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
+- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달되는 오류입니다.
+- **EXDEV**: 여기서는 Request를 만든 Camera와 Request를 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **ENOMEM**: 필요한 Memory나 Buffer를 확보하지 못했음을 나타내는 오류 코드입니다.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
@@ -49,7 +49,7 @@ Configured 상태는 start() 호출의 상태 검사를 통과할 수 있다는 
 
 queueRequest()는 activeStreams\_를 가장 먼저 확인하지 않습니다. 그러므로 앞선 검사에서 반환한 오류만으로 A의 Stream이 남았는지 판단할 수 없습니다.
 
-모든 선행 검사를 통과해 0을 반환해도 Handler Thread에 Request를 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
+모든 선행 검사를 통과해 0을 반환하더라도 Handler Thread에 Request를 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
 
 ### <a id="d1-fig-developers-validity"></a>A의 Request가 만나는 검사 지점
 
@@ -70,9 +70,9 @@ flowchart TB
 
 ## 실패 지점에 따른 상태 변화
 
-configure()는 상태 검사를 통과한 뒤 입력 설정의 Stream Pointer를 비우고 재검증합니다. 재검증 결과가 Adjusted여도 거절되며, 입력값은 조정되었을 수 있으므로 실패한 Object를 A의 정상 설정으로 간주하지 않습니다.
+configure()는 상태 검사를 통과한 뒤 입력 설정의 Stream Pointer를 비우고 설정을 다시 검증합니다. 재검증 결과가 Adjusted여도 설정은 거절됩니다. 입력값이 조정되었을 수 있으므로 실패한 Object를 A의 정상 설정으로 간주하지 않습니다.
 
-UVC는 setFormat() 성공 뒤 반환 Format이 요청과 다르면 -EINVAL을 반환하고, 이 Function에는 이전 Format으로 되돌리는 처리가 없습니다. UVC는 USB 영상 장치 규격이며, 이 경우 Camera가 보관한 A의 설정과 장치의 실제 Format이 다를 수 있습니다.
+UVC는 setFormat()이 성공한 뒤 반환된 Format이 요청과 다르면 -EINVAL을 반환합니다. 이 Function에는 이전 Format으로 되돌리는 처리가 없습니다. UVC는 USB 영상 장치 규격이며, 이 경우 Camera가 보관한 A의 설정과 장치의 실제 Format이 다를 수 있습니다.
 
 Handler가 성공했는데 Stream을 연결하지 않으면 LOG(Camera, Fatal)이 std::abort()까지 이어집니다. 코드 뒤에 적힌 목록 정리와 -EINVAL 반환은 이 실행에서 도달하지 않으며, ASSERT를 끄는 NDEBUG와 LOG(Fatal)은 같은 장치가 아닙니다.
 
@@ -106,18 +106,18 @@ A와 B가 다른 Stream Object라고 가정해도 B의 Handler가 실패하면 B
 
 | 가정 | A의 Stream 조회 | 해석 한계 |
 | --- | --- | --- |
-| 다른 Object의 B 설정 성공 | -EINVAL | 앞선 선행 검사의 통과가 조건 |
+| 다른 Object의 B 설정 성공 | -EINVAL | 앞선 검사를 통과해야 함 |
 | 다른 Object의 B Handler 실패 | 통과 가능 | 이전 목록의 잔존 |
 | 같은 Object의 B 설정 성공 | 통과 가능 | 크기와 Format 비교 없음 |
 | 같은 Object의 B Handler 실패 | 통과 가능 | 실제 장치 설정의 불확실성 |
 
 ## 호환 계층의 상태와 오류 변환
 
-V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config\_를 새 값으로 바꾸며, 실패 시 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 Stream이 nullptr일 수 있습니다. 이전 Buffer가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()의 검사 전에 빈 Buffer 목록을 범위 밖으로 읽어 Process가 비정상 종료할 수 있습니다. S_FMT이 실패하면 새 설정이 성공하고 Buffer를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
+V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config\_를 새 값으로 바꾸며, 호출이 실패해도 config\_를 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 Stream이 nullptr일 수 있습니다. 이전 Buffer가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()로 검사하기 전에 빈 Buffer 목록의 범위 밖을 읽어 Process가 비정상 종료할 수 있습니다. S_FMT이 실패하면 새 설정이 성공하고 Buffer를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
 
 V4L2CameraProxy는 S_FMT에서 vcam\_의 configure() 오류를 모두 -EINVAL로 바꾸고 최종적으로 errno를 EINVAL로 설정합니다. 앞선 획득이나 Format 확인의 오류는 다른 경로이므로 모든 S_FMT의 EINVAL을 같은 원인으로 분류하지 않습니다.
 
-streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패해도 실행 표시가 남습니다. 다음 STREAMON이 0을 반환할 수 있으므로 모든 대기 Request가 접수되었다는 뜻으로 해석하지 않습니다.
+streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패해도 실행 표시가 남습니다. 다음 STREAMON이 0을 반환할 수 있으므로, 이 반환값을 모든 대기 Request가 접수되었다는 뜻으로 해석하지 않습니다.
 
 | 호출 경계 | 변환 전 결과 | Application에 전달되는 분류 |
 | --- | --- | --- |
@@ -129,8 +129,8 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 ## 원인을 좁히는 코드 읽기
 
-먼저 Camera의 configure() 반환값과 실패 지점을 확인하고, 다음으로 queueRequest()에서 처음 걸린 검사를 확인하시기 바랍니다. libcamera API를 직접 호출할 때 addBuffer()가 nullptr Stream을 거절한 -EINVAL은 queueRequest()의 Stream 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 QBUF는 이 거절에 도달하기 전에 빈 Buffer 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.
+먼저 Camera의 configure() 반환값과 실패 지점을 확인하세요. 다음으로 queueRequest()에서 처음 걸린 검사를 확인하세요. libcamera API를 직접 호출할 때 addBuffer()가 nullptr Stream을 거절하며 반환한 -EINVAL은 queueRequest()의 Stream 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 QBUF는 이 거절에 도달하기 전에 빈 Buffer 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.
 
-수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 이어 확인합니다.
+수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
 [직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-vendors.html#validity)

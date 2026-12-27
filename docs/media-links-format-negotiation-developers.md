@@ -2,7 +2,7 @@
 
 경로를 찾은 뒤 구성에 실패하면 탐색 결과와 장치에 남은 설정을 따로 살펴야 합니다. 이 장에서는 경로를 기록하는 호출부터 Media Link와 Format을 적용하는 호출까지 따라가며 실패 지점을 구분합니다.
 
-imx8-isi 구성에서 MediaPipeline::initLinks가 둘째 Media Link에서 실패하면 첫 Media Link는 켜진 채 남고 Sensor Format 설정에는 도달하지 않습니다. 반면 MediaPipeline::configure가 Sink Pad의 크기 조정을 발견하면 이미 적용된 Format까지 남긴 채 오류를 반환하므로, 같은 구성 실패라도 재조회할 상태가 달라집니다.
+imx8-isi 구성에서 MediaPipeline::initLinks가 둘째 Media Link에서 실패하면 첫 Media Link는 켜진 채 남고 Sensor Format을 설정하는 단계에는 도달하지 않습니다. 반면 MediaPipeline::configure가 Sink Pad의 크기가 조정된 것을 발견하면 이미 적용된 Format을 남긴 채 오류를 반환합니다. 따라서 같은 구성 실패라도 어떤 상태를 다시 조회해야 하는지 달라집니다.
 
 **Sink Pad의 Format이 달라지면 MediaPipeline은 언제 오류를 반환하나요?**
 
@@ -82,7 +82,7 @@ flowchart TB
 
 탐색은 가까운 장치부터 차례로 살피는 너비 우선 방식입니다. 따라서 장치 수가 가장 적은 경로를 찾습니다.
 
-시작점인 Sensor에는 들어온 Sink Pad가 없으므로 모든 Source Pad를 살핍니다. 그다음 장치부터는 `routedSourcePads` Function이 Active Route를 확인합니다. 확인 대상은 탐색이 들어온 Sink Pad의 Route입니다.
+시작점인 Sensor에는 들어온 Sink Pad가 없으므로 모든 Source Pad를 살핍니다. 그다음 장치부터는 `routedSourcePads`가 Active Route를 확인합니다. 탐색이 도달한 Sink Pad의 Route를 확인합니다.
 
 탐색은 Media Link의 켜짐을 나타내는 표시인 `ENABLED` Flag를 보지 않으며 Media Link 상태를 바꾸지도 않습니다. 그러므로 꺼진 Media Link도 후보에 남습니다. 후보에 들었다는 것이 켜진 Media Link라는 뜻은 아닙니다. 이 설명은 `imx8-isi`가 쓰는 `MediaPipeline::init`에 해당합니다.
 
@@ -97,7 +97,7 @@ Formatter의 두 Source Pad 쪽 Media Link를 A와 B라고 하겠습니다. A �
 
 Route를 비교할 때는 Sink Pad 번호와 활성 표시인 `ACTIVE` Flag만 봅니다. Route에 붙는 Stream 번호는 보지 않습니다.
 
-Route로 좁힌 후보의 순서는 라우팅 표의 순서를 따릅니다. 장치 수가 같은 경로가 둘이면, 각 장치 앞에 어떤 장치가 있었는지를 먼저 기록한 쪽이 남습니다.
+Route를 기준으로 좁힌 후보의 순서는 라우팅 표의 순서를 따릅니다. 장치 수가 같은 경로가 둘이면, 각 장치 앞에 어떤 장치가 있었는지를 먼저 기록한 쪽이 남습니다.
 
 ### Formatter Media Link의 후보 판정 {#map-dev-route-candidates-and-call-order-part-2}
 
@@ -122,7 +122,7 @@ flowchart TB
 
 `match`는 탐색에 성공한 뒤에 `crossbar`용 Active Route 항목을 Handler의 `routing_` 목록에 추가합니다. 이 단계에서는 모으기만 합니다.
 
-장치에 적용하는 호출은 `crossbar_->setRouting`입니다. `acquireDevice`는 이 Handler에서 획득 중인 카메라가 없을 때 이 호출을 실행합니다. 곧 사용 중인 수를 알려 주는 `useCount()`가 0일 때입니다. 코드의 주석은 사용 가능한 모든 Sensor의 라우팅을 한 번에 켠다고 적고 있습니다.
+장치에 적용하는 호출은 `crossbar_->setRouting`입니다. `acquireDevice`는 이 Handler에서 획득 중인 카메라가 없을 때 이 호출을 실행합니다. 즉, 사용 중인 수를 알려 주는 `useCount()`가 0일 때입니다. 코드의 주석은 사용 가능한 모든 Sensor의 라우팅을 한 번에 켠다고 적고 있습니다.
 
 ### Route 오류 처리와 구현상 한계 {#dev-route-candidates-and-call-order-part-4}
 
@@ -141,7 +141,7 @@ Media Link 활성화는 기록한 경로의 Media Link를 켜는 일입니다. �
 
 `imx8-isi`의 구성 Function인 `PipelineHandlerISI::configure`는 `initLinks`를 호출합니다. 이 Function은 Sensor 쪽 Media Link부터 차례로 처리합니다.
 
-Library는 Media Link의 켜짐 여부를 Flag로 저장해 둡니다. 저장해 둔 Flag가 이미 켜짐이면 그 Media Link는 건너뜁니다. 꺼진 Media Link에는 `setEnabled`를 호출합니다.
+Library는 Media Link가 켜져 있는지 Flag로 저장해 둡니다. 저장된 Flag가 켜짐을 나타내면 그 Media Link는 건너뜁니다. 꺼진 Media Link에는 `setEnabled`를 호출합니다.
 
 실제 변경은 `MediaDevice::setupLink`가 Kernel에 요청합니다. Kernel은 운영체제의 중심 부분입니다. 이 요청이 성공해야 저장해 둔 Flag가 갱신됩니다.
 
@@ -217,7 +217,7 @@ Media Link마다 차례로 반복:
 
 첫 Media Link에서는 Sensor 설정 결과를 Sink Pad에 요청합니다. 그 뒤의 Media Link에서는 `getFormat`으로 Source Pad의 Format을 읽습니다. 그 값을 반대편 Sink Pad에 `setFormat`으로 요청합니다.
 
-Pad 번호만 넘기는 호출은 Stream 0에 대한 호출로 넘겨집니다. 이 0은 장치 내부의 Stream 번호이며, 카메라의 영상 출력을 가리키지 않습니다. 이때 설정 대상의 기본값은 `ActiveFormat`이며, 시험만 하지 않고 실제 상태에 적용하는 방식입니다.
+Pad 번호만 넘기면 Stream 0을 대상으로 호출합니다. 이 0은 장치 내부의 Stream 번호이며, 카메라의 영상 출력을 가리키지 않습니다. 이때 설정 대상의 기본값은 `ActiveFormat`이며, 시험만 하지 않고 실제 상태에 적용하는 방식입니다.
 
 ### 코드·크기 불일치와 Color Space 차이 {#dev-format-propagation-and-color-space-part-2}
 
@@ -225,7 +225,7 @@ Color Space는 색을 해석하는 방법과 값의 범위를 정하는 정보�
 
 - 코드나 크기가 다르면 `-EINVAL`을 반환합니다. 이때 해당 Sink Pad에는 조정된 Format이 이미 적용되어 있고, 앞 구간의 설정도 남습니다.
 - Color Space만 다르면 오류 없이 진행합니다. 다음 Media Link가 있으면 다음 Source Pad를 읽을 때 Color Space 값이 새로 덮어써집니다.
-- 마지막 Media Link에서 돌려받은 Color Space는 덮어써지지 않고 `format` Variable에 남습니다. `imx8-isi`는 이 값을 첫 ISI Sink Pad 설정의 요청값으로 다시 씁니다.
+- 마지막 Media Link에서 돌려받은 Color Space는 덮어쓰지 않고 `format` Variable에 남습니다. `imx8-isi`는 이 값을 첫 ISI Sink Pad 설정의 요청값으로 다시 사용합니다.
 
 ### Format 비교에 따른 계속 진행과 -EINVAL 반환 {#fig-dev-format-propagation-and-color-space}
 
@@ -252,7 +252,7 @@ flowchart TB
 
 `imx8-isi`는 공통 전파가 끝나면 카메라에 속한 모든 ISI Sink Pad에 Format을 설정합니다. 코드의 주석에 따르면 `crossbar` 출력 Media Link는 바꿀 수 없습니다. 그래서 사용하지 않는 출력의 ISI 처리 경로(Pipe)까지 연결에 포함됩니다. 모두 설정하는 이유는 영상 전송을 시작할 때 Media Link 검증이 실패하는 것을 피하기 위해서입니다.
 
-이때 모든 Pipe에 같은 `format` Variable을 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 Capture하는 쪽의 설정에도 값 비교가 보이지 않습니다.
+이때 모든 Pipe에 같은 `format` Variable을 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 Capture하는 쪽의 설정에서도 값을 비교하지 않습니다.
 
 ### simple의 Format 비교와 Video Node 예외 {#dev-format-propagation-and-color-space-part-5}
 
@@ -296,7 +296,7 @@ flowchart TB
 
 ### simple의 잔존 Format과 자르기 상태 {#dev-state-after-configure-failure-part-3}
 
-`simple`은 Media Link 설정과 Format 설정을 차례로 호출하고 음수 결과를 받으면 바로 반환합니다. `setupFormats`가 실패한 시점에는 Media Link가 이미 설정되어 있습니다.
+`simple`은 Media Link 설정과 Format 설정을 차례로 호출하고 음수 결과를 받으면 바로 그 결과를 반환합니다. `setupFormats`가 실패한 시점에는 Media Link가 이미 설정되어 있습니다.
 
 이 경우에는 `ScalerCropMaximum` 갱신에 도달하지 않습니다. 이 값은 영상을 잘라 낼 수 있는 최대 사각형 영역을 알려 주는 카메라 속성입니다. 내부 값인 `scalerCrop_`도 갱신되지 않습니다.
 
@@ -312,7 +312,7 @@ flowchart TB
 
 실패 뒤의 상태에 의존하는 코드를 바꾼다면 다음 두 가지를 직접 시험해야 합니다.
 
-- 구성에 실패한 뒤에 Capture를 시작하는 `start`를 호출하면 어떻게 동작하는지 시험합니다.
+- 구성에 실패한 뒤 Capture를 시작하는 `start`를 호출하면 어떻게 동작하는지 시험합니다.
 - 실패 뒤에 Kernel이 Format을 유지하는지 시험합니다.
 
 ## 기존 시험 범위와 경로 처리의 검증 공백 {#dev-test-coverage-limits}
@@ -339,7 +339,7 @@ Color Space만 다른 Format을 시험할 때는 기대하는 결과를 구분�
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 책임을 나눈 효과 | `imx8-isi`는 Media Link를 켜는 `initLinks`와 Format을 전파하는 `MediaPipeline::configure`가 나뉘어 있어 실패한 단계를 따로 추적할 수 있습니다. |
+| 책임을 나눈 효과 | `imx8-isi`는 Media Link를 켜는 `initLinks`와 Format을 전파하는 `MediaPipeline::configure`를 나누어 사용하므로 실패한 단계를 따로 추적할 수 있습니다. |
 | 처음 열 코드 | `PipelineHandlerISI::configure`를 먼저 열고 `initLinks`, `sensor->setFormat`, `MediaPipeline::configure`의 호출 순서를 따라가십시오. |
 | 변경 예시 | Color Space 차이도 실패로 처리해 달라는 요구를 받으면, 코드와 크기만 비교하는 `MediaPipeline::configure`의 조건과 마지막 Media Link의 Color Space가 ISI Sink Pad 요청에 다시 쓰이는 흐름을 함께 점검하십시오. |
 | 영향 범위 | 공통 전파의 비교 조건을 바꾸면 `rkisp1`에도 영향이 미칠 수 있고, `simple`은 `setupFormats`에서 따로 비교하므로 같은 정책이 필요한지 별도로 확인해야 합니다. |

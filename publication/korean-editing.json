@@ -1,0 +1,50 @@
+{
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "base": "63d9ccbe268443b1ab25250a66d10226f6f97379",
+  "build_id": "84ad75d4179bf36c005cc44a4730e5d54a8f858c9e1b51be30a5adf3f787eb42",
+  "inputs": {
+    "parent": "63ec3489060bdd04cdb4005dd1ebf4fb7b5fb41d1cdd3750fd4b643b512ccd4c",
+    "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
+    "project": "a3cd3263020be462e3deab3b18b197076563595d8fb7886f3574af244eb4c4b3",
+    "reviewed_prose": "6f203915a739f4af3ad037593e855a1e17ad733f76a82da4d0c4569ff2a7e0c8"
+  },
+  "terms": 263,
+  "human_review": "pending",
+  "generator_revision": "b5a1006ca354b13a95d8f41e46c977901c4371c2",
+  "command": "python -m sdd.term_edition BASE/docs OUTPUT examples/libcamera/sdd.yaml",
+  "korean_pages": 24,
+  "figures": 113,
+  "updated_figures": 0,
+  "edits": {
+    "buffer-planes-import-developers": 17,
+    "buffer-planes-import-vendors": 11,
+    "fence-ownership-developers": 15,
+    "fence-ownership-vendors": 12,
+    "first-camera-check-developers": 21,
+    "first-camera-check-vendors": 7,
+    "hotplug-exclusive-access-developers": 13,
+    "hotplug-exclusive-access-vendors": 10,
+    "index": 33,
+    "media-links-format-negotiation-developers": 12,
+    "media-links-format-negotiation-vendors": 7,
+    "pipeline-factory-handler-lifetime-developers": 11,
+    "pipeline-factory-handler-lifetime-vendors": 4,
+    "reconfigure-request-validation-developers": 10,
+    "reconfigure-request-validation-vendors": 6,
+    "request-cancel-reuse-developers": 7,
+    "request-cancel-reuse-vendors": 11,
+    "request-queue-completion-developers": 17,
+    "request-queue-completion-vendors": 13,
+    "sensor-configuration-validation-developers": 23,
+    "sensor-configuration-validation-vendors": 16,
+    "stream-candidates-pipeline-limits-developers": 28,
+    "stream-candidates-pipeline-limits-vendors": 14,
+    "glossary": 40
+  },
+  "review": {
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "scope": "Full Korean guide, glossary, vendor and developer chapters. Sentence editing and meaning comparison. No private HAL inputs."
+  }
+}

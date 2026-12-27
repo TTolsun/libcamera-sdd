@@ -2,7 +2,7 @@
 
 새 보드에서 Sensor 영상이 나오더라도 원하는 Field of View와 Frame 간격까지 확보된 것은 아닙니다. 도입을 결정하기 전에 Driver와 Sensor별 자료를 확인하고 대상 보드에서 요구한 Mode를 시험해야 합니다.
 
-같은 출력 크기라도 실제 읽어낸 영역이 다르면 Field of View가 달라질 수 있습니다. Binning과 Skipping은 Field of View를 유지하면서 크기를 줄입니다. 현재 Sensor 설정 적용 구현은 crop과 축소를 크기 계산에 반영하지 않으므로 요청값이 적용되었다고 가정하지 말고 대상 보드의 실제 영역을 확인합니다. 현재 여백과 Pixel 속도로 계산한 Frame 시간도 실측 간격과 비교해 도입 조건을 판단합니다.
+출력 크기가 같더라도 실제로 읽어낸 영역이 다르면 Field of View가 달라질 수 있습니다. Binning과 Skipping은 Field of View를 유지하면서 크기를 줄입니다. 현재 Sensor 설정 적용 구현은 크기를 계산할 때 crop과 축소를 반영하지 않습니다. 따라서 요청값이 적용되었다고 가정하지 말고 대상 보드에서 실제 영역을 확인합니다. 현재 여백과 Pixel 속도로 계산한 Frame 시간도 실측 간격과 비교해 도입 조건을 판단합니다.
 
 **계산한 Frame 간격과 실측값이 다르면 무엇을 확인하나요?**
 
@@ -15,9 +15,9 @@
 
 이 절에서는 도입 판단에 필요한 준비 항목, 항목 사이의 관계, 확인 순서를 설명합니다.
 
-Sensor를 사용하려면 Hardware를 움직이는 Kernel Driver가 필요합니다. libcamera가 Driver에서 영상의 크기와 데이터 표현 방식인 Format과 설정 항목인 Control을 읽을 수 있는지 확인합니다. Sensor 영역 정보는 Driver의 Selection API 지원 여부도 확인합니다.
+Sensor를 사용하려면 Hardware를 움직이는 Kernel Driver가 필요합니다. libcamera가 Driver에서 영상 크기, 데이터 표현 방식인 Format, 설정 항목인 Control을 읽을 수 있는지 확인합니다. Sensor 영역 정보를 확인하려면 Driver가 Selection API를 지원하는지도 확인합니다.
 
-Driver가 준비되어도 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, Sensor마다 다른 설정값을 해석합니다.
+Driver가 준비되어도 다음 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, Sensor마다 다른 설정값을 해석합니다.
 
 둘째는 영상 처리를 조정하는 값을 담은 Tuning File입니다. Tuning File은 Platform별로 확인합니다. Platform은 칩과 보드, 그 위의 Driver를 묶어 가리키는 말입니다.
 
@@ -57,7 +57,7 @@ Sensor Mode에서 확인할 것은 필요한 Resolution과 Frame Rate가 나오�
 - 화질을 조정하는 tuning의 상태
 - 대상 Platform에서 검증했는지 여부
 
-목록에서 이름을 찾았더라도 앞의 다섯 가지 점검 항목을 각각 확인하시기 바랍니다.
+목록에서 이름을 찾았더라도 앞의 다섯 가지 점검 항목을 각각 확인하세요.
 
 목록에 없는 Sensor도 Linux Kernel이 지원하면 확장할 수 있다고 안내되어 있습니다. 이때 필요한 작업량은 따로 확인해야 합니다.
 
@@ -105,7 +105,7 @@ flowchart TB
   v2 -->|"하나라도 없음"| v5
 ~~~
 
-Driver 공급자에게 다음을 확인하시기 바랍니다.
+Driver 공급자에게 다음을 확인하세요.
 
 - 어느 Sensor 구현 경로를 사용하는지
 - 여섯 Control과 영역 조회를 지원하는지
@@ -139,7 +139,7 @@ Tuning File은 Platform의 영상 처리에 맞춰 따로 확인해야 합니다
 | tuning | 대상 Platform과 Sensor 모델에 맞는 파일 |
 | 화질 | 대상 조명과 Mode에서 평가한 결과 |
 
-helper와 Tuning File은 사용할 libcamera 버전에서 Sensor 모델 이름으로 확인하시기 바랍니다. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
+사용할 libcamera 버전에서 Sensor 모델 이름으로 helper와 Tuning File을 확인하세요. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
 
 ## Sensor Mode 요청의 반영 범위 {#vendor-sensor-mode-request}
 
@@ -157,7 +157,7 @@ Application은 `SensorConfiguration`이라는 설정 묶음에 Sensor Mode의 �
 
 그다음 Sensor 구현의 `applyConfiguration`이 설정을 적용합니다. `CameraSensorRaw`와 `CameraSensorLegacy` 모두 기본 검사 후 Bit Depth가 맞는 Format을 고릅니다. 그리고 출력 크기의 폭과 높이가 정확히 같은 Format을 찾습니다.
 
-정상적으로 일치하는 Format이 있으면 Sensor 구현은 반전과 Format 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 Format이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
+일치하는 Format이 있으면 Sensor 구현은 반전과 Format 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 Format이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
 
 ### Bit Depth·출력 크기 대조와 Format 적용 {#fig-vendor-sensor-mode-request}
 
@@ -180,7 +180,7 @@ Analog Crop은 검사하지 않습니다. Binning과 Skipping은 0이 아닌지�
 
 따라서 crop이나 Binning이 달라도 출력 크기가 같은 Mode는 이 단계에서 구분되지 않습니다. `isValid`가 참이라는 결과도 Sensor가 그 조합을 지원한다는 뜻은 아닙니다.
 
-그러므로 출력 크기만 승인 기준으로 삼지 마시기 바랍니다. 필요한 Field of View와 crop, 축소 방식을 요구사항에 적으십시오. Field of View는 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 Driver 공급자에게 해당 Mode의 근거를 요청하시기 바랍니다.
+그러므로 출력 크기만 승인 기준으로 삼지 마세요. 필요한 Field of View와 crop, 축소 방식을 요구사항에 적으세요. Field of View는 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 Driver 공급자에게 해당 Mode의 근거를 요청하세요.
 
 Application이 Sensor 설정을 지정하지 않으면 Pipeline Handler가 Mode를 고릅니다. Pipeline Handler는 장치 종류별 처리를 맡는 구성 요소이며, 고르는 규칙은 Platform에 따라 다릅니다.
 
@@ -233,7 +233,7 @@ flowchart TB
 
 한 줄의 시간은 2200 ÷ 74,250,000초로 약 29.63 µs입니다. 노출을 줄 수로 표현하는 Driver에서는 이 값이 노출 시간을 해석하는 기준이 됩니다. 같은 출력 크기라도 여백이나 Pixel Rate가 다르면 결과가 달라집니다.
 
-따라서 실제 장치에서 현재 `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, `V4L2_CID_PIXEL_RATE` 값을 읽어 다시 계산하시기 바랍니다.
+따라서 실제 장치에서 현재 `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, `V4L2_CID_PIXEL_RATE` 값을 읽어 다시 계산하세요.
 
 `CameraSensorRaw`가 만드는 Sensor 타이밍 정보를 볼 때는 주의가 필요합니다. 이 정보의 총 길이 범위는 여백의 최솟값과 최댓값으로 만든 것입니다. 지금 적용 중인 여백을 나타내지 않습니다.
 
@@ -264,11 +264,11 @@ flowchart TB
 
 Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 Format 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
 
-성공 반환도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
+성공을 반환하더라도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
 
 Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer Pattern 순서가 달라질 수도 있습니다.
 
-실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계인지 나누어 확인하시기 바랍니다. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하시기 바랍니다.
+실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계에서 실패했는지 확인하세요. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하세요.
 
 Platform에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
 
@@ -303,11 +303,11 @@ flowchart TB
   v3 -->|"실측 대조"| v4
 ~~~
 
-차이가 나면 앞 단계의 기록부터 대조하시기 바랍니다. crop이나 축소 방식이 요청과 다르면 Field of View가 달라질 수 있습니다. 여백이나 Pixel Rate가 다르면 Frame 시간이 달라집니다.
+차이가 나면 앞 단계의 기록부터 대조하세요. crop이나 축소 방식이 요청과 다르면 Field of View가 달라질 수 있습니다. 여백이나 Pixel Rate가 다르면 Frame 시간이 달라집니다.
 
 노출 설정처럼 Frame 길이에 영향을 줄 수 있는 조건도 함께 기록해 두면 원인을 좁히는 데 도움이 됩니다.
 
-libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 근거로 삼을 수 없습니다. 이 시험 코드에는 `applyConfiguration` 호출이 없기 때문입니다. 따라서 Sensor 설정의 적용은 위 순서에 따라 대상 보드에서 확인하시기 바랍니다.
+libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 근거로 삼을 수 없습니다. 이 시험 코드에는 `applyConfiguration` 호출이 없기 때문입니다. 따라서 Sensor 설정이 적용되는지는 위 순서에 따라 대상 보드에서 확인하세요.
 
 ## Sensor 도입 결정의 적용 조건과 성공 기준 {#reader-guide}
 
@@ -315,8 +315,8 @@ libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 �
 |---|---|
 | 해결할 문제 | Driver Control, Sensor별 helper, Tuning File, 실제 Mode를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
 | 적용 조건 | RAW Sensor를 `CameraSensorRaw`로 다루는지부터 공급자에게 확인하고, 대상 Platform과 libcamera 버전, 필요한 Resolution과 Frame Rate를 정해 두셔야 합니다. |
-| 시작할 곳 | 먼저 Driver 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 Control과 영역 조회의 지원 여부, 노출 값의 단위를 요청하시기 바랍니다. |
+| 시작할 곳 | 먼저 Driver 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 Control과 영역 조회의 지원 여부, 노출 값의 단위를 확인하세요. |
 | 성공 기준 | 대상 보드에서 돌려받은 출력 크기와 Format이 요청과 같고, 현재 Analog Crop을 읽은 값과 Driver 설정 자료로 확인한 Binning·Skipping이 요구와 일치하며, 측정한 Frame 간격과 화질이 정해 둔 요구를 충족하는지를 성공 기준으로 삼으시기 바랍니다. |
-| 다음 확인 | Sensor 초기화가 거부되면 로그를 공급자에게 전달하여 어느 Control 또는 영역 조회가 빠졌는지 확인을 요청하시기 바랍니다. |
+| 다음 확인 | Sensor 초기화가 거부되면 로그를 공급자에게 전달하고 어느 Control 또는 영역 조회가 빠졌는지 확인해 달라고 요청하세요. |
 
 [해당 절부터 읽기](#vendor-driver-requirements)

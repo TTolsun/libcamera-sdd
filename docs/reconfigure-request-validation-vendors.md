@@ -15,11 +15,11 @@
 
 ## Request 재개를 허용하는 시점 {#validity}
 
-제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하시기 바랍니다. 내부 검사를 통과할 수 있는 이전 Object가 있더라도 크기와 Format, 장치 상태까지 맞는다는 증거는 아닙니다.
+제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하세요. 이전 Object가 내부 검사를 통과할 수 있더라도 크기와 Format, 장치 상태까지 맞는다는 증거는 아닙니다.
 
 ### 전환 실패 뒤의 제품 복구 분기 {#fig-vendors-validity}
 
-제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 Stream, Buffer, Request를 다시 준비한 뒤에 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 Format에 대조합니다. 이는 Library가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
+제품은 A로 돌아갈지 B를 다시 시도할지 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다면, 어느 쪽이든 새 configure()가 0을 반환한 후 그 결과에 맞춰 Stream, Buffer, Request를 다시 준비하고 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 Format에 대조합니다. 이는 Library가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
 
 ~~~mermaid
 flowchart TB
@@ -34,7 +34,7 @@ flowchart TB
 
 ## 합격 조건과 즉시 중단 조건 {#pass-criteria}
 
-configure()가 0을 반환한 것만으로는 합격을 정하지 않습니다. 새 Request의 완료 상태와 결과 영상의 크기 및 Format까지 확인해야 합니다.
+configure()가 0을 반환한 것만으로는 합격으로 판정하지 않습니다. 새 Request의 완료 상태와 결과 영상의 크기 및 Format까지 확인해야 합니다.
 
 내부에서 Fatal 로그가 발생하면 Process가 종료되므로 오류 값을 받아 복구하는 사례로 분류하지 않습니다. Fatal은 계속 실행할 수 없다고 판단한 치명적 오류를 뜻합니다.
 
@@ -48,7 +48,7 @@ configure()가 0을 반환한 것만으로는 합격을 정하지 않습니다. 
 
 ## 실장치를 보호하는 시험 진행 {#safe-test}
 
-설정 실패를 유도하는 시험과 이전 Request의 오용 시험을 분리하시기 바랍니다. 실장치에서는 이전 Buffer나 Request를 다시 제출하지 않으며, 이 반례는 Hardware에 도달하지 않는 시험 대역에서 확인합니다.
+설정 실패를 유도하는 시험과 이전 Request를 잘못 사용하는 시험을 분리하세요. 실장치에서는 이전 Buffer나 Request를 다시 제출하지 않습니다. 이 반례는 Hardware에 도달하지 않는 시험 대역에서 확인합니다.
 
 재검증 거절과 장치 적용 실패는 아래 그림의 순서로 시험합니다. 상태 거절은 A를 중지하기 전에 configure()를 호출하는 별도 시험이며, -EACCES를 확인한 뒤 A를 중지하고 마칩니다. 장치 분리도 별도 시험으로 두고, configure()의 -ENODEV를 확인하면 같은 Camera로 재설정을 시도하지 않고 중단으로 판정합니다. 첫 설정의 장치 적용 실패와 성공 이력이 있는 Camera의 재설정 실패도 따로 확인하며, 실패 주입 방법과 장치 보호 조건은 대상 제품에서 먼저 승인합니다.
 
@@ -84,8 +84,8 @@ V4L2 호환 경로를 사용하면 Application이 받은 errno와 변환 전 로
 
 ## 제품 인수 전에 확정할 약속 {#reader-guide}
 
-고객사는 전환 실패 중에 보일 화면, 재시도 횟수, 촬영을 중단할 조건을 제품 계약으로 정하시기 바랍니다. release()와 재획득 또는 장치 재시작이 복구를 보장한다고 미리 가정하지 말고 대상 장치에서 확인해야 합니다.
+고객사는 전환에 실패했을 때 보일 화면, 재시도 횟수, 촬영을 중단할 조건을 제품 계약으로 정하세요. release()와 재획득 또는 장치 재시작이 복구를 보장한다고 미리 가정하지 말고 대상 장치에서 확인해야 합니다.
 
-설정 재검증은 4장, 부분 적용 상태는 6장, Request 제출은 9장, 중지와 재사용은 10장의 내용을 기준으로 함께 확인합니다.
+설정 재검증은 4장에서, 부분 적용 상태는 6장에서, Request 제출은 9장에서, 중지와 재사용은 10장에서 함께 확인합니다.
 
 [영상 조합의 설정 단계와 확인 순서](stream-candidates-pipeline-limits-vendors.md#vendor-basics) · [설정 실패 후 재시도 조건과 시험 범위](media-links-format-negotiation-vendors.md#vendor-retry-and-test-trust) · [용량과 통지 순서의 시험 판정](request-queue-completion-vendors.md#acceptance) · [늦은 후속 처리가 섞이는 반복 재시작](request-cancel-reuse-vendors.md#repeat-verdict) · [queueRequest의 선행 검사 순서](reconfigure-request-validation-developers.md#validity)

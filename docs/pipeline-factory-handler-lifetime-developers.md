@@ -1,8 +1,8 @@
 # Factory 등록부터 match() 반복과 장치 반환까지의 추적
 
-Handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭 반복과 Object 수명이 만나는 실패 분기를 확인할 수 있습니다.
+Handler가 카메라를 등록했다고 보고한 뒤에도 관리자의 카메라 목록이 늘지 않을 수 있습니다. 이 차이를 따라가면 매칭이 반복되는 과정과 Object의 수명이 맞물리는 실패 경로를 확인할 수 있습니다.
 
-addCamera()가 새 ID를 저장하면 Camera가 Handler를 붙잡지만, 중복 ID는 저장하지 않고 결과를 알리지 않은 채 반환합니다. 모든 등록이 거절된 Handler에 다른 강한 참조가 없다면 장치가 다시 반환될 수 있으므로, match()가 계속 true를 내는 구현에서는 같은 장치의 반복 시도를 추적해야 합니다.
+addCamera()가 새 ID를 저장하면 Camera가 Handler를 붙잡습니다. 하지만 ID가 중복되면 저장하지 않고 결과를 알리지 않은 채 반환합니다. 모든 등록이 거절된 Handler에 다른 강한 참조가 없다면 장치가 다시 반환될 수 있습니다. 따라서 match()가 계속 true를 내는 구현에서는 같은 장치에 반복해서 시도하는지 추적해야 합니다.
 
 **match()가 성공한 뒤에도 Handler를 새로 만드는 이유는 무엇인가요?**
 
@@ -44,7 +44,7 @@ Factory 등록은 Handler를 만들 수 있는 Object를 명단에 올리는 일
 누가 Handler를 만들 수 있는지가 먼저 정해지므로, 등록은 장치를 찾는 단계보다 앞에 있습니다.
 
 1. Macro가 정적 Factory Object를 선언합니다. Macro는 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름이며, 여기에서 쓰는 것은 `REGISTER_PIPELINE_HANDLER`입니다.
-2. Factory의 기반 Class는 Constructor에서 등록 Function을 호출합니다. 이 Class의 이름은 `PipelineHandlerFactoryBase`입니다.
+2. Factory의 기반 Class는 Constructor에서 Factory를 등록하는 Function을 호출합니다. 이 Class의 이름은 `PipelineHandlerFactoryBase`입니다.
 3. 등록 Function `registerType()`은 Factory를 목록 끝에 추가합니다.
 4. 이 목록은 `factories()` Function이 돌려줍니다.
 
@@ -81,7 +81,7 @@ flowchart TB
 
 Factory 선택은 관리자가 어느 Factory를 어떤 순서로 시도할지 정하는 일입니다.
 
-관리자의 초기화 Function은 `CameraManager::Private::init()`입니다. 이 Function은 먼저 `IPAManager` Object를 만듭니다. 이름에 있는 IPA는 화질 설정값을 계산하는 영상 처리 Algorithm Module입니다.
+관리자의 초기화 Function은 `CameraManager::Private::init()`입니다. 이 Function은 먼저 `IPAManager` Object를 만듭니다. 이름에 있는 IPA는 화질 설정값을 계산하는 영상 처리 Algorithm Module을 뜻합니다.
 
 이어서 열거기를 만들고 장치를 열거합니다. 열거기 생성이나 열거에 실패하면 오류 값 `-ENODEV`를 반환합니다.
 
@@ -92,7 +92,7 @@ Factory 선택은 관리자가 어느 Factory를 어떤 순서로 시도할지 �
 - **값이 있으면** 목록 순서대로 이름에 맞는 Factory를 찾습니다. 찾는 Function은 `getFactoryByName()`입니다. 찾지 못한 이름은 건너뛰고, 목록을 마치면 반환합니다. 목록 밖의 Factory는 시도하지 않습니다.
 - **값이 없으면** 등록 목록의 순서대로 모든 Factory를 시도합니다.
 
-GlobalConfiguration은 사용자 설정 파일과 전역 후보를 순서대로 찾고, 비어 있지 않은 Environment Variable로 목록을 덮어씁니다. 파일이 없으면 다음 후보를 찾지만 열기나 해석 오류 또는 버전 불일치가 나면 탐색을 끝냅니다.
+GlobalConfiguration은 사용자 설정 파일과 전역 후보를 순서대로 찾습니다. 비어 있지 않은 Environment Variable이 있으면 그 값으로 목록을 덮어씁니다. 파일이 없으면 다음 후보를 찾지만 열기나 해석 오류 또는 버전 불일치가 나면 탐색을 끝냅니다.
 
 Factory를 하나 고르면 관리자는 매칭을 시도합니다. 매칭은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 
@@ -171,7 +171,7 @@ flowchart TB
 
 ## 장치 검색 조건 {#device-match}
 
-Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색은 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치한 장치를 반환합니다. Driver 이름이 일치해야 하며 정확한 이름으로 지정한 각 entity는 이름이 일치하고 Device Node도 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
+Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색할 때는 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치하는 장치를 반환합니다. Driver 이름이 일치해야 합니다. 정확한 이름으로 지정한 각 entity도 이름이 일치하고 Device Node가 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
 
 `DeviceMatch::match()`는 아래 순서로 판정합니다.
 
@@ -222,7 +222,7 @@ Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 
 
 점유를 맡는 Function은 `MediaDevice::acquire()`입니다. 이 Function은 장치를 열고 Object에 점유 표시를 남깁니다.
 
-잠금을 맡는 Function은 `MediaDevice::lock()`입니다. 이 Function은 Process 사이의 잠금을 겁니다. 이때 사용하는 것은 파일이나 장치에 잠금을 걸거나 푸는 `lockf` Function입니다.
+잠금을 맡는 Function은 `MediaDevice::lock()`입니다. 이 Function은 Process 사이의 잠금을 겁니다. 이때 파일이나 장치에 잠금을 걸거나 푸는 `lockf` Function을 사용합니다.
 
 ### 매칭 중의 장치 점유 {#acquire-and-lock-part-1}
 
@@ -338,7 +338,7 @@ Sensor 두 개 중 하나만 성공해도 `true`입니다. Sensor entity가 없�
 카메라 등록은 Handler가 만든 카메라를 Handler와 관리자의 목록에 올리는 일입니다. Handler의 `registerCamera()` Function은 다음 순서로 동작합니다.
 
 1. Handler의 목록에 카메라의 Weak Reference를 추가합니다. Weak Reference는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
-2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node이며, 여기에서는 영상을 받아 내는 것을 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
+2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node입니다. 여기에서는 영상을 받아 내는 Video Node의 장치 번호를 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
 3. 관리자에 카메라를 추가하는 `addCamera()` Function을 호출합니다.
 
 점유한 장치가 없는 가상 Handler는 2번 단계를 건너뜁니다.
@@ -376,7 +376,7 @@ flowchart TB
 
 거절된 카메라는 관리자 Thread에서 만든 것입니다. 따라서 마지막 참조가 사라지면 삭제를 뒤로 미루지 않고 바로 삭제되며, 카메라가 가진 Handler 참조도 함께 풀립니다.
 
-한 Handler의 카메라가 모두 거절되면 그 Handler를 붙잡는 카메라가 없어집니다. 그러면 반복 한 회가 끝날 때 장치를 반환하고, 다음 Handler가 같은 장치를 다시 점유할 수 있습니다.
+한 Handler의 카메라가 모두 거절되면 그 Handler를 참조하는 카메라가 없어집니다. 그러면 반복 한 회가 끝날 때 장치를 반환하고, 다음 Handler가 같은 장치를 다시 점유할 수 있습니다.
 
 이 경우에는 같은 과정이 끝없이 반복될 가능성이 있습니다. 다만 파생 Handler가 다른 강한 참조를 보관하면 결과가 달라질 수 있습니다. 강한 참조는 대상이 살아 있게 유지하는 참조입니다.
 
@@ -394,7 +394,7 @@ Object 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. �
 | Handler | 점유한 `MediaDevice` | 강한 참조 |
 | 열거기 | `MediaDevice` | 강한 참조 |
 
-Handler가 카메라를 약하게 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 Destructor가 점유를 해제합니다.
+Handler가 카메라를 Weak Reference로 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 Destructor가 점유를 해제합니다.
 
 `Camera`의 삭제자는 현재 Thread를 확인합니다. 카메라의 소속 Thread면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 Thread가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
 
@@ -442,7 +442,7 @@ flowchart TB
 
 외부 참조가 남은 카메라는 이 절차로도 삭제되지 않습니다.
 
-장치 분리 시 Handler의 disconnect()가 등록된 카메라들에 분리를 알립니다.
+장치가 분리되면 Handler의 disconnect()가 등록된 카메라들에 장치 분리를 알립니다.
 
 ## 중복 ID·장치 초기화·Hotplug 시험 범위 {#test-coverage}
 

@@ -7,12 +7,12 @@ UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 �
 <details open>
 <summary>이 문서의 용어: Buffer, UVC, Format, bufferCount 외 7개</summary>
 
-- **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
 - **bufferCount**: Stream 하나에 사용할 Buffer의 수를 나타내는 설정 값입니다.
 - **Stride**: Memory에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다.
-- **FrameBuffer**: FrameBuffer는 Frame을 담는 Plane의 Memory 배치와 완료 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **FrameBuffer**: FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 Kernel Interface입니다.
 - **inode**: 파일 Object를 식별하는 번호이며, 서로 다른 fd가 같은 Object를 가리키는지 비교할 때 사용합니다.
@@ -23,7 +23,7 @@ UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 �
 
 </details>
 
-같은 두 Plane Buffer라도 장치 Format이 Plane 하나를 요구하면 중간에 틈이 있을 때 Queue 등록이 거절됩니다. 장치 Format이 두 Plane을 요구하면 연속성 검사를 통과할 수 있지만 Plane 시작 위치가 전달되지는 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.
+Plane이 두 개인 같은 Buffer라도 장치 Format이 Plane 하나를 요구하면 두 Plane 사이에 틈이 있을 때 Queue 등록이 거절됩니다. 장치 Format이 두 Plane을 요구하면 연속성 검사를 통과할 수 있습니다. 다만 Plane의 시작 위치는 전달되지 않으므로 실제 영상과 장치의 지원 여부를 함께 확인해야 합니다.
 
 **UVC 카메라 설정이 성공한 뒤 첫 Frame을 기다리려면 무엇이 필요한가요?**
 
@@ -41,7 +41,7 @@ Application은 카메라를 사용하는 프로그램입니다. Stream은 카메
 
 설정의 성공은 Format과 크기, Buffer 개수가 정해졌다는 뜻입니다. 영상을 담을 Memory가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 Frame이 도착하지 않을 수 있습니다.
 
-StreamConfiguration은 Buffer 개수인 bufferCount와 한 줄의 Byte 간격인 Stride, Frame 크기인 frameSize를 담습니다. 실제 Memory는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 Plane에는 Memory 번호 fd, 시작 위치 Offset, 구간 길이 length가 있습니다.
+StreamConfiguration은 Buffer 개수인 bufferCount, 한 줄의 Byte 간격인 Stride, Frame 크기인 frameSize를 담습니다. 실제 Memory는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 Plane에는 Memory 번호 fd, 시작 위치 Offset, 구간 길이 length가 있습니다.
 
 ### UVC의 Slot 준비, Stream 시작, Queue 등록
 
@@ -51,7 +51,7 @@ UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞�
 
 1. 가져오기 Slot을 준비합니다. 가져오기는 이미 있는 Buffer를 장치가 받아 쓰게 하는 작업이고, Slot은 그 Buffer가 들어갈 자리입니다.
 2. Stream을 시작합니다. 영상 데이터를 주고받는 video 장치가 동작을 시작하는 단계입니다.
-3. Queue 등록을 합니다. 확보해 둔 Buffer의 `fd`를 장치에 전달하여 영상을 채울 차례를 기다리게 하는 단계입니다.
+3. Queue 등록을 합니다. 확보해 둔 Buffer의 `fd`를 장치에 전달하고, 해당 Buffer에 영상이 채워질 차례를 기다리는 단계입니다.
 
 `FrameBufferAllocator`는 Application이 Buffer를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 Buffer를 사용해도 UVC는 시작할 때 `DMABUF`용 Slot을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 Memory를 장치가 받아 쓰는 방식입니다. 각 Buffer의 `fd`는 Queue 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 Buffer 자체의 문제는 Queue 등록에서 드러날 수 있습니다.
 
@@ -59,7 +59,7 @@ UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞�
 
 Buffer 확보와 Stream 시작이 모두 갖춰진 뒤 Queue 등록까지 성공해야 첫 Frame을 기다릴 수 있습니다.
 
-Buffer를 확보하고 가져오기 Slot 준비와 Stream 시작을 성공해야 합니다. 그 뒤 fd 전달과 Queue 등록까지 성공해야 첫 Frame을 기다릴 수 있습니다.
+Buffer를 확보하고 가져오기 Slot을 준비한 뒤 Stream 시작에 성공해야 합니다. 그 뒤 fd 전달과 Queue 등록까지 성공해야 첫 Frame을 기다릴 수 있습니다.
 
 ```mermaid
 flowchart TB
@@ -77,7 +77,7 @@ flowchart TB
 
 ### 단계별 반환값과 오류 로그
 
-Request는 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입니다. Application은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 Request를 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
+Request는 영상 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입니다. Application은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 Request를 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
 
 공급사에는 할당, 가져오기, 시작, Queue 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 Frame을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
@@ -86,7 +86,7 @@ Request는 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입
 공급사와는 다음 세 가지를 먼저 정합니다.
 
 1. Buffer 공급자를 정합니다. Application은 외부 장치나 외부 할당기의 Buffer를 제공할 수 있습니다. Buffer를 구할 방법이 없을 때는 `FrameBufferAllocator`를 선택할 수 있습니다.
-2. 삭제 주체를 정합니다. 할당기가 만든 Buffer는 Application이 소유합니다. Queue에 등록되어 아직 완료되지 않은 Buffer는 삭제하지 않아야 합니다. 할당기의 해제 Function `free`는 Buffer가 사용 중인지 검사하지 않기 때문에 Application이 직접 지켜야 합니다.
+2. 삭제 주체를 정합니다. 할당기가 만든 Buffer는 Application이 소유합니다. Queue에 등록되어 아직 완료되지 않은 Buffer는 삭제하지 않아야 합니다. 할당기의 해제 Function `free`는 Buffer가 사용 중인지 검사하지 않으므로 Application이 직접 확인해야 합니다.
 3. 외부 Buffer의 회수 주체를 정합니다. 이 내용은 공급 측 계약에 명시해야 합니다.
 
 ## 장치가 수용할 수 있는 Plane 배치
@@ -186,7 +186,7 @@ Buffer에는 영상과 함께 완료 정보인 Metadata가 있습니다. `status
 
 정상 영상의 Buffer는 `status`가 `FrameSuccess`입니다. 다른 상태이면 표의 처리 방법을 따릅니다.
 
-Request가 완료되었다는 통지만으로 Buffer의 성공을 판단하지 않도록 공급사와 Application 담당자에게 확인합니다.
+Request가 완료되었다는 통지만으로 Buffer가 성공적으로 처리되었다고 판단하지 않도록 공급사와 Application 담당자에게 확인합니다.
 
 ### 촬영 시각의 유효성, 수명, bytesused 범위
 
@@ -204,7 +204,7 @@ Buffer Metadata는 Buffer 완료 시점부터 유효합니다. Buffer를 새 Req
 
 Cache는 장치의 Buffer 번호(Index)와 Memory의 연결, 그리고 사용 여부를 기록한 것입니다. `memoryType_`은 장치 Object가 기억하는 Memory 방식 값입니다. Queue 기록은 장치 Queue에 들어간 Buffer의 목록입니다.
 
-`VIDIOC_QBUF`는 Driver에 Buffer를 Queue에 넣어 달라고 하는 호출입니다. `queueBuffer`는 이 호출로 Buffer 하나를 등록하는 Function입니다. `streamOff`는 장치의 Stream을 정지하는 Function입니다. Request 완료 통지는 `requestCompleted`이고, `FrameCancelled`는 취소된 Buffer의 상태입니다.
+`VIDIOC_QBUF`는 Driver에 Buffer를 Queue에 넣어 달라고 요청하는 호출입니다. `queueBuffer`는 이 호출로 Buffer 하나를 등록하는 Function입니다. `streamOff`는 장치의 Stream을 정지하는 Function입니다. `requestCompleted`는 Request 완료 통지이고, `FrameCancelled`는 취소된 Buffer의 상태입니다.
 
 아래 표는 실패 지점, 그때 UVC에 남는 상태, 확인할 책임을 차례로 보여 줍니다.
 
@@ -264,7 +264,7 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 3. 할당, 가져오기, 시작, Queue 등록, 정지의 반환값과 오류 로그
 4. 완료 Buffer의 `status`, `sequence`, `timestamp`, `bytesused`
 
-실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. Queue 등록이 실패한 경우 Buffer는 requestCompleted를 받은 뒤에 회수합니다.
+실패 기록이 있으면 실패 지점을 구분하고 앞서 정한 회수 책임을 적용합니다. Queue 등록이 실패한 경우 Buffer는 Request 완료 통지인 requestCompleted를 받은 뒤에 회수합니다.
 
 시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.
 
@@ -274,8 +274,8 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 | --- | --- |
 | 해결할 문제 | 실패 지점마다 남는 상태를 나누어 확인하면 Cache 해제와 Buffer 회수를 누가 언제 해야 하는지 정할 수 있습니다. |
 | 적용 조건 | UVC 경로를 대상으로 하며, Buffer 공급자와 삭제 주체, 외부 Buffer의 회수 주체를 먼저 합의하셔야 합니다. |
-| 시작할 곳 | 공급 측에 `FrameBuffer`의 Plane별 `fd`, `offset`, `length`와 장치 Format의 Plane 수, 0이 아닌 `offset`의 지원 여부를 먼저 확인해 달라고 요청하시기 바랍니다. |
+| 시작할 곳 | 공급 측에 `FrameBuffer`의 Plane별 `fd`, `offset`, `length`를 확인해 달라고 요청하세요. 장치 Format의 Plane 수와 0이 아닌 `offset`의 지원 여부도 먼저 확인해 달라고 요청하세요. |
 | 성공 기준 | 정상 경로에서는 완료 Buffer의 `status`가 `FrameSuccess`이고, Queue 등록 실패에서는 `requestCompleted`를 받은 뒤에 Buffer를 회수하는 것이 관찰되면 됩니다. |
-| 다음 확인 | 실패하면 할당, 가져오기, 시작, Queue 등록, 정지 가운데 어느 단계인지 반환값과 오류 로그로 구분해 달라고 공급사에 요청하시기 바랍니다. |
+| 다음 확인 | 실패하면 공급사에 반환값과 오류 로그를 보고 할당, 가져오기, 시작, Queue 등록, 정지 중 어느 단계에서 실패했는지 구분해 달라고 요청하세요. |
 
 [해당 절부터 읽기](#d1-vendor-failure-recovery)

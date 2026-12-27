@@ -22,14 +22,14 @@
 - **Regular Expression**: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
 - **Hardware Revision**: Hardware의 버전을 나타내는 값입니다. Media Device에서 읽으며, 값의 형식은 Driver마다 다릅니다.
 - **Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
-- **Shared Pointer**: Shared Pointer는 여러 곳에서 Object의 소유권을 나누어 갖게 하는 C++ 도구입니다. 공유 소유자가 하나라도 남아 있으면 Object가 유지되고 마지막 소유자가 사라질 때 삭제 작업이 실행되므로, 예상보다 오래 살아 있는 Object를 조사할 때 보관된 Shared Pointer를 확인하세요.
+- **Shared Pointer**: Shared Pointer는 여러 곳에서 Object의 소유권을 나누어 갖게 하는 C++ 도구입니다. 공유 소유자가 하나라도 남아 있으면 Object가 유지됩니다. 마지막 소유자가 사라지면 삭제 작업이 실행됩니다. Object가 예상보다 오래 유지되는 이유를 조사할 때는 보관된 Shared Pointer를 확인하세요.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-같은 장치에서 선호 목록을 정의하고 공급사 이름을 제외한 실행과 포함한 실행을 비교한다고 가정해 보십시오. 목록에 이름이 없으면 해당 Handler는 목록을 통한 시도 대상이 아닙니다. 두 실행의 Exit Code가 모두 0일 수 있으므로 시도와 성공 로그, 기대한 카메라 ID를 함께 확인해 합격 여부를 판단해 주십시오.
+같은 장치에서 선호 목록을 정의하고 공급사 이름을 제외한 실행과 포함한 실행을 비교한다고 가정해 보겠습니다. 목록에 이름이 없으면 해당 Handler는 목록을 통한 시도 대상이 아닙니다. 두 실행의 Exit Code가 모두 0일 수 있으므로 시도와 성공 로그, 기대한 카메라 ID를 함께 확인해 합격 여부를 판단해야 합니다.
 
 **선호 목록이 있으면 다른 Handler도 시도할까요?**
 
@@ -200,7 +200,7 @@ Secure Execution Environment에서는 Environment Variable을 읽지 않을 수 
 
 여기에서는 공급사 Handler가 시도 대상이 될 수 있는지와 `match()`가 올바르게 반환하는지를 판단합니다.
 
-공급사 Handler는 PipelineHandler를 Inheritance로 구현하고 REGISTER_PIPELINE_HANDLER로 이름과 함께 등록해야 시도 대상이 됩니다. 등록하면 해당 Handler를 만드는 Factory가 목록에 들어갑니다.
+공급사 Handler는 PipelineHandler를 Inheritance하여 구현하고 REGISTER_PIPELINE_HANDLER로 이름과 함께 등록해야 시도 대상이 됩니다. 등록하면 해당 Handler를 만드는 Factory가 목록에 들어갑니다.
 
 ### 빌드 포함·등록 이름·카메라 ID 점검
 
@@ -239,7 +239,7 @@ RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 Hardware 
 
 Device Node는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다. 아래에서 'Node'는 Device Node를 뜻합니다.
 
-Regular Expression은 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다. Handler는 entity 이름을 정확한 이름이나 Regular Expression으로 요구합니다.
+Regular Expression은 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다. Handler는 entity 이름의 조건을 정확한 이름이나 Regular Expression으로 지정합니다.
 
 ### Driver 이름과 entity 조건표
 
@@ -295,7 +295,7 @@ Application의 코드를 검토할 때는 카메라 사용을 끝내는 일과 H
 
 ### 관리자 정지 전의 카메라 참조 해제
 
-종료 절차에서는 Application이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다.
+종료할 때는 Application이 가진 카메라 참조를 먼저 놓은 뒤 관리자를 정지하기를 권합니다.
 
 ### 참조 해제 순서에 따른 장치 반환 결과
 

@@ -15,7 +15,7 @@
 
 Sensor가 내보낸 영상 데이터는 여러 장치를 차례로 지나 영상 입력 장치에 도착합니다. 장치에서 데이터가 들어오거나 나가는 연결 지점을 Pad라고 합니다. 들어오는 쪽은 Sink Pad이고, 나가는 쪽은 Source Pad입니다.
 
-한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이 Media Link입니다. Media Link는 켜거나 끈 상태를 가집니다.
+한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이 Media Link입니다. Media Link는 켜져 있거나 꺼져 있습니다.
 
 Route는 한 장치 안에서 Sink Pad와 Source Pad를 이어 주는 설정입니다. 지금 이어지도록 설정된 Route를 Active Route라고 합니다.
 
@@ -37,7 +37,7 @@ libcamera는 Linux 등에서 카메라를 다루는 Open Source Library입니다
 
 `crossbar`는 여러 Sensor 입력을 영상 처리 통로에 연결하는 전환 장치입니다. 예시의 Formatter에는 Source Pad가 두 개 있습니다. 두 Pad는 각각 Media Link A와 Media Link B로 `crossbar`에 이어져 있습니다.
 
-MediaPipeline이 찾은 후보 경로는 실제로 켜진 경로와 다릅니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 Format을 그대로 받아들이는지는 따로 확인해야 합니다.
+MediaPipeline이 찾은 후보 경로가 실제로 켜진 경로와 같지는 않습니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 Format을 그대로 받아들이는지는 따로 확인해야 합니다.
 
 ### Formatter Active Route에 따른 Media Link 후보 선택 {#fig-vendor-candidate-and-active-route}
 
@@ -129,7 +129,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 여기에서는 Cache라고 부릅니다. `flags()`는 장치를 다시 조회하지 않고 Cache의 Media Link 상태를 반환합니다.
 
-Cache는 libcamera가 Media Link를 켜거나 끄는 데 성공할 때 갱신됩니다. 그러므로 `flags()`만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.
+Cache는 libcamera가 Media Link를 켜거나 끄는 데 성공하면 갱신됩니다. 그러므로 `flags()`만 확인해서는 다른 주체가 바꾼 장치 상태를 발견할 수 없습니다.
 
 ### 실패 단계 식별과 장치 상태 재조회 {#vendor-retry-and-test-trust-part-2}
 
@@ -165,7 +165,7 @@ flowchart TB
 
 이 방식은 `disableLinks`로 변경 가능한 Media Link를 모두 꺼서 장치 상태와 Cache를 맞춘 뒤, 필요한 Media Link를 다시 켭니다.
 
-다만 `disableLinks`는 Media Device 전체에 적용됩니다. Media Device는 Kernel이 관련 장치와 연결을 묶어 관리하는 Media Device입니다. 따라서 같은 Media Device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
+다만 `disableLinks`는 Media Device 전체에 적용됩니다. Media Device는 Kernel이 관련 장치와 연결을 묶어 관리하는 단위입니다. 따라서 같은 Media Device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
 
 ### 시험별 검증 범위와 미수행 항목 {#vendor-retry-and-test-trust-part-5}
 
@@ -189,10 +189,10 @@ Handler마다 실패 뒤에 남는 상태가 다릅니다. 예를 들어 `simple
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 해결할 문제 | 실제 Media Link 상태와 구간별 Format을 다시 조회하면 설정이 원상 복구되었다고 잘못 가정한 채 경로 채택 여부를 판단하는 일을 줄일 수 있습니다. |
+| 해결할 문제 | 실제 Media Link 상태와 구간별 Format을 다시 조회하면 설정이 원상 복구되었다고 잘못 가정한 채 경로를 채택할지 판단하는 일을 줄일 수 있습니다. |
 | 적용 조건 | 실패한 단계의 로그와 반환값을 남기고, 같은 Media Device를 사용하는 다른 카메라가 있는지 확인할 수 있어야 합니다. |
-| 시작할 곳 | 먼저 `media-ctl -p`처럼 Kernel에 다시 조회하는 방법으로 필요한 경로의 Media Link가 켜져 있는지 확인하시기 바랍니다. |
+| 시작할 곳 | 먼저 `media-ctl -p`처럼 Kernel에 다시 조회하는 방법으로 필요한 경로의 Media Link가 켜져 있는지 확인하세요. |
 | 성공 기준 | `configure`가 성공한 뒤 필요한 Media Link가 모두 켜져 있고, 각 Pad에서 다시 읽은 코드, 크기, Color Space가 정해 둔 요구와 일치해야 합니다. |
-| 다음 확인 | 재시도가 다시 실패하면 조회한 Media Link 상태와 libcamera의 `flags()` 값을 비교한 기록을 공급자에게 전달하고, 사용하는 Handler의 재시도 처리 방식을 확인해 달라고 요청하시기 바랍니다. |
+| 다음 확인 | 재시도가 다시 실패하면 조회한 Media Link 상태와 libcamera의 `flags()` 값을 비교한 기록을 공급자에게 전달하세요. 사용하는 Handler가 재시도를 어떻게 처리하는지도 확인해 달라고 요청하세요. |
 
 [해당 절부터 읽기](#vendor-retry-and-test-trust)
