@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
 
 <details open>
-<summary>Terms in this document: libcamera, Inheritance, match, DEBUG, and 20 more</summary>
+<summary>Terms in this document: libcamera, Inheritance, match, DEBUG, and 21 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
@@ -15,12 +15,12 @@ You may add a supplied Handler to the build and see no sign in the log that it w
 - **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 - **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
@@ -28,6 +28,7 @@ You may add a supplied Handler to the build and see no sign in the log that it w
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
@@ -38,13 +39,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-If an existing Handler can take on the target device, set the names and order to try with LIBCAMERA_PIPELINES_MATCH_LIST or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
+If an existing Handler can take on the target device, set the names and order to try with `LIBCAMERA_PIPELINES_MATCH_LIST` or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
 
 If no handler can take the device on, implement `match()` in a class derived from libcamera's `PipelineHandler` and register it with `REGISTER_PIPELINE_HANDLER`.
 
 `match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
-For the first check, enable debug logging for the Camera category with LIBCAMERA_LOG_LEVELS=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
+For the first check, enable debug logging for the Camera category with `LIBCAMERA_LOG_LEVELS`=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
 
@@ -75,7 +76,7 @@ The vendor's `match()` must do work that matches its return value. This is becau
 
 To succeed and return `true`, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
 
-If it could not create a camera, it must return `false`. Then the loop ends, and that handler returns the devices it acquired as it is destroyed. Destruction means that the handler ceases to exist.
+If the handler could not create a camera, it must return `false`. The loop then ends, and the handler returns the devices it acquired as it is destroyed.
 
 ### True returns that can prolong retries indefinitely
 
@@ -85,7 +86,7 @@ If it could not create a camera, it must return `false`. Then the loop ends, and
 
 ### Failure and success returns in the RkISP1 handler
 
-`PipelineHandlerRkISP1::match` first acquires a matching device, checks its hardware revision, and initializes the device nodes and output paths. It returns `false` if any of these steps fails. After initialization, it attempts to create a camera for each connected sensor and returns `true` if it creates at least one. A sensor receives light and produces image data.
+`PipelineHandlerRkISP1::match` first acquires a matching device, checks its hardware revision, and initializes the device nodes and output paths. It returns `false` if any of these steps fails. After initialization, it attempts to create a camera for each connected sensor and returns `true` if it creates at least one.
 
 ## Attempt scope set by the preference list
 
@@ -158,7 +159,7 @@ Do not change any Environment variable, and check in the order below, in the sam
 3. Check the user configuration file `$XDG_CONFIG_HOME/libcamera/configuration.yaml`. `XDG_CONFIG_HOME` is an environment variable that sets the location of the user configuration file. If this variable is not set, check `~/.config/libcamera/configuration.yaml`.
 4. If there is no user configuration file, check the system configuration file. The user configuration file is also not read if `XDG_CONFIG_HOME` is an empty string.
 
-The location of the system configuration file depends on the build's install location settings (`prefix`, `sysconfdir`, `datadir`). For example, a build that uses the `etc` and `share` directories under the install location searches in the following order. First, it checks `libcamera/configuration.yaml` under `etc`. If this file does not exist, it checks `libcamera/configuration.yaml` under `share`.
+The system configuration file location depends on the build's install location settings (`prefix`, `sysconfdir`, `datadir`). For example, a build using the `etc` and `share` directories under the install location searches first for `libcamera/configuration.yaml` under `etc`, then, if the file is absent, for `libcamera/configuration.yaml` under `share`.
 
 If the first file exists, the search does not move on to the second file, even if opening or parsing fails or `version` is not 1.
 
@@ -168,7 +169,7 @@ To find the actual location, use the command below to query the generated config
 grep -E "LIBCAMERA_(SYSCONF|DATA)_DIR" build/config.h
 ```
 
-First check `configuration.yaml` under the printed `LIBCAMERA_SYSCONF_DIR`. If that file does not exist, check `configuration.yaml` under `LIBCAMERA_DATA_DIR`.
+First look for `configuration.yaml` under the printed `LIBCAMERA_SYSCONF_DIR`; if the file is absent, look for `configuration.yaml` under `LIBCAMERA_DATA_DIR`.
 
 Write the configuration file in the format below.
 
@@ -214,7 +215,7 @@ We recommend including **camera ID list** in the acceptance criteria, along with
 
 The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
 
-In the command below, `uvcvideo` is the handler for USB video class cameras. `vimc` is the handler for a virtual media driver used for testing without a real camera. A driver is software that the Kernel uses to operate hardware. `invalid` is a value for testing a name that is not registered.
+In the command below, `uvcvideo` is the handler for USB video class cameras, and `vimc` is the handler for a virtual media driver used to test without a real camera. `invalid` is a value for testing an unregistered name.
 
 The left column of the table is the command to run, and the right column is the expected range of attempts. Run them in order from the top. The two handlers must be included in the build to be tried.
 
@@ -297,7 +298,7 @@ ISI is a device in the i.MX8 family that receives video input and processes its 
 
 If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.
 
-Therefore, read and judge the routes of the `crossbar` after acquisition succeeds. Read and judge the links and formats after `configure` succeeds. The mere fact that a link is disabled before `configure` is not enough to judge it a defect.
+Therefore, read and judge the routes of `crossbar` after acquisition succeeds, and the links and formats after `configure` succeeds. A disabled link before `configure` is not by itself evidence of a defect.
 
 ### Route and Format Application
 
@@ -340,7 +341,7 @@ Therefore, read and judge the routes of the `crossbar` after acquisition succeed
 
 The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
 
-An indicator of the state of a link is called a flag. The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled. The `MEDIA_LNK_FL_IMMUTABLE` flag indicates that a program cannot change the enabled state.
+The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled; the `MEDIA_LNK_FL_IMMUTABLE` flag indicates that a program cannot change its enabled state.
 
 A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.
 

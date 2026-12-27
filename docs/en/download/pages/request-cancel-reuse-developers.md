@@ -45,7 +45,7 @@ The start function proceeds only in the configured state and changes to CameraRu
 
 ## Cancellation responsibility for device and pending requests
 
-The stop function of the `PipelineHandler` class swaps waitingRequests\_ with a local queue and then calls `stopDevice`. Requests handed to the device must be completed by `stopDevice`, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
+The stop function of the `PipelineHandler` class swaps `waitingRequests_` with a local queue and then calls `stopDevice`. Requests handed to the device must be completed by `stopDevice`, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
 
 `Pending` requests also receive a sequence number in doQueueRequest and briefly enter `queuedRequests_`. Because they are marked as cancelled, they move to `completeRequest` without a queueRequestDevice call.
 

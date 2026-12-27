@@ -13,9 +13,9 @@
 
 책임은 네 클래스에 나뉩니다.
 
-V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 우선순위와 nonBlocking처럼 열기마다 다른 값을 가집니다. V4L2CameraProxy, 줄여서 프록시는 V4L2 상태와 버퍼를 다룰 권한인 `owner_`를 관리합니다. `V4L2Camera`는 Camera와 Request 풀을 다룹니다.
+V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 우선순위와 `nonBlocking`처럼 열기마다 다른 값을 가집니다. V4L2CameraProxy, 줄여서 프록시는 V4L2 상태와 버퍼를 다룰 권한인 `owner_`를 관리합니다. `V4L2Camera`는 Camera와 Request 풀을 다룹니다.
 
-`V4L2Camera`의 requestPool_은 Request 객체를 소유합니다. 같은 클래스의 `pendingRequests_`는 그중 제출을 기다리는 객체를 가리키는 포인터 목록이며 객체를 소유하지 않습니다. 파일마다 `owner_` 여부는 달라도 이 풀은 함께 씁니다.
+`V4L2Camera`의 `requestPool_`은 Request 객체를 소유합니다. 같은 클래스의 `pendingRequests_`는 그중 제출을 기다리는 객체를 가리키는 포인터 목록이며 객체를 소유하지 않습니다. 파일마다 `owner_` 여부는 달라도 이 풀은 함께 씁니다.
 
 완료를 통지할 때는 파일 객체에 저장한 처음의 eventfd 번호를 씁니다. 원본 파일 디스크립터를 닫고 복제본만 남기면 닫힌 번호로 읽고 쓰게 됩니다. 번호가 재사용되면 다른 파일에 접근할 위험도 있습니다. 이는 코드를 읽고 내린 판단이며 실행으로 재현하지는 않았습니다.
 
@@ -45,25 +45,25 @@ release는 count 0의 `REQBUFS`와 파일 객체가 소멸할 때의 `V4L2Camera
 | 값 | 관리하는 것 | 바뀌거나 끝나는 시점 |
 | --- | --- | --- |
 | shared_ptr | 파일 객체의 수명 | fd 항목과 매핑 항목의 참조가 모두 사라질 때 소멸 |
-| refcount_ | 카메라를 연 파일 객체 수 | 파일 객체의 열기와 소멸 |
+| `refcount_` | 카메라를 연 파일 객체 수 | 파일 객체의 열기와 소멸 |
 | `owner_` | 버퍼를 다룰 파일 객체 | acquire와 release |
 
 ## 색인으로 연결한 풀의 생성 {#pool-creation}
 
-`V4L2CameraProxy::vidioc_reqbufs`는 count가 0보다 큰 요청에서 기존 풀이 있으면 먼저 해제합니다. 이 경로는 실행 상태나 남은 매핑을 검사하지 않습니다. 이어서 `V4L2Camera::configure`를 호출하고, 조정된 count를 bufferCount_에 저장한 뒤 `V4L2Camera::allocBuffers`를 부릅니다.
+`V4L2CameraProxy::vidioc_reqbufs`는 count가 0보다 큰 요청에서 기존 풀이 있으면 먼저 해제합니다. 이 경로는 실행 상태나 남은 매핑을 검사하지 않습니다. 이어서 `V4L2Camera::configure`를 호출하고, 조정된 count를 `bufferCount_`에 저장한 뒤 `V4L2Camera::allocBuffers`를 부릅니다.
 
-`V4L2Camera::allocBuffers`는 버퍼를 할당하고 Camera의 createRequest에 0부터 색인을 cookie로 넘깁니다. 만든 Request는 requestPool_이 소유합니다. 이후 프록시가 같은 개수의 v4l2_buffer 항목을 만듭니다.
+`V4L2Camera::allocBuffers`는 버퍼를 할당하고 Camera의 createRequest에 0부터 색인을 cookie로 넘깁니다. 만든 Request는 `requestPool_`이 소유합니다. 이후 프록시가 같은 개수의 v4l2_buffer 항목을 만듭니다.
 
 색인 2라면 Request 풀의 세 번째 항목, 할당기의 세 번째 버퍼, V4L2 상태 배열의 세 번째 항목이 서로 대응합니다.
 
 이 설계는 할당된 버퍼 수가 count와 같다고 가정하지만, 실제로 일치하는지는 여기서 확인되지 않았습니다.
 
-Request 생성이 중간에 실패하면 요청 풀만 비우고 ENOMEM을 냅니다. 이미 할당한 버퍼는 해제하지 않습니다. 응답 count는 0이지만 bufferCount_에는 이전에 저장한 개수가 남습니다. 뒤이은 QUERYBUF나 `QBUF`는 색인 검사를 통과해 빈 상태 배열의 범위 밖을 읽을 수 있습니다.
+Request 생성이 중간에 실패하면 요청 풀만 비우고 ENOMEM을 냅니다. 이미 할당한 버퍼는 해제하지 않습니다. 응답 count는 0이지만 `bufferCount_`에는 이전에 저장한 개수가 남습니다. 뒤이은 QUERYBUF나 `QBUF`는 색인 검사를 통과해 빈 상태 배열의 범위 밖을 읽을 수 있습니다.
 
 | 실패 지점 | 남는 상태 | 주의할 다음 호출 |
 | --- | --- | --- |
 | configure | 기존 풀은 해제되고 기존 소유권은 유지 | 새 설정과 할당이 성공했다고 가정하지 않기 |
-| 버퍼 할당 | bufferCount_는 남고 상태 배열은 비어 있음 | QUERYBUF와 `QBUF`의 범위 밖 접근 위험 |
+| 버퍼 할당 | `bufferCount_`는 남고 상태 배열은 비어 있음 | QUERYBUF와 `QBUF`의 범위 밖 접근 위험 |
 | Request 생성 | 위 상태에 더해 할당한 버퍼도 남음 | 실패 응답의 count 0만 보고 내부 초기화로 판단하지 않기 |
 
 ## 접수와 완료의 연결 {#wait-and-complete}
@@ -74,7 +74,7 @@ Request 생성이 중간에 실패하면 요청 풀만 비우고 ENOMEM을 냅�
 
 블로킹 `DQBUF`는 기다리기 전에 `proxyMutex_`의 잠금을 풉니다. 잠금을 쥔 채 기다리면 같은 프록시에 대한 `STREAMOFF` 같은 호출이 들어올 수 없기 때문입니다. `DQBUF`는 깨어난 뒤 실행 상태를 다시 확인합니다. 논블로킹 파일에서는 완료된 작업이 없으면 `EAGAIN`을 받습니다.
 
-`DQBUF`는 완료된 색인을 직접 고르지 않고 currentBuf_를 순서대로 돌립니다. 색인 0부터 접수하고 같은 순서로 완료한다는 가정에 기대는 구조입니다. 순서가 어긋나면 반환 색인과 실제 완료가 다를 수 있습니다.
+`DQBUF`는 완료된 색인을 직접 고르지 않고 `currentBuf_`를 순서대로 돌립니다. 색인 0부터 접수하고 같은 순서로 완료한다는 가정에 기대는 구조입니다. 순서가 어긋나면 반환 색인과 실제 완료가 다를 수 있습니다.
 
 ### Request 결과가 앱에 닿는 경로 {#fig-developers-wait-and-complete}
 
@@ -101,7 +101,7 @@ Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 
 
 stop이 실패하면 `isRunning_`은 참으로 남고 대기자를 깨우는 단계에 가지 못합니다. 그래도 대기 목록과 프록시의 버퍼 플래그는 이미 지워집니다.
 
-`STREAMOFF`가 성공해도 완료 목록 completedBuffers_, 대기 여부를 정하는 bufferAvailableCount_, eventfd 값은 비우지 않습니다. 완료 목록과 bufferAvailableCount_는 count 0의 `REQBUFS` 뒤에도 남습니다. 재시작이나 재할당 뒤 이전 완료가 새 상태 배열에 반영될 수 있고, 새 count가 더 작으면 범위 밖 접근이 생길 수 있습니다.
+`STREAMOFF`가 성공해도 완료 목록 `completedBuffers_`, 대기 여부를 정하는 `bufferAvailableCount_`, eventfd 값은 비우지 않습니다. 완료 목록과 `bufferAvailableCount_`는 count 0의 `REQBUFS` 뒤에도 남습니다. 재시작이나 재할당 뒤 이전 완료가 새 상태 배열에 반영될 수 있고, 새 count가 더 작으면 범위 밖 접근이 생길 수 있습니다.
 
 ### 두 번째 접수 실패의 잔존 상태 {#fig-developers-submit-failure-stop}
 
@@ -128,7 +128,7 @@ close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 
 
 실행 중에 닫았다가 다시 열면 `STREAMON`이 시작 없이 0을 반환하고 count 0의 `REQBUFS`가 `EBUSY`가 될 수 있습니다. 실행 중의 release가 성공한다고 가정할 수도 없습니다. 대기 항목이 해제된 Request를 가리킬 수 있으므로 정상 종료를 close에만 맡기면 안 됩니다.
 
-처음 열기의 획득 실패도 살펴야 합니다. 파일 생성자가 프록시 open의 반환값을 버려 앱의 open은 성공할 수 있습니다. 이 파일을 닫으면 부호 없는 정수인 refcount_가 0에서 줄어 최댓값이 되고, 바로 다음 open은 카메라 획득을 건너뜁니다.
+처음 열기의 획득 실패도 살펴야 합니다. 파일 생성자가 프록시 open의 반환값을 버려 앱의 open은 성공할 수 있습니다. 이 파일을 닫으면 부호 없는 정수인 `refcount_`가 0에서 줄어 최댓값이 되고, 바로 다음 open은 카메라 획득을 건너뜁니다.
 
 이 닫기와 다시 열기의 오류 경로는 실기기 대신 시험 대역에 실패를 주입해 확인해 주세요.
 
@@ -136,10 +136,10 @@ close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 
 
 | 변경 지점 | 함께 추적할 부분 | 회귀 시험 |
 | --- | --- | --- |
-| 파일 열기 | 프록시 open의 반환값, fd 항목, refcount_ | 시험 대역에서 획득 실패 뒤 닫기와 다시 열기 |
-| 풀 생성 | 할당기, 요청 풀, bufferCount_, 상태 배열 | createRequest 중간 실패 |
+| 파일 열기 | 프록시 open의 반환값, fd 항목, `refcount_` | 시험 대역에서 획득 실패 뒤 닫기와 다시 열기 |
+| 풀 생성 | 할당기, 요청 풀, `bufferCount_`, 상태 배열 | createRequest 중간 실패 |
 | 제출 시작 | `isRunning_`, 대기 목록, 붙은 버퍼 | 두 번째 `queueRequest` 실패 뒤 재시작 |
-| 정지 | 두 `STREAMOFF` 분기, 대기 목록, 완료 목록, bufferAvailableCount_, eventfd | stop 실패, `STREAMON` 전 정지 뒤 재접수, 회수하지 않은 완료가 있는 정지와 재할당 뒤 시작 |
+| 정지 | 두 `STREAMOFF` 분기, 대기 목록, 완료 목록, `bufferAvailableCount_`, eventfd | stop 실패, `STREAMON` 전 정지 뒤 재접수, 회수하지 않은 완료가 있는 정지와 재할당 뒤 시작 |
 | 해제 | 매핑 참조, 대기 목록, `isRunning_`, 프록시 상태 | dup과 매핑이 남은 close, 실행 중 마지막 close 뒤 다시 열기 |
 
 [가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [버퍼 완료와 순서대로 발신되는 Request 완료](request-queue-completion-developers.md#order) · [장치 Request와 대기 Request의 취소 책임](request-cancel-reuse-developers.md#stop) · [호환 계층의 상태와 오류 변환](reconfigure-request-validation-developers.md#error-conversion) · [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md)

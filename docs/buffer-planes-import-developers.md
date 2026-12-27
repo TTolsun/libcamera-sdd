@@ -25,7 +25,7 @@ UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을
 
 버퍼 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 버퍼를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 프로세스가 같은 메모리를 함께 쓰게 해 주는 Linux의 버퍼 객체입니다. 가져오기는 이미 있는 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다.
 
-영상 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 메모리 방식입니다. `MMAP`은 드라이버가 할당한 버퍼를 쓰는 방식이고, `DMABUF`는 DMA-BUF를 받아 쓰는 방식입니다. `cache_`는 장치의 버퍼 번호(인덱스)마다 어떤 DMA-BUF가 연결되었고 사용 중인지를 기록하는 버퍼 캐시입니다.
+영상 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 메모리 방식입니다. `MMAP`은 드라이버가 할당한 버퍼를 쓰고, `DMABUF`는 DMA-BUF를 받아 씁니다. 버퍼 캐시 `cache_`는 장치의 버퍼 인덱스마다 연결된 DMA-BUF와 사용 여부를 기록합니다.
 
 ### 버퍼 내보내기부터 정지 후 해제까지 {#dev-uvc-one-frame-part-1}
 
@@ -195,11 +195,11 @@ flowchart TB
 
 RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 파이프라인 핸들러는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
 
-RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Main Path는 `isEnabled`가 참일 때 시작합니다. Self Path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
+RkISP1의 출력 경로 후보는 Main Path와 Self Path입니다. Main Path는 `isEnabled`이 참일 때, Self Path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
 
 ### 최소 버퍼 수와 ISP 내부 버퍼 {#dev-path-start-part-1}
 
-bufferCount는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
+`bufferCount`는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
 
 Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main 스트림의 `bufferCount`입니다.
 
@@ -260,7 +260,7 @@ Driver에 Buffer 개수 요청
 
 ### 실패 원인별 메모리 방식과 캐시 상태 {#fig-dev-import-failure}
 
-가져오기에 실패해도 실패 원인에 따라 남는 memoryType_과 캐시 상태가 다릅니다.
+가져오기에 실패해도 실패 원인에 따라 남는 `memoryType_`과 캐시 상태가 다릅니다.
 
 ~~~mermaid
 flowchart TB
@@ -271,7 +271,7 @@ flowchart TB
   v1 -->|"요청 실패"| v3
 ~~~
 
-UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 제어 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
+UVC의 `start`는 가져오기에 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 제어 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출한 뒤 원래 오류를 반환합니다.
 
 `releaseBuffers`는 캐시를 지우고 드라이버에 버퍼 0개를 요청합니다. `memoryType_`은 `MMAP`으로 되돌리지 않습니다. UVC는 이 해제 요청의 오류를 버립니다.
 
@@ -330,7 +330,7 @@ flowchart TB
 
 `dequeueBuffer`는 `DQBUF`라는 커널 호출로 처리가 끝난 버퍼를 꺼냅니다. 꺼낸 인덱스가 큐 기록에 있으면 캐시에 돌려주고 큐 기록을 지웁니다.
 
-그다음 버퍼에 메타데이터를 기록합니다. 여기의 메타데이터는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, 플레인별 사용 바이트 `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
+그다음 버퍼 메타데이터에 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, 플레인별 사용 바이트 `bytesused`를 기록합니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`, 없으면 `FrameSuccess`입니다.
 
 상태에 따라 읽을 수 있는 값이 다릅니다.
 
@@ -358,7 +358,7 @@ flowchart TB
 
 ### 버퍼 꺼내기 실패와 UVC의 상태 미확인 {#dev-completion-part-1}
 
-`DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
+`DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 반환하면 `dequeueBuffer`는 `nullptr`을 반환하며 `bufferReady`는 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환하므로 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
 UVC의 `imageBufferReady`는 status를 확인하지 않고 timestamp를 Request의 `SensorTimestamp`에 넣은 뒤 Request를 완료합니다.
 

@@ -19,7 +19,10 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-먼저 `Camera::queueRequest`를 열어 보세요. 이 함수는 카메라가 `Running` 상태가 아니거나 연결이 끊겼으면 Request를 거절합니다. Request가 다른 카메라에 속하거나 `Pending` 상태가 아니어도 마찬가지입니다. 제어 목록이 유효하지 않거나 버퍼가 없거나 비활성 스트림을 사용하는 요청도 제출할 수 없습니다.
+- 카메라가 `Running` 상태가 아니거나 연결이 끊겼으면 `Camera::queueRequest`는 Request를 거절합니다.
+- 요청을 다른 카메라가 만들었다면 `-EXDEV`를, `Pending` 상태가 아니라면 `-EINVAL`을 반환합니다.
+- 제어 목록의 `infoMap()`을 확인합니다. 이 카메라의 `controls()` 주소와 다르면 `-EINVAL`을 반환합니다.
+- 버퍼가 없거나 비활성 스트림에 연결된 버퍼가 있으면 `-EINVAL`을 반환합니다.
 
 ## 버퍼 완료와 순서대로 발신되는 Request 완료 {#order}
 
@@ -54,7 +57,7 @@ flowchart TB
 
 접수된 Request 포인터는 `CameraManager` 스레드의 `PipelineHandler::queueRequest`로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.
 
-waitingRequests_는 준비가 덜 되었거나 장치 Request 한도 때문에 기다리는 Request를 추적합니다. prepared 신호는 `PipelineHandler::doQueueRequests`에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
+`waitingRequests_`는 준비가 덜 되었거나 장치 Request 한도 때문에 기다리는 Request를 추적합니다. prepared 신호는 `PipelineHandler::doQueueRequests`에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
 
 앞 Request의 준비가 끝나지 않았거나 장치 Request 한도에 도달하면 제출이 멈춥니다. 뒤 Request가 준비되어도 같은 카메라의 큐 선두를 추월하지 못합니다.
 
@@ -83,7 +86,7 @@ flowchart TB
 
 이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 버퍼를 취소하고 완료를 처리합니다. 처음부터 `Camera::queueRequest`가 거절한 Request와 다르며 앞 Request가 `Pending`이면 Request 완료 신호 발신은 기다립니다.
 
-UVC는 video_의 `bufferReady` 신호를 `UVCCameraData::imageBufferReady`에 연결합니다. 정상 버퍼 준비 경로에서는 `V4L2VideoDevice::bufferAvailable`이 버퍼를 꺼내 이 신호를 발신합니다.
+UVC는 `video_`의 `bufferReady` 신호를 `UVCCameraData::imageBufferReady`에 연결합니다. 정상 버퍼 준비 경로에서는 `V4L2VideoDevice::bufferAvailable`이 버퍼를 꺼내 이 신호를 발신합니다.
 
 `imageBufferReady`는 버퍼의 timestamp를 `SensorTimestamp`에 기록하고 completeBuffer와 `completeRequest`를 순서대로 호출합니다.
 

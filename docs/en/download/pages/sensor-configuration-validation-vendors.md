@@ -54,7 +54,7 @@ First check which implementation is selected for your target sensor. If it uses 
 
 Check whether the driver provides the information libcamera needs to initialize the Sensor. Even if a driver has produced images with another program, it may not provide everything libcamera needs, because libcamera must read information beyond the Format.
 
-The required information includes exposure and gain. Exposure is the setting for how long the Sensor receives light. Gain is the setting for the factor by which the Sensor signal is amplified.
+The required information includes exposure, a setting for how long the sensor receives light, and gain, a setting for the factor by which the sensor signal is amplified.
 
 Information about output timing is also needed. Horizontal blanking is the length added after the visible pixels in one line. Vertical blanking is the number of lines added after the visible lines in one image. The pixel rate is the number of pixels per second used in timing calculations.
 
@@ -75,7 +75,7 @@ RAW is Sensor data before it passes through an image processing unit. The implem
 
 If everything is normal, `CameraSensorRaw` reads the default crop area and the current crop area. Then, after checking all six controls, it proceeds with the next initialization.
 
-If even one control is missing, an error is returned. In this case, a message saying that the Kernel driver needs to be fixed is left in the log. A log is a record of operations that a program leaves. Initialization also fails if either of the two crop regions cannot be read.
+If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also fails if either of the two crop regions cannot be read.
 
 ### RAW sensor crop query and control checks
 

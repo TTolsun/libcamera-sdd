@@ -54,7 +54,7 @@ Start reading from `CameraManager::start()`. If the list is empty, examine the m
 
 `CameraManager` is the entry point object through which a program makes its first request to libcamera. libcamera is an open source library for handling cameras. This object finds devices and manages the camera list.
 
-This work is done on a dedicated thread called the manager thread. A thread is a flow that runs tasks in order inside a running program.
+This work is done on a dedicated thread called the manager thread.
 
 The enumerator is in charge of finding devices. An enumerator is an object that checks the devices in the system one by one and collects them.
 
@@ -133,7 +133,7 @@ When is initialization completion reported, and what does `CameraManager::start(
 
 It is not a problem if the notification happens before the wait. This is because the waiting side checks a value called `initialized_` as its condition, not the notification itself. A lock object called `mutex_` protects this value.
 
-If initialization returns a non-negative result, the caller returns zero. If the result is negative, the caller requests the manager thread to exit, waits for it, and returns the error.
+If initialization returns a non-negative result, the caller returns zero; otherwise, it requests the manager thread to exit, waits for it, and returns the error.
 
 The handler registers a camera with the `registerCamera()` function. This function directly calls `addCamera()`, which puts the camera into the list, on the manager Thread.
 
@@ -180,7 +180,7 @@ When the camera manager starts successfully, `CamApp` prints the list heading an
 
 If there are no entries, the loop does not run even once, so only the header remains. In contrast, if `start()` fails, execution does not reach the `run()` function that prints the list, and an error is printed.
 
-The reason the list can be empty even when `start()` succeeds lies in the success condition of initialization. The initialization function `init()` returns a negative error value, `-ENODEV`, if it cannot create the enumerator. It returns the same value if `enumerate()`, which checks the devices, fails. The diagram calls this checking work device enumeration.
+The list can be empty even when `start()` succeeds. The initialization function `init()` returns the negative error value `-ENODEV` if it cannot create the enumerator. It returns the same value if `enumerate()`, which checks the devices, fails. The diagram calls this check device enumeration.
 
 In contrast, `createPipelineHandlers()`, which carries out handler matching, has no return value. So `init()` returns 0 even if not a single camera is created.
 
@@ -271,7 +271,7 @@ The function that attempts matching is `match()`. The manager takes one factory,
 
 After the notification, the manager thread behaves differently depending on the result. On success, it enters `exec()`, a loop that processes arriving messages. On failure, it runs `cleanup()`, which cleans up the list and the enumerator, and ends.
 
-The calling thread calls `exit()` when it requests the manager thread to exit, and `wait()` when it waits for it to end. It calls them inside `start()` when initialization has failed, and inside `CameraManager::stop()` during normal shutdown.
+The calling thread calls `exit()` to request that the manager thread exit and `wait()` to wait for it to finish. It calls both inside `start()` if initialization fails and inside `CameraManager::stop()` during normal shutdown.
 
 > Execution branches by initialization result  
 > 06 manager thread · Set, unlock, then notify  
@@ -521,17 +521,17 @@ The acquisition branch is a code path.
 > Checks passed  
 > Go to B  
 > 05 `PipelineHandler` · B / Lock media devices  
-> Checks OK, useCount\_==0  
+> Checks OK, `useCount_`==0  
 > Locking failed  
 > Go to E  
 > Locking succeeded or existing user  
 > present  
 > Go to C  
 > 06 `PipelineHandler` · C / Call `acquireDevice()`  
-> Locked or useCount\_\>0  
-> Failure, useCount\_==0  
+> Locked or `useCount_`\>0  
+> Failure, `useCount_`==0  
 > Go to E  
-> Failure, useCount\_\>0  
+> Failure, `useCount_`\>0  
 > Go to D  
 > Success  
 > Go to F  
@@ -539,7 +539,7 @@ The acquisition branch is a code path.
 > Continuation  
 > 07 `PipelineHandler` · E / Unlock media devices  
 > Continuation  
-> 08 `PipelineHandler` · F / ++useCount\_, return `true`  
+> 08 `PipelineHandler` · F / ++`useCount_`, return `true`  
 > Continuation  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
@@ -548,19 +548,19 @@ The acquisition branch is a code path.
 > v2 → v5 · Locking failed  
 > v2 → v3 · Locking succeeded or existing user present  
 > v3 · 06 `PipelineHandler` · Call `acquireDevice()`  
-> v3 → v5 · Failure, useCount\_==0  
-> v3 → v4 · Failure, useCount\_\>0  
+> v3 → v5 · Failure, `useCount_`==0  
+> v3 → v4 · Failure, `useCount_`\>0  
 > v3 → v6 · Success  
 > v4 · 09 CameraSession · Print failure, return  
 > v5 · 07 `PipelineHandler` · Unlock media devices  
-> v6 · 08 `PipelineHandler` · ++useCount\_, return `true`
+> v6 · 08 `PipelineHandler` · ++`useCount_`, return `true`
 
 > Follow-up processing by acquisition result  
 > 07 `PipelineHandler` · Unlock  
 > media devices  
 > Lock fail/acq fail at 0  
 > 08 `PipelineHandler` ·  
-> ++useCount\_, return `true`  
+> ++`useCount_`, return `true`  
 > `acquireDevice()` succeeds  
 > Return `false`  
 > Return `true`  
@@ -579,7 +579,7 @@ The acquisition branch is a code path.
 > apply, validate  
 > Continuation  
 > v1 · 07 `PipelineHandler` · Unlock media devices  
-> v2 · 08 `PipelineHandler` · ++useCount\_, return `true`  
+> v2 · 08 `PipelineHandler` · ++`useCount_`, return `true`  
 > v1 → v3 · Return `false`  
 > v2 → v4 · Return `true`  
 > v3 · 09 CameraSession · Print failure, return  
@@ -694,7 +694,7 @@ The function that gives back the right of use is `release()`. Check the cleanup 
 
 A Request is a unit of work that holds the memory and settings used for capture and is put into the camera. When capture is stopped, pending Requests are cancelled and completed with an error status. After that, the camera becomes `Configured`, the state in which output configuration is complete.
 
-In the normal flow of `cam`, `CameraSession::stop()` calls `Camera::stop()`. After that, the destructor of `CameraSession` calls `release()`. session is a local object of `run()`, so it is cleaned up before `CameraManager::stop()`.
+In the normal flow of `cam`, `CameraSession::stop()` calls `Camera::stop()`, followed by the destructor of `CameraSession` calling `release()`. Because session is local to `run()`, it is cleaned up before `CameraManager::stop()`.
 
 `CameraManager::stop()` asks the manager thread to exit and waits for it. That thread empties the list, processes the deferred object deletions, and then removes the enumerator. After calling this function, cameras must not be used through any remaining references.
 

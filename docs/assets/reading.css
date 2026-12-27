@@ -257,6 +257,7 @@ article .chapter-route a {overflow-wrap:anywhere;text-underline-offset:4px}
   article .chapter-route a {font-size:15px}
 }
 /* Term subject navigation */
+article :is(p,li,td)>code{display:inline-block;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 article strong[id^="term-"]{scroll-margin-top:calc(var(--site-header-height,68px) + 20px);overflow-wrap:anywhere}
 article strong[id^="term-"]:target{background:var(--soft);outline:2px solid var(--accent);outline-offset:3px}
 article .term-subjects details{border:0;border-top:1px solid var(--line);border-radius:0;background:none;margin:0;padding:10px 0}

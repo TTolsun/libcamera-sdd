@@ -2,13 +2,13 @@
 
 공급받은 핸들러를 빌드에 넣었는데 로그에 시도한 흔적이 보이지 않을 수 있습니다. 시도 기록은 디버그 로그이므로 먼저 로그 수준을 확인하고, 디버그 로그를 켜도 흔적이 없다면 매칭 코드를 고치기 전에 선호 목록이 그 핸들러를 제외하고 있지 않은지 확인해야 합니다.
 
-기존 핸들러가 대상 장치를 맡을 수 있다면 LIBCAMERA_PIPELINES_MATCH_LIST나 설정 파일의 `pipelines_match_list`로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 핸들러는 시도하지 않습니다.
+기존 핸들러가 대상 장치를 맡을 수 있다면 `LIBCAMERA_PIPELINES_MATCH_LIST`나 설정 파일의 `pipelines_match_list`로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 핸들러는 시도하지 않습니다.
 
 장치를 맡을 핸들러가 없다면 libcamera의 `PipelineHandler`를 상속한 클래스에서 `match()`를 구현하고 `REGISTER_PIPELINE_HANDLER`로 등록합니다.
 
 `match()`는 필요한 미디어 장치를 찾아 점유하고 카메라 구성에 성공하면 `true`를, 더 맡을 대상이 없거나 구성하지 못하면 `false`를 반환해야 합니다. `true`이면 새 핸들러 객체로 다시 시도합니다.
 
-첫 확인에서는 LIBCAMERA_LOG_LEVELS=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
+첫 확인에서는 `LIBCAMERA_LOG_LEVELS`=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
 
 [카메라 발견부터 촬영 시작까지 · 핸들러 매칭](index.md#fig-discovery) · [목록 유무와 반환값에 따른 팩토리 반복](#fig-preferred-list)
 {: .chapter-route}
@@ -40,7 +40,7 @@
 
 성공해서 `true`를 반환하려면 핸들러가 필요한 장치를 점유하고, 카메라를 만들어 등록해야 합니다. 그러면 같은 팩토리의 새 핸들러가 다시 시도합니다.
 
-카메라를 만들지 못했으면 `false`를 반환해야 합니다. 그러면 반복이 끝나고, 그 핸들러가 소멸하면서 점유한 장치를 반환합니다. 소멸은 핸들러가 없어지는 것을 뜻합니다.
+핸들러는 카메라를 만들지 못했으면 `false`를 반환해야 합니다. 그러면 반복이 끝나고 핸들러가 소멸하면서 점유한 장치를 반환합니다.
 
 ### 반복 지속을 일으킬 수 있는 true 반환 {#vendor-registration-part-3}
 
@@ -50,7 +50,7 @@
 
 ### RkISP1 핸들러의 실패·성공 반환 조건 {#vendor-registration-part-4}
 
-`PipelineHandlerRkISP1::match`는 먼저 조건에 맞는 장치를 점유하고 하드웨어 버전인 리비전을 확인한 뒤 장치 노드와 출력 경로를 초기화합니다. 이 단계 중 하나라도 실패하면 `false`를 반환합니다. 초기화가 끝나면 연결된 센서마다 카메라를 만들려고 시도하고, 하나 이상 만들면 `true`를 반환합니다. 센서는 빛을 받아 영상 데이터를 내보냅니다.
+`PipelineHandlerRkISP1::match`는 먼저 조건에 맞는 장치를 점유하고 하드웨어 리비전을 확인한 뒤 장치 노드와 출력 경로를 초기화합니다. 이 단계 중 하나라도 실패하면 `false`를 반환합니다. 초기화가 끝나면 연결된 센서마다 카메라를 만들려고 시도하고, 하나 이상 만들면 `true`를 반환합니다.
 
 ## 선호 목록이 정하는 시도 범위 {#preferred-list}
 
@@ -94,7 +94,7 @@ flowchart TB
 3. 사용자 설정 파일 `$XDG_CONFIG_HOME/libcamera/configuration.yaml`을 확인합니다. `XDG_CONFIG_HOME`은 사용자 설정 파일의 위치를 정하는 환경 변수입니다. 이 변수가 설정되어 있지 않으면 `~/.config/libcamera/configuration.yaml`을 확인합니다.
 4. 사용자 설정 파일이 없으면 시스템 설정 파일을 확인합니다. `XDG_CONFIG_HOME`이 빈 문자열이어도 사용자 설정 파일은 읽지 않습니다.
 
-시스템 설정 파일의 위치는 빌드의 설치 위치 설정(`prefix`, `sysconfdir`, `datadir`)에 따라 달라집니다. 예를 들어 설치 위치 아래의 `etc`와 `share` 디렉터리를 사용하는 빌드는 다음 순서로 찾습니다. 먼저 `etc` 아래의 `libcamera/configuration.yaml`을 확인합니다. 이 파일이 없으면 `share` 아래의 `libcamera/configuration.yaml`을 확인합니다.
+시스템 설정 파일의 위치는 빌드의 설치 위치 설정(`prefix`, `sysconfdir`, `datadir`)에 따라 달라집니다. 예를 들어 설치 위치 아래의 `etc`와 `share` 디렉터리를 사용하는 빌드는 `etc` 아래의 `libcamera/configuration.yaml`을 먼저 찾고, 파일이 없으면 `share` 아래의 `libcamera/configuration.yaml`을 찾습니다.
 
 첫 번째 파일이 있으면, 열기나 해석에 실패하거나 `version`이 1이 아니어도 두 번째 파일로 넘어가지 않습니다.
 
@@ -104,7 +104,7 @@ flowchart TB
 grep -E "LIBCAMERA_(SYSCONF|DATA)_DIR" build/config.h
 ```
 
-출력된 `LIBCAMERA_SYSCONF_DIR` 아래의 `configuration.yaml`을 먼저 확인합니다. 그 파일이 없으면 `LIBCAMERA_DATA_DIR` 아래의 `configuration.yaml`을 확인합니다.
+출력된 `LIBCAMERA_SYSCONF_DIR` 아래의 `configuration.yaml`을 먼저 찾고, 파일이 없으면 `LIBCAMERA_DATA_DIR` 아래의 `configuration.yaml`을 찾습니다.
 
 설정 파일은 아래 형식으로 작성합니다.
 
@@ -150,7 +150,7 @@ configuration:
 
 선호 목록은 환경 변수 `LIBCAMERA_PIPELINES_MATCH_LIST`로 지정할 수 있습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
 
-아래 명령의 `uvcvideo`는 USB 비디오 클래스 카메라를 맡는 핸들러입니다. `vimc`는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 핸들러입니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 소프트웨어입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
+아래 명령에서 `uvcvideo`는 USB 비디오 클래스 카메라를, `vimc`는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 핸들러입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
 
 표의 왼쪽 열은 실행할 명령이고, 오른쪽 열은 기대하는 시도 범위입니다. 위에서부터 차례로 실행해 주십시오. 두 핸들러는 빌드에 포함되어 있어야 시도됩니다.
 
@@ -223,7 +223,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하�
 
 라우트 표 적용이 실패하면 카메라 획득도 실패합니다. 이미 획득한 카메라가 있으면 라우트 표를 다시 적용하지 않습니다.
 
-따라서 `crossbar`의 라우트는 획득이 성공한 뒤에 읽어 판정합니다. 미디어 링크와 포맷은 `configure`가 성공한 뒤에 읽어 판정합니다. `configure` 전에 미디어 링크가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
+따라서 `crossbar`의 라우트는 획득 성공 후에, 미디어 링크와 포맷은 `configure` 성공 후에 읽어 판정합니다. `configure` 전에 미디어 링크가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
 
 ### 라우트와 포맷의 적용 시점 {#map-vendor-candidate-and-active-route-part-2}
 
@@ -245,7 +245,7 @@ flowchart TB
 
 커널은 운영체제의 중심 부분이며 드라이버를 통해 하드웨어를 움직입니다. `media-ctl -p`처럼 커널에 다시 조회하는 방법을 쓰면 실제 미디어 링크 상태를 알 수 있습니다.
 
-미디어 링크의 상태를 나타내는 표시를 플래그라고 합니다. `MEDIA_LNK_FL_ENABLED` 플래그는 미디어 링크가 켜진 상태를 나타냅니다. `MEDIA_LNK_FL_IMMUTABLE` 플래그는 프로그램에서 켜짐 상태를 바꿀 수 없음을 나타냅니다.
+`MEDIA_LNK_FL_ENABLED` 플래그는 미디어 링크가 켜진 상태를, `MEDIA_LNK_FL_IMMUTABLE` 플래그는 프로그램에서 켜짐 상태를 바꿀 수 없음을 나타냅니다.
 
 포맷에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있습니다. 색 공간은 색의 기준과 값의 범위 등을 정하는 정보입니다.
 

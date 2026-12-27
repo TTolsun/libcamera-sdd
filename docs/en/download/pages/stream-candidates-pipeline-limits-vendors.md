@@ -56,9 +56,9 @@ What is being determined is whether the desired video combination carries throug
 
 The raw data from the sensor goes through the ISP. The ISP is a processing unit that turns this data into a usable image through steps such as color correction. The image converted this way is the processed image, and the preview is received as a processed image.
 
-Raw is sensor data before it is converted to a processed image format. This data is in Bayer format. In the Bayer format, red, green and blue pixels are arranged in a fixed order.
+Raw is sensor data before conversion to a processed image format. It uses the Bayer format, in which red, green, and blue pixels are arranged in a fixed order.
 
-A stream is a single output through which the camera sends images. So receiving Raw and preview together requires two streams.
+Receiving Raw and preview together requires two streams, one camera output for each.
 
 You request a video combination from libcamera. libcamera is an open source library that handles cameras with complex structures.
 
@@ -99,7 +99,7 @@ ISI is a device in the i.MX8 family that receives video input and processes its 
 
 To add an entry to the candidate, use `addConfiguration()`. Below, this is called direct addition.
 
-Formats for processed video include YUV types and RGB types. YUV represents color as one brightness value and two color differences. RGB represents color as red, green, and blue.
+Among processed video formats, YUV represents color as one brightness value and two color differences, while RGB represents it as red, green, and blue.
 
 `YUYV` is the name of one processed image format, and it is the format that Raw entries change to in the table.
 

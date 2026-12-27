@@ -188,7 +188,7 @@ If flip is not supported, the format is set without setting flip. An isValid fai
 
 For a valid configuration, the function returns `-EINVAL` if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip.
 
-Even if `setFormat` succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If sensorFormat was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
+Even if `setFormat` succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If `sensorFormat` was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
 
 > Setup and error paths by format availability  
 > `CameraSensor` · Check configuration  
@@ -399,7 +399,7 @@ Next, look at `Format` and `Score` in the validation log to check which candidat
 
 ## Differences between tryFormat trials and setFormat application
 
-`tryFormat` is a call that tries out a Format. `setFormat` is a call that changes the device state. Therefore, even if validation returns `Valid`, `configure` can still return an error.
+`tryFormat` tries a format, while `setFormat` changes the device state. Therefore, even if validation returns `Valid`, `configure` can still return an error.
 
 | Target | Test | Application |
 | --- | --- | --- |
