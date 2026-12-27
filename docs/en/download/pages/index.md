@@ -75,7 +75,7 @@ However, this does not mean that every device is supported. Support depends on c
 Apps that use libcamera get the following features.
 
 - Check which cameras are on the system. If the Kernel device supports it, you are also notified when a camera is connected or disconnected.
-- Only one Process, that is, one running program, uses a given camera at a time.
+- Only one process uses a given camera at a time.
 - Receive several image outputs at the same time from one camera, within the limits the system allows. Each of these outputs is called a stream.
 - Specify capture settings for each image. How far they can be applied depends on the capabilities of the hardware and the software beneath it.
 - Query which features the camera supports.

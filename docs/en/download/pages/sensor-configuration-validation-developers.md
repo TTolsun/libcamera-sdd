@@ -304,7 +304,7 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 > v4 · RkISP1Path · Size mismatch, return `Invalid`  
 > v5 · video node · tryFormat
 
-The sensor lookup uses `getFormat` of the sensor object. If the sensor implementation is `CameraSensorRaw`, this function does not search only for the exactly matching size. Among sizes at or above the request, it picks one with a close aspect ratio and a small area difference. So if a sensor configuration exists, the path compares the lookup result with `outputSize` again.
+The sensor lookup uses `getFormat` on the sensor object. If the sensor implementation is `CameraSensorRaw`, the lookup considers more than exact size matches: among sizes at or above the request, it picks one with a close aspect ratio and a small area difference. If a sensor configuration exists, the path then compares the lookup result with `outputSize` again.
 
 ### Shared sensor format based on path sizes
 
@@ -469,7 +469,7 @@ By the time the sensor step fails, the link setup stage has already passed.
 
 ### Residual link and resizer settings by failure stage
 
-Even if the Sensor step fails, no code is visible in this function that reverts the links changed earlier. So you cannot assume the device is as it was before the call.
+Even if the sensor step fails, the function contains no visible code that reverts the links changed earlier. You therefore cannot assume the device is as it was before the call.
 
 If a failure occurs at the path stage, the Sensor and ISP setup has already been completed.
 

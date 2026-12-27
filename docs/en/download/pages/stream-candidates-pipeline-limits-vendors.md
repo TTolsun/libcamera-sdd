@@ -68,13 +68,13 @@ A request starts from a role. A role means the intended use. For example, `Viewf
 
 libcamera takes roles and creates a candidate configuration. The candidate holds configuration entries in order, one per stream, and each entry has a format and a size. If a candidate cannot be created, it returns the empty value `nullptr`.
 
-The candidate is checked with `validate()`. This function fixes the settings as needed and reports one of the following statuses.
+Check the candidate with `validate()`. It adjusts the settings as needed and reports one of the following statuses.
 
 - `Valid`: The configuration is valid.
 - `Adjusted`: It can be configured, but it may differ from the request.
 - `Invalid`: The configuration is not valid.
 
-Finally, `configure()` applies the configuration to the camera. This function succeeds if it returns 0 and fails if it returns a negative number.
+Finally, `configure()` applies the configuration to the camera. A return value of 0 indicates success; a negative value indicates failure.
 
 If all is normal, every required stream remains. The Format and size are within the product's allowed range, and `configure()` returns 0.
 
@@ -270,7 +270,7 @@ Decide whether to accept the result or stop applying it.
 
 The meaning of "two" or "four" depends on what is being counted.
 
-A buffer is memory that holds the data of one image frame. A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
+A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
 The table below shows what each value counts, with examples from an assumed product.
 

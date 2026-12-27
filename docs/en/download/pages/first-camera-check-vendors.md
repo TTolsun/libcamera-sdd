@@ -66,7 +66,7 @@ libcamera is an open source library for working with cameras on Linux, Android, 
 
 In libcamera, a pipeline handler handles device-specific processing. Below, it is called a handler. The step in which it finds a device to manage and tries to set up a camera is called matching.
 
-`cam` is a command-line program that uses libcamera to query and test cameras. `cam` first starts the camera manager (`CameraManager`). The camera manager is the point of contact that finds devices and manages the camera list. `cam` gets the list as of the time of the query from this manager and prints it.
+`cam` is a command-line program for querying and testing cameras with libcamera. `cam` first starts the camera manager (`CameraManager`), which discovers devices and manages the camera list. `cam` then retrieves and prints the list as it stands at the time of the query.
 
 If a camera appears in the list, select that camera and acquire it. Acquisition is the step of obtaining the right to use the camera. Then configure how to receive images, and receive frames. A frame is a single image.
 
@@ -92,7 +92,7 @@ If a camera appears in the list, select that camera and acquire it. Acquisition 
 
 Here, you judge whether you have reached first success. First success means the following: **At least one camera appears in the list, acquisition succeeds, and one frame is completed**. Success in an earlier step does not guarantee success in the next step, so the three steps must be recorded separately.
 
-After acquiring the camera, configure the session to receive video from it. This creates default settings for a stream, an output through which the camera sends video. Receiving video from the camera is called capture.
+After acquiring the camera, configure the session to receive video from it. This creates default settings for a stream, an output through which the camera sends video.
 
 The columns of the table below are, in order, the step, the command to run, and the sign of success. In the command, `-c 1` means that camera number 1 is selected, and `--capture=1` means that 1 frame is captured.
 
@@ -273,7 +273,7 @@ First, check the list again while recording detailed logs. `LIBCAMERA_LOG_LEVELS
 LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 ```
 
-To read the table below, find what you observed in the left column and follow the action in the right column. A process in the table is one running program. Ctrl-C is the key you press to stop a running `cam`.
+Find what you observed in the table's left column and follow the action in the right column. Press Ctrl-C to stop `cam`.
 
 | What you observed | Next action |
 | --- | --- |

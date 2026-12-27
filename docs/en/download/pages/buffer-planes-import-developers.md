@@ -109,7 +109,7 @@ This shows only the normal path of one frame, laid out serially.
 
 ### Request cancellation after queueing failure
 
-The program submits a request with `Camera::queueRequest`. This function hands over the request asynchronously and then returns 0 without waiting for the actual processing. Therefore, a failure in step 4 cannot be detected from this return value.
+The program submits a request asynchronously with `Camera::queueRequest`. The call returns 0 without waiting for processing, so a failure in step 4 cannot be detected from the return value.
 
 If step 4 has no Buffer matching the request, `-ENOENT` is returned. `ENOENT` is the error code meaning that a required entry does not exist.
 
@@ -127,7 +127,7 @@ The stream configuration struct holds desired values such as Format, size, and B
 
 `allocate` creates a new list, and `free` deletes the list. If a list for the same stream already exists, `allocate` returns `-EBUSY` and keeps the existing list. Therefore, to use the same allocator after reconfiguring with a different format or size, you must first `free` the previous list.
 
-The export function `exportBuffers` requests buffers of the `MMAP` type from the driver and creates `FrameBuffer` objects. It then requests zero buffers to clear the device's Buffer management. The exported buffers remain. Whether it succeeds or fails, this function does not create a cache and does not change `memoryType_`.
+The export function `exportBuffers` requests `MMAP` buffers from the driver and creates `FrameBuffer` objects. It then requests zero buffers to clear the device's buffer management, leaving the exported buffers intact. Whether the operation succeeds or fails, it creates no cache and does not change `memoryType_`.
 
 ### Device buffer bookkeeping cleared after export
 
@@ -338,7 +338,7 @@ The handling of import and start failures is similar to UVC. However, RkISP1 add
 
 ## <a id="d1-dev-import-failure"></a>Import failures and memoryType\_
 
-`importBuffers` requests a number of buffers from the driver so that the device can receive dmabufs, and creates an empty cache. This function does not allocate memory.
+`importBuffers` requests a number of buffers from the driver so the device can receive dmabufs, and creates an empty cache. It does not allocate memory.
 
 ```
 if a cache exists, return an error
@@ -484,7 +484,7 @@ If `DQBUF` fails or returns an index absent from the queue record, `dequeueBuffe
 
 UVC's `imageBufferReady` puts timestamp into the request's `SensorTimestamp` and completes the request without checking status.
 
-If `bufferReady` sent for a cancelled buffer by a successful `streamOff` reaches this function, the function reads an invalid timestamp. The app must therefore check the buffer's status separately from request completion.
+When `V4L2VideoDevice::streamOff` succeeds, it cancels each buffer remaining in the queue and emits the `bufferReady` signal. When UVC's `imageBufferReady` receives this signal, it reads an invalid `timestamp`. The app must therefore check the buffer's `status` separately from request completion.
 
 ## Buffer and queue state by streamOff result
 

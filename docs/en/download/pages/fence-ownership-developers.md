@@ -172,7 +172,7 @@ The timer starts only when there is a watcher.
 > v2 · Request · Emit prepared immediately  
 > v3 · Request · Wait for signals and Timer
 
-The `prepared` signal is connected to the `doQueueRequests()` function. This function processes requests in queue order, and stops if the request at the front is not ready.
+The `prepared` signal is connected to `doQueueRequests()`, which processes requests in queue order and stops if the request at the front is not ready.
 
 ### Scope of the timeout
 
@@ -333,7 +333,7 @@ The expiry scenario is written to check the following items.
 
 The signal scenario does not go through the intended path. The cause lies in the completion numbers used by the two scenarios. A completion number counts, starting from 1, the order in which a request completed.
 
-The test stores the number of buffers in `nbuffers_`. `expiredRequestId_`, the completion number at which expiry is checked, has the same value as `nbuffers_`. `signalledRequestId_`, the completion number at which the signal is checked, is twice that value.
+The test stores the buffer count in `nbuffers_`. The completion number at which expiry is checked (`expiredRequestId_`) equals `nbuffers_`, and the completion number at which the signal is checked (`signalledRequestId_`) is twice that value.
 
 The code that attaches the fence is inside the `requestRequeue()` function, which queues a request again. This code attaches the fence when the completion number is `signalledRequestId_ - nbuffers_`. Evaluating this value gives `nbuffers_`, so it is equal to `expiredRequestId_`.
 
