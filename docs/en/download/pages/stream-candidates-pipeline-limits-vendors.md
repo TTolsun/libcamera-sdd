@@ -157,8 +157,6 @@ Even if the role combination request returns nullptr, if candidates for all requ
 > Return value is not 0  
 > F / Stop test for that configuration  
 > Invalid, requirements not met, or configure() failed  
-> The direct-add test still proceeds even if the role-based request returns  
-> nullptr.  
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
 > v1 → v3 · nullptr  
@@ -293,11 +291,6 @@ In this hypothetical case, configure rechecks a configuration whose earlier adju
 > \[When the check makes an adjustment\]  
 > Return Adjusted · Camera rejects its caller with  
 > -EINVAL  
-> In this hypothetical case, configure rechecks a configuration whose earlier  
-> adjustment was accepted, and gets Adjusted. Camera then rejects the  
-> request by returning -EINVAL to its caller. Adjusted from the first  
-> check is not itself a permanent failure. Valid on the recheck is only a  
-> precondition for applying the configuration and does not guarantee success.  
 > v1 · Camera · Call validate  
 > v1 → v2 · When the check makes an adjustment  
 > v2 · Config · Return Adjusted

@@ -100,6 +100,8 @@ flowchart TB
   v1 -->|"초기화 종료와 결과 게시"| v2
 ```
 
+초기화 결과가 음수이면 관리 Thread에 종료를 요청하고 기다린 뒤 오류를 반환하며, 그 밖에는 0을 반환합니다.
+
 통지가 대기보다 먼저 일어나도 문제가 되지 않습니다. 대기하는 쪽은 통지 자체가 아니라 `initialized_`라는 값을 조건으로 확인하기 때문입니다. 이 값은 `mutex_`라는 잠금 Object가 보호합니다.
 
 Handler는 `registerCamera()` Function으로 카메라를 등록합니다. 이 Function은 manager Thread에서 목록에 카메라를 넣는 `addCamera()`를 바로 호출합니다.

@@ -114,14 +114,13 @@ The management Thread in the diagram below refers to the manager Thread.
 > Initialization completion notice · Result and  
 > completion flag published under lock,  
 > notification after unlock  
-> The caller uses a lock and condition variable to check initialization  
-> completion, then reads the result once complete. Neither  
-> notification-before-wait ordering nor wake-up timing is guaranteed. A  
-> negative result leads to a manager-thread exit request, a wait and an error  
-> return; otherwise the return value is zero.  
+> The order of notification and waiting, and the timing of wake-up, are not  
+> guaranteed.  
 > v1 · Caller · Manager thread start  
 > v1 → v2 · Initialization finished and result published  
 > v2 · Manager · Initialization completion notice
+
+If initialization returns a negative result, the caller requests the manager thread to exit, waits for it, and returns the error. Otherwise, it returns zero.
 
 It is not a problem if the notification happens before the wait. This is because the waiting side checks a value called `initialized_` as its condition, not the notification itself. A lock object called `mutex_` protects this value.
 
@@ -159,9 +158,7 @@ If the manager starts successfully, `CamApp` prints the list heading and then pr
 > \[No entries in the copy\]  
 > CamApp · Empty list traversal end  
 > Heading only, with no camera entries  
-> A cam -l run with successful manager startup and an empty copied list.  
-> Only the heading remains, and this path alone does not identify why the  
-> list is empty.  
+> This path alone does not reveal why the list is empty.  
 > v1 · CamApp · Camera manager startup  
 > v1 → v2 · Successful startup and list option set  
 > v2 · CamApp · List heading output  
@@ -210,8 +207,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 > Set, unlock, then  
 > notify  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 01 CamApp caller thread · Call start()  
 > v1 → v2 · Calling thread waits  
 > v1 → v3 · Start manager thread  
@@ -252,8 +248,7 @@ The function that attempts matching is `match()`. The manager takes one factory,
 > Go to C  
 > 06 manager thread · C / Set, unlock, then notify  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 04 manager thread · Repeat match() attempts  
 > v1 → v2 · Register camera (optional)  
 > v1 → v1 · Returns without registering, next attempt remains  
@@ -302,8 +297,7 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 > thread · stop():  
 > exit(), wait()  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 06 manager thread · Set, unlock, then notify  
 > v1 → v2 · Completion condition met  
 > v1 → v3 · Initialization failed  
@@ -331,8 +325,7 @@ If initialization fails, the error is printed after confirming that the manager 
 > Return after wait completes  
 > 10 CamApp caller thread · Print error and fail  
 > start() returns nonzero  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 08 manager thread · Notify, cleanup(), exit  
 > v2 · 09 CamApp caller thread · Call exit() and wait()  
 > v1 → v3 · Manager thread terminates  
@@ -356,8 +349,7 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 > 15 CamApp caller thread · stop(): exit(),  
 > wait()  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 11 CamApp caller thread · Print list heading  
 > v1 → v2 · Request list  
 > v2 · 12 CamApp caller thread · Get cameras() copy  
@@ -379,8 +371,7 @@ When an exit request is received, `exec()` ends, and the manager thread runs `cl
 > Exit request  
 > 16 manager thread · End exec(), clean, exit  
 > Exit request received  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 14 manager thread · Notify, then run exec()  
 > v2 · 15 CamApp caller thread · stop(): exit(), wait()  
 > v1 → v3 · exec() ends  
@@ -437,11 +428,7 @@ Finding the factory is separate from registering a camera. If device acquisition
 > registration request\]  
 > UVC handler · Successful match return  
 > Returns true after hotplug setup  
-> A successful UVC example on the path without a preferred list. Factory  
-> discovery, camera registration and match success are separate facts. Device  
-> acquisition or data initialization failure returns false before  
-> registration is attempted. A duplicate ID is not added to the list, so  
-> match success alone does not prove successful registration.  
+> This is a successful UVC example on the path without a preferred list.  
 > v1 · CameraManager · Registered UVC factory discovery  
 > v1 → v2 · Handler created and match called  
 > v2 · UVC handler · Device acquisition and data initialization  
@@ -510,8 +497,7 @@ The acquisition branch is a code path.
 > 04 Camera · Check connection,  
 > state  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 01 CameraSession · Find by number or ID  
 > v1 → v2 · No object  
 > v1 → v3 · Object present  
@@ -550,8 +536,7 @@ The acquisition branch is a code path.
 > Continuation  
 > 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
 > v1 → v2 · Checks passed  
@@ -589,8 +574,7 @@ The acquisition branch is a code path.
 > 11 CameraSession · Create,  
 > apply, validate  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 07 PipelineHandler · Unlock media devices  
 > v2 · 08 PipelineHandler · ++useCount\_, return true  
 > v1 → v3 · Return false  
@@ -621,8 +605,7 @@ The acquisition branch is a code path.
 > Execution finishes and the session is destroyed  
 > 15 CameraSession dtor · E / release(): by state  
 > Has camera\_; Running fails  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 11 CameraSession · Create, apply, validate  
 > v1 → v2 · Configuration failed  
 > v1 → v4 · Configuration succeeded  
@@ -699,11 +682,8 @@ The function that gives back the right of use is `release()`. Check the cleanup 
 > the caller\] / State change after handler release during  
 > release  
 > Available  
-> Normal stop of a running camera followed by release. The caller must  
-> synchronize stop and release with other functions that affect the camera  
-> state. Stop on a non-running camera returns zero without a transition.  
-> Release while running is rejected with -EBUSY. Disconnection and error  
-> paths are omitted.  
+> The diagram shows normal stop and release of a running camera.  
+> Disconnection and error paths are omitted.  
 > v1 · Camera · Capture stop initiation  
 > v1 → v2 · Handler stop operation returned  
 > v2 · Camera · Capture stop completion  

@@ -475,6 +475,8 @@ flowchart TB
   v4 -->|"점유 장치 목록 정리"| v5
 ```
 
+관리자와 Application은 Camera를, Camera는 Handler를, Handler는 점유한 장치를 강하게 참조합니다. Handler는 Camera를 약하게 참조합니다. Application의 Camera 참조가 남으면 관리자를 정지해도 삭제와 장치 반환이 미뤄집니다.
+
 외부 참조가 남은 카메라는 이 절차로도 삭제되지 않습니다.
 
 장치가 분리되면 Handler의 disconnect()가 등록된 카메라들에 장치 분리를 알립니다.

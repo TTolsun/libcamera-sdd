@@ -131,7 +131,6 @@ This is the call order in the configuration example, going through the first acq
 > MediaPipeline · Propagate format from first  
 > link  
 > Sensor setup succeeds  
-> Call order through the first acquisition in the illustrative configuration.  
 > v1 · PipelineHandlerISI · Discover and record path in match  
 > v1 → v2 · Camera acquisition request  
 > v2 · PipelineHandlerISI · Apply crossbar route in acquireDevice  
@@ -269,8 +268,6 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 > PipelineHandlerISI · Return error, first  
 > link left enabled  
 > initLinks fails  
-> A failure case in the illustrative configuration. No automatic recovery  
-> step is visible.  
 > v1 · MediaPipeline · First link enabled successfully  
 > v1 → v2 · Next link  
 > v2 · MediaPipeline · Second link enabling fails  
@@ -355,9 +352,6 @@ After setFormat succeeds, if the code or size differs, it leaves the adjusted fo
 > adjusted format, return  
 > -EINVAL  
 > Code or size differs  
-> The first link uses the sensor setup result as the request. If there is no  
-> next link, the returned color space remains in format and is used in  
-> imx8-isi's ISI sink pad setup request.  
 > v1 · MediaPipeline · Set format on sink pad  
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
@@ -413,7 +407,6 @@ Not updating state is different from restoring the hardware.
 > Camera · Return without updating camera  
 > state  
 > Handler returns error  
-> Not updating state is different from restoring the hardware.  
 > v1 · MediaPipeline · Return format mismatch error  
 > v1 → v2 · Propagate error  
 > v2 · PipelineHandlerISI · Return with previous stream list kept  

@@ -275,8 +275,8 @@ The product must first choose which configuration to recover to: a return to A o
 > and hand over to the fault  
 > response procedure.  
 > 3  
-> A proposed product policy for cases where the Camera remains connected  
-> and the process has not terminated, not the result of an executed test.  
+> This proposed product policy assumes the Camera remains connected and  
+> the process has not terminated.  
 > v1 · Stop · End of A capture · Check the return value of stop() and the retrieval results of previous Request objects.  
 > v2 v1 → v2 · Switch · B apply failure · Record the configure() error and hold capture resumption. · v1\>v2  
 > v3 v2 → v3 · Success · New object setup · If configure() for the chosen configuration, A or B, returns 0, prepare Buffer and Request objects with the resulting Stream, then submit after start() returns 0. · v2\>v3  

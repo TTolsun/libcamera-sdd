@@ -119,10 +119,8 @@ If there is a priority list, factories are looked up by the names in the list. I
 > Factory · Create a new handler  
 > Returns a shared reference carrying the factory  
 > name  
-> This path uses a preferred list and finds a factory with a matching name.  
-> Without that list, registered factories are iterated without a name lookup.  
-> Creation does not perform device matching, and registration does not check  
-> for duplicate names.  
+> Creation does not match devices, and registration does not check for  
+> duplicate names.  
 > v1 · Static factory · Request self-registration  
 > v1 → v2 · Base constructor runs  
 > v2 · Registration function · Append to the factory list  
@@ -182,8 +180,6 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 > Nothing left  
 > Return  
 > No items left  
-> When repeated matching ends, the next name or next factory is tried. The  
-> path with a list does not fall back to the all-factories path.  
 > v1 · Manager · Check list value  
 > v1 → v2 · Present  
 > v2 · Manager · Name lookup  
@@ -248,7 +244,6 @@ When match() returns true, a new handler is created and tried again. The loop en
 > Back to A  
 > Manager · D / End repetition  
 > false  
-> There is no upper limit on the number of iterations.  
 > v1 · Factory · Create new handler  
 > v1 → v2 · Call  
 > v2 · handler · match decision  
@@ -295,7 +290,6 @@ If there are no more candidates, the search result is nullptr.
 > All conditions met  
 > Enumerator · Next candidate  
 > Reserved or mismatch  
-> If there are no more candidates, the search result is nullptr.  
 > v1 · Enumerator · Check reservation  
 > v1 → v5 · Reserved  
 > v1 → v2 · Unreserved  
@@ -379,8 +373,6 @@ If it fails on first use, the locks are released; if already in use, the existin
 > Success  
 > E / Return failure  
 > Lock or preparation failed  
-> If it fails on first use, the locks are released; if already in use, the  
-> existing locks are kept.  
 > v1 · handler · Check use count  
 > v1 → v2 · First use  
 > v1 → v3 · In use  
@@ -452,8 +444,6 @@ Common initialization includes checking the revision, opening nodes, and initial
 > At least 1 creation succeeded  
 > Return false  
 > Failure condition  
-> Common initialization includes checking the revision, opening nodes, and  
-> initializing paths.  
 > v1 · RkISP1 · Device reservation  
 > v1 → v5 · Failure  
 > v1 → v2 · Success  
@@ -509,7 +499,6 @@ Neither branch reports the result to the handler.
 > Return  
 > handler · Proceed, result unknown  
 > No return value  
-> Neither branch reports the result to the handler.  
 > v1 · Manager · Compare ID  
 > v1 → v2 · New ID  
 > v1 → v3 · Duplicate  
@@ -532,9 +521,8 @@ If the ID is a duplicate, `addCamera()` only logs an error and returns.
 > \[Same ID found in the list\]  
 > Return without storing · Logs an error and  
 > returns no value  
-> This is a direct function call on the manager thread. The manager neither  
-> stores the duplicate camera nor emits an addition signal. With no return  
-> value, the handler cannot learn of the rejection from this call's return.  
+> The call runs directly on the manager thread. A duplicate is neither  
+> stored nor announced.  
 > v1 · Handler · Call camera registration  
 > v1 → v2 · Same ID found in the list  
 > v2 · Manager · Return without storing
@@ -585,7 +573,6 @@ If another camera still holds the same handler, the device is not returned.
 > If last  
 > handler · Return device  
 > Last handler reference  
-> If another camera still holds the same handler, the device is not returned.  
 > v1 · Deleter · Check thread  
 > v1 → v2 · Same  
 > v1 → v3 · Different  
@@ -626,12 +613,8 @@ According to a source comment, this order is intended to ensure that all cameras
 > \[Claimed devices are cleaned up\]  
 > Handler · Return the claimed device  
 > The destructor closes the device  
-> This is a normal example with one camera and no external references. The  
-> manager and application strongly hold the camera, the camera holds the  
-> handler, and the handler holds the claimed device. The handler tracks the  
-> camera weakly. A remaining application reference delays deletion and device  
-> return even after the manager stops. The device object can remain until the  
-> enumerator is released.  
+> This example has one camera and no external references. The device object  
+> can remain until the enumerator is released.  
 > v1 · Handler · Claim the device  
 > v1 → v2 · Manager stops after camera registration  
 > v2 · Manager · Drop the camera reference  
@@ -641,6 +624,8 @@ According to a source comment, this order is intended to ensure that all cameras
 > v4 · Handler · Destroy the handler  
 > v4 → v5 · Claimed devices are cleaned up  
 > v5 · Handler · Return the claimed device
+
+The manager and application strongly reference the Camera, the Camera strongly references the handler, and the handler strongly references the claimed device. The handler references the Camera weakly. If the application retains its Camera reference, deletion and device return are delayed even after the manager stops.
 
 A camera that still has external references is not deleted even by this procedure.
 

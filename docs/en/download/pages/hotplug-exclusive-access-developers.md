@@ -118,8 +118,6 @@ The notification at addition time has no condition that the ID be 1000 or higher
 > CameraHalManager · Keep  
 > registration only  
 > No callbacks\_  
-> The notification at addition time has no condition that the ID be 1000 or  
-> higher.  
 > v1 · CameraManager · Add to list, then signal  
 > v1 → v2 · cameraAdded  
 > v2 · CameraHalManager · Classify and initialize  
@@ -177,8 +175,6 @@ A candidate number is stored as a new mapping only if initialization succeeds.
 > CameraHalManager · Internal  
 > number candidate  
 > Otherwise, or config specified  
-> A candidate number is stored as a new mapping only if initialization  
-> succeeds.  
 > v1 · CameraHalManager · Look up ID string  
 > v1 → v2 · Seen before  
 > v1 → v3 · First seen  
@@ -247,7 +243,6 @@ Callbacks are stored before the lock is taken.
 > CameraHalManager · Skip  
 > resend  
 > ID below 1000  
-> Callbacks are stored before the lock is taken.  
 > v1 · Framework · setCallbacks call  
 > v1 → v2 · Entry  
 > v2 · CameraHalManager · Store callbacks\_  
@@ -304,8 +299,6 @@ The acquisition made during registration is released, and the camera is acquired
 > Acquisition succeeded  
 > CameraDevice · Return error  
 > Acquisition failed  
-> The acquisition made during registration is released, and the camera is  
-> acquired again on open.  
 > v1 · CameraDevice · Temporary acquire  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -358,8 +351,6 @@ A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSE
 > \[Device open yields -EBUSY\]  
 > Return -EBUSY · HAL maps it to -EUSERS for  
 > its caller; other errors stay unchanged  
-> A case where Manager returns -EBUSY to HAL. HAL passes it to its  
-> caller as -EUSERS, while other errors are passed through unchanged.  
 > v1 · HAL · Request camera open  
 > v1 → v2 · Device open yields -EBUSY  
 > v2 · Manager · Return -EBUSY
@@ -412,7 +403,6 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > No callback  
 > Null dereference  
 > External, no callbacks  
-> It does not check whether the camera is open or running before deletion.  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
 > v2 · CameraHalManager · Return immediately  

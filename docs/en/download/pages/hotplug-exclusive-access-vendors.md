@@ -108,8 +108,6 @@ A previously seen camera is not reclassified, and even when registration is atte
 > register  
 > Internal candidate,  
 > no config entry  
-> A previously seen camera is not reclassified, and even when registration is  
-> attempted, there is no notification if initialization fails.  
 > v1 · Adapter · Check camera identifier  
 > v1 → v2 · Seen identifier  
 > v1 → v3 · New identifier  
@@ -186,8 +184,6 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 > ID exists, acquire succeeds  
 > Adapter · Return error  
 > No ID or acquire fails  
-> If acquisition or initialization fails during registration, there is no  
-> notification, and opening can still fail after a notification is received.  
 > v1 · Adapter · External camera registration  
 > v1 → v2 · Callback exists  
 > v1 → v3 · No callback  

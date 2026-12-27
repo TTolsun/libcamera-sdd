@@ -335,6 +335,8 @@ flowchart TB
   v10 -->|"Request 결과에 병합"| v7
 ```
 
+RAW 경로에서는 영상 Buffer가 취소되지 않았을 때만 통계 Buffer 없이 Sensor 제어 이력을 processStats에 전달합니다. 영상 Buffer가 취소되면 Metadata 처리를 완료한 것으로 표시합니다.
+
 PipelineHandlerRkISP1::initLinks에서 Sensor부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다. 비RAW 경로에서는 통계 Buffer의 bufferReady Signal이 PipelineHandlerRkISP1::statBufferReady에 연결되고, 이 Function은 통계 Buffer와 Sensor 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다. IPARkISP1::processStats는 활성 Algorithm을 실행한 뒤 setSensorControls와 metadataReady Signal로 Sensor 제어와 Metadata를 전달합니다. 지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다. DelayedControls는 Sensor별 지연과 Frame 시작을 고려해 제어를 적용합니다. 다만 IPARkISP1::setControls에는 Frame 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 Frame을 단정할 수 없습니다. 통계 Buffer가 취소되면 Metadata 처리는 끝난 것으로 표시합니다. Request를 완료하려면 모든 Request Buffer와 Metadata의 처리를 마치고 비RAW Parameter도 회수해야 합니다.
 
 아래 표에서 살펴볼 구성 요소에 맞는 장을 찾을 수 있습니다.
@@ -3217,6 +3219,8 @@ flowchart TB
   v1 -->|"초기화 종료와 결과 게시"| v2
 ```
 
+초기화 결과가 음수이면 관리 Thread에 종료를 요청하고 기다린 뒤 오류를 반환하며, 그 밖에는 0을 반환합니다.
+
 통지가 대기보다 먼저 일어나도 문제가 되지 않습니다. 대기하는 쪽은 통지 자체가 아니라 `initialized_`라는 값을 조건으로 확인하기 때문입니다. 이 값은 `mutex_`라는 잠금 Object가 보호합니다.
 
 Handler는 `registerCamera()` Function으로 카메라를 등록합니다. 이 Function은 manager Thread에서 목록에 카메라를 넣는 `addCamera()`를 바로 호출합니다.
@@ -4067,6 +4071,8 @@ flowchart TB
   v3 -->|"Handler의 마지막 강한 참조 소멸"| v4
   v4 -->|"점유 장치 목록 정리"| v5
 ```
+
+관리자와 Application은 Camera를, Camera는 Handler를, Handler는 점유한 장치를 강하게 참조합니다. Handler는 Camera를 약하게 참조합니다. Application의 Camera 참조가 남으면 관리자를 정지해도 삭제와 장치 반환이 미뤄집니다.
 
 외부 참조가 남은 카메라는 이 절차로도 삭제되지 않습니다.
 

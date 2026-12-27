@@ -88,8 +88,6 @@ Buffers must be allocated, import slots prepared and the stream started successf
 > Success  
 > UVC handler · E / Pass fd and queue  
 > Request arrives after buffer allocation and start succeed  
-> The first frame can be awaited only if buffer allocation and stream start  
-> are both complete and queueing then succeeds.  
 > v1 · Application · Apply configuration  
 > v1 → v2 · Format finalized  
 > v1 → v3 · Configuration succeeded  
@@ -148,9 +146,6 @@ The connecting lines do not show processing order or time order. They show the o
 > \[Adjacent in memory\]  
 > Plane 1 · offset 311296  
 > length 153600  
-> Connectors show memory position order within the same fd 10, not processing  
-> or time order. Plane 1 ends at 464896. These values are illustrative  
-> examples, not measurements from a real device.  
 > v1 · Plane 0 · offset 0  
 > v1 → v2 · Adjacent in memory  
 > v2 · Gap · offset 307200  
@@ -274,7 +269,6 @@ The four branches are different failures. They are not steps that happen in orde
 > Cache released, queue records  
 > remain, no cancel notification  
 > Stop fails with buffers remaining  
-> The four branches are distinct failures, not sequential steps.  
 > v1 · UVC buffer lifecycle · Identify failure point  
 > v1 → v2 · Import  
 > v2 · UVC buffer lifecycle · Return without release call; existing cache or DMABUF remains  
@@ -414,8 +408,6 @@ Who is responsible for the fence depends on the return value and on how the fenc
 > closed  
 > Negative return,  
 > temporary fence  
-> Fence responsibility depends on the return value and how the fence is  
-> passed.  
 > v1 · Application · Request fence registration  
 > v1 → v2 · Registration succeeds  
 > v1 → v3 · Fails, held by name  
@@ -463,7 +455,6 @@ A single timer for one request limits the wait for all fences.
 > All signals within 300 ms  
 > Library · Cancel request  
 > 300 ms expired  
-> One timer per request limits the wait for all fences.  
 > v1 · Library · Start fence wait  
 > v1 → v2 · All signals arrive  
 > v1 → v3 · Some signals missing  
@@ -515,7 +506,6 @@ Consider A and B belonging to the same request, each with a valid fence. If A's 
 > After request completion  
 > Application · Reclaim fence B  
 > After request completion  
-> Both buffers are cancelled together, but their remaining fences differ.  
 > v1 · Library · Close fence A  
 > v1 → v2 · 300 ms expired  
 > v2 · Library · Cancel both buffers  
@@ -567,8 +557,6 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 > \[Wait method settled\]  
 > Application · Re-add to empty request  
 > Decide buffer reuse  
-> Retrieval transfers responsibility; verifying memory-use safety is a  
-> separate step.  
 > v1 · Application · Confirm cancel completion  
 > v1 → v2 · After completion  
 > v2 · Application · Retrieve via releaseFence  

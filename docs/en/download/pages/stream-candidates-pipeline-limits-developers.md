@@ -138,7 +138,6 @@ With stream options there is one role list, and Raw is not retried.
 > Valid or allowed Adjusted  
 > cam · F / Stop  
 > No candidate or rejected  
-> With stream options there is one role list, and Raw is not retried.  
 > v1 · cam · Decide role lists  
 > v1 → v2 · Try one list  
 > v2 · handler · Generate candidate  
@@ -223,8 +222,6 @@ Camera validates again in configure() and accepts only Valid. It returns an erro
 > handler succeeded  
 > Camera · F / Return error  
 > Check or configuration failed  
-> Adjusted is subject to review in the application's validate, but is  
-> rejected in configure.  
 > v1 · Application · Call configure  
 > v1 → v2 · State check  
 > v2 · Camera · Check state  
@@ -336,8 +333,6 @@ If there are two entries and the first fits both paths, the second entry is eval
 > Back to C  
 > F / Return Invalid  
 > Reject all remaining paths  
-> If there are two entries and the first fits both paths, the second entry is  
-> evaluated first.  
 > v1 · validate · Count and Raw cleanup  
 > v1 → v2 · Remaining entries  
 > v2 · validate · Decide evaluation order  
@@ -449,8 +444,6 @@ The order of entries determines whether the Raw path or the processed-image path
 > Suitable size exists  
 > validate · F / Return Invalid  
 > No code or size  
-> The order of entries determines whether the Raw path or the  
-> processed-image path is taken.  
 > v1 · validate · Count and width limits  
 > v1 → v2 · First entry Raw  
 > v1 → v3 · First entry processed  
@@ -522,8 +515,6 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > Try succeeded  
 > validate · Invalid  
 > Check failed  
-> A mix of Raw and processed streams can pass the count check and still be  
-> rejected by a later check.  
 > v1 · validate · Basic checks  
 > v1 → v6 · Empty or invalid configuration  
 > v1 → v2 · Passed  
@@ -586,8 +577,6 @@ The number of queued requests can differ from the number of requests being proce
 > Go to D  
 > Device · D / Process request  
 > rkisp1 limit 4  
-> The number of queued requests can differ from the number of requests being  
-> processed by the device.  
 > v1 · Application · Request queueing  
 > v1 → v2 · Accept  
 > v2 · handler · Hold in waiting queue  
@@ -672,8 +661,6 @@ The limit check comes before the held-request check, and the queueing limit is a
 > Immediately or on sinkRelease  
 > Queue count below limit  
 > Back to A  
-> The limit check comes before the held-request check, and the queueing limit  
-> is also checked when queueing again.  
 > v1 · cam · Queue request  
 > v1 → v2 · Completion notification  
 > v2 · cam · Deliver to sink, increment completion count  
@@ -737,8 +724,6 @@ Even when an error is returned, previously accepted buffers can remain in the de
 > queueBuffer fails  
 > handler · D / Wait for request completion  
 > All buffers delivered  
-> Even when an error is returned, previously accepted buffers can remain in  
-> the device.  
 > v1 · handler · Deliver next buffer  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -814,10 +799,6 @@ This is the test plan for the success scenario in which the app directly request
 > Test app · Compare the configure result  
 > Check for a return of 0 and compare applied values  
 > with the request  
-> This is a test plan for a success scenario in which the app directly  
-> requests Viewfinder and Raw and receives a candidate. The purpose is to  
-> compare the request with the results. If there is no candidate, directly  
-> constructing the configuration is a separate test.  
 > v1 · Test app · Request a two-role candidate  
 > v1 → v2 · When a candidate is returned  
 > v2 · Test app · Record the candidate  

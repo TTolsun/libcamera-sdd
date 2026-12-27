@@ -140,7 +140,6 @@ These are branches selected according to a condition, not concurrent execution.
 > camera message  
 > Acquire and session  
 > setup OK  
-> These are conditional branches, not concurrent execution.  
 > v1 · CameraSession · Lookup by number or ID  
 > v1 → v2 · No object  
 > v1 → v3 · Object found  
@@ -245,9 +244,6 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > CamApp (calling thread) ·  
 > Number and name per entry  
 > One or more entries  
-> These are conditional branches, not concurrent execution. The list can be  
-> empty even when startup succeeds, and this diagram does not show why it is  
-> empty.  
 > v1 · CamApp (calling thread) · Call to start()  
 > v1 → v2 · Startup failed  
 > v1 → v3 · Startup OK, -l specified  

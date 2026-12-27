@@ -101,7 +101,6 @@ Successfully adding a Buffer and moving the fence are separate conditions.
 > Request · Return 0 without  
 > move  
 > Null or invalid fence  
-> Successful buffer registration and fence transfer are separate conditions.  
 > v1 · Request · Check input  
 > v1 → v2 · No stream  
 > v1 → v3 · Existing entry  
@@ -161,7 +160,6 @@ The timer starts only when there is a watcher.
 > Request · Wait for signals and  
 > Timer  
 > Watcher exists  
-> Timer starts only when a watcher exists.  
 > v1 · PipelineHandler · prepare call  
 > v1 → v2 · No fence  
 > v1 → v3 · Fence present  
@@ -229,8 +227,6 @@ On expiry, the buffers are cancelled and prepared is emitted. Later, when the ca
 > Skip device submission  
 > PipelineHandler · Finalize RequestCancelled  
 > Cancelled request's queue turn  
-> Timeout handling and request status finalization can occur at different  
-> times.  
 > v1 · Request · Watch fence  
 > v1 → v2 · Last signal  
 > v1 → v3 · Timeout  
@@ -287,7 +283,6 @@ ReuseBuffers does not go through the leftover-fence check in addBuffer.
 > Fence remains  
 > Request · Rewatch leftover fence  
 > Next prepare without retrieval  
-> ReuseBuffers bypasses addBuffer's leftover fence check.  
 > v1 · Application · Select reuse  
 > v1 → v2 · Buffer list cleared  
 > v1 → v3 · Buffer list kept  

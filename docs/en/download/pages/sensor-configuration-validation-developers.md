@@ -126,8 +126,6 @@ This is the conceptual model from the official documentation. It does not mean t
 > \[Final region\]  
 > Sensor · Output frame  
 > Output size fixed  
-> This is the conceptual model from the official documentation. It does not  
-> mean that the current applyConfiguration sets every stage.  
 > v1 · Sensor · Prepare pixel array  
 > v1 → v2 · Pixel region  
 > v2 · Sensor · analog crop  
@@ -198,8 +196,6 @@ For a valid configuration, the function returns -EINVAL if there is no candidate
 > Continue setup  
 > subdev · Set format  
 > Flip step succeeded  
-> If flip is not supported, the format is set without setting flip. An  
-> isValid failure also yields -EINVAL.  
 > v1 · CameraSensor · Check configuration  
 > v1 → v2 · Valid  
 > v2 · CameraSensor · Select code and size  
@@ -288,8 +284,6 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 > Size condition not met  
 > video node · tryFormat  
 > Size condition met  
-> Only the case with a sensor configuration is shown. A failed tryFormat  
-> call also yields Invalid.  
 > v1 · RkISP1Path · Select RAW candidate  
 > v1 → v2 · Absent  
 > v1 → v3 · Present  
@@ -367,8 +361,6 @@ This is the main order of the success path. RAW Bayer order adjustment takes pla
 > \[Stream trial\]  
 > video device · tryFormat and update  
 > Platform validation passed  
-> This is the main order of the success path. RAW Bayer order adjustment  
-> takes place before platformValidate.  
 > v1 · Validate configuration · Choose reference: sensor configuration, then largest RAW, then largest output  
 > v1 → v2 · Requested conditions  
 > v2 · CameraData · findBestFormat  
@@ -455,7 +447,6 @@ By the time the sensor step fails, the link setup stage has already passed.
 > Format propagation  
 > RkISP1Path · Configure paths  
 > ISP stage succeeded  
-> By the time the sensor step fails, the link setup stage has already passed.  
 > v1 · pipeline · initLinks  
 > v1 → v2 · Sensor after links  
 > v2 · CameraSensor · Apply to sensor  
@@ -511,9 +502,6 @@ Buffer cleanup comes before applying the sensor settings, and bridge configurati
 > Final configuration  
 > bridge · Link/pad setup  
 > IPA succeeded  
-> Buffer cleanup comes before applying the sensor settings, and bridge  
-> configuration is last. If a sensor configuration is present,  
-> applyConfiguration is called; otherwise, setFormat is called.  
 > v1 · pipeline · Clean up buffers/flags  
 > v1 → v2 · Apply after cleanup  
 > v2 · CameraSensor · Apply config or setFormat  

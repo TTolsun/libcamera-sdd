@@ -89,7 +89,6 @@ This shows only the normal path of one frame, laid out serially.
 > \[Later stop\]  
 > UVC handler · Stop and release  
 > Camera stop called  
-> Shows only the normal path of one frame, serialized.  
 > v1 · Allocator · Export buffers  
 > v1 → v2 · Buffers obtained  
 > v2 · UVC handler · Import buffers  
@@ -139,7 +138,6 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > Video device · Clear device buffer  
 > management  
 > All buffers created successfully  
-> Exported buffers remain, but device queue readiness does not.  
 > v1 · Video device · Request MMAP buffers  
 > v1 → v2 · Buffers obtained  
 > v2 · Video device · Create FrameBuffer  
@@ -211,7 +209,6 @@ This loop does not check any planes after the first mismatch.
 > Differs from running sum / Different inode  
 > F / Add length, move to next plane  
 > Same fd / Same inode  
-> The loop stops at the first mismatch.  
 > v1 · FrameBuffer · Assert offset is not invalid  
 > v1 → v2 · Valid offset  
 > v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
@@ -267,8 +264,6 @@ The differences between the two ways of opening are summarized in the table in t
 > \[Next\]  
 > video device · Initialize format list  
 > After notifier creation  
-> The table in the text summarizes the differences between the two open  
-> methods.  
 > v1 · video device · Prepare file descriptor  
 > v1 → v2 · Success  
 > v2 · video device · Check device capabilities  
@@ -327,7 +322,6 @@ This is the case where the second start fails while both paths are active.
 > \[Failure\]  
 > RkISP1 handler · Roll back main path  
 > self start fails  
-> Case where the second start fails with both paths active.  
 > v1 · RkISP1 handler · Start main path  
 > v1 → v2 · Success  
 > v2 · RkISP1 handler · Attempt self path start  
@@ -371,7 +365,6 @@ Even for the same import failure, the remaining memoryType\_ and cache differ.
 > video device · Only DMABUF  
 > method remains  
 > No cache and buffer request fails  
-> The same import failure can leave different memoryType\_ and cache states.  
 > v1 · video device · Check for cache  
 > v1 → v2 · Conflict  
 > v1 → v3 · Request failure  
@@ -424,7 +417,6 @@ On a failure after the index is acquired, the scope exit guard returns it.
 > Plane check or QBUF fails  
 > Cache index · Queued to device  
 > QBUF succeeds  
-> After an index is acquired, the scope exit guard returns it on failure.  
 > v1 · Cache index · Occupied  
 > v1 → v2 · Failure  
 > v1 → v3 · Success  
@@ -472,7 +464,6 @@ Request completion in UVC does not mean that the Buffer succeeded.
 > \[Completion signal\]  
 > UVC handler · Complete request  
 > bufferReady received  
-> UVC request completion does not imply buffer success.  
 > v1 · video device · Dequeue completed buffer  
 > v1 → v2 · Valid  
 > v2 · video device · Clear index and queue record  
@@ -522,8 +513,6 @@ If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fail
 > video device · Queue records remain without  
 > cache  
 > releaseBuffers called  
-> The failure branch cannot be considered to have reached the normal stopped  
-> state.  
 > v1 · video device · Streaming with buffers queued  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -574,7 +563,6 @@ Shows the normal path where an output handler exists.
 > \[Success\]  
 > cam · Queue requests  
 > Camera start succeeded  
-> Shows the normal path with an output processor.  
 > v1 · cam · Allocate buffers  
 > v1 → v2 · Success  
 > v2 · cam · Create requests  

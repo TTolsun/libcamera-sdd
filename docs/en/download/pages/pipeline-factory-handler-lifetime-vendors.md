@@ -127,8 +127,6 @@ If a list exists, only its names are tried and unknown names are skipped. The se
 > Back to C  
 > E / End the search.  
 > No targets left  
-> If a list exists, only the names in the list are tried. On either path,  
-> match() must return false before moving to the next target.  
 > v1 · Manager · Check the preference list value.  
 > v1 → v2 · List exists  
 > v1 → v3 · No list  
@@ -277,8 +275,6 @@ Illustrative configuration. Candidate selection is independent of whether links 
 > links A and B as candidates  
 > No active route obtained for  
 > reached sink pad  
-> Illustrative configuration. Candidate selection is independent of whether  
-> links are enabled.  
 > v1 · MediaPipeline · Query formatter active routes  
 > v1 → v2 · Only A active  
 > v1 → v3 · No active route obtained for this sink  
@@ -416,8 +412,6 @@ Check the failed step and return value, then query the links, routes and formats
 > \[Review recovery method\]  
 > Developer · Check how handler resets links  
 > Cache/device agreement known  
-> A recommended inspection order, not a recovery procedure that the code  
-> performs automatically.  
 > v1 · Developer · Check failed step and return value  
 > v1 → v2 · Re-query device  
 > v2 · Developer · Re-query links, routes and formats from kernel  

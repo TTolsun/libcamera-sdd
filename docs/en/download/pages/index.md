@@ -150,9 +150,9 @@ When first connecting to a camera, you may be unsure which interface to use. Whi
 > Controls media devices  
 > Controls video devices  
 > Controls subdevices  
-> The diagram shows connection options and does not mean that every  
-> component is installed. The upper V4L2 compatibility layer and the lower  
-> kernel driver interfaces sit at different boundaries.  
+> The diagram shows possible paths. It does not imply that every component  
+> is installed. The upper V4L2 compatibility layer and the lower kernel  
+> driver interfaces sit at different boundaries.  
 > v1 · C++ app  
 > v3 · Python app  
 > v5 · V4L2 app  
@@ -222,9 +222,8 @@ A camera may appear in the list without delivering its first frame. Which compon
 > manager  
 > Signature + forced  
 > isolation set mode  
-> The diagram shows responsibilities and conditional connections. Not  
-> every arrow represents a direct function call. An IPA module's origin  
-> alone does not determine where it runs.  
+> The arrows show responsibilities and conditional connections, not  
+> necessarily direct calls.  
 > v1 · App  
 > v2 · Public API  
 > v3 · CameraManager  
@@ -299,9 +298,8 @@ After creating a capture request, you may be unsure which buffers to keep and fo
 > Request  
 > Metadata  
 > Provides request results  
-> The arrows distinguish ownership from references through their labels.  
-> They do not show every object state transition. The capability  
-> information exposed by Stream may still be insufficient.  
+> Stream capability information may be insufficient. The diagram does not  
+> show every state transition.  
 > v1 → v2 v1 v2 · Shared camera reference · CameraManager · Camera  
 > v2 → v3 v3 · Generates config candidate · Camera config  
 > v3 → v4 v4 · Contains stream configs · Stream config  
@@ -367,9 +365,8 @@ A device may appear in the camera list without delivering its first frame. How c
 > Start capture  
 > Check failure  
 > Returns start failure  
-> The diagram shows a sequence of checks for the first capture. It does  
-> not mean that all failures occur at the same stage. The diagram alone  
-> cannot establish the complete state after configuration fails.  
+> The diagram alone cannot establish the complete state after configuration  
+> fails.  
 > v1 → v2 v1 v2 · Starts device discovery · CameraManager · Device discovery  
 > v2 → v3 v3 · Tries handler matching · Handler matching  
 > v3 → v4 v4 · Registers matching camera · Camera register  
@@ -425,11 +422,9 @@ UVC (USB Video Class) is a standard for video devices such as USB cameras. This 
 > Camera  
 > App  
 > signals completion  
-> This diagram summarizes the normal path for one buffer without a fence.  
-> A fence is a synchronization signal that tells when a buffer may be used.  
-> DMA lets a device exchange data with memory without the CPU copying  
-> each piece. The image arrow does not imply direct DMA. The completion  
-> arrows do not imply direct function calls.  
+> The image arrow does not imply direct DMA, and the completion arrows do  
+> not imply direct function calls. DMA lets a device exchange data with  
+> memory without the CPU copying each piece.  
 > v1 → v2 v1 v2 · attaches a buffer · App · Request  
 > v1 → v3 v3 · queues the request · Camera  
 > v3 → v4 v4 · hands off asynchronously · Pipeline Handler  
@@ -495,15 +490,8 @@ Even when an image appears, its brightness or color may differ from expectations
 > Request metadata  
 > Request  
 > Merges into request result  
-> The diagram shows an example of the RKISP1 non-RAW path, where the  
-> signal passes through the CSI receiver and an image buffer is received  
-> without a separate distortion correction unit. It does not show a  
-> processing sequence that applies to every device. In the RAW path,  
-> sensor control history is passed to processStats without a statistics  
-> buffer only when the image buffer has not been cancelled. If the image  
-> buffer is cancelled, metadata processing is marked as complete.  
-> Submitting a non-RAW parameter buffer to the queue alone does not reveal  
-> when the settings are actually applied to the hardware.  
+> Queueing a non-RAW parameter buffer alone does not reveal when settings  
+> reach the hardware.  
 > v1 → v2 v1 v2 · Sensor signal if receiver connected · Sensor · CSI receiver  
 > v2 → v3 v3 · ISP input if receiver connected · Image processor  
 > v3 → v4 v4 · Processed image output · FrameBuffer  
@@ -516,6 +504,8 @@ Even when an image appears, its brightness or color may differ from expectations
 > v9 → v1 · Applies controls with delay  
 > v6 → v10 v10 · Reports processing metadata · Request metadata  
 > v10 → v7 · Merges into request result
+
+In the RAW path, sensor control history is passed to processStats without a statistics buffer only if the image buffer was not cancelled. If it was cancelled, metadata processing is marked complete.
 
 In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists. On the non-RAW path, the statistics buffer's bufferReady signal is connected to PipelineHandlerRkISP1::statBufferReady, which passes the statistics buffer and sensor control history to IPARkISP1::processStats in the IPA. IPARkISP1::processStats runs the active algorithms and then passes sensor controls and metadata through the setSensorControls and metadataReady signals. The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone, however, cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature. DelayedControls applies controls taking sensor-specific delays and frame starts into account. However, IPARkISP1::setControls has an outstanding issue stating that frame numbers may be inaccurate, so the exact frame on which a control takes effect cannot be determined with certainty. If a statistics buffer is cancelled, metadata processing is marked complete. Request completion requires all request buffers, metadata processing, and recovery of non-RAW parameters.
 

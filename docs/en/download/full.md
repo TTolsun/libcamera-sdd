@@ -193,9 +193,9 @@ When first connecting to a camera, you may be unsure which interface to use. Whi
 > Controls media devices  
 > Controls video devices  
 > Controls subdevices  
-> The diagram shows connection options and does not mean that every  
-> component is installed. The upper V4L2 compatibility layer and the lower  
-> kernel driver interfaces sit at different boundaries.  
+> The diagram shows possible paths. It does not imply that every component  
+> is installed. The upper V4L2 compatibility layer and the lower kernel  
+> driver interfaces sit at different boundaries.  
 > v1 · C++ app  
 > v3 · Python app  
 > v5 · V4L2 app  
@@ -265,9 +265,8 @@ A camera may appear in the list without delivering its first frame. Which compon
 > manager  
 > Signature + forced  
 > isolation set mode  
-> The diagram shows responsibilities and conditional connections. Not  
-> every arrow represents a direct function call. An IPA module's origin  
-> alone does not determine where it runs.  
+> The arrows show responsibilities and conditional connections, not  
+> necessarily direct calls.  
 > v1 · App  
 > v2 · Public API  
 > v3 · CameraManager  
@@ -342,9 +341,8 @@ After creating a capture request, you may be unsure which buffers to keep and fo
 > Request  
 > Metadata  
 > Provides request results  
-> The arrows distinguish ownership from references through their labels.  
-> They do not show every object state transition. The capability  
-> information exposed by Stream may still be insufficient.  
+> Stream capability information may be insufficient. The diagram does not  
+> show every state transition.  
 > v1 → v2 v1 v2 · Shared camera reference · CameraManager · Camera  
 > v2 → v3 v3 · Generates config candidate · Camera config  
 > v3 → v4 v4 · Contains stream configs · Stream config  
@@ -410,9 +408,8 @@ A device may appear in the camera list without delivering its first frame. How c
 > Start capture  
 > Check failure  
 > Returns start failure  
-> The diagram shows a sequence of checks for the first capture. It does  
-> not mean that all failures occur at the same stage. The diagram alone  
-> cannot establish the complete state after configuration fails.  
+> The diagram alone cannot establish the complete state after configuration  
+> fails.  
 > v1 → v2 v1 v2 · Starts device discovery · CameraManager · Device discovery  
 > v2 → v3 v3 · Tries handler matching · Handler matching  
 > v3 → v4 v4 · Registers matching camera · Camera register  
@@ -468,11 +465,9 @@ UVC (USB Video Class) is a standard for video devices such as USB cameras. This 
 > Camera  
 > App  
 > signals completion  
-> This diagram summarizes the normal path for one buffer without a fence.  
-> A fence is a synchronization signal that tells when a buffer may be used.  
-> DMA lets a device exchange data with memory without the CPU copying  
-> each piece. The image arrow does not imply direct DMA. The completion  
-> arrows do not imply direct function calls.  
+> The image arrow does not imply direct DMA, and the completion arrows do  
+> not imply direct function calls. DMA lets a device exchange data with  
+> memory without the CPU copying each piece.  
 > v1 → v2 v1 v2 · attaches a buffer · App · Request  
 > v1 → v3 v3 · queues the request · Camera  
 > v3 → v4 v4 · hands off asynchronously · Pipeline Handler  
@@ -538,15 +533,8 @@ Even when an image appears, its brightness or color may differ from expectations
 > Request metadata  
 > Request  
 > Merges into request result  
-> The diagram shows an example of the RKISP1 non-RAW path, where the  
-> signal passes through the CSI receiver and an image buffer is received  
-> without a separate distortion correction unit. It does not show a  
-> processing sequence that applies to every device. In the RAW path,  
-> sensor control history is passed to processStats without a statistics  
-> buffer only when the image buffer has not been cancelled. If the image  
-> buffer is cancelled, metadata processing is marked as complete.  
-> Submitting a non-RAW parameter buffer to the queue alone does not reveal  
-> when the settings are actually applied to the hardware.  
+> Queueing a non-RAW parameter buffer alone does not reveal when settings  
+> reach the hardware.  
 > v1 → v2 v1 v2 · Sensor signal if receiver connected · Sensor · CSI receiver  
 > v2 → v3 v3 · ISP input if receiver connected · Image processor  
 > v3 → v4 v4 · Processed image output · FrameBuffer  
@@ -559,6 +547,8 @@ Even when an image appears, its brightness or color may differ from expectations
 > v9 → v1 · Applies controls with delay  
 > v6 → v10 v10 · Reports processing metadata · Request metadata  
 > v10 → v7 · Merges into request result
+
+In the RAW path, sensor control history is passed to processStats without a statistics buffer only if the image buffer was not cancelled. If it was cancelled, metadata processing is marked complete.
 
 In PipelineHandlerRkISP1::initLinks, check the path from the sensor to the image signal processor, or ISP, and whether a connected CSI receiver exists. On the non-RAW path, the statistics buffer's bufferReady signal is connected to PipelineHandlerRkISP1::statBufferReady, which passes the statistics buffer and sensor control history to IPARkISP1::processStats in the IPA. IPARkISP1::processStats runs the active algorithms and then passes sensor controls and metadata through the setSensorControls and metadataReady signals. The feature support table indicates that automatic gain control statistics and automatic white balance are supported on RK3399 and RK3288. The table alone, however, cannot guarantee automatic exposure behavior for a particular camera or support for every automatic control feature. DelayedControls applies controls taking sensor-specific delays and frame starts into account. However, IPARkISP1::setControls has an outstanding issue stating that frame numbers may be inaccurate, so the exact frame on which a control takes effect cannot be determined with certainty. If a statistics buffer is cancelled, metadata processing is marked complete. Request completion requires all request buffers, metadata processing, and recovery of non-RAW parameters.
 
@@ -1200,7 +1190,6 @@ These are branches selected according to a condition, not concurrent execution.
 > camera message  
 > Acquire and session  
 > setup OK  
-> These are conditional branches, not concurrent execution.  
 > v1 · CameraSession · Lookup by number or ID  
 > v1 → v2 · No object  
 > v1 → v3 · Object found  
@@ -1305,9 +1294,6 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > CamApp (calling thread) ·  
 > Number and name per entry  
 > One or more entries  
-> These are conditional branches, not concurrent execution. The list can be  
-> empty even when startup succeeds, and this diagram does not show why it is  
-> empty.  
 > v1 · CamApp (calling thread) · Call to start()  
 > v1 → v2 · Startup failed  
 > v1 → v3 · Startup OK, -l specified  
@@ -1489,8 +1475,6 @@ If a list exists, only its names are tried and unknown names are skipped. The se
 > Back to C  
 > E / End the search.  
 > No targets left  
-> If a list exists, only the names in the list are tried. On either path,  
-> match() must return false before moving to the next target.  
 > v1 · Manager · Check the preference list value.  
 > v1 → v2 · List exists  
 > v1 → v3 · No list  
@@ -1639,8 +1623,6 @@ Illustrative configuration. Candidate selection is independent of whether links 
 > links A and B as candidates  
 > No active route obtained for  
 > reached sink pad  
-> Illustrative configuration. Candidate selection is independent of whether  
-> links are enabled.  
 > v1 · MediaPipeline · Query formatter active routes  
 > v1 → v2 · Only A active  
 > v1 → v3 · No active route obtained for this sink  
@@ -1778,8 +1760,6 @@ Check the failed step and return value, then query the links, routes and formats
 > \[Review recovery method\]  
 > Developer · Check how handler resets links  
 > Cache/device agreement known  
-> A recommended inspection order, not a recovery procedure that the code  
-> performs automatically.  
 > v1 · Developer · Check failed step and return value  
 > v1 → v2 · Re-query device  
 > v2 · Developer · Re-query links, routes and formats from kernel  
@@ -1913,8 +1893,6 @@ If the area query or mandatory control check fails, sensor initialization does n
 > CameraSensorRaw · Return  
 > error  
 > Control missing  
-> If the area query or mandatory control check fails, sensor initialization  
-> does not proceed.  
 > v1 · CameraSensorRaw · Query crop areas  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
@@ -2003,8 +1981,6 @@ Format selection matches the bit depth and output size, and does not reflect the
 > Sensor implementation · Return  
 > -EINVAL: no match  
 > No match  
-> Format selection matches the bit depth and output size, and does not  
-> reflect the analog crop or downscaling factors.  
 > v1 · Sensor implementation · Basic validity check  
 > v1 → v2 · Pass  
 > v1 → v3 · Reject  
@@ -2054,8 +2030,6 @@ Even after validation passes, the pipeline apply stage can return a separate err
 > Apply failed  
 > Camera · Return apply error  
 > Pipeline fails  
-> Even after validation passes, the pipeline apply stage can return a  
-> separate error.  
 > v1 · Camera · Call validate  
 > v1 → v2 · Valid  
 > v1 → v3 · Any other result  
@@ -2123,7 +2097,6 @@ This calculation assumes that there is no separate digital crop.
 > \[Divide by pixel rate\]  
 > Reviewer · Compute ≈33.33 ms  
 > 74250000 pixels per second  
-> This calculation assumes no separate digital crop.  
 > v1 · Reviewer · Assume crop 3840×2160  
 > v1 → v2 · Downscale  
 > v2 · Reviewer · Compute output 1920×1080  
@@ -2169,7 +2142,6 @@ Check the requested values and the applied format and regions, then recalculate 
 > Reviewer · Measure and compare frame  
 > interval  
 > During video output  
-> This is the comparison order to follow during adoption.  
 > v1 · Reviewer · Record requested values  
 > v1 → v2 · After apply  
 > v2 · Reviewer · Check applied format and regions  
@@ -2375,8 +2347,6 @@ Even if the role combination request returns nullptr, if candidates for all requ
 > Return value is not 0  
 > F / Stop test for that configuration  
 > Invalid, requirements not met, or configure() failed  
-> The direct-add test still proceeds even if the role-based request returns  
-> nullptr.  
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
 > v1 → v3 · nullptr  
@@ -2511,11 +2481,6 @@ In this hypothetical case, configure rechecks a configuration whose earlier adju
 > \[When the check makes an adjustment\]  
 > Return Adjusted · Camera rejects its caller with  
 > -EINVAL  
-> In this hypothetical case, configure rechecks a configuration whose earlier  
-> adjustment was accepted, and gets Adjusted. Camera then rejects the  
-> request by returning -EINVAL to its caller. Adjusted from the first  
-> check is not itself a permanent failure. Valid on the recheck is only a  
-> precondition for applying the configuration and does not guarantee success.  
 > v1 · Camera · Call validate  
 > v1 → v2 · When the check makes an adjustment  
 > v2 · Config · Return Adjusted
@@ -2634,8 +2599,6 @@ Buffers must be allocated, import slots prepared and the stream started successf
 > Success  
 > UVC handler · E / Pass fd and queue  
 > Request arrives after buffer allocation and start succeed  
-> The first frame can be awaited only if buffer allocation and stream start  
-> are both complete and queueing then succeeds.  
 > v1 · Application · Apply configuration  
 > v1 → v2 · Format finalized  
 > v1 → v3 · Configuration succeeded  
@@ -2694,9 +2657,6 @@ The connecting lines do not show processing order or time order. They show the o
 > \[Adjacent in memory\]  
 > Plane 1 · offset 311296  
 > length 153600  
-> Connectors show memory position order within the same fd 10, not processing  
-> or time order. Plane 1 ends at 464896. These values are illustrative  
-> examples, not measurements from a real device.  
 > v1 · Plane 0 · offset 0  
 > v1 → v2 · Adjacent in memory  
 > v2 · Gap · offset 307200  
@@ -2820,7 +2780,6 @@ The four branches are different failures. They are not steps that happen in orde
 > Cache released, queue records  
 > remain, no cancel notification  
 > Stop fails with buffers remaining  
-> The four branches are distinct failures, not sequential steps.  
 > v1 · UVC buffer lifecycle · Identify failure point  
 > v1 → v2 · Import  
 > v2 · UVC buffer lifecycle · Return without release call; existing cache or DMABUF remains  
@@ -2960,8 +2919,6 @@ Who is responsible for the fence depends on the return value and on how the fenc
 > closed  
 > Negative return,  
 > temporary fence  
-> Fence responsibility depends on the return value and how the fence is  
-> passed.  
 > v1 · Application · Request fence registration  
 > v1 → v2 · Registration succeeds  
 > v1 → v3 · Fails, held by name  
@@ -3009,7 +2966,6 @@ A single timer for one request limits the wait for all fences.
 > All signals within 300 ms  
 > Library · Cancel request  
 > 300 ms expired  
-> One timer per request limits the wait for all fences.  
 > v1 · Library · Start fence wait  
 > v1 → v2 · All signals arrive  
 > v1 → v3 · Some signals missing  
@@ -3061,7 +3017,6 @@ Consider A and B belonging to the same request, each with a valid fence. If A's 
 > After request completion  
 > Application · Reclaim fence B  
 > After request completion  
-> Both buffers are cancelled together, but their remaining fences differ.  
 > v1 · Library · Close fence A  
 > v1 → v2 · 300 ms expired  
 > v2 · Library · Cancel both buffers  
@@ -3113,8 +3068,6 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 > \[Wait method settled\]  
 > Application · Re-add to empty request  
 > Decide buffer reuse  
-> Retrieval transfers responsibility; verifying memory-use safety is a  
-> separate step.  
 > v1 · Application · Confirm cancel completion  
 > v1 → v2 · After completion  
 > v2 · Application · Retrieve via releaseFence  
@@ -3426,8 +3379,8 @@ The product must first choose which configuration to recover to: a return to A o
 > and hand over to the fault  
 > response procedure.  
 > 3  
-> A proposed product policy for cases where the Camera remains connected  
-> and the process has not terminated, not the result of an executed test.  
+> This proposed product policy assumes the Camera remains connected and  
+> the process has not terminated.  
 > v1 · Stop · End of A capture · Check the return value of stop() and the retrieval results of previous Request objects.  
 > v2 v1 → v2 · Switch · B apply failure · Record the configure() error and hold capture resumption. · v1\>v2  
 > v3 v2 → v3 · Success · New object setup · If configure() for the chosen configuration, A or B, returns 0, prepare Buffer and Request objects with the resulting Stream, then submit after start() returns 0. · v2\>v3  
@@ -3591,8 +3544,6 @@ A previously seen camera is not reclassified, and even when registration is atte
 > register  
 > Internal candidate,  
 > no config entry  
-> A previously seen camera is not reclassified, and even when registration is  
-> attempted, there is no notification if initialization fails.  
 > v1 · Adapter · Check camera identifier  
 > v1 → v2 · Seen identifier  
 > v1 → v3 · New identifier  
@@ -3669,8 +3620,6 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 > ID exists, acquire succeeds  
 > Adapter · Return error  
 > No ID or acquire fails  
-> If acquisition or initialization fails during registration, there is no  
-> notification, and opening can still fail after a notification is received.  
 > v1 · Adapter · External camera registration  
 > v1 → v2 · Callback exists  
 > v1 → v3 · No callback  
@@ -3987,14 +3936,13 @@ The management Thread in the diagram below refers to the manager Thread.
 > Initialization completion notice · Result and  
 > completion flag published under lock,  
 > notification after unlock  
-> The caller uses a lock and condition variable to check initialization  
-> completion, then reads the result once complete. Neither  
-> notification-before-wait ordering nor wake-up timing is guaranteed. A  
-> negative result leads to a manager-thread exit request, a wait and an error  
-> return; otherwise the return value is zero.  
+> The order of notification and waiting, and the timing of wake-up, are not  
+> guaranteed.  
 > v1 · Caller · Manager thread start  
 > v1 → v2 · Initialization finished and result published  
 > v2 · Manager · Initialization completion notice
+
+If initialization returns a negative result, the caller requests the manager thread to exit, waits for it, and returns the error. Otherwise, it returns zero.
 
 It is not a problem if the notification happens before the wait. This is because the waiting side checks a value called `initialized_` as its condition, not the notification itself. A lock object called `mutex_` protects this value.
 
@@ -4032,9 +3980,7 @@ If the manager starts successfully, `CamApp` prints the list heading and then pr
 > \[No entries in the copy\]  
 > CamApp · Empty list traversal end  
 > Heading only, with no camera entries  
-> A cam -l run with successful manager startup and an empty copied list.  
-> Only the heading remains, and this path alone does not identify why the  
-> list is empty.  
+> This path alone does not reveal why the list is empty.  
 > v1 · CamApp · Camera manager startup  
 > v1 → v2 · Successful startup and list option set  
 > v2 · CamApp · List heading output  
@@ -4083,8 +4029,7 @@ Even if the start succeeds, the list is empty if there is no registered camera. 
 > Set, unlock, then  
 > notify  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 01 CamApp caller thread · Call start()  
 > v1 → v2 · Calling thread waits  
 > v1 → v3 · Start manager thread  
@@ -4125,8 +4070,7 @@ The function that attempts matching is `match()`. The manager takes one factory,
 > Go to C  
 > 06 manager thread · C / Set, unlock, then notify  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 04 manager thread · Repeat match() attempts  
 > v1 → v2 · Register camera (optional)  
 > v1 → v1 · Returns without registering, next attempt remains  
@@ -4175,8 +4119,7 @@ The calling thread calls `exit()` when it requests the manager thread to exit, a
 > thread · stop():  
 > exit(), wait()  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 06 manager thread · Set, unlock, then notify  
 > v1 → v2 · Completion condition met  
 > v1 → v3 · Initialization failed  
@@ -4204,8 +4147,7 @@ If initialization fails, the error is printed after confirming that the manager 
 > Return after wait completes  
 > 10 CamApp caller thread · Print error and fail  
 > start() returns nonzero  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 08 manager thread · Notify, cleanup(), exit  
 > v2 · 09 CamApp caller thread · Call exit() and wait()  
 > v1 → v3 · Manager thread terminates  
@@ -4229,8 +4171,7 @@ If it succeeds and `-l` was specified, it prints the number and name for each it
 > 15 CamApp caller thread · stop(): exit(),  
 > wait()  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 11 CamApp caller thread · Print list heading  
 > v1 → v2 · Request list  
 > v2 · 12 CamApp caller thread · Get cameras() copy  
@@ -4252,8 +4193,7 @@ When an exit request is received, `exec()` ends, and the manager thread runs `cl
 > Exit request  
 > 16 manager thread · End exec(), clean, exit  
 > Exit request received  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 14 manager thread · Notify, then run exec()  
 > v2 · 15 CamApp caller thread · stop(): exit(), wait()  
 > v1 → v3 · exec() ends  
@@ -4310,11 +4250,7 @@ Finding the factory is separate from registering a camera. If device acquisition
 > registration request\]  
 > UVC handler · Successful match return  
 > Returns true after hotplug setup  
-> A successful UVC example on the path without a preferred list. Factory  
-> discovery, camera registration and match success are separate facts. Device  
-> acquisition or data initialization failure returns false before  
-> registration is attempted. A duplicate ID is not added to the list, so  
-> match success alone does not prove successful registration.  
+> This is a successful UVC example on the path without a preferred list.  
 > v1 · CameraManager · Registered UVC factory discovery  
 > v1 → v2 · Handler created and match called  
 > v2 · UVC handler · Device acquisition and data initialization  
@@ -4383,8 +4319,7 @@ The acquisition branch is a code path.
 > 04 Camera · Check connection,  
 > state  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 01 CameraSession · Find by number or ID  
 > v1 → v2 · No object  
 > v1 → v3 · Object present  
@@ -4423,8 +4358,7 @@ The acquisition branch is a code path.
 > Continuation  
 > 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
 > v1 → v2 · Checks passed  
@@ -4462,8 +4396,7 @@ The acquisition branch is a code path.
 > 11 CameraSession · Create,  
 > apply, validate  
 > Continuation  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 07 PipelineHandler · Unlock media devices  
 > v2 · 08 PipelineHandler · ++useCount\_, return true  
 > v1 → v3 · Return false  
@@ -4494,8 +4427,7 @@ The acquisition branch is a code path.
 > Execution finishes and the session is destroyed  
 > 15 CameraSession dtor · E / release(): by state  
 > Has camera\_; Running fails  
-> Panel order is not time order. Follow link conditions and target event  
-> numbers.  
+> Follow the link conditions and target event numbers, not the panel order.  
 > v1 · 11 CameraSession · Create, apply, validate  
 > v1 → v2 · Configuration failed  
 > v1 → v4 · Configuration succeeded  
@@ -4572,11 +4504,8 @@ The function that gives back the right of use is `release()`. Check the cleanup 
 > the caller\] / State change after handler release during  
 > release  
 > Available  
-> Normal stop of a running camera followed by release. The caller must  
-> synchronize stop and release with other functions that affect the camera  
-> state. Stop on a non-running camera returns zero without a transition.  
-> Release while running is rejected with -EBUSY. Disconnection and error  
-> paths are omitted.  
+> The diagram shows normal stop and release of a running camera.  
+> Disconnection and error paths are omitted.  
 > v1 · Camera · Capture stop initiation  
 > v1 → v2 · Handler stop operation returned  
 > v2 · Camera · Capture stop completion  
@@ -4746,10 +4675,8 @@ If there is a priority list, factories are looked up by the names in the list. I
 > Factory · Create a new handler  
 > Returns a shared reference carrying the factory  
 > name  
-> This path uses a preferred list and finds a factory with a matching name.  
-> Without that list, registered factories are iterated without a name lookup.  
-> Creation does not perform device matching, and registration does not check  
-> for duplicate names.  
+> Creation does not match devices, and registration does not check for  
+> duplicate names.  
 > v1 · Static factory · Request self-registration  
 > v1 → v2 · Base constructor runs  
 > v2 · Registration function · Append to the factory list  
@@ -4809,8 +4736,6 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 > Nothing left  
 > Return  
 > No items left  
-> When repeated matching ends, the next name or next factory is tried. The  
-> path with a list does not fall back to the all-factories path.  
 > v1 · Manager · Check list value  
 > v1 → v2 · Present  
 > v2 · Manager · Name lookup  
@@ -4875,7 +4800,6 @@ When match() returns true, a new handler is created and tried again. The loop en
 > Back to A  
 > Manager · D / End repetition  
 > false  
-> There is no upper limit on the number of iterations.  
 > v1 · Factory · Create new handler  
 > v1 → v2 · Call  
 > v2 · handler · match decision  
@@ -4922,7 +4846,6 @@ If there are no more candidates, the search result is nullptr.
 > All conditions met  
 > Enumerator · Next candidate  
 > Reserved or mismatch  
-> If there are no more candidates, the search result is nullptr.  
 > v1 · Enumerator · Check reservation  
 > v1 → v5 · Reserved  
 > v1 → v2 · Unreserved  
@@ -5006,8 +4929,6 @@ If it fails on first use, the locks are released; if already in use, the existin
 > Success  
 > E / Return failure  
 > Lock or preparation failed  
-> If it fails on first use, the locks are released; if already in use, the  
-> existing locks are kept.  
 > v1 · handler · Check use count  
 > v1 → v2 · First use  
 > v1 → v3 · In use  
@@ -5079,8 +5000,6 @@ Common initialization includes checking the revision, opening nodes, and initial
 > At least 1 creation succeeded  
 > Return false  
 > Failure condition  
-> Common initialization includes checking the revision, opening nodes, and  
-> initializing paths.  
 > v1 · RkISP1 · Device reservation  
 > v1 → v5 · Failure  
 > v1 → v2 · Success  
@@ -5136,7 +5055,6 @@ Neither branch reports the result to the handler.
 > Return  
 > handler · Proceed, result unknown  
 > No return value  
-> Neither branch reports the result to the handler.  
 > v1 · Manager · Compare ID  
 > v1 → v2 · New ID  
 > v1 → v3 · Duplicate  
@@ -5159,9 +5077,8 @@ If the ID is a duplicate, `addCamera()` only logs an error and returns.
 > \[Same ID found in the list\]  
 > Return without storing · Logs an error and  
 > returns no value  
-> This is a direct function call on the manager thread. The manager neither  
-> stores the duplicate camera nor emits an addition signal. With no return  
-> value, the handler cannot learn of the rejection from this call's return.  
+> The call runs directly on the manager thread. A duplicate is neither  
+> stored nor announced.  
 > v1 · Handler · Call camera registration  
 > v1 → v2 · Same ID found in the list  
 > v2 · Manager · Return without storing
@@ -5212,7 +5129,6 @@ If another camera still holds the same handler, the device is not returned.
 > If last  
 > handler · Return device  
 > Last handler reference  
-> If another camera still holds the same handler, the device is not returned.  
 > v1 · Deleter · Check thread  
 > v1 → v2 · Same  
 > v1 → v3 · Different  
@@ -5253,12 +5169,8 @@ According to a source comment, this order is intended to ensure that all cameras
 > \[Claimed devices are cleaned up\]  
 > Handler · Return the claimed device  
 > The destructor closes the device  
-> This is a normal example with one camera and no external references. The  
-> manager and application strongly hold the camera, the camera holds the  
-> handler, and the handler holds the claimed device. The handler tracks the  
-> camera weakly. A remaining application reference delays deletion and device  
-> return even after the manager stops. The device object can remain until the  
-> enumerator is released.  
+> This example has one camera and no external references. The device object  
+> can remain until the enumerator is released.  
 > v1 · Handler · Claim the device  
 > v1 → v2 · Manager stops after camera registration  
 > v2 · Manager · Drop the camera reference  
@@ -5268,6 +5180,8 @@ According to a source comment, this order is intended to ensure that all cameras
 > v4 · Handler · Destroy the handler  
 > v4 → v5 · Claimed devices are cleaned up  
 > v5 · Handler · Return the claimed device
+
+The manager and application strongly reference the Camera, the Camera strongly references the handler, and the handler strongly references the claimed device. The handler references the Camera weakly. If the application retains its Camera reference, deletion and device return are delayed even after the manager stops.
 
 A camera that still has external references is not deleted even by this procedure.
 
@@ -5431,8 +5345,6 @@ The notification at addition time has no condition that the ID be 1000 or higher
 > CameraHalManager · Keep  
 > registration only  
 > No callbacks\_  
-> The notification at addition time has no condition that the ID be 1000 or  
-> higher.  
 > v1 · CameraManager · Add to list, then signal  
 > v1 → v2 · cameraAdded  
 > v2 · CameraHalManager · Classify and initialize  
@@ -5490,8 +5402,6 @@ A candidate number is stored as a new mapping only if initialization succeeds.
 > CameraHalManager · Internal  
 > number candidate  
 > Otherwise, or config specified  
-> A candidate number is stored as a new mapping only if initialization  
-> succeeds.  
 > v1 · CameraHalManager · Look up ID string  
 > v1 → v2 · Seen before  
 > v1 → v3 · First seen  
@@ -5560,7 +5470,6 @@ Callbacks are stored before the lock is taken.
 > CameraHalManager · Skip  
 > resend  
 > ID below 1000  
-> Callbacks are stored before the lock is taken.  
 > v1 · Framework · setCallbacks call  
 > v1 → v2 · Entry  
 > v2 · CameraHalManager · Store callbacks\_  
@@ -5617,8 +5526,6 @@ The acquisition made during registration is released, and the camera is acquired
 > Acquisition succeeded  
 > CameraDevice · Return error  
 > Acquisition failed  
-> The acquisition made during registration is released, and the camera is  
-> acquired again on open.  
 > v1 · CameraDevice · Temporary acquire  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -5671,8 +5578,6 @@ A case where Manager returns -EBUSY to HAL. HAL passes it to its caller as -EUSE
 > \[Device open yields -EBUSY\]  
 > Return -EBUSY · HAL maps it to -EUSERS for  
 > its caller; other errors stay unchanged  
-> A case where Manager returns -EBUSY to HAL. HAL passes it to its  
-> caller as -EUSERS, while other errors are passed through unchanged.  
 > v1 · HAL · Request camera open  
 > v1 → v2 · Device open yields -EBUSY  
 > v2 · Manager · Return -EBUSY
@@ -5725,7 +5630,6 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > No callback  
 > Null dereference  
 > External, no callbacks  
-> It does not check whether the camera is open or running before deletion.  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
 > v2 · CameraHalManager · Return immediately  
@@ -5966,7 +5870,6 @@ With stream options there is one role list, and Raw is not retried.
 > Valid or allowed Adjusted  
 > cam · F / Stop  
 > No candidate or rejected  
-> With stream options there is one role list, and Raw is not retried.  
 > v1 · cam · Decide role lists  
 > v1 → v2 · Try one list  
 > v2 · handler · Generate candidate  
@@ -6051,8 +5954,6 @@ Camera validates again in configure() and accepts only Valid. It returns an erro
 > handler succeeded  
 > Camera · F / Return error  
 > Check or configuration failed  
-> Adjusted is subject to review in the application's validate, but is  
-> rejected in configure.  
 > v1 · Application · Call configure  
 > v1 → v2 · State check  
 > v2 · Camera · Check state  
@@ -6164,8 +6065,6 @@ If there are two entries and the first fits both paths, the second entry is eval
 > Back to C  
 > F / Return Invalid  
 > Reject all remaining paths  
-> If there are two entries and the first fits both paths, the second entry is  
-> evaluated first.  
 > v1 · validate · Count and Raw cleanup  
 > v1 → v2 · Remaining entries  
 > v2 · validate · Decide evaluation order  
@@ -6277,8 +6176,6 @@ The order of entries determines whether the Raw path or the processed-image path
 > Suitable size exists  
 > validate · F / Return Invalid  
 > No code or size  
-> The order of entries determines whether the Raw path or the  
-> processed-image path is taken.  
 > v1 · validate · Count and width limits  
 > v1 → v2 · First entry Raw  
 > v1 → v3 · First entry processed  
@@ -6350,8 +6247,6 @@ A mix of Raw and processed streams can pass the count check and still be rejecte
 > Try succeeded  
 > validate · Invalid  
 > Check failed  
-> A mix of Raw and processed streams can pass the count check and still be  
-> rejected by a later check.  
 > v1 · validate · Basic checks  
 > v1 → v6 · Empty or invalid configuration  
 > v1 → v2 · Passed  
@@ -6414,8 +6309,6 @@ The number of queued requests can differ from the number of requests being proce
 > Go to D  
 > Device · D / Process request  
 > rkisp1 limit 4  
-> The number of queued requests can differ from the number of requests being  
-> processed by the device.  
 > v1 · Application · Request queueing  
 > v1 → v2 · Accept  
 > v2 · handler · Hold in waiting queue  
@@ -6500,8 +6393,6 @@ The limit check comes before the held-request check, and the queueing limit is a
 > Immediately or on sinkRelease  
 > Queue count below limit  
 > Back to A  
-> The limit check comes before the held-request check, and the queueing limit  
-> is also checked when queueing again.  
 > v1 · cam · Queue request  
 > v1 → v2 · Completion notification  
 > v2 · cam · Deliver to sink, increment completion count  
@@ -6565,8 +6456,6 @@ Even when an error is returned, previously accepted buffers can remain in the de
 > queueBuffer fails  
 > handler · D / Wait for request completion  
 > All buffers delivered  
-> Even when an error is returned, previously accepted buffers can remain in  
-> the device.  
 > v1 · handler · Deliver next buffer  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -6642,10 +6531,6 @@ This is the test plan for the success scenario in which the app directly request
 > Test app · Compare the configure result  
 > Check for a return of 0 and compare applied values  
 > with the request  
-> This is a test plan for a success scenario in which the app directly  
-> requests Viewfinder and Raw and receives a candidate. The purpose is to  
-> compare the request with the results. If there is no candidate, directly  
-> constructing the configuration is a separate test.  
 > v1 · Test app · Request a two-role candidate  
 > v1 → v2 · When a candidate is returned  
 > v2 · Test app · Record the candidate  
@@ -6800,8 +6685,6 @@ This is the conceptual model from the official documentation. It does not mean t
 > \[Final region\]  
 > Sensor · Output frame  
 > Output size fixed  
-> This is the conceptual model from the official documentation. It does not  
-> mean that the current applyConfiguration sets every stage.  
 > v1 · Sensor · Prepare pixel array  
 > v1 → v2 · Pixel region  
 > v2 · Sensor · analog crop  
@@ -6872,8 +6755,6 @@ For a valid configuration, the function returns -EINVAL if there is no candidate
 > Continue setup  
 > subdev · Set format  
 > Flip step succeeded  
-> If flip is not supported, the format is set without setting flip. An  
-> isValid failure also yields -EINVAL.  
 > v1 · CameraSensor · Check configuration  
 > v1 → v2 · Valid  
 > v2 · CameraSensor · Select code and size  
@@ -6962,8 +6843,6 @@ Only the case with a sensor configuration is shown. A failed tryFormat call also
 > Size condition not met  
 > video node · tryFormat  
 > Size condition met  
-> Only the case with a sensor configuration is shown. A failed tryFormat  
-> call also yields Invalid.  
 > v1 · RkISP1Path · Select RAW candidate  
 > v1 → v2 · Absent  
 > v1 → v3 · Present  
@@ -7041,8 +6920,6 @@ This is the main order of the success path. RAW Bayer order adjustment takes pla
 > \[Stream trial\]  
 > video device · tryFormat and update  
 > Platform validation passed  
-> This is the main order of the success path. RAW Bayer order adjustment  
-> takes place before platformValidate.  
 > v1 · Validate configuration · Choose reference: sensor configuration, then largest RAW, then largest output  
 > v1 → v2 · Requested conditions  
 > v2 · CameraData · findBestFormat  
@@ -7129,7 +7006,6 @@ By the time the sensor step fails, the link setup stage has already passed.
 > Format propagation  
 > RkISP1Path · Configure paths  
 > ISP stage succeeded  
-> By the time the sensor step fails, the link setup stage has already passed.  
 > v1 · pipeline · initLinks  
 > v1 → v2 · Sensor after links  
 > v2 · CameraSensor · Apply to sensor  
@@ -7185,9 +7061,6 @@ Buffer cleanup comes before applying the sensor settings, and bridge configurati
 > Final configuration  
 > bridge · Link/pad setup  
 > IPA succeeded  
-> Buffer cleanup comes before applying the sensor settings, and bridge  
-> configuration is last. If a sensor configuration is present,  
-> applyConfiguration is called; otherwise, setFormat is called.  
 > v1 · pipeline · Clean up buffers/flags  
 > v1 → v2 · Apply after cleanup  
 > v2 · CameraSensor · Apply config or setFormat  
@@ -7401,7 +7274,6 @@ This is the call order in the configuration example, going through the first acq
 > MediaPipeline · Propagate format from first  
 > link  
 > Sensor setup succeeds  
-> Call order through the first acquisition in the illustrative configuration.  
 > v1 · PipelineHandlerISI · Discover and record path in match  
 > v1 → v2 · Camera acquisition request  
 > v2 · PipelineHandlerISI · Apply crossbar route in acquireDevice  
@@ -7539,8 +7411,6 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 > PipelineHandlerISI · Return error, first  
 > link left enabled  
 > initLinks fails  
-> A failure case in the illustrative configuration. No automatic recovery  
-> step is visible.  
 > v1 · MediaPipeline · First link enabled successfully  
 > v1 → v2 · Next link  
 > v2 · MediaPipeline · Second link enabling fails  
@@ -7625,9 +7495,6 @@ After setFormat succeeds, if the code or size differs, it leaves the adjusted fo
 > adjusted format, return  
 > -EINVAL  
 > Code or size differs  
-> The first link uses the sensor setup result as the request. If there is no  
-> next link, the returned color space remains in format and is used in  
-> imx8-isi's ISI sink pad setup request.  
 > v1 · MediaPipeline · Set format on sink pad  
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
@@ -7683,7 +7550,6 @@ Not updating state is different from restoring the hardware.
 > Camera · Return without updating camera  
 > state  
 > Handler returns error  
-> Not updating state is different from restoring the hardware.  
 > v1 · MediaPipeline · Return format mismatch error  
 > v1 → v2 · Propagate error  
 > v2 · PipelineHandlerISI · Return with previous stream list kept  
@@ -7844,7 +7710,6 @@ This shows only the normal path of one frame, laid out serially.
 > \[Later stop\]  
 > UVC handler · Stop and release  
 > Camera stop called  
-> Shows only the normal path of one frame, serialized.  
 > v1 · Allocator · Export buffers  
 > v1 → v2 · Buffers obtained  
 > v2 · UVC handler · Import buffers  
@@ -7894,7 +7759,6 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > Video device · Clear device buffer  
 > management  
 > All buffers created successfully  
-> Exported buffers remain, but device queue readiness does not.  
 > v1 · Video device · Request MMAP buffers  
 > v1 → v2 · Buffers obtained  
 > v2 · Video device · Create FrameBuffer  
@@ -7966,7 +7830,6 @@ This loop does not check any planes after the first mismatch.
 > Differs from running sum / Different inode  
 > F / Add length, move to next plane  
 > Same fd / Same inode  
-> The loop stops at the first mismatch.  
 > v1 · FrameBuffer · Assert offset is not invalid  
 > v1 → v2 · Valid offset  
 > v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
@@ -8022,8 +7885,6 @@ The differences between the two ways of opening are summarized in the table in t
 > \[Next\]  
 > video device · Initialize format list  
 > After notifier creation  
-> The table in the text summarizes the differences between the two open  
-> methods.  
 > v1 · video device · Prepare file descriptor  
 > v1 → v2 · Success  
 > v2 · video device · Check device capabilities  
@@ -8082,7 +7943,6 @@ This is the case where the second start fails while both paths are active.
 > \[Failure\]  
 > RkISP1 handler · Roll back main path  
 > self start fails  
-> Case where the second start fails with both paths active.  
 > v1 · RkISP1 handler · Start main path  
 > v1 → v2 · Success  
 > v2 · RkISP1 handler · Attempt self path start  
@@ -8126,7 +7986,6 @@ Even for the same import failure, the remaining memoryType\_ and cache differ.
 > video device · Only DMABUF  
 > method remains  
 > No cache and buffer request fails  
-> The same import failure can leave different memoryType\_ and cache states.  
 > v1 · video device · Check for cache  
 > v1 → v2 · Conflict  
 > v1 → v3 · Request failure  
@@ -8179,7 +8038,6 @@ On a failure after the index is acquired, the scope exit guard returns it.
 > Plane check or QBUF fails  
 > Cache index · Queued to device  
 > QBUF succeeds  
-> After an index is acquired, the scope exit guard returns it on failure.  
 > v1 · Cache index · Occupied  
 > v1 → v2 · Failure  
 > v1 → v3 · Success  
@@ -8227,7 +8085,6 @@ Request completion in UVC does not mean that the Buffer succeeded.
 > \[Completion signal\]  
 > UVC handler · Complete request  
 > bufferReady received  
-> UVC request completion does not imply buffer success.  
 > v1 · video device · Dequeue completed buffer  
 > v1 → v2 · Valid  
 > v2 · video device · Clear index and queue record  
@@ -8277,8 +8134,6 @@ If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fail
 > video device · Queue records remain without  
 > cache  
 > releaseBuffers called  
-> The failure branch cannot be considered to have reached the normal stopped  
-> state.  
 > v1 · video device · Streaming with buffers queued  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
@@ -8329,7 +8184,6 @@ Shows the normal path where an output handler exists.
 > \[Success\]  
 > cam · Queue requests  
 > Camera start succeeded  
-> Shows the normal path with an output processor.  
 > v1 · cam · Allocate buffers  
 > v1 → v2 · Success  
 > v2 · cam · Create requests  
@@ -8488,7 +8342,6 @@ Successfully adding a Buffer and moving the fence are separate conditions.
 > Request · Return 0 without  
 > move  
 > Null or invalid fence  
-> Successful buffer registration and fence transfer are separate conditions.  
 > v1 · Request · Check input  
 > v1 → v2 · No stream  
 > v1 → v3 · Existing entry  
@@ -8548,7 +8401,6 @@ The timer starts only when there is a watcher.
 > Request · Wait for signals and  
 > Timer  
 > Watcher exists  
-> Timer starts only when a watcher exists.  
 > v1 · PipelineHandler · prepare call  
 > v1 → v2 · No fence  
 > v1 → v3 · Fence present  
@@ -8616,8 +8468,6 @@ On expiry, the buffers are cancelled and prepared is emitted. Later, when the ca
 > Skip device submission  
 > PipelineHandler · Finalize RequestCancelled  
 > Cancelled request's queue turn  
-> Timeout handling and request status finalization can occur at different  
-> times.  
 > v1 · Request · Watch fence  
 > v1 → v2 · Last signal  
 > v1 → v3 · Timeout  
@@ -8674,7 +8524,6 @@ ReuseBuffers does not go through the leftover-fence check in addBuffer.
 > Fence remains  
 > Request · Rewatch leftover fence  
 > Next prepare without retrieval  
-> ReuseBuffers bypasses addBuffer's leftover fence check.  
 > v1 · Application · Select reuse  
 > v1 → v2 · Buffer list cleared  
 > v1 → v3 · Buffer list kept  
@@ -9195,9 +9044,8 @@ If submitted without start() after A is stopped, a connected Camera returns -EAC
 > -EINVAL.  
 > 5  
 > Stream  
-> Right after the stop, the first row rejects the Request; later rows  
-> assume that start() succeeded and the previous checks passed. Passing  
-> does not guarantee the safety of Buffer access.  
+> Immediately after stop, the first check rejects the request. Later  
+> checks assume start succeeded and earlier checks passed.  
 > v1 · State · Connection and running check · A disconnected Camera returns -ENODEV, and a Camera that is not running returns -EACCES.  
 > v2 v1 → v2 · Owner · Creating Camera check · A Request created by another Camera returns -EXDEV. · v1\>v2  
 > v3 v2 → v3 · Request · Pending and controls check · A status other than Pending, or a different base map for controls, returns -EINVAL. · v2\>v3  

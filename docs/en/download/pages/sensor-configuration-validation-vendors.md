@@ -91,8 +91,6 @@ If the area query or mandatory control check fails, sensor initialization does n
 > CameraSensorRaw · Return  
 > error  
 > Control missing  
-> If the area query or mandatory control check fails, sensor initialization  
-> does not proceed.  
 > v1 · CameraSensorRaw · Query crop areas  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
@@ -181,8 +179,6 @@ Format selection matches the bit depth and output size, and does not reflect the
 > Sensor implementation · Return  
 > -EINVAL: no match  
 > No match  
-> Format selection matches the bit depth and output size, and does not  
-> reflect the analog crop or downscaling factors.  
 > v1 · Sensor implementation · Basic validity check  
 > v1 → v2 · Pass  
 > v1 → v3 · Reject  
@@ -232,8 +228,6 @@ Even after validation passes, the pipeline apply stage can return a separate err
 > Apply failed  
 > Camera · Return apply error  
 > Pipeline fails  
-> Even after validation passes, the pipeline apply stage can return a  
-> separate error.  
 > v1 · Camera · Call validate  
 > v1 → v2 · Valid  
 > v1 → v3 · Any other result  
@@ -301,7 +295,6 @@ This calculation assumes that there is no separate digital crop.
 > \[Divide by pixel rate\]  
 > Reviewer · Compute ≈33.33 ms  
 > 74250000 pixels per second  
-> This calculation assumes no separate digital crop.  
 > v1 · Reviewer · Assume crop 3840×2160  
 > v1 → v2 · Downscale  
 > v2 · Reviewer · Compute output 1920×1080  
@@ -347,7 +340,6 @@ Check the requested values and the applied format and regions, then recalculate 
 > Reviewer · Measure and compare frame  
 > interval  
 > During video output  
-> This is the comparison order to follow during adoption.  
 > v1 · Reviewer · Record requested values  
 > v1 → v2 · After apply  
 > v2 · Reviewer · Check applied format and regions  

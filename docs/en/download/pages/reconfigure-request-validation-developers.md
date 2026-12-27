@@ -83,9 +83,8 @@ If submitted without start() after A is stopped, a connected Camera returns -EAC
 > -EINVAL.  
 > 5  
 > Stream  
-> Right after the stop, the first row rejects the Request; later rows  
-> assume that start() succeeded and the previous checks passed. Passing  
-> does not guarantee the safety of Buffer access.  
+> Immediately after stop, the first check rejects the request. Later  
+> checks assume start succeeded and earlier checks passed.  
 > v1 · State · Connection and running check · A disconnected Camera returns -ENODEV, and a Camera that is not running returns -EACCES.  
 > v2 v1 → v2 · Owner · Creating Camera check · A Request created by another Camera returns -EXDEV. · v1\>v2  
 > v3 v2 → v3 · Request · Pending and controls check · A status other than Pending, or a different base map for controls, returns -EINVAL. · v2\>v3  
