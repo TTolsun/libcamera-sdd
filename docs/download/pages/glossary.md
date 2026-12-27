@@ -6,7 +6,7 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 - **active route**: 한 subdev 내부에서 싱크 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 라우트입니다.
@@ -44,9 +44,11 @@
 - **digital crop**: 축소한 영상 데이터에서 일부 영역을 다시 잘라 내는 것입니다.
 - **dmabuf**: 장치와 프로세스 사이에서 같은 메모리를 파일 디스크립터로 공유하는 리눅스의 버퍼 객체입니다.
 - **DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 하드웨어 장치의 모델 이름입니다.
-- <a id="d1-term-ebusy"></a>**EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
+- <a id="d1-term-eacces"></a>**EACCES**: EACCES는 Camera의 queueRequest 함수를 호출할 때 카메라가 요구되는 상태에 있지 않다는 뜻의 오류 코드입니다. 이 함수는 카메라가 실행 중인 Running 상태일 때만 요청을 받으므로, 시작하기 전이나 중지하는 중처럼 다른 상태에서는 요청을 대기열에 넣지 않고 거절합니다. 코드에서는 -EACCES로 반환하며, 앞의 음수 부호는 성공을 뜻하는 0과 구분하여 실패임을 알려 줍니다. 다만 카메라 연결이 끊어진 경우에는 상태보다 먼저 확인하여 -ENODEV를 반환합니다.
+- **EBUSY**: 이 Android 열기 경로에서 EBUSY는 카메라가 Available 상태가 아니거나 PipelineHandler의 획득이 실패했을 때 아래 계층에서 올라오는 오류입니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
+- **ENODEV**: 다만 카메라 연결이 끊어진 경우에는 상태보다 먼저 확인하여 -ENODEV를 반환합니다.
 - **ENOENT**: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 버퍼나 빈 인덱스가 없을 때 사용합니다.
 - **ENOLINK**: \`MediaPipeline::init\`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.

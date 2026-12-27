@@ -262,6 +262,7 @@ PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP�
 | FrameBuffer | [dmabuf 공급과 회수](buffer-planes-import-vendors.md) | [버퍼 처리](buffer-planes-import-developers.md) |
 | FrameBuffer | [펜스 책임 분담](fence-ownership-vendors.md) | [Fence 소유권과 회수](fence-ownership-developers.md) |
 | Request | [요청 용량과 완료 순서](request-queue-completion-vendors.md) | [요청 대기열 구현](request-queue-completion-developers.md) |
+| Request | [재시작 회수 판정](request-cancel-reuse-vendors.md) | [취소와 재사용 추적](request-cancel-reuse-developers.md) |
 
 ## 설치와 첫 프레임 확인 {#first-steps}
 
@@ -316,6 +317,7 @@ cam -l
 - [첫 프레임이 오지 않는 상황에 대비해 인수 조건을 정할 때](buffer-planes-import-vendors.md): USB 웹캠 같은 영상 장치의 통신 표준인 UVC를 쓰는 카메라가 대상입니다. 영상 한 장을 담는 메모리인 버퍼의 인수 조건과 실패 뒤의 회수 책임, 공급사에 요청할 실제 값을 판단할 수 있습니다.
 - [영상 메모리를 써도 된다는 신호가 제때 오지 않을 때](fence-ownership-vendors.md): 이 준비 신호인 펜스(fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 메모리를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
 - [동시 요청 수와 완료 순서를 정할 때](request-queue-completion-vendors.md): 동시 요청 수와 완료 통지 순서를 제품 요구로 정하고 실제 장치에서 시험합니다.
+- [카메라를 멈췄다가 다시 켜는 제품의 합격 여부를 정할 때](request-cancel-reuse-vendors.md): 중지 뒤 회수 누락과 반복 재시작을 판정하는 기준, 적용 보류 조건, 시험 기록을 정리합니다.
 
 ## 개발자용 실행 흐름·실패 추적 {#developer-path}
 
@@ -330,6 +332,7 @@ cam -l
 - [UVC 카메라의 버퍼 처리가 실패할 때](buffer-planes-import-developers.md): 영상을 담을 메모리를 마련해 장치에 맡기고 돌려받는 호출 순서를 추적할 수 있습니다. 단계별 실패 원인과 실패한 뒤에 남는 상태도 확인할 수 있습니다.
 - [영상 메모리의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](fence-ownership-developers.md): 앞선 작업이 메모리 사용을 끝냈음을 알리는 펜스(fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
 - [뒤 요청의 버퍼가 먼저 끝날 때](request-queue-completion-developers.md): 요청의 준비와 장치 등록부터 버퍼 완료와 순서에 따른 신호 발신까지 코드를 따라갑니다.
+- [중지 뒤 요청을 다시 제출하는 코드를 바꾸거나 실패를 추적할 때](request-cancel-reuse-developers.md): 중지 호출의 상태 전이부터 대기 요청 취소, 지연 콜백, 펜스와 재제출 실패까지 함수로 추적합니다.
 
 ## 기준 버전과 확인 한계 {#document-basis}
 

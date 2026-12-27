@@ -8,7 +8,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-ebusy) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
+Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-callback) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [H](#d1-term-hal) · [I](#d1-term-id) · [L](#d1-term-lc-compliance) · [M](#d1-term-main-path-self-path) · [N](#d1-term-not_present) · [P](#d1-term-packing) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-timeout) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv) · [ㄱ](#d1-term-경쟁-링크) · [ㄴ](#d1-term-내부-pipe) · [ㅁ](#d1-term-매크로) · [ㅂ](#d1-term-버퍼) · [ㅅ](#d1-term-상속) · [ㅇ](#d1-term-의존-노드) · [ㅈ](#d1-term-자원-비용) · [ㅋ](#d1-term-커널) · [ㅍ](#d1-term-파일-디스크립터) · [ㅎ](#d1-term-하드웨어-리비전)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - **active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -46,9 +46,11 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - **digital crop**: Cropping a region again from the downscaled image data.
 - **dmabuf**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
 - **DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
-- <a id="d1-term-ebusy"></a>**EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
+- <a id="d1-term-eacces"></a>**EACCES**: EACCES is an error code meaning that the camera is not in the state required when you call the queueRequest function of Camera. This function accepts a request only while the camera is in the Running state, so in any other state, such as before starting or while stopping, it rejects the request without queuing it. The code returns it as -EACCES, where the negative sign marks a failure and sets it apart from 0, which means success. A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
+- **EBUSY**: In this Android open path, EBUSY is the lower-layer error for a camera that is not in the Available state or for a failed PipelineHandler acquisition.
 - **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **ENODEV**: A disconnected camera is checked before the state, and in that case the function returns -ENODEV instead.
 - **ENOENT**: An error code indicating that a required item does not exist. Here it is used when there is no Buffer or no free index.
 - **ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.

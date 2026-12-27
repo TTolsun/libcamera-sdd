@@ -18,5 +18,7 @@
   "fence-ownership-vendors.html",
   "fence-ownership-developers.html",
   "request-queue-completion-vendors.html",
-  "request-queue-completion-developers.html"
+  "request-queue-completion-developers.html",
+  "request-cancel-reuse-vendors.html",
+  "request-cancel-reuse-developers.html"
 ]

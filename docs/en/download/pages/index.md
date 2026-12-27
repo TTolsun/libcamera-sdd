@@ -532,6 +532,7 @@ Use the table below to find chapters for your area.
 | FrameBuffer | [dmabuf supply and reclamation](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) | [Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) |
 | FrameBuffer | [Dividing fence responsibilities](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html) | [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) |
 | Request | [Request capacity and ordering](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) | [Request queue completion flow](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) |
+| Request | [Restart reclaim verdict](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-vendors.html) | [Cancel and reuse tracing](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) |
 
 ## Installation and first-frame verification
 
@@ -586,6 +587,7 @@ If you have a candidate device for adoption, you first need to classify where it
 - [When setting acceptance conditions for the case where the first frame does not arrive](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html): covers cameras that use UVC, a communication standard for video devices such as USB webcams. You can determine the acceptance conditions for a Buffer, which is the memory that holds one image, the responsibility for reclaiming it after a failure, and the actual values to request from the supplier.
 - [When the signal that the image memory may be used does not arrive in time](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-vendors.html): You can determine who must clean up the fence that serves as this ready signal, and the conditions under which the image memory can be used again after a capture request is cancelled because of a timeout.
 - [Setting Concurrent Request Capacity and Completion Order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html): Define request capacity and completion order as separate product requirements and test them on the device.
+- [When deciding acceptance of a product that stops and restarts the camera](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-vendors.html): Criteria for judging missed reclaim after stop and repeated restart, conditions for holding adoption, and test records.
 
 ## Execution and failure tracing for developers
 
@@ -600,6 +602,7 @@ Look for boundaries where outcomes diverge, such as discovery and registration, 
 - [When buffer handling fails on a UVC camera](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html): you can trace the call order for preparing memory to hold images, handing it to the device, and getting it back. You can also check the cause of failure at each step and the state that remains after a failure.
 - [When registration of image memory is rejected, or a capture request waiting for the ready signal is cancelled](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html): You can trace the order of registering, waiting on, and reclaiming the fence that signals that earlier work has finished using the memory, and check who must clean up for each outcome.
 - [When a Later Request Buffer Finishes First](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html): Follow the code from request preparation and device registration to buffer completion and ordered signals.
+- [When changing code that resubmits requests after stop, or tracing its failures](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html): Function-level trace from the state transition of the stop call to pending request cancellation, deferred callbacks, fences, and resubmission failure.
 
 ## Source version and verification limits
 
