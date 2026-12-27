@@ -6,7 +6,7 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-node) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-queue) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용하겠다고 사용권을 얻는 단계입니다. 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 - <a id="d1-term-active-route"></a>**active route**: 한 subdev 내부에서 Sink 쪽 stream과 소스 쪽 stream이 현재 이어지도록 설정된 Route입니다.
@@ -18,6 +18,7 @@
 - <a id="d1-term-api"></a>**API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - <a id="d1-term-application"></a>**Application**: 사용자의 작업을 수행하는 프로그램입니다. 카메라 Application은 영상을 촬영하거나 처리할 수 있습니다.
 - <a id="d1-term-argument"></a>**Argument**: Function을 호출할 때 Function에 전달하는 값입니다.
+- <a id="d1-term-assert"></a>**ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.
 - <a id="d1-term-bayer-pattern"></a>**Bayer pattern**: RAW Sensor에서 빨강, 초록, 파랑 Pixel이 배열되는 순서입니다.
 - <a id="d1-term-bind"></a>**bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - <a id="d1-term-binning"></a>**binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
@@ -76,6 +77,7 @@
 - <a id="d1-term-eusers"></a>**EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 Process가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
 - <a id="d1-term-이벤트-루프"></a>**Event loop**: Thread가 도착한 이벤트와 Message를 차례로 꺼내 처리하는 반복 작업입니다. 이 반복이 돌지 않으면 Thread에 맡긴 지연 삭제도 자동으로 처리되지 않습니다.
 - <a id="d1-term-eventfd"></a>**eventfd**: 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd이며, 시험에서 Fence 대용으로 씁니다.
+- <a id="d1-term-exdev"></a>**EXDEV**: EXDEV는 여기서 Request를 만든 Camera와 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
 - <a id="d1-term-종료-코드"></a>**Exit code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
 - <a id="d1-term-export"></a>**export**: 장치가 만든 Buffer를 다른 곳에서 쓸 수 있도록 dmabuf로 내보내는 작업입니다.
 - <a id="d1-term-external"></a>**EXTERNAL**: 카메라가 기기의 앞면이나 뒷면이 아니라 기기 바깥에 연결된 것으로 분류됨을 나타내는 방향 값입니다.
@@ -131,6 +133,7 @@
 - <a id="d1-term-line-length"></a>**line length**: Sensor가 한 줄을 처리하는 길이를 pixel 단위로 나타낸 값이며, 출력 너비와 HBLANK의 합입니다.
 - <a id="d1-term-linux"></a>**Linux**: 컴퓨터의 장치와 자원을 관리하는 운영체제 kernel입니다.
 - <a id="d1-term-lockf"></a>**lockf**: 파일이나 장치에 잠금을 걸거나 푸는 Function입니다. libcamera는 여러 libcamera Instance가 같은 Media Device를 함께 사용하지 못하게 하려고 씁니다.
+- <a id="d1-term-log"></a>**LOG**: 심각도에 따라 Message를 기록하는 Macro이며, Fatal 심각도는 디버그 검사와 달리 NDEBUG 정의 여부와 관계없이 Process를 중단합니다.
 - <a id="d1-term-매크로"></a>**Macro**: 전처리 단계에서 정의에 따라 토큰으로 확장되는 이름입니다. C와 C++에서 사용하며, 값이나 코드 조각을 나타내거나 Argument를 받을 수 있습니다.
 - <a id="d1-term-main-path-self-path"></a>**main path / self path**: rkisp1 ISP의 두 출력 경로이며, 받을 수 있는 Format과 크기가 다를 수 있습니다.
 - <a id="d1-term-mapping"></a>**mapping**: Buffer를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다. 예를 들어 cam이 파일로 저장할 때는 Buffer의 내용을 읽을 수 있도록 프로그램의 Memory 주소에 연결합니다.
@@ -150,6 +153,7 @@
 - <a id="d1-term-mode"></a>**Mode**: 장치나 프로그램이 동작하는 조건 또는 방식입니다.
 - <a id="d1-term-module"></a>**Module**: 특정 기능을 담당하도록 나눈 Software 구성 요소입니다.
 - <a id="d1-term-mutex"></a>**Mutex**: 공유 자원에 여러 Thread가 동시에 접근하지 못하도록 하는 동기화 장치입니다.
+- <a id="d1-term-ndebug"></a>**NDEBUG**: 정의하면 ASSERT의 디버그 검사를 비활성화하지만 LOG의 Fatal 중단 동작은 끄지 않는 빌드 Macro입니다.
 - <a id="d1-term-node"></a>**Node**: 연결 관계를 나타내는 graph의 구성 요소입니다. Device node는 운영체제에서 장치에 접근하는 지점을 뜻하기도 합니다.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
 - <a id="d1-term-null"></a>**null**: 값이나 참조 대상이 없음을 나타내는 표현입니다.
@@ -176,6 +180,7 @@
 - <a id="d1-term-preferred-pipeline-list"></a>**Preferred pipeline list**: 시도할 handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 handler는 시도하지 않습니다.
 - <a id="d1-term-present"></a>**PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
 - <a id="d1-term-프로세스"></a>**Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
+- <a id="d1-term-qbuf"></a>**QBUF**: V4L2에서 Buffer를 대기열에 넣는 요청이며, 호환 계층은 이를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
 - <a id="d1-term-queue"></a>**Queue**: 나중에 처리할 항목을 모아 두는 대기열입니다. 예를 들어 Buffer를 장치의 Queue에 등록하면 장치가 이를 사용해 영상 데이터를 처리합니다.
 - <a id="d1-term-queueing"></a>**Queueing**: 나중에 처리할 항목을 Queue에 넣는 동작입니다.
 - <a id="d1-term-raw"></a>**Raw**: ISP의 처리 영상 Format으로 바꾸기 전의 Sensor Bayer 데이터입니다.
@@ -193,6 +198,7 @@
 - <a id="d1-term-rkisp1"></a>**RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 Kernel Driver의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 pipeline handler가 있습니다.
 - <a id="d1-term-root-권한"></a>**root privileges**: Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 - <a id="d1-term-route"></a>**Route**: Subdevice 내부에서 Sink Pad의 Stream과 Source Pad의 Stream을 연결하는 설정입니다. 현재 사용하도록 설정된 Route를 활성 Route라고 합니다.
+- <a id="d1-term-s_fmt"></a>**S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
 - <a id="d1-term-sdd"></a>**SDD**: Software의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
 - <a id="d1-term-보안-실행-환경"></a>**Secure execution environment**: 실행 파일을 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 보안을 위해 일부 기능을 제한하는 상태입니다. 이때 libcamera는 일부 Environment variable를 읽지 않을 수 있습니다. Android처럼 이 상태를 검사하지 않는 환경에서는 평소처럼 읽습니다.
 - <a id="d1-term-selection-api"></a>**Selection API**: Sensor의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 Interface입니다.
@@ -213,6 +219,7 @@
 - <a id="d1-term-std-unique_ptr"></a>**std::unique_ptr**: Object 하나를 단독으로 소유하는 C++ 스마트 Pointer입니다.
 - <a id="d1-term-stream"></a>**Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다.
 - <a id="d1-term-streaming"></a>**Streaming**: 영상 같은 데이터를 연속해서 주고받는 동작입니다.
+- <a id="d1-term-streamon"></a>**STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
 - <a id="d1-term-streamrole"></a>**StreamRole**: 미리보기, 녹화, 정지 영상, Raw처럼 원하는 용도를 알려 주는 값입니다.
 - <a id="d1-term-stride"></a>**stride**: Memory에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다.
 - <a id="d1-term-struct"></a>**Struct**: 관련된 여러 값을 하나로 묶어 표현하는 자료형입니다.

@@ -8,7 +8,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-node) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-queue) · [R](#d1-term-raw) · [S](#d1-term-sdd) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
+Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - <a id="d1-term-active-route"></a>**active route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
@@ -20,6 +20,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-api"></a>**API**: A defined interface through which a program requests and uses the functions of other software.
 - <a id="d1-term-application"></a>**Application**: A program that performs tasks for a user. A camera application can capture or process images.
 - <a id="d1-term-argument"></a>**Argument**: A value passed to a function when it is called.
+- <a id="d1-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.
 - <a id="d1-term-bayer-pattern"></a>**Bayer pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - <a id="d1-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d1-term-binning"></a>**binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
@@ -78,6 +79,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-eusers"></a>**EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
 - <a id="d1-term-이벤트-루프"></a>**Event loop**: A repeating task in which a thread takes arriving events and messages one by one and processes them. If this loop is not running, deferred deletions handed to the thread are not processed automatically either.
 - <a id="d1-term-eventfd"></a>**eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a stand-in for a fence.
+- <a id="d1-term-exdev"></a>**EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
 - <a id="d1-term-종료-코드"></a>**Exit code**: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
 - <a id="d1-term-export"></a>**export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - <a id="d1-term-external"></a>**EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
@@ -133,6 +135,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-line-length"></a>**line length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - <a id="d1-term-linux"></a>**Linux**: An operating system kernel that manages a computer's devices and resources.
 - <a id="d1-term-lockf"></a>**lockf**: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera instances from using the same media device together.
+- <a id="d1-term-log"></a>**LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.
 - <a id="d1-term-매크로"></a>**Macro**: A name that expands into tokens according to its definition during preprocessing. Macros are used in C and C++ and can represent values or code fragments, or accept arguments.
 - <a id="d1-term-main-path-self-path"></a>**main path / self path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
 - <a id="d1-term-mapping"></a>**mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it maps the Buffer to a memory address of the program so that its contents can be read.
@@ -152,6 +155,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-mode"></a>**Mode**: A set of conditions or a way in which a device or program operates.
 - <a id="d1-term-module"></a>**Module**: A software component organized around a particular function.
 - <a id="d1-term-mutex"></a>**Mutex**: A synchronization mechanism that prevents multiple threads from accessing a protected resource simultaneously.
+- <a id="d1-term-ndebug"></a>**NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.
 - <a id="d1-term-node"></a>**Node**: An element in a graph of connections. A device node can also mean an operating system access point for a device.
 - <a id="d1-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - <a id="d1-term-null"></a>**null**: An expression indicating the absence of a value or reference.
@@ -178,6 +182,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-preferred-pipeline-list"></a>**Preferred pipeline list**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - <a id="d1-term-present"></a>**PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - <a id="d1-term-프로세스"></a>**Process**: A single running program. If you run the same program twice, there are also two processes.
+- <a id="d1-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
 - <a id="d1-term-queue"></a>**Queue**: A collection of items waiting to be processed. For example, a buffer queued to a device can be used to process image data.
 - <a id="d1-term-queueing"></a>**Queueing**: The act of placing an item in a queue for processing.
 - <a id="d1-term-raw"></a>**Raw**: Sensor Bayer data before the ISP converts it into a processed video format.
@@ -195,6 +200,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-rkisp1"></a>**RkISP1**: The name of the ISP found in, for example, some Rockchip chips, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - <a id="d1-term-root-권한"></a>**root privileges**: The highest administrator privilege on Linux, which can change every setting and device on the system.
 - <a id="d1-term-route"></a>**Route**: A configuration that connects a stream on a sink pad to a stream on a source pad within a subdevice. A route configured for use is called an active route.
+- <a id="d1-term-s_fmt"></a>**S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.
 - <a id="d1-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - <a id="d1-term-보안-실행-환경"></a>**Secure execution environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not check for this state, such as Android, it reads them as usual.
 - <a id="d1-term-selection-api"></a>**Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
@@ -215,6 +221,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-std-unique_ptr"></a>**std::unique_ptr**: A C++ smart pointer that solely owns one object.
 - <a id="d1-term-stream"></a>**Stream**: An object representing one output through which the camera delivers video.
 - <a id="d1-term-streaming"></a>**Streaming**: The continuous transfer of data, such as video.
+- <a id="d1-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
 - <a id="d1-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
 - <a id="d1-term-stride"></a>**stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - <a id="d1-term-struct"></a>**Struct**: A data type that groups related values together.

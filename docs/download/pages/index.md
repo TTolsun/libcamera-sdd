@@ -308,6 +308,7 @@ PipelineHandlerRkISP1::initLinks에서 Sensor부터 영상 처리 장치인 ISP�
 | FrameBuffer | [Fence 책임 분담](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html) | [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) |
 | Request | [요청 용량과 완료 순서](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) | [요청 대기열 구현](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) |
 | Request | [재시작 회수 판정](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-vendors.html) | [취소와 재사용 추적](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) |
+| Camera | [전환 실패 복구 판정](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-vendors.html) | [재설정 실패 추적](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) |
 
 ## 설치와 첫 Frame 확인
 
@@ -363,6 +364,7 @@ cam -l
 - [영상 Memory를 써도 된다는 신호가 제때 오지 않을 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-vendors.html): 이 준비 신호인 Fence(fence)를 누가 정리해야 하는지와, 시간 초과로 촬영 요청이 취소된 뒤에 영상 Memory를 다시 사용할 수 있는 조건을 판단할 수 있습니다.
 - [동시 요청 수와 완료 순서를 정할 때](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html): 동시 요청 수와 완료 통지 순서를 제품 요구로 정하고 실제 장치에서 시험합니다.
 - [카메라를 멈췄다가 다시 켜는 제품의 합격 여부를 정할 때](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-vendors.html): 중지 뒤 회수 누락과 반복 재시작을 판정하는 기준, 적용 보류 조건, 시험 기록을 정리합니다.
+- [미리보기 설정 전환이 실패한 뒤 제품의 복구 절차와 합격 기준을 정할 때](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-vendors.html): 설정 전환이 실패한 뒤 요청 제출을 보류하는 조건과 안전한 복구 시험의 순서, 중단 기준, 기록 항목을 정리합니다.
 
 ## 개발자용 실행 흐름·실패 추적
 
@@ -378,6 +380,7 @@ cam -l
 - [영상 Memory의 등록이 거절되거나 준비 신호를 기다리던 촬영 요청이 취소될 때](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html): 앞선 작업이 Memory 사용을 끝냈음을 알리는 Fence(fence)의 등록, 대기, 회수 순서를 추적하고 결과별로 누가 정리해야 하는지 확인할 수 있습니다.
 - [뒤 요청의 Buffer가 먼저 끝날 때](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html): 요청의 준비와 장치 등록부터 Buffer 완료와 순서에 따른 신호 발신까지 코드를 따라갑니다.
 - [중지 뒤 요청을 다시 제출하는 코드를 바꾸거나 실패를 추적할 때](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html): 중지 호출의 상태 전이부터 대기 요청 취소, 지연 Callback, Fence와 재제출 실패까지 Function으로 추적합니다.
+- [설정 실패 뒤 이전 Request의 거절 여부나 오류 코드의 원인을 추적할 때](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html): configure()의 실패 지점부터 queueRequest()의 검사와 V4L2CameraProxy의 오류 변환까지 따라갑니다.
 
 ## 기준 버전과 확인 한계
 
