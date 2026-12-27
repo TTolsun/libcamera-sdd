@@ -12,7 +12,7 @@
     "config.py": "2033e185d437a45c2b1dc6544ddd17bc750b8fa21ab1e302e7a18af0c0206f4a",
     "consistency.py": "02d118c706ee1b77a19ef088b91270e0a06052328f4d4e304a8980e85c774fca",
     "consistency_analysis.py": "36f7902d994500701c42070e1e54362c0946a0ec329e43a69f17b25dbf138f8b",
-    "consistency_context.py": "2e02ae8f8cc59d9181f69ea52eaa120b293f55663c4848cfa1cae209ed316be6",
+    "consistency_context.py": "16b36b7c3a7e3d730d65e2c47dcc01023932b32dd66917db5cbb8f5f5769dfa5",
     "consistency_profile.py": "93afb0cae7424293de8b10480e6b995f46796e97e2bb3e5da9a8e47dc5e5bbc2",
     "consistency_sources.py": "ffb5e124997ee82fae74f972ebb1b2d787a92dea6b1a286d9565d38b64557d35",
     "contract_render.py": "aaabaf8f44458587a21722da81d1f5260a7cdf6140b8ad2481d983258893532f",
@@ -83,7 +83,7 @@
     "term_edition.py": "6e8aa643806a2e306a907209e41f47b6dd04034a0404421696b97f08a58e5d46"
   },
   "inputs": {
-    "configuration": "f021407ea9ccdbf4138ba6421fcd43fea439713da3fba12f89633edbf8c39ddd",
+    "configuration": "3dd233d800c98b562d8e89087bfc71906f648af38ecd646e1152d342c1e89c4d",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -111,7 +111,7 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "b781ba1970a61b637f26d1786abdc33a1546bb86332f6c4e82be8326de849c08",
     "terminology": {
-      "parent": "9c1dc24990a3893fabfc443861c34a36694a62810abf4132d9e38c8226a6f0a9",
+      "parent": "780d13fece6e35755014aaecbe5e38e60cc0ca1b00e733cdea676cdef129e4fe",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "aa8fbff4a227c603e5c58b0c91abcce519c57a9a2f0eab8a6352ae7eb3ed4545",
       "reviewed_prose": "baea05cabb478a2e0c52016f6998444b19f851ce7d9abde7186dc8651afd82b1"
@@ -367,5 +367,5 @@
     "v4l2-buffer-request-pool-vendors.md": "5d6a8d30c702b5892f976e04e7516d8000236776259b2356d08f550c7bdf5af1"
   },
   "schema": 1,
-  "build_id": "c4491e78c1ffc49330a7a0985f198986a62eedd38abb9b2f240c0dc05c7badee"
+  "build_id": "884bb5b6ca1016b9056490f288de3821454db340fc878f98a4b9606825f43158"
 }
