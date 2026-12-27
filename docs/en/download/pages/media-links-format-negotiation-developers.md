@@ -7,16 +7,16 @@ English translation · human review pending. Review states below refer to the Ko
 When camera configuration fails and you are about to retry, some of the device connections may already be enabled. Do not assume that, because a function returned an error, the Media Links and Formats applied before it were also reverted automatically.
 
 <details open>
-<summary>Terms in this document: API, Format, EINVAL, Sensor, and 18 more</summary>
+<summary>Terms in this document: media link, Format, API, EINVAL, and 18 more</summary>
 
-- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
-- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
@@ -40,7 +40,7 @@ A Media Link connects an output point of a device to an input point of the next 
 
 During configuration, initLinks() activates the Links. CameraSensor then sets the Sensor Format, and MediaPipeline::configure() passes it to the downstream devices.
 
-If activation of the second Link fails, the first Link may remain enabled, and if a size adjustment is detected during Format propagation, the Formats already applied may remain. Because recording the path and applying it to the devices are separate, decide which state to query again according to which call failed.
+If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Continuation or -EINVAL return after format comparison](#d1-fig-dev-format-propagation-and-color-space)
 
@@ -157,7 +157,7 @@ The search does not look at the `ENABLED` flag, which indicates that a link is o
 
 Each end of a route is specified by a pad number together with a stream number. Here, the stream number is a number attached to a route inside the device. Read it as distinct from a stream that means a camera video output.
 
-Call the links on the side of the two source pads of the Formatter A and B. If only the route on the A side is active, only link A is a candidate. In the following cases, both A and B are candidates.
+Call the links connected to the Formatter's two source pads A and B. If only the route on the A side is active, only link A is a candidate. In the following cases, both A and B are candidates.
 
 - This is the case where the routes on both sides are inactive.
 - This is the case where opening the device or querying the routes fails.

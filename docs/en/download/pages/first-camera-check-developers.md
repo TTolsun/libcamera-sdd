@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A program may start CameraManager successfully and still find the camera list empty. Starting CameraManager, discovering and registering a camera, and making the registered camera available for use are three different things.
+A program may start CameraManager successfully and still find the camera list empty. The fact that CameraManager has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.
 
 <details open>
 <summary>Terms in this document: CameraManager, Thread, match, Buffer, and 14 more</summary>
@@ -92,7 +92,7 @@ CamApp runs cam, while CameraSession selects and uses a single camera.
 
 ## Normal flow from manager startup to shutdown
 
-After the manager starts, if a camera selection option is present, the program selects a camera, acquires exclusive access, and prepares the output configuration. Appearing in the list and being acquired successfully are separate outcomes. If the capture option is present, the program starts capture and stops it when finished. It then releases access and shuts down the manager.
+After starting the camera manager, the program selects a camera, acquires exclusive access, and prepares the output configuration if a camera selection option is specified. Appearing in the list does not guarantee that the camera can be acquired. If the capture option is present, the program starts capture and stops it when finished. It then releases access and shuts down the camera manager.
 
 ```
 Start manager: wait until initialization finishes
@@ -153,7 +153,7 @@ Giving `cam` the `-l` option prints this copy. If the list in this output is emp
 
 ### Empty-list output after successful startup
 
-If the manager starts successfully, `CamApp` prints the list heading and then prints the items of the copy one by one.
+When the camera manager starts successfully, `CamApp` prints the list heading and then displays each item in the copied list.
 
 > Empty-list output after successful startup  
 > UML / Activity  

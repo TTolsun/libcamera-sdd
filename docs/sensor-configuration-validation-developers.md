@@ -2,33 +2,33 @@
 
 tryFormat() 시험이 성공한 포맷을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
 
-센서 모드는 센서가 내보내는 영상의 크기와 포맷 같은 조건이며, 앱이 받으려는 스트림 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 Handler가 센서 포맷을 골라 CameraSensor의 setFormat()에 넘깁니다.
+센서 모드는 센서가 내보내는 영상의 크기와 포맷 같은 조건이며, 앱이 받으려는 스트림 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 핸들러가 센서 포맷을 골라 CameraSensor의 setFormat()에 넘깁니다.
 
-SensorConfiguration을 지정한 경우의 처리는 Handler마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 센서 포맷을 setFormat()에 넘깁니다.
+SensorConfiguration을 지정했을 때 처리하는 방법은 핸들러마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 센서 포맷을 setFormat()에 넘깁니다.
 
-Handler는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
+핸들러는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
 
-지정한 값이 반영되는지는 대상 Handler의 configure()에서 확인하십시오. 실제 포맷은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 포맷도 함께 확인해야 합니다.
+지정한 값이 반영되는지는 대상 핸들러의 configure()에서 확인하십시오. 실제 포맷은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 포맷도 함께 확인해야 합니다.
 
-[공개 API와 장치별 처리의 책임 · Pipeline Handler](index.md#fig-architecture) · [포맷 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
+[공개 API와 장치별 처리의 책임 · 파이프라인 핸들러](index.md#fig-architecture) · [포맷 후보 유무에 따른 설정과 오류 분기](#fig-developer-sensor-apply-configuration)
 {: .chapter-route}
 
 [센서 연결과 튜닝](sensor-configuration-validation-vendors.md)
 
 ## 스트림 요청에서 센서 설정까지의 담당 흐름 {#developer-sensor-format-overview}
 
-앱은 카메라 출력 하나를 뜻하는 스트림의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 Pipeline Handler가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+앱은 카메라 출력 하나를 뜻하는 스트림의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 파이프라인 핸들러가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
 정상 동작은 다음 순서로 진행합니다.
 
 1. 앱이 `validate`를 호출해 설정을 검증합니다. 결과는 그대로 유효한 `Valid`, 값을 조정한 `Adjusted`, 구성할 수 없는 `Invalid`로 나뉩니다.
 2. 앱이 조정된 값을 확인합니다.
 3. 앱이 `Camera::configure`를 호출해 설정을 적용합니다.
-4. Pipeline Handler가 센서와 나머지 장치를 설정합니다.
+4. 파이프라인 핸들러가 센서와 나머지 장치를 설정합니다.
 
 앱은 센서의 비트 깊이와 출력 크기를 직접 지정할 수도 있습니다. 비트 깊이는 픽셀 값 하나를 나타내는 비트 수입니다. 이렇게 지정하는 값 묶음의 이름은 `SensorConfiguration`입니다.
 
-센서를 설정할 때 Pipeline Handler는 libcamera 안에서 센서를 다루는 객체의 함수를 호출합니다. 이 객체의 클래스 이름은 `CameraSensor`입니다. 값 묶음이 있으면 `applyConfiguration` 함수로 적용합니다. 없으면 Pipeline Handler가 고른 포맷을 `setFormat` 함수에 넘깁니다.
+센서를 설정할 때 파이프라인 핸들러는 libcamera 안에서 센서를 다루는 객체의 함수를 호출합니다. 이 객체의 클래스 이름은 `CameraSensor`입니다. 값 묶음이 있으면 `applyConfiguration` 함수로 적용합니다. 없으면 파이프라인 핸들러가 고른 포맷을 `setFormat` 함수에 넘깁니다.
 
 ```text
 validate: Application의 요청을 검증하고 필요하면 조정
@@ -47,20 +47,20 @@ SensorConfiguration이 있으면: Sensor Object의 applyConfiguration 호출
 센서 모드를 정하는 주체는 상황에 따라 다릅니다.
 
 - 앱이 `SensorConfiguration`을 채우면 비트 깊이와 출력 크기를 직접 지정합니다. 플랫폼 코드는 맞는 모드가 있는지 확인합니다.
-- 이 묶음을 채우지 않으면 Pipeline Handler가 요청한 스트림을 보고 센서 포맷을 고릅니다.
+- 이 묶음을 채우지 않으면 파이프라인 핸들러가 요청한 스트림을 보고 센서 포맷을 고릅니다.
 - 어느 경우든 실제 포맷은 마지막에 커널 드라이버가 받아서 정합니다. 커널 드라이버는 운영체제의 중심 부분에서 하드웨어를 움직이는 프로그램입니다.
 
 ### 픽셀 영역 선택과 축소의 참조 모델 {#developer-sensor-mode-model-part-1}
 
 공식 문서는 앱이 센서를 정밀하게 제어할 수 있도록 공통 참조 모델을 제공한다고 설명합니다. 이 모델은 다음 순서로 화면을 만듭니다.
 
-1. 픽셀 Array는 센서에 놓인 전체 픽셀의 격자입니다.
+1. 픽셀 배열은 센서에 놓인 전체 픽셀의 격자입니다.
 2. 아날로그 크롭은 그 활성 영역에서 읽어 낼 부분을 고릅니다.
-3. 비닝은 같은 색의 인접 픽셀을 합치거나 평균해 크기를 줄입니다. Skipping은 일부 픽셀을 건너뛰어 크기를 줄입니다.
+3. 비닝은 같은 색의 인접 픽셀을 합치거나 평균해 크기를 줄입니다. 스키핑은 일부 픽셀을 건너뛰어 크기를 줄입니다.
 4. 디지털 크롭은 축소한 데이터의 일부를 다시 잘라 냅니다.
 5. 센서가 결과를 출력합니다.
 
-### 픽셀 Array부터 프레임 출력까지의 영역 변화 {#fig-developer-sensor-mode-model}
+### 픽셀 배열부터 프레임 출력까지의 영역 변화 {#fig-developer-sensor-mode-model}
 
 공식 문서의 개념 모델입니다. 현재 applyConfiguration이 각 단계를 모두 설정한다는 뜻은 아닙니다.
 
@@ -77,7 +77,7 @@ flowchart TB
   v4 -->|"최종 영역"| v5
 ~~~
 
-설명을 위해 가정한 숫자를 사용하겠습니다. 4000×3000 픽셀 Array에서 아날로그 크롭으로 3840×2160을 고릅니다. 여기에 2×2 비닝을 하면 1920×1080이 됩니다. 디지털 크롭이 없으면 이 크기가 출력입니다.
+설명을 위해 숫자를 가정하겠습니다. 4000×3000 픽셀 배열에서 아날로그 크롭으로 3840×2160을 고릅니다. 여기에 2×2 비닝을 적용하면 1920×1080이 됩니다. 디지털 크롭이 없으면 이 크기로 출력합니다.
 
 ### 여백과 픽셀 전송률에 따른 프레임 시간 {#developer-sensor-mode-model-part-2}
 
@@ -111,7 +111,7 @@ flowchart TB
 센서를 구현한 클래스는 `CameraSensorRaw`와 `CameraSensorLegacy` 두 가지입니다. 두 클래스의 적용 함수는 같은 순서로 동작합니다.
 
 1. `isValid`를 확인합니다.
-2. `bitDepth`가 같은 베이어 Media Bus Code만 남깁니다. Media Bus Code는 하드웨어 블록 사이의 데이터 포맷을 나타내는 값이고, 베이어는 센서의 빨강, 초록, 파랑 픽셀 배열을 뜻합니다.
+2. `bitDepth`가 같은 베이어 미디어 버스 코드만 남깁니다. 미디어 버스 코드는 하드웨어 블록 사이의 데이터 포맷을 나타내는 값이고, 베이어는 센서의 빨강, 초록, 파랑 픽셀 배열을 뜻합니다.
 3. 남은 code에서 너비와 높이가 `outputSize`와 정확히 같은 크기를 찾습니다.
 4. `setFormat`으로 반전과 subdev 포맷을 설정합니다. 반전은 영상을 좌우나 상하로 뒤집는 동작이고, subdev는 센서 같은 부품을 따로 제어하는 장치입니다.
 
@@ -280,9 +280,9 @@ flowchart TB
 
 설정이 있으면 점수로 고른 code는 적용 code를 정하지 않습니다. `configure`에서 `applyConfiguration`이 다시 고른 값으로 덮어쓰기 때문입니다. 두 선택 규칙이 다르므로 code가 같다고 가정하지 않습니다.
 
-### 동점 후보 선택과 프레임 Rate 미반영 {#developer-raspberry-pi-validation-part-2}
+### 동점 후보 선택과 프레임 속도 미반영 {#developer-raspberry-pi-validation-part-2}
 
-점수가 같으면 나중에 평가한 후보가 남습니다. 이 함수의 점수에는 프레임 Rate 항목이 없습니다. 프레임 Rate는 1초에 만드는 프레임의 수입니다.
+점수가 같으면 나중에 평가한 후보가 남습니다. 이 함수의 점수에는 프레임 속도 항목이 없습니다. 프레임 속도는 1초에 만드는 프레임의 수입니다.
 
 RAW 스트림과 출력 스트림은 별도 목록에 담습니다. 두 종류를 섞는 동작을 바꿀 때에는 `platformValidate`까지 읽으시기 바랍니다.
 
@@ -316,20 +316,20 @@ RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않�
 
 다음에는 로그를 먼저 보고, `validate` 결과에서 난 오류와 `configure` 안의 장치 설정에서 난 오류를 구분하세요.
 
-## RkISP1의 Media Link·센서·경로 설정과 실패 상태 {#developer-rkisp1-configure-failure}
+## RkISP1의 미디어 링크·센서·경로 설정과 실패 상태 {#developer-rkisp1-configure-failure}
 
-검증한 구성을 RkISP1 장치에 적용하는 함수는 `PipelineHandlerRkISP1::configure`입니다. 센서보다 Media Link를 먼저 설정합니다. Media Link는 장치의 데이터 연결 지점을 서로 잇는 연결입니다.
+검증한 구성을 RkISP1 장치에 적용하는 함수는 `PipelineHandlerRkISP1::configure`입니다. 센서보다 미디어 링크를 먼저 설정합니다. 미디어 링크는 장치의 데이터 연결 지점을 서로 잇는 연결입니다.
 
 적용 순서는 다음과 같습니다.
 
-1. `initLinks`로 Media Link를 설정합니다.
+1. `initLinks`로 미디어 링크를 설정합니다.
 2. 센서 설정이 있으면 `applyConfiguration`, 없으면 `setFormat`을 호출합니다.
-3. Internal Pipe와 ISP를 설정합니다. Internal Pipe는 센서부터 ISP까지 영상 데이터가 지나가는 장치와 Media Link의 묶음입니다.
+3. Internal 파이프와 ISP를 설정합니다. Internal 파이프는 센서부터 ISP까지 영상 데이터가 지나가는 장치와 미디어 링크의 묶음입니다.
 4. 스트림마다 경로를 설정합니다. Dewarper를 쓰는 Main Path는 Dewarper를 먼저 설정합니다.
 
-### Media Link 설정 이후의 센서 성패별 흐름 {#fig-developer-rkisp1-configure-failure}
+### 미디어 링크 설정 이후의 센서 성패별 흐름 {#fig-developer-rkisp1-configure-failure}
 
-센서 실패 시점에는 Media Link 설정 단계를 이미 지난 상태입니다.
+센서 실패 시점에는 미디어 링크 설정 단계를 이미 지난 상태입니다.
 
 ~~~mermaid
 flowchart TB
@@ -344,17 +344,17 @@ flowchart TB
   v4 -->|"Format 전달"| v5
 ~~~
 
-### 실패 단계별 Media Link·크기 조절기 잔여 설정 {#developer-rkisp1-configure-failure-part-1}
+### 실패 단계별 미디어 링크·크기 조절기 잔여 설정 {#developer-rkisp1-configure-failure-part-1}
 
-센서 단계가 실패해도 앞에서 바꾼 Media Link를 되돌리는 코드는 이 함수에 보이지 않습니다. 따라서 장치가 호출 전 그대로라고 가정할 수 없습니다.
+센서 단계가 실패해도 앞에서 바꾼 미디어 링크를 되돌리는 코드는 이 함수에 보이지 않습니다. 따라서 장치가 호출 전 그대로라고 가정할 수 없습니다.
 
 경로 단계에서 실패하면 센서와 ISP 설정은 이미 끝난 상태입니다.
 
 한 경로 안에서는 크기 조절기를 설정한 뒤 영상 노드를 설정합니다. 크기 조절기는 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 이 순서 때문에 마지막 포맷 비교에서 실패하면 크기 조절기 설정이 남을 수 있습니다.
 
-다음에는 마지막 성공 로그를 찾아 센서, ISP, 경로 중 어느 단계에서 멈추었는지 확인하세요. 장치와 Media Link의 연결 관계를 나타내는 미디어 그래프에서 Media Link 상태도 함께 확인하세요.
+다음에는 마지막 성공 로그를 찾아 센서, ISP, 경로 중 어느 단계에서 멈추었는지 확인하세요. 장치와 미디어 링크의 연결 관계를 나타내는 미디어 그래프에서 미디어 링크 상태도 함께 확인하세요.
 
-## Raspberry Pi의 버퍼·센서·Bridge 설정과 실패 상태 {#developer-raspberry-pi-configure-failure}
+## Raspberry Pi의 버퍼·센서·브리지 설정과 실패 상태 {#developer-raspberry-pi-configure-failure}
 
 Raspberry Pi의 구성을 장치에 적용하는 함수는 `PipelineHandlerBase::configure`입니다. 이 함수는 센서를 설정하기 전에 버퍼를 해제합니다. 버퍼는 영상 한 장의 데이터를 담는 메모리입니다.
 
@@ -364,11 +364,11 @@ Raspberry Pi의 구성을 장치에 적용하는 함수는 `PipelineHandlerBase:
 2. 플랫폼별 설정 함수인 `platformConfigure`를 실행합니다.
 3. `configureIPA`를 실행합니다. IPA는 카메라 통계로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다.
 4. 속성과 제어 정보를 갱신합니다. 제어는 드라이버의 설정값을 읽거나 바꾸는 항목입니다.
-5. Bridge 장치의 Media Link와 Pad 포맷을 설정합니다. Bridge는 센서와 영상 수신부 사이에서 영상 데이터를 이어 주는 중간 장치입니다. Pad는 장치에서 데이터가 들어오거나 나가는 연결 지점입니다.
+5. 브리지 장치의 미디어 링크와 패드 포맷을 설정합니다. 브리지는 센서와 영상 수신부 사이에서 영상 데이터를 이어 주는 중간 장치입니다. 패드는 장치에서 데이터가 들어오거나 나가는 연결 지점입니다.
 
-### 버퍼 정리부터 Bridge 설정까지의 흐름 {#fig-developer-raspberry-pi-configure-failure}
+### 버퍼 정리부터 브리지 설정까지의 흐름 {#fig-developer-raspberry-pi-configure-failure}
 
-버퍼 정리가 센서 적용보다 먼저이고 Bridge 설정이 마지막입니다. 센서 설정이 있으면 applyConfiguration을, 없으면 setFormat을 호출합니다.
+버퍼 정리가 센서 적용보다 먼저이고 브리지 설정이 마지막입니다. 센서 설정이 있으면 applyConfiguration을, 없으면 setFormat을 호출합니다.
 
 ~~~mermaid
 flowchart TB
@@ -385,13 +385,13 @@ flowchart TB
   v5 -->|"마지막 설정"| v6
 ~~~
 
-### 실패 단계에 따른 버퍼와 Bridge 상태 {#developer-raspberry-pi-configure-failure-part-1}
+### 실패 단계에 따른 버퍼와 브리지 상태 {#developer-raspberry-pi-configure-failure-part-1}
 
 어느 단계에서 실패해도 해제한 버퍼와 지운 플래그를 복원하는 코드는 보이지 않습니다. 그러므로 실패한 뒤에 이전 버퍼를 계속 쓸 수 있다고 가정하면 안 됩니다.
 
-Bridge 설정은 마지막 단계입니다. 센서나 IPA 단계에서 실패하면 Bridge 설정은 아직 실행되지 않은 상태입니다.
+브리지 설정은 마지막 단계입니다. 센서나 IPA 단계에서 실패하면 브리지 설정은 아직 실행되지 않은 상태입니다.
 
-반대로 Bridge의 Pad 포맷 설정에서 실패하면 센서, 플랫폼, IPA 설정과 일부 Media Link 변경이 남을 수 있습니다. Media Link를 켜고 끄는 `setEnabled`의 반환값은 이 부분에서 검사하지 않습니다.
+반대로 브리지의 패드 포맷 설정에서 실패하면 센서, 플랫폼, IPA 설정과 일부 미디어 링크 변경이 남을 수 있습니다. 미디어 링크를 켜고 끄는 `setEnabled`의 반환값은 이 부분에서 검사하지 않습니다.
 
 RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 아니면 중단합니다. 이 조건을 바꿀 때에는 하위 함수의 반환 규칙을 확인하세요.
 
@@ -407,7 +407,7 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 
 구현의 조건은 더 엄격할 수 있습니다.
 
-- `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` 제어 중 하나라도 없으면 `-EINVAL`로 실패합니다. 픽셀 Array의 crop 정보를 읽지 못해도 실패합니다.
+- `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` 제어 중 하나라도 없으면 `-EINVAL`로 실패합니다. 픽셀 배열의 크롭 정보를 읽지 못해도 실패합니다.
 - `CameraSensorLegacy`는 rotation 제어가 없으면 DEBUG 로그를 남깁니다. orientation 제어가 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
 
 ### 드라이버·속성·튜닝 파일·영상 조건 점검 {#developer-sensor-exceptions-test-scope-part-2}
@@ -419,7 +419,7 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 | 커널 드라이버 | 필수 제어와 selection을 제공하는지 확인합니다 |
 | `CameraSensorHelper`와 센서 속성 | 게인 변환과 속성이 등록되었는지 확인합니다 |
 | 튜닝 파일 | 사용할 플랫폼의 파일이 있는지 확인합니다 |
-| 영상 조건 | 필요한 해상도와 프레임 Rate가 가능한지 확인합니다 |
+| 영상 조건 | 필요한 해상도와 프레임 속도가 가능한지 확인합니다 |
 
 CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환하며, 튜닝 파일은 영상 처리를 조정하는 값을 담습니다.
 
@@ -441,10 +441,10 @@ CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환�
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 책임을 나눈 효과 | Pipeline Handler의 포맷 선택과 센서 구현의 포맷 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
+| 책임을 나눈 효과 | 파이프라인 핸들러의 포맷 선택과 센서 구현의 포맷 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
 | 처음 열 코드 | `CameraSensorRaw::applyConfiguration`을 먼저 열고, 같은 순서로 동작하는 `CameraSensorLegacy::applyConfiguration`을 이어서 확인하세요. |
 | 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 함수에서 `setFormat` 뒤의 결과를 비교하세요. 반전에 따른 베이어 순서 변화를 허용할지도 함께 정하세요. |
-| 영향 범위 | 새 오류를 반환하는 시점에는 반전과 센서 포맷이 이미 바뀌었을 수 있고, RkISP1의 Media Link 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
+| 영향 범위 | 새 오류를 반환하는 시점에는 반전과 센서 포맷이 이미 바뀌었을 수 있고, RkISP1의 미디어 링크 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
 | 회귀 시험 | 드라이버가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하세요. 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지도 시험하세요. |
 
 [해당 절부터 읽기](#developer-sensor-apply-configuration)

@@ -310,7 +310,7 @@ If there are no more candidates, the search result is nullptr.
 
 If there is no entity condition at all, a matching driver name alone is enough to pass.
 
-The Regular expression check follows different rules from the exact name check. Here, finding an entity whose name matches the Regular expression and which also has a device node is called a valid match. The following rules apply to each Regular expression.
+The regular expression check follows different rules from the exact name check. Here, a valid match is an entity whose name matches the regular expression and that has a device node. The following rules apply to each regular expression.
 
 - Entities without a node that appear before a valid match is found are skipped.
 - If there is no valid match to the end, it is `false`.

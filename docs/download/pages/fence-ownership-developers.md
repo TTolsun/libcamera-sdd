@@ -2,16 +2,16 @@
 
 검토용 문서
 
-완료된 버퍼를 다시 등록하려는데 이전 Fence가 남아 있어 addBuffer()가 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 지금 누가 소유하는지 알아야 안전하게 정리할 수 있습니다.
+완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 addBuffer()가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
 
 <details open>
-<summary>이 문서의 용어: Fence, Request, FrameBuffer, EEXIST 외 7개</summary>
+<summary>이 문서의 용어: Fence, 버퍼, Request, FrameBuffer 외 7개</summary>
 
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
@@ -23,7 +23,7 @@
 
 </details>
 
-Request::addBuffer()는 검사를 통과하고 Fence가 유효할 때 Fence의 소유권을 FrameBuffer로 옮깁니다. PipelineHandler::queueRequest()는 Request를 큐에 넣고 prepare()를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서에 따라 장치에 제출합니다.
+Request::addBuffer()는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 FrameBuffer로 옮깁니다. PipelineHandler::queueRequest()는 Request를 큐에 넣고 prepare()를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
 
 Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence는 호출자에게 남습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
 
@@ -37,7 +37,7 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
 
-장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
+장치별 처리를 맡는 파이프라인 핸들러는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
 
 정상 동작의 순서는 다음과 같습니다.
 
@@ -110,7 +110,7 @@ Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Reques
 
 ## Fence 감시와 Request 타이머
 
-`PipelineHandler`는 Pipeline Handler의 기반 클래스입니다. 이 클래스의 `queueRequest()`는 Request를 큐 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다.
+`PipelineHandler`는 파이프라인 핸들러의 기반 클래스입니다. 이 클래스의 `queueRequest()`는 Request를 큐 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다.
 
 ### 감시자와 타이머의 생성
 
@@ -118,7 +118,7 @@ Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Reques
 2. 감시자가 없으면 준비 상태 `prepared_`를 켜고, 준비가 끝났음을 알리는 `prepared` 신호를 바로 내보냅니다. 이때 시간 값은 쓰이지 않습니다.
 3. 감시자가 있고 시간 값이 `0ms`가 아니면, 정해 둔 시간이 지났을 때 알려 주는 `Timer`를 시작합니다.
 
-`prepare()`는 신호를 기다리며 호출 스레드(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 생성자가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler 스레드에 묶기 위해서입니다.
+`prepare()`는 신호를 기다리며 호출 스레드(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 생성자가 아닌 `prepare()`에서 만드는 이유는 파이프라인 핸들러 스레드에 묶기 위해서입니다.
 
 ```
 Request를 Queue에 추가

@@ -49,9 +49,9 @@ This section explains the conditions under which you can wait for the first fram
 
 ### Stream configuration versus buffer memory
 
-The application is the program that uses the camera. A stream is one output through which the camera sends out video. The application first sets the stream's resolution and pixel Format (the way pixels are represented as data).
+An app is a program that uses the camera. A stream is one output through which the camera sends video. The app first sets the stream's resolution and pixel format. A pixel format is the way pixels are represented as data.
 
-Successful configuration means that the Format, size, and Buffer count have been decided. It does not mean that the memory to hold the image has been passed to the device. So the first frame may not arrive even if configuration succeeds.
+Successful configuration means that the format, size, and buffer count have been decided. It does not mean that the memory for the image has been passed to the device, so the first frame may not arrive even if configuration succeeds.
 
 StreamConfiguration holds bufferCount, the number of buffers; stride, the byte distance between rows; and frameSize, the size of a frame.
 
@@ -589,7 +589,7 @@ Reclaiming or closing the fence does not make the memory safe to use. If the sig
 
 ### Re-registration conditions rejected with -EEXIST
 
-If registration is rejected with -EEXIST, check whether a previous fence remains on the buffer. Even after reclaiming it, the same error is returned if the request already has a buffer registered for the same stream.
+If re-registering a buffer fails with -EEXIST, check whether a previous fence remains on the buffer. Even after reclaiming the fence, the same error is returned if the request already has a buffer registered for the same stream.
 
 ### Reuse conditions for requests with fences
 

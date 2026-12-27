@@ -16,8 +16,8 @@ When you apply a Format that passed a tryFormat() test, the returned value may d
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **Bit Depth**: The number of bits used to represent one pixel value.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
@@ -142,7 +142,7 @@ This is the conceptual model from the official documentation. It does not mean t
 > v4 → v5 · Final region  
 > v5 · Sensor · Output frame
 
-We will use numbers assumed for explanation. From a 4000×3000 pixel array, analog crop selects 3840×2160. Applying 2×2 binning to this gives 1920×1080. Without digital crop, this size is the output.
+For illustration, assume these dimensions. Analog crop selects 3840×2160 from a 4000×3000 pixel array. Applying 2×2 binning gives 1920×1080. Without digital crop, this is the output size.
 
 ### Frame time from blanking and pixel rate
 
