@@ -83,7 +83,7 @@
     "term_edition.py": "6e8aa643806a2e306a907209e41f47b6dd04034a0404421696b97f08a58e5d46"
   },
   "inputs": {
-    "configuration": "039584b4eba63cef2a7e1c4302db226f2a9a10d7186a9e7dfbfef3cdb53f48a9",
+    "configuration": "23f2b0160e0933854a49722c9651a602c31335f76728a5e91847d99936aa452a",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -111,7 +111,7 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "b781ba1970a61b637f26d1786abdc33a1546bb86332f6c4e82be8326de849c08",
     "terminology": {
-      "parent": "225603dee53da3a0814fa3ac348a0e7d6fe4bcfc07e7b72331ba62b5f913fd47",
+      "parent": "ae18e3e78527d5e9013e58d2f1ce06e7b745a94ca3a43f2f58503a9c1eddffb1",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "aa8fbff4a227c603e5c58b0c91abcce519c57a9a2f0eab8a6352ae7eb3ed4545",
       "reviewed_prose": "baea05cabb478a2e0c52016f6998444b19f851ce7d9abde7186dc8651afd82b1"
@@ -367,5 +367,5 @@
     "v4l2-buffer-request-pool-vendors.md": "5d6a8d30c702b5892f976e04e7516d8000236776259b2356d08f550c7bdf5af1"
   },
   "schema": 1,
-  "build_id": "c169c70a2e51b8c1d18fd7737930cd122b6f7b67e22829e430b3454fb294811a"
+  "build_id": "3cbcccbcd91a742369098517255b80cb3a608fc0709644df080edc68d7d2a6a1"
 }
