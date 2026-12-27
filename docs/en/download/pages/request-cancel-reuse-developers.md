@@ -87,7 +87,9 @@ The completeRequest function removes a request from queuedRequests\_ and notifie
 
 If the receiver object of a Signal belongs to another thread, the slot can run later. A work queue created by the application can also delay follow-up work, so do not read the return of stop as a guarantee that all application callback work has finished.
 
-In UVC, stopDevice calls streamOff, and on success, cancelled buffers go through imageBufferReady to request completion. If streamOff fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
+In UVC, stopDevice calls streamOff, and on success, cancelled buffers go through imageBufferReady to request completion.
+
+If streamOff fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
 
 ## Two reuse modes and remaining fences
 
@@ -95,7 +97,9 @@ Calling the reuse function after request completion returns the request status t
 
 Specifying ReuseBuffers reattaches the existing buffers, while the default mode clears the attachments and requires addBuffer again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in addBuffer.
 
-cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence. If the next capture also needs a new fence, use the default mode instead of ReuseBuffers and register the buffer and fence together with addBuffer.
+cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence.
+
+If the next capture also needs a new fence, use the default mode instead of ReuseBuffers and register the buffer and fence together with addBuffer.
 
 ### Fence branches on the ReuseBuffers path
 

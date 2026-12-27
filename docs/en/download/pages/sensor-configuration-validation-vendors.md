@@ -36,7 +36,11 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-Among the implementations that handle RAW sensors, CameraSensorRaw is selected for sensors that meet its match() conditions. CameraSensorHelper handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model. Image quality tuning is separate from gain conversion and is prepared with a tuning file suited to the target platform and sensor.
+Among the implementations that handle RAW sensors, CameraSensorRaw is selected for sensors that meet its match() conditions.
+
+CameraSensorHelper handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model.
+
+Image quality tuning is separate from gain conversion and is prepared with a tuning file suited to the target platform and sensor.
 
 The current format selection in CameraSensorRaw does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
@@ -203,7 +207,9 @@ If the application does not specify a Sensor configuration, the pipeline handler
 
 Raspberry Pi uses the largest RAW output as the reference. If there is no RAW output, it uses the default bit depth and the size of the largest output as the reference. The function that selects a Format based on this reference is `findBestFormat`.
 
-RkISP1 is the name of an ISP, and of its driver, found in some Rockchip chips and other hardware. An ISP is a processing unit that turns raw Sensor data into usable images. In libcamera, the pipeline handler of the same name is in charge of this ISP. This handler selects the Sensor Format after it assigns the paths through which images will be output.
+RkISP1 is the name of an ISP, and of its driver, found in some Rockchip chips and other hardware. An ISP is a processing unit that turns raw Sensor data into usable images.
+
+In libcamera, the pipeline handler of the same name is in charge of this ISP. This handler selects the Sensor Format after it assigns the paths through which images will be output.
 
 ## Differences between validation success and applied results
 

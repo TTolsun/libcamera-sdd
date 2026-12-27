@@ -27,7 +27,9 @@ The Android HAL adapter reports PRESENT when camera registration succeeds and a 
 
 Check the per-camera location entry in the HAL configuration file. An internal candidate without an entry is not registered, and a camera reported as external is classified as internal if you assign it front or back.
 
-If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails. If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, and Failed to initialize camera.
+If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails.
+
+If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, and Failed to initialize camera.
 
 If opening fails, record the error code and define retry and user guidance in your product.
 

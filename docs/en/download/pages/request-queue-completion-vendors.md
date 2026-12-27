@@ -26,7 +26,9 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-An application submits a Request with Camera::queueRequest() and receives the result through requestCompleted. Completion signals are emitted in acceptance order, but the execution order of callbacks on different threads is not guaranteed. For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
+An application submits a Request with Camera::queueRequest() and receives the result through requestCompleted. Completion signals are emitted in acceptance order, but the execution order of callbacks on different threads is not guaranteed.
+
+For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
 
 A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After stop(), reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
@@ -168,7 +170,9 @@ A request for which queueRequest returned an error directly was not accepted, so
 
 ### Differences in reclaim results for three requests
 
-Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit. Notification reclaim and fence reclaim therefore need to be separate acceptance items.
+Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit.
+
+Notification reclaim and fence reclaim therefore need to be separate acceptance items.
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
@@ -204,7 +208,9 @@ Assume that the buffer of the third request still holds an unsignalled fence, th
 
 If the product hands follow-up work of the completion notification to its own work queue, work from the previous capture can run after restart. Because the camera is running at that point, a validly reset previous request can be accepted into the new capture.
 
-The sequence number returns to 0 after stop, so do not tell capture runs apart by sequence number alone. Consider a policy in which the product assigns a run number at each start and stores with each request the run number in effect when it was submitted. Just before resubmission, follow-up work compares the stored run number with the current value and does not resubmit if they differ. Recording the run number only when late work executes cannot identify previous requests.
+The sequence number returns to 0 after stop, so do not tell capture runs apart by sequence number alone.
+
+Consider a policy in which the product assigns a run number at each start and stores with each request the run number in effect when it was submitted. Just before resubmission, follow-up work compares the stored run number with the current value and does not resubmit if they differ. Recording the run number only when late work executes cannot identify previous requests.
 
 ### Two ways of handling work from a previous run
 
@@ -243,7 +249,9 @@ The sequence number returns to 0 after stop, so do not tell capture runs apart b
 
 Assume that a user stops preview A, selects configuration B, and the switch fails. Returning the screen to A may seem sufficient, but a failure return does not mean that the device has reverted to the A settings.
 
-Under the public contract, a Stream remains valid until the next configure() or release() call, and this is not limited to successful calls. Therefore, no promise should be made that the Stream and Request objects of A remain usable after a failure. Here, a Stream is a video output flow, and a Request is an object that bundles Buffers and settings to request capture.
+Under the public contract, a Stream remains valid until the next configure() or release() call, and this is not limited to successful calls. Therefore, no promise should be made that the Stream and Request objects of A remain usable after a failure.
+
+Here, a Stream is a video output flow, and a Request is an object that bundles Buffers and settings to request capture.
 
 ## Point at which request resumption is allowed
 
@@ -251,7 +259,9 @@ Base the product resumption condition on whether a new configuration has been co
 
 ### Product recovery branches after a switch failure
 
-The product must first choose which configuration to recover to: a return to A or a retry of B. Assuming that the Camera is connected and A has finished stopping, the recommendation in either case is to start only after a new configure() returns 0 and Stream, Buffer, and Request objects are prepared again from its result. Submit requests only after start() also returns 0. Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
+The product must first choose which configuration to recover to: a return to A or a retry of B. Assuming that the Camera is connected and A has finished stopping, the recommendation in either case is to start only after a new configure() returns 0 and Stream, Buffer, and Request objects are prepared again from its result. Submit requests only after start() also returns 0.
+
+Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
 
 > Product recovery branches after a switch failure  
 > End of A capture  
@@ -290,7 +300,11 @@ The product must first choose which configuration to recover to: a return to A o
 
 Separate tests that induce configuration failure from tests that misuse old Request objects. Do not resubmit old Buffer or Request objects on a real device; check this counterexample on a test double that does not reach hardware.
 
-Test revalidation rejection and device apply failure in the order of the diagram below. State rejection is a separate test that calls configure() before A is stopped; confirm -EACCES, then stop A and end the test. Device disconnection is also a separate test; once configure() returns -ENODEV, record a halt without attempting reconfiguration on the same Camera. Also check separately a device apply failure in the first configuration and a reconfiguration failure on a Camera with a history of success. Approve the failure injection method and device protection conditions on the target product first.
+Before testing, obtain approval for the failure injection method and device protection conditions for the target product. Test revalidation rejection and device apply failure in the order shown in the diagram below.
+
+State rejection is a separate test that calls configure() before A is stopped; confirm -EACCES, then stop A and end the test. Device disconnection is also a separate test; once configure() returns -ENODEV, record a halt without attempting reconfiguration on the same Camera.
+
+Also check separately a device apply failure in the first configuration and a reconfiguration failure on a Camera with a history of success.
 
 ### Test progression with protection conditions
 

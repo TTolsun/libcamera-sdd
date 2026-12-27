@@ -102,7 +102,9 @@ Path search is the task of finding the connections from the Sensor to the target
 
 ### Calls from path recording to format propagation
 
-The match operation in imx8-isi calls MediaPipeline::init for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use. PipelineHandlerISI::configure then enables the links through initLinks, sets the sensor format through CameraSensor, and propagates it to the downstream devices.
+The match operation in imx8-isi calls MediaPipeline::init for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use.
+
+PipelineHandlerISI::configure then enables the links through initLinks, sets the sensor format through CameraSensor, and propagates it to the downstream devices.
 
 ```
 match: find and record a path for each Sensor

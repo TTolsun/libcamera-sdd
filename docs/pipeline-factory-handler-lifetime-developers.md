@@ -21,9 +21,9 @@ libcamera는 카메라를 다루는 라이브러리입니다. 그 안에서 장�
 
 관리자는 열거기를 사용합니다. 열거기는 시스템의 장치를 조사하여 목록으로 가지고 있는 객체입니다.
 
-목록에 담기는 것은 Media Device입니다. 운영체제의 중심 부분을 커널이라고 합니다. 커널의 Media Device 하나를 libcamera 안에서 나타내는 객체가 `MediaDevice`입니다.
+목록에 담기는 것은 미디어 장치입니다. 운영체제의 중심 부분을 커널이라고 합니다. 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체가 `MediaDevice`입니다.
 
-Media Device는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 Device Node가 있는 것이 있습니다. Device Node는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
+미디어 장치는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 장치 노드가 있는 것이 있습니다. 장치 노드는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
 
 장치 종류마다 다른 처리를 맡는 객체는 Pipeline Handler이며, 아래에서는 Handler라고 부릅니다. Handler를 새로 만드는 객체는 Factory입니다.
 
@@ -46,7 +46,7 @@ Factory 등록은 Handler를 만들 수 있는 객체를 명단에 올리는 일
 누가 Handler를 만들 수 있는지가 먼저 정해지므로, 등록은 장치를 찾는 단계보다 앞에 있습니다.
 
 1. Macro가 정적 Factory 객체를 선언합니다. Macro는 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름이며, 여기에서 쓰는 것은 `REGISTER_PIPELINE_HANDLER`입니다.
-2. Factory의 기반 클래스는 Constructor에서 Factory를 등록하는 함수를 호출합니다. 이 클래스의 이름은 `PipelineHandlerFactoryBase`입니다.
+2. Factory의 기반 클래스는 생성자에서 Factory를 등록하는 함수를 호출합니다. 이 클래스의 이름은 `PipelineHandlerFactoryBase`입니다.
 3. 등록 함수 `registerType()`은 Factory를 목록 끝에 추가합니다.
 4. 이 목록은 `factories()` 함수가 돌려줍니다.
 
@@ -173,13 +173,15 @@ flowchart TB
 
 ## 장치 검색 조건 {#device-match}
 
-Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색할 때는 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치하는 장치를 반환합니다. 드라이버 이름이 일치해야 합니다. 정확한 이름으로 지정한 각 entity도 이름이 일치하고 Device Node가 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
+Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색은 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치한 장치를 반환합니다.
+
+드라이버 이름이 일치해야 하며 정확한 이름으로 지정한 각 entity는 이름이 일치하고 장치 노드도 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
 
 `DeviceMatch::match()`는 아래 순서로 판정합니다.
 
 1. 드라이버 이름이 다르면 `false`입니다.
-2. 지정한 정확한 이름마다 Device Node가 있는 entity를 찾습니다. 이름은 같지만 Node가 없는 entity는 건너뛰고 계속 찾습니다.
-3. Regular Expression마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
+2. 지정한 정확한 이름마다 장치 노드가 있는 entity를 찾습니다. 이름은 같지만 노드가 없는 entity는 건너뛰고 계속 찾습니다.
+3. 정규 표현식마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
 4. 모두 통과하면 `true`입니다.
 
 ### 점유·Driver·entity 검사 분기 {#fig-device-match}
@@ -203,20 +205,20 @@ flowchart TB
 
 entity 조건이 하나도 없으면 드라이버 이름만 같아도 통과합니다.
 
-Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 Regular Expression에 맞고 Device Node도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. Regular Expression마다 다음 규칙이 적용됩니다.
+정규 표현식 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 정규 표현식에 맞고 장치 노드도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. 정규 표현식마다 다음 규칙이 적용됩니다.
 
-- 유효한 일치를 찾기 전에 나온 Node 없는 entity는 건너뜁니다.
+- 유효한 일치를 찾기 전에 나온 노드 없는 entity는 건너뜁니다.
 - 끝까지 유효한 일치가 없으면 `false`입니다.
 - 유효한 일치를 찾은 뒤에 이름이 맞는 entity가 또 나오면 중복 일치 오류가 되어 `false`입니다.
 
-마지막 규칙은 두 번째 entity에 Node가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **Node 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
+마지막 규칙은 두 번째 entity에 노드가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **노드 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
 
-| Regular Expression에 일치하는 entity의 순서 | 이 Regular Expression 검사의 결과 |
+| 정규 표현식에 일치하는 entity의 순서 | 이 정규 표현식 검사의 결과 |
 |---|---|
-| Node 없음, Node 있음 | 통과 |
-| Node 있음, Node 없음 | 중복 일치 오류로 실패 |
-| Node 없음만 있음 | 유효한 일치가 없어 실패 |
-| Node 있음, Node 있음 | 중복 일치 오류로 실패 |
+| 노드 없음, 노드 있음 | 통과 |
+| 노드 있음, 노드 없음 | 중복 일치 오류로 실패 |
+| 노드 없음만 있음 | 유효한 일치가 없어 실패 |
+| 노드 있음, 노드 있음 | 중복 일치 오류로 실패 |
 
 ## 장치 점유와 Process 잠금 {#acquire-and-lock}
 
@@ -228,7 +230,7 @@ Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 
 
 ### 매칭 중의 장치 점유 {#acquire-and-lock-part-1}
 
-`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 Handler의 장치 목록에 보관합니다. Handler가 소멸할 때에는 Destructor가 장치의 `release()`를 호출하여 점유를 풉니다.
+`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 Handler의 장치 목록에 보관합니다. Handler가 소멸할 때에는 소멸자가 장치의 `release()`를 호출하여 점유를 풉니다.
 
 ### 카메라 획득 중의 잠금 {#acquire-and-lock-part-2}
 
@@ -285,8 +287,8 @@ flowchart TB
 아래 내용에 필요한 용어는 다음과 같습니다.
 
 - ISP는 이미지 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- stats는 ISP가 만든 영상 통계를 받는 Device Node입니다.
-- params는 ISP에 처리 설정값을 전달하는 Device Node입니다.
+- stats는 ISP가 만든 영상 통계를 받는 장치 노드입니다.
+- params는 ISP에 처리 설정값을 전달하는 장치 노드입니다.
 - Main Path와 Self Path는 RkISP1 ISP의 두 출력 경로입니다.
 - 센서는 빛을 받아 영상 데이터를 내보내는 부품입니다.
 
@@ -296,7 +298,7 @@ flowchart TB
 |---|---|---|
 | 1 | 필수 entity를 갖춘 RkISP1 장치를 점유하지 못합니다. | `false` |
 | 2 | 하드웨어 Revision이 없습니다. | 오류 로그 후 `false` |
-| 3 | ISP, stats, params Node 열기 또는 Main Path 초기화에 실패합니다. | `false` |
+| 3 | ISP, stats, params 노드 열기 또는 Main Path 초기화에 실패합니다. | `false` |
 | 4 | Self Path가 있는데 초기화에 실패합니다. | `false` |
 | 5 | 센서 entity마다 `createCamera()`를 호출합니다. | 하나라도 0이면 `true` |
 
@@ -304,7 +306,7 @@ flowchart TB
 
 ### 공통 초기화와 Sensor별 생성 결과 {#fig-rkisp1-branches}
 
-공통 초기화에는 하드웨어 Revision 확인, Node 열기, 경로 초기화가 포함됩니다.
+공통 초기화에는 하드웨어 Revision 확인, 노드 열기, 경로 초기화가 포함됩니다.
 
 ~~~mermaid
 flowchart TB
@@ -333,19 +335,19 @@ Self Path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 �
 
 센서 두 개 중 하나만 성공해도 `true`입니다. 센서 entity가 없거나 모두 실패하면 `false`입니다. 장치를 점유한 뒤에 `false`가 되면 Handler가 소멸하면서 장치를 반환합니다.
 
-`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 Destructor에 맡깁니다.
+`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 소멸자에 맡깁니다.
 
 ## 카메라 등록과 중복 ID {#duplicate-camera-id}
 
 카메라 등록은 Handler가 만든 카메라를 Handler와 관리자의 목록에 올리는 일입니다. Handler의 `registerCamera()` 함수는 다음 순서로 동작합니다.
 
-1. Handler의 목록에 카메라의 Weak Reference를 추가합니다. Weak Reference는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
-2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node입니다. 여기에서는 영상을 받아 내는 Video Node의 장치 번호를 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
+1. Handler의 목록에 카메라의 약한 참조를 추가합니다. 약한 참조는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
+2. Handler가 점유한 장치가 있으면 영상 노드의 장치 번호를 모읍니다. 영상 노드는 프로그램이 영상 데이터를 주고받을 때 여는 장치 노드입니다. 여기에서는 영상을 받아 내는 영상 노드의 장치 번호를 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
 3. 관리자에 카메라를 추가하는 `addCamera()` 함수를 호출합니다.
 
 점유한 장치가 없는 가상 Handler는 2번 단계를 건너뜁니다.
 
-`addCamera()`는 관리자 스레드에서 목록을 보호하는 Mutex를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 Mutex를 풀고 `cameraAdded` 신호를 냅니다.
+`addCamera()`는 관리자 스레드에서 목록을 보호하는 뮤텍스를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 뮤텍스를 풀고 `cameraAdded` 신호를 냅니다.
 
 ### ID 판정과 결과 없는 반환 {#fig-duplicate-camera-id}
 
@@ -384,7 +386,7 @@ flowchart TB
 
 ## Object 수명과 지연 삭제 {#object-lifetime}
 
-객체 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, Weak Reference는 유지하지 않습니다.
+객체 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, 약한 참조는 유지하지 않습니다.
 
 | 소유자 | 대상 | 참조 종류 |
 |---|---|---|
@@ -392,11 +394,11 @@ flowchart TB
 | `CameraManager::Private` | `Camera` | 강한 참조 |
 | 앱 | `Camera` | 보관한 Shared 포인터는 강한 참조 |
 | `Camera::Private` | Handler | 강한 참조 |
-| Handler | `Camera` | Weak Reference |
+| Handler | `Camera` | 약한 참조 |
 | Handler | 점유한 `MediaDevice` | 강한 참조 |
 | 열거기 | `MediaDevice` | 강한 참조 |
 
-Handler가 카메라를 Weak Reference로 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 Destructor가 점유를 해제합니다.
+Handler가 카메라를 약한 참조로 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 소멸자가 점유를 해제합니다.
 
 `Camera`의 삭제자는 현재 스레드를 확인합니다. 카메라의 소속 스레드면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 스레드가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
 
@@ -427,7 +429,7 @@ flowchart TB
 3. 밀린 지연 삭제를 처리합니다.
 4. 열거기를 해제합니다.
 
-소스 주석에 따르면, 열거기가 Media Device를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 Event Loop가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. Event Loop는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.
+소스 주석에 따르면, 열거기가 미디어 장치를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 이벤트 루프가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. 이벤트 루프는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.
 
 ~~~mermaid
 flowchart TB
@@ -452,7 +454,7 @@ flowchart TB
 
 테스트가 있다는 것과 위험을 검증했다는 것은 서로 다릅니다. 아래 표는 테스트마다 확인하는 범위를 구분합니다.
 
-표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. Hotplug는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
+표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. 핫플러그는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 
 | 테스트 | 확인하는 것 | 확인하지 않는 것 |
 |---|---|---|
@@ -462,22 +464,22 @@ flowchart TB
 
 추가할 테스트로는 다음 세 가지를 권합니다.
 
-- Regular Expression의 entity 순서
+- 정규 표현식의 entity 순서
 - 잠금 경합
 - 장치를 가진 Handler의 중복 ID
 
-`CameraIdTest`의 가짜 Handler는 Media Device를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
+`CameraIdTest`의 가짜 Handler는 미디어 장치를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
 
-`HotplugTest`로 검증하려면 uvcvideo 드라이버와 Root Privileges가 필요합니다. Root Privileges는 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
+`HotplugTest`로 검증하려면 uvcvideo 드라이버와 루트 권한이 필요합니다. 루트 권한은 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 
 ## 중복 ID 처리 변경의 영향과 회귀 시험 {#reader-guide}
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 책임을 나눈 효과 | Handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, Handler의 마지막 참조가 사라지면 Destructor가 장치 점유를 해제합니다. |
+| 책임을 나눈 효과 | Handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, Handler의 마지막 참조가 사라지면 소멸자가 장치 점유를 해제합니다. |
 | 처음 열 코드 | `pipelineFactoryMatch()`에서 `match()`의 반복 조건을 확인한 뒤, `registerCamera()`와 `addCamera()`의 중복 ID 처리를 이어서 열어 주십시오. |
 | 변경 예시 | 등록이 모두 거절되면 `match()`가 `false`를 반환해야 한다는 요구라면, `void`인 등록 결과를 `addCamera()`에서 `createCamera()`까지 전달할 방법을 점검해 주십시오. |
 | 영향 범위 | 등록 함수의 반환형을 바꾸면 다른 Handler의 호출부도 점검해야 하며, `false`로 반복이 끝나면 같은 종류의 뒤쪽 장치는 그 반복에서 시도되지 않습니다. |
-| 회귀 시험 | 시험 제안으로, Media Device를 점유하는 가짜 Handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
+| 회귀 시험 | 시험 제안으로, 미디어 장치를 점유하는 가짜 Handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
 
 [해당 절부터 읽기](#duplicate-camera-id)

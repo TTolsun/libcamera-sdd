@@ -34,11 +34,17 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-libcamera provides a flow in which a candidate configuration is created from roles, which express the intended use, adjusted with validate(), and applied with configure(). In your application, record the original request, compare the number of streams, format, and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0.
+libcamera provides a flow that creates a candidate configuration from roles describing how the camera will be used, adjusts it with validate(), and applies it with configure().
 
-The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time. RkISP1CameraConfiguration::validate() keeps only the first stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream, making all streams either RAW or processed.
+In your application, record the original request, compare the number of streams, format, and size before and after validate() on the CameraConfiguration, and then check that Camera::configure() returns 0.
 
-If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform. Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.
+The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
+
+RkISP1CameraConfiguration::validate() keeps only the first stream if it is RAW, and removes the RAW entries if the first is processed. ISICameraConfiguration::validate() calls validateRaw() or validateYuv() according to the type of the first stream, making all streams either RAW or processed.
+
+If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in PipelineHandlerRkISP1::configure() and PipelineHandlerISI::configure(). An application does not call these functions directly. They are the code you open when modifying the platform.
+
+Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.
 
 [From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
@@ -133,9 +139,9 @@ Even if you have not changed the candidate, you must call validate() and check t
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
-The direct-add test still proceeds even if the role-based request returns nullptr.
+The direct-addition test shown in the diagram below can be performed only if candidates are available for all required individual roles. Even if the role combination request returns nullptr, if all those candidates are available, directly add an entry from one candidate to the other and test both orders. If any required individual role candidate is nullptr, the test cannot be performed.
 
-Even if the role combination request returns nullptr, if candidates for all required individual roles can be obtained, directly add an entry from one candidate to the other and test both orders. If a required individual role candidate is also nullptr, this direct-addition test cannot be performed. If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration. The direct-addition path in the diagram below also applies only when candidates for all required individual roles have been obtained.
+If validate() returns Invalid or the result does not meet the requirements, stop testing that configuration.
 
 > Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  
@@ -196,7 +202,7 @@ You must also check the following cases.
 
 Here we determine the maximum number of streams that one camera on the target board can receive.
 
-The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform is a term that refers to the chip, board and drivers that use the camera, taken together. A driver is software that operates hardware.
+The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform refers collectively to the chip, board, and drivers that use the camera. A driver is software that controls hardware.
 
 ### rkisp1 limit by self path availability
 

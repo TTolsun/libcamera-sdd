@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A program may start the manager successfully and still find the camera list empty. A successful start, the discovery and registration of a camera, and that camera becoming available for use are three different things.
+A program may start CameraManager successfully and still find the camera list empty. Starting CameraManager, discovering and registering a camera, and making the registered camera available for use are three different things.
 
 <details open>
 <summary>Terms in this document: CameraManager, Thread, match, Buffer, and 14 more</summary>
@@ -32,9 +32,13 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 </details>
 
-CameraManager::start() waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in match(), then creates and registers a Camera. CameraManager manages the list, while each Handler manages the configuration of its devices.
+CameraManager::start() waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in match(), then creates and registers a Camera.
 
-An application receives a copy of the current list through cameras() and then obtains the right to use a camera with acquire(), which is called acquiring it. After acquiring it, the application creates a candidate configuration, applies it with configure(), prepares buffers and adds them to Requests. It then connects the completion signal requestCompleted, calls start(), and submits a Request with queueRequest().
+CameraManager manages the list, while each Handler manages the configuration of its devices.
+
+An application receives a copy of the current list through cameras() and then obtains the right to use a camera with acquire(), which is called acquiring it.
+
+After acquiring it, the application creates a candidate configuration, applies it with configure(), prepares buffers and adds them to Requests. It then connects the completion signal requestCompleted, calls start(), and submits a Request with queueRequest().
 
 When the completion notification arrives, check both the Request status and the frame status of the corresponding buffer before concluding that the first frame was received successfully. When capture is finished, stop with stop() and give the right of use back with release(), which is called releasing the camera.
 

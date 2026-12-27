@@ -35,7 +35,9 @@ In the Android adapter, CameraHalManager::cameraAdded() classifies the camera, c
 
 The actual open goes through CameraHalManager::open() and is handled by CameraDevice::open(). Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.
 
-Removal is handled by cameraRemoved(), which currently deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe. The PRESENT and NOT_PRESENT notifications are specific to Android.
+Removal is handled by cameraRemoved(), which currently deletes the CameraDevice from the list without checking whether the camera is open or capturing. The Camera object may remain if the application holds a reference to it, but the lifetime of the CameraDevice is separate, so unplugging a camera in use cannot be guaranteed to be safe.
+
+The PRESENT and NOT_PRESENT notifications are specific to Android.
 
 Start reading from CameraHalManager::cameraAdded(), then examine CameraDevice::open() and cameraRemoved(), which handle opening and removal.
 

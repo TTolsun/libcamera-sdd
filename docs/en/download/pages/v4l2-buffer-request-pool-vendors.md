@@ -59,9 +59,17 @@ An ioctl that is not on the supported list, including control calls such as QUER
 
 Compare the ioctl calls your application uses with the supported list below.
 
-The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto, and you can specify -Dv4l2=enabled to set it explicitly. After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging. A successful launch alone does not confirm the connection. Check that the driver value from QUERYCAP is libcamera.
+The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto, and you can specify -Dv4l2=enabled to set it explicitly.
 
-A successful open or QUERYCAP does not guarantee that the camera was acquired, and the application cannot detect the failure from these return values alone. Test the case where another process is using the camera only in a separate test process that can safely be terminated. If the log shows Failed to acquire camera, make no further configuration calls, terminate the process, and start it again. Closing and reopening in the same process is not a way to recover, because the internal reference count goes wrong.
+After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging.
+
+A successful launch alone does not confirm the connection. Check that the driver value from QUERYCAP is libcamera.
+
+A successful open or QUERYCAP does not guarantee that the camera was acquired, and the application cannot detect the failure from these return values alone.
+
+Test the case where another process is using the camera only in a separate test process that can safely be terminated.
+
+If the log shows Failed to acquire camera, make no further configuration calls, terminate the process, and start it again. Closing and reopening in the same process is not a way to recover, because the internal reference count goes wrong.
 
 | Purpose | Supported ioctls, VIDIOC\_ prefix omitted |
 | --- | --- |
@@ -75,7 +83,9 @@ A successful open or QUERYCAP does not guarantee that the camera was acquired, a
 
 Let us follow the sequence up to the point where the application receives one frame. It is safest to handle buffer setup, waiting, and release through the single original fd that was opened first.
 
-After S_FMT, read back the returned format and size, because the requested values may be adjusted. Pass buffers to QBUF in order starting from index 0. DQBUF does not pick out the buffer that actually completed but returns indexes in sequence. You must therefore queue the same indexes again in the order you received them. Changing the return order because some frame processing finishes later can make the returned index disagree with the image content, so also test that each index matches its image.
+After S_FMT, read back the returned format and size, because the requested values may be adjusted.
+
+Pass buffers to QBUF in order starting from index 0. DQBUF does not pick out the buffer that actually completed but returns indexes in sequence. You must therefore queue the same indexes again in the order you received them. Changing the return order because some frame processing finishes later can make the returned index disagree with the image content, so also test that each index matches its image.
 
 ### <a id="d1-fig-vendors-normal-capture-flow"></a>Capture Flow on One Original fd
 
@@ -116,7 +126,11 @@ After S_FMT, read back the returned format and size, because the requested value
 
 Even if you request four buffers from REQBUFS, the returned count may differ. Base the application's loops and array sizes on the returned count. When passing image data to another part of the application, perform QBUF and release only after that use has finished.
 
-Do not determine the cause from a single error code, but check the compatibility layer log as well. Restarting after a stop and changing resolution must be tested separately using the actual call sequence of the application. If you stop while completions have not been received, the old completion records can remain even after buffers are allocated again. The first DQBUF after a restart can reflect an old result, and if the new count is smaller there is a risk of going outside an internal array.
+Do not determine the cause from a single error code, but check the compatibility layer log as well.
+
+Restarting after a stop and changing resolution must be tested separately using the actual call sequence of the application.
+
+If you stop while completions have not been received, the old completion records can remain even after buffers are allocated again. The first DQBUF after a restart can reflect an old result, and if the new count is smaller there is a risk of going outside an internal array.
 
 | Situation | Application action | Point to check |
 | --- | --- | --- |

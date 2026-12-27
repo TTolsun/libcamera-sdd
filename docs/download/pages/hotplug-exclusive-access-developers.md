@@ -7,33 +7,35 @@ Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 �
 <details open>
 <summary>이 문서의 용어: PRESENT, NOT_PRESENT, HAL, libcamera 외 13개</summary>
 
-- **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
-- **HAL**: Android Framework와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
+- **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
+- **NOT_PRESENT**: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
+- **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
-- **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
-- **bind**: 장치를 커널 드라이버에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
+- **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. 핫플러그 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
+- **bind**: 장치를 커널 드라이버에 연결하는 일입니다. 핫플러그 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-Android Adapter의 CameraHalManager::cameraAdded()는 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
+Android 어댑터의 CameraHalManager::cameraAdded()는 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
 
 실제 열기는 CameraHalManager::open()을 거쳐 CameraDevice::open()이 처리합니다. 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다.
 
-제거를 맡는 cameraRemoved()는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다. PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
+제거를 맡는 cameraRemoved()는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다.
+
+PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
 처음에는 CameraHalManager::cameraAdded()부터 읽고, 열기와 제거를 맡는 CameraDevice::open()과 cameraRemoved()를 확인해 보십시오.
 
@@ -43,28 +45,28 @@ Android Adapter의 CameraHalManager::cameraAdded()는 카메라를 분류해 Cam
 
 ## libcamera와 Android 사이의 Object별 책임
 
-Android Framework와 libcamera 사이의 Adapter에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
+Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
 
 libcamera에서 카메라 목록을 관리하는 객체는 `CameraManager`입니다. 이 객체는 전용 스레드에서 일합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
 카메라 한 대는 `Camera` 객체 하나로 나타냅니다. 장치 종류마다 다른 처리는 Pipeline Handler라는 담당 객체가 맡습니다.
 
-Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` 객체로 감싸서 보관합니다.
+어댑터 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. 어댑터는 `Camera` 하나를 `CameraDevice` 객체로 감싸서 보관합니다.
 
 `CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 함수를 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 함수를 이 신호에 연결합니다.
 
-Android Framework는 Adapter에 콜백을 등록합니다. 콜백은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
+Android 프레임워크는 어댑터에 콜백을 등록합니다. 콜백은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
 
-Adapter는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
+어댑터는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
 
-추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android Adapter에 속합니다.
+추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android 어댑터에 속합니다.
 
 대표 흐름은 다음과 같습니다. 여기에서 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
 
-1. Framework가 콜백을 등록합니다.
+1. 프레임워크가 콜백을 등록합니다.
 2. 외장 카메라가 연결됩니다.
-3. Adapter가 카메라를 알립니다.
-4. Framework가 카메라를 엽니다.
+3. 어댑터가 카메라를 알립니다.
+4. 프레임워크가 카메라를 엽니다.
 5. 카메라가 제거됩니다.
 
 코드를 읽을 때는 아래 표의 함수부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 클래스이고, `PipelineHandler`는 Pipeline Handler의 클래스입니다.
@@ -79,13 +81,13 @@ Adapter는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRE
 
 ## 카메라 추가와 PRESENT 알림의 성립 조건
 
-카메라가 추가되면 Adapter는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 콜백 `callbacks_`가 있어야 합니다.
+카메라가 추가되면 어댑터는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 콜백 `callbacks_`가 있어야 합니다.
 
 1. 먼저 `CameraManager` 쪽의 `addCamera` 함수가 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
 2. 이 함수는 목록의 잠금을 푼 뒤 `cameraAdded` 신호를 보냅니다.
 3. `CameraHalManager`가 카메라를 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
 4. 이어서 이 객체의 `initialize` 함수를 호출해 카메라 정보를 준비합니다.
-5. 초기화에 성공하면 Adapter의 목록 `cameras_`에 카메라를 넣고, 콜백이 있으면 `PRESENT`를 보냅니다.
+5. 초기화에 성공하면 어댑터의 목록 `cameras_`에 카메라를 넣고, 콜백이 있으면 `PRESENT`를 보냅니다.
 
 ```
 목록에 추가: ID 문자열의 중복 검사
@@ -122,7 +124,7 @@ flowchart TB
 
 ## 정수 ID와 Facing의 결정 규칙
 
-Adapter는 추가된 카메라의 정수 ID와 Facing을 정합니다. Facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 Facing 결정은 서로 다른 단계입니다.
+어댑터는 추가된 카메라의 정수 ID와 Facing을 정합니다. Facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 Facing 결정은 서로 다른 단계입니다.
 
 판단에는 두 가지 자료를 씁니다. 하나는 카메라가 가진 속성이며, 위치는 `Location`, 회전 각도는 `Rotation`입니다. 다른 하나는 HAL 설정 파일에 카메라별로 적는 항목입니다.
 
@@ -175,9 +177,9 @@ Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 
 ## Callback 등록 시 외장 카메라 재알림
 
-`setCallbacks`는 Framework가 콜백을 Adapter에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
+`setCallbacks`는 프레임워크가 콜백을 어댑터에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
 
-목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 Adapter의 목록에 접근하는 함수들이 함께 쓰는 잠금입니다.
+목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 어댑터의 목록에 접근하는 함수들이 함께 쓰는 잠금입니다.
 
 ```
 전달받은 Callback 저장
@@ -186,7 +188,7 @@ Adapter 잠금 획득
 ID가 1000 이상이면 PRESENT 재전송
 ```
 
-외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android Framework는 Module(Adapter)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 콜백 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
+외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android 프레임워크는 Module(어댑터)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 콜백 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
 
 예를 들어 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
 
@@ -215,11 +217,11 @@ flowchart TB
 
 ## 등록용 임시 획득과 열기용 사용권
 
-`acquire`는 카메라의 사용권을 얻는 함수이고, `release`는 사용권을 돌려주는 함수입니다. Adapter는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
+`acquire`는 카메라의 사용권을 얻는 함수이고, `release`는 사용권을 돌려주는 함수입니다. 어댑터는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
 
-등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계에서는 Stream(영상 출력) 구성과 정적 메타데이터를 만든 뒤 사용권을 반환합니다. 정적 메타데이터는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
+등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계에서는 스트림(영상 출력) 구성과 정적 메타데이터를 만든 뒤 사용권을 반환합니다. 정적 메타데이터는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
-실제 열기는 `CameraDevice::open`에서 합니다. 이 함수는 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 객체이며, 그 안의 `priv` 포인터는 해당 `CameraDevice`를 가리킵니다.
+실제 열기는 `CameraDevice::open`에서 합니다. 이 함수는 사용권을 얻은 뒤 장치 구조체를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 구조체는 프레임워크에 넘기는 객체이며, 그 안의 `priv` 포인터는 해당 `CameraDevice`를 가리킵니다.
 
 ```
 등록: 임시 획득, 정보 생성, 사용권 반환
@@ -257,7 +259,7 @@ flowchart TB
 
 열기에 실패하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 원인이 합쳐지거나 버려집니다.
 
-열기 진입점은 Android의 열기 요청을 처음 받는 함수입니다. 이 함수는 Adapter의 `CameraHalManager::open`을 호출하고, 이어서 `CameraDevice::open`과 `Camera::acquire`가 호출됩니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
+열기 진입점은 Android의 열기 요청을 처음 받는 함수입니다. 이 함수는 어댑터의 `CameraHalManager::open`을 호출하고, 이어서 `CameraDevice::open`과 `Camera::acquire`가 호출됩니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
 
 `-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 Handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
 
@@ -270,9 +272,9 @@ flowchart TB
 | Android 열기 진입점 | `-EBUSY` | `-EUSERS` |
 | Android 열기 진입점 | 그 밖의 오류 | 그대로 전달 |
 
-이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. Adapter의 두 `open` 함수는 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 프로세스가 사용 중이라고 확정할 수 없습니다.
+이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. 어댑터의 두 `open` 함수는 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 프로세스가 사용 중이라고 확정할 수 없습니다.
 
-아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 Adapter의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
+아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 어댑터의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
 
 ### 열기 진입점에 전달되는 -EBUSY
 
@@ -296,13 +298,13 @@ flowchart TB
 
 ## <a id="d1-dev-removal-branches"></a>카메라 제거의 알림 조건과 Object 삭제 위험
 
-카메라가 분리되면 libcamera와 Adapter가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 Adapter 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
+카메라가 분리되면 libcamera와 어댑터가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 어댑터 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
 
 1. `Camera::disconnect`가 실행 중 상태를 `Configured`(설정된 상태)로 바꾸고 분리 표시를 한 뒤 `disconnected` 신호를 보냅니다.
 2. `removeCamera` 함수가 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` 신호를 보냅니다.
-3. Adapter가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
+3. 어댑터가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
 4. ID가 1000 이상이면 콜백이 null인지 검사하지 않고 `NOT_PRESENT`를 알립니다.
-5. Adapter가 `CameraDevice`를 삭제합니다.
+5. 어댑터가 `CameraDevice`를 삭제합니다.
 
 ```
 카메라에 분리 표시
@@ -335,18 +337,18 @@ flowchart TB
 
 - ID가 1000 미만이면 콜백을 호출하지 않고 삭제합니다.
 - 콜백을 등록하기 전에 외장 카메라를 제거하는 순서는 안전하다고 볼 수 없습니다.
-- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. Framework에 넘긴 장치 Struct와 그 `priv` 포인터가 삭제된 객체를 가리킬 위험이 있습니다.
-- Adapter의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.
+- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. 프레임워크에 넘긴 장치 구조체와 그 `priv` 포인터가 삭제된 객체를 가리킬 위험이 있습니다.
+- 어댑터의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
 - 대기 중인 Request(영상 촬영 작업)를 처리하는 일은 남은 과제로 표시되어 있습니다.
 
 ## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험
 
-Adapter는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 Framework의 콜백을 호출합니다. 이 때문에 Deadlock과 Reentrancy의 위험이 있습니다.
+어댑터는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 프레임워크의 콜백을 호출합니다. 이 때문에 교착 상태와 재진입의 위험이 있습니다.
 
-첫째 위험은 Deadlock입니다. Deadlock은 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. Deadlock은 다음 순서에서 생길 수 있습니다.
+첫째 위험은 교착 상태입니다. 교착 상태는 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. 교착 상태는 다음 순서에서 생길 수 있습니다.
 
-1. Adapter의 `open`이 `mutex_`를 잡습니다.
+1. 어댑터의 `open`이 `mutex_`를 잡습니다.
 2. `Camera::acquire`가 `CameraManager` 스레드에 blocking 호출(끝날 때까지 기다리는 호출)을 보냅니다.
 3. 그 스레드가 `cameraAdded`나 `cameraRemoved`에서 같은 `mutex_`를 기다리고 있으면, 두 스레드가 서로를 기다리게 됩니다.
 
@@ -371,9 +373,9 @@ flowchart TB
   v3 -->|"응답 없음"| v4
 ```
 
-둘째 위험은 Reentrancy입니다. Reentrancy는 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다. 추가, 제거, 재알림의 콜백은 잠금 안에서 호출됩니다. `mutex_`는 같은 스레드가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 콜백이 같은 스레드에서 `open`이나 카메라 정보를 조회하는 함수 `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
+둘째 위험은 재진입입니다. 재진입은 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다. 추가, 제거, 재알림의 콜백은 잠금 안에서 호출됩니다. `mutex_`는 같은 스레드가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 콜백이 같은 스레드에서 `open`이나 카메라 정보를 조회하는 함수 `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
 
-Deadlock 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 Deadlock 순서에 해당하지 않습니다. 이 예외는 Deadlock에 관한 것이며, Reentrancy 위험에 대한 예외가 아닙니다.
+교착 상태 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 교착 상태 순서에 해당하지 않습니다. 이 예외는 교착 상태에 관한 것이며, 재진입 위험에 대한 예외가 아닙니다.
 
 ## 기존 시험의 검증 범위와 Adapter 통합 시험
 
@@ -383,7 +385,7 @@ libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind
 
 `hotplug-cameras` 시험을 하려면 `uvcvideo` 드라이버가 적재되어 있어야 합니다. 이 드라이버는 UVC 장치를 맡는 커널 드라이버입니다. `statemachine` 시험에는 시험할 장치가 있어야 합니다.
 
-두 시험 모두 Adapter의 `PRESENT` 알림, ID 분류, 콜백이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
+두 시험 모두 어댑터의 `PRESENT` 알림, ID 분류, 콜백이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
 
 1. 콜백 등록 전의 외장 카메라 추가와 제거
 2. 설정에 따른 분류와 재연결 ID

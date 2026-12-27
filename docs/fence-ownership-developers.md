@@ -15,7 +15,9 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 ## Fence를 둘러싼 Object와 정상 흐름 {#dev-overview}
 
-libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 Stream별 버퍼와 Control 값을 담습니다. Stream은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
+libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
+
+장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
 
 정상 동작의 순서는 다음과 같습니다.
 
@@ -24,17 +26,17 @@ libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 Stream�
 3. 앱이 Request를 카메라의 큐에 넣습니다.
 4. Fence에 신호가 오면 라이브러리가 Fence를 닫습니다.
 5. 모든 Fence에 신호가 오면 Request를 큐 순서에 따라 장치에 제출합니다.
-6. 처리가 끝나면 앱은 Request 완료 Callback(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
+6. 처리가 끝나면 앱은 Request 완료 콜백(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
 
 ## Buffer 등록 검사와 조건부 이동 {#dev-add-buffer}
 
-`Request` 객체의 `addBuffer()`는 Stream과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
+`Request` 객체의 `addBuffer()`는 스트림과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
 
 ### 검사와 등록의 순서 {#dev-add-buffer-order}
 
-1. Stream 포인터 `stream`이 null(아무 객체도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
+1. 스트림 포인터 `stream`이 null(아무 객체도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
 2. 버퍼에 Fence가 남아 있으면, 이미 있는 항목 때문에 거절한다는 뜻의 오류 `-EEXIST`를 반환합니다.
-3. Request가 Stream별 버퍼를 담는 `bufferMap_`에 같은 Stream이 이미 있으면 `-EEXIST`를 반환합니다.
+3. Request가 스트림별 버퍼를 담는 `bufferMap_`에 같은 스트림이 이미 있으면 `-EEXIST`를 반환합니다.
 4. 버퍼에 Request를 설정하고, 완료되지 않은 버퍼의 모음인 `pending_`에 넣습니다.
 5. Fence가 null이 아니고 유효한 fd를 가지면 버퍼의 `setFence()` 함수로 Fence를 옮깁니다. 그 뒤 `0`을 반환합니다.
 
@@ -51,7 +53,7 @@ Fence가 유효하면 Buffer로 이동
 
 ### 소유권이 옮겨지는 조건 {#dev-add-buffer-move}
 
-`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence Argument 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
+`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
 
 실제 이동은 함수 안의 `setFence(std::move(fence))`에 도달해야 일어납니다. 따라서 `-EEXIST`를 받으면 호출자의 `fence` 변수는 비지 않고 계속 Fence를 소유합니다.
 
@@ -76,11 +78,11 @@ flowchart TB
 
 ### 이동하지 않는 경우와 입력의 한계 {#dev-add-buffer-limits}
 
-호출 Argument 자리에서 `std::make_unique<Fence>()`로 만든 임시 객체가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
+호출 인자 자리에서 `std::make_unique<Fence>()`로 만든 임시 객체가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
 
 null이거나 무효인 Fence를 넘겨도 `0`을 받을 수 있습니다. 이때 버퍼는 Fence 감시 없이 처리됩니다.
 
-주석은 `-EINVAL`을 버퍼가 유효한 Stream을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 null인 경우만 거릅니다. 버퍼 포인터 `buffer`의 null 검사는 없습니다.
+주석은 `-EINVAL`을 버퍼가 유효한 스트림을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 null인 경우만 거릅니다. 버퍼 포인터 `buffer`의 null 검사는 없습니다.
 
 Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Request 완료 콜백까지 버퍼를 유지해야 합니다.
 
@@ -96,7 +98,7 @@ Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Reques
 2. 감시자가 없으면 준비 상태 `prepared_`를 켜고, 준비가 끝났음을 알리는 `prepared` 신호를 바로 내보냅니다. 이때 시간 값은 쓰이지 않습니다.
 3. 감시자가 있고 시간 값이 `0ms`가 아니면, 정해 둔 시간이 지났을 때 알려 주는 `Timer`를 시작합니다.
 
-`prepare()`는 신호를 기다리며 호출 Thread(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 Constructor가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler 스레드에 묶기 위해서입니다.
+`prepare()`는 신호를 기다리며 호출 스레드(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 생성자가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler 스레드에 묶기 위해서입니다.
 
 ```text
 Request를 Queue에 추가
@@ -179,7 +181,7 @@ flowchart TB
 
 ### 취소 원인에 따른 Fence 잔존 {#dev-cancel-leftover}
 
-Capture를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 Fence는 버퍼에 남습니다.
+캡처를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 Fence는 버퍼에 남습니다.
 
 반면 장치 제출에 실패해 취소된 Request는 Fence 대기를 이미 마친 상태입니다. 취소 상태만으로 Fence가 남았는지 판단하지 말고 `releaseFence()`의 반환값을 확인해야 합니다.
 
@@ -205,7 +207,9 @@ Capture를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `release
 
 ### 재사용 방식 {#dev-reuse-modes}
 
-완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다. ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
+
+ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
 
 ### 재사용 방식별 Fence 검사 {#fig-dev-release-reuse}
 
@@ -224,7 +228,7 @@ flowchart TB
 
 ### ReuseBuffers 사용의 제한 {#dev-reuse-limits}
 
-`ReuseBuffers` 뒤에는 같은 Stream의 버퍼가 이미 있습니다. 그래서 Fence를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 Fence를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
+`ReuseBuffers` 뒤에는 같은 스트림의 버퍼가 이미 있습니다. 그래서 Fence를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 Fence를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
 
 `reuse()`에 Fence 해제를 추가하면 fd를 닫는 시점과 책임자가 바뀝니다.
 
@@ -235,11 +239,11 @@ Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 |---|---|---|---|
 | 등록 성공 | `addBuffer()`의 `setFence()` | 버퍼 | 라이브러리의 대기 처리로 넘어갑니다. |
-| 등록 실패 | `addBuffer()`의 조기 반환 | Argument로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
+| 등록 실패 | `addBuffer()`의 조기 반환 | 인자로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
 | 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | 버퍼 | 앱이 회수합니다. |
 
-Fence를 만들 때 파일 Descriptor의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
 
 ## Fence 시험 코드의 검사 범위 {#dev-fence-test}
 

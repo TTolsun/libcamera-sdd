@@ -130,11 +130,15 @@ Requests are added to Camera::Private's queuedRequests\_ immediately before devi
 
 The common pipeline's default device request limit is 32, and UVC uses this value too. UVC's default buffer count of 4 is a separate resource. At startup, it prepares V4L2 buffer importing using the configured count, so the limit does not mean the actual device can register 32 requests.
 
-PipelineHandlerUVC::queueRequestDevice finds the stream buffer, handles controls, and calls V4L2VideoDevice::queueBuffer. If there is no empty V4L2 cache slot, control handling fails, or VIDIOC_QBUF fails, the error is returned through UVC to the common pipeline.
+PipelineHandlerUVC::queueRequestDevice finds the stream buffer, handles controls, and calls V4L2VideoDevice::queueBuffer.
+
+If there is no empty V4L2 cache slot, control handling fails, or VIDIOC_QBUF fails, the error is returned through UVC to the common pipeline.
 
 If registration fails after the higher-level request has already been accepted, common code calls cancelRequest to cancel the remaining buffers and handle completion. This differs from a request rejected by Camera::queueRequest at the outset. If an earlier request is Pending, emission of the request completion signal waits.
 
-UVC connects the video\_ bufferReady signal to UVCCameraData::imageBufferReady. On the normal buffer-ready path, V4L2VideoDevice::bufferAvailable dequeues the buffer and emits this signal. imageBufferReady records the buffer timestamp in SensorTimestamp and calls completeBuffer and completeRequest in order.
+UVC connects the video\_ bufferReady signal to UVCCameraData::imageBufferReady. On the normal buffer-ready path, V4L2VideoDevice::bufferAvailable dequeues the buffer and emits this signal.
+
+imageBufferReady records the buffer timestamp in SensorTimestamp and calls completeBuffer and completeRequest in order.
 
 ### Two Outcomes of UVC Device Registration
 
@@ -174,7 +178,9 @@ FrameMetadata::FrameSuccess indicates a valid frame. With FrameError, data may b
 
 FrameStartup means capture succeeded but image quality is not suitable for use. UVC's imageBufferReady copies the timestamp without branching on status, so do not treat a FrameCancelled timestamp as a valid SensorTimestamp.
 
-On registration failure, the common cancellation path cancels remaining buffers, emits bufferCompleted directly, and then completes the request. By contrast, when VIDIOC_STREAMOFF succeeds in streamOff called by UVC's stopDevice, streamOff cancels buffers still queued to the device and emits bufferReady, delivering them to imageBufferReady. completeBuffer then records the buffer cancellation in the request.
+On registration failure, the common cancellation path cancels remaining buffers, emits bufferCompleted directly, and then completes the request.
+
+By contrast, when VIDIOC_STREAMOFF succeeds in streamOff called by UVC's stopDevice, streamOff cancels buffers still queued to the device and emits bufferReady, delivering them to imageBufferReady. completeBuffer then records the buffer cancellation in the request.
 
 ## Signal emission logs and regression criteria
 
@@ -182,8 +188,12 @@ Request::sequence is a request tracking number assigned by common code immediate
 
 Completion signals are emitted on the CameraManager thread. The default connection for an Object slot is synchronous on the same thread and asynchronous through the receiving object's event loop on a different thread. Check the actual connection type for direct connections and ordinary function connections as well.
 
-When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points. Pointers used for asynchronous delivery must remain valid until receipt, callbacks on the CameraManager thread must not block for long, and the pipeline must not access the request after completeRequest returns.
+When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points.
 
-A regression test passes if A and B are controlled as assumed in the figure, B's buffer and state finish first, and requestCompleted is emitted for A and then B. If only displayed logs were compared without observing the emission point, or reverse-order completion could not be reproduced with UVC, defer confirmation on that device. For earlier context on buffers and fences, see chapters 7 and 8.
+Pointers used for asynchronous delivery must remain valid until receipt, callbacks on the CameraManager thread must not block for long, and the pipeline must not access the request after completeRequest returns.
+
+A regression test passes if A and B are controlled as assumed in the figure, B's buffer and state finish first, and requestCompleted is emitted for A and then B.
+
+If only displayed logs were compared without observing the emission point, or reverse-order completion could not be reproduced with UVC, defer confirmation on that device. For earlier context on buffers and fences, see chapters 7 and 8.
 
 [Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) · [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html)

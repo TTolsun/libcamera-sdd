@@ -41,7 +41,9 @@ The first function to open is V4L2CompatManager::openat. It opens the real devic
 
 V4L2CompatManager::dup associates the same file object with one more new number. Opening again creates a new file object.
 
-Responsibilities are divided among four classes. V4L2CompatManager maps fds to file objects, and V4L2CameraFile holds values that differ for each open, such as priority and nonBlocking. V4L2CameraProxy, called Proxy for short, manages V4L2 state and owner\_, the permission to operate on Buffers. V4L2Camera handles the Camera and the Request pool.
+Responsibilities are divided among four classes.
+
+V4L2CompatManager maps fds to file objects, and V4L2CameraFile holds values that differ for each open, such as priority and nonBlocking. V4L2CameraProxy, called Proxy for short, manages V4L2 state and owner\_, the permission to operate on Buffers. V4L2Camera handles the Camera and the Request pool.
 
 The requestPool\_ of V4L2Camera owns the Request objects. The pendingRequests\_ of the same class is a list of pointers to those waiting for submission and does not own them. Files differ in whether they are owner\_, but they share this pool.
 
@@ -75,7 +77,9 @@ Completion notification uses the original eventfd number stored in the file obje
 
 Proxy compares owner\_ with the address of the file object, not the fd number. If A is the owner, the duplicate fd of A also passes. A QBUF from B gets EBUSY after passing the index check.
 
-acquire is called from two places. V4L2CameraProxy::vidioc_s_fmt calls it after checking priority and before validating the format. Ownership can therefore remain even if format configuration fails. V4L2CameraProxy::vidioc_reqbufs calls it after finishing allocation and array setup when count is greater than 0. release is called from REQBUFS with count 0 and from V4L2CameraProxy::close when a file object is destroyed.
+acquire is called from two places. V4L2CameraProxy::vidioc_s_fmt calls it after checking priority and before validating the format. Ownership can therefore remain even if format configuration fails. V4L2CameraProxy::vidioc_reqbufs calls it after finishing allocation and array setup when count is greater than 0.
+
+release is called from REQBUFS with count 0 and from V4L2CameraProxy::close when a file object is destroyed.
 
 Comments and code must also be read separately. The header comment states that anyone may call ioctls when there is no owner. However, QBUF, DQBUF, and STREAMON require the calling file to be the owner. In contrast, STREAMOFF can pass when there is no owner, and QUERYBUF and mmap do not check ownership.
 
@@ -91,7 +95,11 @@ Priority checks exist in S_FMT, REQBUFS, STREAMON, and STREAMOFF. If another fil
 
 For a request with count greater than 0, V4L2CameraProxy::vidioc_reqbufs first releases any existing pool. This path does not check the running state or remaining mappings. It then calls V4L2Camera::configure, stores the adjusted count in bufferCount\_, and calls V4L2Camera::allocBuffers.
 
-V4L2Camera::allocBuffers allocates Buffers and passes indexes starting from 0 to createRequest of the Camera as cookies. requestPool\_ owns the created Requests. Proxy then creates the same number of v4l2_buffer entries. For index 2, the third entry of the Request pool, the third Buffer of the allocator, and the third entry of the V4L2 state array correspond to one another. This design assumes that the number of allocated Buffers matches count. That match is not verified here.
+V4L2Camera::allocBuffers allocates Buffers and passes indexes starting from 0 to createRequest of the Camera as cookies. requestPool\_ owns the created Requests. Proxy then creates the same number of v4l2_buffer entries.
+
+For index 2, the third entry of the Request pool, the third Buffer of the allocator, and the third entry of the V4L2 state array correspond to one another.
+
+This design assumes that the number of allocated Buffers matches count. That match is not verified here.
 
 If Request creation fails partway, only the request pool is cleared and ENOMEM is returned. Buffers already allocated are not freed. The count in the response is 0, but bufferCount\_ keeps the previously stored number. A subsequent QUERYBUF or QBUF can pass the index check and read outside the bounds of the empty state array.
 
@@ -103,7 +111,9 @@ If Request creation fails partway, only the request pool is cleared and ENOMEM i
 
 ## Link Between Queuing and Completion
 
-For a QBUF before STREAMON, V4L2Camera::qbuf attaches a Buffer to a Request and keeps it in pendingRequests\_. A QBUF while running submits immediately. The completion callback, V4L2Camera::requestComplete, stores the index from the cookie and the result, then notifies the waiting application.
+For a QBUF before STREAMON, V4L2Camera::qbuf attaches a Buffer to a Request and keeps it in pendingRequests\_. A QBUF while running submits immediately.
+
+The completion callback, V4L2Camera::requestComplete, stores the index from the cookie and the result, then notifies the waiting application.
 
 A blocking DQBUF unlocks proxyMutex\_ before waiting, because waiting while holding the lock would keep calls such as STREAMOFF on the same Proxy from entering. After waking, it checks the running state again. A nonblocking file receives EAGAIN if there is no completion.
 
@@ -141,11 +151,17 @@ DQBUF does not select the completed index directly but cycles currentBuf\_ in or
 
 ## Partial Submission Failure and Stop
 
-Suppose that of two pending Requests, only the second submission fails. V4L2Camera::streamOn empties pendingRequests\_ only after every submission succeeds. Because it returns partway, the first Request, already submitted, also stays in the list. The Camera has started and isRunning\_ is true. So calling STREAMON again and receiving 0 does not submit the remaining Request or recover anything.
+Suppose that of two pending Requests, only the second submission fails. V4L2Camera::streamOn empties pendingRequests\_ only after every submission succeeds. Because it returns partway, the first Request, already submitted, also stays in the list. The Camera has started and isRunning\_ is true.
 
-Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. STREAMOFF while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next QBUF of the same index can fail with ENOMEM. STREAMOFF while not running calls reuse on the whole pool but does not empty pendingRequests\_. Calling QBUF, STREAMOFF, and QBUF before STREAMON, or stopping and queuing again after a start failure, puts the same Request in the list twice. REQBUFS with count 0 empties this list.
+So calling STREAMON again and receiving 0 does not submit the remaining Request or recover anything.
 
-If stop fails, isRunning\_ remains true and the step that wakes waiters is not reached. Even so, the pending list and the Buffer flags in Proxy are already cleared. Even when STREAMOFF succeeds, it does not empty the completion list completedBuffers\_, bufferAvailableCount\_, which decides whether to wait, or the eventfd value. The completion list and bufferAvailableCount\_ remain after REQBUFS with count 0 as well. After a restart or reallocation, an old completion can be applied to the new state array, and if the new count is smaller this can cause an out-of-bounds access.
+Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. STREAMOFF while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next QBUF of the same index can fail with ENOMEM.
+
+STREAMOFF while not running calls reuse on the whole pool but does not empty pendingRequests\_. Calling QBUF, STREAMOFF, and QBUF before STREAMON, or stopping and queuing again after a start failure, puts the same Request in the list twice. REQBUFS with count 0 empties this list.
+
+If stop fails, isRunning\_ remains true and the step that wakes waiters is not reached. Even so, the pending list and the Buffer flags in Proxy are already cleared.
+
+Even when STREAMOFF succeeds, it does not empty the completion list completedBuffers\_, bufferAvailableCount\_, which decides whether to wait, or the eventfd value. The completion list and bufferAvailableCount\_ remain after REQBUFS with count 0 as well. After a restart or reallocation, an old completion can be applied to the new state array, and if the new count is smaller this can cause an out-of-bounds access.
 
 ### Residual State After a Second Submission Failure
 
@@ -185,9 +201,17 @@ If stop fails, isRunning\_ remains true and the step that wakes waiters is not r
 
 REQBUFS with count 0 returns EBUSY if mappings remain or streaming is running. If it passes, it cleans up the pending list, request pool, and Buffers, clears the count and array in Proxy, and then gives up ownership.
 
-close is different. If references from dup or mappings remain, the file object is not yet destroyed. Even when the owning file is destroyed, the pool and stream are kept if other files exist. Cleanup of the last file does not call stop, but deletes the request pool and allocator and then calls release on the Camera. The pending list, isRunning\_, completion records, and the count and array in Proxy remain. If you close while running and open again, STREAMON can return 0 without starting and REQBUFS with count 0 can return EBUSY. Nor can you assume that release succeeds while running. Because pending entries can point to freed Requests, normal shutdown must not be left to close alone.
+close is different. If references from dup or mappings remain, the file object is not yet destroyed. Even when the owning file is destroyed, the pool and stream are kept if other files exist.
 
-Acquisition failure on the first open also needs examination. The file constructor discards the return value of the Proxy open, so the open call of the application can succeed. Closing this file decrements refcount\_, an unsigned integer, from 0 to its maximum value, and the very next open skips camera acquisition. Check this close and reopen error path by injecting the failure into a test double rather than on real hardware. The safety of concurrent access to the manager map and of unlocked reads of isRunning\_ is also not considered guaranteed.
+Cleanup of the last file does not call stop, but deletes the request pool and allocator and then calls release on the Camera. The pending list, isRunning\_, completion records, and the count and array in Proxy remain.
+
+If you close while running and open again, STREAMON can return 0 without starting and REQBUFS with count 0 can return EBUSY. Nor can you assume that release succeeds while running. Because pending entries can point to freed Requests, normal shutdown must not be left to close alone.
+
+Acquisition failure on the first open also needs examination. The file constructor discards the return value of the Proxy open, so the open call of the application can succeed. Closing this file decrements refcount\_, an unsigned integer, from 0 to its maximum value, and the very next open skips camera acquisition.
+
+Check this close and reopen error path by injecting the failure into a test double rather than on real hardware.
+
+The safety of concurrent access to the manager map and of unlocked reads of isRunning\_ is also not considered guaranteed.
 
 | Change point | Parts to trace together | Regression tests |
 | --- | --- | --- |

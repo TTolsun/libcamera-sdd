@@ -263,7 +263,9 @@ Also, if initialization of the first candidate fails and the result is `false`, 
 
 ## Device search conditions
 
-The acquireMediaDevice() function used by a handler's match() finds a device through DeviceEnumerator::search() and then attempts to acquire it. The search uses busy() to skip devices already acquired and returns the first device matching the DeviceMatch. The driver name must match, and each entity specified by an exact name must have both a matching name and a device node. The acquireMediaDevice() function returns nullptr if there is no search candidate or acquisition fails after the search.
+The acquireMediaDevice() function used by a handler's match() finds a device through DeviceEnumerator::search() and then attempts to acquire it. The search uses busy() to skip devices already acquired and returns the first device matching the DeviceMatch.
+
+The driver name must match, and each entity specified by an exact name must have both a matching name and a device node. The acquireMediaDevice() function returns nullptr if there is no search candidate or acquisition fails after the search.
 
 `DeviceMatch::match()` decides in the following order.
 

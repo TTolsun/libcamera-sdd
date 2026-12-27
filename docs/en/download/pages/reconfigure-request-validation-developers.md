@@ -22,8 +22,8 @@ After capturing with configuration A and then failing while applying configurati
 - **ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.
 - **NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.
 - **Process**: A single running program. If you run the same program twice, there are two processes.
-- **QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
 - **S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.
+- **QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
 - **STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
 - **EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - **EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
@@ -39,7 +39,9 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 Camera::configure() replaces the active Stream list after the Handler successfully applies the configuration. queueRequest() checks the camera state, ownership, Request status and settings list, and Buffers, then checks whether each Buffer's Stream Pointer is in the active list.
 
-If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if configure() for B fails after stop(), a Request for A may pass the checks if start() succeeds again and the Request is prepared again and submitted. This is a stand-in case that shows the limits of the internal checks, so do not try it on a real device.
+The following test-double scenario shows the limits of the internal checks. Do not try it on a real device.
+
+If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if configure() for B fails after stop(), a Request for A may pass the checks if start() succeeds again and the Request is prepared again and submitted.
 
 An identical Stream Pointer does not reveal whether the size or Format has changed, and some of B's settings may already have been applied to the device. Passing the checks therefore does not mean that use is safe.
 
@@ -63,7 +65,9 @@ Even when all preceding checks pass and 0 is returned, this means that the reque
 
 ### <a id="d1-fig-developers-validity"></a>Check points met by a Request of A
 
-If submitted without start() after A is stopped, a connected Camera returns -EACCES at the state check. Even assuming that start() succeeded, submitting a completed or cancelled Request without reuse() results in -EINVAL at the Pending check. If reuse() and Buffer setup are done and every other condition is met, the Request may be accepted with a return value of 0 because the Stream of A remains in activeStreams\_ after the handler failure. This acceptance does not guarantee that the objects of A are valid or safe.
+If submitted without start() after A is stopped, a connected Camera returns -EACCES at the state check. Even assuming that start() succeeded, submitting a completed or cancelled Request without reuse() results in -EINVAL at the Pending check.
+
+If reuse() and Buffer setup are done and every other condition is met, the Request may be accepted with a return value of 0 because the Stream of A remains in activeStreams\_ after the handler failure. This acceptance does not guarantee that the objects of A are valid or safe.
 
 > Check points met by a Request of A  
 > Connection and running check  
@@ -162,7 +166,11 @@ If the same Stream pointer is attached again in B, the ownership check cannot di
 
 ## State and error conversion in the compatibility layer
 
-configure() in V4L2Camera changes the internal config\_ to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be nullptr. If QBUF is then called while the previous Buffers are still allocated, qbuf() may read an empty Buffer list out of bounds before addBuffer() performs its checks, and the process may crash. After S_FMT fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again, and check this counterexample only on a test double.
+After S_FMT fails, do not call QBUF until a new configuration succeeds and Buffers are allocated again, and check this counterexample only on a test double.
+
+configure() in V4L2Camera changes the internal config\_ to the new value before calling the Camera and does not restore the previous value on failure. If the UVC handler fails, the Stream in the internal configuration may be nullptr.
+
+If QBUF is then called while the previous Buffers are still allocated, qbuf() may read an empty Buffer list out of bounds before addBuffer() performs its checks, and the process may crash.
 
 In S_FMT, V4L2CameraProxy converts every configure() error from vcam\_ to -EINVAL and finally sets errno to EINVAL. Errors from earlier acquisition or format checks follow different paths, so not every EINVAL from S_FMT is classified as the same cause.
 
@@ -178,7 +186,9 @@ In streamOn(), the running flag remains set even if submission of pending Reques
 
 ## Code reading to narrow down the cause
 
-First confirm the configure() return value and failure point, then identify which check in queueRequest() fails first. When the libcamera API is called directly, the -EINVAL from addBuffer() rejecting a nullptr Stream is not a result of reaching the Stream lookup in queueRequest(). QBUF on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.
+First confirm the configure() return value and failure point, then identify which check in queueRequest() fails first.
+
+When the libcamera API is called directly, the -EINVAL from addBuffer() rejecting a nullptr Stream is not a result of reaching the Stream lookup in queueRequest(). QBUF on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.
 
 When making changes, use the flow that builds Buffer and Request objects with stream() from the new configuration after a successful new configure(). For further background, continue with the explanations of revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.
 

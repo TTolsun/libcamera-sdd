@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-libcamera provides a common flow in which an Application finds a camera, acquires it, configures Streams, and submits Requests to receive video. Pipeline Handlers take care of processing that differs by device type, while CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning. For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
+libcamera provides a common flow in which an Application finds a camera, acquires it, configures Streams, and submits Requests to receive video. Pipeline Handlers take care of processing that differs by device type, while CameraSensorHelper and Tuning Files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
 <summary>Terms in this document: libcamera, Stream, Request, CameraSensorHelper, and 21 more</summary>
@@ -38,6 +38,8 @@ libcamera provides a common flow in which an Application finds a camera, acquire
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
 </details>
+
+For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
 libcamera manages the camera list with CameraManager and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the pipelines_match_list setting, and device access permissions.
 

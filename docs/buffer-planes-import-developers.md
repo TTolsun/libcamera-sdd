@@ -4,7 +4,9 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리는 내보�
 
 FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
 
-촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다. video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
+촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
+
+video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
 
 완료된 버퍼는 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
 
@@ -15,9 +17,9 @@ FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준�
 
 ## UVC 한 Frame의 Buffer 이동 {#dev-uvc-one-frame}
 
-UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 Open Source 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
+UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
 
-FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. Stream은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 Control 값을 담는 작업 단위입니다.
+FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다.
 
 Pipeline Handler는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 video 장치 객체를 통해 버퍼를 주고받습니다. video 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
 
@@ -31,10 +33,10 @@ video 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 �
 
 1. 할당기의 `allocate` 함수가 버퍼를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 버퍼 관리를 비웁니다.
 2. UVC Handler의 `start` 함수가 `importBuffers`로 버퍼를 가져옵니다. 성공하면 메모리 방식은 `DMABUF`가 되고 빈 캐시가 만들어집니다.
-3. 시작 Control 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. Handler의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(큐)에 등록합니다.
+3. 시작 제어 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(스트리밍)을 켭니다.
+4. Handler의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 제어 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(큐)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 버퍼를 꺼냅니다. 버퍼가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
-6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 버퍼 관리를 해제합니다.
+6. 정지할 때는 `stopDevice`가 `streamOff`로 스트리밍을 끕니다. 이어서 `releaseBuffers`로 장치의 버퍼 관리를 해제합니다.
 
 ### 할당기, Handler, video 장치의 직렬 호출 {#fig-dev-uvc-one-frame}
 
@@ -71,9 +73,9 @@ flowchart TB
 
 ## Stream 설정과 Buffer 할당의 분리 {#dev-allocation}
 
-Stream 설정 Struct는 Format, 크기, 버퍼 수처럼 원하는 값을 담습니다. 버퍼는 별도로 자신이 사용하는 메모리의 범위를 가집니다. 할당기는 Stream마다 버퍼 목록을 보관합니다.
+스트림 설정 구조체는 포맷, 크기, 버퍼 수처럼 원하는 값을 담습니다. 버퍼는 별도로 자신이 사용하는 메모리의 범위를 가집니다. 할당기는 스트림마다 버퍼 목록을 보관합니다.
 
-`allocate`는 새 목록을 만들고 `free`는 목록을 지웁니다. 같은 Stream의 목록이 이미 있으면 `allocate`는 `-EBUSY`를 반환하고 기존 목록을 유지합니다. 따라서 Format이나 크기를 바꾸어 다시 설정한 뒤 같은 할당기를 쓰려면 이전 목록을 먼저 `free`해야 합니다.
+`allocate`는 새 목록을 만들고 `free`는 목록을 지웁니다. 같은 스트림의 목록이 이미 있으면 `allocate`는 `-EBUSY`를 반환하고 기존 목록을 유지합니다. 따라서 포맷이나 크기를 바꾸어 다시 설정한 뒤 같은 할당기를 쓰려면 이전 목록을 먼저 `free`해야 합니다.
 
 내보내기 함수 `exportBuffers`는 드라이버에 `MMAP` 방식의 버퍼를 요청해 `FrameBuffer`를 만듭니다. 그 뒤 버퍼를 0개로 다시 요청하여 장치의 버퍼 관리를 비웁니다. 내보낸 버퍼는 남습니다. 이 함수는 성공하든 실패하든 캐시를 만들지 않고 `memoryType_`도 바꾸지 않습니다.
 
@@ -93,7 +95,7 @@ flowchart TB
 ### 할당과 해제의 검사 범위 및 생성 실패 {#dev-allocation-part-1}
 
 - 내보내기가 음수를 반환하면 할당기는 새로 만든 목록 항목을 지웁니다.
-- `free`는 할당기가 모르는 Stream이면 잘못된 요청을 뜻하는 `-EINVAL`을 반환합니다.
+- `free`는 할당기가 모르는 스트림이면 잘못된 요청을 뜻하는 `-EINVAL`을 반환합니다.
 - `free`는 버퍼가 사용 중인지 검사하지 않습니다.
 
 문서는 카메라를 설정한 뒤 정지한 상태에서 할당하도록 요구합니다. 그러나 `allocate`의 본문에는 상태를 직접 검사하는 코드가 없습니다. `free`의 주석에는 허용되지 않는 상태를 뜻하는 `-EACCES`가 적혀 있지만 해당 검사가 없습니다.
@@ -108,26 +110,26 @@ flowchart TB
 
 ## Plane의 Offset과 연속성 판정 {#dev-offset-contiguity}
 
-Plane은 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 각 Plane은 세 값으로 표현됩니다.
+플레인은 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 각 플레인은 세 값으로 표현됩니다.
 
-- `fd`는 DMA-BUF를 가리키는 번호인 파일 Descriptor입니다.
-- `offset`은 그 메모리의 시작에서 Plane까지의 Byte 위치입니다.
-- `length`는 Plane의 Byte 길이입니다.
+- `fd`는 DMA-BUF를 가리키는 번호인 파일 디스크립터입니다.
+- `offset`은 그 메모리의 시작에서 플레인까지의 바이트 위치입니다.
+- `length`는 플레인의 바이트 길이입니다.
 
-`FrameBuffer`를 만들 때 실행되는 Constructor는 Plane을 차례로 살펴 메모리가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
+`FrameBuffer`를 만들 때 실행되는 생성자는 플레인을 차례로 살펴 메모리가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
 
 1. 각 `offset`이 0부터 시작하여 앞선 `length`의 누적합과 같아야 합니다.
-2. 모든 `fd`가 첫 Plane의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
+2. 모든 `fd`가 첫 플레인의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
 
 inode는 파일 객체를 식별하는 번호입니다. 번호가 다른 `fd`도 같은 DMA-BUF를 가리킬 수 있으므로 inode로 비교합니다.
 
-판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 Plane이 하나뿐이어도 비연속입니다.
+판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 플레인이 하나뿐이어도 비연속입니다.
 
-`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. Constructor는 살펴보는 Plane마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
+`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. 생성자는 살펴보는 플레인마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
 
 ### Offset과 Memory 동일성에 따른 연속성 판정 {#fig-dev-offset-contiguity}
 
-첫 불일치 이후의 Plane은 이 순회에서 검사하지 않습니다.
+첫 불일치 이후의 플레인은 이 순회에서 검사하지 않습니다.
 
 ~~~mermaid
 flowchart TB
@@ -148,27 +150,27 @@ flowchart TB
 
 ### Plane 검사의 중단 지점과 검증 공백 {#dev-offset-contiguity-part-1}
 
-- 검사는 첫 비연속 Plane에서 멈춥니다. 그 뒤 Plane의 무효 `offset`은 여기에서 검사하지 않습니다.
-- 문서는 Plane이 겹치지 않아야 한다고 규정하지만, Constructor에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
+- 검사는 첫 비연속 플레인에서 멈춥니다. 그 뒤 플레인의 무효 `offset`은 여기에서 검사하지 않습니다.
+- 문서는 플레인이 겹치지 않아야 한다고 규정하지만, 생성자에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
 - inode를 읽는 함수는 `fd`가 무효이면 0을 반환합니다.
 - inode를 읽는 `fstat` 호출이 실패하면 가장 심각한 수준인 Fatal 로그를 남깁니다.
 
 ## 장치를 여는 두 방식과 초기 상태 {#dev-device-open}
 
-video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 Plane을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
+video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 플레인을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
 
-장치를 열면 장치 기능이나 호출할 때 넘긴 Argument에 맞춰 `bufferType_`을 다시 정합니다. 장치를 여는 함수 `open`은 두 가지 방식으로 호출할 수 있습니다. 하나는 Argument 없이 장치를 열고, 다른 하나는 이미 열린 파일 Descriptor를 받습니다.
+장치를 열면 장치 기능이나 호출할 때 넘긴 인자에 맞춰 `bufferType_`을 다시 정합니다. 장치를 여는 함수 `open`은 두 가지 방식으로 호출할 수 있습니다. 하나는 인자 없이 장치를 열고, 다른 하나는 이미 열린 파일 디스크립터를 받습니다.
 
-| 구분 | Argument 없는 `open` | Descriptor를 받는 `open` |
+| 구분 | 인자 없는 `open` | Descriptor를 받는 `open` |
 |---|---|---|
-| 파일 Descriptor | Device Node를 비차단으로 엽니다. | 받은 것을 복제합니다. |
+| 파일 디스크립터 | 장치 노드를 비차단으로 엽니다. | 받은 것을 복제합니다. |
 | 커널 API 버전 | 5.0.0 미만이면 거절합니다. | 이 검사가 없습니다. |
-| Streaming 지원 | 없으면 거절합니다. | 없으면 거절합니다. |
-| 버퍼 유형 | 기능에 따라 영상이나 메타데이터의 입력 또는 출력을 정합니다. | 지정한 영상 Capture나 영상 출력만 받습니다. |
+| 스트리밍 지원 | 없으면 거절합니다. | 없으면 거절합니다. |
+| 버퍼 유형 | 기능에 따라 영상이나 메타데이터의 입력 또는 출력을 정합니다. | 지정한 영상 캡처나 영상 출력만 받습니다. |
 
-Device Node는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. 메타데이터는 영상에 딸린 정보입니다.
+장치 노드는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. 메타데이터는 영상에 딸린 정보입니다.
 
-두 방식 모두 버퍼 완료를 알려 주는 알림 객체를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 Format 목록을 초기화합니다. 알림은 큐에 첫 버퍼를 등록할 때 켭니다.
+두 방식 모두 버퍼 완료를 알려 주는 알림 객체를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 포맷 목록을 초기화합니다. 알림은 큐에 첫 버퍼를 등록할 때 켭니다.
 
 ### File Descriptor 준비부터 Format 초기화까지 {#fig-dev-device-open}
 
@@ -187,7 +189,7 @@ flowchart TB
 
 ### 열기 실패 후 File Descriptor 정리 {#dev-device-open-part-1}
 
-여는 도중에 실패하면 오류를 반환합니다. 두 `open` 함수 안에는 열린 파일 Descriptor를 닫는 코드가 없습니다. 객체를 없앨 때 실행되는 Destructor는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
+여는 도중에 실패하면 오류를 반환합니다. 두 `open` 함수 안에는 열린 파일 디스크립터를 닫는 코드가 없습니다. 객체를 없앨 때 실행되는 소멸자는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
 
 ## RkISP1의 Buffer 수와 경로 시작 {#dev-path-start}
 
@@ -197,13 +199,13 @@ RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Mai
 
 ### 최소 Buffer 수와 ISP 내부 Buffer {#dev-path-start-part-1}
 
-bufferCount는 Stream 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
+bufferCount는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
 
-Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
+Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main 스트림의 `bufferCount`입니다.
 
 ### RkISP1Path::start의 Buffer 가져오기와 Streaming {#dev-path-start-part-2}
 
-각 경로는 `RkISP1Path::start`로 시작합니다. 이 함수는 버퍼를 가져오고 Streaming을 켭니다. 둘 다 성공하면 시작 여부를 기록하는 `running_`을 참으로 둡니다.
+각 경로는 `RkISP1Path::start`로 시작합니다. 이 함수는 버퍼를 가져오고 스트리밍을 켭니다. 둘 다 성공하면 시작 여부를 기록하는 `running_`을 참으로 둡니다.
 
 ```text
 running_이 참이면 거절
@@ -269,7 +271,7 @@ flowchart TB
   v1 -->|"요청 실패"| v3
 ~~~
 
-UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 Control 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
+UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 제어 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
 
 `releaseBuffers`는 캐시를 지우고 드라이버에 버퍼 0개를 요청합니다. `memoryType_`은 `MMAP`으로 되돌리지 않습니다. UVC는 이 해제 요청의 오류를 버립니다.
 
@@ -287,8 +289,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 1. 장치가 정지 중이면 `-ESHUTDOWN`을 반환합니다. 정지 중인 대상에 작업을 요청했다는 오류입니다.
 2. 캐시가 없으면 Fatal 로그를 남기며, 코드상 반환값은 `-ENOENT`입니다.
 3. 빈 인덱스가 없으면 `-ENOENT`를 반환합니다.
-4. 버퍼의 Plane이 장치 Format이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
-5. Plane 수가 장치 Format과 다른데 비연속이면 `-EINVAL`을 반환합니다.
+4. 버퍼의 플레인이 장치 포맷이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
+5. 플레인 수가 장치 포맷과 다른데 비연속이면 `-EINVAL`을 반환합니다.
 
 검사를 통과하면 커널에 버퍼를 맡기는 `QBUF`를 호출합니다. 성공하면 큐 기록 `queuedBuffers_`에 버퍼를 적습니다. 큐가 비어 있었다면 완료 알림도 켭니다.
 
@@ -298,8 +300,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 가드가 처리하는 실패는 다음과 같습니다.
 
-- Plane 검사 실패
-- 출력 장치에 보낼 Plane들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
+- 플레인 검사 실패
+- 출력 장치에 보낼 플레인들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
 - `QBUF` 실패
 
 ### Cache Index의 반환과 장치 Queue 등록 {#fig-dev-queue-index}
@@ -318,9 +320,9 @@ flowchart TB
 ### Cache 복구와 Plane 검사의 한계 {#dev-queue-index-part-2}
 
 - 인덱스를 얻는 일 자체가 실패하면 가드가 생기기 전이므로 반환할 인덱스도 없습니다.
-- `put`은 사용 중 표시만 되돌립니다. 갱신된 Plane 연결과 사용 순서는 복구하지 않습니다.
+- `put`은 사용 중 표시만 되돌립니다. 갱신된 플레인 연결과 사용 순서는 복구하지 않습니다.
 - 캐시는 버퍼를 비교할 때 `fd`와 `length`만 확인하고 `offset`은 확인하지 않습니다.
-- Plane 수가 장치 Format과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
+- 플레인 수가 장치 포맷과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
 
 `DMABUF` 방식의 등록은 `fd`만 넘기고 `offset`은 넘기지 않습니다. 따라서 **검사를 통과해도 `offset` 배치가 장치에 반영된다고 볼 수 없습니다.**
 
@@ -328,7 +330,7 @@ flowchart TB
 
 `dequeueBuffer`는 `DQBUF`라는 커널 호출로 처리가 끝난 버퍼를 꺼냅니다. 꺼낸 인덱스가 큐 기록에 있으면 캐시에 돌려주고 큐 기록을 지웁니다.
 
-그다음 버퍼에 메타데이터를 기록합니다. 여기의 메타데이터는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, Plane별 사용 Byte `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
+그다음 버퍼에 메타데이터를 기록합니다. 여기의 메타데이터는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, 플레인별 사용 바이트 `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
 
 상태에 따라 읽을 수 있는 값이 다릅니다.
 
@@ -358,11 +360,13 @@ flowchart TB
 
 `DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
-UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다. streamOff가 성공한 뒤 취소된 버퍼에 대해 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 됩니다. 따라서 앱은 Request 완료 여부와 별도로 버퍼의 status를 확인해야 합니다.
+UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다.
+
+성공한 streamOff가 취소 버퍼에 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 되므로 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
 
 ## streamOff 결과에 따른 Buffer와 Queue 상태 {#dev-streamoff-state}
 
-`streamOff`는 Streaming을 끄고 장치 큐에 남은 버퍼를 정리하는 함수입니다. Streaming 상태가 아니고 큐도 비어 있으면 바로 0을 반환합니다. 그 밖의 경우에는 감시 타이머를 멈춘 뒤 커널에 정지를 요청합니다. 감시 타이머는 버퍼 완료가 정해진 시간 안에 오는지 확인하는 타이머입니다.
+`streamOff`는 스트리밍을 끄고 장치 큐에 남은 버퍼를 정리하는 함수입니다. 스트리밍 상태가 아니고 큐도 비어 있으면 바로 0을 반환합니다. 그 밖의 경우에는 감시 타이머를 멈춘 뒤 커널에 정지를 요청합니다. 감시 타이머는 버퍼 완료가 정해진 시간 안에 오는지 확인하는 타이머입니다.
 
 정지에 성공하면 다음 순서로 처리합니다.
 
@@ -408,8 +412,8 @@ UVC의 `stopDevice`는 `streamOff`의 결과를 확인하지 않고 `releaseBuff
 
 `cam`은 다음 순서로 촬영을 시작합니다.
 
-1. Stream마다 `allocate`를 호출합니다.
-2. Stream별 할당 수 가운데 최솟값만큼 Request를 만듭니다.
+1. 스트림마다 `allocate`를 호출합니다.
+2. 스트림별 할당 수 가운데 최솟값만큼 Request를 만듭니다.
 3. 출력 처리기가 있으면 시작합니다.
 4. 카메라를 시작합니다.
 5. Request를 큐에 넣습니다.

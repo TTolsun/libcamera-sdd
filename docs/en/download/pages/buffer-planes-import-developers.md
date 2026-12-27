@@ -39,7 +39,9 @@ Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-s
 
 FrameBufferAllocator::allocate() prepares a FrameBuffer to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
-When capture starts, PipelineHandlerUVC prepares for import with importBuffers(), and queueRequestDevice() calls queueBuffer() to register the buffer in the device queue. The video device object's cache records which DMA-BUF is associated with and in use for each Index, the device's buffer number.
+When capture starts, PipelineHandlerUVC prepares for import with importBuffers(), and queueRequestDevice() calls queueBuffer() to register the buffer in the device queue.
+
+The video device object's cache records which DMA-BUF is associated with and in use for each Index, the device's buffer number.
 
 A completed buffer is taken out with dequeueBuffer() and completes the Request by way of imageBufferReady(). When stopping, releaseBuffers() is called after streamOff().
 
@@ -480,7 +482,9 @@ Request completion in UVC does not mean that the Buffer succeeded.
 
 If `DQBUF` fails or returns an index that is not in the queue record, `dequeueBuffer` returns `nullptr`. In this case, `bufferReady` is not emitted. In both cases, it returns before `put` and before the queue record is deleted. Therefore, `dequeueBuffer` does not change the cache occupancy, `queuedBuffers_`, or `memoryType_`.
 
-UVC's imageBufferReady puts timestamp into the request's SensorTimestamp and completes the request without checking status. If bufferReady sent by a successful streamOff for a cancelled buffer reaches this function, it reads an invalid timestamp, so the application must check the buffer's status separately from request completion.
+UVC's imageBufferReady puts timestamp into the request's SensorTimestamp and completes the request without checking status.
+
+If bufferReady sent by a successful streamOff for a cancelled buffer reaches this function, it reads an invalid timestamp, so the application must check the buffer's status separately from request completion.
 
 ## Buffer and queue state by streamOff result
 

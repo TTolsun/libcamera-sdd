@@ -45,50 +45,52 @@
 
 검토용 문서
 
-이 문서는 libcamera 공개 예제를 대상으로, 카메라가 발견되고 설정되어 프레임이 돌아오기까지의 동작과 그 사이에서 확인할 지점을 설명합니다. 고객사 개발자는 구현하려는 기능에서 출발해 제품의 기본 제공 범위와 맡을 부분을 찾으시고, 신입 개발자는 한 프레임의 흐름을 따라가며 책임을 나눈 이유를 익혀 주십시오.
+이 문서는 libcamera 공개 예제를 대상으로, 카메라가 발견되고 설정되어 프레임이 돌아오기까지의 동작과 그 사이에서 확인할 지점을 설명합니다.
 
 <details open>
 <summary>이 문서의 용어: libcamera, 센서, 커널, Pipeline Handler 외 31개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **CPU**: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치입니다. 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 플랫폼에서만 IPA가 필요합니다.
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **HAL**: Android Framework와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 객체입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 Plane의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **FrameBufferAllocator**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
-- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
 - **CSI**: CSI는 카메라 센서의 영상 신호를 수신 장치로 전달하는 카메라 직렬 인터페이스입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **RK3399**: Rockchip이 만든 프로세서 칩의 모델명으로, 연산 장치와 영상 관련 기능을 하나의 칩에 담고 있습니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **DMA-BUF**: 장치와 프로세스가 파일 Descriptor를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **DMA-BUF**: 장치와 프로세스가 파일 디스크립터를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 앱을 실행하는 스크립트입니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
-- **SDD**: Software의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
+- **SDD**: 소프트웨어의 구조, 구성 요소 사이의 관계, 동작 방식과 설계 이유를 정리한 설계 문서입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
+
+고객사 개발자는 구현하려는 기능에서 출발해 제품의 기본 제공 범위와 맡을 부분을 찾으시고, 신입 개발자는 한 프레임의 흐름을 따라가며 책임을 나눈 이유를 익혀 주십시오.
 
 ## Hardware 추상화와 지원 조건
 
@@ -115,18 +117,18 @@ libcamera를 쓰는 앱은 다음과 같은 기능을 사용할 수 있습니다
 
 - 시스템에 있는 카메라를 확인합니다. 커널 장치가 지원하면 카메라가 연결되거나 분리될 때 알림도 받습니다.
 - 카메라 한 대는 한 번에 한 프로세스만 사용할 수 있습니다. 프로세스는 실행 중인 프로그램을 뜻합니다.
-- 카메라 한 대에서 시스템이 허용하는 범위 안의 여러 영상 출력을 동시에 받습니다. 이 출력 하나를 Stream이라고 합니다.
-- 영상 한 장마다 촬영 설정값을 지정합니다. 설정값을 얼마나 적용할 수 있는지는 하드웨어와 그 아래 Software의 능력에 따라 다릅니다.
+- 카메라 한 대에서 시스템이 허용하는 범위 안의 여러 영상 출력을 동시에 받습니다. 이 출력 하나를 스트림이라고 합니다.
+- 영상 한 장마다 촬영 설정값을 지정합니다. 설정값을 얼마나 적용할 수 있는지는 하드웨어와 그 아래 소프트웨어의 능력에 따라 다릅니다.
 - 카메라가 어떤 기능을 지원하는지 조회합니다.
 - 자동 노출, 자동 화이트 밸런스, 자동 초점을 뜻하는 `3A`의 각 기능은 플랫폼과 카메라에 따라 지원 여부가 다릅니다.
 
 libcamera를 직접 호출하지 않고 다른 계층을 통해 사용하는 경로도 있습니다.
 
-- `GStreamer`: 영상을 받고 전송하는 등의 처리를 연결해 구성하는 Framework입니다. 이 Framework에서 libcamera를 사용할 수 있습니다.
+- `GStreamer`: 영상을 받고 전송하는 등의 처리를 연결해 구성하는 프레임워크입니다. 이 프레임워크에서 libcamera를 사용할 수 있습니다.
 - `V4L2` 호환 계층: Linux의 영상 장치용 커널 인터페이스인 `V4L2`를 쓰던 기존 앱이 libcamera를 사용할 수 있게 합니다.
 - `Android Camera HAL`: Android의 시스템 코드와 카메라 구현 사이를 잇는 계층에서 사용합니다.
 
-위의 내용은 프로젝트가 밝힌 의도와 범위입니다. 가능한 Stream 조합과 설정 항목은 장치마다 확인해야 합니다.
+위의 내용은 프로젝트가 밝힌 의도와 범위입니다. 가능한 스트림 조합과 설정 항목은 장치마다 확인해야 합니다.
 
 ## 카메라 관리·장치 처리·영상 Algorithm의 분담
 
@@ -175,7 +177,15 @@ flowchart TB
   v2 -->|"하위 장치 제어"| v13
 ```
 
-C++ 앱은 공개 C++ 인터페이스에서 시작합니다. Python 앱은 선택적으로 제공되는 Python 바인딩의 CameraManager를 확인합니다. 기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 라이브러리를 설치해야 합니다. 그리고 대상 프로세스를 실행할 때 LD_PRELOAD로 이 라이브러리를 불러옵니다. 호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원합니다. 따라서 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. GStreamer 앱은 Capture 요소를, Android 카메라 Framework는 하드웨어 추상화 계층인 Android HAL을 거칩니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조하고 처음 일치하는 항목을 선택합니다. 따라서 여러 카메라가 Node를 공유한다면 Mapping에 주의해야 합니다. libcamera는 사용자 공간에서 커널의 Media Controller, V4L2 Video Device, V4L2 subdev 인터페이스를 통해 장치를 제어합니다.
+C++ 앱이라면 공개 C++ 인터페이스에서 시작하고, Python 앱이라면 선택적 Python 바인딩의 CameraManager를 확인합니다.
+
+기존 Video4Linux2 영상 앱에서 V4L2 호환층을 사용하려면 호환 공유 라이브러리를 설치하고 대상 프로세스를 실행할 때 LD_PRELOAD로 불러와야 합니다.
+
+호환층은 화상회의용 UVC 카메라 수준의 기능을 목표로 가능한 범위에서 지원하므로 모든 V4L2 기능이나 앱의 동작을 보장하지는 않습니다. 호환층은 장치 번호와 Camera의 SystemDevices 속성을 대조해 첫 일치를 선택하므로 노드를 여러 카메라가 공유할 때 매핑에 주의해야 합니다.
+
+GStreamer 앱은 캡처 요소를, Android 카메라 프레임워크는 하드웨어 추상화 계층인 Android HAL을 거칩니다.
+
+libcamera 아래에서는 사용자 공간과 커널의 경계를 넘어 Media Controller, V4L2 영상 장치, V4L2 subdev 인터페이스로 장치를 제어합니다.
 
 ### <a id="d1-fig-architecture"></a>공개 API와 장치별 처리의 책임
 
@@ -211,13 +221,13 @@ flowchart TB
 
 공통 코어는 장치별 PipelineHandler에 처리를 맡기고, 지원 클래스는 커널 인터페이스와 버퍼 관리 같은 공통 작업을 돕습니다. CameraManager는 별도 스레드에서 초기화와 이벤트를 처리하며, 호스트가 제어하는 영상 처리 장치가 필요한 경우 영상 처리 알고리즘을 구현하는 IPA를 연동합니다.
 
-IPAManager::createIPA는 강제 격리가 설정되지 않고 모듈 서명이 유효하면 같은 프로세스의 스레드 방식을 선택합니다. 강제 격리, 공개키 부재 또는 서명 검증 실패 시에는 프로세스 간 통신인 IPC가 필요한 별도 프로세스 격리 방식을 선택합니다. Proxy를 불러오지 못하면 IPA 생성은 실패합니다.
+IPAManager::createIPA는 강제 격리가 설정되지 않고 모듈 서명이 유효하면 같은 프로세스의 스레드 방식을 선택합니다. 강제 격리, 공개키 부재 또는 서명 검증 실패 시에는 프로세스 간 통신인 IPC가 필요한 별도 프로세스 격리 방식을 선택합니다. 프록시를 불러오지 못하면 IPA 생성은 실패합니다.
 
 먼저 카메라 목록을 관리하는 CameraManager::start와 CameraManager::cameras를 확인합니다. 이어서 개별 카메라를 나타내는 Camera의 설정과 Request 제출을 확인합니다.
 
 ### <a id="d1-fig-objects"></a>설정과 Request Object의 참조와 수명
 
-Request를 만들었는데 어떤 버퍼를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 Stream, Request는 서로 무엇을 참조할까요?
+Request를 만들었는데 어떤 버퍼를 언제까지 유지해야 할지 헷갈릴 수 있습니다. 설정과 스트림, Request는 서로 무엇을 참조할까요?
 
 ```mermaid
 flowchart TB
@@ -246,9 +256,15 @@ flowchart TB
   v8 -->|"Request 결과 정보"| v11
 ```
 
-CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 Stream을 확인합니다. Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 Stream에 최대 한 개의 FrameBuffer 참조를 연결하므로 Request 완료까지 버퍼를 유지해야 합니다.
+CameraManager::cameras로 얻은 Camera에서 Camera::generateConfiguration을 호출하고, CameraConfiguration에 담긴 StreamConfiguration을 검증한 뒤 적용된 스트림을 확인합니다.
 
-FrameBufferAllocator는 선택 사항입니다. 이 할당자가 할당한 버퍼는 해당 Stream을 free하거나 할당자를 파괴하면 무효가 됩니다. Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, Request의 Controls와 메타데이터는 Request별 값이며 FrameBuffer의 FrameMetadata는 버퍼 완료부터 재사용 또는 삭제 전까지 유효합니다. CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
+Camera::createRequest가 반환한 Request는 호출자가 소유하며, Request::addBuffer는 각 스트림에 최대 한 개의 FrameBuffer 참조를 연결하므로 Request 완료까지 버퍼를 유지해야 합니다.
+
+FrameBufferAllocator는 선택 사항입니다. 이 할당자가 할당한 버퍼는 해당 스트림을 free하거나 할당자를 파괴하면 무효가 됩니다.
+
+Camera의 지원 Controls와 Properties는 카메라 수명 동안 일정하고, Request의 Controls와 메타데이터는 Request별 값이며 FrameBuffer의 FrameMetadata는 버퍼 완료부터 재사용 또는 삭제 전까지 유효합니다.
+
+CameraManager를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
 
 ### <a id="d1-fig-discovery"></a>카메라 발견부터 촬영 시작까지
 
@@ -280,17 +296,27 @@ flowchart TB
   v10 -->|"시작 실패 반환"| v11
 ```
 
-CameraManager::start는 장치를 열거하고 PipelineHandler는 장치를 매칭해 등록합니다. Camera::acquire는 카메라를 독점 획득합니다. 다른 사용자가 이미 획득했거나 같은 Handler의 카메라가 다른 libcamera Instance에서 사용 중이면 획득이 실패할 수 있으므로, 목록에 보이는 것만으로 사용권이 보장되지는 않습니다. 선호 Handler 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다.
+CameraManager::start는 장치를 열거하고 PipelineHandler는 장치를 매칭해 등록합니다.
 
-Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 결과를 확인합니다. Valid는 변경 없이 유효함을, Adjusted는 조정 후 유효함을, Invalid는 조정할 수 없음을 뜻합니다. Adjusted일 때는 값이 바뀌거나 Stream이 제거될 수 있으므로 앱의 요구에 맞는지 확인합니다.
+Camera::acquire는 카메라를 독점 획득합니다. 다른 사용자가 이미 획득했거나 같은 Handler의 카메라가 다른 libcamera Instance에서 사용 중이면 획득이 실패할 수 있으므로, 목록에 보이는 것만으로 사용권이 보장되지는 않습니다.
 
-이어서 Camera::configure, 버퍼 준비, Camera::start의 반환값을 차례로 확인합니다. Camera::configure는 완전히 유효한 설정만 받으며, 검증을 통과한 설정도 적용 단계에서 실패할 수 있습니다. 예를 들어 USB 영상 장치 규격인 UVC의 검증은 Stream을 하나로 제한하고 필요하면 장치를 잠시 열어 Format을 시험하므로, 발견이나 후보 생성만으로 설정 성공을 보장하지 않습니다.
+선호 Handler 목록이 존재하면 그 목록만 순서대로 시도하므로 빈 목록이나 알 수 없는 이름도 발견 결과에 영향을 줍니다.
 
-Request 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 Control 맵, 버퍼와 Active Stream을 검사합니다.
+Camera::generateConfiguration으로 후보를 만든 뒤 CameraConfiguration::validate가 반환한 결과를 확인합니다.
+
+Valid는 변경 없이 유효함을, Adjusted는 조정 후 유효함을, Invalid는 조정할 수 없음을 뜻합니다. Adjusted일 때는 값이 바뀌거나 스트림이 제거될 수 있으므로 앱의 요구에 맞는지 확인합니다.
+
+이어서 Camera::configure, 버퍼 준비, Camera::start의 반환값을 차례로 확인합니다.
+
+Camera::configure는 완전히 유효한 설정만 받으며, 검증을 통과한 설정도 적용 단계에서 실패할 수 있습니다. 예를 들어 USB 영상 장치 규격인 UVC의 검증은 스트림을 하나로 제한하고 필요하면 장치를 잠시 열어 포맷을 시험하므로, 발견이나 후보 생성만으로 설정 성공을 보장하지 않습니다.
+
+Request 제출 시에는 Camera::queueRequest가 생성 카메라, 대기 상태, 원래 제어 맵, 버퍼와 활성 스트림을 검사합니다.
 
 ### <a id="d1-fig-frame"></a>UVC의 한 Frame Request와 완료
 
-UVC(USB Video 클래스)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 Stream에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다. 첫 프레임이 오지 않을 때는 Request 접수, 장치 제출, 버퍼 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.
+UVC(USB Video 클래스)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 여기서는 실행 중인 UVC 카메라의 단일 스트림에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다.
+
+첫 프레임이 오지 않을 때는 Request 접수, 장치 제출, 버퍼 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.
 
 ```mermaid
 flowchart TB
@@ -311,11 +337,19 @@ flowchart TB
   v3 -->|"완료 Signal 전달"| v1
 ```
 
-queueRequest가 0을 반환했다는 것은 비동기 처리로 넘겼다는 뜻입니다. 장치에 제출했거나 Capture에 성공했다는 뜻은 아닙니다. 버퍼 완료 신호인 bufferCompleted와 Request 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
+queueRequest가 0을 반환했다는 것은 비동기 처리로 넘겼다는 뜻입니다. 장치에 제출했거나 캡처에 성공했다는 뜻은 아닙니다.
 
-통지가 없으면 먼저 Request가 준비되고 버퍼가 제출되었는지 확인합니다. 다음으로 V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지, 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다. 완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.
+버퍼 완료 신호인 bufferCompleted와 Request 완료 신호인 requestCompleted는 서로 다르며, 앱은 통지를 받아도 Request의 상태와 FrameBuffer의 메타데이터 상태에서 취소나 오류 여부를 확인해야 합니다.
 
-Fence는 버퍼를 사용해도 되는 시점을 알리는 동기화 신호입니다. PipelineHandler::doQueueRequests는 큐 선두 Request의 준비가 끝나지 않으면 뒤의 준비된 Request도 기다리게 합니다. 기다림 자체가 취소를 뜻하지는 않지만, Fence가 정상적으로 신호되지 않아 준비에 실패하거나 Timeout이 발생하면 해당 Request는 취소됩니다. 준비 실패로 FrameBuffer에 Fence가 남았다면 FrameBuffer::releaseFence로 회수하고 적절히 처리한 뒤 버퍼를 다시 사용해야 합니다. 취소된 Request도 완료 통지를 받으므로 상태를 확인합니다. Request::reuse의 ReuseBuffers는 기존 버퍼 연결을 유지하지만 Fence는 재사용하지 않으므로 Fence를 사용하는 경우에는 이 옵션을 사용하지 말고 필요한 버퍼와 Fence를 다시 추가합니다.
+통지가 없으면 Request 준비와 버퍼 제출을 확인한 다음, V4L2VideoDevice가 처리된 버퍼를 dequeue로 돌려받았는지 확인합니다. 이어서 V4L2VideoDevice가 그 버퍼를 bufferReady 신호로 UVC의 Pipeline Handler에 중계했는지 확인합니다.
+
+완료한 Request를 다시 제출하려면 Pending 상태와 사용할 버퍼를 다시 갖추어야 합니다.
+
+Fence는 버퍼를 사용해도 되는 시점을 알리는 동기화 신호입니다. PipelineHandler::doQueueRequests는 큐 선두 Request의 준비가 끝나지 않으면 뒤의 준비된 Request도 기다리게 합니다. 기다림 자체가 취소를 뜻하지는 않지만, Fence가 정상적으로 신호되지 않아 준비에 실패하거나 시간 초과가 발생하면 해당 Request는 취소됩니다.
+
+준비 실패로 FrameBuffer에 Fence가 남았다면 FrameBuffer::releaseFence로 회수하고 적절히 처리한 뒤 버퍼를 다시 사용해야 합니다. 취소된 Request도 완료 통지를 받으므로 상태를 확인합니다.
+
+Request::reuse의 ReuseBuffers는 기존 버퍼 연결을 유지하지만 Fence는 재사용하지 않으므로 Fence를 사용하는 경우에는 이 옵션을 사용하지 말고 필요한 버퍼와 Fence를 다시 추가합니다.
 
 ### RkISP1 비RAW 영상의 제어 되먹임
 
@@ -347,13 +381,19 @@ flowchart TB
   v10 -->|"Request 결과에 병합"| v7
 ```
 
-비RAW 경로에서는 통계 버퍼의 bufferReady 신호가 PipelineHandlerRkISP1::statBufferReady에 연결됩니다. 이 함수는 통계 버퍼와 센서 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다. IPARkISP1::processStats는 활성 알고리즘을 실행한 뒤 setSensorControls와 metadataReady 신호로 센서 제어와 메타데이터를 전달합니다.
+비RAW 경로에서는 통계 버퍼의 bufferReady 신호가 PipelineHandlerRkISP1::statBufferReady에 연결됩니다. 이 함수는 통계 버퍼와 센서 제어 이력을 IPA의 IPARkISP1::processStats에 전달합니다.
 
-DelayedControls는 센서별 지연과 프레임 시작을 고려해 제어를 적용합니다. Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비RAW 매개변수 회수가 필요합니다. 다만 IPARkISP1::setControls에는 프레임 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 프레임을 단정할 수 없습니다.
+IPARkISP1::processStats는 활성 알고리즘을 실행한 뒤 setSensorControls와 metadataReady 신호로 센서 제어와 메타데이터를 전달합니다.
+
+DelayedControls는 센서별 지연과 프레임 시작을 고려해 제어를 적용합니다. 다만 IPARkISP1::setControls에는 프레임 번호가 부정확할 수 있다는 미완료 사항이 있으므로 정확한 적용 프레임을 단정할 수 없습니다.
+
+Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비RAW 매개변수 회수가 필요합니다.
 
 통계 버퍼가 취소되면 메타데이터 처리를 끝낸 것으로 표시합니다. RAW 경로에서는 영상 버퍼가 취소되지 않았을 때만 통계 버퍼 없이 센서 제어 이력을 processStats에 전달합니다. 영상 버퍼가 취소되면 메타데이터 처리를 완료한 것으로 표시합니다.
 
-PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다. 지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다.
+PipelineHandlerRkISP1::initLinks에서 센서부터 영상 처리 장치인 ISP까지의 경로와 연결된 CSI 수신부가 있는지 확인합니다.
+
+지원 기능 표는 RK3399와 RK3288에서 자동 이득 제어 통계와 자동 화이트밸런스가 지원된다고 표시하지만, 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다.
 
 아래 표에서 살펴볼 구성 요소에 맞는 장을 찾을 수 있습니다.
 
@@ -411,7 +451,9 @@ cam -l
 
 ## 구현할 기능에서 출발하는 경로
 
-고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다. 장치를 연결한다면 Pipeline Handler와 센서 항목을, 영상 출력과 메모리를 맞춘다면 Stream 설정과 외부 버퍼 항목을, 제품 플랫폼에 붙인다면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
+고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다.
+
+장치를 연결한다면 Pipeline Handler와 센서 항목을, 영상 출력과 메모리를 맞춘다면 스트림 설정과 외부 버퍼 항목을, 제품 플랫폼에 붙인다면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
 
 - [제품 구조와 첫 Frame](#doc-3) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
 - [새 보드와 Handler](#doc-4) — 기존 Pipeline Handler를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
@@ -424,15 +466,17 @@ cam -l
 
 ## 한 Frame의 흐름을 따라가는 경로
 
-처음 합류하셨다면 한 프레임을 따라가 보시기를 권합니다. 카메라 발견과 첫 프레임에서 출발해 Stream 후보와 경로 배정을 살피고, 버퍼 할당과 등록을 거쳐 Request 제출과 완료까지 이어서 읽으시면 전체 흐름이 잡힙니다. 나머지 장은 이 흐름에서 궁금한 지점이 생기거나 중지와 오류를 다루게 될 때 찾아 읽으시면 됩니다.
+처음 합류하셨다면 한 프레임을 따라가 보시기를 권합니다. 카메라 발견과 첫 프레임에서 출발해 스트림 후보와 경로 배정을 살피고, 버퍼 할당과 등록을 거쳐 Request 제출과 완료까지 이어서 읽으시면 전체 흐름이 잡힙니다.
+
+나머지 장은 이 흐름에서 궁금한 지점이 생기거나 중지와 오류를 다루게 될 때 찾아 읽으시면 됩니다.
 
 [카메라 발견](#doc-11) → [Stream 후보와 경로](#doc-14) → [Buffer 할당과 등록](#doc-17) → [Request 제출과 완료](#doc-19)
 
-- [카메라 발견](#doc-11) — manager 시작에서 카메라 등록과 목록 조회까지의 흐름을 따라갑니다.
+- [카메라 발견](#doc-11) — 카메라 관리자 시작에서 카메라 등록과 목록 조회까지의 흐름을 따라갑니다.
 - [Handler 선택](#doc-12) — match()의 반환값에 따라 Handler 생성이 반복되거나 끝나는 이유를 이해합니다.
 - [연결 알림과 사용권](#doc-13) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
 - [Stream 후보와 경로](#doc-14) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
-- [Sensor Mode](#doc-15) — 센서 Format을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
+- [Sensor Mode](#doc-15) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
 - [Media Link와 Format](#doc-16) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
 - [Buffer 할당과 등록](#doc-17) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
 - [Fence 대기와 회수](#doc-18) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
@@ -443,7 +487,7 @@ cam -l
 
 ## 기준 버전과 확인 한계
 
-이 문서는 공개 libcamera v0.8.0, 커밋 `9b18b442`를 기준으로 설명합니다. AI가 생성한 비공식 SDD입니다. SDD는 Software의 구조와 동작을 정리한 설계 문서입니다. 실제 장치의 지원 여부와 동작은 적용할 제품에서 확인해야 합니다.
+이 문서는 공개 libcamera v0.8.0, 커밋 `9b18b442`를 기준으로 설명합니다. AI가 생성한 비공식 SDD입니다. SDD는 소프트웨어의 구조와 동작을 정리한 설계 문서입니다. 실제 장치의 지원 여부와 동작은 적용할 제품에서 확인해야 합니다.
 
 <a id="doc-2"></a>
 
@@ -853,25 +897,25 @@ For Vendors
 
 검토용 문서
 
-libcamera는 앱이 카메라를 찾고, 사용권을 얻고, Stream을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, 센서별 게인 변환과 화질 튜닝은 CameraSensorHelper와 Tuning 파일이 뒷받침합니다. 따라서 새 보드에서는 모든 것을 새로 만들기보다 기존 Handler와 센서 지원이 대상 장치를 맡을 수 있는지 먼저 확인하고, 부족한 부분을 확장하시면 됩니다.
+libcamera는 앱이 카메라를 찾고, 사용권을 얻고, 스트림을 설정하고, Request를 제출해 영상을 받는 공통 흐름을 제공합니다. 장치 종류마다 다른 처리는 Pipeline Handler가 맡고, 센서별 게인 변환과 화질 튜닝은 CameraSensorHelper와 튜닝 파일이 뒷받침합니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, Stream, Request, CameraSensorHelper 외 21개</summary>
+<summary>이 문서의 용어: libcamera, 스트림, Request, CameraSensorHelper 외 21개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **CameraSensorHelper**: 센서별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 앱을 실행하는 스크립트입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Plane**: 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **플레인**: 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 포맷은 플레인이 여러 개입니다.
 - **Dedicated Handler**: 특정 하드웨어 플랫폼을 위해 따로 만든 Pipeline Handler입니다. 공식 문서의 지원 목록에 대상 플랫폼과 함께 적혀 있습니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
 - **Generic Handler**: 특정 플랫폼 하나가 아니라 USB 카메라처럼 같은 방식으로 다룰 수 있는 여러 장치를 맡는 Pipeline Handler입니다.
@@ -880,13 +924,15 @@ libcamera는 앱이 카메라를 찾고, 사용권을 얻고, Stream을 설정�
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **NXP**: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
 - **RK3399**: Rockchip이 만든 프로세서 칩의 모델명으로, 연산 장치와 영상 관련 기능을 하나의 칩에 담고 있습니다.
-- **Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
+- **종료 코드**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
+
+따라서 새 보드에서는 모든 것을 새로 만들기보다 기존 Handler와 센서 지원이 대상 장치를 맡을 수 있는지 먼저 확인하고, 부족한 부분을 확장하시면 됩니다.
 
 libcamera는 CameraManager로 카메라 목록을 관리하고 장치 종류별 처리를 Pipeline Handler에 맡깁니다. 고객사는 대상 장치의 커널 드라이버, 빌드에 포함된 Handler, pipelines_match_list 설정, 장치 접근 권한을 먼저 확인해 주십시오.
 
@@ -908,7 +954,7 @@ libcamera는 CameraManager로 카메라 목록을 관리하고 장치 종류별 
 
 ## cam·카메라 관리자·Handler의 역할 관계
 
-libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source 라이브러리이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 하드웨어는 운영체제의 중심인 커널에서 장치별 드라이버를 통해 다룹니다.
+libcamera는 Linux와 Android 등에서 카메라를 다루는 오픈 소스 라이브러리이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 하드웨어는 운영체제의 중심인 커널에서 장치별 드라이버를 통해 다룹니다.
 
 libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고 부릅니다. Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 match라고 합니다.
 
@@ -931,9 +977,9 @@ flowchart TB
 
 여기에서는 첫 성공에 도달했는지 판단합니다. 첫 성공은 **목록에 카메라가 1개 이상 보이고, 획득에 성공하고, 프레임 1개가 완료되는 것**입니다. 앞 단계의 성공이 다음 단계의 성공을 보장하지 않으므로 세 단계는 따로 기록해야 합니다.
 
-획득 뒤에는 세션 구성이 이어집니다. 세션 구성은 고른 카메라에서 영상을 받기 위한 설정을 준비하는 일입니다. 이때 만드는 기본 설정은 Stream에 대한 것입니다. Stream은 카메라가 영상을 내보내는 출력 하나입니다. Capture는 카메라에서 영상을 받아 오는 일입니다.
+획득 뒤에는 세션 구성이 이어집니다. 세션 구성은 고른 카메라에서 영상을 받기 위한 설정을 준비하는 일입니다. 이때 만드는 기본 설정은 스트림에 대한 것입니다. 스트림은 카메라가 영상을 내보내는 출력 하나입니다. 캡처는 카메라에서 영상을 받아 오는 일입니다.
 
-아래 표의 열은 차례로 단계, 실행할 명령, 성공의 신호입니다. 명령의 `-c 1`은 1번 카메라를 고른다는 뜻이고, `--capture=1`은 프레임 1개를 Capture한다는 뜻입니다.
+아래 표의 열은 차례로 단계, 실행할 명령, 성공의 신호입니다. 명령의 `-c 1`은 1번 카메라를 고른다는 뜻이고, `--capture=1`은 프레임 1개를 캡처한다는 뜻입니다.
 
 | 단계 | 확인 방법 | 성공의 신호 |
 | --- | --- | --- |
@@ -941,7 +987,7 @@ flowchart TB
 | 2. 획득 | `cam -c 1` | 획득 성공 |
 | 3. 프레임 | `cam -c 1 --capture=1` | 프레임 1개의 완료 줄 |
 
-목록이 비어 있으면 Capture 단계로 넘어가지 않습니다.
+목록이 비어 있으면 캡처 단계로 넘어가지 않습니다.
 
 ### 획득 성공과 설정 실패의 구별 문구
 
@@ -975,7 +1021,7 @@ flowchart TB
 
 ### Capture Frame의 완료 줄
 
-Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 메모리인 버퍼와 설정 값을 넣습니다.
+캡처에서는 Request라는 작업 단위를 카메라에 넣습니다. Request에는 영상을 담을 메모리인 버퍼와 설정 값을 넣습니다.
 
 3단계에서는 `cam -c 1 --capture=1`을 실행하고 완료 줄이 나오는지 확인합니다. 완료 줄은 다음 형태입니다.
 
@@ -983,11 +1029,11 @@ Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Reque
 <seconds>.<6-digit microseconds> (<fps> fps) cam0-stream0 seq: <6-digit number> bytesused: <byte count>
 ```
 
-`bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나를 Plane이라고 합니다. Plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
+`bytesused:` 뒤에는 바이트 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나를 플레인이라고 합니다. 플레인이 여러 개이면 바이트 수를 `/`로 구분합니다.
 
-`cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 프레임 완료로 세지 않습니다.
+`cam0: Capture 1 frames`는 캡처를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 프레임 완료로 세지 않습니다.
 
-세션 구성에 성공해도 Capture를 시작하지 못할 수 있습니다. Capture를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
+세션 구성에 성공해도 캡처를 시작하지 못할 수 있습니다. 캡처를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
 
 ### 완료 줄과 실패 Message의 증명 한계
 
@@ -1036,7 +1082,7 @@ Available cameras:
 
 위 예시는 로그 줄을 제외한 목록 부분입니다. 로그는 프로그램이 동작 상황을 남기는 기록입니다.
 
-이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. Exit Code가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
+이 결과는 카메라 관리자가 시작되었고 조회 시점의 목록이 비어 있었다는 뜻입니다. 종료 코드가 0이어도 카메라를 찾았다는 뜻은 아니며, 장치 연결과 지원 여부 또는 빈 목록의 원인은 추가로 확인해야 합니다.
 
 아래 그림의 `CamApp`은 `cam` 프로그램의 실행을 맡는 부분입니다. 호출 스레드는 시작과 조회를 요청하는 실행 흐름입니다. `start()`는 카메라 관리자를 시작하는 함수입니다.
 
@@ -1076,22 +1122,22 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 | 관찰한 내용 | 다음 행동 |
 | --- | --- |
 | `Failed to start camera manager`가 출력됩니다. | 시작 단계의 오류 문구를 보존하고 장치 탐색 환경을 확인합니다. |
-| 목록이 비어 있습니다. | Capture 단계로 넘어가지 않습니다. 장치와 드라이버, Handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
+| 목록이 비어 있습니다. | 캡처 단계로 넘어가지 않습니다. 장치와 드라이버, Handler 포함 여부와 설정, 접근 권한, 매칭 로그를 차례로 확인합니다. |
 | `Camera 1 not found`가 출력됩니다. | 획득 문제로 보지 말고 목록부터 해결합니다. |
 | `Failed to acquire camera …`가 출력됩니다. | 전체 출력에서 앞뒤의 원인 메시지를 함께 전달합니다. 다른 프로세스가 점유했다고 단정하지 않습니다. |
 | `Failed to get default stream configuration`이 출력됩니다. | 획득 호출은 성공했고 기본 설정 생성에서 실패했습니다. 2단계는 "획득 성공, 설정 실패"로 나누어 기록합니다. |
 | `Failed to update configuration`이나 `Camera configuration invalid`처럼 다른 설정 오류가 출력됩니다. | 획득 이후의 세션 구성 실패로 기록하고, 사용한 옵션과 오류 문구를 보존합니다. |
 | `Using camera … as cam0`가 출력됩니다. | 획득과 세션 구성에 성공한 것입니다. 프레임 완료를 별도로 확인합니다. 목록에 카메라가 있으면 `cam -c 1 --capture=1`을 실행합니다. |
-| `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, Capture 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
+| `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, 캡처 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
 | `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 메시지를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 메시지를 포함한 전체 출력을 보존합니다. |
-| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "프레임 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
+| `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "프레임 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 종료 코드 0은 성공으로 보지 않습니다. |
 | `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | 프레임 1개가 완료된 것으로 기록합니다. 취소된 Request는 프레임 완료로 세지 않습니다. |
 
 지원을 문의할 때에는 다음 자료를 함께 전달합니다.
 
 - 실행한 명령
 - 전체 출력
-- Exit Code
+- 종료 코드
 - 장치 모델
 - 빌드에 포함한 Handler
 
@@ -1108,31 +1154,31 @@ For Vendors
 공급받은 Handler를 빌드에 넣었는데 로그에 시도한 흔적이 보이지 않을 수 있습니다. 시도 기록은 디버그 로그이므로 먼저 로그 수준을 확인하고, 디버그 로그를 켜도 흔적이 없다면 매칭 코드를 고치기 전에 선호 목록이 그 Handler를 제외하고 있지 않은지 확인해야 합니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, Inheritance, match, DEBUG 외 20개</summary>
+<summary>이 문서의 용어: libcamera, 상속, match, DEBUG 외 20개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **Inheritance**: 이미 있는 클래스의 기능을 물려받아 새 클래스를 만드는 C++의 방법입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **상속**: 이미 있는 클래스의 기능을 물려받아 새 클래스를 만드는 C++의 방법입니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **환경 변수**: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
-- **Exit Code**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **종료 코드**: 프로그램이 끝나면서 돌려주는 숫자입니다. 보통 0은 오류 없이 끝났다는 뜻입니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **Secure Execution 환경**: 실행 파일을 실행한 사용자보다 높은 권한으로 동작할 때처럼 Linux가 보안을 위해 일부 기능을 제한하는 상태입니다. 이때 libcamera는 일부 환경 변수를 읽지 않을 수 있습니다. Android처럼 이 상태를 검사하지 않는 환경에서는 평소처럼 읽습니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **Pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 Sink Pad이고 나가는 쪽이 Source Pad입니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
+- **Active Route**: 한 subdev 내부에서 Sink 쪽 스트림과 Source 쪽 스트림이 현재 이어지도록 설정된 Route입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
-- **Formatter**: 센서에서 영상 입력 장치로 가는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
-- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing 인터페이스입니다.
-- **Color Space**: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
+- **포매터**: 센서에서 영상 입력 장치로 가는 경로 중간에서 픽셀 데이터의 포맷을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
+- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 Image Sensing 인터페이스입니다.
+- **색 공간**: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
-- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 Pixel의 색을 나타내는 방식입니다.
-- **Crossbar**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
+- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 픽셀의 색을 나타내는 방식입니다.
+- **크로스바**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
 - **Competing Link**: 사용할 경로의 장치에 이어져 있지만 그 경로에는 쓰지 않는 다른 Media Link입니다. 어떤 장치는 여러 Media Link를 함께 켤 수 없어서 이런 Media Link를 먼저 꺼야 합니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
@@ -1141,7 +1187,9 @@ For Vendors
 
 기존 Handler가 대상 장치를 맡을 수 있다면 LIBCAMERA_PIPELINES_MATCH_LIST나 설정 파일의 pipelines_match_list로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 Handler는 시도하지 않습니다.
 
-맡을 Handler가 없다면 libcamera의 PipelineHandler를 Inheritance를 적용한 클래스에서 match()를 구현하고 REGISTER_PIPELINE_HANDLER로 등록합니다. match()는 필요한 Media Device를 찾아 점유하고 카메라 구성에 성공하면 true를, 더 맡을 대상이 없거나 구성하지 못하면 false를 반환해야 합니다. true이면 새 Handler 객체로 다시 시도합니다.
+맡을 Handler가 없다면 libcamera의 PipelineHandler를 상속을 적용한 클래스에서 match()를 구현하고 REGISTER_PIPELINE_HANDLER로 등록합니다.
+
+match()는 필요한 미디어 장치를 찾아 점유하고 카메라 구성에 성공하면 true를, 더 맡을 대상이 없거나 구성하지 못하면 false를 반환해야 합니다. true이면 새 Handler 객체로 다시 시도합니다.
 
 첫 확인에서는 LIBCAMERA_LOG_LEVELS=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
 
@@ -1153,7 +1201,7 @@ For Vendors
 
 여기에서는 공급사 Handler가 시도 대상이 될 수 있는지와 `match()`가 올바르게 반환하는지를 판단합니다.
 
-공급사 Handler는 PipelineHandler를 Inheritance하여 구현하고 REGISTER_PIPELINE_HANDLER로 이름과 함께 등록해야 시도 대상이 됩니다. 등록하면 해당 Handler를 만드는 Factory가 목록에 들어갑니다.
+공급사 Handler는 PipelineHandler를 상속하여 구현하고 REGISTER_PIPELINE_HANDLER로 이름과 함께 등록해야 시도 대상이 됩니다. 등록하면 해당 Handler를 만드는 Factory가 목록에 들어갑니다.
 
 ### 빌드 포함·등록 이름·카메라 ID 점검
 
@@ -1184,7 +1232,7 @@ For Vendors
 
 ### RkISP1 Handler의 실패·성공 반환 조건
 
-RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 하드웨어 버전인 하드웨어 Revision 확인 또는 Device Node 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 센서마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
+RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 하드웨어 버전인 하드웨어 Revision 확인 또는 장치 노드 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 센서마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
 
 ## 선호 목록이 정하는 시도 범위
 
@@ -1224,7 +1272,7 @@ flowchart TB
 환경 변수를 바꾸지 말고, 앱과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
 1. `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`를 실행해 어떤 방식으로 시도했는지 봅니다. `Found listed`는 목록으로 시도했다는 뜻이고, `Found registered`는 등록된 Factory 전체를 시도했다는 뜻입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.
-2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 환경 변수의 상태를 봅니다. 설정하지 않았으면 Exit Code가 1입니다. 빈 문자열이면 빈 줄이 출력되고 Exit Code가 0입니다.
+2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 환경 변수의 상태를 봅니다. 설정하지 않았으면 종료 코드가 1입니다. 빈 문자열이면 빈 줄이 출력되고 종료 코드가 0입니다.
 3. 사용자 설정 파일 `$XDG_CONFIG_HOME/libcamera/configuration.yaml`을 확인합니다. `XDG_CONFIG_HOME`은 사용자 설정 파일의 위치를 정하는 환경 변수입니다. 이 변수가 설정되어 있지 않으면 `~/.config/libcamera/configuration.yaml`을 확인합니다.
 4. 사용자 설정 파일이 없으면 시스템 설정 파일을 확인합니다. `XDG_CONFIG_HOME`이 빈 문자열이어도 사용자 설정 파일은 읽지 않습니다.
 
@@ -1276,15 +1324,15 @@ Secure Execution 환경에서는 환경 변수를 읽지 않을 수 있습니다
 
 ## Exit Code 0과 카메라 ID의 합격 기준
 
-도입 검사의 합격 기준을 정할 때는 Exit Code 0만으로 정상이라고 판정하지 마십시오. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 시도한 Handler가 서로 다르고 카메라가 하나도 없는 실행도 0으로 끝날 수 있습니다.
+도입 검사의 합격 기준을 정할 때는 종료 코드 0만으로 정상이라고 판정하지 마십시오. 보통 0은 프로그램이 오류 없이 끝났다는 뜻입니다. 그러나 시도한 Handler가 서로 다르고 카메라가 하나도 없는 실행도 0으로 끝날 수 있습니다.
 
-합격 기준에는 Exit Code와 함께 **카메라 ID 목록**까지 넣으시기를 권합니다.
+합격 기준에는 종료 코드와 함께 **카메라 ID 목록**까지 넣으시기를 권합니다.
 
 ### 선호 목록 값별 시험 명령
 
 선호 목록은 환경 변수 `LIBCAMERA_PIPELINES_MATCH_LIST`로 지정할 수 있습니다. 환경 변수는 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
 
-아래 명령의 `uvcvideo`는 USB 비디오 클래스 카메라를 맡는 Handler입니다. `vimc`는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 Handler입니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 Software입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
+아래 명령의 `uvcvideo`는 USB 비디오 클래스 카메라를 맡는 Handler입니다. `vimc`는 실제 카메라 없이 시험하는 가상 미디어 드라이버를 맡는 Handler입니다. 드라이버는 커널이 하드웨어를 움직일 때 쓰는 소프트웨어입니다. `invalid`는 등록되지 않은 이름을 시험하기 위한 값입니다.
 
 표의 왼쪽 열은 실행할 명령이고, 오른쪽 열은 기대하는 시도 범위입니다. 위에서부터 차례로 실행해 주십시오. 두 Handler는 빌드에 포함되어 있어야 시도됩니다.
 
@@ -1298,9 +1346,9 @@ Secure Execution 환경에서는 환경 변수를 읽지 않을 수 있습니다
 
 ### matched 로그 누락의 불합격 판정
 
-실행할 때마다 `Found` 로그, `matched` 로그, `Available cameras:` 아래의 목록, Exit Code를 적어 주십시오.
+실행할 때마다 `Found` 로그, `matched` 로그, `Available cameras:` 아래의 목록, 종료 코드를 적어 주십시오.
 
-`matched` 로그가 한 번도 없으면 어떤 `match()`도 성공하지 않았다고 해석합니다. 이때는 Exit Code가 0이어도 합격으로 판정하지 마십시오.
+`matched` 로그가 한 번도 없으면 어떤 `match()`도 성공하지 않았다고 해석합니다. 이때는 종료 코드가 0이어도 합격으로 판정하지 마십시오.
 
 ### 설정 파일 상태의 동반 기록
 
@@ -1314,11 +1362,11 @@ Secure Execution 환경에서는 환경 변수를 읽지 않을 수 있습니다
 
 Route는 한 장치 안에서 Sink Pad와 Source Pad를 이어 주는 설정입니다. 지금 이어지도록 설정된 Route를 Active Route라고 합니다.
 
-Format은 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 보낼 수 있습니다.
+포맷은 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 보낼 수 있습니다.
 
-libcamera는 Linux 등에서 카메라를 다루는 Open Source 라이브러리입니다. libcamera에서 장치 종류별 처리를 맡는 부분을 Pipeline Handler라고 하며, 줄여서 Handler라고 부릅니다.
+libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. libcamera에서 장치 종류별 처리를 맡는 부분을 Pipeline Handler라고 하며, 줄여서 Handler라고 부릅니다.
 
-정상이라고 판단하려면 필요한 Media Link가 켜져 있어야 합니다. 각 Pad에서 다시 읽은 Format도 요구와 맞아야 합니다. 이 값들은 정해지는 시점이 서로 다르므로 알맞은 시점에 읽어야 합니다.
+정상이라고 판단하려면 필요한 Media Link가 켜져 있어야 합니다. 각 Pad에서 다시 읽은 포맷도 요구와 맞아야 합니다. 이 값들은 정해지는 시점이 서로 다르므로 알맞은 시점에 읽어야 합니다.
 
 경로 설정이 한 번 실패한 뒤 다시 시도해도 필요한 Media Link가 꺼져 있을 수 있습니다. 그러므로 재시도 횟수를 늘리기 전에 장치의 실제 상태를 확인해야 합니다.
 
@@ -1328,11 +1376,11 @@ libcamera는 Linux 등에서 카메라를 다루는 Open Source 라이브러리�
 
 ### 후보 경로와 Media Link 활성화의 구분
 
-다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 이 예시에서는 센서가 Formatter에 연결되어 있습니다. Formatter는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다.
+다음은 설명을 위한 구성 예시이며 실제 보드가 아닙니다. 이 예시에서는 센서가 포매터에 연결되어 있습니다. 포매터는 경로 중간에서 픽셀 데이터의 포맷을 맞추는 장치입니다.
 
-`crossbar`는 여러 센서 입력을 영상 처리 통로에 연결하는 전환 장치입니다. 예시의 Formatter에는 Source Pad가 두 개 있습니다. 두 Pad는 각각 Media Link A와 Media Link B로 `crossbar`에 이어져 있습니다.
+`crossbar`는 여러 센서 입력을 영상 처리 통로에 연결하는 전환 장치입니다. 예시의 포매터에는 Source Pad가 두 개 있습니다. 두 Pad는 각각 Media Link A와 Media Link B로 `crossbar`에 이어져 있습니다.
 
-MediaPipeline이 찾은 후보 경로가 실제로 켜진 경로와 같지는 않습니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 Format을 그대로 받아들이는지는 따로 확인해야 합니다.
+MediaPipeline이 찾은 후보 경로가 실제로 켜진 경로와 같지는 않습니다. 탐색이 도달한 Sink Pad에서 A 쪽 Route만 활성이면 A만 후보가 되지만, Active Route를 얻지 못하면 모든 Source Pad가 후보가 됩니다. A Media Link를 켜더라도 장치가 요청한 포맷을 그대로 받아들이는지는 따로 확인해야 합니다.
 
 ### Formatter Active Route에 따른 Media Link 후보 선택
 
@@ -1349,15 +1397,15 @@ flowchart TB
 
 ### ISI Route, Media Link, Format의 확정 시점
 
-ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. ISI를 맡는 Handler에서는 장치 상태가 세 시점에 나누어 정해집니다.
+ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 장치입니다. ISI를 맡는 Handler에서는 장치 상태가 세 시점에 나누어 정해집니다.
 
 1. 장치를 찾는 `match` 단계에서는 경로를 기록하고, `crossbar`에 적용할 Route 목록인 Route 표를 만듭니다. 경로를 기록하는 `MediaPipeline`의 처리는 Media Link와 Route를 바꾸지 않습니다. 이 단계에서는 Route 표를 `crossbar` 장치에 쓰지 않습니다.
 2. 카메라 사용권을 얻는 것을 획득이라고 합니다. 처음 획득할 때 Route 표를 장치에 적용합니다.
-3. 카메라를 설정하는 `configure` 단계에서는 Media Link를 먼저 켭니다. 그다음 센서 Format을 설정하고 뒤의 장치들에 차례로 전달합니다.
+3. 카메라를 설정하는 `configure` 단계에서는 Media Link를 먼저 켭니다. 그다음 센서 포맷을 설정하고 뒤의 장치들에 차례로 전달합니다.
 
 Route 표 적용이 실패하면 카메라 획득도 실패합니다. 이미 획득한 카메라가 있으면 Route 표를 다시 적용하지 않습니다.
 
-따라서 `crossbar`의 Route는 획득이 성공한 뒤에 읽어 판정합니다. Media Link와 Format은 `configure`가 성공한 뒤에 읽어 판정합니다. `configure` 전에 Media Link가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
+따라서 `crossbar`의 Route는 획득이 성공한 뒤에 읽어 판정합니다. Media Link와 포맷은 `configure`가 성공한 뒤에 읽어 판정합니다. `configure` 전에 Media Link가 꺼져 있다는 사실만으로는 결함이라고 판정할 수 없습니다.
 
 ### Route와 Format의 적용 시점
 
@@ -1381,7 +1429,7 @@ flowchart TB
 
 Media Link의 상태를 나타내는 표시를 플래그라고 합니다. `MEDIA_LNK_FL_ENABLED` 플래그는 Media Link가 켜진 상태를 나타냅니다. `MEDIA_LNK_FL_IMMUTABLE` 플래그는 프로그램에서 켜짐 상태를 바꿀 수 없음을 나타냅니다.
 
-Format에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있습니다. Color Space는 색의 기준과 값의 범위 등을 정하는 정보입니다.
+포맷에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있습니다. 색 공간은 색의 기준과 값의 범위 등을 정하는 정보입니다.
 
 아래 표의 첫 열은 확인할 값이고, 둘째 열은 그 값에서 볼 내용입니다.
 
@@ -1389,15 +1437,15 @@ Format에는 데이터 표현 방식을 나타내는 값인 코드가 들어 있
 | --- | --- |
 | Route 상태 | 장치 안에서 활성으로 이어진 Sink Pad와 Source Pad |
 | Media Link 상태 | 장치 사이 Media Link의 두 플래그 |
-| 실제 Format | 각 Pad에서 다시 읽은 코드, 크기, Color Space |
+| 실제 포맷 | 각 Pad에서 다시 읽은 코드, 크기, 색 공간 |
 
-기대하는 결과는 필요한 경로가 이어져 있고 Format이 요구와 맞는 것입니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.
+기대하는 결과는 필요한 경로가 이어져 있고 포맷이 요구와 맞는 것입니다. 결과가 다르면 경로 탐색에 성공했더라도 정상으로 판정하지 않습니다.
 
 ### Format 전달에서 빠지는 Color Space 비교
 
-Format을 차례로 전달하는 공통 처리는 코드와 크기만 비교합니다. 따라서 Color Space가 달라도 통과합니다.
+포맷을 차례로 전달하는 공통 처리는 코드와 크기만 비교합니다. 따라서 색 공간이 달라도 통과합니다.
 
-요구하는 Color Space가 있다면 Pad마다 Format을 읽어 비교해야 합니다. 이때 읽는 대상은 장치에 적용 중인 Format이며, 코드에서는 `ActiveFormat`으로 가리킵니다.
+요구하는 색 공간이 있다면 Pad마다 포맷을 읽어 비교해야 합니다. 이때 읽는 대상은 장치에 적용 중인 포맷이며, 코드에서는 `ActiveFormat`으로 가리킵니다.
 
 ### Route 후보 확장과 Color Space 변환의 특수 조건
 
@@ -1410,9 +1458,9 @@ Format을 차례로 전달하는 공통 처리는 코드와 크기만 비교합�
 
 그러므로 경로 탐색에 성공했다는 사실만으로 Route가 올바르다고 판단해서는 안 됩니다.
 
-V4L2는 Linux에서 프로그램이 영상 장치를 제어할 때 사용하는 커널 인터페이스입니다. 드라이버가 Color Space로 `V4L2_COLORSPACE_DEFAULT`를 돌려주면 libcamera의 Color Space 값은 비어 있는 상태(`std::nullopt`)가 됩니다.
+V4L2는 Linux에서 프로그램이 영상 장치를 제어할 때 사용하는 커널 인터페이스입니다. 드라이버가 색 공간으로 `V4L2_COLORSPACE_DEFAULT`를 돌려주면 libcamera의 색 공간 값은 비어 있는 상태(`std::nullopt`)가 됩니다.
 
-RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcamera가 알 수 없는 코드에 기본값이 아닌 Color Space가 붙어 있으면, libcamera는 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.
+RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcamera가 알 수 없는 코드에 기본값이 아닌 색 공간이 붙어 있으면, libcamera는 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.
 
 ## 설정 실패 후 재시도 조건과 시험 범위
 
@@ -1420,7 +1468,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 ### 부분 적용된 설정과 Media Link 상태 Cache
 
-예시에서 센서 쪽 Media Link를 켠 뒤 Crossbar 쪽 Media Link 활성화에 실패하면 앞서 켠 Media Link가 남습니다. Format 전파 중 실패한 경우에도 이미 적용한 설정은 되돌리지 않으므로 실패가 원상 복구를 뜻하지 않습니다.
+예시에서 센서 쪽 Media Link를 켠 뒤 크로스바 쪽 Media Link 활성화에 실패하면 앞서 켠 Media Link가 남습니다. 포맷 전파 중 실패한 경우에도 이미 적용한 설정은 되돌리지 않으므로 실패가 원상 복구를 뜻하지 않습니다.
 
 libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 여기에서는 캐시라고 부릅니다. `flags()`는 장치를 다시 조회하지 않고 캐시의 Media Link 상태를 반환합니다.
 
@@ -1431,7 +1479,7 @@ libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 
 다음 순서로 확인하십시오.
 
 1. 실패한 단계를 로그와 반환값으로 구분합니다. 예를 들어 ISI를 맡는 Handler는 Media Link를 켜지 못하면 `Failed to set up pipe links`라는 로그를 남깁니다.
-2. `media-ctl -p`처럼 커널에 다시 조회하는 방법으로 실제 Media Link 상태를 확인합니다. Route와 활성 Format도 장치에서 다시 조회합니다.
+2. `media-ctl -p`처럼 커널에 다시 조회하는 방법으로 실제 Media Link 상태를 확인합니다. Route와 활성 포맷도 장치에서 다시 조회합니다.
 3. 조회한 Media Link 상태를 `flags()` 값과 비교합니다.
 4. 사용하는 Handler가 재시도 때 Media Link를 어떻게 다루는지 확인합니다.
 
@@ -1439,7 +1487,7 @@ libcamera는 Media Link 상태를 따로 저장해 두며, 이 저장된 값을 
 
 권장하는 점검 순서이며 코드가 자동으로 수행하는 복구 절차가 아닙니다.
 
-실패 단계와 반환값을 확인하고 Media Link와 Route 및 Format을 커널에서 다시 조회합니다. Media Link 상태를 flags() 캐시와 비교한 뒤 Handler의 Media Link 재설정 방식을 확인합니다.
+실패 단계와 반환값을 확인하고 Media Link와 Route 및 포맷을 커널에서 다시 조회합니다. Media Link 상태를 flags() 캐시와 비교한 뒤 Handler의 Media Link 재설정 방식을 확인합니다.
 
 ```mermaid
 flowchart TB
@@ -1460,11 +1508,11 @@ flowchart TB
 
 이 방식은 `disableLinks`로 변경 가능한 Media Link를 모두 꺼서 장치 상태와 캐시를 맞춘 뒤, 필요한 Media Link를 다시 켭니다.
 
-다만 `disableLinks`는 Media Device 전체에 적용됩니다. Media Device는 커널이 관련 장치와 연결을 묶어 관리하는 단위입니다. 따라서 같은 Media Device를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
+다만 `disableLinks`는 미디어 장치 전체에 적용됩니다. 미디어 장치는 커널이 관련 장치와 연결을 묶어 관리하는 단위입니다. 따라서 같은 미디어 장치를 다른 카메라가 사용 중인지 먼저 확인해야 합니다.
 
 ### 시험별 검증 범위와 미수행 항목
 
-시험마다 확인하는 범위가 다르므로, 시험 결과는 그 범위 안에서만 믿어야 합니다. 예를 들어 `color-space` 시험은 Color Space 값과 문자열 사이의 변환만 검사합니다. 이 시험은 Pad 사이에서 Format을 맞추는 과정을 검사하지 않습니다.
+시험마다 확인하는 범위가 다르므로, 시험 결과는 그 범위 안에서만 믿어야 합니다. 예를 들어 `color-space` 시험은 색 공간 값과 문자열 사이의 변환만 검사합니다. 이 시험은 Pad 사이에서 포맷을 맞추는 과정을 검사하지 않습니다.
 
 필요한 조건이 갖추어지지 않으면 시험이 검사를 수행하지 못할 수 있습니다. 이런 결과는 통과로 보지 않아야 합니다. 예를 들어 Media Link 플래그 변경을 검사하는 `media_device_link_test`가 검사를 수행하지 못하면 그 동작은 검증되지 않은 것입니다. 크기 보정을 검사하는 `test_formats`도 마찬가지입니다.
 
@@ -1472,7 +1520,7 @@ flowchart TB
 
 - 활성화 실패
 - 비활성 Route
-- Color Space만 다른 Format
+- 색 공간만 다른 포맷
 
 ### Handler별 잔여 상태와 Object 상태의 한계
 
@@ -1488,43 +1536,47 @@ For Vendors
 
 검토용 문서
 
-다른 프로그램에서는 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera는 영상 Format뿐 아니라 노출, 게인, 타이밍, 영역 정보도 드라이버에서 읽기 때문입니다.
+다른 프로그램에서는 영상이 나오던 센서가 libcamera에서는 초기화 단계에서 멈출 수 있습니다. libcamera는 영상 포맷뿐 아니라 노출, 게인, 타이밍, 영역 정보도 드라이버에서 읽기 때문입니다.
 
 <details open>
 <summary>이 문서의 용어: libcamera, RAW, 센서, match 외 18개</summary>
 
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **CameraSensorHelper**: 센서별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
-- **Field of View**: 카메라가 한 번에 담는 장면의 범위입니다. 같은 출력 크기라도 센서에서 읽는 영역이 다르면 이 범위가 달라질 수 있으므로, Resolution만 보고 원하는 장면이 담긴다고 판단하지 마세요.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **Pixel Array**: 센서에 놓인 전체 Pixel의 격자입니다. 영상에 쓰지 않는 Pixel도 포함합니다.
+- **화각**: 카메라가 한 번에 담는 장면의 범위입니다. 같은 출력 크기라도 센서에서 읽는 영역이 다르면 이 범위가 달라질 수 있으므로, 해상도만 보고 원하는 장면이 담긴다고 판단하지 마세요.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **픽셀 Array**: 센서에 놓인 전체 픽셀의 격자입니다. 영상에 쓰지 않는 픽셀도 포함합니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **Selection API**: 센서의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 인터페이스입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
-- **Analog Crop**: Pixel Array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
-- **Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
-- **Skipping**: 인접한 일부 Pixel을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **비트 깊이**: 픽셀 값 하나를 나타내는 데 쓰는 비트 수입니다.
+- **아날로그 크롭**: 픽셀 Array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
+- **비닝**: 같은 색의 인접 픽셀 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- **Skipping**: 인접한 일부 픽셀을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Pixel Rate**: 센서 출력의 타이밍 계산에 쓰는 초당 Pixel 수입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **픽셀 전송률**: 센서 출력의 타이밍 계산에 쓰는 초당 픽셀 수입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-RAW 센서를 다루는 구현 가운데 CameraSensorRaw는 match() 조건에 맞는 센서에 선택됩니다. CameraSensorHelper는 센서마다 다른 게인 코드와 실제 배율의 변환을 맡으므로, 사용할 libcamera 버전에 해당 모델이 없으면 추가 구현이 필요합니다. 화질 튜닝은 게인 변환과 별개이며 대상 플랫폼과 센서에 맞는 Tuning 파일로 준비합니다.
+RAW 센서를 다루는 구현 가운데 CameraSensorRaw는 match() 조건에 맞는 센서에 선택됩니다.
 
-CameraSensorRaw의 현재 포맷 선택에는 아날로그 크롭과 축소 계수 요청이 반영되지 않습니다. 초기화에 성공한 뒤에는 요청한 크기, 실제 Field of View와 프레임 간격을 보드에서 측정해야 합니다.
+CameraSensorHelper는 센서마다 다른 게인 코드와 실제 배율의 변환을 맡으므로, 사용할 libcamera 버전에 해당 모델이 없으면 추가 구현이 필요합니다.
 
-대상 센서에 어느 구현이 선택되는지 먼저 확인해 주십시오. CameraSensorRaw를 사용한다면 크롭 영역 조회와 아날로그 게인, 노출, 수평·수직 여백, Pixel 속도, 배치 정보 제어가 필요하므로 드라이버 공급자에게 지원 여부와 노출 단위가 영상의 줄 수인지를 확인해 주십시오.
+화질 튜닝은 게인 변환과 별개이며 대상 플랫폼과 센서에 맞는 튜닝 파일로 준비합니다.
+
+CameraSensorRaw의 현재 포맷 선택에는 아날로그 크롭과 축소 계수 요청이 반영되지 않습니다. 초기화에 성공한 뒤에는 요청한 크기, 실제 화각과 프레임 간격을 보드에서 측정해야 합니다.
+
+대상 센서에 어느 구현이 선택되는지 먼저 확인해 주십시오. CameraSensorRaw를 사용한다면 크롭 영역 조회와 아날로그 게인, 노출, 수평·수직 여백, 픽셀 속도, 배치 정보 제어가 필요하므로 드라이버 공급자에게 지원 여부와 노출 단위가 영상의 줄 수인지를 확인해 주십시오.
 
 [카메라 발견부터 촬영 시작까지 · 설정 적용](#d1-fig-discovery) · [요청 기록부터 Frame 간격 실측까지](#d5-fig-vendor-device-comparison)
 
@@ -1532,34 +1584,34 @@ CameraSensorRaw의 현재 포맷 선택에는 아날로그 크롭과 축소 계�
 
 ## Driver 정보 부족과 Sensor 초기화 실패
 
-이 절에서는 드라이버가 libcamera의 센서 초기화에 필요한 정보를 제공하는지 판단하는 방법을 설명합니다. 다른 프로그램에서 영상이 나온 드라이버라도 안심할 수 없습니다. libcamera는 Format 외의 정보를 더 읽어야 하기 때문입니다.
+이 절에서는 드라이버가 libcamera의 센서 초기화에 필요한 정보를 제공하는지 판단하는 방법을 설명합니다. 다른 프로그램에서 영상이 나온 드라이버라도 안심할 수 없습니다. libcamera는 포맷 외의 정보를 더 읽어야 하기 때문입니다.
 
 필요한 정보에는 노출과 게인이 있습니다. 노출은 센서가 빛을 받는 시간에 관한 설정입니다. 게인은 센서 신호를 키우는 배율에 관한 설정입니다.
 
-출력 타이밍에 관한 정보도 필요합니다. 수평 여백은 한 줄에서 보이는 Pixel 뒤에 더해지는 길이입니다. 수직 여백은 한 장에서 보이는 줄 뒤에 더해지는 줄 수입니다. Pixel 속도는 타이밍 계산에 쓰는 초당 Pixel 수입니다.
+출력 타이밍에 관한 정보도 필요합니다. 수평 여백은 한 줄에서 보이는 픽셀 뒤에 더해지는 길이입니다. 수직 여백은 한 장에서 보이는 줄 뒤에 더해지는 줄 수입니다. 픽셀 속도는 타이밍 계산에 쓰는 초당 픽셀 수입니다.
 
 배치 정보는 카메라가 기기의 어디에 놓였는지 알리는 값입니다.
 
-영역 정보에서 Pixel Array는 센서에 놓인 전체 Pixel의 격자를 뜻합니다. crop 영역은 그 격자에서 잘라 사용하는 사각형 범위입니다.
+영역 정보에서 픽셀 Array는 센서에 놓인 전체 픽셀의 격자를 뜻합니다. crop 영역은 그 격자에서 잘라 사용하는 사각형 범위입니다.
 
-RAW는 영상 처리 장치를 거치기 전의 센서 데이터입니다. RAW 센서를 다루는 구현은 `CameraSensorRaw`이며, 아래 여섯 Control을 필수로 검사합니다. 표의 왼쪽 열은 Control의 이름이고, 오른쪽 열은 그 Control의 쓰임입니다.
+RAW는 영상 처리 장치를 거치기 전의 센서 데이터입니다. RAW 센서를 다루는 구현은 `CameraSensorRaw`이며, 아래 여섯 제어를 필수로 검사합니다. 표의 왼쪽 열은 제어의 이름이고, 오른쪽 열은 그 제어의 쓰임입니다.
 
-| Control | 쓰임 |
+| 제어 | 쓰임 |
 | --- | --- |
 | `V4L2_CID_ANALOGUE_GAIN` | 아날로그 게인 |
 | `V4L2_CID_EXPOSURE` | 노출 |
 | `V4L2_CID_HBLANK` | 수평 여백 |
 | `V4L2_CID_VBLANK` | 수직 여백 |
-| `V4L2_CID_PIXEL_RATE` | Pixel 속도 |
+| `V4L2_CID_PIXEL_RATE` | 픽셀 속도 |
 | `V4L2_CID_CAMERA_ORIENTATION` | 카메라의 배치 정보 |
 
-정상이라면 `CameraSensorRaw`는 기본 crop 영역과 현재 crop 영역을 읽습니다. 그리고 여섯 Control을 모두 확인한 뒤 다음 초기화를 진행합니다.
+정상이라면 `CameraSensorRaw`는 기본 crop 영역과 현재 crop 영역을 읽습니다. 그리고 여섯 제어를 모두 확인한 뒤 다음 초기화를 진행합니다.
 
-Control이 하나라도 없으면 오류를 반환합니다. 이때 커널 드라이버를 수정해야 한다는 안내가 로그에 남습니다. 로그는 프로그램이 남기는 동작 기록입니다. 두 crop 영역 중 하나를 읽지 못해도 초기화는 실패합니다.
+제어가 하나라도 없으면 오류를 반환합니다. 이때 커널 드라이버를 수정해야 한다는 안내가 로그에 남습니다. 로그는 프로그램이 남기는 동작 기록입니다. 두 crop 영역 중 하나를 읽지 못해도 초기화는 실패합니다.
 
 ### RAW Sensor의 영역 조회와 필수 Control 검사
 
-영역 조회나 필수 Control 검사에서 실패하면 센서 초기화가 진행되지 않습니다.
+영역 조회나 필수 제어 검사에서 실패하면 센서 초기화가 진행되지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -1577,14 +1629,14 @@ flowchart TB
 드라이버 공급자에게 다음을 확인하세요.
 
 - 어느 센서 구현 경로를 사용하는지
-- 여섯 Control과 영역 조회를 지원하는지
+- 여섯 제어와 영역 조회를 지원하는지
 - 노출 값의 단위가 무엇인지
 
-노출 값의 단위는 image line, 곧 영상의 줄 수여야 합니다. 이를 지키지 않는 드라이버는 잘못된 결과를 냅니다. 위의 검사는 Control이 있는지만 보고 단위는 판별하지 않습니다. 따라서 검사를 통과했다고 값이 올바른 것은 아닙니다.
+노출 값의 단위는 image line, 곧 영상의 줄 수여야 합니다. 이를 지키지 않는 드라이버는 잘못된 결과를 냅니다. 위의 검사는 제어가 있는지만 보고 단위는 판별하지 않습니다. 따라서 검사를 통과했다고 값이 올바른 것은 아닙니다.
 
-영상의 상하좌우 반전이 필요하면 확인할 것이 더 있습니다. 반전 Control에 값을 쓸 수 있어야 합니다.
+영상의 상하좌우 반전이 필요하면 확인할 것이 더 있습니다. 반전 제어에 값을 쓸 수 있어야 합니다.
 
-RAW 센서에서 색 Pixel이 배열되는 순서는 Bayer Pattern이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 드라이버가 그 변화를 올바르게 알려야 합니다.
+RAW 센서에서 색 픽셀이 배열되는 순서는 베이어 패턴이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 드라이버가 그 변화를 올바르게 알려야 합니다.
 
 문서와 구현 사이에는 차이가 있습니다. 드라이버 요구사항 문서는 `V4L2_CID_CAMERA_ORIENTATION`과 Selection API를 선택 요구사항으로 분류합니다. Selection API는 crop 같은 사각형 범위를 조회하거나 지정하는 접점입니다. 그러나 `CameraSensorRaw`는 위와 같이 문서보다 엄격하게 검사합니다.
 
@@ -1592,13 +1644,13 @@ RAW 센서에서 색 Pixel이 배열되는 순서는 Bayer Pattern이라고 합�
 
 ## Sensor별 게인 변환과 Platform별 화질 조정
 
-이 절에서는 필수 Control 외에 밝기와 화질을 위해 준비할 항목을 설명합니다. Control이 있는 것, 값을 올바르게 해석하는 것, 화질을 조정하는 것은 서로 다른 준비 항목입니다.
+이 절에서는 필수 제어 외에 밝기와 화질을 위해 준비할 항목을 설명합니다. 제어가 있는 것, 값을 올바르게 해석하는 것, 화질을 조정하는 것은 서로 다른 준비 항목입니다.
 
-아날로그 게인의 Control 값은 gain code라고 하며, 센서마다 단위가 다릅니다. 예를 들어 code가 100이라고 해서 게인이 100배라는 뜻은 아닙니다.
+아날로그 게인의 제어 값은 gain code라고 하며, 센서마다 단위가 다릅니다. 예를 들어 code가 100이라고 해서 게인이 100배라는 뜻은 아닙니다.
 
 code와 실제 배율을 서로 변환하려면 센서별 helper가 필요합니다. 코드에서 이 구성 요소의 이름은 `CameraSensorHelper`입니다.
 
-Tuning 파일은 플랫폼의 영상 처리에 맞춰 따로 확인해야 합니다. 한 플랫폼에서 쓰는 파일이 있다고 해서 다른 플랫폼의 준비가 끝난 것은 아닙니다.
+튜닝 파일은 플랫폼의 영상 처리에 맞춰 따로 확인해야 합니다. 한 플랫폼에서 쓰는 파일이 있다고 해서 다른 플랫폼의 준비가 끝난 것은 아닙니다.
 
 아래 표의 왼쪽 열은 점검할 항목이고, 오른쪽 열은 공급자에게 요청할 자료입니다.
 
@@ -1606,31 +1658,31 @@ Tuning 파일은 플랫폼의 영상 처리에 맞춰 따로 확인해야 합니
 | --- | --- |
 | helper | 해당 센서 모델의 등록 여부와 게인 변환 규칙 |
 | tuning | 대상 플랫폼과 센서 모델에 맞는 파일 |
-| 화질 | 대상 조명과 Mode에서 평가한 결과 |
+| 화질 | 대상 조명과 모드에서 평가한 결과 |
 
-사용할 libcamera 버전에서 센서 모델 이름으로 helper와 Tuning 파일을 확인하세요. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
+사용할 libcamera 버전에서 센서 모델 이름으로 helper와 튜닝 파일을 확인하세요. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
 
 ## Sensor Mode 요청의 반영 범위
 
-이 절에서는 요청한 센서 Mode가 그대로 선택된다고 볼 수 있는지 설명합니다.
+이 절에서는 요청한 센서 모드가 그대로 선택된다고 볼 수 있는지 설명합니다.
 
-앱은 `SensorConfiguration`이라는 설정 묶음에 센서 Mode의 조건을 적을 수 있습니다. 이는 센서를 잘 아는 앱을 위한 방법입니다. 적을 수 있는 항목은 다음과 같습니다.
+앱은 `SensorConfiguration`이라는 설정 묶음에 센서 모드의 조건을 적을 수 있습니다. 이는 센서를 잘 아는 앱을 위한 방법입니다. 적을 수 있는 항목은 다음과 같습니다.
 
-- bit depth: Pixel 값 하나를 나타내는 비트 수입니다.
-- analog crop: 센서의 Pixel 중에서 읽어 낼 부분을 고르는 것입니다.
-- binning: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
-- skipping: 인접한 일부 Pixel을 읽지 않고 건너뛰어 크기를 줄이는 방식입니다.
+- bit depth: 픽셀 값 하나를 나타내는 비트 수입니다.
+- analog crop: 센서의 픽셀 중에서 읽어 낼 부분을 고르는 것입니다.
+- binning: 같은 색의 인접 픽셀 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- skipping: 인접한 일부 픽셀을 읽지 않고 건너뛰어 크기를 줄이는 방식입니다.
 - 출력 크기: 센서가 내보내는 영상의 가로와 세로 크기입니다.
 
-적은 항목이 모두 실제 선택에 쓰이는 것은 아닙니다. 먼저 `SensorConfiguration`의 `isValid`가 기본 검사를 합니다. 이 검사는 Bit Depth, Binning 계수, Skipping 증분이 0이 아닌지와 출력 크기가 비어 있지 않은지를 봅니다.
+적은 항목이 모두 실제 선택에 쓰이는 것은 아닙니다. 먼저 `SensorConfiguration`의 `isValid`가 기본 검사를 합니다. 이 검사는 비트 깊이, 비닝 계수, Skipping 증분이 0이 아닌지와 출력 크기가 비어 있지 않은지를 봅니다.
 
-그다음 센서 구현의 `applyConfiguration`이 설정을 적용합니다. `CameraSensorRaw`와 `CameraSensorLegacy` 모두 기본 검사 후 Bit Depth가 맞는 Format을 고릅니다. 그리고 출력 크기의 폭과 높이가 정확히 같은 Format을 찾습니다.
+그다음 센서 구현의 `applyConfiguration`이 설정을 적용합니다. `CameraSensorRaw`와 `CameraSensorLegacy` 모두 기본 검사 후 비트 깊이가 맞는 포맷을 고릅니다. 그리고 출력 크기의 폭과 높이가 정확히 같은 포맷을 찾습니다.
 
-일치하는 Format이 있으면 센서 구현은 반전과 Format 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 Format이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
+일치하는 포맷이 있으면 센서 구현은 반전과 포맷 설정을 시도합니다. 기본 검사에 실패하거나 일치하는 포맷이 없으면 `-EINVAL`을 반환합니다. 이 값은 전달한 값이나 요청이 올바르지 않다는 오류입니다.
 
 ### Bit Depth·출력 크기 대조와 Format 적용
 
-Format 선택은 Bit Depth와 출력 크기를 대조하며, Analog Crop과 축소 계수는 반영하지 않습니다.
+포맷 선택은 비트 깊이와 출력 크기를 대조하며, 아날로그 크롭과 축소 계수는 반영하지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -1645,17 +1697,19 @@ flowchart TB
   v2 -->|"불일치"| v5
 ```
 
-Analog Crop은 검사하지 않습니다. Binning과 Skipping은 0이 아닌지만 확인하며, Format을 고르거나 센서에 적용할 때는 사용하지 않습니다.
+아날로그 크롭은 검사하지 않습니다. 비닝과 Skipping은 0이 아닌지만 확인하며, 포맷을 고르거나 센서에 적용할 때는 사용하지 않습니다.
 
-따라서 crop이나 Binning이 달라도 출력 크기가 같은 Mode는 이 단계에서 구분되지 않습니다. `isValid`가 참이라는 결과도 센서가 그 조합을 지원한다는 뜻은 아닙니다.
+따라서 crop이나 비닝이 달라도 출력 크기가 같은 모드는 이 단계에서 구분되지 않습니다. `isValid`가 참이라는 결과도 센서가 그 조합을 지원한다는 뜻은 아닙니다.
 
-그러므로 출력 크기만 승인 기준으로 삼지 마세요. 필요한 Field of View와 crop, 축소 방식을 요구사항에 적으세요. Field of View는 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 드라이버 공급자에게 해당 Mode의 근거를 요청하세요.
+그러므로 출력 크기만 승인 기준으로 삼지 마세요. 필요한 화각과 crop, 축소 방식을 요구사항에 적으세요. 화각은 카메라가 한 번에 담는 장면의 범위입니다. 그런 다음 드라이버 공급자에게 해당 모드의 근거를 요청하세요.
 
-앱이 센서 설정을 지정하지 않으면 Pipeline Handler가 Mode를 고릅니다. Pipeline Handler는 장치 종류별 처리를 맡는 구성 요소이며, 고르는 규칙은 플랫폼에 따라 다릅니다.
+앱이 센서 설정을 지정하지 않으면 Pipeline Handler가 모드를 고릅니다. Pipeline Handler는 장치 종류별 처리를 맡는 구성 요소이며, 고르는 규칙은 플랫폼에 따라 다릅니다.
 
-Raspberry Pi는 가장 큰 RAW 출력을 기준으로 삼습니다. RAW 출력이 없으면 기본 Bit Depth와 가장 큰 출력의 크기를 기준으로 삼습니다. 이 기준으로 Format을 고르는 함수는 `findBestFormat`입니다.
+Raspberry Pi는 가장 큰 RAW 출력을 기준으로 삼습니다. RAW 출력이 없으면 기본 비트 깊이와 가장 큰 출력의 크기를 기준으로 삼습니다. 이 기준으로 포맷을 고르는 함수는 `findBestFormat`입니다.
 
-RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. libcamera에서는 같은 이름의 Pipeline Handler가 이 ISP를 맡습니다. 이 Handler는 영상이 나갈 경로를 배정한 뒤에 센서 Format을 고릅니다.
+RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 드라이버의 이름입니다. ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+
+libcamera에서는 같은 이름의 Pipeline Handler가 이 ISP를 맡습니다. 이 Handler는 영상이 나갈 경로를 배정한 뒤에 센서 포맷을 고릅니다.
 
 ## 설정 검증 성공과 적용 결과의 차이
 
@@ -1682,13 +1736,13 @@ flowchart TB
   v2 -->|"적용 실패"| v4
 ```
 
-Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 Format 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
+포맷 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패할 수 있습니다. 이후 포맷 적용이 실패하면 이미 변경된 반전 값이 남을 수 있으므로 대상 보드에서 실패 후 상태도 확인합니다.
 
-성공을 반환하더라도 요청과 결과가 같다는 뜻은 아닙니다. 드라이버는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
+성공을 반환하더라도 요청과 결과가 같다는 뜻은 아닙니다. 드라이버는 크기와 포맷 code를 바꾸어 돌려줄 수 있습니다. 포맷 code는 데이터 포맷을 나타내는 값입니다.
 
-센서 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer Pattern 순서가 달라질 수도 있습니다.
+센서 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 베이어 패턴 순서가 달라질 수도 있습니다.
 
-실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계에서 실패했는지 확인하세요. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하세요.
+실패하면 로그에서 `validate`, 반전 설정, 포맷 설정 중 어느 단계에서 실패했는지 확인하세요. 성공한 경우에도 반환된 크기와 포맷을 요청값과 비교하세요.
 
 플랫폼에 따라서는 적용에 실패한 뒤에 부작용이 남을 수 있습니다.
 
@@ -1698,26 +1752,26 @@ Raspberry Pi는 센서를 설정하기 전에 버퍼를 해제합니다. 버퍼�
 
 ## 여백과 Pixel Rate에 따른 Frame 시간
 
-이 절에서는 출력 크기가 같은 Mode의 프레임 Rate가 같다고 볼 수 있는지 설명합니다.
+이 절에서는 출력 크기가 같은 모드의 프레임 Rate가 같다고 볼 수 있는지 설명합니다.
 
-프레임은 영상 한 장이고, 프레임 시간은 한 장을 내보내는 데 걸리는 시간입니다. 프레임 시간은 보이는 Pixel에 여백까지 더한 총 길이와 Pixel Rate로 정해집니다. Pixel Rate는 앞에서 설명한 Pixel 속도입니다.
+프레임은 영상 한 장이고, 프레임 시간은 한 장을 내보내는 데 걸리는 시간입니다. 프레임 시간은 보이는 픽셀에 여백까지 더한 총 길이와 픽셀 전송률로 정해집니다. 픽셀 전송률은 앞에서 설명한 픽셀 속도입니다.
 
-다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 센서의 사양이나 측정 결과가 아닙니다. 목록의 Digital Crop은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
+다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 센서의 사양이나 측정 결과가 아닙니다. 목록의 디지털 크롭은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
 
 - analog crop: 3840×2160
 - binning: 가로와 세로 각각 2
 - skipping: 1(건너뛰지 않음)
-- 별도의 Digital Crop은 적용하지 않습니다.
+- 별도의 디지털 크롭은 적용하지 않습니다.
 - 출력 크기: 1920×1080
-- 수평 여백: 280 Pixel
+- 수평 여백: 280 픽셀
 - 수직 여백: 45줄
-- Pixel rate: 초당 74,250,000 Pixel
+- 픽셀 rate: 초당 74,250,000 픽셀
 
-이 예에서는 Skipping과 Digital Crop이 크기를 바꾸지 않습니다. 따라서 crop의 가로와 세로를 각각 2로 나눈 값이 출력 크기입니다.
+이 예에서는 Skipping과 디지털 크롭이 크기를 바꾸지 않습니다. 따라서 crop의 가로와 세로를 각각 2로 나눈 값이 출력 크기입니다.
 
 - 출력 폭 = 3840 ÷ 2 = 1920
 - 출력 높이 = 2160 ÷ 2 = 1080
-- 총 줄 길이 = 1920 + 280 = 2200 Pixel
+- 총 줄 길이 = 1920 + 280 = 2200 픽셀
 - 총 프레임 길이 = 1080 + 45 = 1125 줄
 - 프레임 시간 = 2200 × 1125 ÷ 74,250,000 = 약 0.03333초(33.33 ms)
 - 프레임 Rate = 약 30 FPS
@@ -1726,7 +1780,7 @@ FPS는 1초당 프레임 수를 뜻합니다.
 
 ### 가정한 crop·Binning Mode의 Frame 시간 계산
 
-별도의 Digital Crop이 없다고 가정한 계산입니다.
+별도의 디지털 크롭이 없다고 가정한 계산입니다.
 
 ```mermaid
 flowchart TB
@@ -1739,7 +1793,7 @@ flowchart TB
   v3 -->|"Pixel Rate로 나눔"| v4
 ```
 
-한 줄의 시간은 2200 ÷ 74,250,000초로 약 29.63 µs입니다. 노출을 줄 수로 표현하는 드라이버에서는 이 값이 노출 시간을 해석하는 기준이 됩니다. 같은 출력 크기라도 여백이나 Pixel Rate가 다르면 결과가 달라집니다.
+한 줄의 시간은 2200 ÷ 74,250,000초로 약 29.63 µs입니다. 노출을 줄 수로 표현하는 드라이버에서는 이 값이 노출 시간을 해석하는 기준이 됩니다. 같은 출력 크기라도 여백이나 픽셀 전송률이 다르면 결과가 달라집니다.
 
 따라서 실제 장치에서 현재 `V4L2_CID_HBLANK`, `V4L2_CID_VBLANK`, `V4L2_CID_PIXEL_RATE` 값을 읽어 다시 계산하세요.
 
@@ -1749,17 +1803,17 @@ flowchart TB
 
 이 절에서는 계산한 프레임 시간과 실제 장치의 값이 다를 때의 확인 순서를 설명합니다. 계산식을 의심하기 전에, 계산에 넣은 조건이 장치에 실제로 적용되었는지부터 확인해야 합니다.
 
-1. 요청한 Bit Depth, crop, Binning·Skipping, 출력 크기를 기록합니다.
-2. 적용 후 돌려받은 출력 크기와 Format code를 기록합니다.
-3. 현재 Analog Crop을 읽습니다. Binning·Skipping은 드라이버 설정 자료로 따로 확인합니다.
-4. 현재 수평·수직 여백과 Pixel Rate를 읽어 프레임 시간을 다시 계산합니다.
+1. 요청한 비트 깊이, crop, 비닝·Skipping, 출력 크기를 기록합니다.
+2. 적용 후 돌려받은 출력 크기와 포맷 code를 기록합니다.
+3. 현재 아날로그 크롭을 읽습니다. 비닝·Skipping은 드라이버 설정 자료로 따로 확인합니다.
+4. 현재 수평·수직 여백과 픽셀 전송률을 읽어 프레임 시간을 다시 계산합니다.
 5. 연속 프레임의 간격을 측정해 계산값과 비교합니다.
 
 ### <a id="d5-fig-vendor-device-comparison"></a>요청 기록부터 Frame 간격 실측까지
 
 도입 시 수행할 비교 순서입니다.
 
-요청값과 적용된 Format 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 프레임 간격을 측정해 계산값과 비교합니다.
+요청값과 적용된 포맷 및 영역을 확인한 뒤 현재 타이밍 값으로 다시 계산합니다. 영상 출력 중 프레임 간격을 측정해 계산값과 비교합니다.
 
 ```mermaid
 flowchart TB
@@ -1772,7 +1826,7 @@ flowchart TB
   v3 -->|"실측 대조"| v4
 ```
 
-차이가 나면 앞 단계의 기록부터 대조하세요. crop이나 축소 방식이 요청과 다르면 Field of View가 달라질 수 있습니다. 여백이나 Pixel Rate가 다르면 프레임 시간이 달라집니다.
+차이가 나면 앞 단계의 기록부터 대조하세요. crop이나 축소 방식이 요청과 다르면 화각이 달라질 수 있습니다. 여백이나 픽셀 전송률이 다르면 프레임 시간이 달라집니다.
 
 노출 설정처럼 프레임 길이에 영향을 줄 수 있는 조건도 함께 기록해 두면 원인을 좁히는 데 도움이 됩니다.
 
@@ -1798,7 +1852,7 @@ libcamera의 `camera-sensor` 시험은 센서 설정의 적용을 확인하는 �
 
 따라서 목록에 이름이 있어도 다음 세 가지는 알 수 없습니다.
 
-- 원하는 센서 Mode
+- 원하는 센서 모드
 - 화질을 조정하는 tuning의 상태
 - 대상 플랫폼에서 검증했는지 여부
 
@@ -1814,41 +1868,47 @@ For Vendors
 
 검토용 문서
 
-미리보기와 RAW를 함께 요청했는데 설정 후보 대신 nullptr이 돌아오는 상황을 생각해 보십시오. 항목을 직접 추가해도 검증을 거치면서 한쪽이 사라지거나 Format이 바뀔 수 있습니다.
+미리보기와 RAW를 함께 요청했는데 설정 후보 대신 nullptr이 돌아오는 상황을 생각해 보십시오. 항목을 직접 추가해도 검증을 거치면서 한쪽이 사라지거나 포맷이 바뀔 수 있습니다.
 
 <details open>
-<summary>이 문서의 용어: Stream, RAW, libcamera, CameraConfiguration 외 16개</summary>
+<summary>이 문서의 용어: 스트림, RAW, libcamera, CameraConfiguration 외 16개</summary>
 
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 객체입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
-- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing 인터페이스입니다.
+- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 Image Sensing 인터페이스입니다.
 - **YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
-- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 Pixel의 색을 나타내는 방식입니다.
+- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 픽셀의 색을 나타내는 방식입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 플랫폼을 구분할 때 씁니다.
 - **PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 하드웨어의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
-- **Packing**: Pixel 값을 메모리에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. Bit Depth가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **패킹**: 픽셀 값을 메모리에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. 비트 깊이가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-libcamera는 원하는 용도인 역할로 설정 후보를 만들고, validate()로 조정하며, configure()로 적용하는 흐름을 제공합니다. 고객사 앱은 원래 요청을 기록해 두고 CameraConfiguration의 validate() 전후로 Stream 수, 포맷, 크기를 비교한 뒤 Camera::configure()가 0을 반환하는지 확인해 주십시오.
+libcamera는 카메라를 어떤 용도로 사용할지 나타내는 역할을 바탕으로 설정 후보를 만들고, validate()로 후보를 조정한 뒤, configure()로 적용하는 흐름을 제공합니다.
 
-RkISP1과 imx8-isi의 현재 구성에서는 처리 영상과 RAW를 동시에 받을 수 없습니다. RkISP1CameraConfiguration::validate()는 첫 Stream이 RAW면 그 하나만 남기고, 처리 영상이면 RAW 항목을 지웁니다. ISICameraConfiguration::validate()는 첫 Stream의 종류에 따라 validateRaw()나 validateYuv()를 호출해 모든 Stream을 RAW 또는 처리 영상 한 종류로 맞춥니다.
+고객사 앱에서는 원래 요청을 기록해 두고 CameraConfiguration의 validate() 전후로 스트림 수, 포맷, 크기를 비교한 뒤 Camera::configure()가 0을 반환하는지 확인해 주십시오.
 
-이 조합이 필수라면 플랫폼 내부 코드를 살펴야 합니다. 장치에 설정을 적용하는 코드는 PipelineHandlerRkISP1::configure()와 PipelineHandlerISI::configure()입니다. 앱이 직접 호출하는 함수가 아니라 플랫폼을 수정할 때 여는 코드입니다. 검증만 바꾸면 된다고 가정하지 말고 장치의 경로 지원과 적용 코드까지 확인해 주십시오. 후보의 항목 수가 둘이거나 Stream 상한 이내라는 사실만으로 원하는 조합이 지원된다고 판단해서도 안 됩니다.
+RkISP1과 imx8-isi의 현재 구성에서는 처리 영상과 RAW를 동시에 받을 수 없습니다.
+
+RkISP1CameraConfiguration::validate()는 첫 스트림이 RAW면 그 하나만 남기고, 처리 영상이면 RAW 항목을 지웁니다. ISICameraConfiguration::validate()는 첫 스트림의 종류에 따라 validateRaw()나 validateYuv()를 호출해 모든 스트림을 RAW 또는 처리 영상 한 종류로 맞춥니다.
+
+이 조합이 필수라면 플랫폼 내부 코드를 살펴야 합니다. 장치에 설정을 적용하는 코드는 PipelineHandlerRkISP1::configure()와 PipelineHandlerISI::configure()입니다. 앱이 직접 호출하는 함수가 아니라 플랫폼을 수정할 때 여는 코드입니다.
+
+검증만 바꾸면 된다고 가정하지 말고 장치의 경로 지원과 적용 코드까지 확인해 주십시오. 후보의 항목 수가 둘이거나 스트림 상한 이내라는 사실만으로 원하는 조합이 지원된다고 판단해서도 안 됩니다.
 
 [카메라 발견부터 촬영 시작까지 · 설정 검증](#d1-fig-discovery) · [후보 유무와 검사 결과에 따른 시험 분기](#d6-fig-vendor-raw-and-preview)
 
@@ -1860,17 +1920,17 @@ RkISP1과 imx8-isi의 현재 구성에서는 처리 영상과 RAW를 동시에 �
 
 센서의 원시 데이터는 ISP를 거칩니다. ISP는 색 보정 등을 적용해 이 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. 이렇게 바뀐 영상이 처리 영상이며, 미리보기는 처리 영상으로 받습니다.
 
-RAW는 처리 영상 Format으로 바꾸기 전의 센서 데이터입니다. 이 데이터는 Bayer Format입니다. Bayer Format은 빨강, 초록, 파랑 Pixel이 정해진 순서로 배열된 Format입니다.
+RAW는 처리 영상 포맷으로 바꾸기 전의 센서 데이터입니다. 이 데이터는 베이어 포맷입니다. 베이어 포맷은 빨강, 초록, 파랑 픽셀이 정해진 순서로 배열된 포맷입니다.
 
-Stream은 카메라가 영상을 내보내는 출력 하나입니다. 따라서 RAW와 미리보기를 함께 받으려면 Stream이 두 개 필요합니다.
+스트림은 카메라가 영상을 내보내는 출력 하나입니다. 따라서 RAW와 미리보기를 함께 받으려면 스트림이 두 개 필요합니다.
 
-영상 조합은 libcamera에 요청합니다. libcamera는 구조가 복잡한 카메라를 다루는 Open Source 라이브러리입니다.
+영상 조합은 libcamera에 요청합니다. libcamera는 구조가 복잡한 카메라를 다루는 오픈 소스 라이브러리입니다.
 
 libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고도 부릅니다. `rkisp1`과 `imx8-isi`는 서로 다른 Handler이므로 같은 요청에도 결과가 다를 수 있습니다.
 
 요청은 역할에서 시작합니다. 역할은 원하는 용도를 뜻합니다. 예를 들어 `Viewfinder`는 미리보기 역할이고 `Raw`는 RAW 역할입니다.
 
-libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 Stream마다 하나씩 설정 항목이 순서대로 담기며, 각 항목은 Format과 크기를 가집니다. 후보를 만들 수 없으면 빈 값인 `nullptr`을 돌려줍니다.
+libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 스트림마다 하나씩 설정 항목이 순서대로 담기며, 각 항목은 포맷과 크기를 가집니다. 후보를 만들 수 없으면 빈 값인 `nullptr`을 돌려줍니다.
 
 후보는 `validate()`로 검사합니다. 이 함수는 설정을 필요에 따라 고치고 다음 상태 가운데 하나를 알려 줍니다.
 
@@ -1880,7 +1940,7 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 Str
 
 마지막으로 `configure()`가 설정을 카메라에 적용합니다. 이 함수가 0을 반환하면 성공이고 음수를 반환하면 실패입니다.
 
-정상이라면 필요한 Stream이 모두 남습니다. Format과 크기는 제품의 허용 범위 안에 있고, `configure()`는 0을 반환합니다.
+정상이라면 필요한 스트림이 모두 남습니다. 포맷과 크기는 제품의 허용 범위 안에 있고, `configure()`는 0을 반환합니다.
 
 확인은 다음 순서로 합니다.
 
@@ -1893,19 +1953,19 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 Str
 
 여기에서는 같은 카메라에서 RAW와 미리보기를 한 번에 받을 수 있는지를 판단합니다. 결론은 `rkisp1`과 `imx8-isi` 모두 이 조합을 구성할 수 없다는 것입니다.
 
-`imx8-isi`는 항목이 두 개인 후보를 돌려줄 수 있습니다. 그러나 두 항목을 모두 RAW로 맞추거나 RAW 항목을 처리 영상 Format으로 바꿉니다. 따라서 항목 수만 보고 동시 수신이 된다고 판단하면 안 됩니다.
+`imx8-isi`는 항목이 두 개인 후보를 돌려줄 수 있습니다. 그러나 두 항목을 모두 RAW로 맞추거나 RAW 항목을 처리 영상 포맷으로 바꿉니다. 따라서 항목 수만 보고 동시 수신이 된다고 판단하면 안 됩니다.
 
 ### 출력 경로, ISI Pipe와 영상 Format
 
 `rkisp1`의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. Self Path는 구성에 따라 있을 수도 있고 없을 수도 있습니다.
 
-ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. Pipe는 ISI 안에서 센서 입력을 연결받는 처리 단위입니다.
+ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 장치입니다. Pipe는 ISI 안에서 센서 입력을 연결받는 처리 단위입니다.
 
 후보에 항목을 더할 때는 `addConfiguration()`을 사용합니다. 아래에서는 이 방법을 직접 추가라고 부릅니다.
 
-처리 영상의 Format에는 YUV 방식과 RGB 방식이 있습니다. YUV는 색을 밝기 하나와 색 차이 둘로 나타냅니다. RGB는 색을 빨강, 초록, 파랑으로 나타냅니다.
+처리 영상의 포맷에는 YUV 방식과 RGB 방식이 있습니다. YUV는 색을 밝기 하나와 색 차이 둘로 나타냅니다. RGB는 색을 빨강, 초록, 파랑으로 나타냅니다.
 
-`YUYV`는 처리 영상 Format 하나의 이름이며, 표에서 RAW 항목이 바뀌는 Format입니다.
+`YUYV`는 처리 영상 포맷 하나의 이름이며, 표에서 RAW 항목이 바뀌는 포맷입니다.
 
 ### 요청 순서와 추가 방식별 조정 결과
 
@@ -1913,21 +1973,21 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하�
 
 | 확인 항목 | `rkisp1` | `imx8-isi` |
 | --- | --- | --- |
-| 카메라 한 대의 Stream 상한 | Self Path가 있으면 2, 없으면 1입니다 | Pipe 수를 카메라 수로 나눈 몫과 3 가운데 작은 값입니다 |
-| `{Viewfinder, Raw}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | 센서가 YUV와 Bayer를 모두 지원하면 RAW 항목이 `YUYV`로 바뀝니다 |
-| `{Raw, Viewfinder}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | 미리보기 항목의 Format과 크기가 첫 RAW 항목에 맞춰집니다 |
+| 카메라 한 대의 스트림 상한 | Self Path가 있으면 2, 없으면 1입니다 | Pipe 수를 카메라 수로 나눈 몫과 3 가운데 작은 값입니다 |
+| `{Viewfinder, Raw}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | 센서가 YUV와 베이어를 모두 지원하면 RAW 항목이 `YUYV`로 바뀝니다 |
+| `{Raw, Viewfinder}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | 미리보기 항목의 포맷과 크기가 첫 RAW 항목에 맞춰집니다 |
 | 직접 추가한 뒤 처리 영상이 첫 항목인 경우 | RAW 항목이 삭제됩니다 | RAW 항목이 `YUYV`로 바뀝니다 |
-| 직접 추가한 뒤 RAW가 첫 항목인 경우 | RAW 항목 하나만 남습니다 | 뒤 항목의 Format과 크기가 모두 RAW에 맞춰집니다 |
-| 추가 제약 | 경로마다 받을 수 있는 Format과 크기가 다릅니다 | 항목이 2개 이상이면 입력 폭이 2048로 제한됩니다 |
+| 직접 추가한 뒤 RAW가 첫 항목인 경우 | RAW 항목 하나만 남습니다 | 뒤 항목의 포맷과 크기가 모두 RAW에 맞춰집니다 |
+| 추가 제약 | 경로마다 받을 수 있는 포맷과 크기가 다릅니다 | 항목이 2개 이상이면 입력 폭이 2048로 제한됩니다 |
 
 ### 역할 요청과 직접 추가의 보드 시험
 
-보드에서는 역할 요청 시험과 직접 추가 시험을 모두 진행합니다. 위 표와 같은 결과가 나오면 두 Stream의 동시 수신은 되지 않는 것입니다.
+보드에서는 역할 요청 시험과 직접 추가 시험을 모두 진행합니다. 위 표와 같은 결과가 나오면 두 스트림의 동시 수신은 되지 않는 것입니다.
 
 먼저 역할 요청 시험을 다음 순서로 합니다.
 
 1. `{Viewfinder, Raw}`와 `{Raw, Viewfinder}`를 각각 요청하고 후보를 받았는지 기록합니다.
-2. 후보를 받았다면 항목 수, Format, 크기를 원래 요청과 항목별로 비교합니다.
+2. 후보를 받았다면 항목 수, 포맷, 크기를 원래 요청과 항목별로 비교합니다.
 3. `nullptr`이면 직접 추가 시험으로 넘어갑니다.
 
 역할 요청으로 받은 후보는 이미 한 번 조정된 값입니다. 그래서 다시 호출한 `validate()`가 `Valid`여도 조정이 없었다는 뜻은 아닙니다. 이 때문에 원래 요청과 직접 비교해야 합니다.
@@ -1936,16 +1996,16 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하�
 
 1. 한 역할로 후보를 만듭니다.
 2. 다른 역할로 따로 만든 후보의 항목을 `addConfiguration()`으로 추가합니다. 처리 영상이 첫 항목인 순서와 RAW가 첫 항목인 순서를 모두 시험합니다.
-3. `validate()` 전후의 항목 수, Format, 크기와 반환된 상태를 기록합니다.
+3. `validate()` 전후의 항목 수, 포맷, 크기와 반환된 상태를 기록합니다.
 4. 결과가 제품 요구를 충족하면 `configure()`를 호출하고 반환값을 기록합니다.
 
 후보를 바꾸지 않았더라도 validate()를 호출하고 결과를 확인해야 합니다. configure()는 카메라 상태 검사를 통과하면 다시 검증하며 결과가 Valid가 아니면 잘못된 요청을 뜻하는 -EINVAL로 거절합니다.
 
 ### <a id="d6-fig-vendor-raw-and-preview"></a>후보 유무와 검사 결과에 따른 시험 분기
 
-역할 요청이 nullptr을 반환해도 직접 추가 시험은 이어서 진행합니다.
+아래 그림의 직접 추가 시험은 필요한 각 단일 역할의 후보를 모두 확보한 경우에만 수행할 수 있습니다. 역할 조합 요청이 nullptr을 반환하더라도 각 후보를 확보했다면 한 후보에 다른 후보의 항목을 직접 추가해 두 순서로 시험합니다. 필요한 단일 역할 후보 중 하나라도 nullptr이면 이 시험을 수행할 수 없습니다.
 
-역할 조합 요청이 nullptr을 반환해도 각 단일 역할의 후보를 모두 확보할 수 있다면, 한 후보에 다른 후보의 항목을 직접 추가해 두 순서로 시험합니다. 필요한 단일 역할 후보도 nullptr이면 이 직접 추가 시험은 수행할 수 없습니다. validate() 결과가 Invalid이거나 요구를 충족하지 못하면 해당 구성의 시험을 중단합니다. 아래 그림의 직접 추가 경로도 필요한 단일 역할 후보를 모두 확보한 경우에만 적용됩니다.
+validate() 결과가 Invalid이거나 요구를 충족하지 못하면 해당 구성의 시험을 중단합니다.
 
 ```mermaid
 flowchart TB
@@ -1972,26 +2032,26 @@ flowchart TB
 
 ### imx8-isi의 Stream 상한·Sensor 출력 예외
 
-표의 두 항목 결과는 Stream 상한이 2 이상일 때의 결과입니다. 상한이 1이면 역할 두 개의 요청은 `nullptr`이 되고, 직접 추가한 둘째 항목은 잘립니다.
+표의 두 항목 결과는 스트림 상한이 2 이상일 때의 결과입니다. 상한이 1이면 역할 두 개의 요청은 `nullptr`이 되고, 직접 추가한 둘째 항목은 잘립니다.
 
 다음 경우도 확인해야 합니다.
 
 - 센서가 RAW만 출력하면 미리보기 역할의 후보도 RAW가 됩니다.
-- 센서에 지원되는 Bayer Format이 없으면 RAW 역할의 요청은 `nullptr`이 됩니다.
+- 센서에 지원되는 베이어 포맷이 없으면 RAW 역할의 요청은 `nullptr`이 됩니다.
 - 처리 영상이 첫 항목인데 센서가 호환되는 YUV/RGB 출력을 만들 수 없으면 `Invalid`가 됩니다.
 - 제한된 폭 안에서 알맞은 센서 크기를 찾지 못해도 `Invalid`가 됩니다.
 
 ## 보드 구성별 카메라당 Stream 상한
 
-여기에서는 대상 보드의 카메라 한 대가 Stream을 최대 몇 개까지 받을 수 있는지 판단합니다.
+여기에서는 대상 보드의 카메라 한 대가 스트림을 최대 몇 개까지 받을 수 있는지 판단합니다.
 
-상한은 플랫폼 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. 플랫폼은 카메라를 사용하는 칩, 보드, 드라이버를 묶어 가리키는 말입니다. 드라이버는 하드웨어를 움직이는 Software입니다.
+상한은 플랫폼 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. 플랫폼은 카메라를 사용하는 칩, 보드, 드라이버를 묶어 가리키는 말입니다. 드라이버는 하드웨어를 제어하는 소프트웨어입니다.
 
 ### Self Path 유무에 따른 RkISP1 상한
 
-커널은 운영체제의 중심 부분입니다. 커널은 카메라를 이루는 장치들의 연결 관계를 Media Graph로 제공합니다.
+커널은 운영체제의 중심 부분입니다. 커널은 카메라를 이루는 장치들의 연결 관계를 미디어 그래프로 제공합니다.
 
-`rkisp1`은 이 Graph에 `rkisp1_selfpath` 항목이 있는지를 봅니다. 있으면 상한이 2이고, 없으면 1입니다.
+`rkisp1`은 이 그래프에 `rkisp1_selfpath` 항목이 있는지를 봅니다. 있으면 상한이 2이고, 없으면 1입니다.
 
 ### Pipe·카메라 수에 따른 imx8-isi 배정
 
@@ -1999,21 +2059,21 @@ flowchart TB
 
 아래 표에서 왼쪽 두 열은 셋째 열의 상한을 계산할 때 사용한 가정입니다. 마지막 열은 그 결과의 뜻을 보여 줍니다. 숫자는 계산 방식을 보여 주는 가정이며 특정 칩의 사양이 아닙니다.
 
-표의 matching은 Handler가 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
+표의 매칭은 Handler가 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 
 | Pipe 수 | 카메라 수 | 카메라 한 대의 상한 | 해석 |
 | --- | --- | --- | --- |
 | 2 | 1 | 2 | 한 카메라가 두 개를 모두 씁니다 |
-| 2 | 2 | 1 | 카메라마다 Stream 하나만 받습니다 |
+| 2 | 2 | 1 | 카메라마다 스트림 하나만 받습니다 |
 | 8 | 1 | 3 | Pipe가 남아도 3을 넘지 않습니다 |
 | 8 | 3 | 2 | 6개를 배정하고 2개는 어느 카메라에도 배정하지 않습니다 |
-| 2 | 3 | 없음 | 카메라가 Pipe보다 많아 장치 matching이 실패합니다 |
+| 2 | 3 | 없음 | 카메라가 Pipe보다 많아 장치 매칭이 실패합니다 |
 
 ### 개수 판정의 범위와 다중 카메라 재확인
 
 보드의 Self Path 유무, Pipe 수, 카메라 수를 확인해 위 규칙에 넣습니다.
 
-필요한 Stream 수가 상한보다 많으면 그 조합은 개수 조건을 통과하지 못합니다. 상한 이내라는 결과는 개수 조건을 통과했다는 뜻일 뿐입니다. 크기와 Format 때문에 구성이 거절될 수 있습니다.
+필요한 스트림 수가 상한보다 많으면 그 조합은 개수 조건을 통과하지 못합니다. 상한 이내라는 결과는 개수 조건을 통과했다는 뜻일 뿐입니다. 크기와 포맷 때문에 구성이 거절될 수 있습니다.
 
 `imx8-isi`에서는 카메라를 추가하면 기존 카메라의 상한이 줄 수 있습니다. 따라서 카메라 한 대로 시험해 통과한 조합은 카메라 두 대를 장착한 제품에서 다시 확인해야 합니다.
 
@@ -2025,7 +2085,7 @@ flowchart TB
 
 Raspberry Pi의 카메라 플랫폼은 영상 처리 하드웨어에 따라 VC4 계열과 PiSP로 나뉩니다. VC4는 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열입니다. PiSP는 Raspberry Pi 5에 쓰이는 영상 처리 하드웨어입니다.
 
-Raspberry Pi Handler는 RAW 항목 하나와 처리 영상 항목 하나를 직접 추가했을 때, 두 종류를 섞었다는 이유로 항목을 지우지 않습니다. `rkisp1`은 같은 입력에서 한쪽을 지웁니다. 따라서 플랫폼을 바꾸면 남는 Stream 수가 달라집니다.
+Raspberry Pi Handler는 RAW 항목 하나와 처리 영상 항목 하나를 직접 추가했을 때, 두 종류를 섞었다는 이유로 항목을 지우지 않습니다. `rkisp1`은 같은 입력에서 한쪽을 지웁니다. 따라서 플랫폼을 바꾸면 남는 스트림 수가 달라집니다.
 
 아래 표의 왼쪽 열은 확인할 상황이며, 나머지 두 열은 플랫폼별 처리입니다. `Adjusted`와 `Invalid`는 `validate()`가 알려 주는 상태입니다.
 
@@ -2033,19 +2093,19 @@ Raspberry Pi Handler는 RAW 항목 하나와 처리 영상 항목 하나를 직�
 | --- | --- | --- |
 | RAW 1개와 처리 영상 1개 | 첫 항목의 종류에 맞춰 다른 종류를 지웁니다 | 개수 검사를 통과하고 두 항목을 나누어 다룹니다 |
 | 개수 초과 | 뒤 항목을 잘라 `Adjusted`로 만듭니다 | RAW가 2개 이상이거나 처리 영상이 3개 이상이면 `Invalid`입니다 |
-| RAW의 크기와 Format | 처리 영상이 첫 항목이면 RAW 항목이 남지 않습니다 | 센서 Format에 맞춰 바뀔 수 있습니다 |
+| RAW의 크기와 포맷 | 처리 영상이 첫 항목이면 RAW 항목이 남지 않습니다 | 센서 포맷에 맞춰 바뀔 수 있습니다 |
 
 ### 혼합 설정의 요청·결과 비교
 
-대상 보드에서 RAW와 처리 영상을 직접 추가합니다. 그다음 `validate()` 상태와 항목별 Format 및 크기를 기록합니다. 기록한 결과는 원래 요청과 항목별로 비교합니다.
+대상 보드에서 RAW와 처리 영상을 직접 추가합니다. 그다음 `validate()` 상태와 항목별 포맷 및 크기를 기록합니다. 기록한 결과는 원래 요청과 항목별로 비교합니다.
 
 ### VC4·PiSP의 RAW 조정과 실패 조건
 
-개수 검사 통과가 구성 성공을 뜻하지는 않습니다. 센서 설정이 맞지 않거나 장치의 Format 시험이 실패하면 `Invalid`가 됩니다. 처리 영상의 크기와 Format도 조정될 수 있습니다.
+개수 검사 통과가 구성 성공을 뜻하지는 않습니다. 센서 설정이 맞지 않거나 장치의 포맷 시험이 실패하면 `Invalid`가 됩니다. 처리 영상의 크기와 포맷도 조정될 수 있습니다.
 
-VC4와 PiSP는 RAW의 Format을 서로 다르게 고칩니다. PiSP는 RAW를 16비트 계열 Format으로 바꿉니다.
+VC4와 PiSP는 RAW의 포맷을 서로 다르게 고칩니다. PiSP는 RAW를 16비트 계열 포맷으로 바꿉니다.
 
-고객 요구서에는 RAW의 Bit Depth와 Packing이 적혀 있을 수 있습니다. Bit Depth는 Pixel 값 하나를 나타내는 비트 수입니다. Packing은 Pixel 값을 메모리에 담는 방식입니다. 요구서에 이 두 가지가 적혀 있다면 `validate()` 뒤의 값과 비교해야 합니다.
+고객 요구서에는 RAW의 비트 깊이와 패킹이 적혀 있을 수 있습니다. 비트 깊이는 픽셀 값 하나를 나타내는 비트 수입니다. 패킹은 픽셀 값을 메모리에 담는 방식입니다. 요구서에 이 두 가지가 적혀 있다면 `validate()` 뒤의 값과 비교해야 합니다.
 
 ## 개수의 의미와 적용 중단 판단
 
@@ -2055,18 +2115,18 @@ VC4와 PiSP는 RAW의 Format을 서로 다르게 고칩니다. PiSP는 RAW를 16
 
 "두 개"나 "네 개"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.
 
-버퍼는 영상 한 장의 데이터를 담는 메모리입니다. `Request`는 버퍼와 Control 값을 담아 카메라의 큐에 넣는 작업 단위입니다.
+버퍼는 영상 한 장의 데이터를 담는 메모리입니다. `Request`는 버퍼와 제어 값을 담아 카메라의 큐에 넣는 작업 단위입니다.
 
 아래 표는 각 값이 무엇을 세는지와 가정한 제품에서의 예를 보여 줍니다.
 
 | 값 | 세는 대상 | 가정한 제품에서의 예 |
 | --- | --- | --- |
 | 역할 수 | 처음에 원하는 용도 | 미리보기와 RAW, 2개입니다 |
-| Stream 설정 수 | 조정을 거친 뒤 남은 출력 | 1개로 줄 수 있습니다 |
-| 버퍼 수(`bufferCount`) | Stream 하나에 쓸 버퍼 | `rkisp1`은 최소 4개입니다 |
-| Request 수 | Capture를 위해 큐에 넣는 `Request` | 앱이 정합니다 |
+| 스트림 설정 수 | 조정을 거친 뒤 남은 출력 | 1개로 줄 수 있습니다 |
+| 버퍼 수(`bufferCount`) | 스트림 하나에 쓸 버퍼 | `rkisp1`은 최소 4개입니다 |
+| Request 수 | 캡처를 위해 큐에 넣는 `Request` | 앱이 정합니다 |
 
-버퍼가 4개라고 해서 Stream을 4개 받을 수 있는 것은 아닙니다. `Request`를 여러 개 넣어도 Stream은 늘지 않습니다.
+버퍼가 4개라고 해서 스트림을 4개 받을 수 있는 것은 아닙니다. `Request`를 여러 개 넣어도 스트림은 늘지 않습니다.
 
 ### validate 결과 비교와 configure 재검증
 
@@ -2090,14 +2150,14 @@ flowchart TB
 제품에서는 다음 가운데 하나라도 해당하면 중단하도록 정하는 것을 권합니다.
 
 1. 후보를 받지 못했거나 상태가 `Invalid`입니다.
-2. Stream 설정 수가 필요한 수보다 적습니다.
-3. RAW여야 하는 항목이 처리 영상 Format으로 바뀌었거나, 처리 영상 Format이어야 하는 항목이 RAW가 되었습니다.
-4. 크기나 Format이 제품의 허용 범위를 벗어났습니다.
+2. 스트림 설정 수가 필요한 수보다 적습니다.
+3. RAW여야 하는 항목이 처리 영상 포맷으로 바뀌었거나, 처리 영상 포맷이어야 하는 항목이 RAW가 되었습니다.
+4. 크기나 포맷이 제품의 허용 범위를 벗어났습니다.
 5. `configure()`가 0이 아닌 값을 반환합니다.
 
 버퍼 수만 늘어난 경우처럼 허용할 수 있는 조정도 있습니다. 따라서 상태 값 하나로 판단하지 말고 원래 요청과 결과를 항목별로 비교합니다.
 
-다음으로 보드의 상한을 확인하고, 위 다섯 조건에 제품의 허용 크기와 Format을 채워 넣습니다.
+다음으로 보드의 상한을 확인하고, 위 다섯 조건에 제품의 허용 크기와 포맷을 채워 넣습니다.
 
 ### --strict-formats 검사의 한계
 
@@ -2118,22 +2178,22 @@ For Vendors
 <details open>
 <summary>이 문서의 용어: Fence, Request, 버퍼, FrameBufferAllocator 외 15개</summary>
 
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **FrameBufferAllocator**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **bufferCount**: Stream 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
-- **Stride**: 메모리에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 Plane의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
+- **Stride**: 메모리에서 영상 한 줄의 시작부터 다음 줄의 시작까지의 바이트 수입니다.
+- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **inode**: 파일 객체를 식별하는 번호이며, 서로 다른 fd가 같은 객체를 가리키는지 비교할 때 사용합니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **SKIP**: 시험 결과가 건너뜀(SKIP)으로 표시되면 성공도 실패도 아닙니다. 건너뛴 시험은 어느 동작의 검증 근거로도 사용하지 않습니다.
-- **파일 Descriptor**: 파일 Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
+- **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **std::move**: 객체를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
@@ -2142,7 +2202,7 @@ For Vendors
 
 </details>
 
-앱은 외부에서 할당한 버퍼를 제공하거나 FrameBufferAllocator를 사용할 수 있습니다. Plane별 fd, Offset, length가 장치 Format에 맞는지 공급사와 확인해야 합니다.
+앱은 외부에서 할당한 버퍼를 제공하거나 FrameBufferAllocator를 사용할 수 있습니다. 플레인별 fd, 오프셋, length가 장치 포맷에 맞는지 공급사와 확인해야 합니다.
 
 Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence의 책임이 버퍼로 옮겨집니다. Fence를 이름 있는 변수로 전달하고 반환값과 변수의 상태를 확인해 주십시오.
 
@@ -2158,11 +2218,13 @@ Request::addBuffer()가 0을 반환하고 Fence가 유효할 때만 Fence의 책
 
 ### Stream 설정값과 Buffer Memory의 구분
 
-앱은 카메라를 사용하는 프로그램입니다. Stream은 카메라가 영상을 내보내는 출력 하나입니다. 앱은 먼저 Stream의 Resolution과 Pixel Format(Pixel을 데이터로 표현하는 방식)을 설정합니다.
+앱은 카메라를 사용하는 프로그램입니다. 스트림은 카메라가 영상을 내보내는 출력 하나입니다. 앱은 먼저 스트림의 해상도와 픽셀 Format(픽셀을 데이터로 표현하는 방식)을 설정합니다.
 
-설정의 성공은 Format과 크기, 버퍼 개수가 정해졌다는 뜻입니다. 영상을 담을 메모리가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 프레임이 도착하지 않을 수 있습니다.
+설정의 성공은 포맷과 크기, 버퍼 개수가 정해졌다는 뜻입니다. 영상을 담을 메모리가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 프레임이 도착하지 않을 수 있습니다.
 
-StreamConfiguration은 버퍼 개수인 bufferCount, 한 줄의 Byte 간격인 Stride, 프레임 크기인 frameSize를 담습니다. 실제 메모리는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 Plane에는 메모리 번호 fd, 시작 위치 Offset, 구간 길이 length가 있습니다.
+StreamConfiguration은 버퍼 개수인 bufferCount, 한 줄의 바이트 간격인 Stride, 프레임 크기인 frameSize를 담습니다.
+
+실제 메모리는 별도의 FrameBuffer가 가리키며, 영상 데이터를 나눈 각 플레인에는 메모리 번호 fd, 시작 위치 오프셋, 구간 길이 length가 있습니다.
 
 ### UVC의 Slot 준비, Stream 시작, Queue 등록
 
@@ -2170,17 +2232,17 @@ UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞�
 
 첫 프레임을 기다리려면 다음 세 단계가 차례로 성공해야 합니다.
 
-1. 가져오기 Slot을 준비합니다. 가져오기는 이미 있는 버퍼를 장치가 받아 쓰게 하는 작업이고, Slot은 그 버퍼가 들어갈 자리입니다.
-2. Stream을 시작합니다. 영상 데이터를 주고받는 video 장치가 동작을 시작하는 단계입니다.
+1. 가져오기 슬롯을 준비합니다. 가져오기는 이미 있는 버퍼를 장치가 받아 쓰게 하는 작업이고, 슬롯은 그 버퍼가 들어갈 자리입니다.
+2. 스트림을 시작합니다. 영상 데이터를 주고받는 video 장치가 동작을 시작하는 단계입니다.
 3. 큐 등록을 합니다. 확보해 둔 버퍼의 `fd`를 장치에 전달하고, 해당 버퍼에 영상이 채워질 차례를 기다리는 단계입니다.
 
-`FrameBufferAllocator`는 앱이 버퍼를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 버퍼를 사용해도 UVC는 시작할 때 `DMABUF`용 Slot을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 메모리를 장치가 받아 쓰는 방식입니다. 각 버퍼의 `fd`는 큐 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 버퍼 자체의 문제는 큐 등록에서 드러날 수 있습니다.
+`FrameBufferAllocator`는 앱이 버퍼를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 버퍼를 사용해도 UVC는 시작할 때 `DMABUF`용 슬롯을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 메모리를 장치가 받아 쓰는 방식입니다. 각 버퍼의 `fd`는 큐 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 버퍼 자체의 문제는 큐 등록에서 드러날 수 있습니다.
 
 ### <a id="d7-fig-vendor-first-frame"></a>Queue 등록에 필요한 Buffer 확보와 Stream 시작
 
-버퍼 확보와 Stream 시작이 모두 갖춰진 뒤 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.
+버퍼 확보와 스트림 시작이 모두 갖춰진 뒤 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.
 
-버퍼를 확보하고 가져오기 Slot을 준비한 뒤 Stream 시작에 성공해야 합니다. 그 뒤 fd 전달과 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.
+버퍼를 확보하고 가져오기 슬롯을 준비한 뒤 스트림 시작에 성공해야 합니다. 그 뒤 fd 전달과 큐 등록까지 성공해야 첫 프레임을 기다릴 수 있습니다.
 
 ```mermaid
 flowchart TB
@@ -2198,7 +2260,7 @@ flowchart TB
 
 ### 단계별 반환값과 오류 로그
 
-Request는 영상 Capture에 사용할 버퍼와 Control 값을 담은 작업 단위입니다. 앱은 `Camera::queueRequest`로 Request를 넣습니다. 이 함수가 0을 반환해도 장치의 큐 등록이 성공했다는 뜻은 아닙니다. 이 함수는 요청을 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
+Request는 영상 캡처에 사용할 버퍼와 제어 값을 담은 작업 단위입니다. 앱은 `Camera::queueRequest`로 Request를 넣습니다. 이 함수가 0을 반환해도 장치의 큐 등록이 성공했다는 뜻은 아닙니다. 이 함수는 요청을 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
 
 공급사에는 할당, 가져오기, 시작, 큐 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 프레임을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
@@ -2212,26 +2274,28 @@ Request는 영상 Capture에 사용할 버퍼와 Control 값을 담은 작업 �
 
 ## 장치가 수용할 수 있는 Plane 배치
 
-이 절은 버퍼의 Plane 배치를 장치가 받을 수 있는지 판단하는 방법을 설명합니다.
+이 절은 버퍼의 플레인 배치를 장치가 받을 수 있는지 판단하는 방법을 설명합니다.
 
 ### 첫 Offset, 누적 길이, 공유 Memory의 연속성 조건
 
-여러 Plane은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 Plane은 Pixel Format의 색 성분에 대응합니다. 장치 Format이 요구하는 V4L2 Plane 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 인터페이스입니다.
+여러 플레인은 같은 `fd`를 쓰면서 `offset`으로 위치를 나눌 수 있습니다. `FrameBuffer`의 플레인은 픽셀 포맷의 색 성분에 대응합니다. 장치 포맷이 요구하는 V4L2 플레인 수는 이와 다를 수 있습니다. V4L2는 Linux에서 프로그램이 영상 장치를 다루는 인터페이스입니다.
 
-아래 표는 밝기 성분 Plane(0)과 색 차이 성분 Plane(1)을 가진 640×480 영상의 단순화한 예시입니다. `offset`은 시작 위치, `length`는 길이이며, 끝 위치는 둘을 더한 값입니다. 단위는 Byte입니다.
+아래 표는 밝기 성분 Plane(0)과 색 차이 성분 Plane(1)을 가진 640×480 영상의 단순화한 예시입니다. `offset`은 시작 위치, `length`는 길이이며, 끝 위치는 둘을 더한 값입니다. 단위는 바이트입니다.
 
-| 배치 | Plane | `fd` | `offset` | `length` | 끝 위치 |
+| 배치 | 플레인 | `fd` | `offset` | `length` | 끝 위치 |
 | --- | --- | --- | --- | --- | --- |
 | 붙은 배치 | 0 | 10 | 0 | 307200 | 307200 |
 | 붙은 배치 | 1 | 10 | 307200 | 153600 | 460800 |
 | 틈이 있는 배치 | 0 | 10 | 0 | 307200 | 307200 |
 | 틈이 있는 배치 | 1 | 10 | 311296 | 153600 | 464896 |
 
-연속으로 판정되려면 첫 Offset이 0이고 이후 Offset은 앞선 length의 누적합과 같아야 합니다. 모든 fd는 같거나 같은 메모리 객체를 식별하는 inode가 같아야 합니다. 붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096 Byte가 비어 있어 비연속입니다. 판정은 버퍼에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.
+연속으로 판정되려면 첫 오프셋이 0이고 이후 오프셋은 앞선 length의 누적합과 같아야 합니다. 모든 fd는 같거나 같은 메모리 객체를 식별하는 inode가 같아야 합니다.
+
+붙은 배치는 이 조건을 만족하지만 틈이 있는 배치는 4096 바이트가 비어 있어 비연속입니다. 판정은 버퍼에 저장되며 비연속이라는 이유만으로 생성이 실패하지는 않습니다.
 
 ### 같은 fd 안의 Plane과 틈의 Memory 위치
 
-연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다. Plane 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.
+연결선은 처리 순서나 시간 순서가 아니라 같은 fd 10 안에서의 메모리 위치 순서를 나타냅니다. 플레인 1은 464896에서 끝납니다. 이 값들은 설명용 예시이며 실제 장치에서 측정한 값은 아닙니다.
 
 ```mermaid
 flowchart TB
@@ -2244,22 +2308,22 @@ flowchart TB
 
 ### V4L2 Plane 수에 따른 검사와 Offset 전달 한계
 
-그다음 결과는 장치 Format의 V4L2 Plane 수에 따라 달라집니다.
+그다음 결과는 장치 포맷의 V4L2 플레인 수에 따라 달라집니다.
 
-- 장치 Format의 Plane이 하나이면, 틈이 있는 두 Plane 버퍼는 큐 검사에서 `-EINVAL`(잘못된 값이나 요청을 알리는 오류)로 거절됩니다.
-- 장치 Format의 Plane이 둘이면, 개수가 같으므로 연속성 검사를 거치지 않습니다. 그러나 큐 등록 코드는 장치에 `fd`만 넣고 `offset`은 전달하지 않습니다.
+- 장치 포맷의 플레인이 하나이면, 틈이 있는 두 플레인 버퍼는 큐 검사에서 `-EINVAL`(잘못된 값이나 요청을 알리는 오류)로 거절됩니다.
+- 장치 포맷의 플레인이 둘이면, 개수가 같으므로 연속성 검사를 거치지 않습니다. 그러나 큐 등록 코드는 장치에 `fd`만 넣고 `offset`은 전달하지 않습니다.
 
-따라서 검사를 통과했다는 사실만으로 Driver(장치를 움직이는 Software)가 두 번째 Plane의 위치를 올바르게 해석한다고 판단해서는 안 됩니다.
+따라서 검사를 통과했다는 사실만으로 드라이버(장치를 움직이는 소프트웨어)가 두 번째 플레인의 위치를 올바르게 해석한다고 판단해서는 안 됩니다.
 
 ### 공급사의 Plane 값과 Offset 지원 확인
 
 공급사에는 다음 세 가지를 확인해 달라고 요청합니다.
 
-1. Plane별 `fd`, `offset`, `length`의 실제 값
-2. 장치 Format의 Plane 수
+1. 플레인별 `fd`, `offset`, `length`의 실제 값
+2. 장치 포맷의 플레인 수
 3. 0이 아닌 `offset`의 지원 여부
 
-장치 Format의 Plane이 하나인데 버퍼에 틈이 있으면 큐 등록이 거절됩니다. Plane이 둘이면 0이 아닌 `offset`의 지원 여부까지 확인한 뒤에 판단합니다.
+장치 포맷의 플레인이 하나인데 버퍼에 틈이 있으면 큐 등록이 거절됩니다. 플레인이 둘이면 0이 아닌 `offset`의 지원 여부까지 확인한 뒤에 판단합니다.
 
 ## Handler별 Buffer 요청 개수의 처리
 
@@ -2275,7 +2339,7 @@ RkISP1에 3개를 요청하면 설정 검증은 그대로는 유효하다고 인
 
 ### UVC의 요청 개수와 Driver 확보 수
 
-UVC 경로는 Stream 설정의 `bufferCount`를 그대로 사용합니다. 장치에 버퍼 자리를 요청했을 때의 결과는 다음과 같습니다.
+UVC 경로는 스트림 설정의 `bufferCount`를 그대로 사용합니다. 장치에 버퍼 자리를 요청했을 때의 결과는 다음과 같습니다.
 
 - 드라이버가 요청보다 적게 확보하면 `-ENOMEM`(버퍼나 메모리를 확보하지 못했다는 오류)으로 실패합니다.
 - 드라이버가 요청보다 많이 확보하면 통과합니다.
@@ -2292,7 +2356,7 @@ UVC 경로는 Stream 설정의 `bufferCount`를 그대로 사용합니다. 장�
 
 ### status별 유효 필드와 영상 처리
 
-버퍼에는 영상과 함께 완료 정보인 메타데이터가 있습니다. `status`는 완료 상태, `sequence`는 프레임 순번, `timestamp`는 촬영 시각입니다. `bytesused`는 Plane에서 데이터가 차지한 Byte 수입니다.
+버퍼에는 영상과 함께 완료 정보인 메타데이터가 있습니다. `status`는 완료 상태, `sequence`는 프레임 순번, `timestamp`는 촬영 시각입니다. `bytesused`는 플레인에서 데이터가 차지한 바이트 수입니다.
 
 `status`를 가장 먼저 확인합니다. 아래 표에서 첫 열의 상태에 따라 둘째 열의 값만 믿을 수 있고, 셋째 열은 영상의 처리 방법입니다.
 
@@ -2315,7 +2379,7 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 
 버퍼 메타데이터는 버퍼 완료 시점부터 유효합니다. 버퍼를 새 Request에 다시 사용하거나 삭제하면 더는 유효하지 않습니다.
 
-`bytesused`에는 영상의 각 줄에 덧붙는 여백 Byte(줄 패딩)가 포함됩니다. 압축 Format에서는 이 값이 프레임마다 달라질 수 있습니다.
+`bytesused`에는 영상의 각 줄에 덧붙는 여백 바이트(줄 패딩)가 포함됩니다. 압축 포맷에서는 이 값이 프레임마다 달라질 수 있습니다.
 
 ## 실패 뒤의 잔존 상태와 Buffer 회수 책임
 
@@ -2325,7 +2389,7 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 
 캐시는 장치의 버퍼 번호(인덱스)와 메모리의 연결, 그리고 사용 여부를 기록한 것입니다. `memoryType_`은 장치 객체가 기억하는 메모리 방식 값입니다. 큐 기록은 장치 큐에 들어간 버퍼의 목록입니다.
 
-`VIDIOC_QBUF`는 드라이버에 버퍼를 큐에 넣어 달라고 요청하는 호출입니다. `queueBuffer`는 이 호출로 버퍼 하나를 등록하는 함수입니다. `streamOff`는 장치의 Stream을 정지하는 함수입니다. `requestCompleted`는 Request 완료 통지이고, `FrameCancelled`는 취소된 버퍼의 상태입니다.
+`VIDIOC_QBUF`는 드라이버에 버퍼를 큐에 넣어 달라고 요청하는 호출입니다. `queueBuffer`는 이 호출로 버퍼 하나를 등록하는 함수입니다. `streamOff`는 장치의 스트림을 정지하는 함수입니다. `requestCompleted`는 Request 완료 통지이고, `FrameCancelled`는 취소된 버퍼의 상태입니다.
 
 아래 표는 실패 지점, 그때 UVC에 남는 상태, 확인할 책임을 차례로 보여 줍니다.
 
@@ -2333,9 +2397,9 @@ Request가 완료되었다는 통지만으로 버퍼가 성공적으로 처리�
 | --- | --- | --- |
 | 가져오기: 기존 캐시 있음 | 기존 캐시와 `memoryType_`이 그대로 남습니다. | 기존 캐시를 만든 쪽이 해제해야 합니다. |
 | 가져오기: 개수 요청 실패 | 캐시는 없고 `memoryType_`은 `DMABUF`입니다. | 재시도 조건을 정해야 합니다. |
-| Stream 시작 실패 | 캐시를 해제하며 `memoryType_`은 되돌리지 않습니다. | 해제 요청의 실패 여부를 확인해야 합니다. |
-| 큐 등록 실패 (Plane 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. 캐시에서 잡은 인덱스는 반환되고 캐시는 유지됩니다. 공통 처리 코드가 Request를 취소합니다. | 앱은 `requestCompleted`를 받은 뒤에 버퍼를 회수해야 합니다. |
-| Stream 정지 실패 | 캐시는 해제되지만 큐에 남은 버퍼가 있으면 큐 기록이 남습니다. 남은 버퍼의 `FrameCancelled` 완료 통지는 `streamOff`에서 발생하지 않습니다. | 완료 통지에 의존하지 않는 버퍼 회수 조건과 장치를 다시 열지 등의 복구 절차를 정해야 합니다. 장치를 다시 열면 복구된다고 전제해서는 안 됩니다. |
+| 스트림 시작 실패 | 캐시를 해제하며 `memoryType_`은 되돌리지 않습니다. | 해제 요청의 실패 여부를 확인해야 합니다. |
+| 큐 등록 실패 (플레인 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. 캐시에서 잡은 인덱스는 반환되고 캐시는 유지됩니다. 공통 처리 코드가 Request를 취소합니다. | 앱은 `requestCompleted`를 받은 뒤에 버퍼를 회수해야 합니다. |
+| 스트림 정지 실패 | 캐시는 해제되지만 큐에 남은 버퍼가 있으면 큐 기록이 남습니다. 남은 버퍼의 `FrameCancelled` 완료 통지는 `streamOff`에서 발생하지 않습니다. | 완료 통지에 의존하지 않는 버퍼 회수 조건과 장치를 다시 열지 등의 복구 절차를 정해야 합니다. 장치를 다시 열면 복구된다고 전제해서는 안 됩니다. |
 
 ### 가져오기, 시작, Queue 등록, 정지의 실패별 잔존 상태
 
@@ -2366,7 +2430,7 @@ flowchart TB
 
 ### streamOff의 취소 범위와 정지 실패의 복구 한계
 
-큐 등록 실패의 취소는 `streamOff`의 취소와 다릅니다. 큐 등록이 실패하면 Stream을 정지하지 않아도 공통 처리 코드가 해당 Request를 취소합니다. `streamOff`는 정지할 때 장치 큐에 이미 등록된 버퍼를 직접 취소합니다.
+큐 등록 실패의 취소는 `streamOff`의 취소와 다릅니다. 큐 등록이 실패하면 스트림을 정지하지 않아도 공통 처리 코드가 해당 Request를 취소합니다. `streamOff`는 정지할 때 장치 큐에 이미 등록된 버퍼를 직접 취소합니다.
 
 UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따라서 카메라를 정지하는 `Camera::stop`이 0을 반환해도 장치가 정상적으로 정지했다고 판단하기에는 부족합니다.
 
@@ -2380,7 +2444,7 @@ UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따�
 
 다음 값을 실제 장치의 기록으로 요청합니다.
 
-1. Plane별 `fd`, `offset`, `length`와 장치 Format의 Plane 수
+1. 플레인별 `fd`, `offset`, `length`와 장치 포맷의 플레인 수
 2. 설정에 요청한 `bufferCount`, 조정된 개수, 드라이버의 확보 수
 3. 할당, 가져오기, 시작, 큐 등록, 정지의 반환값과 오류 로그
 4. 완료 버퍼의 `status`, `sequence`, `timestamp`, `bytesused`
@@ -2395,11 +2459,11 @@ Fence를 정리할 책임은 등록 결과와 신호 결과에 따라 정해집�
 
 ### Buffer, Fence, fd의 책임 관계
 
-버퍼는 영상 데이터를 담는 메모리이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 파일 Descriptor는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
+버퍼는 영상 데이터를 담는 메모리이고, Fence는 앞선 사용이 끝났음을 알리는 신호입니다. Fence가 감싼 파일 디스크립터는 운영체제 자원을 가리키는 번호이며, 빠뜨리거나 중복해 닫지 않도록 정리 책임자를 한쪽으로 정해야 합니다.
 
 ### Request와 Buffer 등록의 관계
 
-Request는 촬영에 사용할 버퍼와 Control 값을 담아 카메라에 넣는 작업 단위입니다. 카메라를 다루는 라이브러리인 libcamera가 이 Request를 처리합니다.
+Request는 촬영에 사용할 버퍼와 제어 값을 담아 카메라에 넣는 작업 단위입니다. 카메라를 다루는 라이브러리인 libcamera가 이 Request를 처리합니다.
 
 등록은 앱이 버퍼를 Request에 연결하는 호출입니다. 이때 Fence를 함께 넘길 수 있으며, 등록 함수를 부르는 쪽을 호출자라고 합니다.
 
@@ -2409,7 +2473,7 @@ Request는 촬영에 사용할 버퍼와 Control 값을 담아 카메라에 넣�
 
 정상이라면 등록이 `0`을 반환하고, 라이브러리는 Fence의 신호를 기다립니다. 신호가 도착하면 라이브러리가 Fence를 닫습니다.
 
-대기에는 시간 제한이 있으며, 제한 시간이 지나 만료되는 상황을 Timeout이라고 합니다. Request의 처리가 끝나면 라이브러리는 앱이 미리 등록해 둔 함수를 호출하는데, 이를 Request 완료 콜백이라고 합니다.
+대기에는 시간 제한이 있으며, 제한 시간이 지나 만료되는 상황을 시간 초과라고 합니다. Request의 처리가 끝나면 라이브러리는 앱이 미리 등록해 둔 함수를 호출하는데, 이를 Request 완료 콜백이라고 합니다.
 
 회수는 버퍼에 남은 Fence를 꺼내어 그 책임을 호출자가 가져오는 일입니다. `releaseFence()`가 이 일을 하며, 버퍼에 Fence가 없으면 아무것도 가리키지 않는 값인 null을 반환합니다.
 
@@ -2422,7 +2486,7 @@ Request는 촬영에 사용할 버퍼와 Control 값을 담아 카메라에 넣�
 | 등록 성공: 반환값 `0`, 유효한 Fence | 버퍼 | 넘긴 Fence를 따로 닫지 않고, Request가 완료될 때까지 버퍼를 유지합니다. |
 | 등록 실패: 음수 반환값 | 이름 있는 변수로 보관했다면 호출자 | Fence를 다시 사용하거나 닫습니다. |
 | 신호 도착 | 라이브러리가 버퍼에서 꺼내 닫음 | 그 Fence를 회수하거나 닫지 않습니다. |
-| Timeout | 신호가 오지 않은 Fence는 버퍼에 남음 | Request 완료 뒤에 회수하고 처리 방법을 정합니다. |
+| 시간 초과 | 신호가 오지 않은 Fence는 버퍼에 남음 | Request 완료 뒤에 회수하고 처리 방법을 정합니다. |
 
 모든 신호가 도착하는 상황을 시험하면, Request가 완료되고 `releaseFence()`가 null을 반환하는 결과를 기대합니다.
 
@@ -2442,7 +2506,7 @@ Request::addBuffer()가 성공하고 Fence도 유효할 때만 버퍼가 Fence�
 
 ### Fence 전달과 Buffer Pointer의 계약 조건
 
-앱을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 권장합니다. 아래의 Stream은 카메라가 영상을 내보내는 출력 하나를 뜻하고, 포인터는 객체를 가리키는 값을 뜻합니다.
+앱을 연동할 때 지킬 규칙에는 다음 조건을 적는 것을 권장합니다. 아래의 스트림은 카메라가 영상을 내보내는 출력 하나를 뜻하고, 포인터는 객체를 가리키는 값을 뜻합니다.
 
 - 호출자는 Fence를 이름 있는 변수에 보관한 뒤 넘깁니다.
 - 호출자는 반환값을 확인하고, 변수가 비었는지도 확인합니다.
@@ -2450,9 +2514,9 @@ Request::addBuffer()가 성공하고 Fence도 유효할 때만 버퍼가 Fence�
 
 ### -EINVAL과 -EEXIST의 거절 조건
 
-`-EINVAL`은 Stream 포인터가 null인 경우입니다. 구현은 Stream이 null인지만 검사합니다.
+`-EINVAL`은 스트림 포인터가 null인 경우입니다. 구현은 스트림이 null인지만 검사합니다.
 
-`-EEXIST`는 이미 있는 것 때문에 등록을 거절했다는 값입니다. 버퍼에 이전 Fence가 남았거나, 같은 Stream에 버퍼가 이미 있는 경우에 반환됩니다.
+`-EEXIST`는 이미 있는 것 때문에 등록을 거절했다는 값입니다. 버퍼에 이전 Fence가 남았거나, 같은 스트림에 버퍼가 이미 있는 경우에 반환됩니다.
 
 ### 이동되지 않은 임시 Fence의 파괴
 
@@ -2527,7 +2591,7 @@ flowchart TB
 
 일부 신호만 도착했을 때 Request와 버퍼가 어떤 상태로 완료되는지 설명합니다.
 
-Stream 두 개의 버퍼 A와 B에 각각 Fence를 붙인 Request를 예로 듭니다. A의 신호는 `300ms` 안에 도착하고 B의 신호는 도착하지 않는 경우입니다.
+스트림 두 개의 버퍼 A와 B에 각각 Fence를 붙인 Request를 예로 듭니다. A의 신호는 `300ms` 안에 도착하고 B의 신호는 도착하지 않는 경우입니다.
 
 이 경우 Request 전체는 취소 상태를 뜻하는 `RequestCancelled`로 완료됩니다. A는 신호를 받았어도 장치에 제출되기 전이므로 함께 취소됩니다. Fence가 없는 버퍼가 Request에 더 있어도 마찬가지입니다.
 
@@ -2543,7 +2607,9 @@ Stream 두 개의 버퍼 A와 B에 각각 Fence를 붙인 Request를 예로 듭�
 
 두 버퍼는 함께 취소되지만 남은 Fence는 다릅니다.
 
-A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호를 알림으로 처리해 Fence가 해제된 뒤에도 B가 기다리고 있다면, 준비 타이머 300ms가 만료될 때 두 버퍼가 함께 취소됩니다. Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.
+A와 B가 같은 Request에 속하고 각각 유효한 Fence를 가진 경우를 봅니다. A의 신호를 알림으로 처리해 Fence가 해제된 뒤에도 B가 기다리고 있다면, 준비 타이머 300ms가 만료될 때 두 버퍼가 함께 취소됩니다.
+
+Request 완료 뒤 A의 회수 결과는 null이고 B의 Fence는 회수할 수 있습니다. 아래 그림도 이 조건을 전제로 합니다.
 
 ```mermaid
 flowchart TB
@@ -2566,7 +2632,7 @@ Fence 신호는 버퍼 완료가 아닙니다. 신호는 장치에 제출할 준
 
 ### 카메라 정지 취소 시의 미신호 Fence 잔류
 
-카메라를 정지해 대기 Request가 취소될 때에도 신호가 오지 않은 Fence는 버퍼에 남습니다. 따라서 회수 절차는 Timeout에만 두지 말고 취소 처리에도 두어야 합니다.
+카메라를 정지해 대기 Request가 취소될 때에도 신호가 오지 않은 Fence는 버퍼에 남습니다. 따라서 회수 절차는 시간 초과에만 두지 말고 취소 처리에도 두어야 합니다.
 
 ## 남은 Fence의 회수와 재등록 조건
 
@@ -2580,7 +2646,7 @@ Fence 신호는 버퍼 완료가 아닙니다. 신호는 장치에 제출할 준
 2. 버퍼 포인터를 따로 보관합니다.
 3. 각 버퍼에 `releaseFence()`를 호출합니다. null이 아니면 그 Fence의 책임이 호출자에게 넘어옵니다.
 4. 앞선 작업이 끝났는지 확인하거나, 같은 Fence를 다음 등록에 다시 넘길지 정합니다.
-5. 해당 Stream이 비어 있는 Request에 버퍼를 추가하고 반환값을 확인합니다. 정상이라면 `0`이 반환됩니다.
+5. 해당 스트림이 비어 있는 Request에 버퍼를 추가하고 반환값을 확인합니다. 정상이라면 `0`이 반환됩니다.
 
 ### 남은 Fence의 책임 이동
 
@@ -2611,7 +2677,7 @@ flowchart TB
 
 ### -EEXIST로 거절되는 재등록 조건
 
-재등록이 -EEXIST로 거절되면 버퍼에 이전 Fence가 남아 있는지 확인합니다. 회수한 뒤에도 같은 Stream에 버퍼가 이미 등록된 Request라면 같은 오류가 반환됩니다.
+재등록이 -EEXIST로 거절되면 버퍼에 이전 Fence가 남아 있는지 확인합니다. 회수한 뒤에도 같은 스트림에 버퍼가 이미 등록된 Request라면 같은 오류가 반환됩니다.
 
 ### Fence 사용 Request의 재사용 조건
 
@@ -2630,18 +2696,18 @@ For Vendors
 중지 직후 다시 시작했더니 돌려받은 Request 하나가 또 취소되는 일이 생길 수 있습니다. 완료 통지는 그 Request의 처리가 끝났다는 뜻일 뿐이며, Fence 회수까지 끝났다는 뜻은 아닙니다.
 
 <details open>
-<summary>이 문서의 용어: Request, Fence, 스레드, Stream 외 8개</summary>
+<summary>이 문서의 용어: Request, Fence, 스레드, 스트림 외 8개</summary>
 
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
-- **Event Loop**: Event Loop는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. Event Loop가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **이벤트 루프**: 이벤트 루프는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. 이벤트 루프가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **EACCES**: Camera::queueRequest는 카메라가 Running 상태가 아니면 Request를 큐에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 -ENODEV를 반환합니다.
 - **ENODEV**: Camera::queueRequest에서 -ENODEV는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 Running 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.
 
@@ -2649,11 +2715,13 @@ For Vendors
 
 </details>
 
-앱은 Camera::queueRequest()로 Request를 제출하고 requestCompleted로 결과를 받습니다. 완료 신호는 접수 순서로 발신되지만, 서로 다른 스레드에서 실행되는 콜백의 실행 순서까지 보장되지는 않습니다. 자체 작업 큐를 쓰는 제품에는 각 작업에 촬영 회차를 함께 보관해 이전 회차의 늦은 재제출을 막는 방식을 권장합니다.
+앱은 Camera::queueRequest()로 Request를 제출하고 requestCompleted로 결과를 받습니다. 완료 신호는 접수 순서로 발신되지만, 서로 다른 스레드에서 실행되는 콜백의 실행 순서까지 보장되지는 않습니다.
+
+자체 작업 큐를 쓰는 제품에는 각 작업에 촬영 회차를 함께 보관해 이전 회차의 늦은 재제출을 막는 방식을 권장합니다.
 
 반환값 0은 접수 성공을 뜻하므로 Request 상태와 프레임 상태를 따로 확인해야 합니다. stop() 뒤에는 접수한 Request별 통지와 버퍼에 남은 Fence를 대조한 다음 Request를 다시 준비하십시오.
 
-설정 전환에 실패했다면 선택한 설정의 configure()가 0을 반환한 뒤 새 Stream, 버퍼, Request를 준비하고, start()까지 성공한 다음 제출하는 것을 제품의 재개 기준으로 삼으십시오.
+설정 전환에 실패했다면 선택한 설정의 configure()가 0을 반환한 뒤 새 스트림, 버퍼, Request를 준비하고, start()까지 성공한 다음 제출하는 것을 제품의 재개 기준으로 삼으십시오.
 
 [UVC의 한 Frame Request와 완료 · Request](#d1-fig-frame) · [다섯 번째 등록을 판단하는 조건](#d8-fig-vendors-capacity)
 
@@ -2663,13 +2731,13 @@ For Vendors
 
 가정한 로그에는 A 접수와 B 접수 뒤에 B 버퍼 완료와 A 버퍼 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.
 
-Request는 프레임에 사용할 버퍼와 촬영 설정인 Control을 묶습니다. 결과 정보인 메타데이터도 Request에 연결되며 지원하지 않는 Control은 넣지 않아야 합니다.
+Request는 프레임에 사용할 버퍼와 촬영 설정인 제어를 묶습니다. 결과 정보인 메타데이터도 Request에 연결되며 지원하지 않는 제어는 넣지 않아야 합니다.
 
 ## 접수 성공 뒤 확인할 촬영 결과
 
 Camera::queueRequest()의 반환값 0은 상위 검사와 접수가 성공했다는 뜻입니다. 장치 등록과 촬영의 성공은 별도로 확인해야 하며 상위 검사에서 거부된 Request는 큐에 들어가지 않습니다.
 
-UVC에서 Control을 처리하거나 빈 버퍼 자리를 확보하거나 장치에 등록하는 데 실패하면 공통 Pipeline이 Request를 취소하고 완료를 처리합니다. 앞선 Request가 아직 대기 중이면 완료 신호를 보내는 시점도 늦어질 수 있습니다.
+UVC에서 제어를 처리하거나 빈 버퍼 자리를 확보하거나 장치에 등록하는 데 실패하면 공통 Pipeline이 Request를 취소하고 완료를 처리합니다. 앞선 Request가 아직 대기 중이면 완료 신호를 보내는 시점도 늦어질 수 있습니다.
 
 RequestComplete는 Request가 취소되지 않고 완료되었다는 상태이며 이미지가 유효하다는 보증은 아닙니다. FrameMetadata의 FrameSuccess는 유효한 프레임이고 FrameError는 데이터가 손상되었거나 유효하지 않은 상태입니다.
 
@@ -2705,7 +2773,7 @@ flowchart TB
 
 UVC 기본 구성의 버퍼 수 4와 공통 Pipeline의 장치 Request 한도 32는 서로 다른 자원입니다. 버퍼 수가 곧 Request 한도가 되지는 않으며 실제 장치와 드라이버가 32개 등록을 받아들인다는 뜻도 아닙니다.
 
-예를 들어 버퍼 하나씩을 쓰는 네 Request가 등록된 채 네 Slot이 모두 사용 중이면 다섯 번째 버퍼는 빈 Slot을 얻지 못해 등록에 실패할 수 있습니다. Slot은 장치 버퍼를 추적하는 자리이며 실제 결과는 구성과 드라이버 및 그때까지의 완료 여부에 따라 달라집니다.
+예를 들어 버퍼 하나씩을 쓰는 네 Request가 등록된 채 네 슬롯이 모두 사용 중이면 다섯 번째 버퍼는 빈 슬롯을 얻지 못해 등록에 실패할 수 있습니다. 슬롯은 장치 버퍼를 추적하는 자리이며 실제 결과는 구성과 드라이버 및 그때까지의 완료 여부에 따라 달라집니다.
 
 ### <a id="d8-fig-vendors-capacity"></a>다섯 번째 등록을 판단하는 조건
 
@@ -2726,7 +2794,7 @@ flowchart TB
 
 동시 Request 수는 필요한 조건에서 장치에 실제로 등록되어 처리되는 수로 정합니다. 완료 순서는 같은 카메라에서 requestCompleted를 보내는 순서로 따로 정하고 콜백이 실행된 시각과 혼동하지 않습니다.
 
-CameraManager 스레드에서 완료 신호를 보냅니다. 기본 연결에서 객체에 연결한 Slot은 같은 스레드에 있으면 즉시 실행되고, 다른 스레드에 있으면 수신 객체의 Event Loop에서 실행됩니다. 따라서 비동기 전달에 쓰는 포인터와 참조의 유효 기간을 확보해야 합니다.
+CameraManager 스레드에서 완료 신호를 보냅니다. 기본 연결에서 객체에 연결한 슬롯은 같은 스레드에 있으면 즉시 실행되고, 다른 스레드에 있으면 수신 객체의 이벤트 루프에서 실행됩니다. 따라서 비동기 전달에 쓰는 포인터와 참조의 유효 기간을 확보해야 합니다.
 
 CameraManager 스레드에서 실행되는 콜백은 오래 막지 않아야 합니다. 아래 시험은 제품에서 정한 수량과 순서를 입증한 경우에만 통과로 판정합니다. 조건을 만들거나 발신 기록을 확인할 수 없으면 판정을 보류합니다.
 
@@ -2757,7 +2825,9 @@ queueRequest 함수가 즉시 오류를 반환하면 해당 Request는 접수되
 
 ### 세 Request의 회수 결과 차이
 
-셋째 Request의 버퍼에 연결된 Fence에 아직 신호가 오지 않았다고 가정해 보겠습니다. 버퍼의 사용 가능 여부를 알리는 이 Fence는 Request를 초기화해도 사라지지 않습니다. 버퍼 연결을 유지한 채 다시 제출하면 남은 Fence를 또 기다리고, 준비 제한 시간 안에 신호가 오지 않으면 다시 취소됩니다. 따라서 통지 회수와 Fence 회수를 별도의 합격 항목으로 두어야 합니다.
+셋째 Request의 버퍼에 사용 가능 신호인 Fence가 신호를 받지 못한 채 남았다고 가정하면, Request를 초기화해도 그 Fence는 사라지지 않습니다. 버퍼 연결을 유지한 채 다시 제출하면 남은 Fence를 또 기다리고, 준비 제한 시간 안에 신호가 오지 않으면 다시 취소됩니다.
+
+따라서 통지 회수와 Fence 회수를 별도의 합격 항목으로 두어야 합니다.
 
 ```mermaid
 flowchart TB
@@ -2774,7 +2844,9 @@ flowchart TB
 
 제품이 완료 통지의 후속 작업을 자체 작업 큐에 넘기는 구조라면, 이전 촬영의 작업이 다시 시작한 뒤에 실행될 수 있습니다. 이때 카메라는 실행 중이므로 올바르게 초기화된 이전 Request가 새 촬영에 접수될 수 있습니다.
 
-중지 뒤 순번은 0으로 돌아가므로 순번만으로 촬영 회차를 구분하면 안 됩니다. 제품이 시작할 때마다 회차 번호를 정하고, Request를 제출할 때의 회차를 그 Request와 함께 보관하는 정책을 검토해 보세요. 후속 작업은 재제출 직전에 보관한 회차를 현재 값과 비교하고, 다르면 재제출하지 않습니다. 늦은 작업이 실행될 때 회차를 새로 기록하면 이전 Request를 가려낼 수 없습니다.
+중지 뒤 순번은 0으로 돌아가므로 순번만으로 촬영 회차를 구분하면 안 됩니다.
+
+제품이 시작할 때마다 회차 번호를 정하고, Request를 제출할 때의 회차를 그 Request와 함께 보관하는 정책을 검토하시기 바랍니다. 후속 작업은 재제출 직전에 보관한 회차를 현재 값과 비교하고, 다르면 재제출하지 않습니다. 늦은 작업이 실행될 때 회차를 새로 기록하면 이전 Request를 가려낼 수 없습니다.
 
 ### 이전 회차 작업의 두 가지 처리
 
@@ -2793,15 +2865,19 @@ flowchart TB
 
 사용자가 미리보기 A를 멈추고 설정 B를 선택했는데 전환이 실패했다고 가정합니다. 화면을 A로 되돌리면 된다고 생각하기 쉽지만, 실패 반환은 장치가 A 설정으로 돌아갔다는 뜻이 아닙니다.
 
-공개 계약에서 Stream의 유효 기간은 다음 configure() 또는 release() 호출까지이며, 성공한 호출로 한정하지 않습니다. 따라서 실패한 뒤에도 A의 Stream과 Request를 계속 사용할 수 있다고 약속해서는 안 됩니다. 여기서 Stream은 영상 출력 흐름을, Request는 버퍼와 설정을 묶어 촬영을 요청하는 객체를 뜻합니다.
+공개 계약에서 스트림의 유효 기간은 다음 configure() 또는 release() 호출까지이며, 성공한 호출로 한정하지 않습니다. 따라서 실패한 뒤에도 A의 스트림과 Request를 계속 사용할 수 있다고 약속해서는 안 됩니다.
+
+여기서 스트림은 영상 출력 흐름을, Request는 버퍼와 설정을 묶어 촬영을 요청하는 객체를 뜻합니다.
 
 ## <a id="d8-validity"></a>Request 재개를 허용하는 시점
 
-제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하세요. 이전 객체가 내부 검사를 통과할 수 있더라도 크기와 Format, 장치 상태까지 맞는다는 증거는 아닙니다.
+제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하세요. 이전 객체가 내부 검사를 통과할 수 있더라도 크기와 포맷, 장치 상태까지 맞는다는 증거는 아닙니다.
 
 ### 전환 실패 뒤의 제품 복구 분기
 
-제품은 A로 돌아갈지 B를 다시 시도할지 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다면, 어느 쪽이든 새 configure()가 0을 반환한 후 그 결과에 맞춰 Stream, 버퍼, Request를 다시 준비하고 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 Format에 대조합니다. 이는 라이브러리가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
+제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 스트림, 버퍼, Request를 다시 준비한 뒤에 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다.
+
+결과 영상은 선택한 설정의 크기와 포맷에 대조합니다. 이는 라이브러리가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
 
 ```mermaid
 flowchart TB
@@ -2818,7 +2894,11 @@ flowchart TB
 
 설정 실패를 유도하는 시험과 이전 Request를 잘못 사용하는 시험을 분리하세요. 실장치에서는 이전 버퍼나 Request를 다시 제출하지 않습니다. 이 반례는 하드웨어에 도달하지 않는 시험 대역에서 확인합니다.
 
-재검증 거절과 장치 적용 실패는 아래 그림의 순서로 시험합니다. 상태 거절은 A를 중지하기 전에 configure()를 호출하는 별도 시험이며, -EACCES를 확인한 뒤 A를 중지하고 마칩니다. 장치 분리도 별도 시험으로 두고, configure()의 -ENODEV를 확인하면 같은 Camera로 재설정을 시도하지 않고 중단으로 판정합니다. 첫 설정의 장치 적용 실패와 성공 이력이 있는 Camera의 재설정 실패도 따로 확인하며, 실패 주입 방법과 장치 보호 조건은 대상 제품에서 먼저 승인합니다.
+시험하기 전에 대상 제품의 실패 주입 방법과 장치 보호 조건을 승인받습니다. 재검증 거절과 장치 적용 실패는 아래 그림의 순서로 시험합니다.
+
+상태 거절은 A를 중지하기 전에 configure()를 호출하는 별도 시험이며, -EACCES를 확인한 뒤 A를 중지하고 마칩니다. 장치 분리도 별도 시험으로 두고, configure()의 -ENODEV를 확인하면 같은 Camera로 재설정을 시도하지 않고 중단으로 판정합니다.
+
+첫 설정의 장치 적용 실패와 성공 이력이 있는 Camera의 재설정 실패도 따로 확인합니다.
 
 ### 보호 조건을 갖춘 시험의 진행
 
@@ -2846,13 +2926,13 @@ For Vendors
 외장 카메라를 연결하자 PRESENT 알림은 왔는데 열기에서 오류가 돌아올 수 있습니다. 알림을 받은 뒤 카메라가 제거되었거나 다른 프로세스가 사용권을 얻었다면 연결 성공과 사용 성공이 갈립니다.
 
 <details open>
-<summary>이 문서의 용어: PRESENT, HAL, Android Framework, libcamera 외 5개</summary>
+<summary>이 문서의 용어: PRESENT, HAL, Android 프레임워크, libcamera 외 5개</summary>
 
-- **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- **HAL**: Android Framework와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
-- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
+- **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
+- **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **NOT_PRESENT**: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
@@ -2862,11 +2942,13 @@ For Vendors
 
 </details>
 
-Android HAL의 Adapter는 카메라 등록에 성공하고 콜백이 있을 때 PRESENT를 알립니다. 콜백 등록 전에 연결되어 등록 시점에도 남아 있는 외장 카메라는 콜백을 등록할 때 알립니다. Adapter는 열 때 콜백, 카메라 목록, 독점 사용권을 다시 확인하므로 알림 수신과 열기 성공을 각각 시험해 주십시오.
+Android HAL의 어댑터는 카메라 등록에 성공하고 콜백이 있을 때 PRESENT를 알립니다. 콜백 등록 전에 연결되어 등록 시점에도 남아 있는 외장 카메라는 콜백을 등록할 때 알립니다. 어댑터는 열 때 콜백, 카메라 목록, 독점 사용권을 다시 확인하므로 알림 수신과 열기 성공을 각각 시험해 주십시오.
 
 HAL 설정 파일의 카메라별 위치 항목을 확인해야 합니다. 내장 후보에 항목이 없으면 등록되지 않고, 외장으로 보고된 카메라에 앞면이나 뒷면을 지정하면 내장으로 분류됩니다.
 
-알림이 없으면 먼저 HAL 초기화 로그를 확인해 주십시오. 설정 파일이 있지만 유효하지 않으면 HAL configuration file is not valid가 남고 초기화가 실패합니다. 초기화를 통과했다면 등록 로그에서 HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, Failed to initialize camera를 찾으십시오.
+알림이 없으면 먼저 HAL 초기화 로그를 확인해 주십시오. 설정 파일이 있지만 유효하지 않으면 HAL configuration file is not valid가 남고 초기화가 실패합니다.
+
+초기화를 통과했다면 등록 로그에서 HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, Failed to initialize camera를 찾으십시오.
 
 열기에 실패하면 오류 코드를 기록한 뒤 재시도와 사용자 안내를 제품에서 정해야 합니다.
 
@@ -2876,26 +2958,26 @@ HAL 설정 파일의 카메라별 위치 항목을 확인해야 합니다. 내�
 
 ## 외장 카메라의 알림·열기 구조
 
-제품에서 정할 일은 외장 카메라의 제공 여부와 동시 사용 범위입니다. Hotplug는 제품이 동작하는 중에 장치를 연결하거나 분리하는 것입니다. 요구서에 'Hotplug 지원'이라고만 적혀 있으면 어디까지를 합격으로 볼지 따로 정해야 합니다.
+제품에서 정할 일은 외장 카메라의 제공 여부와 동시 사용 범위입니다. 핫플러그는 제품이 동작하는 중에 장치를 연결하거나 분리하는 것입니다. 요구서에 '핫플러그 지원'이라고만 적혀 있으면 어디까지를 합격으로 볼지 따로 정해야 합니다.
 
 ### Adapter와 Framework의 Callback 관계
 
-Android Framework와 카메라 구현을 잇는 HAL에서 Adapter는 Framework와 libcamera를 연결합니다. 콜백이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. 콜백 등록 전에 추가된 외장 카메라는 콜백 등록 시 PRESENT로 알립니다.
+Android 프레임워크와 카메라 구현을 잇는 HAL에서 어댑터는 프레임워크와 libcamera를 연결합니다. 콜백이 등록된 상태에서 카메라가 추가되면 PRESENT를 알리고, 외장 카메라가 제거되면 NOT_PRESENT를 알립니다. 콜백 등록 전에 추가된 외장 카메라는 콜백 등록 시 PRESENT로 알립니다.
 
 ### 카메라 등록부터 독점 사용권 획득까지
 
-카메라 식별자는 libcamera가 카메라를 구별하는 이름입니다. HAL ID는 Adapter가 카메라에 붙이는 번호입니다. 내장 카메라의 번호는 0부터, 외장 카메라의 번호는 1000부터 시작합니다.
+카메라 식별자는 libcamera가 카메라를 구별하는 이름입니다. HAL ID는 어댑터가 카메라에 붙이는 번호입니다. 내장 카메라의 번호는 0부터, 외장 카메라의 번호는 1000부터 시작합니다.
 
 연결된 카메라는 다음 순서로 사용하게 됩니다.
 
-1. Adapter가 카메라를 확인해 자신의 카메라 목록에 넣습니다. 이 일을 등록이라고 합니다.
-2. Adapter가 `PRESENT`를 알립니다.
-3. Framework가 카메라를 사용하겠다고 Adapter에 요청합니다. 이 요청이 열기입니다.
-4. Adapter가 그 시점의 조건을 다시 검사하고, 카메라를 혼자 사용할 수 있는 권한을 얻습니다. 이 권한이 독점 사용권이며, 이를 얻는 일을 획득이라고 합니다.
+1. 어댑터가 카메라를 확인해 자신의 카메라 목록에 넣습니다. 이 일을 등록이라고 합니다.
+2. 어댑터가 `PRESENT`를 알립니다.
+3. 프레임워크가 카메라를 사용하겠다고 어댑터에 요청합니다. 이 요청이 열기입니다.
+4. 어댑터가 그 시점의 조건을 다시 검사하고, 카메라를 혼자 사용할 수 있는 권한을 얻습니다. 이 권한이 독점 사용권이며, 이를 얻는 일을 획득이라고 합니다.
 
 외장 카메라가 정상적으로 연결되면 `PRESENT` 알림을 받고 카메라 열기에도 성공합니다. 열기는 알림과 별개의 단계이므로 알림을 받았더라도 실패할 수 있습니다. 따라서 대상 제품에서 카메라를 연결하고 두 결과를 각각 확인해야 합니다.
 
-콜백이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 Adapter는 콜백을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android Framework가 Adapter를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
+콜백이 등록되기 전에 연결된 카메라는 외장과 내장의 처리가 다릅니다. 외장 카메라가 목록에 남아 있으면 어댑터는 콜백을 등록할 때 `PRESENT`를 알립니다. 내장 카메라에는 이때 알림을 보내지 않습니다. Android 프레임워크가 어댑터를 불러오는 시점에 내장 카메라는 이미 있다고 간주하기 때문입니다.
 
 ## 위치 보고와 설정에 따른 내장·외장 분류
 
@@ -2909,7 +2991,7 @@ UVC는 웹캠 같은 영상 장치가 USB로 통신하는 방법을 정한 표�
 
 이미 등록에 성공한 적이 있는 카메라는 다시 분류하지 않고, 이전 ID와 분류로 다시 등록을 시도합니다.
 
-아래 표의 '상황' 열은 장치가 보고한 값과 설정 상태를, '결과' 열은 Adapter의 처리를 보여 줍니다. 설정에 따른 분류는 새 카메라에 적용합니다. 표의 `init`은 HAL 모듈을 초기화할 때 호출하는 함수입니다.
+아래 표의 '상황' 열은 장치가 보고한 값과 설정 상태를, '결과' 열은 어댑터의 처리를 보여 줍니다. 설정에 따른 분류는 새 카메라에 적용합니다. 표의 `init`은 HAL 모듈을 초기화할 때 호출하는 함수입니다.
 
 | 상황 | 결과 |
 | --- | --- |
@@ -2945,13 +3027,13 @@ flowchart TB
 
 ### 장치 보고 위치와 설정 위치의 우선순위
 
-장치가 앞면이나 뒷면이라고 보고하는데 설정 값이 다르면, Adapter는 장치가 보고한 값을 사용합니다. 이때 남는 경고 로그는 `Camera location does not match configuration file`입니다. 설정 값이 우선하는 것은 장치가 외장이라고 보고한 경우입니다.
+장치가 앞면이나 뒷면이라고 보고하는데 설정 값이 다르면, 어댑터는 장치가 보고한 값을 사용합니다. 이때 남는 경고 로그는 `Camera location does not match configuration file`입니다. 설정 값이 우선하는 것은 장치가 외장이라고 보고한 경우입니다.
 
 ### 재연결 카메라의 ID·분류와 알림
 
-같은 프로세스 안에서 카메라가 같은 식별자로 다시 연결되면 이전 ID와 분류를 유지합니다. 콜백이 있고 재등록에 성공하면 Adapter는 내장 카메라에 대해서도 `PRESENT` 알림을 보냅니다.
+같은 프로세스 안에서 카메라가 같은 식별자로 다시 연결되면 이전 ID와 분류를 유지합니다. 콜백이 있고 재등록에 성공하면 어댑터는 내장 카메라에 대해서도 `PRESENT` 알림을 보냅니다.
 
-내장으로 분류된 카메라는 다시 연결되어도 Adapter가 보고하는 카메라 개수를 다시 늘리지 않습니다. 내장 카메라는 제거해도 `NOT_PRESENT` 알림을 보내지 않으며, 보고하는 카메라 개수도 줄지 않습니다.
+내장으로 분류된 카메라는 다시 연결되어도 어댑터가 보고하는 카메라 개수를 다시 늘리지 않습니다. 내장 카메라는 제거해도 `NOT_PRESENT` 알림을 보내지 않으며, 보고하는 카메라 개수도 줄지 않습니다.
 
 ## PRESENT 알림과 열기 성공의 차이
 
@@ -2959,9 +3041,9 @@ PRESENT는 등록된 카메라가 있다는 알림이므로 열기 성공과 별
 
 ### PRESENT 전달을 위한 등록 조건
 
-알림을 보내려면 먼저 등록이 성공해야 합니다. Adapter는 등록 중에 카메라를 잠시 획득해 기능 정보를 읽습니다. 이때 Stream과 메타데이터도 초기화합니다.
+알림을 보내려면 먼저 등록이 성공해야 합니다. 어댑터는 등록 중에 카메라를 잠시 획득해 기능 정보를 읽습니다. 이때 스트림과 메타데이터도 초기화합니다.
 
-Stream은 카메라가 영상을 내보내는 출력 하나입니다. 메타데이터는 여기에서 카메라의 특성을 담는 정보입니다.
+스트림은 카메라가 영상을 내보내는 출력 하나입니다. 메타데이터는 여기에서 카메라의 특성을 담는 정보입니다.
 
 획득이나 초기화에 실패하면 카메라는 목록에 추가되지 않고 알림도 없습니다.
 
@@ -2969,13 +3051,13 @@ Stream은 카메라가 영상을 내보내는 출력 하나입니다. 메타데�
 
 ### 열기 시점의 Callback·목록·사용권 재검사
 
-Adapter는 열기 요청을 받을 때 다음 조건을 다시 검사합니다.
+어댑터는 열기 요청을 받을 때 다음 조건을 다시 검사합니다.
 
 1. 알림 콜백이 등록되어 있어야 합니다.
 2. 요청한 ID의 카메라가 목록에 남아 있어야 합니다.
 3. 카메라의 독점 사용권을 그때 새로 얻어야 합니다.
 
-알림을 받은 뒤에 이 조건 가운데 하나라도 충족되지 않으면 Adapter는 오류를 돌려줍니다.
+알림을 받은 뒤에 이 조건 가운데 하나라도 충족되지 않으면 어댑터는 오류를 돌려줍니다.
 
 ### <a id="d9-fig-vendor-present-not-open"></a>등록 시점별 알림과 열기 결과
 
@@ -3023,7 +3105,7 @@ flowchart TB
 
 ### 열기 오류 코드별 확인 대상
 
-실패한 시점의 오류 코드와 직전 로그를 함께 확보합니다. 아래 표의 왼쪽 열은 Adapter가 열기 요청에 돌려준 값이고, 오른쪽 열은 먼저 확인할 내용입니다.
+실패한 시점의 오류 코드와 직전 로그를 함께 확보합니다. 아래 표의 왼쪽 열은 어댑터가 열기 요청에 돌려준 값이고, 오른쪽 열은 먼저 확인할 내용입니다.
 
 | 열기 요청의 결과 | 먼저 확인할 것 |
 | --- | --- |
@@ -3065,34 +3147,34 @@ For Vendors
 <summary>이 문서의 용어: V4L2, libcamera, libcamerify, fd 외 25개</summary>
 
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 앱을 실행하는 스크립트입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **MMAP**: V4L2 드라이버가 할당한 버퍼를 사용하는 메모리 방식입니다.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **USERPTR**: USERPTR은 앱이 마련한 메모리를 영상 버퍼로 쓰는 방식이며, 이 호환 계층은 지원하지 않습니다.
-- **DMA-BUF**: 장치와 프로세스가 파일 Descriptor를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
-- **QUERYCTRL**: QUERYCTRL(VIDIOC_QUERYCTRL)은 V4L2에서 Control 정보를 조회하는 ioctl이지만, 이 호환 계층의 지원 목록에는 없어 호환 계층이 연 카메라 fd에 호출하면 ENOTTY로 실패합니다.
+- **DMA-BUF**: 장치와 프로세스가 파일 디스크립터를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
+- **QUERYCTRL**: QUERYCTRL(VIDIOC_QUERYCTRL)은 V4L2에서 제어 정보를 조회하는 ioctl이지만, 이 호환 계층의 지원 목록에는 없어 호환 계층이 연 카메라 fd에 호출하면 ENOTTY로 실패합니다.
 - **ioctl**: ioctl은 프로그램이 장치에 설정이나 제어 요청을 보낼 때 쓰는 호출입니다.
 - **ENOTTY**: ENOTTY는 호환 계층이 지원하지 않는 ioctl 요청을 받았을 때 반환하는 오류입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **QUERYCAP**: QUERYCAP은 장치의 드라이버 이름과 지원 기능을 확인하는 호출입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 - **ENUMINPUT**: 이 호환 계층에서 ENUMINPUT(VIDIOC_ENUMINPUT)은 인덱스 0인 입력 하나만 카메라 유형(V4L2_INPUT_TYPE_CAMERA)으로, QUERYCAP의 card 값을 이름으로 하여 알려 주며, 그 밖의 인덱스에는 EINVAL로 실패합니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **S_FMT**: V4L2에서 영상 포맷의 설정을 요청하는 동작이며, 호환 계층은 포맷을 확인한 뒤 Camera의 configure()로 적용합니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **REQBUFS**: REQBUFS는 영상 버퍼를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
 - **QUERYBUF**: QUERYBUF는 버퍼의 길이, 위치 값, 상태를 확인하는 호출입니다.
 - **QBUF**: V4L2에서 버퍼를 큐에 넣도록 요청하는 동작입니다. 호환 계층은 버퍼를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
 - **DQBUF**: DQBUF는 처리가 끝난 영상 버퍼의 정보를 앱이 돌려받는 호출입니다.
 - **EXPBUF**: EXPBUF는 영상 버퍼를 다른 처리부에 넘길 수 있도록 별도의 fd를 요청하는 호출입니다.
-- **STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **STREAMOFF**: STREAMOFF는 영상 Streaming을 멈춰 달라고 요청하는 호출입니다.
+- **STREAMON**: V4L2에서 영상 스트림의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
+- **STREAMOFF**: STREAMOFF는 영상 스트리밍을 멈춰 달라고 요청하는 호출입니다.
 - **EAGAIN**: EAGAIN은 논블로킹으로 연 장치에서 DQBUF로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
 - **ERROR**: ERROR 플래그는 돌려받은 버퍼의 영상에 오류가 있어 정상 결과로 쓰면 안 된다는 표시입니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
@@ -3102,35 +3184,45 @@ For Vendors
 
 ## Application에서 먼저 확인할 호출 지점
 
-호환 계층은 C 라이브러리의 open과 openat 계열 호출을 가로챕니다. 연 Node의 장치 번호가 어떤 카메라의 SystemDevices 속성에 들어 있어야 연결됩니다.
+호환 계층은 C 라이브러리의 open과 openat 계열 호출을 가로챕니다. 연 노드의 장치 번호가 어떤 카메라의 SystemDevices 속성에 들어 있어야 연결됩니다.
 
 일치하는 카메라가 없으면 실제 장치가 그대로 열리고, libcamerify -d 로그에 No camera found for 메시지와 경로가 남습니다. dup2나 fcntl로 fd를 복제하는 코드는 가로채기 대상이 아니므로 피해야 합니다.
 
 먼저 앱이 장치를 여는 코드를 살펴보고, 연결되지 않았다면 libcamerify -d 로그의 메시지와 경로를 확인하십시오.
 
-지원 대상은 단일 평면 VIDEO_CAPTURE, MMAP 메모리, Stream 하나입니다. USERPTR, DMABUF 입력, 다중 평면 Capture, 여러 Stream이 필요한 앱은 그대로 연결할 수 없습니다.
+지원 대상은 단일 평면 VIDEO_CAPTURE, MMAP 메모리, 스트림 하나입니다. USERPTR, DMABUF 입력, 다중 평면 캡처, 여러 스트림이 필요한 앱은 그대로 연결할 수 없습니다.
 
-QUERYCTRL, G_CTRL, S_CTRL 같은 Control 호출을 포함해 지원 목록에 없는 ioctl은 ENOTTY로 실패합니다. 이런 기능이 꼭 필요하면 libcamera API를 직접 사용하는 구현을 검토하십시오.
+QUERYCTRL, G_CTRL, S_CTRL 같은 제어 호출을 포함해 지원 목록에 없는 ioctl은 ENOTTY로 실패합니다. 이런 기능이 꼭 필요하면 libcamera API를 직접 사용하는 구현을 검토하십시오.
 
 앱이 쓰는 ioctl 호출을 아래 지원 목록과 대조하십시오.
 
-호환 계층은 meson의 v4l2 옵션이 disabled가 아닐 때 빌드됩니다. 기본값은 auto이며, 명시하려면 -Dv4l2=enabled를 지정합니다. 설치한 뒤에는 libcamerify -d 다음에 앱 실행 명령을 붙여 실행합니다. -d는 호환 계층 로그를 켭니다. 실행에 성공했다는 것만으로는 연결을 확인할 수 없습니다. QUERYCAP의 드라이버 값이 libcamera인지 확인해 주세요.
+호환 계층은 meson의 v4l2 옵션이 disabled가 아닐 때 빌드됩니다. 기본값은 auto이며, 명시하려면 -Dv4l2=enabled를 지정합니다.
 
-open이나 QUERYCAP의 성공은 카메라 획득 성공을 보장하지 않으며, 이 반환값만으로는 앱이 실패를 가려낼 수 없습니다. 다른 프로세스가 카메라를 쓰는 상황은 종료해도 되는 별도의 시험 프로세스에서만 확인해 주세요. 로그에 Failed to acquire camera가 있으면 이후 설정 호출을 하지 말고 프로세스를 종료한 뒤 다시 시작해야 합니다. 같은 프로세스에서 닫고 다시 여는 방식은 내부 참조 수가 어긋나 회복 수단이 되지 않습니다.
+설치한 뒤에는 libcamerify -d 다음에 앱 실행 명령을 붙여 실행합니다. -d는 호환 계층 로그를 켭니다.
+
+실행에 성공했다는 것만으로는 연결을 확인할 수 없습니다. QUERYCAP의 드라이버 값이 libcamera인지 확인해 주세요.
+
+open이나 QUERYCAP의 성공은 카메라 획득 성공을 보장하지 않으며, 이 반환값만으로는 앱이 실패를 가려낼 수 없습니다.
+
+다른 프로세스가 카메라를 쓰는 상황은 종료해도 되는 별도의 시험 프로세스에서만 확인해 주세요.
+
+로그에 Failed to acquire camera가 있으면 이후 설정 호출을 하지 말고 프로세스를 종료한 뒤 다시 시작해야 합니다. 같은 프로세스에서 닫고 다시 여는 방식은 내부 참조 수가 어긋나 회복 수단이 되지 않습니다.
 
 | 용도 | 지원하는 ioctl, VIDIOC\_ 접두어 생략 |
 | --- | --- |
 | 장치와 입력 확인 | QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT |
 | 우선순위 | G_PRIORITY, S_PRIORITY |
-| Format | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, S_FMT |
+| 포맷 | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, S_FMT |
 | 버퍼 | REQBUFS, QUERYBUF, PREPARE_BUF, QBUF, DQBUF, EXPBUF |
-| Stream과 프레임 간격 | STREAMON, STREAMOFF, G_PARM, S_PARM |
+| 스트림과 프레임 간격 | STREAMON, STREAMOFF, G_PARM, S_PARM |
 
 ## 정상 Capture의 호출 순서
 
 앱이 영상 한 장을 받기까지의 순서를 따라가 보겠습니다. 버퍼 설정, 대기, 해제는 처음에 연 원본 fd 하나로 처리하는 것이 안전합니다.
 
-S_FMT 뒤에는 돌려받은 Format과 크기를 다시 읽어야 합니다. 요청한 값이 조정될 수 있기 때문입니다. QBUF는 색인 0부터 차례로 넣습니다. DQBUF는 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 QBUF해야 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.
+S_FMT 뒤에는 돌려받은 포맷과 크기를 다시 읽어야 합니다. 요청한 값이 조정될 수 있기 때문입니다.
+
+QBUF는 색인 0부터 차례로 넣습니다. DQBUF는 실제 완료된 버퍼를 골라내지 않고 색인을 순서대로 돌려줍니다. 따라서 받은 순서 그대로 같은 색인을 다시 QBUF해야 합니다. 영상 처리가 늦게 끝난다는 이유로 반납 순서를 바꾸면 반환 색인과 영상 내용이 어긋날 수 있으므로, 색인과 영상이 맞는지도 시험해 주세요.
 
 ### <a id="d10-fig-vendors-normal-capture-flow"></a>원본 fd 하나의 Capture 흐름
 
@@ -3151,7 +3243,11 @@ flowchart TB
 
 REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다. 앱의 반복문과 배열 크기는 반드시 반환 count를 기준으로 잡아 주세요. 영상 데이터를 앱의 다른 처리부로 넘길 때는 그 사용이 끝난 뒤에 QBUF와 해제를 진행해야 합니다.
 
-오류 코드 하나로 원인을 단정하지 말고 호환 계층 로그를 함께 확인해 주세요. 정지 뒤 다시 시작하는 흐름과 Resolution 변경은 실제 앱의 호출 순서로 따로 시험해야 합니다. 받지 않은 완료가 있는 상태에서 정지하면 버퍼를 다시 할당해도 이전 완료 기록이 남을 수 있습니다. 재시작 뒤 첫 DQBUF가 이전 결과를 반영할 수 있고, 새 count가 더 작으면 내부 배열의 범위를 벗어날 위험이 있습니다.
+오류 코드 하나로 원인을 단정하지 말고 호환 계층 로그를 함께 확인해 주세요.
+
+정지 뒤 다시 시작하는 흐름과 해상도 변경은 실제 앱의 호출 순서로 따로 시험해야 합니다.
+
+받지 않은 완료가 있는 상태에서 정지하면 버퍼를 다시 할당해도 이전 완료 기록이 남을 수 있습니다. 재시작 뒤 첫 DQBUF가 이전 결과를 반영할 수 있고, 새 count가 더 작으면 내부 배열의 범위를 벗어날 위험이 있습니다.
 
 | 상황 | 앱이 할 일 | 확인할 점 |
 | --- | --- | --- |
@@ -3162,9 +3258,9 @@ REQBUFS에 네 개를 요청해도 돌아오는 count는 다를 수 있습니다
 | EXPBUF fd 전달 | 받는 쪽 사용 종료 뒤 fd를 따로 닫기 | 반환값이 0이어도 fd 값 확인 |
 | STREAMON 실패 | STREAMON 반복 대신 STREAMOFF, munmap, count 0의 REQBUFS 수행 | 해제 호출의 반환값도 확인 |
 | STREAMON 전에 QBUF만 하고 정지 | 다시 QBUF하기 전에 count 0의 REQBUFS로 해제하고 다시 구성 | STREAMOFF만으로는 대기 목록이 비지 않음 |
-| Capture 중 정지한 뒤 재시작 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS, QUERYBUF와 MMAP, QBUF, STREAMON 순으로 다시 구성 | 정지 직후 바로 QBUF하면 취소된 버퍼에서 ENOMEM이 날 수 있으며, 다시 구성해도 이전 완료 기록이 남을 수 있으므로 재시작을 따로 시험 |
-| 버퍼 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | Mapping이나 실행 상태가 남으면 EBUSY |
-| Resolution 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 Mapping과 실행 상태를 대신 막아 주지 않음 |
+| 캡처 중 정지한 뒤 재시작 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS, QUERYBUF와 MMAP, QBUF, STREAMON 순으로 다시 구성 | 정지 직후 바로 QBUF하면 취소된 버퍼에서 ENOMEM이 날 수 있으며, 다시 구성해도 이전 완료 기록이 남을 수 있으므로 재시작을 따로 시험 |
+| 버퍼 해제, count 0 | STREAMOFF와 모든 munmap 뒤에 요청 | 매핑이나 실행 상태가 남으면 EBUSY |
+| 해상도 변경과 재설정 | STREAMOFF, 모든 munmap, count 0의 REQBUFS, S_FMT, 새 REQBUFS 순으로 호출 | S_FMT과 count가 0보다 큰 REQBUFS는 매핑과 실행 상태를 대신 막아 주지 않음 |
 
 [Application 지원 기능과 연결 경로](#d1-key-features) · [파일별 제어 권한과 공유 풀](#doc-22)
 
@@ -3176,7 +3272,7 @@ For Developers
 
 검토용 문서
 
-프로그램에서 manager 시작에는 성공했는데 카메라 목록이 비어 있을 수 있습니다. 시작이 성공했다는 것과 카메라를 찾아 등록했다는 것, 그 카메라를 사용할 수 있게 됐다는 것은 서로 다른 일입니다.
+프로그램에서 CameraManager를 시작하는 데 성공해도 카메라 목록은 비어 있을 수 있습니다. CameraManager의 시작 성공, 카메라의 발견과 등록, 등록된 카메라를 사용할 수 있게 되는 것은 서로 다른 일입니다.
 
 <details open>
 <summary>이 문서의 용어: CameraManager, 스레드, match, 버퍼 외 14개</summary>
@@ -3184,18 +3280,18 @@ For Developers
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **CameraSession**: \`cam\` 프로그램이 카메라 하나를 고르고, 획득하고, 설정하기 위해 만드는 객체입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **udev**: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 Node를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
-- **Dependency Node**: Media Device를 사용하기 전에 먼저 준비되어야 하는 Device Node입니다. Media Device의 구성 요소마다 대응하는 Node가 있을 수 있으며, 아직 없는 Node가 있으면 libcamera는 그 Media Device의 추가를 미룹니다.
+- **udev**: Linux에서 장치가 연결되거나 분리되는 것을 감지하고, 장치에 접근할 노드를 관리하는 시스템 구성 요소입니다. libcamera는 이를 이용해 장치를 찾고 변화를 통지받습니다.
+- **의존성 노드**: 미디어 장치를 사용하기 전에 먼저 준비되어야 하는 장치 노드입니다. 미디어 장치의 구성 요소마다 대응하는 노드가 있을 수 있으며, 아직 없는 노드가 있으면 libcamera는 그 미디어 장치의 추가를 미룹니다.
 - **DEBUG**: 문제의 원인을 찾을 수 있도록 프로그램의 내부 동작까지 자세히 기록하게 하는 로그 수준입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
@@ -3204,9 +3300,13 @@ For Developers
 
 </details>
 
-CameraManager::start()는 전용 관리 스레드가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다립니다. 그사이 장치 종류별 처리를 맡는 Pipeline Handler가 match()에서 담당 장치를 찾아 Camera를 만들고 등록합니다. CameraManager는 목록을 관리하고 Handler는 장치별 구성을 맡습니다.
+CameraManager::start()는 전용 관리 스레드가 장치를 조사하고 초기화를 마쳤다고 알릴 때까지 기다립니다. 그사이 장치 종류별 처리를 맡는 Pipeline Handler가 match()에서 담당 장치를 찾아 Camera를 만들고 등록합니다.
 
-앱은 cameras()로 현재 목록의 복사본을 받은 뒤 acquire()로 사용권을 얻습니다. 이를 획득이라고 합니다. 획득한 뒤에는 설정 후보를 만들어 configure()로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 requestCompleted를 연결하고 start()를 호출한 다음 queueRequest()로 Request를 제출합니다.
+CameraManager는 목록을 관리하고 Handler는 장치별 구성을 맡습니다.
+
+앱은 cameras()로 현재 목록의 복사본을 받은 뒤 acquire()로 사용권을 얻습니다. 이를 획득이라고 합니다.
+
+획득한 뒤에는 설정 후보를 만들어 configure()로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 requestCompleted를 연결하고 start()를 호출한 다음 queueRequest()로 Request를 제출합니다.
 
 완료 통지를 받으면 Request 상태와 해당 버퍼의 프레임 상태를 각각 확인한 뒤 첫 프레임을 정상적으로 받았는지 판단하십시오. 촬영을 마치면 stop()으로 중지하고 release()로 사용권을 돌려주며, 이를 반환이라고 합니다.
 
@@ -3220,19 +3320,19 @@ CameraManager::start()는 전용 관리 스레드가 장치를 조사하고 초�
 
 ## 카메라 발견·등록·사용의 Object 관계
 
-`CameraManager`는 프로그램이 libcamera에 처음 요청을 보내는 창구 객체입니다. libcamera는 카메라를 다루기 위한 Open Source 라이브러리입니다. 이 객체는 장치를 찾고 카메라 목록을 관리합니다.
+`CameraManager`는 프로그램이 libcamera에 처음 요청을 보내는 창구 객체입니다. libcamera는 카메라를 다루기 위한 오픈 소스 라이브러리입니다. 이 객체는 장치를 찾고 카메라 목록을 관리합니다.
 
 이 일은 관리 스레드라고 부르는 전용 스레드에서 합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
 장치를 찾는 일은 탐색기가 맡습니다. 탐색기는 시스템에 있는 장치를 하나씩 확인해 모으는 객체입니다.
 
-찾은 장치 가운데 Media Device는 `MediaDevice`라는 객체로 표현합니다. Media Device는 커널이 영상 장치의 구성을 알려 주는 단위입니다. 커널은 운영체제의 중심 부분입니다.
+찾은 장치 가운데 미디어 장치는 `MediaDevice`라는 객체로 표현합니다. 미디어 장치는 커널이 영상 장치의 구성을 알려 주는 단위입니다. 커널은 운영체제의 중심 부분입니다.
 
 Pipeline Handler는 장치 종류마다 다른 처리를 맡는 객체이며, 이하에서는 Handler라고 부릅니다. 예를 들어 `uvcvideo` Handler는 USB 영상 장치 표준(UVC)을 따르는 카메라를 맡습니다.
 
 Factory는 Handler 객체를 만드는 객체입니다. Factory가 등록되어 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
 
-Handler는 자신이 맡을 장치를 찾으면 `Camera` 객체를 만들어 manager의 목록에 등록합니다. `Camera`는 프로그램이 카메라 한 대를 다룰 때 쓰는 객체입니다.
+Handler는 자신이 맡을 장치를 찾으면 `Camera` 객체를 만들어 카메라 관리자의 목록에 등록합니다. `Camera`는 프로그램이 카메라 한 대를 다룰 때 쓰는 객체입니다.
 
 cam의 실행은 CamApp이 진행하고, 카메라 하나를 선택해 사용하는 일은 CameraSession이 맡습니다.
 
@@ -3251,7 +3351,7 @@ flowchart TB
 
 ## manager 시작부터 종료까지의 정상 흐름
 
-manager 시작 후 카메라 선택 옵션이 있으면 프로그램은 카메라를 골라 사용권을 획득하고 출력 조건을 준비합니다. 목록에 보이는 것과 획득 성공은 별개입니다. Capture 옵션이 있으면 Capture를 시작하고 작업을 마칠 때 중단합니다. 이후 사용권을 반환하고 manager를 종료합니다.
+카메라 관리자 시작 후 카메라 선택 옵션이 있으면 프로그램은 카메라를 골라 사용권을 획득하고 출력 조건을 준비합니다. 목록에 보이는 것과 획득 성공은 별개입니다. 캡처 옵션이 있으면 캡처를 시작하고 작업을 마칠 때 중단합니다. 이후 사용권을 반환하고 카메라 관리자를 종료합니다.
 
 ```
 manager 시작: 초기화가 끝날 때까지 기다림
@@ -3266,7 +3366,7 @@ manager 시작: 초기화가 끝날 때까지 기다림
 
 ## 초기화 통지와 목록 조회 시점
 
-`start()`는 manager를 시작하는 함수입니다. 이 함수를 호출한 스레드와 장치를 초기화하는 관리 스레드는 서로 다릅니다.
+`start()`는 카메라 관리자를 시작하는 함수입니다. 이 함수를 호출한 스레드와 장치를 초기화하는 관리 스레드는 서로 다릅니다.
 
 그래서 `start()`는 초기화가 끝났다는 통지를 기다립니다. 호출 스레드가 너무 일찍 목록을 읽지 않게 하기 위해서입니다.
 
@@ -3297,13 +3397,13 @@ Handler는 `registerCamera()` 함수로 카메라를 등록합니다. 이 함수
 
 ## 빈 카메라 목록의 발생 조건
 
-`cameras()`는 manager의 카메라 목록을 돌려주는 함수입니다. 이 함수는 장치를 새로 찾지 않습니다. 잠금을 잡은 채 현재 목록을 복사하기만 합니다.
+`cameras()`는 카메라 관리자의 카메라 목록을 돌려주는 함수입니다. 이 함수는 장치를 새로 찾지 않습니다. 잠금을 잡은 채 현재 목록을 복사하기만 합니다.
 
 `cam`에 `-l` 옵션을 주면 이 복사본을 출력합니다. 이 출력의 목록이 비었다면 `cameras()`가 빈 벡터를 돌려주었다는 뜻입니다.
 
 ### 시작 성공 후 빈 목록 출력
 
-`CamApp`은 manager 시작이 성공하면 목록의 머리말을 출력하고 복사본의 항목을 하나씩 출력합니다.
+`CamApp`은 카메라 관리자 시작이 성공하면 목록의 머리말을 출력하고 복사본의 항목을 하나씩 출력합니다.
 
 ```mermaid
 flowchart TB
@@ -3343,7 +3443,7 @@ flowchart TB
   v3 -->|"열거 실패 또는 Factory 없음"| v6
 ```
 
-매칭을 시도하는 함수는 `match()`입니다. manager는 Factory 하나에 대해 시도할 때마다 Handler를 새로 만들어 이 함수를 호출합니다. `true`가 반환되면 또 다른 Handler를 만들어 다시 시도하고, `false`가 반환되면 그 Factory의 반복을 끝냅니다.
+매칭을 시도하는 함수는 `match()`입니다. 카메라 관리자는 Factory 하나에 대해 시도할 때마다 Handler를 새로 만들어 이 함수를 호출합니다. `true`가 반환되면 또 다른 Handler를 만들어 다시 시도하고, `false`가 반환되면 그 Factory의 반복을 끝냅니다.
 
 ```mermaid
 flowchart TB
@@ -3414,12 +3514,12 @@ flowchart TB
   v2 -->|"종료 요청"| v3
 ```
 
-목록이 비는 분기에는 다음과 같은 것들이 있습니다. udev는 Linux에서 장치의 연결과 분리를 감지하는 시스템 구성 요소이며, libcamera는 이를 이용해 장치를 찾습니다. Dependency Node는 Media Device를 사용하기 전에 먼저 준비되어야 하는 장치 접근 지점입니다.
+목록이 비는 분기에는 다음과 같은 것들이 있습니다. udev는 Linux에서 장치의 연결과 분리를 감지하는 시스템 구성 요소이며, libcamera는 이를 이용해 장치를 찾습니다. 의존성 노드는 미디어 장치를 사용하기 전에 먼저 준비되어야 하는 장치 접근 지점입니다.
 
 | 가능한 분기 | 목록에 나타나는 결과 |
 | --- | --- |
 | 맞는 장치가 없거나 읽지 못해 건너뜁니다. | Handler가 매칭할 대상이 없습니다. |
-| udev 탐색에서 장치가 Dependency Node를 기다립니다. | 조회한 시점에는 아직 카메라가 목록에 없고, 나중에 추가될 수 있습니다. |
+| udev 탐색에서 장치가 의존성 노드를 기다립니다. | 조회한 시점에는 아직 카메라가 목록에 없고, 나중에 추가될 수 있습니다. |
 | 설정한 Handler 목록에 필요한 이름이 없습니다. | 그 Handler를 시도하지 않습니다. |
 | `match()`가 `false`를 반환합니다. | 그 시도에서는 카메라가 만들어지지 않습니다. |
 | 조회하기 전에 카메라가 제거됩니다. | 복사본에 포함되지 않습니다. |
@@ -3471,7 +3571,7 @@ flowchart TB
 
 1. 입력 전체가 0보다 큰 숫자이면 1부터 세는 번호로 해석하고, `cameras()` 복사본에서 찾습니다.
 2. 찾지 못했으면 같은 문자열을 ID로 삼아 `get()` 함수로 찾습니다.
-3. 그래도 없으면 `Camera … not found`를 출력하고 Constructor를 끝냅니다.
+3. 그래도 없으면 `Camera … not found`를 출력하고 생성자를 끝냅니다.
 
 객체를 찾으면 카메라의 사용권을 얻는 `acquire()`를 호출합니다. 이 함수가 0이 아닌 값을 반환하면 `Failed to acquire camera …`가 출력됩니다.
 
@@ -3485,13 +3585,13 @@ flowchart TB
 
 `acquire()`는 먼저 카메라의 연결과 상태를 검사합니다. 검사를 통과하면 Handler에 획득 작업을 맡깁니다.
 
-Handler는 첫 사용자가 카메라를 획득할 때 Media Device를 잠급니다. 그다음에 Handler 종류별 준비 작업을 진행합니다. 성공하면 사용 횟수인 `useCount_`를 늘리고 `true`를 반환합니다.
+Handler는 첫 사용자가 카메라를 획득할 때 미디어 장치를 잠급니다. 그다음에 Handler 종류별 준비 작업을 진행합니다. 성공하면 사용 횟수인 `useCount_`를 늘리고 `true`를 반환합니다.
 
 첫 획득이 중간에 실패하면 잠금을 되돌립니다. Handler가 `true`를 반환하면 카메라 상태는 `Acquired`(획득됨)가 되고, `CameraSession`은 출력 설정의 생성·적용·검증을 진행합니다.
 
 세션 생성이 실패하면 `CamApp`은 `Failed to create camera session`을 출력하고 `-EINVAL`을 반환합니다. `-EINVAL`은 값이나 요청이 올바르지 않음을 알리는 오류 값입니다. 성공하면 첫 번째 카메라를 `cam0`이라는 이름으로 출력합니다.
 
-`CameraSession`의 Destructor는 `camera_`에 카메라 객체가 있으면 사용권을 돌려주는 `release()`를 호출합니다.
+`CameraSession`의 소멸자는 `camera_`에 카메라 객체가 있으면 사용권을 돌려주는 `release()`를 호출합니다.
 
 ### 선택·획득·설정의 실패 분기
 
@@ -3573,7 +3673,7 @@ flowchart TB
 
 마지막 문구는 표현 그대로 믿으면 안 됩니다. Handler가 `false`를 반환하면 그 이유와 관계없이 이 문구가 출력됩니다.
 
-UVC에서는 장치 잠금 실패뿐 아니라 비디오 장치 열기 실패도 여기에 해당합니다. 열기 과정에는 장치 열기와 기능 조회가 포함됩니다. Linux의 영상 장치 인터페이스인 V4L2의 버전 검사와 Streaming 지원 검사도 포함됩니다.
+UVC에서는 장치 잠금 실패뿐 아니라 비디오 장치 열기 실패도 여기에 해당합니다. 열기 과정에는 장치 열기와 기능 조회가 포함됩니다. Linux의 영상 장치 인터페이스인 V4L2의 버전 검사와 스트리밍 지원 검사도 포함됩니다.
 
 따라서 `-EBUSY`만으로는 다른 프로세스가 카메라를 점유했다고 확정할 수 없습니다. 프로세스는 실행 중인 프로그램 하나를 뜻합니다.
 
@@ -3593,14 +3693,14 @@ UVC에서는 장치 잠금 실패뿐 아니라 비디오 장치 열기 실패도
 
 Handler는 카메라 획득에 성공할 때마다 사용 횟수를 늘리고, 사용권을 반환할 때에는 마지막 사용자인 경우에만 잠금을 풉니다. 그래서 같은 프로세스에서는 한 Handler에 속한 카메라들을 함께 획득할 수 있습니다.
 
-반환과 종료를 다루는 함수 가운데 이름이 같은 것이 있습니다. `Camera::stop()`은 한 카메라의 Capture를 중단합니다. `CameraManager::stop()`은 manager를 종료합니다.
+반환과 종료를 다루는 함수 가운데 이름이 같은 것이 있습니다. `Camera::stop()`은 한 카메라의 캡처를 중단합니다. `CameraManager::stop()`은 카메라 관리자를 종료합니다.
 
 사용권을 돌려주는 함수는 `release()`입니다. 정리 책임은 다음 순서로 확인합니다.
 
-1. 카메라가 Capture 실행 중(`Running`)이면, Capture를 제어하는 프로그램 코드가 먼저 `Camera::stop()`을 호출하고 반환값이 0인지 확인합니다.
+1. 카메라가 캡처 실행 중(`Running`)이면, 캡처를 제어하는 프로그램 코드가 먼저 `Camera::stop()`을 호출하고 반환값이 0인지 확인합니다.
 2. 획득에 성공한 쪽이 `release()`를 호출하고 반환값을 확인합니다. `Running`인 카메라의 반환은 `-EBUSY`로 거절됩니다.
 3. 프로그램이 보관한 카메라 참조를 내려놓습니다.
-4. 모든 카메라를 manager에 돌려준 뒤에 `CameraManager::stop()`을 호출합니다.
+4. 모든 카메라를 카메라 관리자에 돌려준 뒤에 `CameraManager::stop()`을 호출합니다.
 
 ### Capture 정지에서 사용권 반납까지
 
@@ -3615,9 +3715,9 @@ flowchart TB
   v2 -->|"호출자의 release 요청"| v3
 ```
 
-Request는 Capture에 쓸 메모리와 설정값을 담아 카메라에 넣는 작업 단위입니다. Capture를 중단하면 대기 중인 Request는 취소되어 오류 상태로 완료됩니다. 그 뒤에 카메라는 출력 설정을 마친 상태인 `Configured`가 됩니다.
+Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 작업 단위입니다. 캡처를 중단하면 대기 중인 Request는 취소되어 오류 상태로 완료됩니다. 그 뒤에 카메라는 출력 설정을 마친 상태인 `Configured`가 됩니다.
 
-`cam`의 정상 흐름에서는 `CameraSession::stop()`이 `Camera::stop()`을 호출합니다. 그 뒤에 `CameraSession`의 Destructor가 `release()`를 호출합니다. session은 `run()`의 지역 객체이므로 `CameraManager::stop()`보다 먼저 정리됩니다.
+`cam`의 정상 흐름에서는 `CameraSession::stop()`이 `Camera::stop()`을 호출합니다. 그 뒤에 `CameraSession`의 소멸자가 `release()`를 호출합니다. session은 `run()`의 지역 객체이므로 `CameraManager::stop()`보다 먼저 정리됩니다.
 
 `CameraManager::stop()`은 관리 스레드에 종료를 요청하고 기다립니다. 관리 스레드는 목록을 비우고 미뤄 둔 객체를 삭제한 뒤 탐색기를 제거합니다. 이 함수를 호출한 뒤에는 참조가 남아 있더라도 그 참조로 카메라를 사용하지 않아야 합니다.
 
@@ -3625,19 +3725,19 @@ Request는 Capture에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 
 `Camera::stop()`과 `release()`는 카메라 상태에 영향을 주는 다른 함수와 겹치지 않도록 호출자가 동기화해야 합니다.
 
-실행 중이 아닌 카메라에 `Camera::stop()`을 호출하면, 분리 여부를 검사하기 전에 0을 반환하고 아무 일도 하지 않습니다. 따라서 반환값 0만으로는 이번 호출이 Capture를 중단했다고 판단할 수 없습니다. 함수 주석에는 실행 중이 아닐 때의 `-EACCES` 오류도 적혀 있지만, 이 코드의 구현은 0을 반환합니다.
+실행 중이 아닌 카메라에 `Camera::stop()`을 호출하면, 분리 여부를 검사하기 전에 0을 반환하고 아무 일도 하지 않습니다. 따라서 반환값 0만으로는 이번 호출이 캡처를 중단했다고 판단할 수 없습니다. 함수 주석에는 실행 중이 아닐 때의 `-EACCES` 오류도 적혀 있지만, 이 코드의 구현은 0을 반환합니다.
 
-오류가 반환되면 성공으로 처리해서는 안 됩니다. `Camera::stop()`이 실패했다면 Capture 중단이 완료되었다고 보지 않습니다. `release()`가 실패했다면 카메라가 반환되었다고 보지 않습니다.
+오류가 반환되면 성공으로 처리해서는 안 됩니다. `Camera::stop()`이 실패했다면 캡처 중단이 완료되었다고 보지 않습니다. `release()`가 실패했다면 카메라가 반환되었다고 보지 않습니다.
 
 함수 주석은 분리된 카메라에 대한 `Camera::stop()`의 오류로 `-ENODEV`를 명시합니다. 다만 실행 중이 아닌 경우에는 0이 먼저 반환됩니다.
 
-`release()`의 상태 검사에는 분리를 허용하는 Argument가 전달됩니다. 그러나 이것이 `Running`에서의 반환까지 허용한다는 뜻은 아닙니다.
+`release()`의 상태 검사에는 분리를 허용하는 인자가 전달됩니다. 그러나 이것이 `Running`에서의 반환까지 허용한다는 뜻은 아닙니다.
 
 `cam`의 오류 처리를 일반 프로그램의 기준으로 삼으면 안 됩니다. `cam`은 `Camera::stop()`이 실패해도 메시지만 출력하고 자원 정리를 계속합니다. `release()`의 반환값은 확인하지 않습니다.
 
 또한 어느 session의 시작이 실패해 `run()`이 일찍 반환하면, 앞서 시작한 session의 `CameraSession::stop()` 호출을 건너뜁니다. 일반 프로그램은 이런 실패 경로에서도 이미 시작한 카메라를 중단하고 각 반환값을 확인해야 합니다.
 
-`CameraSession`의 Destructor는 획득 성공 여부가 아니라 카메라 객체가 있는지를 보고 `release()`를 호출합니다. 획득하지 않은 `Available` 상태라면 0을 반환하고 끝납니다.
+`CameraSession`의 소멸자는 획득 성공 여부가 아니라 카메라 객체가 있는지를 보고 `release()`를 호출합니다. 획득하지 않은 `Available` 상태라면 0을 반환하고 끝납니다.
 
 그러나 여러 사용자가 같은 `Camera` 객체를 공유하는 프로그램에서는 획득에 실패한 쪽이 사용권 반환을 호출하지 않도록 설계하는 편이 안전합니다.
 
@@ -3668,32 +3768,32 @@ match()가 한 번 성공했는데도 관리자가 Handler를 또 만드는 장�
 
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
-- **Macro**: 전처리 단계에서 정의에 따라 토큰으로 확장되는 이름입니다. C와 C++에서 사용하며, 값이나 코드 조각을 나타내거나 Argument를 받을 수 있습니다.
+- **Macro**: 전처리 단계에서 정의에 따라 토큰으로 확장되는 이름입니다. C와 C++에서 사용하며, 값이나 코드 조각을 나타내거나 인자를 받을 수 있습니다.
 - **Shared 포인터**: Shared 포인터는 여러 곳에서 객체의 소유권을 나누어 갖게 하는 C++ 도구입니다. 공유 소유자가 하나라도 남아 있으면 객체가 유지됩니다. 마지막 소유자가 사라지면 삭제 작업이 실행됩니다. 객체가 예상보다 오래 유지되는 이유를 조사할 때는 보관된 Shared 포인터를 확인하세요.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **환경 변수**: 프로그램을 실행할 때 이름과 값으로 전달하는 설정입니다.
-- **DeviceMatch**: 드라이버 이름과 entity 조건으로 원하는 Media Device를 설명하는 검색 조건입니다.
-- **Regular Expression**: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
+- **DeviceMatch**: 드라이버 이름과 entity 조건으로 원하는 미디어 장치를 설명하는 검색 조건입니다.
+- **정규 표현식**: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **stats**: RkISP1의 ISP가 만든 영상 통계를 받는 Device Node입니다. IPA는 이 통계를 보고 다음 설정값을 계산합니다.
-- **params**: RkISP1의 ISP에 처리 설정값을 전달하는 Device Node입니다.
-- **하드웨어 Revision**: 하드웨어의 버전을 나타내는 값입니다. Media Device에서 읽으며, 값의 형식은 드라이버마다 다릅니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **stats**: RkISP1의 ISP가 만든 영상 통계를 받는 장치 노드입니다. IPA는 이 통계를 보고 다음 설정값을 계산합니다.
+- **params**: RkISP1의 ISP에 처리 설정값을 전달하는 장치 노드입니다.
+- **하드웨어 Revision**: 하드웨어의 버전을 나타내는 값입니다. 미디어 장치에서 읽으며, 값의 형식은 드라이버마다 다릅니다.
 - **DW100**: 렌즈 때문에 휘거나 비틀린 영상의 형태를 바로잡는 데 쓰는 하드웨어 장치의 모델 이름입니다.
 - **Params Block**: RkISP1의 ISP에 전달하는 처리 설정값을 기능별로 나눈 묶음입니다. 드라이버가 지원하는 묶음의 종류는 다를 수 있습니다.
-- **Video Node**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 Device Node입니다.
-- **Event Loop**: Event Loop는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. Event Loop가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
+- **영상 노드**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 장치 노드입니다.
+- **이벤트 루프**: 이벤트 루프는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. 이벤트 루프가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
 - **vimc**: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
-- **Hotplug**: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
-- **Root Privileges**: Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
+- **핫플러그**: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
+- **루트 권한**: Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
@@ -3717,9 +3817,9 @@ libcamera는 카메라를 다루는 라이브러리입니다. 그 안에서 장�
 
 관리자는 열거기를 사용합니다. 열거기는 시스템의 장치를 조사하여 목록으로 가지고 있는 객체입니다.
 
-목록에 담기는 것은 Media Device입니다. 운영체제의 중심 부분을 커널이라고 합니다. 커널의 Media Device 하나를 libcamera 안에서 나타내는 객체가 `MediaDevice`입니다.
+목록에 담기는 것은 미디어 장치입니다. 운영체제의 중심 부분을 커널이라고 합니다. 커널의 미디어 장치 하나를 libcamera 안에서 나타내는 객체가 `MediaDevice`입니다.
 
-Media Device는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 Device Node가 있는 것이 있습니다. Device Node는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
+미디어 장치는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 장치 노드가 있는 것이 있습니다. 장치 노드는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
 
 장치 종류마다 다른 처리를 맡는 객체는 Pipeline Handler이며, 아래에서는 Handler라고 부릅니다. Handler를 새로 만드는 객체는 Factory입니다.
 
@@ -3742,7 +3842,7 @@ Factory 등록은 Handler를 만들 수 있는 객체를 명단에 올리는 일
 누가 Handler를 만들 수 있는지가 먼저 정해지므로, 등록은 장치를 찾는 단계보다 앞에 있습니다.
 
 1. Macro가 정적 Factory 객체를 선언합니다. Macro는 컴파일하기 전에 정해진 코드로 바뀌는 C++의 이름이며, 여기에서 쓰는 것은 `REGISTER_PIPELINE_HANDLER`입니다.
-2. Factory의 기반 클래스는 Constructor에서 Factory를 등록하는 함수를 호출합니다. 이 클래스의 이름은 `PipelineHandlerFactoryBase`입니다.
+2. Factory의 기반 클래스는 생성자에서 Factory를 등록하는 함수를 호출합니다. 이 클래스의 이름은 `PipelineHandlerFactoryBase`입니다.
 3. 등록 함수 `registerType()`은 Factory를 목록 끝에 추가합니다.
 4. 이 목록은 `factories()` 함수가 돌려줍니다.
 
@@ -3869,13 +3969,15 @@ flowchart TB
 
 ## 장치 검색 조건
 
-Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색할 때는 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치하는 장치를 반환합니다. 드라이버 이름이 일치해야 합니다. 정확한 이름으로 지정한 각 entity도 이름이 일치하고 Device Node가 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
+Handler의 match()가 사용하는 acquireMediaDevice()는 DeviceEnumerator::search()로 장치를 찾은 뒤 점유를 시도합니다. 검색은 busy()로 이미 점유된 장치를 건너뛰고 DeviceMatch에 처음 일치한 장치를 반환합니다.
+
+드라이버 이름이 일치해야 하며 정확한 이름으로 지정한 각 entity는 이름이 일치하고 장치 노드도 있어야 합니다. 검색 후보가 없거나 검색 후 점유에 실패하면 acquireMediaDevice()는 nullptr을 반환합니다.
 
 `DeviceMatch::match()`는 아래 순서로 판정합니다.
 
 1. 드라이버 이름이 다르면 `false`입니다.
-2. 지정한 정확한 이름마다 Device Node가 있는 entity를 찾습니다. 이름은 같지만 Node가 없는 entity는 건너뛰고 계속 찾습니다.
-3. Regular Expression마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
+2. 지정한 정확한 이름마다 장치 노드가 있는 entity를 찾습니다. 이름은 같지만 노드가 없는 entity는 건너뛰고 계속 찾습니다.
+3. 정규 표현식마다 entity를 차례로 검사합니다. 이름의 일부만 맞아도 일치로 봅니다.
 4. 모두 통과하면 `true`입니다.
 
 ### 점유·Driver·entity 검사 분기
@@ -3899,20 +4001,20 @@ flowchart TB
 
 entity 조건이 하나도 없으면 드라이버 이름만 같아도 통과합니다.
 
-Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 Regular Expression에 맞고 Device Node도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. Regular Expression마다 다음 규칙이 적용됩니다.
+정규 표현식 검사는 정확한 이름 검사와 규칙이 다릅니다. 이름이 정규 표현식에 맞고 장치 노드도 있는 entity를 찾은 것을 여기에서는 유효한 일치라고 부릅니다. 정규 표현식마다 다음 규칙이 적용됩니다.
 
-- 유효한 일치를 찾기 전에 나온 Node 없는 entity는 건너뜁니다.
+- 유효한 일치를 찾기 전에 나온 노드 없는 entity는 건너뜁니다.
 - 끝까지 유효한 일치가 없으면 `false`입니다.
 - 유효한 일치를 찾은 뒤에 이름이 맞는 entity가 또 나오면 중복 일치 오류가 되어 `false`입니다.
 
-마지막 규칙은 두 번째 entity에 Node가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **Node 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
+마지막 규칙은 두 번째 entity에 노드가 없어도 적용됩니다. 이미 유효한 일치를 찾았는지를 **노드 검사보다 먼저** 확인하기 때문입니다. 따라서 일치하는 entity의 구성이 같아도 순서에 따라 결과가 다를 수 있습니다.
 
-| Regular Expression에 일치하는 entity의 순서 | 이 Regular Expression 검사의 결과 |
+| 정규 표현식에 일치하는 entity의 순서 | 이 정규 표현식 검사의 결과 |
 | --- | --- |
-| Node 없음, Node 있음 | 통과 |
-| Node 있음, Node 없음 | 중복 일치 오류로 실패 |
-| Node 없음만 있음 | 유효한 일치가 없어 실패 |
-| Node 있음, Node 있음 | 중복 일치 오류로 실패 |
+| 노드 없음, 노드 있음 | 통과 |
+| 노드 있음, 노드 없음 | 중복 일치 오류로 실패 |
+| 노드 없음만 있음 | 유효한 일치가 없어 실패 |
+| 노드 있음, 노드 있음 | 중복 일치 오류로 실패 |
 
 ## 장치 점유와 Process 잠금
 
@@ -3924,7 +4026,7 @@ Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 
 
 ### 매칭 중의 장치 점유
 
-`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 Handler의 장치 목록에 보관합니다. Handler가 소멸할 때에는 Destructor가 장치의 `release()`를 호출하여 점유를 풉니다.
+`acquireMediaDevice()`는 검색으로 찾은 장치를 점유합니다. 점유에 성공한 장치만 Handler의 장치 목록에 보관합니다. Handler가 소멸할 때에는 소멸자가 장치의 `release()`를 호출하여 점유를 풉니다.
 
 ### 카메라 획득 중의 잠금
 
@@ -3981,8 +4083,8 @@ flowchart TB
 아래 내용에 필요한 용어는 다음과 같습니다.
 
 - ISP는 이미지 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- stats는 ISP가 만든 영상 통계를 받는 Device Node입니다.
-- params는 ISP에 처리 설정값을 전달하는 Device Node입니다.
+- stats는 ISP가 만든 영상 통계를 받는 장치 노드입니다.
+- params는 ISP에 처리 설정값을 전달하는 장치 노드입니다.
 - Main Path와 Self Path는 RkISP1 ISP의 두 출력 경로입니다.
 - 센서는 빛을 받아 영상 데이터를 내보내는 부품입니다.
 
@@ -3992,7 +4094,7 @@ flowchart TB
 | --- | --- | --- |
 | 1 | 필수 entity를 갖춘 RkISP1 장치를 점유하지 못합니다. | `false` |
 | 2 | 하드웨어 Revision이 없습니다. | 오류 로그 후 `false` |
-| 3 | ISP, stats, params Node 열기 또는 Main Path 초기화에 실패합니다. | `false` |
+| 3 | ISP, stats, params 노드 열기 또는 Main Path 초기화에 실패합니다. | `false` |
 | 4 | Self Path가 있는데 초기화에 실패합니다. | `false` |
 | 5 | 센서 entity마다 `createCamera()`를 호출합니다. | 하나라도 0이면 `true` |
 
@@ -4000,7 +4102,7 @@ flowchart TB
 
 ### 공통 초기화와 Sensor별 생성 결과
 
-공통 초기화에는 하드웨어 Revision 확인, Node 열기, 경로 초기화가 포함됩니다.
+공통 초기화에는 하드웨어 Revision 확인, 노드 열기, 경로 초기화가 포함됩니다.
 
 ```mermaid
 flowchart TB
@@ -4029,19 +4131,19 @@ Self Path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 �
 
 센서 두 개 중 하나만 성공해도 `true`입니다. 센서 entity가 없거나 모두 실패하면 `false`입니다. 장치를 점유한 뒤에 `false`가 되면 Handler가 소멸하면서 장치를 반환합니다.
 
-`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 Destructor에 맡깁니다.
+`match()`의 주석은 실패할 때 직접 해제하는 방법을 허용하는 듯 적혀 있습니다. 반면 `acquireMediaDevice()`의 주석은 직접 해제하지 말라고 적혀 있습니다. RkISP1은 해제를 소멸자에 맡깁니다.
 
 ## <a id="d12-duplicate-camera-id"></a>카메라 등록과 중복 ID
 
 카메라 등록은 Handler가 만든 카메라를 Handler와 관리자의 목록에 올리는 일입니다. Handler의 `registerCamera()` 함수는 다음 순서로 동작합니다.
 
-1. Handler의 목록에 카메라의 Weak Reference를 추가합니다. Weak Reference는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
-2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node입니다. 여기에서는 영상을 받아 내는 Video Node의 장치 번호를 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
+1. Handler의 목록에 카메라의 약한 참조를 추가합니다. 약한 참조는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
+2. Handler가 점유한 장치가 있으면 영상 노드의 장치 번호를 모읍니다. 영상 노드는 프로그램이 영상 데이터를 주고받을 때 여는 장치 노드입니다. 여기에서는 영상을 받아 내는 영상 노드의 장치 번호를 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
 3. 관리자에 카메라를 추가하는 `addCamera()` 함수를 호출합니다.
 
 점유한 장치가 없는 가상 Handler는 2번 단계를 건너뜁니다.
 
-`addCamera()`는 관리자 스레드에서 목록을 보호하는 Mutex를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 Mutex를 풀고 `cameraAdded` 신호를 냅니다.
+`addCamera()`는 관리자 스레드에서 목록을 보호하는 뮤텍스를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 뮤텍스를 풀고 `cameraAdded` 신호를 냅니다.
 
 ### ID 판정과 결과 없는 반환
 
@@ -4080,7 +4182,7 @@ flowchart TB
 
 ## Object 수명과 지연 삭제
 
-객체 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, Weak Reference는 유지하지 않습니다.
+객체 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. 강한 참조는 대상이 살아 있게 유지하고, 약한 참조는 유지하지 않습니다.
 
 | 소유자 | 대상 | 참조 종류 |
 | --- | --- | --- |
@@ -4088,11 +4190,11 @@ flowchart TB
 | `CameraManager::Private` | `Camera` | 강한 참조 |
 | 앱 | `Camera` | 보관한 Shared 포인터는 강한 참조 |
 | `Camera::Private` | Handler | 강한 참조 |
-| Handler | `Camera` | Weak Reference |
+| Handler | `Camera` | 약한 참조 |
 | Handler | 점유한 `MediaDevice` | 강한 참조 |
 | 열거기 | `MediaDevice` | 강한 참조 |
 
-Handler가 카메라를 Weak Reference로 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 Destructor가 점유를 해제합니다.
+Handler가 카메라를 약한 참조로 기록하므로 둘 사이에 순환 소유가 생기지 않습니다. 마지막 카메라가 삭제되어 Handler의 마지막 참조가 사라지면, Handler의 소멸자가 점유를 해제합니다.
 
 `Camera`의 삭제자는 현재 스레드를 확인합니다. 카메라의 소속 스레드면 바로 삭제합니다. 아니면 `deleteLater()`를 사용하여, 소속 스레드가 나중에 삭제하도록 요청합니다. 이 방식이 지연 삭제입니다.
 
@@ -4123,7 +4225,7 @@ flowchart TB
 3. 밀린 지연 삭제를 처리합니다.
 4. 열거기를 해제합니다.
 
-소스 주석에 따르면, 열거기가 Media Device를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 Event Loop가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. Event Loop는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.
+소스 주석에 따르면, 열거기가 미디어 장치를 삭제하기 전에 카메라가 모두 삭제되게 하려는 순서입니다. 이 시점에는 이벤트 루프가 돌지 않으므로 지연 삭제를 직접 처리해야 합니다. 이벤트 루프는 스레드가 도착한 이벤트와 메시지를 차례로 꺼내 처리하는 반복 작업입니다.
 
 ```mermaid
 flowchart TB
@@ -4148,7 +4250,7 @@ flowchart TB
 
 테스트가 있다는 것과 위험을 검증했다는 것은 서로 다릅니다. 아래 표는 테스트마다 확인하는 범위를 구분합니다.
 
-표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. Hotplug는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
+표에 나오는 vimc는 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. 핫플러그는 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 
 | 테스트 | 확인하는 것 | 확인하지 않는 것 |
 | --- | --- | --- |
@@ -4158,23 +4260,23 @@ flowchart TB
 
 추가할 테스트로는 다음 세 가지를 권합니다.
 
-- Regular Expression의 entity 순서
+- 정규 표현식의 entity 순서
 - 잠금 경합
 - 장치를 가진 Handler의 중복 ID
 
-`CameraIdTest`의 가짜 Handler는 Media Device를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
+`CameraIdTest`의 가짜 Handler는 미디어 장치를 쓰지 않고, 요청 횟수에 이르면 `false`를 반환합니다. 따라서 이 테스트의 결과는 무한 반복 가능성을 반증하지 않습니다.
 
-`HotplugTest`로 검증하려면 uvcvideo 드라이버와 Root Privileges가 필요합니다. Root Privileges는 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
+`HotplugTest`로 검증하려면 uvcvideo 드라이버와 루트 권한이 필요합니다. 루트 권한은 Linux에서 시스템의 모든 설정과 장치를 바꿀 수 있는 최고 관리자 권한입니다.
 
 ## 중복 ID 처리 변경의 영향과 회귀 시험
 
 | 확인할 것 | 이 장에서 볼 내용 |
 | --- | --- |
-| 책임을 나눈 효과 | Handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, Handler의 마지막 참조가 사라지면 Destructor가 장치 점유를 해제합니다. |
+| 책임을 나눈 효과 | Handler는 카메라를 약하게 참조하므로 순환 소유가 생기지 않고, Handler의 마지막 참조가 사라지면 소멸자가 장치 점유를 해제합니다. |
 | 처음 열 코드 | `pipelineFactoryMatch()`에서 `match()`의 반복 조건을 확인한 뒤, `registerCamera()`와 `addCamera()`의 중복 ID 처리를 이어서 열어 주십시오. |
 | 변경 예시 | 등록이 모두 거절되면 `match()`가 `false`를 반환해야 한다는 요구라면, `void`인 등록 결과를 `addCamera()`에서 `createCamera()`까지 전달할 방법을 점검해 주십시오. |
 | 영향 범위 | 등록 함수의 반환형을 바꾸면 다른 Handler의 호출부도 점검해야 하며, `false`로 반복이 끝나면 같은 종류의 뒤쪽 장치는 그 반복에서 시도되지 않습니다. |
-| 회귀 시험 | 시험 제안으로, Media Device를 점유하는 가짜 Handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
+| 회귀 시험 | 시험 제안으로, 미디어 장치를 점유하는 가짜 Handler에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
 
 [해당 절부터 읽기](#d12-duplicate-camera-id)
 
@@ -4191,33 +4293,35 @@ Android 기기에 외장 카메라를 꽂아 PRESENT 알림을 받았더라도 �
 <details open>
 <summary>이 문서의 용어: PRESENT, NOT_PRESENT, HAL, libcamera 외 13개</summary>
 
-- **PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
-- **NOT_PRESENT**: 카메라가 없어졌다고 Framework에 알리는 상태 값입니다.
-- **HAL**: Android Framework와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
+- **PRESENT**: Android 어댑터가 카메라가 존재한다고 프레임워크에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
+- **NOT_PRESENT**: 카메라가 없어졌다고 프레임워크에 알리는 상태 값입니다.
+- **HAL**: Android 프레임워크와 카메라 구현 사이를 잇는 하드웨어 추상화 계층입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **Android 프레임워크**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, 콜백으로 상태 변화를 전달받습니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - **EUSERS**: EUSERS는 Android 열기 진입점이 EBUSY를 받았을 때 바꾸어 반환하는 오류이며, 다른 프로세스가 카메라를 사용 중이라는 원인을 확정하지는 않습니다.
-- **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. Hotplug 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
-- **bind**: 장치를 커널 드라이버에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
+- **unbind**: 커널 드라이버와 장치의 연결을 끊는 일입니다. 핫플러그 시험은 카메라를 실제로 뽑는 대신 이 동작을 사용합니다.
+- **bind**: 장치를 커널 드라이버에 연결하는 일입니다. 핫플러그 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-Android Adapter의 CameraHalManager::cameraAdded()는 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
+Android 어댑터의 CameraHalManager::cameraAdded()는 카메라를 분류해 CameraDevice를 만들고 initialize()에 성공하면 목록에 넣습니다. 등록된 콜백이 있으면 카메라가 존재한다는 뜻의 PRESENT를 알립니다.
 
 실제 열기는 CameraHalManager::open()을 거쳐 CameraDevice::open()이 처리합니다. 정보를 준비할 때의 임시 획득과 열기를 위한 획득은 구분해야 합니다.
 
-제거를 맡는 cameraRemoved()는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다. PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
+제거를 맡는 cameraRemoved()는 현재 카메라가 열려 있거나 촬영 중인지 확인하지 않고 CameraDevice를 목록에서 삭제합니다. 앱이 Camera 참조를 가지고 있으면 Camera 객체는 남을 수 있지만 CameraDevice의 수명은 이와 별개이므로, 사용 중에 분리해도 안전하다고 보장할 수 없습니다.
+
+PRESENT와 NOT_PRESENT 알림은 Android에 한정된 동작입니다.
 
 처음에는 CameraHalManager::cameraAdded()부터 읽고, 열기와 제거를 맡는 CameraDevice::open()과 cameraRemoved()를 확인해 보십시오.
 
@@ -4227,28 +4331,28 @@ Android Adapter의 CameraHalManager::cameraAdded()는 카메라를 분류해 Cam
 
 ## libcamera와 Android 사이의 Object별 책임
 
-Android Framework와 libcamera 사이의 Adapter에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
+Android 프레임워크와 libcamera 사이의 어댑터에서 어떤 객체가 목록과 알림을 맡는지부터 살펴봅니다.
 
 libcamera에서 카메라 목록을 관리하는 객체는 `CameraManager`입니다. 이 객체는 전용 스레드에서 일합니다. 스레드는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
 카메라 한 대는 `Camera` 객체 하나로 나타냅니다. 장치 종류마다 다른 처리는 Pipeline Handler라는 담당 객체가 맡습니다.
 
-Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` 객체로 감싸서 보관합니다.
+어댑터 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. 어댑터는 `Camera` 하나를 `CameraDevice` 객체로 감싸서 보관합니다.
 
 `CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 함수를 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 함수를 이 신호에 연결합니다.
 
-Android Framework는 Adapter에 콜백을 등록합니다. 콜백은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
+Android 프레임워크는 어댑터에 콜백을 등록합니다. 콜백은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 함수입니다.
 
-Adapter는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
+어댑터는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
 
-추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android Adapter에 속합니다.
+추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android 어댑터에 속합니다.
 
 대표 흐름은 다음과 같습니다. 여기에서 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
 
-1. Framework가 콜백을 등록합니다.
+1. 프레임워크가 콜백을 등록합니다.
 2. 외장 카메라가 연결됩니다.
-3. Adapter가 카메라를 알립니다.
-4. Framework가 카메라를 엽니다.
+3. 어댑터가 카메라를 알립니다.
+4. 프레임워크가 카메라를 엽니다.
 5. 카메라가 제거됩니다.
 
 코드를 읽을 때는 아래 표의 함수부터 보면 됩니다. `CameraManager::Private`는 `CameraManager`의 내부 동작을 구현한 클래스이고, `PipelineHandler`는 Pipeline Handler의 클래스입니다.
@@ -4263,13 +4367,13 @@ Adapter는 이 콜백으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRE
 
 ## 카메라 추가와 PRESENT 알림의 성립 조건
 
-카메라가 추가되면 Adapter는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 콜백 `callbacks_`가 있어야 합니다.
+카메라가 추가되면 어댑터는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 콜백 `callbacks_`가 있어야 합니다.
 
 1. 먼저 `CameraManager` 쪽의 `addCamera` 함수가 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
 2. 이 함수는 목록의 잠금을 푼 뒤 `cameraAdded` 신호를 보냅니다.
 3. `CameraHalManager`가 카메라를 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
 4. 이어서 이 객체의 `initialize` 함수를 호출해 카메라 정보를 준비합니다.
-5. 초기화에 성공하면 Adapter의 목록 `cameras_`에 카메라를 넣고, 콜백이 있으면 `PRESENT`를 보냅니다.
+5. 초기화에 성공하면 어댑터의 목록 `cameras_`에 카메라를 넣고, 콜백이 있으면 `PRESENT`를 보냅니다.
 
 ```
 목록에 추가: ID 문자열의 중복 검사
@@ -4306,7 +4410,7 @@ flowchart TB
 
 ## 정수 ID와 Facing의 결정 규칙
 
-Adapter는 추가된 카메라의 정수 ID와 Facing을 정합니다. Facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 Facing 결정은 서로 다른 단계입니다.
+어댑터는 추가된 카메라의 정수 ID와 Facing을 정합니다. Facing은 카메라가 앞면, 뒷면, 외장 중 어느 방향으로 보고되는지를 나타내는 값입니다. ID 분류와 Facing 결정은 서로 다른 단계입니다.
 
 판단에는 두 가지 자료를 씁니다. 하나는 카메라가 가진 속성이며, 위치는 `Location`, 회전 각도는 `Rotation`입니다. 다른 하나는 HAL 설정 파일에 카메라별로 적는 항목입니다.
 
@@ -4359,9 +4463,9 @@ Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 
 ## Callback 등록 시 외장 카메라 재알림
 
-`setCallbacks`는 Framework가 콜백을 Adapter에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
+`setCallbacks`는 프레임워크가 콜백을 어댑터에 등록할 때 호출하는 함수입니다. 이 함수는 콜백을 저장한 다음, 이미 목록에 있는 카메라 가운데 ID가 1000 이상인 카메라에 대해서만 `PRESENT` 알림을 다시 보냅니다.
 
-목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 Adapter의 목록에 접근하는 함수들이 함께 쓰는 잠금입니다.
+목록을 확인할 때는 `mutex_`를 잡습니다. `mutex_`는 어댑터의 목록에 접근하는 함수들이 함께 쓰는 잠금입니다.
 
 ```
 전달받은 Callback 저장
@@ -4370,7 +4474,7 @@ Adapter 잠금 획득
 ID가 1000 이상이면 PRESENT 재전송
 ```
 
-외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android Framework는 Module(Adapter)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 콜백 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
+외장 카메라에만 다시 알리는 이유는 코드의 설명에 적혀 있습니다. Android 프레임워크는 Module(어댑터)을 불러올 때 내장 카메라가 이미 존재한다고 가정합니다. 반면 외장 카메라는 콜백 등록보다 먼저 발견될 수 있으므로 명시적으로 알립니다.
 
 예를 들어 외장 카메라를 먼저 꽂고 콜백을 나중에 등록하면, 등록하는 호출 안에서 알림을 받습니다.
 
@@ -4399,11 +4503,11 @@ flowchart TB
 
 ## 등록용 임시 획득과 열기용 사용권
 
-`acquire`는 카메라의 사용권을 얻는 함수이고, `release`는 사용권을 돌려주는 함수입니다. Adapter는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
+`acquire`는 카메라의 사용권을 얻는 함수이고, `release`는 사용권을 돌려주는 함수입니다. 어댑터는 카메라를 등록할 때도 사용권을 얻지만, 이것은 열기가 아닙니다.
 
-등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계에서는 Stream(영상 출력) 구성과 정적 메타데이터를 만든 뒤 사용권을 반환합니다. 정적 메타데이터는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
+등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계에서는 스트림(영상 출력) 구성과 정적 메타데이터를 만든 뒤 사용권을 반환합니다. 정적 메타데이터는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
-실제 열기는 `CameraDevice::open`에서 합니다. 이 함수는 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 객체이며, 그 안의 `priv` 포인터는 해당 `CameraDevice`를 가리킵니다.
+실제 열기는 `CameraDevice::open`에서 합니다. 이 함수는 사용권을 얻은 뒤 장치 구조체를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 구조체는 프레임워크에 넘기는 객체이며, 그 안의 `priv` 포인터는 해당 `CameraDevice`를 가리킵니다.
 
 ```
 등록: 임시 획득, 정보 생성, 사용권 반환
@@ -4441,7 +4545,7 @@ flowchart TB
 
 열기에 실패하면 오류 값이 아래 계층에서 위 계층으로 전달됩니다. 이 과정에서 원래의 원인이 합쳐지거나 버려집니다.
 
-열기 진입점은 Android의 열기 요청을 처음 받는 함수입니다. 이 함수는 Adapter의 `CameraHalManager::open`을 호출하고, 이어서 `CameraDevice::open`과 `Camera::acquire`가 호출됩니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
+열기 진입점은 Android의 열기 요청을 처음 받는 함수입니다. 이 함수는 어댑터의 `CameraHalManager::open`을 호출하고, 이어서 `CameraDevice::open`과 `Camera::acquire`가 호출됩니다. `Camera::acquire`는 다시 Pipeline Handler에 획득을 맡깁니다.
 
 `-ENODEV`는 사용할 카메라가 없거나 분리되었을 때 쓰는 오류 값입니다. `-EBUSY`는 이 경로에서 카메라를 획득할 수 있는 상태가 아니거나 Handler의 획득이 실패했음을 나타냅니다. 표의 Available은 카메라를 획득할 수 있는 상태입니다.
 
@@ -4454,9 +4558,9 @@ flowchart TB
 | Android 열기 진입점 | `-EBUSY` | `-EUSERS` |
 | Android 열기 진입점 | 그 밖의 오류 | 그대로 전달 |
 
-이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. Adapter의 두 `open` 함수는 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 프로세스가 사용 중이라고 확정할 수 없습니다.
+이 경로에서 `-EBUSY`가 처음 만들어지는 곳은 `Camera::acquire`입니다. 어댑터의 두 `open` 함수는 이 값을 바꾸지 않고 위로 전달합니다. 열기 진입점이 반환하는 `-EUSERS`만으로는 다른 프로세스가 사용 중이라고 확정할 수 없습니다.
 
-아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 Adapter의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
+아래 그림은 `-EBUSY`가 열기 진입점에 도착하는 마지막 단계만 보여 줍니다. 그림의 `HAL`은 이 열기 진입점을 가리킵니다. 그림의 `Manager`는 어댑터의 `CameraHalManager`이며, libcamera의 `CameraManager`가 아닙니다.
 
 ### 열기 진입점에 전달되는 -EBUSY
 
@@ -4480,13 +4584,13 @@ flowchart TB
 
 ## <a id="d13-dev-removal-branches"></a>카메라 제거의 알림 조건과 Object 삭제 위험
 
-카메라가 분리되면 libcamera와 Adapter가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 Adapter 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
+카메라가 분리되면 libcamera와 어댑터가 각자의 목록에서 카메라를 지웁니다. 그런데 콜백이 없는 상태에서 어댑터 목록의 외장 카메라를 제거하면 null 포인터를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 메모리 접근이 됩니다.
 
 1. `Camera::disconnect`가 실행 중 상태를 `Configured`(설정된 상태)로 바꾸고 분리 표시를 한 뒤 `disconnected` 신호를 보냅니다.
 2. `removeCamera` 함수가 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` 신호를 보냅니다.
-3. Adapter가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
+3. 어댑터가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
 4. ID가 1000 이상이면 콜백이 null인지 검사하지 않고 `NOT_PRESENT`를 알립니다.
-5. Adapter가 `CameraDevice`를 삭제합니다.
+5. 어댑터가 `CameraDevice`를 삭제합니다.
 
 ```
 카메라에 분리 표시
@@ -4519,18 +4623,18 @@ flowchart TB
 
 - ID가 1000 미만이면 콜백을 호출하지 않고 삭제합니다.
 - 콜백을 등록하기 전에 외장 카메라를 제거하는 순서는 안전하다고 볼 수 없습니다.
-- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. Framework에 넘긴 장치 Struct와 그 `priv` 포인터가 삭제된 객체를 가리킬 위험이 있습니다.
-- Adapter의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.
+- 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. 프레임워크에 넘긴 장치 구조체와 그 `priv` 포인터가 삭제된 객체를 가리킬 위험이 있습니다.
+- 어댑터의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 객체를 사용하기 전에도 제거가 끼어들 수 있습니다.
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
 - 대기 중인 Request(영상 촬영 작업)를 처리하는 일은 남은 과제로 표시되어 있습니다.
 
 ## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험
 
-Adapter는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 Framework의 콜백을 호출합니다. 이 때문에 Deadlock과 Reentrancy의 위험이 있습니다.
+어댑터는 `mutex_`를 잡은 채 다른 스레드의 작업을 기다리거나 프레임워크의 콜백을 호출합니다. 이 때문에 교착 상태와 재진입의 위험이 있습니다.
 
-첫째 위험은 Deadlock입니다. Deadlock은 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. Deadlock은 다음 순서에서 생길 수 있습니다.
+첫째 위험은 교착 상태입니다. 교착 상태는 둘 이상의 실행 흐름이 서로 상대의 작업이 끝나기를 기다려 진행하지 못하는 상태입니다. 교착 상태는 다음 순서에서 생길 수 있습니다.
 
-1. Adapter의 `open`이 `mutex_`를 잡습니다.
+1. 어댑터의 `open`이 `mutex_`를 잡습니다.
 2. `Camera::acquire`가 `CameraManager` 스레드에 blocking 호출(끝날 때까지 기다리는 호출)을 보냅니다.
 3. 그 스레드가 `cameraAdded`나 `cameraRemoved`에서 같은 `mutex_`를 기다리고 있으면, 두 스레드가 서로를 기다리게 됩니다.
 
@@ -4555,9 +4659,9 @@ flowchart TB
   v3 -->|"응답 없음"| v4
 ```
 
-둘째 위험은 Reentrancy입니다. Reentrancy는 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다. 추가, 제거, 재알림의 콜백은 잠금 안에서 호출됩니다. `mutex_`는 같은 스레드가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 콜백이 같은 스레드에서 `open`이나 카메라 정보를 조회하는 함수 `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
+둘째 위험은 재진입입니다. 재진입은 함수가 끝나기 전에 같은 객체의 함수가 다시 호출되는 것입니다. 추가, 제거, 재알림의 콜백은 잠금 안에서 호출됩니다. `mutex_`는 같은 스레드가 거듭 잡을 수 있는 재귀 잠금이 아닙니다. 따라서 콜백이 같은 스레드에서 `open`이나 카메라 정보를 조회하는 함수 `getCameraInfo`를 동기 호출하면 안전하지 않습니다.
 
-Deadlock 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 Deadlock 순서에 해당하지 않습니다. 이 예외는 Deadlock에 관한 것이며, Reentrancy 위험에 대한 예외가 아닙니다.
+교착 상태 순서에는 예외가 있습니다. 등록 중의 임시 획득은 이미 `CameraManager` 스레드에서 실행되므로 blocking 호출이 직접 호출로 바뀝니다. 다른 스레드의 완료를 기다리는 단계가 없으므로, 임시 획득은 위의 교착 상태 순서에 해당하지 않습니다. 이 예외는 교착 상태에 관한 것이며, 재진입 위험에 대한 예외가 아닙니다.
 
 ## 기존 시험의 검증 범위와 Adapter 통합 시험
 
@@ -4567,7 +4671,7 @@ libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind
 
 `hotplug-cameras` 시험을 하려면 `uvcvideo` 드라이버가 적재되어 있어야 합니다. 이 드라이버는 UVC 장치를 맡는 커널 드라이버입니다. `statemachine` 시험에는 시험할 장치가 있어야 합니다.
 
-두 시험 모두 Adapter의 `PRESENT` 알림, ID 분류, 콜백이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
+두 시험 모두 어댑터의 `PRESENT` 알림, ID 분류, 콜백이 없는 경우, 동시성, 열린 장치의 제거는 검증하지 않습니다. 따라서 다음 통합 시험을 우선 추가해야 합니다.
 
 1. 콜백 등록 전의 외장 카메라 추가와 제거
 2. 설정에 따른 분류와 재연결 ID
@@ -4600,39 +4704,39 @@ For Developers
 미리보기용 설정 후보를 받아 크기 하나를 바꾼 뒤 적용했더니 거절될 수 있습니다. 후보는 확정된 구성이 아니라 검증을 시작하기 위한 출발점입니다.
 
 <details open>
-<summary>이 문서의 용어: Stream, StreamRole, CameraConfiguration, RAW 외 21개</summary>
+<summary>이 문서의 용어: 스트림, StreamRole, CameraConfiguration, RAW 외 21개</summary>
 
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **StreamRole**: 미리보기, 녹화, 정지 영상, RAW처럼 원하는 용도를 알려 주는 값입니다.
 - **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 객체입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
-- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing 인터페이스입니다.
+- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 Image Sensing 인터페이스입니다.
 - **YUV**: 영상의 색을 밝기 성분 하나와 색 차이 성분 두 개로 나누어 나타내는 방식입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **Dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
-- **Crossbar**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
-- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 Format을 나타내는 값입니다.
-- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 Pixel의 색을 나타내는 방식입니다.
+- **크로스바**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
+- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 포맷을 나타내는 값입니다.
+- **RGB**: 빨강, 초록, 파랑의 세 가지 색 성분을 조합하여 픽셀의 색을 나타내는 방식입니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
 - **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 하드웨어 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 플랫폼을 구분할 때 씁니다.
 - **PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 하드웨어의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
-- **bufferCount**: Stream 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
-- **Mapping**: 버퍼를 프로그램이나 출력 장치가 사용할 수 있도록 연결하는 일입니다. 예를 들어 cam이 버퍼의 내용을 파일로 저장할 때는 내용을 읽을 수 있도록 버퍼를 프로그램의 메모리 주소에 연결합니다.
+- **bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
+- **매핑**: 버퍼를 프로그램이나 출력 장치가 사용할 수 있도록 연결하는 일입니다. 예를 들어 cam이 버퍼의 내용을 파일로 저장할 때는 내용을 읽을 수 있도록 버퍼를 프로그램의 메모리 주소에 연결합니다.
 - **vimc**: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
-- **파일 Descriptor**: 파일 Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
+- **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **lc-compliance**: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-Camera::generateConfiguration()은 원하는 용도를 뜻하는 StreamRole 목록을 받아 Handler가 만든 CameraConfiguration 후보를 돌려줍니다. Stream은 카메라의 영상 출력 하나입니다. 앱은 후보를 고친 뒤 validate()로 상태를 확인합니다.
+Camera::generateConfiguration()은 원하는 용도를 뜻하는 StreamRole 목록을 받아 Handler가 만든 CameraConfiguration 후보를 돌려줍니다. 스트림은 카메라의 영상 출력 하나입니다. 앱은 후보를 고친 뒤 validate()로 상태를 확인합니다.
 
 validate()의 결과는 그대로 사용할 수 있는 Valid, 값이 바뀐 Adjusted, 구성할 수 없는 Invalid입니다. Camera::configure()는 설정을 다시 검증하고, 그 결과가 Valid인 설정만 Handler에 넘깁니다.
 
@@ -4646,23 +4750,23 @@ validate()의 결과는 그대로 사용할 수 있는 Valid, 값이 바뀐 Adju
 
 ### RAW와 처리 영상의 데이터 구분
 
-센서는 빛을 영상 데이터로 바꾸며 RAW는 처리 전의 센서 Bayer 데이터입니다. Bayer는 빨강과 초록과 파랑 Pixel의 배열 방식이며 ISP는 원시 데이터에 색 보정과 잡음 제거 등을 적용해 처리 영상을 만듭니다.
+센서는 빛을 영상 데이터로 바꾸며 RAW는 처리 전의 센서 베이어 데이터입니다. 베이어는 빨강과 초록과 파랑 픽셀의 배열 방식이며 ISP는 원시 데이터에 색 보정과 잡음 제거 등을 적용해 처리 영상을 만듭니다.
 
 ### Camera, Stream 설정, Handler의 연결
 
-libcamera는 이 장에 나오는 객체들을 제공하는 카메라 Software입니다. 앱이 카메라 하나를 다룰 때 호출하는 객체는 `Camera`입니다.
+libcamera는 이 장에 나오는 객체들을 제공하는 카메라 소프트웨어입니다. 앱이 카메라 하나를 다룰 때 호출하는 객체는 `Camera`입니다.
 
 카메라의 영상 출력 하나는 `Stream`이라는 객체로 나타냅니다.
 
 원하는 용도는 `StreamRole`이라는 값으로 알립니다. 이 값을 아래에서는 역할이라고 부릅니다. 미리보기 역할은 `Viewfinder`입니다. 녹화 역할은 `VideoRecording`입니다. 정지 영상 역할은 `StillCapture`입니다. 원시 데이터 역할은 `Raw`입니다.
 
-Stream 설정을 순서대로 담고 함께 검증하는 객체는 `CameraConfiguration`입니다. 객체 안의 설정 하나를 항목이라고 부릅니다. 항목에는 Format, 크기, 버퍼 수가 들어갑니다. 버퍼는 촬영한 영상 한 장을 담는 메모리입니다.
+스트림 설정을 순서대로 담고 함께 검증하는 객체는 `CameraConfiguration`입니다. 객체 안의 설정 하나를 항목이라고 부릅니다. 항목에는 포맷, 크기, 버퍼 수가 들어갑니다. 버퍼는 촬영한 영상 한 장을 담는 메모리입니다.
 
 Pipeline Handler는 장치 종류에 따라 다른 처리를 맡는 객체이며, 줄여서 Handler라고 부릅니다. `Camera`는 앱의 요청을 받아 Handler를 호출합니다.
 
 이 장에 나오는 `rkisp1` Handler는 Main Path와 Self Path라는 출력 경로를 가진 ISP를 맡습니다.
 
-ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. 이 장치는 `imx8-isi` Handler가 맡습니다.
+ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 장치입니다. 이 장치는 `imx8-isi` Handler가 맡습니다.
 
 ### 사용권 획득부터 Request Queueing까지의 단계
 
@@ -4675,7 +4779,7 @@ configure(): 검증된 설정을 장치에 적용합니다
 Capture를 시작하고 Request를 Queue에 넣습니다
 ```
 
-여기서 Request는 영상을 Capture해 달라고 카메라에 맡기는 작업 단위입니다. 큐는 처리할 작업을 들어온 순서대로 모아 두는 목록입니다.
+여기서 Request는 영상을 캡처해 달라고 카메라에 맡기는 작업 단위입니다. 큐는 처리할 작업을 들어온 순서대로 모아 두는 목록입니다.
 
 사용권을 얻는 단계를 획득이라고 합니다. 이 단계는 `acquire()` 함수가 맡습니다. 카메라가 목록에 보인다고 해서 획득까지 된 것은 아닙니다.
 
@@ -4697,17 +4801,17 @@ Camera의 generateConfiguration()은 카메라 상태를 확인한 뒤 역할 �
 
 ### cam의 역할 재시도와 후보 수락 조건
 
-`cam`은 명령행 옵션을 받아 카메라를 설정하고 영상을 Capture하는 프로그램입니다. 그중 Stream 옵션은 원하는 Stream의 역할과 설정을 적는 옵션입니다.
+`cam`은 명령행 옵션을 받아 카메라를 설정하고 영상을 캡처하는 프로그램입니다. 그중 스트림 옵션은 원하는 스트림의 역할과 설정을 적는 옵션입니다.
 
-1. Stream 옵션이 하나라도 있으면 그 옵션으로 만든 역할 목록 하나만 시험합니다. 코드 주석은 역할을 명시한 경우에는 다른 역할을 시험할 필요가 없다고 설명합니다. 역할을 적지 않았거나 잘못 적은 항목의 역할은 `Viewfinder`가 됩니다.
-2. Stream 옵션이 전혀 없으면 `Viewfinder` 하나를 먼저 시험합니다. 실패하면 `Raw` 하나를 시험합니다. 두 역할을 함께 요청하는 것은 아닙니다.
-3. 후보가 있고 항목 수가 역할 수와 같으면 수락합니다. 이 단계에서는 Format과 크기를 비교하지 않습니다.
-4. 영상의 방향 옵션과 Stream 옵션을 후보에 반영한 뒤 `validate()`를 호출합니다.
+1. 스트림 옵션이 하나라도 있으면 그 옵션으로 만든 역할 목록 하나만 시험합니다. 코드 주석은 역할을 명시한 경우에는 다른 역할을 시험할 필요가 없다고 설명합니다. 역할을 적지 않았거나 잘못 적은 항목의 역할은 `Viewfinder`가 됩니다.
+2. 스트림 옵션이 전혀 없으면 `Viewfinder` 하나를 먼저 시험합니다. 실패하면 `Raw` 하나를 시험합니다. 두 역할을 함께 요청하는 것은 아닙니다.
+3. 후보가 있고 항목 수가 역할 수와 같으면 수락합니다. 이 단계에서는 포맷과 크기를 비교하지 않습니다.
+4. 영상의 방향 옵션과 스트림 옵션을 후보에 반영한 뒤 `validate()`를 호출합니다.
 5. 결과가 `Invalid`이면 중단합니다. `Adjusted`이면 `--strict-formats` 옵션이 있을 때만 중단합니다.
 
 ### 역할 목록 시험에서 설정 보관까지의 분기
 
-Stream 옵션이 있으면 역할 목록은 하나이며 RAW를 다시 시도하지 않습니다.
+스트림 옵션이 있으면 역할 목록은 하나이며 RAW를 다시 시도하지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -4730,13 +4834,13 @@ flowchart TB
 
 빈 역할 목록을 주면 `rkisp1`과 `imx8-isi`는 빈 설정을 반환하며, 이것은 실패가 아닙니다.
 
-크기만 지정해도 Stream 옵션이 있는 것으로 칩니다. 이때는 `Raw`를 다시 시도하지 않습니다. RAW가 필요하면 역할에 `raw`를 직접 지정해야 합니다.
+크기만 지정해도 스트림 옵션이 있는 것으로 칩니다. 이때는 `Raw`를 다시 시도하지 않습니다. RAW가 필요하면 역할에 `raw`를 직접 지정해야 합니다.
 
-Handler의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 Adjusted로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 Format인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
+Handler의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 Adjusted로 다시 나타나지 않을 수 있습니다. 따라서 --strict-formats를 통과해도 항목마다 포맷인 pixelFormat과 크기인 size를 원래 요청과 비교해야 합니다.
 
-예를 들어 `imx8-isi`에서는 RAW 요청이 `YUYV`라는 처리 Format의 후보로 바뀔 수 있습니다. 이 Format은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 RAW가 들어간 후보도 마찬가지입니다.
+예를 들어 `imx8-isi`에서는 RAW 요청이 `YUYV`라는 처리 포맷의 후보로 바뀔 수 있습니다. 이 포맷은 색을 밝기 성분과 색 차이 성분으로 나누어 나타내는 YUV 방식입니다. 이렇게 바뀐 후보도 항목 수가 같으면 수락될 수 있습니다. 처리 영상 역할에 RAW가 들어간 후보도 마찬가지입니다.
 
-`cam`은 화면 출력 옵션 `--display`를 지원하도록 빌드되기도 합니다. 이 옵션을 사용하면 `Viewfinder` Stream 하나만 허용합니다.
+`cam`은 화면 출력 옵션 `--display`를 지원하도록 빌드되기도 합니다. 이 옵션을 사용하면 `Viewfinder` 스트림 하나만 허용합니다.
 
 ## <a id="d14-dev-configure-revalidation"></a>직접 추가한 설정의 검증과 configure 재검증
 
@@ -4746,7 +4850,7 @@ Handler의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 A
 
 직접 구성할 때는 다음 순서를 권합니다.
 
-1. 원래 요청의 항목 수, Format, 크기, 버퍼 수를 따로 저장합니다. `validate()`가 객체의 값을 그 자리에서 고치기 때문입니다.
+1. 원래 요청의 항목 수, 포맷, 크기, 버퍼 수를 따로 저장합니다. `validate()`가 객체의 값을 그 자리에서 고치기 때문입니다.
 2. `validate()`를 호출하고 결과가 `Invalid`이면 중단합니다.
 3. 결과를 저장해 둔 요청과 비교해 수락할지 정합니다.
 4. 수락한 객체를 다시 검증해 `Valid`인지 확인합니다.
@@ -4762,7 +4866,7 @@ Handler의 내부 검증에서 이미 반영한 조정은 cam이 검증할 때 A
 
 libcamera의 Handler 작성 안내는 `validate()`가 입력을 신뢰하지 않아야 한다고 설명합니다. `configure()`의 재검증도 같은 취지로 해석할 수 있습니다. 다만 이것은 해석이며, 안내가 재검증의 이유를 직접 밝힌 것은 아닙니다.
 
-재검증을 통과하면 Handler가 하드웨어를 구성합니다. Handler가 성공한 뒤에 `Camera`는 Active Stream 목록을 갱신합니다. Active Stream은 이번 구성에 참여하는 Stream입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
+재검증을 통과하면 Handler가 하드웨어를 구성합니다. Handler가 성공한 뒤에 `Camera`는 활성 스트림 목록을 갱신합니다. 활성 스트림은 이번 구성에 참여하는 스트림입니다. 카메라 상태도 이때 설정 완료를 뜻하는 `Configured`가 됩니다.
 
 ### <a id="d14-fig-dev-configure-revalidation"></a>configure의 거절 분기와 Active Stream 갱신
 
@@ -4794,11 +4898,11 @@ flowchart TB
 | 조건 | 추가한 RAW 항목 |
 | --- | --- |
 | `rkisp1`, 첫 항목이 처리 영상 | 제거합니다 |
-| `imx8-isi`, 카메라의 Stream이 1개 | 상한을 넘으므로 잘라 냅니다 |
-| `imx8-isi`, Stream이 2개 이상이고 첫 항목이 처리 영상 | `YUYV`로 바꿉니다 |
-| `imx8-isi`, Stream이 2개 이상이고 첫 항목이 RAW | 첫 항목의 RAW Format과 크기로 맞춥니다 |
+| `imx8-isi`, 카메라의 스트림이 1개 | 상한을 넘으므로 잘라 냅니다 |
+| `imx8-isi`, 스트림이 2개 이상이고 첫 항목이 처리 영상 | `YUYV`로 바꿉니다 |
+| `imx8-isi`, 스트림이 2개 이상이고 첫 항목이 RAW | 첫 항목의 RAW 포맷과 크기로 맞춥니다 |
 
-`imx8-isi`에서는 Bayer 데이터만 내는 센서의 미리보기 후보가 RAW일 수 있습니다. 따라서 항목을 추가하기 전에 첫 항목의 Format을 확인해야 합니다.
+`imx8-isi`에서는 베이어 데이터만 내는 센서의 미리보기 후보가 RAW일 수 있습니다. 따라서 항목을 추가하기 전에 첫 항목의 포맷을 확인해야 합니다.
 
 항목이 둘이 되면 폭 상한이 2048로 줄어듭니다. 이때 알맞은 센서 크기가 없으면 `Invalid`입니다.
 
@@ -4816,27 +4920,27 @@ flowchart TB
 
 ## <a id="d14-dev-rkisp1-paths"></a>RkISP1의 Main Path와 Self Path 배정
 
-`rkisp1`의 `validate()`는 각 항목을 Main Path나 Self Path에 배정합니다. 두 경로는 받을 수 있는 Format과 크기가 다를 수 있습니다.
+`rkisp1`의 `validate()`는 각 항목을 Main Path나 Self Path에 배정합니다. 두 경로는 받을 수 있는 포맷과 크기가 다를 수 있습니다.
 
 항목의 순서가 곧 경로가 되는 것은 아닙니다. 역할로 후보를 만들 때는 첫 항목을 Main Path, 둘째 항목을 Self Path 기준으로 만듭니다. 최종 배정은 `validate()`가 다시 정합니다.
 
 ### Self Path 유무와 동시 출력 상한
 
-운영체제는 카메라를 이루는 장치들의 연결을 Media Device라는 Graph로 나타냅니다. 이 Graph의 구성 요소 하나를 entity라고 합니다.
+운영체제는 카메라를 이루는 장치들의 연결을 미디어 장치라는 그래프로 나타냅니다. 이 그래프의 구성 요소 하나를 entity라고 합니다.
 
 `rkisp1_selfpath`라는 entity가 있으면 사용할 수 있는 경로는 2개입니다. 없으면 Main Path 1개입니다.
 
-카메라는 `createCamera()` 함수가 만듭니다. 이 함수는 Self Path가 없어도 두 경로의 Stream을 모두 카메라에 등록합니다. 따라서 `streams()`의 크기가 2라고 해서 두 Stream을 함께 받을 수 있는 것은 아닙니다.
+카메라는 `createCamera()` 함수가 만듭니다. 이 함수는 Self Path가 없어도 두 경로의 스트림을 모두 카메라에 등록합니다. 따라서 `streams()`의 크기가 2라고 해서 두 스트림을 함께 받을 수 있는 것은 아닙니다.
 
 ### 상한 절단과 RAW 혼합 제거
 
-`validate()`는 먼저 목록을 정리합니다. 여기에 나오는 센서 설정은 앱이 센서의 Bit Depth나 출력 크기 등을 지정하는 설정 묶음입니다. Bit Depth는 Pixel 값 하나를 나타내는 비트 수입니다.
+`validate()`는 먼저 목록을 정리합니다. 여기에 나오는 센서 설정은 앱이 센서의 비트 깊이나 출력 크기 등을 지정하는 설정 묶음입니다. 비트 깊이는 픽셀 값 하나를 나타내는 비트 수입니다.
 
-1. 빈 설정이나 잘못된 센서 설정은 `Invalid`입니다. 센서 설정의 Bit Depth는 8, 10, 12만 받습니다.
+1. 빈 설정이나 잘못된 센서 설정은 `Invalid`입니다. 센서 설정의 비트 깊이는 8, 10, 12만 받습니다.
 2. 경로 수를 넘는 항목을 뒤에서부터 잘라 내고 `Adjusted`로 표시합니다. 경로가 하나이면 첫 항목만 남습니다.
 3. 남은 첫 항목이 RAW면 그 하나만 남깁니다. 아니면 RAW 항목을 모두 지웁니다.
 
-3번의 이유는 RAW와 처리 영상을 동시에 Capture할 수 없기 때문입니다. 코드 주석은 첫 Stream이 종류를 정하게 한다고 설명합니다.
+3번의 이유는 RAW와 처리 영상을 동시에 캡처할 수 없기 때문입니다. 코드 주석은 첫 스트림이 종류를 정하게 한다고 설명합니다.
 
 상한에 따른 절단은 RAW 정리보다 먼저입니다. 그래서 경로가 둘일 때 `[YUV, Raw, YUV]`를 넣으면 셋째가 먼저 잘립니다. 이어서 RAW가 지워져 `YUV` 하나만 남습니다. 처리 영상 두 개와 RAW 하나를 넣어도 처리 영상 하나만 남을 수 있는 것입니다. `[Raw, YUV]`를 넣으면 RAW만 남습니다.
 
@@ -4898,7 +5002,7 @@ Dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 | --- | --- | --- |
 | 경로가 하나이고 역할이 두 개 | `rkisp1`의 `generateConfiguration()`에 있는 경로 수 검사 | `Too many stream roles requested` |
 | 경로가 둘이고 RAW와 다른 역할이 하나씩 | 같은 함수의 RAW 역할 검사 | `Can't capture both raw and processed streams` |
-| 역할이 세 개 이상 | `Camera`의 Stream 수 검사 | Handler를 호출하지 않으므로 남지 않음 |
+| 역할이 세 개 이상 | `Camera`의 스트림 수 검사 | Handler를 호출하지 않으므로 남지 않음 |
 
 세 경우 모두 `nullptr`을 반환합니다. 예를 들어 `[Viewfinder, Raw]` 요청은 경로가 둘인 장치에서는 RAW 혼합 로그를 남깁니다. 경로가 하나인 장치에서는 경로 수 검사에 먼저 걸립니다.
 
@@ -4908,37 +5012,37 @@ Dewarper를 쓸 때는 경로의 검사에서 값이 바뀌었다는 이유로�
 
 ## imx8-isi의 Pipe 분배와 지원 불가 조합
 
-`imx8-isi`는 설정 조합을 검사하기 전에 카메라별 Stream 수의 상한을 먼저 고정합니다. 고정하는 시점은 matching 단계입니다. matching은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
+`imx8-isi`는 설정 조합을 검사하기 전에 카메라별 스트림 수의 상한을 먼저 고정합니다. 고정하는 시점은 매칭 단계입니다. 매칭은 Handler가 자신이 맡을 장치를 찾아 카메라를 구성하는 단계입니다.
 
 ### 카메라별 Pipe 몫과 Stream 상한
 
-Pipe는 ISI에서 Stream의 버퍼를 받아 처리하는 단위입니다. Pipe 수를 카메라 수로 정수 나눗셈한 값이 카메라별 몫입니다.
+Pipe는 ISI에서 스트림의 버퍼를 받아 처리하는 단위입니다. Pipe 수를 카메라 수로 정수 나눗셈한 값이 카메라별 몫입니다.
 
-카메라 하나의 데이터를 담는 객체는 `ISICameraData`입니다. 이 객체는 카메라별 몫과 Constant `kNumStreams`의 값 3 가운데 작은 값만큼 Stream을 만듭니다.
+카메라 하나의 데이터를 담는 객체는 `ISICameraData`입니다. 이 객체는 카메라별 몫과 Constant `kNumStreams`의 값 3 가운데 작은 값만큼 스트림을 만듭니다.
 
-Crossbar는 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다. Handler는 카메라마다 Crossbar 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 Pipe 수보다 많으면 matching이 실패합니다.
+크로스바는 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다. Handler는 카메라마다 크로스바 출력의 시작 위치를 겹치지 않게 잡고 연결 경로를 등록합니다. 카메라 수가 Pipe 수보다 많으면 매칭이 실패합니다.
 
 ### 첫 항목 Format에 따른 RAW·YUV 검증
 
-`imx8-isi`의 `validate()`는 상한을 넘는 항목을 잘라 내고 `Adjusted`로 표시합니다. 그다음 남은 첫 항목의 Format으로 검증 방법을 고릅니다. 그래서 항목의 순서를 바꾸면 결과가 달라집니다.
+`imx8-isi`의 `validate()`는 상한을 넘는 항목을 잘라 내고 `Adjusted`로 표시합니다. 그다음 남은 첫 항목의 포맷으로 검증 방법을 고릅니다. 그래서 항목의 순서를 바꾸면 결과가 달라집니다.
 
 첫 항목이 RAW면 `validateRaw` 함수가 검증합니다. 첫 항목이 처리 영상이면 `validateYuv` 함수가 맡습니다.
 
-Media Bus Code는 센서와 하드웨어 블록 사이에서 주고받는 데이터 Format을 나타내는 값이며, 아래에서는 code라고 부릅니다. RGB는 빨강, 초록, 파랑 성분으로 색을 나타내는 방식입니다.
+Media Bus Code는 센서와 하드웨어 블록 사이에서 주고받는 데이터 포맷을 나타내는 값이며, 아래에서는 code라고 부릅니다. RGB는 빨강, 초록, 파랑 성분으로 색을 나타내는 방식입니다.
 
 | 구분 | 첫 항목이 RAW (`validateRaw`) | 첫 항목이 처리 영상 (`validateYuv`) |
 | --- | --- | --- |
-| 첫 항목 확인 | 지원하는 RAW Format으로 조정하고, 대응할 code가 없으면 `Invalid`입니다 | 센서에 알맞은 YUV 또는 RGB code가 없으면 `Invalid`입니다 |
-| 다른 항목의 Format | 모두 첫 항목의 RAW Format이 됩니다 | RAW와 미지원 Format은 `YUYV`가 되고, 지원하는 처리 Format은 유지합니다 |
+| 첫 항목 확인 | 지원하는 RAW 포맷으로 조정하고, 대응할 code가 없으면 `Invalid`입니다 | 센서에 알맞은 YUV 또는 RGB code가 없으면 `Invalid`입니다 |
+| 다른 항목의 포맷 | 모두 첫 항목의 RAW 포맷이 됩니다 | RAW와 미지원 포맷은 `YUYV`가 되고, 지원하는 처리 포맷은 유지합니다 |
 | 크기 | 첫 항목의 크기를 상한에 맞춘 뒤 모두 같은 크기로 바꿉니다 | 항목마다 따로 상한에 맞춥니다 |
 
-값이 하나라도 바뀌면 `Adjusted`입니다. Stream은 항목 순서대로 연결합니다.
+값이 하나라도 바뀌면 `Adjusted`입니다. 스트림은 항목 순서대로 연결합니다.
 
 ### 다중 Stream 폭 제한과 Sensor 크기 선택
 
 항목이 두 개 이상이면 입력 폭의 상한이 2048이 됩니다. 크기 제한은 폭과 높이에 각각 적용됩니다. 그래서 큰 크기를 요청하면 폭만 줄고 높이는 그대로일 수 있으므로, 화면 비율까지 확인해야 합니다.
 
-센서 크기는 첫 항목의 Format에 맞는 code에서 고릅니다. 가장 큰 요청의 폭과 높이 이상이면서 폭 상한 이내인 크기를 목록에서 처음 만나는 대로 선택합니다.
+센서 크기는 첫 항목의 포맷에 맞는 code에서 고릅니다. 가장 큰 요청의 폭과 높이 이상이면서 폭 상한 이내인 크기를 목록에서 처음 만나는 대로 선택합니다.
 
 ### 첫 항목별 Format 조정과 Sensor 크기 판정
 
@@ -4964,11 +5068,11 @@ flowchart TB
 
 ### 2048 폭 제한과 RAW 후보 대체
 
-두 Stream을 요청했는데 센서의 출력 폭이 모두 2048보다 크면 알맞은 크기가 없어 `Invalid`입니다.
+두 스트림을 요청했는데 센서의 출력 폭이 모두 2048보다 크면 알맞은 크기가 없어 `Invalid`입니다.
 
-역할로 후보를 만들 때 처리 영상 설정을 만들지 못하는 경우가 있습니다. 예를 들어 센서가 YUV 계열 code를 제공하지 않는 경우입니다. 이때는 `StillCapture`, `Viewfinder`, `VideoRecording` 역할에도 RAW 설정이 들어갑니다. 따라서 받은 후보의 Format을 확인해야 합니다.
+역할로 후보를 만들 때 처리 영상 설정을 만들지 못하는 경우가 있습니다. 예를 들어 센서가 YUV 계열 code를 제공하지 않는 경우입니다. 이때는 `StillCapture`, `Viewfinder`, `VideoRecording` 역할에도 RAW 설정이 들어갑니다. 따라서 받은 후보의 포맷을 확인해야 합니다.
 
-2048 제한을 항목이 둘 이상일 때 적용하는 것은 Channel이 2개인 i.MX8MP를 기준으로 한 것입니다. Channel은 ISI 안에서 영상 입력을 처리하는 하드웨어 단위입니다. 이 점은 코드에 할 일 주석으로 남아 있습니다. 따라서 Channel이 더 많은 칩에 같은 결론을 일반화하면 안 됩니다.
+2048 제한을 항목이 둘 이상일 때 적용하는 것은 채널이 2개인 i.MX8MP를 기준으로 한 것입니다. 채널은 ISI 안에서 영상 입력을 처리하는 하드웨어 단위입니다. 이 점은 코드에 할 일 주석으로 남아 있습니다. 따라서 채널이 더 많은 칩에 같은 결론을 일반화하면 안 됩니다.
 
 ## Raspberry Pi의 RAW·처리 영상 혼합 판정
 
@@ -4982,11 +5086,11 @@ Raspberry Pi의 카메라 플랫폼은 이 장에서 VC4와 PiSP로 구분합니
 
 1. 설정이 비었거나 센서 설정이 잘못되었으면 `Invalid`입니다.
 2. 항목을 RAW 목록과 출력 목록으로 나누고, 각 목록을 큰 크기부터 정렬합니다.
-3. 센서 Format을 고릅니다. 센서 설정을 명시하지 않았고 RAW가 있으면 RAW의 Bit Depth와 크기가 기준이 됩니다. 명시한 센서 설정의 Bit Depth나 크기가 선택 결과와 다르면 `Invalid`입니다.
+3. 센서 포맷을 고릅니다. 센서 설정을 명시하지 않았고 RAW가 있으면 RAW의 비트 깊이와 크기가 기준이 됩니다. 명시한 센서 설정의 비트 깊이나 크기가 선택 결과와 다르면 `Invalid`입니다.
 4. 플랫폼에 맞는 개수 검사와 RAW 조정을 수행합니다.
-5. RAW와 처리 영상의 Format을 장치에 시험하고, 바뀐 값을 설정에 반영합니다.
+5. RAW와 처리 영상의 포맷을 장치에 시험하고, 바뀐 값을 설정에 반영합니다.
 
-3번 때문에 RAW 항목을 추가하면 센서 Format의 선택 기준이 바뀔 수 있습니다.
+3번 때문에 RAW 항목을 추가하면 센서 포맷의 선택 기준이 바뀔 수 있습니다.
 
 ### 혼합 설정의 검사별 수용과 거절
 
@@ -5012,7 +5116,7 @@ flowchart TB
 
 ### 후보 미검증과 역할별 Buffer 초기값
 
-RAW의 크기와 Format은 센서 Format과 플랫폼 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 Format 시험이 실패하면 `Invalid`입니다.
+RAW의 크기와 포맷은 센서 포맷과 플랫폼 제약에 맞추어 바뀔 수 있으며, 그러면 `Adjusted`입니다. 이후 장치의 포맷 시험이 실패하면 `Invalid`입니다.
 
 후보를 만드는 과정도 `rkisp1`, `imx8-isi`와 다릅니다. Raspberry Pi의 `generateConfiguration()`은 후보를 반환하기 전에 `validate()`를 호출하지 않습니다. 따라서 `[Viewfinder, Raw]` 후보 두 개가 돌아와도 플랫폼 검사를 통과한 것은 아닙니다. 앱이 검증 함수를 호출해야 합니다.
 
@@ -5022,7 +5126,7 @@ VC4의 코드 주석은 RAW 하나 "또는" 처리 영상 두 개라고 적고 �
 
 ## Request Queue의 전달 한도와 Stream Buffer 수
 
-`Request`는 Capture에 사용할 버퍼와 Control 값을 담아 카메라 큐에 넣는 작업 단위입니다. 구성이 끝난 뒤에 다루는 Request 수는 Stream 수와 별개의 값입니다.
+`Request`는 캡처에 사용할 버퍼와 제어 값을 담아 카메라 큐에 넣는 작업 단위입니다. 구성이 끝난 뒤에 다루는 Request 수는 스트림 수와 별개의 값입니다.
 
 ### 준비 상태와 Queue 순서에 따른 장치 전달
 
@@ -5056,36 +5160,36 @@ flowchart TB
 
 ### Handler별 Request 한도와 bufferCount
 
-Stream 하나에 사용할 버퍼의 수는 `bufferCount`라는 설정 값으로 나타냅니다.
+스트림 하나에 사용할 버퍼의 수는 `bufferCount`라는 설정 값으로 나타냅니다.
 
 `rkisp1`은 장치에 보내는 Request 한도를 4로 지정합니다. 이 Handler의 최소 버퍼 수도 4이지만 두 Constant는 역할이 다릅니다. `rkisp1`은 후보의 `bufferCount`를 4로 만들고, 이보다 작은 값은 검증할 때 4로 올립니다.
 
-`imx8-isi`는 Constructor에서 Request 한도를 따로 지정하지 않습니다. 후보의 `bufferCount`는 4로 만들지만, 처리 영상 검증에는 최소값 검사가 없습니다. 버퍼를 내보내고 가져올 때는 각 Stream의 `bufferCount`를 그대로 사용합니다.
+`imx8-isi`는 생성자에서 Request 한도를 따로 지정하지 않습니다. 후보의 `bufferCount`는 4로 만들지만, 처리 영상 검증에는 최소값 검사가 없습니다. 버퍼를 내보내고 가져올 때는 각 스트림의 `bufferCount`를 그대로 사용합니다.
 
 ### Request 취소와 Stream 시작의 부분 실패
 
 준비나 장치 전달에 실패한 Request는 취소됩니다.
 
-`imx8-isi`의 `start()`는 Active Stream을 차례로 시작합니다. 중간에 실패하면 이 함수 안에서는 앞서 시작한 Stream을 되돌리지 않고 오류를 반환합니다. 따라서 오류를 일부러 일으키는 오류 주입 시험으로 실패 뒤의 상태를 확인해야 합니다.
+`imx8-isi`의 `start()`는 활성 스트림을 차례로 시작합니다. 중간에 실패하면 이 함수 안에서는 앞서 시작한 스트림을 되돌리지 않고 오류를 반환합니다. 따라서 오류를 일부러 일으키는 오류 주입 시험으로 실패 뒤의 상태를 확인해야 합니다.
 
 ## cam의 Request 생성과 재사용
 
-`cam`은 정해진 수의 Request를 만들고, 완료된 Request를 다시 사용합니다. Request 수는 `nbuffers`이며, Stream별로 할당된 버퍼 수 가운데 최솟값입니다.
+`cam`은 정해진 수의 Request를 만들고, 완료된 Request를 다시 사용합니다. Request 수는 `nbuffers`이며, 스트림별로 할당된 버퍼 수 가운데 최솟값입니다.
 
-Request 하나에는 각 Stream에서 같은 순번의 버퍼를 담습니다. 버퍼가 더 많은 Stream의 남는 버퍼는 이 Request들에 담기지 않습니다.
+Request 하나에는 각 스트림에서 같은 순번의 버퍼를 담습니다. 버퍼가 더 많은 스트림의 남는 버퍼는 이 Request들에 담기지 않습니다.
 
 ### Buffer 할당부터 최초 Queueing까지의 준비
 
 Sink는 `cam`에서 완료된 Request를 넘겨받아 처리하는 객체입니다. 예를 들어 화면 출력이나 파일 옵션을 사용할 때 만들어집니다.
 
-1. Stream마다 버퍼를 할당하고 Request 수를 정합니다.
-2. Request를 만들어 버퍼를 담습니다. Sink가 있으면 버퍼를 Sink에 Mapping합니다. Mapping은 버퍼를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다.
+1. 스트림마다 버퍼를 할당하고 Request 수를 정합니다.
+2. Request를 만들어 버퍼를 담습니다. Sink가 있으면 버퍼를 Sink에 매핑합니다. 매핑은 버퍼를 프로그램이나 출력 장치가 사용할 수 있게 연결하는 일입니다.
 3. Sink를 시작한 뒤 카메라를 시작합니다.
 4. Request를 큐에 넣습니다. 여기서 실패하면 카메라와 Sink를 중지합니다.
 
 ### 취소, Capture 한도, Sink 보유의 판정
 
-`cam`에서는 Capture할 횟수의 한도를 정할 수 있습니다. 이 한도에 도달했을 때 보내는 신호가 `captureDone`입니다.
+`cam`에서는 캡처할 횟수의 한도를 정할 수 있습니다. 이 한도에 도달했을 때 보내는 신호가 `captureDone`입니다.
 
 Sink는 넘겨받은 Request를 한동안 보유할 수 있습니다. Request를 놓아줄 때는 `cam`의 `sinkRelease()` 함수로 이어집니다.
 
@@ -5094,7 +5198,7 @@ Sink는 넘겨받은 Request를 한동안 보유할 수 있습니다. Request를
 | 순서 | 판정 | 동작 |
 | --- | --- | --- |
 | 1 | Request가 취소됨 | 처리하지 않고 다시 넣지도 않습니다 |
-| 2 | Capture 한도에 이미 도달함 | 바로 반환합니다 |
+| 2 | 캡처 한도에 이미 도달함 | 바로 반환합니다 |
 | 3 | Sink가 있음 | Request를 넘기고, Sink가 보유하는지 기록합니다 |
 | 4 | 완료 횟수를 늘려 한도에 도달함 | `captureDone`을 보내고 반환합니다 |
 | 5 | Sink가 Request를 보유함 | 반환하고, `sinkRelease()`에서 다시 넣기를 시도합니다 |
@@ -5127,31 +5231,31 @@ flowchart TB
 
 `cam`이 Request를 큐에 넣은 횟수는 `queueCount_`입니다. 완료 횟수를 세는 `captureCount_`와는 서로 다른 값입니다.
 
-큐에 넣은 횟수가 한도에 이르면 `cam`의 `queueRequest()`는 아무것도 넣지 않고 0을 반환합니다. `sinkRelease()`에서 호출해도 같습니다. 그래서 한도가 Request 수보다 작으면 일부 Request는 큐에 들어가지 않지만 오류가 되지 않습니다. 한도가 0이면 사용자가 중단할 때까지 Capture합니다.
+큐에 넣은 횟수가 한도에 이르면 `cam`의 `queueRequest()`는 아무것도 넣지 않고 0을 반환합니다. `sinkRelease()`에서 호출해도 같습니다. 그래서 한도가 Request 수보다 작으면 일부 Request는 큐에 들어가지 않지만 오류가 되지 않습니다. 한도가 0이면 사용자가 중단할 때까지 캡처합니다.
 
 큐에 다시 넣을 때 반환값을 검사하지 않습니다. 큐에 넣은 횟수도 장치에 성공적으로 전달했는지 확인하기 전에 늘립니다. Request 수가 줄어드는 현상을 조사할 때는 이 두 지점을 확인해야 합니다.
 
 ## imx8-isi의 Buffer 전달 부분 실패
 
-`imx8-isi`는 Request 하나에 담긴 버퍼를 Stream별 Pipe에 차례로 넣습니다. 첫 실패에서 바로 반환합니다.
+`imx8-isi`는 Request 하나에 담긴 버퍼를 스트림별 Pipe에 차례로 넣습니다. 첫 실패에서 바로 반환합니다.
 
 ### Buffer별 완료와 Request 완료 조건
 
-정상 완료는 버퍼 단위로 도착합니다. `bufferReady()` 함수는 완료된 버퍼를 받아 그 버퍼가 속한 Request를 찾습니다. 마지막 버퍼까지 완료되었을 때 Request 완료를 알립니다. 따라서 한 Stream의 버퍼가 도착한 것만으로는 Request가 끝나지 않습니다.
+정상 완료는 버퍼 단위로 도착합니다. `bufferReady()` 함수는 완료된 버퍼를 받아 그 버퍼가 속한 Request를 찾습니다. 마지막 버퍼까지 완료되었을 때 Request 완료를 알립니다. 따라서 한 스트림의 버퍼가 도착한 것만으로는 Request가 끝나지 않습니다.
 
 ### Crossbar 시작 위치와 Pipe 번호
 
-카메라마다 Crossbar에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 Stream 수를 곱한 것입니다.
+카메라마다 크로스바에서 쓰는 시작 위치는 `xbarSourceOffset_`에 담깁니다. 이 값은 먼저 등록한 카메라 수에 카메라당 스트림 수를 곱한 것입니다.
 
-Stream이 사용할 Pipe의 번호는 `pipeIndex()` 함수가 구합니다. Stream의 순번에 시작 위치를 더한 값입니다.
+스트림이 사용할 Pipe의 번호는 `pipeIndex()` 함수가 구합니다. 스트림의 순번에 시작 위치를 더한 값입니다.
 
-Crossbar의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 Capture도 확인해야 합니다.
+크로스바의 연결 경로는 사용 횟수가 0일 때 장치를 획득하면서 모든 카메라의 경로를 함께 적용합니다. 이 적용이 실패하면 획득이 실패합니다. 따라서 카메라 두 대를 쓰는 제품은 한 대씩 시험한 결과에 더해 동시 캡처도 확인해야 합니다.
 
 ### 이미 전달된 Buffer의 반환 시점 검증
 
 버퍼를 차례로 넣는 함수 안에는 앞서 넣은 버퍼를 되돌리는 코드가 없습니다.
 
-공통 Handler의 설명에 따르면 장치 전달에 실패한 Request는 취소됩니다. 이때 이미 장치에 들어간 버퍼의 반환 시점을 알아보려면, 두 Stream 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
+공통 Handler의 설명에 따르면 장치 전달에 실패한 Request는 취소됩니다. 이때 이미 장치에 들어간 버퍼의 반환 시점을 알아보려면, 두 스트림 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
 
 ### Buffer의 순차 전달과 첫 실패의 반환
 
@@ -5177,36 +5281,36 @@ libcamera에 작성된 시험은 시험마다 확인하는 범위가 다릅니�
 
 | 시험 | 작성된 검사 내용 | 다루지 않는 것 |
 | --- | --- | --- |
-| `configuration_default` | `VideoRecording` 하나와 빈 역할 목록입니다 | 여러 Stream과 RAW 혼합입니다 |
+| `configuration_default` | `VideoRecording` 하나와 빈 역할 목록입니다 | 여러 스트림과 RAW 혼합입니다 |
 | `configuration_set` | 획득 전 거부, 크기 2배 설정, `0x0` 거부입니다 | 플랫폼별 상한입니다 |
-| `camera_reconfigure` | 단일 Stream 재구성 10회와 파일 Descriptor 수입니다 | 경로 배정과 Pipe 분배입니다 |
+| `camera_reconfigure` | 단일 스트림 재구성 10회와 파일 디스크립터 수입니다 | 경로 배정과 Pipe 분배입니다 |
 
-파일 Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다.
+파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다.
 
 이 세 시험의 대상은 `vimc`입니다. 이것은 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다. 드라이버는 운영체제 안에서 장치를 움직이는 프로그램입니다. 따라서 세 시험이 통과하더라도 `rkisp1`이나 `imx8-isi`의 동작을 보증하지 않습니다.
 
 `camera_reconfigure`는 자신이 호출하는 `startAndStop()` 함수의 반환값을 확인하지 않습니다. 따라서 이 함수가 실패를 반환해도 시험에서는 그 반환값으로 실패를 확인하지 못합니다.
 
-`camera-sensor` 시험도 `vimc` 센서를 확인합니다. 확인하는 것은 code, 크기, Resolution, `getFormat()`의 선택이며, Pipeline의 Stream 판정은 다루지 않습니다.
+`camera-sensor` 시험도 `vimc` 센서를 확인합니다. 확인하는 것은 code, 크기, 해상도, `getFormat()`의 선택이며, Pipeline의 스트림 판정은 다루지 않습니다.
 
 ### lc-compliance의 역할 조합과 Capture 범위
 
-`lc-compliance`는 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 명령행 프로그램입니다. Capture 시험의 내용은 다음과 같습니다.
+`lc-compliance`는 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 명령행 프로그램입니다. 캡처 시험의 내용은 다음과 같습니다.
 
 1. 단일 역할 네 가지와 두 역할 조합 네 가지를 시험합니다.
-2. Request 수 1, 2, 3, 5, 8, 89로 Capture, 반복 시작과 중지, Request가 남은 상태의 중지를 시험합니다.
+2. Request 수 1, 2, 3, 5, 8, 89로 캡처, 반복 시작과 중지, Request가 남은 상태의 중지를 시험합니다.
 3. 후보의 항목 수가 역할 수와 같아야 합니다.
-4. 버퍼 수는 Stream 가운데 가장 큰 값으로 맞춥니다. 따라서 버퍼 정책이 `cam`과 다릅니다.
+4. 버퍼 수는 스트림 가운데 가장 큰 값으로 맞춥니다. 따라서 버퍼 정책이 `cam`과 다릅니다.
 
 `[Viewfinder, Raw]`와 세 역할 조합은 시험 목록에 없습니다.
 
-후보를 받지 못한 역할 조합은 Capture 동작이 검증되지 않습니다. 따라서 그러한 결과를 해당 조합의 지원을 확인한 것으로 보면 안 됩니다.
+후보를 받지 못한 역할 조합은 캡처 동작이 검증되지 않습니다. 따라서 그러한 결과를 해당 조합의 지원을 확인한 것으로 보면 안 됩니다.
 
 ### Viewfinder·RAW 조합과 동시 카메라 검증
 
 대상 보드 한 대에서 다음 순서로 시험합니다.
 
-1. `[Viewfinder, Raw]`를 요청하고 후보 유무, 항목 수, Format, 크기를 기록합니다.
+1. `[Viewfinder, Raw]`를 요청하고 후보 유무, 항목 수, 포맷, 크기를 기록합니다.
 2. 같은 조합을 직접 구성해 `validate()`와 `configure()`의 결과를 비교합니다.
 
 카메라가 두 대인 제품은 두 카메라를 동시에 사용했을 때의 완료도 확인해야 합니다.
@@ -5248,62 +5352,64 @@ For Developers
 
 검토용 문서
 
-tryFormat() 시험이 성공한 Format을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
+tryFormat() 시험이 성공한 포맷을 적용했는데 돌려받은 값이 예상과 다를 수 있습니다. 시험은 장치의 현재 설정을 바꾸는 적용과 다르므로 setFormat()의 결과를 다시 확인해야 합니다.
 
 <details open>
-<summary>이 문서의 용어: 센서, Format, Stream, SensorConfiguration 외 37개</summary>
+<summary>이 문서의 용어: 센서, 포맷, 스트림, SensorConfiguration 외 37개</summary>
 
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
-- **SensorConfiguration**: 앱이 센서의 Bit Depth, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **SensorConfiguration**: 앱이 센서의 비트 깊이, crop, 축소 방식, 출력 크기를 지정하는 설정 묶음입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **CameraConfiguration**: CameraConfiguration은 여러 StreamConfiguration을 순서대로 담아 함께 검증하는 객체입니다. CameraConfiguration::validate가 Adjusted를 반환하면 설정이 조정된 것입니다. 적용하기 전에 바뀐 내용을 확인하세요.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **비트 깊이**: 픽셀 값 하나를 나타내는 데 쓰는 비트 수입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **플랫폼**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 드라이버를 묶어 가리키는 말입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
-- **Pixel Array**: 센서에 놓인 전체 Pixel의 격자입니다. 영상에 쓰지 않는 Pixel도 포함합니다.
-- **Analog Crop**: Pixel Array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
-- **Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
-- **Skipping**: 인접한 일부 Pixel을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
-- **Digital Crop**: 영상 데이터에서 필요한 일부 영역을 잘라 내는 것입니다.
-- **Pixel Rate**: 센서 출력의 타이밍 계산에 쓰는 초당 Pixel 수입니다.
-- **HBLANK**: 한 줄에서 보이는 Pixel 뒤에 더해지는 수평 여백입니다.
+- **픽셀 Array**: 센서에 놓인 전체 픽셀의 격자입니다. 영상에 쓰지 않는 픽셀도 포함합니다.
+- **아날로그 크롭**: 픽셀 Array의 활성 영역 가운데 센서가 읽어 내는 부분을 고르는 것입니다.
+- **비닝**: 같은 색의 인접 픽셀 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
+- **Skipping**: 인접한 일부 픽셀을 읽지 않고 건너뛰어 영상 크기를 줄이는 방식입니다.
+- **디지털 크롭**: 영상 데이터에서 필요한 일부 영역을 잘라 내는 것입니다.
+- **픽셀 전송률**: 센서 출력의 타이밍 계산에 쓰는 초당 픽셀 수입니다.
+- **HBLANK**: 한 줄에서 보이는 픽셀 뒤에 더해지는 수평 여백입니다.
 - **VBLANK**: 한 프레임에서 보이는 줄 뒤에 더해지는 수직 여백입니다.
 - **D-PHY**: 카메라와 칩 사이에서 영상 신호를 주고받는 물리 계층의 표준입니다. MIPI가 정한 여러 물리 계층 가운데 하나입니다.
-- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 Format을 나타내는 값입니다.
-- **Flip**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 Bayer 순서가 바뀔 수 있습니다.
+- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 포맷을 나타내는 값입니다.
+- **반전**: 영상을 좌우 또는 상하로 뒤집는 동작입니다. 센서에 따라 베이어 순서가 바뀔 수 있습니다.
 - **subdev**: 센서처럼 영상 장치를 구성하는 부품을 사용자 공간에서 개별로 제어하도록 드러낸 V4L2 장치입니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **Transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
-- **Video Node**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 Device Node입니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
+- **영상 노드**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 장치 노드입니다.
 - **Dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **Internal Pipe**: RkISP1에서 영상 데이터가 센서부터 ISP까지 지나가는 장치와 Media Link의 묶음입니다. Pipeline Handler는 센서에 설정한 Format을 이 경로를 따라 ISP까지 전달합니다.
-- **Resizer**: RkISP1의 출력 경로에서 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 영상을 받는 Video Node 앞에 있습니다. i.MX8MP처럼 여기에서 자르기를 지원하지 않는 칩도 있습니다.
-- **Media Graph**: 카메라를 이루는 장치와 Pad, Media Link의 연결 관계를 나타낸 Graph입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Internal Pipe**: RkISP1에서 영상 데이터가 센서부터 ISP까지 지나가는 장치와 Media Link의 묶음입니다. Pipeline Handler는 센서에 설정한 포맷을 이 경로를 따라 ISP까지 전달합니다.
+- **크기 조절기**: RkISP1의 출력 경로에서 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 영상을 받는 영상 노드 앞에 있습니다. i.MX8MP처럼 여기에서 자르기를 지원하지 않는 칩도 있습니다.
+- **미디어 그래프**: 카메라를 이루는 장치와 Pad, Media Link의 연결 관계를 나타낸 그래프입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **Bridge**: 센서와 영상 수신부 사이에 놓여 영상 데이터를 이어 주는 중간 장치입니다. Raspberry Pi의 구성에서는 여러 개가 이어져 있을 수 있습니다.
 - **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **Pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 Sink Pad이고 나가는 쪽이 Source Pad입니다.
 - **Selection API**: 센서의 읽기 가능 영역, 활성 영역, crop 영역 같은 사각형 범위를 조회하거나 지정하는 V4L2 인터페이스입니다.
-- **Tuning 파일**: 특정 센서와 플랫폼의 영상 처리를 조정하는 값을 담은 파일입니다.
+- **튜닝 파일**: 특정 센서와 플랫폼의 영상 처리를 조정하는 값을 담은 파일입니다.
 - **CameraSensorHelper**: 센서별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-센서 Mode는 센서가 내보내는 영상의 크기와 Format 같은 조건이며, 앱이 받으려는 Stream 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 Handler가 센서 Format을 골라 CameraSensor의 setFormat()에 넘깁니다.
+센서 모드는 센서가 내보내는 영상의 크기와 포맷 같은 조건이며, 앱이 받으려는 스트림 크기와 다를 수 있습니다. 앱이 SensorConfiguration을 지정하지 않으면 Handler가 센서 포맷을 골라 CameraSensor의 setFormat()에 넘깁니다.
 
-SensorConfiguration을 지정한 경우의 처리는 Handler마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 센서 Format을 setFormat()에 넘깁니다.
+SensorConfiguration을 지정한 경우의 처리는 Handler마다 다릅니다. RkISP1은 applyConfiguration()으로 적용하지만, imx8-isi의 configure()는 검증 단계에서 계산한 센서 포맷을 setFormat()에 넘깁니다.
 
-Handler는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다. 지정한 값이 반영되는지는 대상 Handler의 configure()에서 확인하십시오. 실제 Format은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 Format도 함께 확인해야 합니다.
+Handler는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 생긴 지점을 선택과 적용으로 나누어 추적할 수 있습니다.
+
+지정한 값이 반영되는지는 대상 Handler의 configure()에서 확인하십시오. 실제 포맷은 마지막에 커널의 장치 드라이버가 정하므로 반환값과 돌려받은 포맷도 함께 확인해야 합니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](#d1-fig-architecture) · [Format 후보 유무에 따른 설정과 오류 분기](#d15-fig-developer-sensor-apply-configuration)
 
@@ -5311,7 +5417,7 @@ Handler는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 �
 
 ## Stream 요청에서 Sensor 설정까지의 담당 흐름
 
-앱은 카메라 출력 하나를 뜻하는 Stream의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 Pipeline Handler가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+앱은 카메라 출력 하나를 뜻하는 스트림의 설정을 CameraConfiguration에 담습니다. 장치별 처리는 Pipeline Handler가 맡으며, 여기서는 RkISP1과 Raspberry Pi를 살펴봅니다. 센서 뒤의 ISP는 센서의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
 정상 동작은 다음 순서로 진행합니다.
 
@@ -5320,9 +5426,9 @@ Handler는 선택을, CameraSensor는 센서 제어를 맡으므로 차이가 �
 3. 앱이 `Camera::configure`를 호출해 설정을 적용합니다.
 4. Pipeline Handler가 센서와 나머지 장치를 설정합니다.
 
-앱은 센서의 Bit Depth와 출력 크기를 직접 지정할 수도 있습니다. Bit Depth는 Pixel 값 하나를 나타내는 비트 수입니다. 이렇게 지정하는 값 묶음의 이름은 `SensorConfiguration`입니다.
+앱은 센서의 비트 깊이와 출력 크기를 직접 지정할 수도 있습니다. 비트 깊이는 픽셀 값 하나를 나타내는 비트 수입니다. 이렇게 지정하는 값 묶음의 이름은 `SensorConfiguration`입니다.
 
-센서를 설정할 때 Pipeline Handler는 libcamera 안에서 센서를 다루는 객체의 함수를 호출합니다. 이 객체의 클래스 이름은 `CameraSensor`입니다. 값 묶음이 있으면 `applyConfiguration` 함수로 적용합니다. 없으면 Pipeline Handler가 고른 Format을 `setFormat` 함수에 넘깁니다.
+센서를 설정할 때 Pipeline Handler는 libcamera 안에서 센서를 다루는 객체의 함수를 호출합니다. 이 객체의 클래스 이름은 `CameraSensor`입니다. 값 묶음이 있으면 `applyConfiguration` 함수로 적용합니다. 없으면 Pipeline Handler가 고른 포맷을 `setFormat` 함수에 넘깁니다.
 
 ```
 validate: Application의 요청을 검증하고 필요하면 조정
@@ -5334,24 +5440,24 @@ SensorConfiguration이 있으면: Sensor Object의 applyConfiguration 호출
 
 ## Sensor Mode의 결정 주체
 
-센서 Mode는 센서가 내보내는 프레임의 조건입니다. 프레임은 영상 한 장입니다.
+센서 모드는 센서가 내보내는 프레임의 조건입니다. 프레임은 영상 한 장입니다.
 
-Stream 크기는 앱이 받으려는 최종 영상의 크기입니다. 센서 Mode의 크기와 Stream 크기는 서로 다른 것이므로, 1920×1080 영상을 요청해도 센서는 더 큰 Mode로 동작할 수 있습니다.
+스트림 크기는 앱이 받으려는 최종 영상의 크기입니다. 센서 모드의 크기와 스트림 크기는 서로 다른 것이므로, 1920×1080 영상을 요청해도 센서는 더 큰 모드로 동작할 수 있습니다.
 
-센서 Mode를 정하는 주체는 상황에 따라 다릅니다.
+센서 모드를 정하는 주체는 상황에 따라 다릅니다.
 
-- 앱이 `SensorConfiguration`을 채우면 Bit Depth와 출력 크기를 직접 지정합니다. 플랫폼 코드는 맞는 Mode가 있는지 확인합니다.
-- 이 묶음을 채우지 않으면 Pipeline Handler가 요청한 Stream을 보고 센서 Format을 고릅니다.
-- 어느 경우든 실제 Format은 마지막에 커널 드라이버가 받아서 정합니다. 커널 드라이버는 운영체제의 중심 부분에서 하드웨어를 움직이는 프로그램입니다.
+- 앱이 `SensorConfiguration`을 채우면 비트 깊이와 출력 크기를 직접 지정합니다. 플랫폼 코드는 맞는 모드가 있는지 확인합니다.
+- 이 묶음을 채우지 않으면 Pipeline Handler가 요청한 스트림을 보고 센서 포맷을 고릅니다.
+- 어느 경우든 실제 포맷은 마지막에 커널 드라이버가 받아서 정합니다. 커널 드라이버는 운영체제의 중심 부분에서 하드웨어를 움직이는 프로그램입니다.
 
 ### Pixel 영역 선택과 축소의 참조 모델
 
 공식 문서는 앱이 센서를 정밀하게 제어할 수 있도록 공통 참조 모델을 제공한다고 설명합니다. 이 모델은 다음 순서로 화면을 만듭니다.
 
-1. Pixel Array는 센서에 놓인 전체 Pixel의 격자입니다.
-2. Analog Crop은 그 활성 영역에서 읽어 낼 부분을 고릅니다.
-3. Binning은 같은 색의 인접 Pixel을 합치거나 평균해 크기를 줄입니다. Skipping은 일부 Pixel을 건너뛰어 크기를 줄입니다.
-4. Digital Crop은 축소한 데이터의 일부를 다시 잘라 냅니다.
+1. 픽셀 Array는 센서에 놓인 전체 픽셀의 격자입니다.
+2. 아날로그 크롭은 그 활성 영역에서 읽어 낼 부분을 고릅니다.
+3. 비닝은 같은 색의 인접 픽셀을 합치거나 평균해 크기를 줄입니다. Skipping은 일부 픽셀을 건너뛰어 크기를 줄입니다.
+4. 디지털 크롭은 축소한 데이터의 일부를 다시 잘라 냅니다.
 5. 센서가 결과를 출력합니다.
 
 ### Pixel Array부터 Frame 출력까지의 영역 변화
@@ -5371,23 +5477,25 @@ flowchart TB
   v4 -->|"최종 영역"| v5
 ```
 
-설명을 위해 가정한 숫자를 사용하겠습니다. 4000×3000 Pixel Array에서 Analog Crop으로 3840×2160을 고릅니다. 여기에 2×2 Binning을 하면 1920×1080이 됩니다. Digital Crop이 없으면 이 크기가 출력입니다.
+설명을 위해 가정한 숫자를 사용하겠습니다. 4000×3000 픽셀 Array에서 아날로그 크롭으로 3840×2160을 고릅니다. 여기에 2×2 비닝을 하면 1920×1080이 됩니다. 디지털 크롭이 없으면 이 크기가 출력입니다.
 
 ### 여백과 Pixel Rate에 따른 Frame 시간
 
-프레임 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 출력 높이에 수직 여백 VBLANK를 더한 프레임 길이를 곱한 뒤, 그 결과를 초당 Pixel 수인 Pixel Rate로 나누어 구합니다. 예를 들어 HBLANK가 280, VBLANK가 45이고 Pixel Rate가 초당 148,500,000 Pixel이라면 2200에 1125를 곱해 나눈 결과는 약 16.67ms입니다.
+프레임 시간은 출력 너비에 수평 여백 HBLANK를 더한 줄 길이와 출력 높이에 수직 여백 VBLANK를 더한 프레임 길이를 곱한 뒤, 그 결과를 초당 픽셀 수인 픽셀 전송률로 나누어 구합니다.
+
+예를 들어 HBLANK가 280, VBLANK가 45이고 픽셀 전송률이 초당 148,500,000 픽셀이라면 2200에 1125를 곱해 나눈 결과는 약 16.67ms입니다.
 
 ### 개념 모델과 현재 구현의 적용 범위 차이
 
-위 숫자는 특정 센서를 측정한 값이 아닙니다. 공식 문서의 Pixel Rate 공식은 D-PHY에만 적용됩니다. D-PHY는 카메라와 칩 사이에서 영상 신호를 주고받는 물리 계층의 표준입니다.
+위 숫자는 특정 센서를 측정한 값이 아닙니다. 공식 문서의 픽셀 전송률 공식은 D-PHY에만 적용됩니다. D-PHY는 카메라와 칩 사이에서 영상 신호를 주고받는 물리 계층의 표준입니다.
 
 개념 모델과 현재 구현은 같지 않습니다. `SensorConfiguration`에는 `analogCrop`, `binning`, `skipping` 필드가 있습니다. 그러나 센서에 설정을 적용하는 `applyConfiguration`은 이 값들을 센서에 설정하지 않습니다.
 
-다음에는 원하는 Mode의 Bit Depth와 출력 크기를 적어 두세요. 그 조합이 센서가 알려 주는 Format 목록에 있는지 확인하세요.
+다음에는 원하는 모드의 비트 깊이와 출력 크기를 적어 두세요. 그 조합이 센서가 알려 주는 포맷 목록에 있는지 확인하세요.
 
 ## <a id="d15-developer-sensor-apply-configuration"></a>SensorConfiguration의 Sensor 적용 동작
 
-`applyConfiguration`은 센서 객체가 `SensorConfiguration`을 장치에 적용하는 함수입니다. Struct에 값을 담는 것과 센서에 적용하는 것은 다른 일입니다.
+`applyConfiguration`은 센서 객체가 `SensorConfiguration`을 장치에 적용하는 함수입니다. 구조체에 값을 담는 것과 센서에 적용하는 것은 다른 일입니다.
 
 ### isValid의 필드 검사 범위
 
@@ -5403,17 +5511,19 @@ flowchart TB
 센서를 구현한 클래스는 `CameraSensorRaw`와 `CameraSensorLegacy` 두 가지입니다. 두 클래스의 적용 함수는 같은 순서로 동작합니다.
 
 1. `isValid`를 확인합니다.
-2. `bitDepth`가 같은 Bayer Media Bus Code만 남깁니다. Media Bus Code는 하드웨어 블록 사이의 데이터 Format을 나타내는 값이고, Bayer는 센서의 빨강, 초록, 파랑 Pixel 배열을 뜻합니다.
+2. `bitDepth`가 같은 베이어 Media Bus Code만 남깁니다. Media Bus Code는 하드웨어 블록 사이의 데이터 포맷을 나타내는 값이고, 베이어는 센서의 빨강, 초록, 파랑 픽셀 배열을 뜻합니다.
 3. 남은 code에서 너비와 높이가 `outputSize`와 정확히 같은 크기를 찾습니다.
-4. `setFormat`으로 Flip과 subdev Format을 설정합니다. Flip은 영상을 좌우나 상하로 뒤집는 동작이고, subdev는 센서 같은 부품을 따로 제어하는 장치입니다.
+4. `setFormat`으로 반전과 subdev 포맷을 설정합니다. 반전은 영상을 좌우나 상하로 뒤집는 동작이고, subdev는 센서 같은 부품을 따로 제어하는 장치입니다.
 
 앞의 세 단계에서 유효한 설정이나 후보를 얻지 못하면 `-EINVAL`을 돌려줍니다. `EINVAL`은 값이나 요청이 올바르지 않다는 오류 이름입니다.
 
 ### <a id="d15-fig-developer-sensor-apply-configuration"></a>Format 후보 유무에 따른 설정과 오류 분기
 
-Flip을 지원하지 않으면 Flip 설정 없이 Format을 설정합니다. isValid 실패도 -EINVAL입니다.
+반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다. isValid 실패도 -EINVAL입니다.
 
-유효한 설정에서 요청한 Bit Depth에 맞는 code와 정확한 출력 크기를 가진 후보가 없으면 -EINVAL을 반환합니다. Flip을 지원하지 않으면 Flip 설정 없이 Format을 설정합니다. setFormat이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용된 Format이 그곳에 반환됩니다. Flip으로 Bayer 순서와 code가 바뀔 수도 있습니다.
+유효한 설정에서 요청한 비트 깊이에 맞는 code와 정확한 출력 크기의 후보가 없으면 -EINVAL을 반환합니다. 반전을 지원하지 않으면 반전 설정 없이 포맷을 설정합니다.
+
+setFormat이 성공해도 이 함수는 드라이버가 돌려준 code와 크기를 선택한 값과 비교하지 않으므로 호출자가 확인해야 합니다. sensorFormat을 제공했다면 성공 시 실제 적용 포맷이 그곳에 반환됩니다. 반전으로 베이어 순서와 code가 바뀔 수도 있습니다.
 
 ```mermaid
 flowchart TB
@@ -5428,11 +5538,11 @@ flowchart TB
   v2 -->|"후보 없음"| v5
 ```
 
-적용 함수가 설정에서 사용하는 값은 `bitDepth`와 `outputSize`입니다. 뒤집기 방향은 별도의 `transform` Argument로 받습니다. Transform은 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
+적용 함수가 설정에서 사용하는 값은 `bitDepth`와 `outputSize`입니다. 뒤집기 방향은 별도의 `transform` 인자로 받습니다. Transform은 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
 
 ### 검증 단계와 적용 단계의 Format 선택 차이
 
-센서 설정이 있으면 두 플랫폼의 `configure`는 Format을 담는 변수의 포인터를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 적용 함수가 Bit Depth와 정확한 크기를 기준으로 다시 고른 결과로 그 변수를 덮어씁니다.
+센서 설정이 있으면 두 플랫폼의 `configure`는 포맷을 담는 변수의 포인터를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 적용 함수가 비트 깊이와 정확한 크기를 기준으로 다시 고른 결과로 그 변수를 덮어씁니다.
 
 검증에서는 `getFormat`이나 `findBestFormat`이라는 선택 함수를 씁니다. 선택 규칙이 다르므로, 검증에서 고른 code와 적용한 code가 같다고 가정하지 않습니다.
 
@@ -5440,49 +5550,49 @@ flowchart TB
 
 - 크기 탐색의 `break`는 안쪽 반복만 끝냅니다. 같은 크기를 지원하는 code가 여럿이면 목록에서 마지막 code가 남습니다.
 - 드라이버가 크기나 code를 바꾸어 돌려주어도 `V4L2Subdevice::setFormat`은 0을 반환할 수 있습니다. 적용 함수는 돌려받은 값을 요청과 다시 비교하지 않습니다.
-- 출력 Argument `sensorFormat`은 성공한 경우에만 기록됩니다.
+- 출력 인자 `sensorFormat`은 성공한 경우에만 기록됩니다.
 
-따라서 반환값 0만으로 요청한 Mode가 그대로 적용되었다고 판단하면 안 됩니다. 다음에는 적용 뒤의 `sensorFormat`에서 code와 크기를 읽어 요청과 비교하세요.
+따라서 반환값 0만으로 요청한 모드가 그대로 적용되었다고 판단하면 안 됩니다. 다음에는 적용 뒤의 `sensorFormat`에서 code와 크기를 읽어 요청과 비교하세요.
 
-code를 비교할 때에는 Flip의 영향을 고려해야 합니다. 센서에 따라 Flip을 적용하면 Bayer 순서가 바뀌고, code도 달라질 수 있습니다. `CameraSensorRaw`의 소스 주석은 방향 변환으로 Bayer 순서가 바뀐 경우에 실제 적용 Format을 돌려주는 것이 의미가 있다고 적고 있습니다. 그러므로 code가 다르다는 사실만으로는 오류인지 판단할 수 없습니다.
+code를 비교할 때에는 반전의 영향을 고려해야 합니다. 센서에 따라 반전을 적용하면 베이어 순서가 바뀌고, code도 달라질 수 있습니다. `CameraSensorRaw`의 소스 주석은 방향 변환으로 베이어 순서가 바뀐 경우에 실제 적용 포맷을 돌려주는 것이 의미가 있다고 적고 있습니다. 그러므로 code가 다르다는 사실만으로는 오류인지 판단할 수 없습니다.
 
 ## RkISP1의 출력 경로 Format과 Sensor Format 결정
 
-RkISP1의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. 두 경로는 받을 수 있는 Format과 크기가 다를 수 있습니다.
+RkISP1의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. 두 경로는 받을 수 있는 포맷과 크기가 다를 수 있습니다.
 
 ### Stream 조합 검증과 경로 배정
 
-RkISP1의 Stream 설정 전체는 `RkISP1CameraConfiguration::validate` 함수가 검증합니다. 다음 순서로 동작합니다.
+RkISP1의 스트림 설정 전체는 `RkISP1CameraConfiguration::validate` 함수가 검증합니다. 다음 순서로 동작합니다.
 
-1. 센서 설정이 있으면 `isValid` 검사와 Bit Depth 검사를 합니다. `isValid`를 통과하지 못하거나 Bit Depth가 8, 10, 12가 아니면 `Invalid`입니다.
-2. Stream 수를 경로 수에 맞춥니다.
-3. RAW와 처리 영상이 섞여 있으면 첫 Stream의 종류에 맞춰 정리합니다. RAW는 ISP가 처리 영상 Format으로 바꾸기 전의 센서 Bayer 데이터입니다. 두 종류는 동시에 촬영할 수 없습니다.
-4. Stream마다 경로를 배정합니다.
+1. 센서 설정이 있으면 `isValid` 검사와 비트 깊이 검사를 합니다. `isValid`를 통과하지 못하거나 비트 깊이가 8, 10, 12가 아니면 `Invalid`입니다.
+2. 스트림 수를 경로 수에 맞춥니다.
+3. RAW와 처리 영상이 섞여 있으면 첫 스트림의 종류에 맞춰 정리합니다. RAW는 ISP가 처리 영상 포맷으로 바꾸기 전의 센서 베이어 데이터입니다. 두 종류는 동시에 촬영할 수 없습니다.
+4. 스트림마다 경로를 배정합니다.
 
 ### RkISP1Path의 RAW 후보 선택과 크기 검사
 
-출력 경로 하나를 다루는 객체는 `RkISP1Path`입니다. 이 객체의 `validate` 함수는 경로가 지원하는 Format 목록을 앞에서부터 하나씩 확인합니다. 그러면서 요청 Format을 찾는 일과 RAW 후보를 모으는 일을 함께 합니다. RAW 후보는 요청한 RAW Format을 쓸 수 없을 때 대신 고를 수 있는 Format입니다.
+출력 경로 하나를 다루는 객체는 `RkISP1Path`입니다. 이 객체의 `validate` 함수는 경로가 지원하는 포맷 목록을 앞에서부터 하나씩 확인합니다. 그러면서 요청 포맷을 찾는 일과 RAW 후보를 모으는 일을 함께 합니다. RAW 후보는 요청한 RAW 포맷을 쓸 수 없을 때 대신 고를 수 있는 포맷입니다.
 
-센서가 지원하는 RAW Format만 후보로 삼습니다. 센서 설정이 있으면 그중에서 비트 수가 설정의 Bit Depth와 같은 Format만 남깁니다. 센서 설정이 없으면 비트 수로 후보를 거르지 않습니다.
+센서가 지원하는 RAW 포맷만 후보로 삼습니다. 센서 설정이 있으면 그중에서 비트 수가 설정의 비트 깊이와 같은 포맷만 남깁니다. 센서 설정이 없으면 비트 수로 후보를 거르지 않습니다.
 
-요청 Format이 위의 조건을 통과하고 목록에서 일치하는 Format을 찾으면 확인을 멈춥니다. 이 경우 목록에서 뒤에 있는 RAW Format은 후보에 들어가지 않습니다.
+요청 포맷이 위의 조건을 통과하고 목록에서 일치하는 포맷을 찾으면 확인을 멈춥니다. 이 경우 목록에서 뒤에 있는 RAW 포맷은 후보에 들어가지 않습니다.
 
-반면 요청한 RAW Format이 위의 조건에 맞지 않으면, 그 Format을 만나도 멈추지 않고 뒤의 Format을 계속 확인합니다. 이렇게 제외된 요청 Format은 지원하지 않는 Format으로 처리합니다.
+반면 요청한 RAW 포맷이 위의 조건에 맞지 않으면, 그 포맷을 만나도 멈추지 않고 뒤의 포맷을 계속 확인합니다. 이렇게 제외된 요청 포맷은 지원하지 않는 포맷으로 처리합니다.
 
-아래 표의 `NV12`는 처리 영상 Format의 하나입니다. Video Node는 운영체제가 제공하는 영상 장치 접근 지점이고, `tryFormat`은 이 장치에 Format을 시험하는 호출입니다.
+아래 표의 `NV12`는 처리 영상 포맷의 하나입니다. 영상 노드는 운영체제가 제공하는 영상 장치 접근 지점이고, `tryFormat`은 이 장치에 포맷을 시험하는 호출입니다.
 
 | 상황 | 처리 결과 |
 | --- | --- |
 | 센서 설정이 있고, 비트 수가 맞는 RAW 후보가 없습니다 | `Invalid`입니다 |
-| 요청 Format을 지원하지 않고, RAW 요청이며 RAW 후보가 있습니다 | 후보 중 비트 수가 가장 큰 RAW로 바꿉니다 |
-| 요청 Format을 지원하지 않고, 그 밖의 경우입니다 | `NV12`로 바꿉니다 |
+| 요청 포맷을 지원하지 않고, RAW 요청이며 RAW 후보가 있습니다 | 후보 중 비트 수가 가장 큰 RAW로 바꿉니다 |
+| 요청 포맷을 지원하지 않고, 그 밖의 경우입니다 | `NV12`로 바꿉니다 |
 | 센서 설정이 있는 RAW 경로에서 센서 조회 크기가 `outputSize`와 다릅니다 | `Invalid`입니다 |
-| 센서 설정이 있는 처리 영상 경로에서 크기가 경로 Resolution을 넘거나 조회 결과와 다릅니다 | `Invalid`입니다 |
+| 센서 설정이 있는 처리 영상 경로에서 크기가 경로 해상도를 넘거나 조회 결과와 다릅니다 | `Invalid`입니다 |
 | 센서 설정이 없고 크기가 맞지 않습니다 | 크기를 조정합니다 |
 
-`NV12`를 대신 쓰는 이유는 모든 버전의 ISP가 두 경로에서 이 Format을 지원하기 때문입니다.
+`NV12`를 대신 쓰는 이유는 모든 버전의 ISP가 두 경로에서 이 포맷을 지원하기 때문입니다.
 
-지원하지 않는 RAW 요청을 대신할 Format은 RAW 후보에서 고릅니다. 센서 설정이 있으면 이 후보는 설정의 Bit Depth에 맞는 Format뿐입니다. 그래서 10-bit 센서 설정을 주고 12-bit RAW Stream을 요청하면 바로 실패하지 않을 수 있습니다. 경로가 10-bit RAW Format으로 바꾸고 `Adjusted`를 돌려줄 수 있습니다.
+지원하지 않는 RAW 요청을 대신할 포맷은 RAW 후보에서 고릅니다. 센서 설정이 있으면 이 후보는 설정의 비트 깊이에 맞는 포맷뿐입니다. 그래서 10-bit 센서 설정을 주고 12-bit RAW 스트림을 요청하면 바로 실패하지 않을 수 있습니다. 경로가 10-bit RAW 포맷으로 바꾸고 `Adjusted`를 돌려줄 수 있습니다.
 
 ### RAW 후보와 크기 검사에서 Format 시험까지의 분기
 
@@ -5505,15 +5615,15 @@ flowchart TB
 
 ### 경로 크기를 반영한 구성 공통의 Sensor Format
 
-경로 배정이 끝나면 구성 전체에서 센서 Format을 한 번 고릅니다. 첫 Stream이 RAW면 그 Format의 code를 쓰고, 아니면 RAW code 전체를 후보로 삼습니다.
+경로 배정이 끝나면 구성 전체에서 센서 포맷을 한 번 고릅니다. 첫 스트림이 RAW면 그 포맷의 code를 쓰고, 아니면 RAW code 전체를 후보로 삼습니다.
 
-크기 Argument는 `accumulatedSensorSize`라는 변수입니다. Stream 검증에 성공할 때마다 기존 값과 해당 경로의 크기를 `std::max`로 비교해 갱신합니다.
+크기 인자는 `accumulatedSensorSize`라는 변수입니다. 스트림 검증에 성공할 때마다 기존 값과 해당 경로의 크기를 `std::max`로 비교해 갱신합니다.
 
 Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. Dewarper를 쓰는 경우에도 이 변수에는 최종 출력 크기로 되돌리기 전의 경로 크기를 사용합니다.
 
-크기 상한은 Main Path의 최대 Resolution입니다. 조회한 크기가 비어 있으면 크기만 센서 Resolution으로 채우며, code까지 채우지는 않습니다.
+크기 상한은 Main Path의 최대 해상도입니다. 조회한 크기가 비어 있으면 크기만 센서 해상도로 채우며, code까지 채우지는 않습니다.
 
-센서 설정이 있으면 `configure`는 여기서 고른 Format을 적용 code로 쓰지 않습니다. `applyConfiguration`이 다시 고른 값으로 덮어쓰므로 두 code가 같다고 가정하지 않습니다.
+센서 설정이 있으면 `configure`는 여기서 고른 포맷을 적용 code로 쓰지 않습니다. `applyConfiguration`이 다시 고른 값으로 덮어쓰므로 두 code가 같다고 가정하지 않습니다.
 
 ### 크기·Format 목록과 RAW 후보의 경계 조건
 
@@ -5521,33 +5631,33 @@ Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 
 
 모든 센서 크기가 한도를 넘는 경우를 막는 코드는 보이지 않습니다. 이때는 빈 목록에 `back()`을 호출하게 될 수 있습니다.
 
-드라이버가 열거한 Format 목록이 비어 있으면 이 경로에서는 기본 Format 목록을 대신 사용합니다. Resolution 한도는 경로에 미리 지정한 값을 유지합니다.
+드라이버가 열거한 포맷 목록이 비어 있으면 이 경로에서는 기본 포맷 목록을 대신 사용합니다. 해상도 한도는 경로에 미리 지정한 값을 유지합니다.
 
-센서 설정이 있는 상태에서 처리 영상 Format을 요청할 때도 Format 목록 확인은 요청 Format에서 끝납니다. 요청한 처리 영상 Format이 비트 수가 맞는 RAW보다 목록에서 먼저 나오면, 그 RAW는 확인되지 않아 RAW 후보가 빈 채로 남습니다. 이때는 처리 영상을 요청했더라도 위 표의 첫 번째 상황에 해당하여 `Invalid`가 될 수 있습니다.
+센서 설정이 있는 상태에서 처리 영상 포맷을 요청할 때도 포맷 목록 확인은 요청 포맷에서 끝납니다. 요청한 처리 영상 포맷이 비트 수가 맞는 RAW보다 목록에서 먼저 나오면, 그 RAW는 확인되지 않아 RAW 후보가 빈 채로 남습니다. 이때는 처리 영상을 요청했더라도 위 표의 첫 번째 상황에 해당하여 `Invalid`가 될 수 있습니다.
 
-다음에는 `accumulatedSensorSize`가 갱신되는 위치에서 어떤 Stream의 크기가 반영되는지 확인하세요.
+다음에는 `accumulatedSensorSize`가 갱신되는 위치에서 어떤 스트림의 크기가 반영되는지 확인하세요.
 
 ## Raspberry Pi의 점수 기반 Sensor Format 검증
 
-Raspberry Pi의 Stream 설정은 `RPiCameraConfiguration::validate` 함수가 검증합니다. 먼저 기준이 되는 Bit Depth와 크기를 다음 우선순위로 정합니다.
+Raspberry Pi의 스트림 설정은 `RPiCameraConfiguration::validate` 함수가 검증합니다. 먼저 기준이 되는 비트 깊이와 크기를 다음 우선순위로 정합니다.
 
 1. 센서 설정이 있으면 그 값을 씁니다.
-2. 없으면 가장 큰 RAW Stream의 Bit Depth와 크기를 씁니다.
-3. RAW Stream도 없으면 기본 Bit Depth와 가장 큰 출력 Stream의 크기를 씁니다.
+2. 없으면 가장 큰 RAW 스트림의 비트 깊이와 크기를 씁니다.
+3. RAW 스트림도 없으면 기본 비트 깊이와 가장 큰 출력 스트림의 크기를 씁니다.
 
-다음으로 `findBestFormat` 함수가 센서 Format 후보마다 점수를 매깁니다. 이 함수는 `CameraData` 객체에 속합니다. 점수가 낮을수록 좋습니다.
+다음으로 `findBestFormat` 함수가 센서 포맷 후보마다 점수를 매깁니다. 이 함수는 `CameraData` 객체에 속합니다. 점수가 낮을수록 좋습니다.
 
 점수에는 너비, 높이, 가로세로 비율의 차이를 반영합니다. 비트 수 차이에도 벌점을 더합니다. 요청보다 작은 후보는 큰 후보보다 불리합니다.
 
 예를 들어 너비 1920을 요청했다고 가정합니다. 후보 너비 2028의 너비 점수는 27이고, 1640의 너비 점수는 560입니다.
 
-그다음 RAW Stream의 Bayer 순서를 방향 변환에 맞게 고칩니다. 이어서 플랫폼별 검증 함수인 `platformValidate`를 실행합니다.
+그다음 RAW 스트림의 베이어 순서를 방향 변환에 맞게 고칩니다. 이어서 플랫폼별 검증 함수인 `platformValidate`를 실행합니다.
 
-마지막으로 Video Node에서 `tryFormat`을 호출합니다. 돌려받은 결과는 Stream 설정에 반영합니다.
+마지막으로 영상 노드에서 `tryFormat`을 호출합니다. 돌려받은 결과는 스트림 설정에 반영합니다.
 
 ### 기준 결정부터 Video Node 시험까지의 흐름
 
-성공 경로의 주요 순서입니다. RAW Bayer 순서 조정은 platformValidate 앞에서 이루어집니다.
+성공 경로의 주요 순서입니다. RAW 베이어 순서 조정은 platformValidate 앞에서 이루어집니다.
 
 ```mermaid
 flowchart TB
@@ -5564,9 +5674,9 @@ flowchart TB
 
 ### SensorConfiguration 유무별 일치 조건과 적용 Format
 
-센서 설정이 있으면 고른 Format의 Bit Depth와 크기가 설정과 정확히 같아야 합니다. 다르면 `Invalid`입니다. 설정이 없으면 이 비교를 하지 않습니다. 그래서 정확히 같은 크기가 센서에 없어도 검증이 통과할 수 있습니다.
+센서 설정이 있으면 고른 포맷의 비트 깊이와 크기가 설정과 정확히 같아야 합니다. 다르면 `Invalid`입니다. 설정이 없으면 이 비교를 하지 않습니다. 그래서 정확히 같은 크기가 센서에 없어도 검증이 통과할 수 있습니다.
 
-설정이 없으면 `configure`가 점수로 고른 Format을 센서의 `setFormat`에 넘깁니다.
+설정이 없으면 `configure`가 점수로 고른 포맷을 센서의 `setFormat`에 넘깁니다.
 
 설정이 있으면 점수로 고른 code는 적용 code를 정하지 않습니다. `configure`에서 `applyConfiguration`이 다시 고른 값으로 덮어쓰기 때문입니다. 두 선택 규칙이 다르므로 code가 같다고 가정하지 않습니다.
 
@@ -5574,25 +5684,25 @@ flowchart TB
 
 점수가 같으면 나중에 평가한 후보가 남습니다. 이 함수의 점수에는 프레임 Rate 항목이 없습니다. 프레임 Rate는 1초에 만드는 프레임의 수입니다.
 
-RAW Stream과 출력 Stream은 별도 목록에 담습니다. 두 종류를 섞는 동작을 바꿀 때에는 `platformValidate`까지 읽으시기 바랍니다.
+RAW 스트림과 출력 스트림은 별도 목록에 담습니다. 두 종류를 섞는 동작을 바꿀 때에는 `platformValidate`까지 읽으시기 바랍니다.
 
 다음으로 검증 로그의 `Format`과 `Score`를 보고 어떤 후보가 왜 선택되었는지 확인하세요.
 
 ## tryFormat 시험과 setFormat 적용의 차이
 
-`tryFormat`은 Format을 시험하는 호출입니다. `setFormat`은 장치 상태를 바꾸는 호출입니다. 따라서 검증에서 `Valid`를 받아도 `configure`가 오류를 돌려줄 수 있습니다.
+`tryFormat`은 포맷을 시험하는 호출입니다. `setFormat`은 장치 상태를 바꾸는 호출입니다. 따라서 검증에서 `Valid`를 받아도 `configure`가 오류를 돌려줄 수 있습니다.
 
 | 대상 | 시험 | 적용 |
 | --- | --- | --- |
-| 센서 subdev | `TryFormat`으로 Format만 시험합니다 | Flip 설정 항목을 먼저 바꾼 뒤 Format을 설정합니다 |
-| RkISP1 Video Node | 호출이 실패하면 `Invalid`이고, 성공하면 `stride`와 `frameSize`를 옮깁니다 | 결과의 크기나 FourCC가 다르면 `-EINVAL`입니다 |
-| Raspberry Pi Video Node | 돌려받은 Format을 Stream 설정에 반영합니다 | 플랫폼별 설정 단계에서 진행합니다 |
+| 센서 subdev | `TryFormat`으로 포맷만 시험합니다 | 반전 설정 항목을 먼저 바꾼 뒤 포맷을 설정합니다 |
+| RkISP1 영상 노드 | 호출이 실패하면 `Invalid`이고, 성공하면 `stride`와 `frameSize`를 옮깁니다 | 결과의 크기나 FourCC가 다르면 `-EINVAL`입니다 |
+| Raspberry Pi 영상 노드 | 돌려받은 포맷을 스트림 설정에 반영합니다 | 플랫폼별 설정 단계에서 진행합니다 |
 
-`stride`는 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다. FourCC는 Pixel Format을 식별하는 네 문자 코드입니다.
+`stride`는 영상 한 줄의 시작부터 다음 줄의 시작까지의 바이트 수입니다. FourCC는 픽셀 포맷을 식별하는 네 문자 코드입니다.
 
 ### Camera::configure의 Valid 진행 조건
 
-`Camera::configure`는 각 Stream 연결을 지운 뒤 `validate`를 호출합니다. 결과가 `Valid`가 아니면 `Adjusted`도 `-EINVAL`로 거절합니다. 그러므로 앱은 먼저 `validate`를 직접 호출해 조정된 값을 확인해야 합니다.
+`Camera::configure`는 각 스트림 연결을 지운 뒤 `validate`를 호출합니다. 결과가 `Valid`가 아니면 `Adjusted`도 `-EINVAL`로 거절합니다. 그러므로 앱은 먼저 `validate`를 직접 호출해 조정된 값을 확인해야 합니다.
 
 ### 검증에서 드러나지 않는 적용 오류
 
@@ -5600,9 +5710,9 @@ RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않�
 
 따라서 드라이버가 다른 값을 제안해도 검증에서는 드러나지 않을 수 있습니다. 다만 시험에서 값이 달랐다고 해서 적용이 반드시 실패한다고 단정할 수는 없습니다.
 
-두 플랫폼의 검증 코드에는 센서의 `tryFormat`이나 `applyConfiguration` 호출이 보이지 않습니다. Flip 설정이나 subdev Format 설정의 오류는 적용 단계에서 처음 나타날 수 있습니다.
+두 플랫폼의 검증 코드에는 센서의 `tryFormat`이나 `applyConfiguration` 호출이 보이지 않습니다. 반전 설정이나 subdev 포맷 설정의 오류는 적용 단계에서 처음 나타날 수 있습니다.
 
-Flip을 먼저 설정하므로, 뒤의 Format 설정이 실패하면 Flip 값만 바뀐 채 남을 수 있습니다.
+반전을 먼저 설정하므로, 뒤의 포맷 설정이 실패하면 반전 값만 바뀐 채 남을 수 있습니다.
 
 다음에는 로그를 먼저 보고, `validate` 결과에서 난 오류와 `configure` 안의 장치 설정에서 난 오류를 구분하세요.
 
@@ -5615,7 +5725,7 @@ Flip을 먼저 설정하므로, 뒤의 Format 설정이 실패하면 Flip 값만
 1. `initLinks`로 Media Link를 설정합니다.
 2. 센서 설정이 있으면 `applyConfiguration`, 없으면 `setFormat`을 호출합니다.
 3. Internal Pipe와 ISP를 설정합니다. Internal Pipe는 센서부터 ISP까지 영상 데이터가 지나가는 장치와 Media Link의 묶음입니다.
-4. Stream마다 경로를 설정합니다. Dewarper를 쓰는 Main Path는 Dewarper를 먼저 설정합니다.
+4. 스트림마다 경로를 설정합니다. Dewarper를 쓰는 Main Path는 Dewarper를 먼저 설정합니다.
 
 ### Media Link 설정 이후의 Sensor 성패별 흐름
 
@@ -5640,21 +5750,21 @@ flowchart TB
 
 경로 단계에서 실패하면 센서와 ISP 설정은 이미 끝난 상태입니다.
 
-한 경로 안에서는 Resizer를 설정한 뒤 Video Node를 설정합니다. Resizer는 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 이 순서 때문에 마지막 Format 비교에서 실패하면 Resizer 설정이 남을 수 있습니다.
+한 경로 안에서는 크기 조절기를 설정한 뒤 영상 노드를 설정합니다. 크기 조절기는 ISP가 보낸 영상을 자르거나 크기를 바꾸는 장치입니다. 이 순서 때문에 마지막 포맷 비교에서 실패하면 크기 조절기 설정이 남을 수 있습니다.
 
-다음에는 마지막 성공 로그를 찾아 센서, ISP, 경로 중 어느 단계에서 멈추었는지 확인하세요. 장치와 Media Link의 연결 관계를 나타내는 Media Graph에서 Media Link 상태도 함께 확인하세요.
+다음에는 마지막 성공 로그를 찾아 센서, ISP, 경로 중 어느 단계에서 멈추었는지 확인하세요. 장치와 Media Link의 연결 관계를 나타내는 미디어 그래프에서 Media Link 상태도 함께 확인하세요.
 
 ## Raspberry Pi의 Buffer·Sensor·Bridge 설정과 실패 상태
 
 Raspberry Pi의 구성을 장치에 적용하는 함수는 `PipelineHandlerBase::configure`입니다. 이 함수는 센서를 설정하기 전에 버퍼를 해제합니다. 버퍼는 영상 한 장의 데이터를 담는 메모리입니다.
 
-같은 시점에 `External` Stream 플래그도 지웁니다. 이후 순서는 다음과 같습니다.
+같은 시점에 `External` 스트림 플래그도 지웁니다. 이후 순서는 다음과 같습니다.
 
-1. 센서 설정이 있으면 `applyConfiguration`을 호출합니다. 없으면 검증에서 `findBestFormat`으로 고른 Format을 `setFormat`에 넘깁니다. 어느 쪽이든 반환값이 0이 아니면 바로 반환합니다.
+1. 센서 설정이 있으면 `applyConfiguration`을 호출합니다. 없으면 검증에서 `findBestFormat`으로 고른 포맷을 `setFormat`에 넘깁니다. 어느 쪽이든 반환값이 0이 아니면 바로 반환합니다.
 2. 플랫폼별 설정 함수인 `platformConfigure`를 실행합니다.
 3. `configureIPA`를 실행합니다. IPA는 카메라 통계로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다.
-4. 속성과 Control 정보를 갱신합니다. Control은 드라이버의 설정값을 읽거나 바꾸는 항목입니다.
-5. Bridge 장치의 Media Link와 Pad Format을 설정합니다. Bridge는 센서와 영상 수신부 사이에서 영상 데이터를 이어 주는 중간 장치입니다. Pad는 장치에서 데이터가 들어오거나 나가는 연결 지점입니다.
+4. 속성과 제어 정보를 갱신합니다. 제어는 드라이버의 설정값을 읽거나 바꾸는 항목입니다.
+5. Bridge 장치의 Media Link와 Pad 포맷을 설정합니다. Bridge는 센서와 영상 수신부 사이에서 영상 데이터를 이어 주는 중간 장치입니다. Pad는 장치에서 데이터가 들어오거나 나가는 연결 지점입니다.
 
 ### Buffer 정리부터 Bridge 설정까지의 흐름
 
@@ -5681,7 +5791,7 @@ flowchart TB
 
 Bridge 설정은 마지막 단계입니다. 센서나 IPA 단계에서 실패하면 Bridge 설정은 아직 실행되지 않은 상태입니다.
 
-반대로 Bridge의 Pad Format 설정에서 실패하면 센서, 플랫폼, IPA 설정과 일부 Media Link 변경이 남을 수 있습니다. Media Link를 켜고 끄는 `setEnabled`의 반환값은 이 부분에서 검사하지 않습니다.
+반대로 Bridge의 Pad 포맷 설정에서 실패하면 센서, 플랫폼, IPA 설정과 일부 Media Link 변경이 남을 수 있습니다. Media Link를 켜고 끄는 `setEnabled`의 반환값은 이 부분에서 검사하지 않습니다.
 
 RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 아니면 중단합니다. 이 조건을 바꿀 때에는 하위 함수의 반환 규칙을 확인하세요.
 
@@ -5697,8 +5807,8 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 
 구현의 조건은 더 엄격할 수 있습니다.
 
-- `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` Control 중 하나라도 없으면 `-EINVAL`로 실패합니다. Pixel Array의 crop 정보를 읽지 못해도 실패합니다.
-- `CameraSensorLegacy`는 rotation Control이 없으면 DEBUG 로그를 남깁니다. orientation Control이 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
+- `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` 제어 중 하나라도 없으면 `-EINVAL`로 실패합니다. 픽셀 Array의 crop 정보를 읽지 못해도 실패합니다.
+- `CameraSensorLegacy`는 rotation 제어가 없으면 DEBUG 로그를 남깁니다. orientation 제어가 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
 
 ### Driver·속성·Tuning File·영상 조건 점검
 
@@ -5706,24 +5816,24 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 
 | 점검 항목 | 확인할 내용 |
 | --- | --- |
-| 커널 드라이버 | 필수 Control과 selection을 제공하는지 확인합니다 |
+| 커널 드라이버 | 필수 제어와 selection을 제공하는지 확인합니다 |
 | `CameraSensorHelper`와 센서 속성 | 게인 변환과 속성이 등록되었는지 확인합니다 |
-| Tuning 파일 | 사용할 플랫폼의 파일이 있는지 확인합니다 |
-| 영상 조건 | 필요한 Resolution과 프레임 Rate가 가능한지 확인합니다 |
+| 튜닝 파일 | 사용할 플랫폼의 파일이 있는지 확인합니다 |
+| 영상 조건 | 필요한 해상도와 프레임 Rate가 가능한지 확인합니다 |
 
-CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환하며, Tuning 파일은 영상 처리를 조정하는 값을 담습니다.
+CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환하며, 튜닝 파일은 영상 처리를 조정하는 값을 담습니다.
 
 ### camera-sensor와 bayer-format의 확인 범위
 
-- `camera-sensor` 시험은 가상 미디어 드라이버인 `vimc`의 센서를 사용합니다. 모델명, code, 크기, Resolution, `getFormat`의 선택을 비교하고, 렌즈 장치가 있으면 초점 설정도 확인합니다.
-- `bayer-format` 시험은 Bayer Format의 처리를 확인하며 센서 적용을 확인하지는 않습니다.
+- `camera-sensor` 시험은 가상 미디어 드라이버인 `vimc`의 센서를 사용합니다. 모델명, code, 크기, 해상도, `getFormat`의 선택을 비교하고, 렌즈 장치가 있으면 초점 설정도 확인합니다.
+- `bayer-format` 시험은 베이어 포맷의 처리를 확인하며 센서 적용을 확인하지는 않습니다.
 
 ### 크기·Control·적용 실패의 추가 시험 사례
 
 다음에는 아래 상황을 각각 별도 시험 사례로 만들고 반환값과 남은 상태를 확인하세요.
 
 - 지원하지 않는 출력 크기를 요청합니다.
-- 필수 Control이 없습니다.
+- 필수 제어가 없습니다.
 - 시험에 성공한 뒤 적용에 실패합니다.
 - RkISP1에서 모든 센서 크기가 경로 한도를 넘어 크기 목록이 빕니다.
 
@@ -5731,10 +5841,10 @@ CameraSensorHelper는 센서의 게인 설정 코드와 실제 배율을 변환�
 
 | 확인할 것 | 이 장에서 볼 내용 |
 | --- | --- |
-| 책임을 나눈 효과 | Pipeline Handler의 Format 선택과 센서 구현의 Format 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
+| 책임을 나눈 효과 | Pipeline Handler의 포맷 선택과 센서 구현의 포맷 적용을 나누어 살피면, 선택 규칙의 문제와 장치에 설정할 때의 문제를 따로 좁힐 수 있습니다. |
 | 처음 열 코드 | `CameraSensorRaw::applyConfiguration`을 먼저 열고, 같은 순서로 동작하는 `CameraSensorLegacy::applyConfiguration`을 이어서 확인하세요. |
-| 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 함수에서 `setFormat` 뒤의 결과를 비교하세요. Flip에 따른 Bayer 순서 변화를 허용할지도 함께 정하세요. |
-| 영향 범위 | 새 오류를 반환하는 시점에는 Flip과 센서 Format이 이미 바뀌었을 수 있고, RkISP1의 Media Link 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
+| 변경 예시 | 돌려받은 code나 크기가 요청과 다를 때 실패로 처리해야 한다면, 두 적용 함수에서 `setFormat` 뒤의 결과를 비교하세요. 반전에 따른 베이어 순서 변화를 허용할지도 함께 정하세요. |
+| 영향 범위 | 새 오류를 반환하는 시점에는 반전과 센서 포맷이 이미 바뀌었을 수 있고, RkISP1의 Media Link 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
 | 회귀 시험 | 드라이버가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하세요. 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지도 시험하세요. |
 
 [해당 절부터 읽기](#d15-developer-sensor-apply-configuration)
@@ -5747,31 +5857,31 @@ For Developers
 
 검토용 문서
 
-카메라 구성이 실패해 다시 시도하려는데 장치의 연결 일부가 이미 켜져 있을 수 있습니다. 함수가 오류를 반환해도 그 전에 적용한 Media Link와 Format까지 자동으로 되돌아갔다고 가정하면 안 됩니다.
+카메라 구성이 실패해 다시 시도하려는데 장치의 연결 일부가 이미 켜져 있을 수 있습니다. 함수가 오류를 반환해도 그 전에 적용한 Media Link와 포맷까지 자동으로 되돌아갔다고 가정하면 안 됩니다.
 
 <details open>
-<summary>이 문서의 용어: API, Format, EINVAL, 센서 외 18개</summary>
+<summary>이 문서의 용어: API, 포맷, EINVAL, 센서 외 18개</summary>
 
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing 인터페이스입니다.
-- **Formatter**: 센서에서 영상 입력 장치로 가는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 Image Sensing 인터페이스입니다.
+- **포매터**: 센서에서 영상 입력 장치로 가는 경로 중간에서 픽셀 데이터의 포맷을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
 - **Pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 Sink Pad이고 나가는 쪽이 Source Pad입니다.
 - **Media Link**: 한 장치의 Source Pad와 다른 장치의 Sink Pad를 잇는 연결이며, 활성화 상태를 플래그로 나타냅니다.
-- **Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
+- **Active Route**: 한 subdev 내부에서 Sink 쪽 스트림과 Source 쪽 스트림이 현재 이어지도록 설정된 Route입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
-- **Crossbar**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
+- **크로스바**: 여러 센서 입력을 ISI Pipe에 연결하는 전환 장치입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **Color Space**: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
-- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 Format을 나타내는 값입니다.
-- **CSC**: Color Space 변환을 뜻합니다. 여기에서는 Source Pad에 Color Space 지정을 요청하는 플래그와 관련됩니다.
-- **Video Node**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 Device Node입니다.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
+- **색 공간**: 색의 원색, 전달 함수, YCbCr 인코딩, 값의 범위를 정하는 정보입니다.
+- **Media Bus Code**: 센서와 하드웨어 블록 사이에서 주고받는 데이터 포맷을 나타내는 값입니다.
+- **CSC**: 색 공간 변환을 뜻합니다. 여기에서는 Source Pad에 색 공간 지정을 요청하는 플래그와 관련됩니다.
+- **영상 노드**: 프로그램이 영상 데이터를 주고받을 때 여는 V4L2 장치 노드입니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - **vimc**: 실제 카메라 없이 시험하는 데 쓰는 가상 미디어 드라이버입니다.
 
@@ -5781,9 +5891,9 @@ For Developers
 
 Media Link는 장치의 출력 지점과 다음 장치의 입력 지점을 잇는 연결입니다. imx8-isi에서는 MediaPipeline::init()이 센서부터 처리 장치까지의 경로를 찾아 기록하지만, 이 탐색에서 Link를 켜지는 않습니다.
 
-구성 단계에서는 initLinks()가 Link를 활성화한 뒤 CameraSensor가 센서 Format을 설정하고 MediaPipeline::configure()가 이를 뒤쪽 장치로 전달합니다.
+구성 단계에서는 initLinks()가 Link를 활성화한 뒤 CameraSensor가 센서 포맷을 설정하고 MediaPipeline::configure()가 이를 뒤쪽 장치로 전달합니다.
 
-둘째 Link의 활성화가 실패하면 첫 Link는 켜진 채 남을 수 있고, Format 전파 중 크기 조정이 발견되면 이미 적용한 Format이 남을 수 있습니다. 경로 기록과 장치 적용이 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.
+둘째 Link의 활성화가 실패하면 첫 Link는 켜진 채 남을 수 있고, 포맷 전파 중 크기 조정이 발견되면 이미 적용한 포맷이 남을 수 있습니다. 경로 기록과 장치 적용이 분리되어 있으므로 어느 호출에서 실패했는지에 따라 다시 조회할 상태를 정하면 됩니다.
 
 [공개 API와 장치별 처리의 책임 · Pipeline Handler](#d1-fig-architecture) · [Format 비교에 따른 계속 진행과 -EINVAL 반환](#d16-fig-dev-format-propagation-and-color-space)
 
@@ -5791,15 +5901,15 @@ Media Link는 장치의 출력 지점과 다음 장치의 입력 지점을 잇�
 
 ## Sensor에서 ISI까지의 연결 요소와 처리 순서
 
-센서는 빛을 받아 영상 데이터를 내보내는 부품입니다. 이 장의 구성 예시에서는 센서, Formatter, `crossbar`가 차례로 이어집니다.
+센서는 빛을 받아 영상 데이터를 내보내는 부품입니다. 이 장의 구성 예시에서는 센서, 포매터, `crossbar`가 차례로 이어집니다.
 
-Formatter는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치이며, 제품 구성에 따라 없을 수도 있습니다. `crossbar`는 여러 센서 입력을 ISI의 처리 경로에 연결하는 전환 장치입니다. ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 부분입니다.
+포매터는 경로 중간에서 픽셀 데이터의 포맷을 맞추는 장치이며, 제품 구성에 따라 없을 수도 있습니다. `crossbar`는 여러 센서 입력을 ISI의 처리 경로에 연결하는 전환 장치입니다. ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 포맷을 처리하는 부분입니다.
 
 Pad는 장치에서 데이터가 드나드는 연결 지점입니다. 데이터가 들어오는 쪽을 Sink Pad, 나가는 쪽을 Source Pad라고 부릅니다. Media Link는 한 장치의 Source Pad와 다음 장치의 Sink Pad를 잇는 연결이며, 켜짐과 꺼짐 상태가 있습니다.
 
-예시의 Formatter에는 Source Pad가 두 개 있습니다. 장치 안에서 Sink Pad와 Source Pad를 잇는 설정은 Route라고 합니다. 지금 사용하도록 설정된 Route가 Active Route입니다.
+예시의 포매터에는 Source Pad가 두 개 있습니다. 장치 안에서 Sink Pad와 Source Pad를 잇는 설정은 Route라고 합니다. 지금 사용하도록 설정된 Route가 Active Route입니다.
 
-Format은 장치끼리 주고받는 영상의 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다. 카메라가 영상을 내보내는 출력 하나는 Stream이라고 합니다.
+포맷은 장치끼리 주고받는 영상의 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다. 카메라가 영상을 내보내는 출력 하나는 스트림이라고 합니다.
 
 이 과정은 Pipeline Handler(이하 Handler)가 실행합니다. Handler는 장치 종류마다 다른 처리를 맡는 담당자이며, 이 장에는 `imx8-isi`, `rkisp1`, `simple`이 나옵니다.
 
@@ -5808,7 +5918,7 @@ Format은 장치끼리 주고받는 영상의 크기와 데이터 표현 방식�
 1. 자신이 맡을 장치를 찾는 단계에서 센서마다 경로를 찾아 기록합니다.
 2. 카메라의 사용권을 얻는 획득 단계에서 `crossbar`의 Route를 적용합니다.
 3. 카메라를 설정하는 구성 단계에서 Media Link를 켭니다.
-4. 이어서 센서부터 Format을 설정하여 뒤쪽 장치로 전달합니다. 이를 Format 전파라고 합니다.
+4. 이어서 센서부터 포맷을 설정하여 뒤쪽 장치로 전달합니다. 이를 포맷 전파라고 합니다.
 
 ### 영상이 지나는 장치
 
@@ -5829,7 +5939,9 @@ flowchart TB
 
 ### 경로 기록부터 Format 전파까지의 호출
 
-imx8-isi의 match는 센서마다 MediaPipeline::init을 호출해 Crossbar까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 Route를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다. 이후 PipelineHandlerISI::configure는 initLinks로 Media Link를 켜고 CameraSensor를 통해 센서 Format을 설정한 다음 뒤쪽 장치로 전파합니다.
+imx8-isi의 match는 센서마다 MediaPipeline::init을 호출해 크로스바까지의 경로를 기록합니다. 획득 단계의 acquireDevice는 사용 횟수가 0일 때 Route를 적용하며, 이미 사용 중이면 다시 적용하지 않습니다.
+
+이후 PipelineHandlerISI::configure는 initLinks로 Media Link를 켜고 CameraSensor를 통해 센서 포맷을 설정한 다음 뒤쪽 장치로 전파합니다.
 
 ```
 match: Sensor마다 경로를 찾아 기록
@@ -5864,16 +5976,16 @@ flowchart TB
 
 탐색은 Media Link의 켜짐을 나타내는 표시인 `ENABLED` 플래그를 보지 않으며 Media Link 상태를 바꾸지도 않습니다. 그러므로 꺼진 Media Link도 후보에 남습니다. 후보에 들었다는 것이 켜진 Media Link라는 뜻은 아닙니다. 이 설명은 `imx8-isi`가 쓰는 `MediaPipeline::init`에 해당합니다.
 
-Route의 양 끝은 Pad 번호와 Stream 번호를 함께 써서 지정합니다. 여기서 Stream 번호는 장치 내부의 Route에 붙는 번호입니다. 카메라의 영상 출력을 뜻하는 Stream과는 구분해서 읽어야 합니다.
+Route의 양 끝은 Pad 번호와 스트림 번호를 함께 써서 지정합니다. 여기서 스트림 번호는 장치 내부의 Route에 붙는 번호입니다. 카메라의 영상 출력을 뜻하는 스트림과는 구분해서 읽어야 합니다.
 
-Formatter의 두 Source Pad 쪽 Media Link를 A와 B라고 하겠습니다. A 쪽 Route만 활성이면 A Media Link만 후보가 됩니다. 다음 경우에는 A와 B가 모두 후보가 됩니다.
+포매터의 두 Source Pad 쪽 Media Link를 A와 B라고 하겠습니다. A 쪽 Route만 활성이면 A Media Link만 후보가 됩니다. 다음 경우에는 A와 B가 모두 후보가 됩니다.
 
 - 두 쪽 Route가 모두 비활성인 경우입니다.
 - 장치 열기나 Route 조회에 실패한 경우입니다.
-- 장치가 Route의 Stream 기능을 지원하지 않는 경우입니다.
+- 장치가 Route의 스트림 기능을 지원하지 않는 경우입니다.
 - Route의 Source Pad 번호가 잘못된 경우입니다. 이때는 그때까지 모은 결과를 버립니다.
 
-Route를 비교할 때는 Sink Pad 번호와 활성 표시인 `ACTIVE` 플래그만 봅니다. Route에 붙는 Stream 번호는 보지 않습니다.
+Route를 비교할 때는 Sink Pad 번호와 활성 표시인 `ACTIVE` 플래그만 봅니다. Route에 붙는 스트림 번호는 보지 않습니다.
 
 Route를 기준으로 좁힌 후보의 순서는 라우팅 표의 순서를 따릅니다. 장치 수가 같은 경로가 둘이면, 각 장치 앞에 어떤 장치가 있었는지를 먼저 기록한 쪽이 남습니다.
 
@@ -5913,7 +6025,7 @@ flowchart TB
 
 ## Media Link 활성화와 부분 실패 상태
 
-Media Link 활성화는 기록한 경로의 Media Link를 켜는 일입니다. 구성 예시에는 센서에서 Formatter로 가는 첫 Media Link와, Formatter에서 `crossbar`로 가는 둘째 Media Link가 있습니다.
+Media Link 활성화는 기록한 경로의 Media Link를 켜는 일입니다. 구성 예시에는 센서에서 포매터로 가는 첫 Media Link와, 포매터에서 `crossbar`로 가는 둘째 Media Link가 있습니다.
 
 ### 꺼진 Media Link의 순차 활성화
 
@@ -5929,7 +6041,7 @@ Media Link 활성화는 기록한 경로의 Media Link를 켜는 일입니다. �
 
 - 첫 Media Link는 켜진 채로 남습니다.
 - 뒤의 Media Link는 시도하지 않습니다.
-- 센서 Format 설정에 들어가지 않습니다.
+- 센서 포맷 설정에 들어가지 않습니다.
 
 이 함수는 같은 장치를 두고 경쟁하는 다른 Media Link를 끄지 않습니다.
 
@@ -5964,7 +6076,7 @@ flowchart TB
 
 여기서 path는 영상을 처리하는 장치인 ISP의 출력 경로이며, Main Path와 Self Path가 있습니다. Self Path는 장치에 있을 때만 대상이 됩니다.
 
-뒤에서 실패해도 이전 Media Link 구성은 복원되지 않습니다. 끄는 도중에 실패하면 일부만 꺼진 상태가 남습니다. 알 수 없는 Stream이 있으면 Media Link를 바꾼 뒤에 `-EINVAL` 오류를 반환합니다. 이 오류는 전달한 값이나 요청이 올바르지 않음을 알립니다.
+뒤에서 실패해도 이전 Media Link 구성은 복원되지 않습니다. 끄는 도중에 실패하면 일부만 꺼진 상태가 남습니다. 알 수 없는 스트림이 있으면 Media Link를 바꾼 뒤에 `-EINVAL` 오류를 반환합니다. 이 오류는 전달한 값이나 요청이 올바르지 않음을 알립니다.
 
 **`simple`**은 초기화 과정과 `configure`에서 `setupLinks`를 호출합니다. 이 함수는 장치마다 경로상 들어오는 Media Link가 아닌 켜진 Media Link를 먼저 끄고, 그다음에 들어오는 Media Link를 켭니다.
 
@@ -5974,15 +6086,15 @@ flowchart TB
 
 ## <a id="d16-dev-format-propagation-and-color-space"></a>Format 전파의 코드·크기·Color Space 처리
 
-Format 전파는 센서가 내보내는 Format을 첫 Media Link부터 뒤쪽 장치에 차례로 설정하는 일입니다. Format 설정 함수가 성공해도 요청한 값이 그대로 적용되었다는 뜻은 아닙니다. 예를 들어 센서가 요청한 크기를 낼 수 있어도 Formatter가 다른 크기로 조정할 수 있습니다.
+포맷 전파는 센서가 내보내는 포맷을 첫 Media Link부터 뒤쪽 장치에 차례로 설정하는 일입니다. 포맷 설정 함수가 성공해도 요청한 값이 그대로 적용되었다는 뜻은 아닙니다. 예를 들어 센서가 요청한 크기를 낼 수 있어도 포매터가 다른 크기로 조정할 수 있습니다.
 
 ### Sensor Format의 Media Link별 전달과 즉시 비교
 
-`imx8-isi`는 먼저 `sensor->setFormat`으로 센서의 Format을 설정합니다. 그다음에 `MediaPipeline::configure`를 실행합니다.
+`imx8-isi`는 먼저 `sensor->setFormat`으로 센서의 포맷을 설정합니다. 그다음에 `MediaPipeline::configure`를 실행합니다.
 
-이 함수는 Format을 전파하면서 드라이버가 원하는 Format을 조정하지 않았는지 확인합니다. 드라이버는 커널에서 하드웨어를 움직이는 Software입니다.
+이 함수는 포맷을 전파하면서 드라이버가 원하는 포맷을 조정하지 않았는지 확인합니다. 드라이버는 커널에서 하드웨어를 움직이는 소프트웨어입니다.
 
-확인할 때 비교하는 값은 Media Bus Code와 크기입니다. Media Bus Code는 장치 사이에서 주고받는 데이터 Format을 나타내는 값이며, 소스 코드를 뜻하지 않습니다. 아래에서 Format의 '코드'라고 쓴 것은 이 값입니다.
+확인할 때 비교하는 값은 Media Bus Code와 크기입니다. Media Bus Code는 장치 사이에서 주고받는 데이터 포맷을 나타내는 값이며, 소스 코드를 뜻하지 않습니다. 아래에서 포맷의 '코드'라고 쓴 것은 이 값입니다.
 
 ```
 Sensor Format 설정
@@ -5993,23 +6105,23 @@ Media Link마다 차례로 반복:
   다르면 -EINVAL 반환 (다음 Media Link는 설정하지 않음)
 ```
 
-첫 Media Link에서는 센서 설정 결과를 Sink Pad에 요청합니다. 그 뒤의 Media Link에서는 `getFormat`으로 Source Pad의 Format을 읽습니다. 그 값을 반대편 Sink Pad에 `setFormat`으로 요청합니다.
+첫 Media Link에서는 센서 설정 결과를 Sink Pad에 요청합니다. 그 뒤의 Media Link에서는 `getFormat`으로 Source Pad의 포맷을 읽습니다. 그 값을 반대편 Sink Pad에 `setFormat`으로 요청합니다.
 
-Pad 번호만 넘기면 Stream 0을 대상으로 호출합니다. 이 0은 장치 내부의 Stream 번호이며, 카메라의 영상 출력을 가리키지 않습니다. 이때 설정 대상의 기본값은 `ActiveFormat`이며, 시험만 하지 않고 실제 상태에 적용하는 방식입니다.
+Pad 번호만 넘기면 스트림 0을 대상으로 호출합니다. 이 0은 장치 내부의 스트림 번호이며, 카메라의 영상 출력을 가리키지 않습니다. 이때 설정 대상의 기본값은 `ActiveFormat`이며, 시험만 하지 않고 실제 상태에 적용하는 방식입니다.
 
 ### 코드·크기 불일치와 Color Space 차이
 
-Color Space는 색을 해석하는 방법과 값의 범위를 정하는 정보입니다. 코드와 크기의 차이, Color Space의 차이는 다음과 같이 다르게 처리됩니다.
+색 공간은 색을 해석하는 방법과 값의 범위를 정하는 정보입니다. 코드와 크기의 차이, 색 공간의 차이는 다음과 같이 다르게 처리됩니다.
 
-- 코드나 크기가 다르면 `-EINVAL`을 반환합니다. 이때 해당 Sink Pad에는 조정된 Format이 이미 적용되어 있고, 앞 구간의 설정도 남습니다.
-- Color Space만 다르면 오류 없이 진행합니다. 다음 Media Link가 있으면 다음 Source Pad를 읽을 때 Color Space 값이 새로 덮어써집니다.
-- 마지막 Media Link에서 돌려받은 Color Space는 덮어쓰지 않고 `format` 변수에 남습니다. `imx8-isi`는 이 값을 첫 ISI Sink Pad 설정의 요청값으로 다시 사용합니다.
+- 코드나 크기가 다르면 `-EINVAL`을 반환합니다. 이때 해당 Sink Pad에는 조정된 포맷이 이미 적용되어 있고, 앞 구간의 설정도 남습니다.
+- 색 공간만 다르면 오류 없이 진행합니다. 다음 Media Link가 있으면 다음 Source Pad를 읽을 때 색 공간 값이 새로 덮어써집니다.
+- 마지막 Media Link에서 돌려받은 색 공간은 덮어쓰지 않고 `format` 변수에 남습니다. `imx8-isi`는 이 값을 첫 ISI Sink Pad 설정의 요청값으로 다시 사용합니다.
 
 ### <a id="d16-fig-dev-format-propagation-and-color-space"></a>Format 비교에 따른 계속 진행과 -EINVAL 반환
 
-첫 Media Link는 센서 설정 결과를 요청값으로 사용합니다. 다음 Media Link가 없으면 돌려받은 Color Space가 Format에 남아 imx8-isi의 ISI Sink Pad 설정 요청에 쓰입니다.
+첫 Media Link는 센서 설정 결과를 요청값으로 사용합니다. 다음 Media Link가 없으면 돌려받은 색 공간이 포맷에 남아 imx8-isi의 ISI Sink Pad 설정 요청에 쓰입니다.
 
-setFormat이 성공한 뒤 code나 크기가 다르면 조정된 Format을 남기고 -EINVAL을 반환합니다. code와 크기가 같으면 Color Space가 달라도 계속 진행합니다.
+setFormat이 성공한 뒤 code나 크기가 다르면 조정된 포맷을 남기고 -EINVAL을 반환합니다. code와 크기가 같으면 색 공간이 달라도 계속 진행합니다.
 
 ```mermaid
 flowchart TB
@@ -6022,36 +6134,36 @@ flowchart TB
 
 ### Color Space의 Kernel 요청과 CSC Flag
 
-`setFormat`은 `colorSpace` 값이 있을 때만 그 값을 커널 요청에 반영합니다. Color Space 변환(CSC)을 위한 플래그는 Source Pad에 한하여 설정합니다. 따라서 Sink Pad 요청에는 이 플래그가 붙지 않습니다.
+`setFormat`은 `colorSpace` 값이 있을 때만 그 값을 커널 요청에 반영합니다. 색 공간 변환(CSC)을 위한 플래그는 Source Pad에 한하여 설정합니다. 따라서 Sink Pad 요청에는 이 플래그가 붙지 않습니다.
 
 읽은 결과가 `V4L2_COLORSPACE_DEFAULT`면 `colorSpace`는 비게 됩니다.
 
 ### 전체 ISI Sink Pad의 후속 설정
 
-`imx8-isi`는 공통 전파가 끝나면 카메라에 속한 모든 ISI Sink Pad에 Format을 설정합니다. 코드의 주석에 따르면 `crossbar` 출력 Media Link는 바꿀 수 없습니다. 그래서 사용하지 않는 출력의 ISI 처리 경로(Pipe)까지 연결에 포함됩니다. 모두 설정하는 이유는 영상 전송을 시작할 때 Media Link 검증이 실패하는 것을 피하기 위해서입니다.
+`imx8-isi`는 공통 전파가 끝나면 카메라에 속한 모든 ISI Sink Pad에 포맷을 설정합니다. 코드의 주석에 따르면 `crossbar` 출력 Media Link는 바꿀 수 없습니다. 그래서 사용하지 않는 출력의 ISI 처리 경로(Pipe)까지 연결에 포함됩니다. 모두 설정하는 이유는 영상 전송을 시작할 때 Media Link 검증이 실패하는 것을 피하기 위해서입니다.
 
-이때 모든 Pipe에 같은 `format` 변수를 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 Capture하는 쪽의 설정에서도 값을 비교하지 않습니다.
+이때 모든 Pipe에 같은 `format` 변수를 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 캡처하는 쪽의 설정에서도 값을 비교하지 않습니다.
 
 ### simple의 Format 비교와 Video Node 예외
 
-`simple`은 `setupFormats`라는 자체 함수로 전파하며, 코드와 크기만 비교합니다. 설정 대상은 Argument로 받은 `whence` 값을 따릅니다. `configure`는 `setupLinks` 다음에 `ActiveFormat`으로 이 함수를 호출합니다.
+`simple`은 `setupFormats`라는 자체 함수로 전파하며, 코드와 크기만 비교합니다. 설정 대상은 인자로 받은 `whence` 값을 따릅니다. `configure`는 `setupLinks` 다음에 `ActiveFormat`으로 이 함수를 호출합니다.
 
-경로 끝에서 영상을 받는 장치를 Video Node라고 합니다. Sink 쪽이 `MEDIA_ENT_F_IO_V4L`로 분류된 Video Node면 장치 내부 부품용 Format 설정과 비교를 생략합니다.
+경로 끝에서 영상을 받는 장치를 영상 노드라고 합니다. Sink 쪽이 `MEDIA_ENT_F_IO_V4L`로 분류된 영상 노드면 장치 내부 부품용 포맷 설정과 비교를 생략합니다.
 
 ## <a id="d16-dev-state-after-configure-failure"></a>구성 실패 후의 잔존 설정
 
-Format 단계에서 실패하면 오류가 난 구간뿐 아니라 그 앞에서 이미 바뀐 설정까지 확인해야 합니다. 예시의 둘째 Media Link에서 크기가 조정되어 실패했다면 다음 상태가 남을 수 있습니다.
+포맷 단계에서 실패하면 오류가 난 구간뿐 아니라 그 앞에서 이미 바뀐 설정까지 확인해야 합니다. 예시의 둘째 Media Link에서 크기가 조정되어 실패했다면 다음 상태가 남을 수 있습니다.
 
 - 켠 Media Link
 - 센서 설정
-- 앞 구간의 Format
-- 조정된 Sink Format
+- 앞 구간의 포맷
+- 조정된 Sink 포맷
 
-이 코드에는 이를 되돌리는 처리가 보이지 않습니다. 하드웨어와 별도로, Software가 기억하는 상태는 호출하는 쪽마다 따로 확인해야 합니다.
+이 코드에는 이를 되돌리는 처리가 보이지 않습니다. 하드웨어와 별도로, 소프트웨어가 기억하는 상태는 호출하는 쪽마다 따로 확인해야 합니다.
 
 ### Camera::configure 실패 후의 Object 상태와 전달 설정
 
-Camera::configure에서 Handler가 실패하면 activeStreams\_ 목록과 각 Stream의 configuration\_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 Stream 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
+Camera::configure에서 Handler가 실패하면 activeStreams\_ 목록과 각 스트림의 configuration\_ 값 및 카메라 상태는 갱신되지 않습니다. 다만 전달받은 설정의 스트림 포인터는 호출 초기에 비워진 뒤 검증을 거치므로 실패 후에도 처음 값이라고 가정할 수 없습니다.
 
 ### Format 불일치 오류의 Camera 전달 경로
 
@@ -6068,17 +6180,17 @@ flowchart TB
 
 ### imx8-isi의 enabledStreams\_ 갱신 시점
 
-`enabledStreams_`는 `imx8-isi` 쪽에서 관리하는 영상 출력 목록입니다. 이 목록은 ISI Sink 설정이 모두 끝난 뒤에 비웁니다. 그 뒤에 Stream별 설정을 반복합니다.
+`enabledStreams_`는 `imx8-isi` 쪽에서 관리하는 영상 출력 목록입니다. 이 목록은 ISI Sink 설정이 모두 끝난 뒤에 비웁니다. 그 뒤에 스트림별 설정을 반복합니다.
 
-따라서 Media Link 활성화부터 ISI Sink 설정까지의 단계에서 실패하면 이전 목록이 그대로 남습니다. Stream별 설정 반복 중에 실패하면 목록은 비어 있거나 성공한 Stream만 담고 있습니다.
+따라서 Media Link 활성화부터 ISI Sink 설정까지의 단계에서 실패하면 이전 목록이 그대로 남습니다. 스트림별 설정 반복 중에 실패하면 목록은 비어 있거나 성공한 스트림만 담고 있습니다.
 
 ### simple의 잔존 Format과 자르기 상태
 
-`simple`은 Media Link 설정과 Format 설정을 차례로 호출하고 음수 결과를 받으면 바로 그 결과를 반환합니다. `setupFormats`가 실패한 시점에는 Media Link가 이미 설정되어 있습니다.
+`simple`은 Media Link 설정과 포맷 설정을 차례로 호출하고 음수 결과를 받으면 바로 그 결과를 반환합니다. `setupFormats`가 실패한 시점에는 Media Link가 이미 설정되어 있습니다.
 
 이 경우에는 `ScalerCropMaximum` 갱신에 도달하지 않습니다. 이 값은 영상을 잘라 낼 수 있는 최대 사각형 영역을 알려 주는 카메라 속성입니다. 내부 값인 `scalerCrop_`도 갱신되지 않습니다.
 
-`setupFormats`는 센서를 먼저 설정합니다. 따라서 `ActiveFormat` 전파 중에 실패하면 센서 설정과 앞 구간의 Format이 남을 수 있습니다. 코드와 크기 비교에서 실패했다면 조정된 Sink Format도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다.
+`setupFormats`는 센서를 먼저 설정합니다. 따라서 `ActiveFormat` 전파 중에 실패하면 센서 설정과 앞 구간의 포맷이 남을 수 있습니다. 코드와 크기 비교에서 실패했다면 조정된 Sink 포맷도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다.
 
 ### RkISP1에 남는 RAW·Dewarper 선택값
 
@@ -6090,8 +6202,8 @@ flowchart TB
 
 실패 뒤의 상태에 의존하는 코드를 바꾼다면 다음 두 가지를 직접 시험해야 합니다.
 
-- 구성에 실패한 뒤 Capture를 시작하는 `start`를 호출하면 어떻게 동작하는지 시험합니다.
-- 실패 뒤에 커널이 Format을 유지하는지 시험합니다.
+- 구성에 실패한 뒤 캡처를 시작하는 `start`를 호출하면 어떻게 동작하는지 시험합니다.
+- 실패 뒤에 커널이 포맷을 유지하는지 시험합니다.
 
 ## 기존 시험 범위와 경로 처리의 검증 공백
 
@@ -6103,25 +6215,25 @@ flowchart TB
 | `media_device_link_test` | vimc의 Media Link 켜기와 끄기, 전체 비활성화, `IMMUTABLE` Media Link 끄기 거부 |
 | `test_formats` | vimc Scaler의 Pad 오류와 비현실적인 크기의 보정 |
 
-비활성 Route나 Color Space 차이는 이 시험들의 대상이 아닙니다. 이 시험들은 `MediaPipeline`의 `init`, `initLinks`, `configure`도 호출하지 않습니다.
+비활성 Route나 색 공간 차이는 이 시험들의 대상이 아닙니다. 이 시험들은 `MediaPipeline`의 `init`, `initLinks`, `configure`도 호출하지 않습니다.
 
 그러므로 다음 동작을 바꿀 때는 이 시험들의 결과만으로 판단하지 말고 따로 시험해야 합니다.
 
 - Route에 따른 후보 변화
 - Media Link 활성화 실패 뒤의 상태
-- Color Space만 다른 Format의 처리 결과
+- 색 공간만 다른 포맷의 처리 결과
 
-Color Space만 다른 Format을 시험할 때는 기대하는 결과를 구분해야 합니다. 현재 코드는 오류 없이 진행하므로 `-EINVAL`을 기대해서는 안 됩니다. `-EINVAL`을 기대하는 시험은 Color Space 차이도 실패로 처리하도록 코드를 변경한 뒤에만 적용합니다.
+색 공간만 다른 포맷을 시험할 때는 기대하는 결과를 구분해야 합니다. 현재 코드는 오류 없이 진행하므로 `-EINVAL`을 기대해서는 안 됩니다. `-EINVAL`을 기대하는 시험은 색 공간 차이도 실패로 처리하도록 코드를 변경한 뒤에만 적용합니다.
 
 ## Color Space 검사 변경의 영향과 회귀 시험
 
 | 확인할 것 | 이 장에서 볼 내용 |
 | --- | --- |
-| 책임을 나눈 효과 | `imx8-isi`는 Media Link를 켜는 `initLinks`와 Format을 전파하는 `MediaPipeline::configure`를 나누어 사용하므로 실패한 단계를 따로 추적할 수 있습니다. |
+| 책임을 나눈 효과 | `imx8-isi`는 Media Link를 켜는 `initLinks`와 포맷을 전파하는 `MediaPipeline::configure`를 나누어 사용하므로 실패한 단계를 따로 추적할 수 있습니다. |
 | 처음 열 코드 | `PipelineHandlerISI::configure`를 먼저 열고 `initLinks`, `sensor->setFormat`, `MediaPipeline::configure`의 호출 순서를 따라가십시오. |
-| 변경 예시 | Color Space 차이도 실패로 처리해 달라는 요구를 받으면, 코드와 크기만 비교하는 `MediaPipeline::configure`의 조건과 마지막 Media Link의 Color Space가 ISI Sink Pad 요청에 다시 쓰이는 흐름을 함께 점검하십시오. |
+| 변경 예시 | 색 공간 차이도 실패로 처리해 달라는 요구를 받으면, 코드와 크기만 비교하는 `MediaPipeline::configure`의 조건과 마지막 Media Link의 색 공간이 ISI Sink Pad 요청에 다시 쓰이는 흐름을 함께 점검하십시오. |
 | 영향 범위 | 공통 전파의 비교 조건을 바꾸면 `rkisp1`에도 영향이 미칠 수 있고, `simple`은 `setupFormats`에서 따로 비교하므로 같은 정책이 필요한지 별도로 확인해야 합니다. |
-| 회귀 시험 | 마지막인 둘째 Media Link에서 코드와 크기는 같고 Color Space만 다른 입력으로 `-EINVAL`이 반환되고, 켠 Media Link와 조정된 Format에 복구 처리가 없으며, `enabledStreams_`의 이전 목록이 유지되는지 확인하는 방안을 제안합니다. Color Space가 일치할 때 계속 성공하는지도 함께 확인하십시오. |
+| 회귀 시험 | 마지막인 둘째 Media Link에서 코드와 크기는 같고 색 공간만 다른 입력으로 `-EINVAL`이 반환되고, 켠 Media Link와 조정된 포맷에 복구 처리가 없으며, `enabledStreams_`의 이전 목록이 유지되는지 확인하는 방안을 제안합니다. 색 공간이 일치할 때 계속 성공하는지도 함께 확인하십시오. |
 
 [해당 절부터 읽기](#d16-dev-format-propagation-and-color-space)
 
@@ -6140,26 +6252,26 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리는 내보�
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **FrameBufferAllocator**: 앱이 다른 곳에서 버퍼를 구하기 어려울 때 카메라를 통해 버퍼를 만들 수 있는 선택적 할당기입니다.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 Plane의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
-- **DMA-BUF**: 장치와 프로세스가 파일 Descriptor를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
+- **DMA-BUF**: 장치와 프로세스가 파일 디스크립터를 통해 같은 메모리를 공유할 수 있게 하는 Linux 버퍼 객체입니다. 장치가 만든 버퍼를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
-- **파일 Descriptor**: 파일 Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
+- **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **inode**: 파일 객체를 식별하는 번호이며, 서로 다른 fd가 같은 객체를 가리키는지 비교할 때 사용합니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **RkISP1**: Rockchip의 일부 칩 등에 들어가는 ISP와 이를 움직이는 커널 드라이버의 이름입니다. libcamera에는 이 ISP를 맡는 같은 이름의 Pipeline Handler가 있습니다.
 - **ISP**: 이미지 센서가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
-- **센서**: 빛을 받아 Pixel 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
-- **bufferCount**: Stream 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
-- **RAW**: 센서가 내보낸 데이터를 완성된 영상 Format으로 처리하기 전의 영상 데이터입니다. 센서에 따라 Bayer 데이터나 단색 데이터 등이 될 수 있습니다.
+- **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
+- **bufferCount**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
+- **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
@@ -6168,7 +6280,9 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리는 내보�
 
 FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
 
-촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다. video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
+촬영을 시작하면 PipelineHandlerUVC가 importBuffers()로 가져오기를 준비하고, queueRequestDevice()에서 queueBuffer()를 호출해 버퍼를 장치 큐에 등록합니다.
+
+video 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스마다 어떤 DMA-BUF가 연결되어 사용 중인지 기록합니다.
 
 완료된 버퍼는 dequeueBuffer()로 꺼내고 imageBufferReady()를 거쳐 Request를 완료합니다. 정지할 때는 streamOff() 다음에 releaseBuffers()가 호출됩니다.
 
@@ -6178,9 +6292,9 @@ FrameBufferAllocator::allocate()는 영상 한 장을 담을 FrameBuffer를 준�
 
 ## UVC 한 Frame의 Buffer 이동
 
-UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 Open Source 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
+UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 오픈 소스 라이브러리입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 프레임을 받습니다.
 
-FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. Stream은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 Control 값을 담는 작업 단위입니다.
+FrameBuffer는 영상 한 장의 메모리 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 버퍼를 만듭니다. 스트림은 영상 출력 하나이고 Request는 그 출력에 쓸 버퍼와 제어 값을 담는 작업 단위입니다.
 
 Pipeline Handler는 장치 종류마다 다른 처리를 맡는 객체이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 객체는 video 장치 객체를 통해 버퍼를 주고받습니다. video 장치 객체는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 커널 인터페이스입니다.
 
@@ -6194,10 +6308,10 @@ video 장치 객체는 두 값을 기억합니다. `memoryType_`은 버퍼의 �
 
 1. 할당기의 `allocate` 함수가 버퍼를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 버퍼 관리를 비웁니다.
 2. UVC Handler의 `start` 함수가 `importBuffers`로 버퍼를 가져옵니다. 성공하면 메모리 방식은 `DMABUF`가 되고 빈 캐시가 만들어집니다.
-3. 시작 Control 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. Handler의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(큐)에 등록합니다.
+3. 시작 제어 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(스트리밍)을 켭니다.
+4. Handler의 `queueRequestDevice` 함수가 Request에서 버퍼를 찾고 제어 값을 적용합니다. 이어서 `queueBuffer`로 버퍼를 장치의 Queue(큐)에 등록합니다.
 5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 버퍼를 꺼냅니다. 버퍼가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
-6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 버퍼 관리를 해제합니다.
+6. 정지할 때는 `stopDevice`가 `streamOff`로 스트리밍을 끕니다. 이어서 `releaseBuffers`로 장치의 버퍼 관리를 해제합니다.
 
 ### 할당기, Handler, video 장치의 직렬 호출
 
@@ -6234,9 +6348,9 @@ flowchart TB
 
 ## Stream 설정과 Buffer 할당의 분리
 
-Stream 설정 Struct는 Format, 크기, 버퍼 수처럼 원하는 값을 담습니다. 버퍼는 별도로 자신이 사용하는 메모리의 범위를 가집니다. 할당기는 Stream마다 버퍼 목록을 보관합니다.
+스트림 설정 구조체는 포맷, 크기, 버퍼 수처럼 원하는 값을 담습니다. 버퍼는 별도로 자신이 사용하는 메모리의 범위를 가집니다. 할당기는 스트림마다 버퍼 목록을 보관합니다.
 
-`allocate`는 새 목록을 만들고 `free`는 목록을 지웁니다. 같은 Stream의 목록이 이미 있으면 `allocate`는 `-EBUSY`를 반환하고 기존 목록을 유지합니다. 따라서 Format이나 크기를 바꾸어 다시 설정한 뒤 같은 할당기를 쓰려면 이전 목록을 먼저 `free`해야 합니다.
+`allocate`는 새 목록을 만들고 `free`는 목록을 지웁니다. 같은 스트림의 목록이 이미 있으면 `allocate`는 `-EBUSY`를 반환하고 기존 목록을 유지합니다. 따라서 포맷이나 크기를 바꾸어 다시 설정한 뒤 같은 할당기를 쓰려면 이전 목록을 먼저 `free`해야 합니다.
 
 내보내기 함수 `exportBuffers`는 드라이버에 `MMAP` 방식의 버퍼를 요청해 `FrameBuffer`를 만듭니다. 그 뒤 버퍼를 0개로 다시 요청하여 장치의 버퍼 관리를 비웁니다. 내보낸 버퍼는 남습니다. 이 함수는 성공하든 실패하든 캐시를 만들지 않고 `memoryType_`도 바꾸지 않습니다.
 
@@ -6256,7 +6370,7 @@ flowchart TB
 ### 할당과 해제의 검사 범위 및 생성 실패
 
 - 내보내기가 음수를 반환하면 할당기는 새로 만든 목록 항목을 지웁니다.
-- `free`는 할당기가 모르는 Stream이면 잘못된 요청을 뜻하는 `-EINVAL`을 반환합니다.
+- `free`는 할당기가 모르는 스트림이면 잘못된 요청을 뜻하는 `-EINVAL`을 반환합니다.
 - `free`는 버퍼가 사용 중인지 검사하지 않습니다.
 
 문서는 카메라를 설정한 뒤 정지한 상태에서 할당하도록 요구합니다. 그러나 `allocate`의 본문에는 상태를 직접 검사하는 코드가 없습니다. `free`의 주석에는 허용되지 않는 상태를 뜻하는 `-EACCES`가 적혀 있지만 해당 검사가 없습니다.
@@ -6271,26 +6385,26 @@ flowchart TB
 
 ## Plane의 Offset과 연속성 판정
 
-Plane은 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 각 Plane은 세 값으로 표현됩니다.
+플레인은 영상 한 장의 데이터를 나누어 담는 메모리 영역 하나입니다. 각 플레인은 세 값으로 표현됩니다.
 
-- `fd`는 DMA-BUF를 가리키는 번호인 파일 Descriptor입니다.
-- `offset`은 그 메모리의 시작에서 Plane까지의 Byte 위치입니다.
-- `length`는 Plane의 Byte 길이입니다.
+- `fd`는 DMA-BUF를 가리키는 번호인 파일 디스크립터입니다.
+- `offset`은 그 메모리의 시작에서 플레인까지의 바이트 위치입니다.
+- `length`는 플레인의 바이트 길이입니다.
 
-`FrameBuffer`를 만들 때 실행되는 Constructor는 Plane을 차례로 살펴 메모리가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
+`FrameBuffer`를 만들 때 실행되는 생성자는 플레인을 차례로 살펴 메모리가 연속인지 판정합니다. 연속으로 판정하려면 다음 두 조건이 모두 필요합니다.
 
 1. 각 `offset`이 0부터 시작하여 앞선 `length`의 누적합과 같아야 합니다.
-2. 모든 `fd`가 첫 Plane의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
+2. 모든 `fd`가 첫 플레인의 `fd`와 같거나, 같은 inode를 가리켜야 합니다.
 
 inode는 파일 객체를 식별하는 번호입니다. 번호가 다른 `fd`도 같은 DMA-BUF를 가리킬 수 있으므로 inode로 비교합니다.
 
-판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 Plane이 하나뿐이어도 비연속입니다.
+판정 결과는 `isContiguous_`에 저장됩니다. 따라서 `offset`이 0이 아니면 플레인이 하나뿐이어도 비연속입니다.
 
-`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. Constructor는 살펴보는 Plane마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
+`offset`의 기본값은 초기화되지 않았음을 뜻하는 `kInvalidOffset`입니다. 생성자는 살펴보는 플레인마다 `ASSERT`로 이 값이 아닌지 검사합니다. `ASSERT`는 조건이 참인지 확인하는 단언입니다. `length`에는 기본 초기값이 없으므로 반드시 채워야 합니다.
 
 ### Offset과 Memory 동일성에 따른 연속성 판정
 
-첫 불일치 이후의 Plane은 이 순회에서 검사하지 않습니다.
+첫 불일치 이후의 플레인은 이 순회에서 검사하지 않습니다.
 
 ```mermaid
 flowchart TB
@@ -6311,27 +6425,27 @@ flowchart TB
 
 ### Plane 검사의 중단 지점과 검증 공백
 
-- 검사는 첫 비연속 Plane에서 멈춥니다. 그 뒤 Plane의 무효 `offset`은 여기에서 검사하지 않습니다.
-- 문서는 Plane이 겹치지 않아야 한다고 규정하지만, Constructor에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
+- 검사는 첫 비연속 플레인에서 멈춥니다. 그 뒤 플레인의 무효 `offset`은 여기에서 검사하지 않습니다.
+- 문서는 플레인이 겹치지 않아야 한다고 규정하지만, 생성자에는 겹침이나 범위 초과를 검사하는 코드가 없습니다.
 - inode를 읽는 함수는 `fd`가 무효이면 0을 반환합니다.
 - inode를 읽는 `fstat` 호출이 실패하면 가장 심각한 수준인 Fatal 로그를 남깁니다.
 
 ## 장치를 여는 두 방식과 초기 상태
 
-video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 Plane을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
+video 장치 객체는 버퍼를 다루기 전에 장치를 열어야 합니다. 객체를 만든 직후의 버퍼 유형 `bufferType_`은 `CAPTURE_MPLANE` 계열, 곧 여러 플레인을 쓰는 영상 입력입니다. 이때 `memoryType_`은 `MMAP`이고, 동작 상태 `state_`는 정지를 뜻하는 `Stopped`입니다.
 
-장치를 열면 장치 기능이나 호출할 때 넘긴 Argument에 맞춰 `bufferType_`을 다시 정합니다. 장치를 여는 함수 `open`은 두 가지 방식으로 호출할 수 있습니다. 하나는 Argument 없이 장치를 열고, 다른 하나는 이미 열린 파일 Descriptor를 받습니다.
+장치를 열면 장치 기능이나 호출할 때 넘긴 인자에 맞춰 `bufferType_`을 다시 정합니다. 장치를 여는 함수 `open`은 두 가지 방식으로 호출할 수 있습니다. 하나는 인자 없이 장치를 열고, 다른 하나는 이미 열린 파일 디스크립터를 받습니다.
 
-| 구분 | Argument 없는 `open` | Descriptor를 받는 `open` |
+| 구분 | 인자 없는 `open` | Descriptor를 받는 `open` |
 | --- | --- | --- |
-| 파일 Descriptor | Device Node를 비차단으로 엽니다. | 받은 것을 복제합니다. |
+| 파일 디스크립터 | 장치 노드를 비차단으로 엽니다. | 받은 것을 복제합니다. |
 | 커널 API 버전 | 5.0.0 미만이면 거절합니다. | 이 검사가 없습니다. |
-| Streaming 지원 | 없으면 거절합니다. | 없으면 거절합니다. |
-| 버퍼 유형 | 기능에 따라 영상이나 메타데이터의 입력 또는 출력을 정합니다. | 지정한 영상 Capture나 영상 출력만 받습니다. |
+| 스트리밍 지원 | 없으면 거절합니다. | 없으면 거절합니다. |
+| 버퍼 유형 | 기능에 따라 영상이나 메타데이터의 입력 또는 출력을 정합니다. | 지정한 영상 캡처나 영상 출력만 받습니다. |
 
-Device Node는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. 메타데이터는 영상에 딸린 정보입니다.
+장치 노드는 장치를 열 수 있게 운영체제가 제공하는 접근 지점입니다. 비차단은 바로 처리할 것이 없을 때 기다리지 않는 방식입니다. 메타데이터는 영상에 딸린 정보입니다.
 
-두 방식 모두 버퍼 완료를 알려 주는 알림 객체를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 Format 목록을 초기화합니다. 알림은 큐에 첫 버퍼를 등록할 때 켭니다.
+두 방식 모두 버퍼 완료를 알려 주는 알림 객체를 만들어 비활성 상태로 둡니다. 그다음 `initFormats`로 장치의 포맷 목록을 초기화합니다. 알림은 큐에 첫 버퍼를 등록할 때 켭니다.
 
 ### File Descriptor 준비부터 Format 초기화까지
 
@@ -6350,7 +6464,7 @@ flowchart TB
 
 ### 열기 실패 후 File Descriptor 정리
 
-여는 도중에 실패하면 오류를 반환합니다. 두 `open` 함수 안에는 열린 파일 Descriptor를 닫는 코드가 없습니다. 객체를 없앨 때 실행되는 Destructor는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
+여는 도중에 실패하면 오류를 반환합니다. 두 `open` 함수 안에는 열린 파일 디스크립터를 닫는 코드가 없습니다. 객체를 없앨 때 실행되는 소멸자는 `close`를 호출합니다. 실패 직후에 남는 자원을 점검하려면 `close`의 구현까지 보아야 합니다.
 
 ## RkISP1의 Buffer 수와 경로 시작
 
@@ -6360,13 +6474,13 @@ RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Mai
 
 ### 최소 Buffer 수와 ISP 내부 Buffer
 
-bufferCount는 Stream 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
+bufferCount는 스트림 하나에 쓸 버퍼 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 매개변수 버퍼와 통계를 받는 버퍼를 각각 4개 할당합니다.
 
-Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
+Dewarper는 ISP가 출력한 영상을 대상으로 렌즈 왜곡 보정 등을 수행하는 장치입니다. 이 장치를 쓰면 ISP의 내부 버퍼 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main 스트림의 `bufferCount`입니다.
 
 ### RkISP1Path::start의 Buffer 가져오기와 Streaming
 
-각 경로는 `RkISP1Path::start`로 시작합니다. 이 함수는 버퍼를 가져오고 Streaming을 켭니다. 둘 다 성공하면 시작 여부를 기록하는 `running_`을 참으로 둡니다.
+각 경로는 `RkISP1Path::start`로 시작합니다. 이 함수는 버퍼를 가져오고 스트리밍을 켭니다. 둘 다 성공하면 시작 여부를 기록하는 `running_`을 참으로 둡니다.
 
 ```
 running_이 참이면 거절
@@ -6432,7 +6546,7 @@ flowchart TB
   v1 -->|"요청 실패"| v3
 ```
 
-UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 Control 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
+UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 제어 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
 
 `releaseBuffers`는 캐시를 지우고 드라이버에 버퍼 0개를 요청합니다. `memoryType_`은 `MMAP`으로 되돌리지 않습니다. UVC는 이 해제 요청의 오류를 버립니다.
 
@@ -6450,8 +6564,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 1. 장치가 정지 중이면 `-ESHUTDOWN`을 반환합니다. 정지 중인 대상에 작업을 요청했다는 오류입니다.
 2. 캐시가 없으면 Fatal 로그를 남기며, 코드상 반환값은 `-ENOENT`입니다.
 3. 빈 인덱스가 없으면 `-ENOENT`를 반환합니다.
-4. 버퍼의 Plane이 장치 Format이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
-5. Plane 수가 장치 Format과 다른데 비연속이면 `-EINVAL`을 반환합니다.
+4. 버퍼의 플레인이 장치 포맷이 요구하는 수보다 적으면 `-EINVAL`을 반환합니다.
+5. 플레인 수가 장치 포맷과 다른데 비연속이면 `-EINVAL`을 반환합니다.
 
 검사를 통과하면 커널에 버퍼를 맡기는 `QBUF`를 호출합니다. 성공하면 큐 기록 `queuedBuffers_`에 버퍼를 적습니다. 큐가 비어 있었다면 완료 알림도 켭니다.
 
@@ -6461,8 +6575,8 @@ UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 �
 
 가드가 처리하는 실패는 다음과 같습니다.
 
-- Plane 검사 실패
-- 출력 장치에 보낼 Plane들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
+- 플레인 검사 실패
+- 출력 장치에 보낼 플레인들을 하나로 합칠 때 데이터 사이에 빈틈이 있는 경우
 - `QBUF` 실패
 
 ### Cache Index의 반환과 장치 Queue 등록
@@ -6481,9 +6595,9 @@ flowchart TB
 ### Cache 복구와 Plane 검사의 한계
 
 - 인덱스를 얻는 일 자체가 실패하면 가드가 생기기 전이므로 반환할 인덱스도 없습니다.
-- `put`은 사용 중 표시만 되돌립니다. 갱신된 Plane 연결과 사용 순서는 복구하지 않습니다.
+- `put`은 사용 중 표시만 되돌립니다. 갱신된 플레인 연결과 사용 순서는 복구하지 않습니다.
 - 캐시는 버퍼를 비교할 때 `fd`와 `length`만 확인하고 `offset`은 확인하지 않습니다.
-- Plane 수가 장치 Format과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
+- 플레인 수가 장치 포맷과 같으면 연속성을 검사하지 않습니다. 비연속이거나 `offset`이 0이 아니어도 위 검사를 통과합니다.
 
 `DMABUF` 방식의 등록은 `fd`만 넘기고 `offset`은 넘기지 않습니다. 따라서 **검사를 통과해도 `offset` 배치가 장치에 반영된다고 볼 수 없습니다.**
 
@@ -6491,7 +6605,7 @@ flowchart TB
 
 `dequeueBuffer`는 `DQBUF`라는 커널 호출로 처리가 끝난 버퍼를 꺼냅니다. 꺼낸 인덱스가 큐 기록에 있으면 캐시에 돌려주고 큐 기록을 지웁니다.
 
-그다음 버퍼에 메타데이터를 기록합니다. 여기의 메타데이터는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, Plane별 사용 Byte `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
+그다음 버퍼에 메타데이터를 기록합니다. 여기의 메타데이터는 완료 상태 `status`, 순번 `sequence`, 시각 `timestamp`, 플레인별 사용 바이트 `bytesused`를 담는 정보입니다. V4L2의 오류 표시가 있으면 상태는 `FrameError`이고, 없으면 `FrameSuccess`입니다. 순번과 시각도 함께 기록합니다.
 
 상태에 따라 읽을 수 있는 값이 다릅니다.
 
@@ -6521,11 +6635,13 @@ flowchart TB
 
 `DQBUF`가 실패하거나 큐 기록에 없는 인덱스를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 큐 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 캐시 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
-UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다. streamOff가 성공한 뒤 취소된 버퍼에 대해 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 됩니다. 따라서 앱은 Request 완료 여부와 별도로 버퍼의 status를 확인해야 합니다.
+UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다.
+
+성공한 streamOff가 취소 버퍼에 보낸 bufferReady가 이 함수에 도달하면 유효하지 않은 timestamp를 읽게 되므로 앱은 Request 완료와 별도로 버퍼의 status를 확인해야 합니다.
 
 ## streamOff 결과에 따른 Buffer와 Queue 상태
 
-`streamOff`는 Streaming을 끄고 장치 큐에 남은 버퍼를 정리하는 함수입니다. Streaming 상태가 아니고 큐도 비어 있으면 바로 0을 반환합니다. 그 밖의 경우에는 감시 타이머를 멈춘 뒤 커널에 정지를 요청합니다. 감시 타이머는 버퍼 완료가 정해진 시간 안에 오는지 확인하는 타이머입니다.
+`streamOff`는 스트리밍을 끄고 장치 큐에 남은 버퍼를 정리하는 함수입니다. 스트리밍 상태가 아니고 큐도 비어 있으면 바로 0을 반환합니다. 그 밖의 경우에는 감시 타이머를 멈춘 뒤 커널에 정지를 요청합니다. 감시 타이머는 버퍼 완료가 정해진 시간 안에 오는지 확인하는 타이머입니다.
 
 정지에 성공하면 다음 순서로 처리합니다.
 
@@ -6571,8 +6687,8 @@ UVC의 `stopDevice`는 `streamOff`의 결과를 확인하지 않고 `releaseBuff
 
 `cam`은 다음 순서로 촬영을 시작합니다.
 
-1. Stream마다 `allocate`를 호출합니다.
-2. Stream별 할당 수 가운데 최솟값만큼 Request를 만듭니다.
+1. 스트림마다 `allocate`를 호출합니다.
+2. 스트림별 할당 수 가운데 최솟값만큼 Request를 만듭니다.
 3. 출력 처리기가 있으면 시작합니다.
 4. 카메라를 시작합니다.
 5. Request를 큐에 넣습니다.
@@ -6648,15 +6764,15 @@ For Developers
 <details open>
 <summary>이 문서의 용어: Fence, Request, FrameBuffer, EEXIST 외 7개</summary>
 
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 Plane의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **FrameBuffer**: FrameBuffer는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-- **파일 Descriptor**: 파일 Descriptor는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
+- **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
 - **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 객체입니다.
 - **std::unique_ptr**: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
 
@@ -6676,7 +6792,9 @@ Request::addBuffer()가 -EEXIST로 호출을 거절하면 새로 전달한 Fence
 
 ## Fence를 둘러싼 Object와 정상 흐름
 
-libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 Stream별 버퍼와 Control 값을 담습니다. Stream은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다. 장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
+libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 스트림별 버퍼와 제어 값을 담습니다. 스트림은 영상 출력 하나이며, 앱은 버퍼에 선택적으로 Fence를 붙여 등록합니다.
+
+장치별 처리를 맡는 Pipeline Handler는 Fence 준비가 성공한 Request를 장치에 제출하고, 대기 시간이 만료되어 취소된 Request는 장치에 제출하지 않고 완료합니다.
 
 정상 동작의 순서는 다음과 같습니다.
 
@@ -6685,17 +6803,17 @@ libcamera에서 FrameBuffer는 영상 버퍼를 나타내고, Request는 Stream�
 3. 앱이 Request를 카메라의 큐에 넣습니다.
 4. Fence에 신호가 오면 라이브러리가 Fence를 닫습니다.
 5. 모든 Fence에 신호가 오면 Request를 큐 순서에 따라 장치에 제출합니다.
-6. 처리가 끝나면 앱은 Request 완료 Callback(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
+6. 처리가 끝나면 앱은 Request 완료 콜백(미리 등록해 두면 상태가 바뀔 때 호출되는 함수)을 받습니다.
 
 ## Buffer 등록 검사와 조건부 이동
 
-`Request` 객체의 `addBuffer()`는 Stream과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
+`Request` 객체의 `addBuffer()`는 스트림과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
 
 ### 검사와 등록의 순서
 
-1. Stream 포인터 `stream`이 null(아무 객체도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
+1. 스트림 포인터 `stream`이 null(아무 객체도 가리키지 않는 값)이면, 값이 올바르지 않다는 뜻의 오류 `-EINVAL`을 반환합니다.
 2. 버퍼에 Fence가 남아 있으면, 이미 있는 항목 때문에 거절한다는 뜻의 오류 `-EEXIST`를 반환합니다.
-3. Request가 Stream별 버퍼를 담는 `bufferMap_`에 같은 Stream이 이미 있으면 `-EEXIST`를 반환합니다.
+3. Request가 스트림별 버퍼를 담는 `bufferMap_`에 같은 스트림이 이미 있으면 `-EEXIST`를 반환합니다.
 4. 버퍼에 Request를 설정하고, 완료되지 않은 버퍼의 모음인 `pending_`에 넣습니다.
 5. Fence가 null이 아니고 유효한 fd를 가지면 버퍼의 `setFence()` 함수로 Fence를 옮깁니다. 그 뒤 `0`을 반환합니다.
 
@@ -6712,7 +6830,7 @@ Fence가 유효하면 Buffer로 이동
 
 ### 소유권이 옮겨지는 조건
 
-`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence Argument 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
+`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
 
 실제 이동은 함수 안의 `setFence(std::move(fence))`에 도달해야 일어납니다. 따라서 `-EEXIST`를 받으면 호출자의 `fence` 변수는 비지 않고 계속 Fence를 소유합니다.
 
@@ -6737,11 +6855,11 @@ flowchart TB
 
 ### 이동하지 않는 경우와 입력의 한계
 
-호출 Argument 자리에서 `std::make_unique<Fence>()`로 만든 임시 객체가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
+호출 인자 자리에서 `std::make_unique<Fence>()`로 만든 임시 객체가 이동되지 않으면, 전체 식이 끝날 때 파괴되고 유효한 fd는 닫힙니다.
 
 null이거나 무효인 Fence를 넘겨도 `0`을 받을 수 있습니다. 이때 버퍼는 Fence 감시 없이 처리됩니다.
 
-주석은 `-EINVAL`을 버퍼가 유효한 Stream을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 null인 경우만 거릅니다. 버퍼 포인터 `buffer`의 null 검사는 없습니다.
+주석은 `-EINVAL`을 버퍼가 유효한 스트림을 참조하지 않는 경우라고 적었지만, 구현은 `stream`이 null인 경우만 거릅니다. 버퍼 포인터 `buffer`의 null 검사는 없습니다.
 
 Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Request 완료 콜백까지 버퍼를 유지해야 합니다.
 
@@ -6757,7 +6875,7 @@ Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Reques
 2. 감시자가 없으면 준비 상태 `prepared_`를 켜고, 준비가 끝났음을 알리는 `prepared` 신호를 바로 내보냅니다. 이때 시간 값은 쓰이지 않습니다.
 3. 감시자가 있고 시간 값이 `0ms`가 아니면, 정해 둔 시간이 지났을 때 알려 주는 `Timer`를 시작합니다.
 
-`prepare()`는 신호를 기다리며 호출 Thread(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 Constructor가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler 스레드에 묶기 위해서입니다.
+`prepare()`는 신호를 기다리며 호출 스레드(작업을 순서대로 실행하는 흐름)를 막지 않고 반환합니다. 타이머를 생성자가 아닌 `prepare()`에서 만드는 이유는 Pipeline Handler 스레드에 묶기 위해서입니다.
 
 ```
 Request를 Queue에 추가
@@ -6840,7 +6958,7 @@ flowchart TB
 
 ### 취소 원인에 따른 Fence 잔존
 
-Capture를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 Fence는 버퍼에 남습니다.
+캡처를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `releaseFence()`를 호출하지 않습니다. 그래서 신호가 없던 Fence는 버퍼에 남습니다.
 
 반면 장치 제출에 실패해 취소된 Request는 Fence 대기를 이미 마친 상태입니다. 취소 상태만으로 Fence가 남았는지 판단하지 말고 `releaseFence()`의 반환값을 확인해야 합니다.
 
@@ -6866,7 +6984,9 @@ Capture를 멈추는 `stop()` 함수도 대기 Request를 취소할 때 `release
 
 ### 재사용 방식
 
-완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다. ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
+완료된 Request를 초기화하는 기본 reuse()는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 addBuffer()로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
+
+ReuseBuffers를 선택하면 addBuffer() 검사를 거치지 않고 버퍼가 다시 들어가 남은 Fence를 다음 prepare()에서 감시하지만, 소스의 사용 규칙은 Fence를 사용할 때 ReuseBuffers를 쓰지 않도록 명시합니다.
 
 ### 재사용 방식별 Fence 검사
 
@@ -6885,7 +7005,7 @@ flowchart TB
 
 ### ReuseBuffers 사용의 제한
 
-`ReuseBuffers` 뒤에는 같은 Stream의 버퍼가 이미 있습니다. 그래서 Fence를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 Fence를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
+`ReuseBuffers` 뒤에는 같은 스트림의 버퍼가 이미 있습니다. 그래서 Fence를 회수한 뒤 `addBuffer()`를 호출해도 `-EEXIST`를 받습니다. 코드 주석도 Fence를 쓸 때에는 이 값을 쓰지 말라고 안내합니다.
 
 `reuse()`에 Fence 해제를 추가하면 fd를 닫는 시점과 책임자가 바뀝니다.
 
@@ -6896,11 +7016,11 @@ Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 | --- | --- | --- | --- |
 | 등록 성공 | `addBuffer()`의 `setFence()` | 버퍼 | 라이브러리의 대기 처리로 넘어갑니다. |
-| 등록 실패 | `addBuffer()`의 조기 반환 | Argument로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
+| 등록 실패 | `addBuffer()`의 조기 반환 | 인자로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
 | 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | 버퍼 | 앱이 회수합니다. |
 
-Fence를 만들 때 파일 Descriptor의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
+Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence로 이동하고, 등록이 실패해도 원래 UniqueFD로 돌아가지 않습니다. 등록이 성공하고 Fence가 유효하면 Fence를 소유한 std::unique_ptr가 버퍼로 이동하며 Fence 객체 자체는 복사하거나 이동하지 않습니다.
 
 ## <a id="d18-dev-fence-test"></a>Fence 시험 코드의 검사 범위
 
@@ -6958,25 +7078,25 @@ For Developers
 앱이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 신호는 A를 건너뛰어 B부터 발신되지 않습니다.
 
 <details open>
-<summary>이 문서의 용어: Request, Stream, 콜백, UVC 외 7개</summary>
+<summary>이 문서의 용어: Request, 스트림, 콜백, UVC 외 7개</summary>
 
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **콜백**: 상태가 바뀌었을 때 호출하도록 미리 등록하는 함수입니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **CameraManager**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
-- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, Plane별 사용 Byte가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
-- **Event Loop**: Event Loop는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. Event Loop가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **FrameMetadata**: FrameMetadata에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 FrameMetadata의 상태도 확인하세요.
+- **이벤트 루프**: 이벤트 루프는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. 이벤트 루프가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-Request는 Stream별 버퍼와 촬영 설정을 묶은 작업 단위입니다. 접수된 Request는 PipelineHandler::queueRequest()의 큐에 들어가고, 준비가 끝나면 장치별 queueRequestDevice()로 전달됩니다.
+Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. 접수된 Request는 PipelineHandler::queueRequest()의 큐에 들어가고, 준비가 끝나면 장치별 queueRequestDevice()로 전달됩니다.
 
 Camera::queueRequest()의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. completeBuffer()는 완료된 버퍼를 바로 알리지만, completeRequest()는 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다.
 
@@ -6990,9 +7110,9 @@ Camera::queueRequest()의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 �
 
 앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 버퍼 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 Request이고 B는 나중에 접수된 Request이며 각 Request에는 버퍼가 하나씩 있습니다.
 
-Request는 Stream별 버퍼와 촬영 설정인 Control을 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 Control만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
+Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, Request가 다른 카메라에 속하거나 Pending이 아닌 경우, Control 목록이 유효하지 않거나, 버퍼가 없거나, 비활성 Stream을 사용하는 경우에는 접수가 거절됩니다.
+Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, Request가 다른 카메라에 속하거나 Pending이 아닌 경우, 제어 목록이 유효하지 않거나, 버퍼가 없거나, 비활성 스트림을 사용하는 경우에는 접수가 거절됩니다.
 
 ## <a id="d19-order"></a>Buffer 완료와 순서대로 발신되는 Request 완료
 
@@ -7050,11 +7170,15 @@ flowchart TB
 
 공통 Pipeline의 기본 장치 Request 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 버퍼 수 4는 별도 자원입니다. 시작할 때 설정된 버퍼 수를 기준으로 V4L2 버퍼를 가져올 준비를 하므로, 이 한도가 실제 장치에 Request 32개를 등록할 수 있다는 뜻은 아닙니다.
 
-PipelineHandlerUVC::queueRequestDevice는 Stream 버퍼를 찾고 Control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 캐시 Slot이 없거나 Control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
+PipelineHandlerUVC::queueRequestDevice는 스트림 버퍼를 찾고 제어를 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다.
+
+빈 V4L2 캐시 슬롯이 없거나 제어 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
 
 이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 버퍼를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 Request와 다르며 앞 Request가 Pending이면 Request 완료 신호 발신은 기다립니다.
 
-UVC는 video\_의 bufferReady 신호를 UVCCameraData::imageBufferReady에 연결합니다. 버퍼가 정상적으로 준비되면 V4L2VideoDevice::bufferAvailable이 버퍼를 꺼내 이 신호를 보냅니다. imageBufferReady는 버퍼의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.
+UVC는 video\_의 bufferReady 신호를 UVCCameraData::imageBufferReady에 연결합니다. 정상 버퍼 준비 경로에서는 V4L2VideoDevice::bufferAvailable이 버퍼를 꺼내 이 신호를 발신합니다.
+
+imageBufferReady는 버퍼의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.
 
 ### UVC 장치 등록의 두 결과
 
@@ -7073,19 +7197,25 @@ RequestComplete는 Request 처리가 끝났다는 상태이며 이미지 데이�
 
 FrameMetadata::FrameSuccess는 유효한 프레임을 뜻합니다. FrameError에서는 데이터가 손상되거나 유효하지 않을 수 있고 sequence와 timestamp만 유효하며, FrameCancelled에서는 status를 제외한 필드가 유효하지 않습니다.
 
-FrameStartup은 Capture에 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 imageBufferReady는 상태를 분기하지 않고 timestamp를 복사하므로 FrameCancelled의 timestamp를 유효한 SensorTimestamp로 취급하면 안 됩니다.
+FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 imageBufferReady는 상태를 분기하지 않고 timestamp를 복사하므로 FrameCancelled의 timestamp를 유효한 SensorTimestamp로 취급하면 안 됩니다.
 
-등록에 실패하면 공통 취소 경로에서 남은 버퍼를 취소하고 bufferCompleted를 직접 보낸 뒤 Request를 완료합니다. 이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 버퍼를 취소하고 bufferReady를 보내 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
+등록 실패 시 공통 취소 경로는 남은 버퍼를 취소하고 bufferCompleted를 직접 발신한 뒤 Request를 완료합니다.
+
+이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 버퍼를 취소하고 bufferReady를 발신해 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
 
 ## 발신 지점 로그와 회귀 시험 기준
 
-Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 Request 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 FrameMetadata::sequence는 Stream의 프레임 번호이므로 서로 같은 번호로 가정하지 마세요.
+Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 Request 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 FrameMetadata::sequence는 스트림의 프레임 번호이므로 서로 같은 번호로 가정하지 마세요.
 
-완료 신호는 CameraManager 스레드에서 보냅니다. 객체 Slot의 기본 연결은 같은 스레드에서는 동기식이고 다른 스레드에서는 수신 객체의 Event Loop에서 비동기식입니다. 직접 연결이나 일반 함수 연결도 실제 연결 방식을 확인해야 합니다.
+완료 신호는 CameraManager 스레드에서 보냅니다. 객체 슬롯의 기본 연결은 같은 스레드에서는 동기식이고 다른 스레드에서는 수신 객체의 이벤트 루프에서 비동기식입니다. 직접 연결이나 일반 함수 연결도 실제 연결 방식을 확인해야 합니다.
 
-진단을 추가한다면 신호를 보내는 지점과 콜백 지점에서 각각 사건 종류, cookie, Request 순번, 스레드와 관찰 시각을 기록하세요. 비동기 전달에 쓰이는 포인터는 수신할 때까지 유효해야 합니다. CameraManager 스레드의 콜백은 오래 막지 않아야 하며, completeRequest가 반환된 뒤 Pipeline은 해당 Request에 접근하면 안 됩니다.
+진단을 추가한다면 발신 지점과 콜백 지점에서 각각 사건 종류, cookie, Request 순번, 스레드와 관찰 시각을 기록하세요.
 
-회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 버퍼와 상태가 먼저 끝나고 requestCompleted를 A 다음 B 순서로 보내면 통과입니다. 신호를 보내는 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류합니다. 버퍼와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
+비동기 전달에 쓰이는 포인터는 수신까지 유효해야 하고 CameraManager 스레드의 콜백은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 Pipeline은 해당 Request에 접근하면 안 됩니다.
+
+회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 버퍼와 상태가 먼저 끝나고 requestCompleted가 A 다음 B로 발신되면 통과입니다.
+
+발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류하며, 버퍼와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
 
 [Buffer 처리](#doc-17) · [Fence 소유권과 회수](#doc-18)
 
@@ -7102,9 +7232,9 @@ For Developers
 <details open>
 <summary>이 문서의 용어: Request, Fence, 버퍼, UVC 외 2개</summary>
 
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 Descriptor로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 Request::addBuffer()가 -EEXIST를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **EACCES**: Camera::queueRequest는 카메라가 Running 상태가 아니면 Request를 큐에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 -ENODEV를 반환합니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
@@ -7161,9 +7291,11 @@ flowchart TB
 
 completeRequest 함수는 선두 Request가 끝났을 때만 queuedRequests\_에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 콜백이 Request를 초기화해 queueRequest를 부르면, 카메라 상태가 실행 중이 아니어서 -EACCES를 받습니다.
 
-신호의 수신 객체가 다른 스레드에 속하면 Slot은 나중에 실행될 수 있습니다. 앱이 직접 만든 작업 큐도 후속 처리를 늦출 수 있으므로, stop의 반환을 앱의 모든 콜백 작업이 끝났다는 보장으로 해석하면 안 됩니다.
+신호의 수신 객체가 다른 스레드에 속하면 슬롯은 나중에 실행될 수 있습니다. 앱이 직접 만든 작업 큐도 후속 처리를 늦출 수 있으므로, stop의 반환을 앱의 모든 콜백 작업이 끝났다는 보장으로 해석하면 안 됩니다.
 
-UVC에서는 stopDevice가 호출한 streamOff가 성공하면 취소된 버퍼가 imageBufferReady를 거쳐 처리되고 Request가 완료됩니다. streamOff가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다.
+UVC에서는 stopDevice가 호출한 streamOff가 성공하면 취소된 버퍼가 imageBufferReady를 거쳐 처리되고 Request가 완료됩니다.
+
+streamOff가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다.
 
 ## 두 재사용 방식과 남은 Fence
 
@@ -7171,7 +7303,9 @@ Request 완료 뒤 reuse 함수를 호출하면 Request 상태가 Pending으로 
 
 ReuseBuffers를 지정하면 기존 버퍼를 다시 연결하고, 기본 방식에서는 연결을 비우므로 addBuffer로 버퍼를 다시 연결해야 합니다. 두 방식 모두 버퍼의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 addBuffer에만 있습니다.
 
-중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 버퍼에 남길 수 있습니다. 재사용할 버퍼마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 버퍼 사용이 끝났는지 확인한 뒤 제출하세요. 다음 촬영에도 새 Fence가 필요하면 ReuseBuffers 대신 기본 방식을 쓰고 addBuffer로 버퍼와 Fence를 함께 등록합니다.
+중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 버퍼에 남길 수 있습니다. 재사용할 버퍼마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 버퍼 사용이 끝났는지 확인한 뒤 제출하세요.
+
+다음 촬영에도 새 Fence가 필요하면 ReuseBuffers 대신 기본 방식을 쓰고 addBuffer로 버퍼와 Fence를 함께 등록합니다.
 
 ### ReuseBuffers 경로의 Fence 분기
 
@@ -7186,7 +7320,7 @@ flowchart TB
 
 ## <a id="d20-resubmit-failure"></a>즉시 거절과 접수 후 취소의 재제출 실패
 
-Camera 클래스의 queueRequest는 상태, Request의 카메라, Pending 여부, controls, 버퍼와 Stream을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
+Camera 클래스의 queueRequest는 상태, Request의 카메라, Pending 여부, controls, 버퍼와 스트림을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
 0을 반환했다는 것은 Pipeline 호출을 비동기로 넘겼다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 completeRequest를 진행하며, 앞 Request가 끝나지 않았다면 통지는 뒤로 밀립니다.
 
@@ -7224,43 +7358,45 @@ For Developers
 A 설정으로 촬영한 뒤 B 설정을 적용하다 실패했는데, A의 Request가 검사를 통과할 수 있습니다. 접수됐다는 결과만으로 A의 설정과 객체를 계속 안전하게 사용할 수 있다고 판단하면 안 됩니다.
 
 <details open>
-<summary>이 문서의 용어: Request, Stream, Pipeline Handler, 스레드 외 19개</summary>
+<summary>이 문서의 용어: Request, 스트림, Pipeline Handler, 스레드 외 19개</summary>
 
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 클래스 카메라를 맡습니다.
 - **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
 - **EACCES**: Camera::queueRequest는 카메라가 Running 상태가 아니면 Request를 큐에 넣지 않고 -EACCES를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 -ENODEV를 반환합니다.
 - **EINVAL**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **USB**: 컴퓨터와 주변 장치를 연결하여 데이터를 주고받고 전원을 공급할 수 있게 하는 표준 규격입니다.
 - **LOG**: 심각도에 따라 메시지를 기록하는 Macro이며, Fatal 심각도는 디버그 검사와 달리 NDEBUG 정의 여부와 관계없이 프로세스를 중단합니다.
 - **ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 프로세스를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.
 - **NDEBUG**: 정의하면 ASSERT의 디버그 검사를 비활성화하지만 LOG의 Fatal 중단 동작은 끄지 않는 빌드 Macro입니다.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
+- **S_FMT**: V4L2에서 영상 포맷의 설정을 요청하는 동작이며, 호환 계층은 포맷을 확인한 뒤 Camera의 configure()로 적용합니다.
 - **QBUF**: V4L2에서 버퍼를 큐에 넣도록 요청하는 동작입니다. 호환 계층은 버퍼를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
-- **S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
-- **STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **STREAMON**: V4L2에서 영상 스트림의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - **EXDEV**: 여기서는 Request를 만든 Camera와 Request를 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
 - **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source 라이브러리입니다.
-- **API**: 프로그램이 다른 Software의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
+- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
+- **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
 </details>
 
-Camera::configure()는 Handler의 적용이 성공한 뒤 활성 Stream 목록을 교체합니다. queueRequest()는 카메라 상태, 소속, Request 상태와 설정 목록, 버퍼를 확인한 뒤 각 버퍼의 Stream 포인터가 활성 목록에 있는지 검사합니다.
+Camera::configure()는 Handler의 적용이 성공한 뒤 활성 스트림 목록을 교체합니다. queueRequest()는 카메라 상태, 소속, Request 상태와 설정 목록, 버퍼를 확인한 뒤 각 버퍼의 스트림 포인터가 활성 목록에 있는지 검사합니다.
 
-Handler 단계에서 설정이 실패하면 A의 Stream이 목록에 남을 수 있습니다. 따라서 stop() 뒤 B의 configure()가 실패했더라도 start()에 다시 성공하고 A의 Request를 다시 준비해 제출하면 검사를 통과할 수 있습니다. 이는 내부 검사의 한계를 보여 주는 대역 사례이므로 실제 장치에서 시도하지 마십시오.
+다음 대역 사례는 내부 검사의 한계를 보여 줍니다. 실제 장치에서는 시도하지 마십시오.
 
-같은 Stream 포인터는 크기나 Format이 바뀌었는지 알려 주지 않으며, 장치에는 B의 설정 일부가 이미 적용됐을 수 있습니다. 따라서 검사 통과를 안전한 사용으로 보면 안 됩니다.
+Handler 단계에서 설정이 실패하면 A의 스트림이 목록에 남을 수 있습니다. 따라서 stop() 뒤 B의 configure()가 실패했더라도 start()에 다시 성공하고 A의 Request를 다시 준비해 제출하면 검사를 통과할 수 있습니다.
 
-안전하게 재개하려면 사용할 설정의 configure()가 0을 반환한 뒤 그 설정의 Stream으로 버퍼와 Request를 새로 준비하십시오. start()까지 성공한 다음에 제출하십시오.
+같은 스트림 포인터는 크기나 포맷이 바뀌었는지 알려 주지 않으며, 장치에는 B의 설정 일부가 이미 적용됐을 수 있습니다. 따라서 검사 통과를 안전한 사용으로 보면 안 됩니다.
+
+안전하게 재개하려면 사용할 설정의 configure()가 0을 반환한 뒤 그 설정의 스트림으로 버퍼와 Request를 새로 준비하십시오. start()까지 성공한 다음에 제출하십시오.
 
 [설정과 Request Object의 참조와 수명 · Camera](#d1-fig-objects) · [A의 Request가 만나는 검사 지점](#d21-fig-developers-validity)
 
@@ -7274,13 +7410,15 @@ Configured 상태는 start() 호출의 상태 검사를 통과할 수 있다는 
 
 ## queueRequest의 선행 검사 순서
 
-queueRequest()는 activeStreams\_를 가장 먼저 확인하지 않습니다. 그러므로 앞선 검사에서 반환한 오류만으로 A의 Stream이 남았는지 판단할 수 없습니다.
+queueRequest()는 activeStreams\_를 가장 먼저 확인하지 않습니다. 그러므로 앞선 검사에서 반환한 오류만으로 A의 스트림이 남았는지 판단할 수 없습니다.
 
 모든 선행 검사를 통과해 0을 반환하더라도 Handler 스레드에 Request를 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
 
 ### <a id="d21-fig-developers-validity"></a>A의 Request가 만나는 검사 지점
 
-A를 중지한 뒤 start() 없이 제출하면 연결된 Camera는 상태 검사에서 -EACCES를 반환합니다. start()가 성공했다고 가정해도 완료되거나 취소된 Request를 reuse() 없이 제출하면 Pending 검사에서 -EINVAL이 됩니다. reuse()와 버퍼 구성까지 마쳐 나머지 조건을 모두 갖추면, Handler 실패 뒤 activeStreams\_에 남은 A의 Stream 때문에 0을 반환하며 접수될 수 있습니다. 이 접수는 A의 객체가 유효하거나 안전하다는 보장이 아닙니다.
+A를 중지한 뒤 start() 없이 제출하면 연결된 Camera는 상태 검사에서 -EACCES를 반환합니다. start()가 성공했다고 가정해도 완료되거나 취소된 Request를 reuse() 없이 제출하면 Pending 검사에서 -EINVAL이 됩니다.
+
+reuse()와 버퍼 구성까지 마쳐 나머지 조건을 모두 갖추면, Handler 실패 뒤 activeStreams\_에 남은 A의 스트림 때문에 0을 반환하며 접수될 수 있습니다. 이 접수는 A의 객체가 유효하거나 안전하다는 보장이 아닙니다.
 
 ```mermaid
 flowchart TB
@@ -7297,18 +7435,18 @@ flowchart TB
 
 ## 실패 지점에 따른 상태 변화
 
-configure()는 상태 검사를 통과한 뒤 입력 설정의 Stream 포인터를 비우고 설정을 다시 검증합니다. 재검증 결과가 Adjusted여도 설정은 거절됩니다. 입력값이 조정되었을 수 있으므로 실패한 객체를 A의 정상 설정으로 간주하지 않습니다.
+configure()는 상태 검사를 통과한 뒤 입력 설정의 스트림 포인터를 비우고 설정을 다시 검증합니다. 재검증 결과가 Adjusted여도 설정은 거절됩니다. 입력값이 조정되었을 수 있으므로 실패한 객체를 A의 정상 설정으로 간주하지 않습니다.
 
-UVC는 setFormat()이 성공한 뒤 반환된 Format이 요청과 다르면 -EINVAL을 반환합니다. 이 함수에는 이전 Format으로 되돌리는 처리가 없습니다. UVC는 USB 영상 장치 규격이며, 이 경우 Camera가 보관한 A의 설정과 장치의 실제 Format이 다를 수 있습니다.
+UVC는 setFormat()이 성공한 뒤 반환된 포맷이 요청과 다르면 -EINVAL을 반환합니다. 이 함수에는 이전 포맷으로 되돌리는 처리가 없습니다. UVC는 USB 영상 장치 규격이며, 이 경우 Camera가 보관한 A의 설정과 장치의 실제 포맷이 다를 수 있습니다.
 
-Handler가 성공했는데 Stream을 연결하지 않으면 LOG(Camera, Fatal)이 std::abort()까지 이어집니다. 코드 뒤에 적힌 목록 정리와 -EINVAL 반환은 이 실행에서 도달하지 않으며, ASSERT를 끄는 NDEBUG와 LOG(Fatal)은 같은 장치가 아닙니다.
+Handler가 성공했는데 스트림을 연결하지 않으면 LOG(Camera, Fatal)이 std::abort()까지 이어집니다. 코드 뒤에 적힌 목록 정리와 -EINVAL 반환은 이 실행에서 도달하지 않으며, ASSERT를 끄는 NDEBUG와 LOG(Fatal)은 같은 장치가 아닙니다.
 
 | 실패 지점 | Camera 상태 | activeStreams\_ | 입력 설정과 결과 |
 | --- | --- | --- | --- |
 | 연결 또는 상태 검사 | 기존 상태 | 갱신 없음 | 포인터 초기화 전의 반환 |
 | 재검증 | Acquired 또는 Configured | 갱신 없음 | 포인터 초기화와 값 조정 가능성 |
 | Handler의 오류 | Acquired 또는 Configured | 갱신 없음 | 일부 값이나 포인터 변경 가능성 |
-| 성공 뒤 Stream 누락 | 프로세스 종료 | 사후 관측 불가 | Fatal 로그 |
+| 성공 뒤 스트림 누락 | 프로세스 종료 | 사후 관측 불가 | Fatal 로그 |
 
 ### configure 내부의 갱신 경계
 
@@ -7327,22 +7465,26 @@ flowchart TB
 
 ## Object 차이와 설정 차이의 비교
 
-A와 B가 다른 Stream 객체라고 가정해도 B의 Handler가 실패하면 B 객체가 activeStreams\_에 새로 등록되지는 않습니다. B가 성공한 경우와 실패한 경우를 나누어야 A의 Request가 거절되는 이유를 바르게 읽을 수 있습니다.
+A와 B가 다른 스트림 객체라고 가정해도 B의 Handler가 실패하면 B 객체가 activeStreams\_에 새로 등록되지는 않습니다. B가 성공한 경우와 실패한 경우를 나누어야 A의 Request가 거절되는 이유를 바르게 읽을 수 있습니다.
 
-같은 Stream 포인터가 B에서 다시 연결되면 소속 검사는 설정 변경을 구별하지 못합니다. 예를 들어 UVC 성공 경로는 같은 stream\_ 객체를 연결하지만, 이 사실은 A의 버퍼가 B의 크기와 Format에 맞는다는 증거가 아닙니다.
+같은 스트림 포인터가 B에서 다시 연결되면 소속 검사는 설정 변경을 구별하지 못합니다. 예를 들어 UVC 성공 경로는 같은 stream\_ 객체를 연결하지만, 이 사실은 A의 버퍼가 B의 크기와 포맷에 맞는다는 증거가 아닙니다.
 
-| 가정 | A의 Stream 조회 | 해석 한계 |
+| 가정 | A의 스트림 조회 | 해석 한계 |
 | --- | --- | --- |
 | 다른 객체의 B 설정 성공 | -EINVAL | 앞선 검사를 통과해야 함 |
 | 다른 객체의 B Handler 실패 | 통과 가능 | 이전 목록의 잔존 |
-| 같은 객체의 B 설정 성공 | 통과 가능 | 크기와 Format 비교 없음 |
+| 같은 객체의 B 설정 성공 | 통과 가능 | 크기와 포맷 비교 없음 |
 | 같은 객체의 B Handler 실패 | 통과 가능 | 실제 장치 설정의 불확실성 |
 
 ## <a id="d21-error-conversion"></a>호환 계층의 상태와 오류 변환
 
-V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config\_를 새 값으로 바꾸며, 호출이 실패해도 config\_를 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 Stream이 nullptr일 수 있습니다. 이전 버퍼가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()로 검사하기 전에 빈 버퍼 목록의 범위 밖을 읽어 프로세스가 비정상 종료할 수 있습니다. S_FMT이 실패하면 새 설정이 성공하고 버퍼를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
+S_FMT이 실패하면 새 설정이 성공하고 버퍼를 다시 할당하기 전까지 QBUF를 호출하지 않아야 하며, 이 반례는 시험 대역에서만 확인합니다.
 
-V4L2CameraProxy는 S_FMT에서 vcam\_의 configure() 오류를 모두 -EINVAL로 바꾸고 최종적으로 errno를 EINVAL로 설정합니다. 앞선 획득이나 Format 확인의 오류는 다른 경로이므로 모든 S_FMT의 EINVAL을 같은 원인으로 분류하지 않습니다.
+V4L2Camera의 configure()는 Camera를 호출하기 전에 내부 config\_를 새 값으로 바꾸며, 호출이 실패해도 config\_를 이전 값으로 복원하지 않습니다. UVC Handler가 실패하면 내부 설정의 스트림이 nullptr일 수 있습니다.
+
+이전 버퍼가 할당된 상태에서 QBUF를 호출하면 qbuf()가 addBuffer()로 검사하기 전에 빈 버퍼 목록의 범위 밖을 읽어 프로세스가 비정상 종료할 수 있습니다.
+
+V4L2CameraProxy는 S_FMT에서 vcam\_의 configure() 오류를 모두 -EINVAL로 바꾸고 최종적으로 errno를 EINVAL로 설정합니다. 앞선 획득이나 포맷 확인의 오류는 다른 경로이므로 모든 S_FMT의 EINVAL을 같은 원인으로 분류하지 않습니다.
 
 streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패해도 실행 표시가 남습니다. 다음 STREAMON이 0을 반환할 수 있으므로, 이 반환값을 모든 대기 Request가 접수되었다는 뜻으로 해석하지 않습니다.
 
@@ -7356,7 +7498,9 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 ## 원인을 좁히는 코드 읽기
 
-먼저 Camera의 configure() 반환값과 실패 지점을 확인하세요. 다음으로 queueRequest()에서 처음 걸린 검사를 확인하세요. libcamera API를 직접 호출할 때 addBuffer()가 nullptr Stream을 거절하며 반환한 -EINVAL은 queueRequest()의 Stream 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 QBUF는 이 거절에 도달하기 전에 빈 버퍼 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.
+먼저 Camera의 configure() 반환값과 실패 지점을 확인하고, 다음으로 queueRequest()에서 처음 걸린 검사를 확인하시기 바랍니다.
+
+libcamera API를 직접 호출할 때 addBuffer()가 nullptr 스트림을 거절한 -EINVAL은 queueRequest()의 스트림 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 QBUF는 이 거절에 도달하기 전에 빈 버퍼 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.
 
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 버퍼와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인하세요.
 
@@ -7377,25 +7521,25 @@ For Developers
 <details open>
 <summary>이 문서의 용어: Request, 프로세스, dup, fd 외 15개</summary>
 
-- **Request**: Request는 촬영에 쓸 버퍼와 Control 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
+- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
 - **프로세스**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 프로세스도 두 개가 됩니다.
 - **dup**: dup은 이미 열린 대상을 함께 가리키는 새 fd를 만드는 호출입니다.
 - **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
 - **eventfd**: 값을 쓰면 읽기 이벤트가 생기는 Linux의 fd이며, 시험에서 Fence 대용으로 씁니다.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **QBUF**: V4L2에서 버퍼를 큐에 넣도록 요청하는 동작입니다. 호환 계층은 버퍼를 Request에 담아 바로 제출하거나 시작 전까지 보관합니다.
-- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
-- **Format**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다.
+- **EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 버퍼 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, 매핑이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
+- **포맷**: 장치끼리 영상을 주고받을 때 맞춰야 하는 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 포맷이 맞아야 영상을 흘려보낼 수 있습니다.
 - **REQBUFS**: REQBUFS는 영상 버퍼를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
 - **ioctl**: ioctl은 프로그램이 장치에 설정이나 제어 요청을 보낼 때 쓰는 호출입니다.
 - **DQBUF**: DQBUF는 처리가 끝난 영상 버퍼의 정보를 앱이 돌려받는 호출입니다.
-- **STREAMON**: V4L2에서 영상 Stream의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
-- **STREAMOFF**: STREAMOFF는 영상 Streaming을 멈춰 달라고 요청하는 호출입니다.
+- **STREAMON**: V4L2에서 영상 스트림의 시작을 요청하는 동작이며, 호환 계층은 Camera를 시작한 뒤 대기 중인 Request를 제출합니다.
+- **STREAMOFF**: STREAMOFF는 영상 스트리밍을 멈춰 달라고 요청하는 호출입니다.
 - **QUERYBUF**: QUERYBUF는 버퍼의 길이, 위치 값, 상태를 확인하는 호출입니다.
-- **S_FMT**: V4L2에서 영상 Format의 설정을 요청하는 동작이며, 호환 계층은 Format을 확인한 뒤 Camera의 configure()로 적용합니다.
+- **S_FMT**: V4L2에서 영상 포맷의 설정을 요청하는 동작이며, 호환 계층은 포맷을 확인한 뒤 Camera의 configure()로 적용합니다.
 - **ENOMEM**: 필요한 메모리나 버퍼를 확보하지 못했음을 나타내는 오류 코드입니다.
 - **EAGAIN**: EAGAIN은 논블로킹으로 연 장치에서 DQBUF로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
+- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
 
 다른 용어는 [용어집](#doc-2)에서 찾을 수 있습니다.
 
@@ -7405,11 +7549,13 @@ For Developers
 
 ## 세 fd와 공유 Proxy
 
-처음 열 함수는 V4L2CompatManager::openat입니다. 이 함수는 실제 장치를 열어 카메라 Node인지 확인합니다. 일치하면 실제 fd를 닫고 eventfd의 번호를 V4L2CameraFile에 연결한 뒤 eventfd를 반환합니다.
+처음 열 함수는 V4L2CompatManager::openat입니다. 이 함수는 실제 장치를 열어 카메라 노드인지 확인합니다. 일치하면 실제 fd를 닫고 eventfd의 번호를 V4L2CameraFile에 연결한 뒤 eventfd를 반환합니다.
 
 V4L2CompatManager::dup은 같은 파일 객체를 새 번호에 한 번 더 연결합니다. 다시 open하면 새 파일 객체를 만듭니다.
 
-책임은 네 클래스에 나뉩니다. V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 우선순위와 nonBlocking처럼 열기마다 다른 값을 가집니다. V4L2CameraProxy, 줄여서 Proxy는 V4L2 상태와 버퍼를 다룰 권한인 owner\_를 관리합니다. V4L2Camera는 Camera와 Request 풀을 다룹니다.
+책임은 네 클래스에 나뉩니다.
+
+V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 우선순위와 nonBlocking처럼 열기마다 다른 값을 가집니다. V4L2CameraProxy, 줄여서 프록시는 V4L2 상태와 버퍼를 다룰 권한인 owner\_를 관리합니다. V4L2Camera는 Camera와 Request 풀을 다룹니다.
 
 V4L2Camera의 requestPool\_은 Request 객체를 소유합니다. 같은 클래스의 pendingRequests\_는 그중 제출을 기다리는 객체를 가리키는 포인터 목록이며 객체를 소유하지 않습니다. 파일마다 owner\_ 여부는 달라도 이 풀은 함께 씁니다.
 
@@ -7428,9 +7574,11 @@ flowchart TB
 
 ## 파일 소유권의 획득과 해제
 
-Proxy는 fd 번호가 아니라 파일 객체의 주소를 owner\_와 비교합니다. A가 소유자라면 A의 복제 fd도 통과합니다. B의 QBUF는 색인 검사를 통과한 뒤 EBUSY가 됩니다.
+프록시는 fd 번호가 아니라 파일 객체의 주소를 owner\_와 비교합니다. A가 소유자라면 A의 복제 fd도 통과합니다. B의 QBUF는 색인 검사를 통과한 뒤 EBUSY가 됩니다.
 
-acquire를 부르는 곳은 두 곳입니다. V4L2CameraProxy::vidioc_s_fmt은 우선순위를 확인한 뒤 Format을 검사하기 전에 부릅니다. 그래서 Format 설정이 실패해도 소유권이 남을 수 있습니다. V4L2CameraProxy::vidioc_reqbufs는 count가 0보다 클 때 할당과 배열 작성을 마친 뒤 부릅니다. release는 count 0의 REQBUFS와 파일 객체가 소멸할 때의 V4L2CameraProxy::close에서 호출됩니다.
+acquire를 부르는 곳은 두 곳입니다. V4L2CameraProxy::vidioc_s_fmt은 우선순위를 확인한 뒤 포맷을 검사하기 전에 부릅니다. 그래서 포맷 설정이 실패해도 소유권이 남을 수 있습니다. V4L2CameraProxy::vidioc_reqbufs는 count가 0보다 클 때 할당과 배열 작성을 마친 뒤 부릅니다.
+
+release는 count 0의 REQBUFS와 파일 객체가 소멸할 때의 V4L2CameraProxy::close에서 호출됩니다.
 
 주석과 코드도 구분해서 읽어야 합니다. 헤더 주석은 소유자가 없으면 누구나 ioctl을 부를 수 있다고 설명합니다. 하지만 QBUF, DQBUF, STREAMON은 호출 파일이 소유자여야 합니다. 반면 STREAMOFF는 소유자가 없으면 통과할 수 있고, QUERYBUF와 MMAP은 소유권을 검사하지 않습니다.
 
@@ -7438,15 +7586,19 @@ acquire를 부르는 곳은 두 곳입니다. V4L2CameraProxy::vidioc_s_fmt은 �
 
 | 값 | 관리하는 것 | 바뀌거나 끝나는 시점 |
 | --- | --- | --- |
-| shared_ptr | 파일 객체의 수명 | fd 항목과 Mapping 항목의 참조가 모두 사라질 때 소멸 |
+| shared_ptr | 파일 객체의 수명 | fd 항목과 매핑 항목의 참조가 모두 사라질 때 소멸 |
 | refcount\_ | 카메라를 연 파일 객체 수 | 파일 객체의 열기와 소멸 |
 | owner\_ | 버퍼를 다룰 파일 객체 | acquire와 release |
 
 ## 색인으로 연결한 풀의 생성
 
-V4L2CameraProxy::vidioc_reqbufs는 count가 0보다 큰 요청에서 기존 풀이 있으면 먼저 해제합니다. 이 경로는 실행 상태나 남은 Mapping을 검사하지 않습니다. 이어서 V4L2Camera::configure를 호출하고, 조정된 count를 bufferCount\_에 저장한 뒤 V4L2Camera::allocBuffers를 부릅니다.
+V4L2CameraProxy::vidioc_reqbufs는 count가 0보다 큰 요청에서 기존 풀이 있으면 먼저 해제합니다. 이 경로는 실행 상태나 남은 매핑을 검사하지 않습니다. 이어서 V4L2Camera::configure를 호출하고, 조정된 count를 bufferCount\_에 저장한 뒤 V4L2Camera::allocBuffers를 부릅니다.
 
-V4L2Camera::allocBuffers는 버퍼를 할당하고 Camera의 createRequest에 0부터 색인을 cookie로 넘깁니다. 만든 Request는 requestPool\_이 소유합니다. 이후 Proxy가 같은 개수의 v4l2_buffer 항목을 만듭니다. 색인 2라면 Request 풀의 세 번째 항목, 할당기의 세 번째 버퍼, V4L2 상태 배열의 세 번째 항목이 서로 대응합니다. 이 설계는 할당된 버퍼 수가 count와 맞는다고 가정합니다. 그 일치는 여기서 확인되지 않았습니다.
+V4L2Camera::allocBuffers는 버퍼를 할당하고 Camera의 createRequest에 0부터 색인을 cookie로 넘깁니다. 만든 Request는 requestPool\_이 소유합니다. 이후 프록시가 같은 개수의 v4l2_buffer 항목을 만듭니다.
+
+색인 2라면 Request 풀의 세 번째 항목, 할당기의 세 번째 버퍼, V4L2 상태 배열의 세 번째 항목이 서로 대응합니다.
+
+이 설계는 할당된 버퍼 수가 count와 맞는다고 가정합니다. 그 일치는 여기서 확인되지 않았습니다.
 
 Request 생성이 중간에 실패하면 요청 풀만 비우고 ENOMEM을 냅니다. 이미 할당한 버퍼는 해제하지 않습니다. 응답 count는 0이지만 bufferCount\_에는 이전에 저장한 개수가 남습니다. 뒤이은 QUERYBUF나 QBUF는 색인 검사를 통과해 빈 상태 배열의 범위 밖을 읽을 수 있습니다.
 
@@ -7458,9 +7610,11 @@ Request 생성이 중간에 실패하면 요청 풀만 비우고 ENOMEM을 냅�
 
 ## 접수와 완료의 연결
 
-STREAMON 전의 QBUF는 V4L2Camera::qbuf에서 Request에 버퍼를 붙여 pendingRequests\_에 보관합니다. 실행 중의 QBUF는 바로 제출합니다. 완료 콜백인 V4L2Camera::requestComplete는 cookie의 색인과 결과를 저장한 뒤 대기 중인 앱에 알립니다.
+STREAMON 전의 QBUF는 V4L2Camera::qbuf에서 Request에 버퍼를 붙여 pendingRequests\_에 보관합니다. 실행 중의 QBUF는 바로 제출합니다.
 
-블로킹 DQBUF는 기다리기 전에 proxyMutex\_를 풉니다. 잠금을 쥔 채 기다리면 같은 Proxy의 STREAMOFF 같은 호출이 들어올 수 없기 때문입니다. 깨어난 뒤에는 실행 상태를 다시 확인합니다. 논블로킹 파일은 완료가 없으면 EAGAIN을 받습니다.
+완료 콜백인 V4L2Camera::requestComplete는 cookie의 색인과 결과를 저장한 뒤 대기 중인 앱에 알립니다.
+
+블로킹 DQBUF는 기다리기 전에 proxyMutex\_를 풉니다. 잠금을 쥔 채 기다리면 같은 프록시의 STREAMOFF 같은 호출이 들어올 수 없기 때문입니다. 깨어난 뒤에는 실행 상태를 다시 확인합니다. 논블로킹 파일은 완료가 없으면 EAGAIN을 받습니다.
 
 DQBUF는 완료된 색인을 직접 고르지 않고 currentBuf\_를 순서대로 돌립니다. 색인 0부터 접수하고 같은 순서로 완료한다는 가정에 기대는 구조입니다. 순서가 어긋나면 반환 색인과 실제 완료가 다를 수 있습니다.
 
@@ -7479,11 +7633,17 @@ flowchart TB
 
 ## 부분 제출 실패와 정지
 
-대기 Request 두 개 중 두 번째 제출만 실패한다고 가정하겠습니다. V4L2Camera::streamOn은 모든 제출이 성공한 뒤에야 pendingRequests\_를 비웁니다. 중간에 반환하므로 이미 제출한 첫 Request도 목록에 남습니다. Camera는 시작되었고 isRunning\_은 참입니다. 그래서 STREAMON을 다시 불러 0을 받아도 남은 Request가 제출되거나 복구된 것은 아닙니다.
+대기 Request 두 개 중 두 번째 제출만 실패한다고 가정하겠습니다. V4L2Camera::streamOn은 모든 제출이 성공한 뒤에야 pendingRequests\_를 비웁니다. 중간에 반환하므로 이미 제출한 첫 Request도 목록에 남습니다. Camera는 시작되었고 isRunning\_은 참입니다.
 
-Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 STREAMOFF는 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 QBUF가 ENOMEM으로 실패할 수 있습니다. 실행 중이 아닐 때의 STREAMOFF는 풀 전체에 reuse를 호출하지만 pendingRequests\_는 비우지 않습니다. STREAMON 전에 QBUF, STREAMOFF, QBUF를 차례로 부르거나 start 실패 뒤에 정지하고 다시 접수하면 같은 Request가 목록에 중복됩니다. count 0의 REQBUFS는 이 목록을 비웁니다.
+그래서 STREAMON을 다시 불러 0을 받아도 남은 Request가 제출되거나 복구된 것은 아닙니다.
 
-stop이 실패하면 isRunning\_은 참으로 남고 대기자를 깨우는 단계에 가지 못합니다. 그래도 대기 목록과 Proxy의 버퍼 플래그는 이미 지워집니다. STREAMOFF가 성공해도 완료 목록 completedBuffers\_, 대기 여부를 정하는 bufferAvailableCount\_, eventfd 값은 비우지 않습니다. 완료 목록과 bufferAvailableCount\_는 count 0의 REQBUFS 뒤에도 남습니다. 재시작이나 재할당 뒤 이전 완료가 새 상태 배열에 반영될 수 있고, 새 count가 더 작으면 범위 밖 접근이 생길 수 있습니다.
+Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 STREAMOFF는 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 QBUF가 ENOMEM으로 실패할 수 있습니다.
+
+실행 중이 아닐 때의 STREAMOFF는 풀 전체에 reuse를 호출하지만 pendingRequests\_는 비우지 않습니다. STREAMON 전에 QBUF, STREAMOFF, QBUF를 차례로 부르거나 start 실패 뒤에 정지하고 다시 접수하면 같은 Request가 목록에 중복됩니다. count 0의 REQBUFS는 이 목록을 비웁니다.
+
+stop이 실패하면 isRunning\_은 참으로 남고 대기자를 깨우는 단계에 가지 못합니다. 그래도 대기 목록과 프록시의 버퍼 플래그는 이미 지워집니다.
+
+STREAMOFF가 성공해도 완료 목록 completedBuffers\_, 대기 여부를 정하는 bufferAvailableCount\_, eventfd 값은 비우지 않습니다. 완료 목록과 bufferAvailableCount\_는 count 0의 REQBUFS 뒤에도 남습니다. 재시작이나 재할당 뒤 이전 완료가 새 상태 배열에 반영될 수 있고, 새 count가 더 작으면 범위 밖 접근이 생길 수 있습니다.
 
 ### 두 번째 접수 실패의 잔존 상태
 
@@ -7502,18 +7662,26 @@ flowchart TB
 
 ## 두 해제 경로와 변경 점검
 
-count 0의 REQBUFS는 Mapping이 남았거나 실행 중이면 EBUSY입니다. 통과하면 대기 목록, 요청 풀, 버퍼를 정리하고 Proxy의 개수와 배열을 비운 뒤 소유권을 놓습니다.
+count 0의 REQBUFS는 매핑이 남았거나 실행 중이면 EBUSY입니다. 통과하면 대기 목록, 요청 풀, 버퍼를 정리하고 프록시의 개수와 배열을 비운 뒤 소유권을 놓습니다.
 
-close는 다릅니다. dup이나 Mapping의 참조가 남으면 파일 객체가 아직 소멸하지 않습니다. 소유 파일이 소멸해도 다른 파일이 있으면 풀과 Stream은 유지됩니다. 마지막 파일 정리에서는 stop을 부르지 않고 요청 풀과 할당기를 지운 뒤 Camera를 release합니다. 대기 목록, isRunning\_, 완료 기록, Proxy의 개수와 배열은 남습니다. 실행 중에 닫았다가 다시 열면 STREAMON이 시작 없이 0을 반환하고 count 0의 REQBUFS가 EBUSY가 될 수 있습니다. 실행 중의 release가 성공한다고 가정할 수도 없습니다. 대기 항목이 해제된 Request를 가리킬 수 있으므로 정상 종료를 close에만 맡기면 안 됩니다.
+close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 아직 소멸하지 않습니다. 소유 파일이 소멸해도 다른 파일이 있으면 풀과 스트림은 유지됩니다.
 
-처음 열기의 획득 실패도 살펴야 합니다. 파일 Constructor가 Proxy open의 반환값을 버려 앱의 open은 성공할 수 있습니다. 이 파일을 닫으면 부호 없는 정수인 refcount\_가 0에서 줄어 최댓값이 되고, 바로 다음 open은 카메라 획득을 건너뜁니다. 이 닫기와 다시 열기의 오류 경로는 실기기 대신 시험 대역에 실패를 주입해 확인해 주세요. 관리자 map의 동시 접근과 isRunning\_의 잠금 없는 읽기에 대한 안전성도 보장된 것으로 보지 않습니다.
+마지막 파일 정리에서는 stop을 부르지 않고 요청 풀과 할당기를 지운 뒤 Camera를 release합니다. 대기 목록, isRunning\_, 완료 기록, 프록시의 개수와 배열은 남습니다.
+
+실행 중에 닫았다가 다시 열면 STREAMON이 시작 없이 0을 반환하고 count 0의 REQBUFS가 EBUSY가 될 수 있습니다. 실행 중의 release가 성공한다고 가정할 수도 없습니다. 대기 항목이 해제된 Request를 가리킬 수 있으므로 정상 종료를 close에만 맡기면 안 됩니다.
+
+처음 열기의 획득 실패도 살펴야 합니다. 파일 생성자가 프록시 open의 반환값을 버려 앱의 open은 성공할 수 있습니다. 이 파일을 닫으면 부호 없는 정수인 refcount\_가 0에서 줄어 최댓값이 되고, 바로 다음 open은 카메라 획득을 건너뜁니다.
+
+이 닫기와 다시 열기의 오류 경로는 실기기 대신 시험 대역에 실패를 주입해 확인해 주세요.
+
+관리자 map의 동시 접근과 isRunning\_의 잠금 없는 읽기에 대한 안전성도 보장된 것으로 보지 않습니다.
 
 | 변경 지점 | 함께 추적할 부분 | 회귀 시험 |
 | --- | --- | --- |
-| 파일 열기 | Proxy open의 반환값, fd 항목, refcount\_ | 시험 대역에서 획득 실패 뒤 닫기와 다시 열기 |
+| 파일 열기 | 프록시 open의 반환값, fd 항목, refcount\_ | 시험 대역에서 획득 실패 뒤 닫기와 다시 열기 |
 | 풀 생성 | 할당기, 요청 풀, bufferCount\_, 상태 배열 | createRequest 중간 실패 |
 | 제출 시작 | isRunning\_, 대기 목록, 붙은 버퍼 | 두 번째 queueRequest 실패 뒤 재시작 |
 | 정지 | 두 STREAMOFF 분기, 대기 목록, 완료 목록, bufferAvailableCount\_, eventfd | stop 실패, STREAMON 전 정지 뒤 재접수, 회수하지 않은 완료가 있는 정지와 재할당 뒤 시작 |
-| 해제 | Mapping 참조, 대기 목록, isRunning\_, Proxy 상태 | dup과 Mapping이 남은 close, 실행 중 마지막 close 뒤 다시 열기 |
+| 해제 | 매핑 참조, 대기 목록, isRunning\_, 프록시 상태 | dup과 매핑이 남은 close, 실행 중 마지막 close 뒤 다시 열기 |
 
 [가져오기 실패와 memoryType\_](#d17-dev-import-failure) · [Buffer 완료와 순서대로 발신되는 Request 완료](#d19-order) · [장치 Request와 대기 Request의 취소 책임](#d20-stop) · [호환 계층의 상태와 오류 변환](#d21-error-conversion) · [V4L2 Application 연결](#doc-10)
