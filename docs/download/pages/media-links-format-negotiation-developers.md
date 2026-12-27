@@ -15,7 +15,7 @@
 - **EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - **ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing Interface입니다.
 - **Formatter**: Sensor에서 영상 입력 장치로 가는 경로 중간에서 Pixel 데이터의 Format을 맞추는 장치입니다. 제품 구성에 따라 없을 수 있습니다.
-- **Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 소스 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
+- **Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **match**: Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계입니다.
 - **Crossbar**: 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다.
@@ -54,7 +54,7 @@ Pad는 장치에서 데이터가 드나드는 연결 지점입니다. 데이터�
 
 Format은 장치끼리 주고받는 영상의 크기와 데이터 표현 방식입니다. 이어진 두 Pad의 Format이 맞아야 영상을 흘려보낼 수 있습니다. 카메라가 영상을 내보내는 출력 하나는 Stream이라고 합니다.
 
-이 과정은 Pipeline handler(이하 Handler)가 실행합니다. Handler는 장치 종류마다 다른 처리를 맡는 담당자이며, 이 장에는 `imx8-isi`, `rkisp1`, `simple`이 나옵니다.
+이 과정은 Pipeline Handler(이하 Handler)가 실행합니다. Handler는 장치 종류마다 다른 처리를 맡는 담당자이며, 이 장에는 `imx8-isi`, `rkisp1`, `simple`이 나옵니다.
 
 `imx8-isi`에서는 다음 순서로 동작합니다.
 
@@ -161,7 +161,7 @@ flowchart TB
 - 경로를 찾지 못하면 `MediaPipeline::init`은 `-ENOLINK` 오류를 반환합니다. `match`는 그 Sensor를 건너뜁니다. 그 카메라는 등록되지 않으므로 획득과 구성도 이어지지 않습니다.
 - Route 적용에 실패하면 `acquireDevice`가 `false`를 반환합니다. 획득이 실패하므로 `configure`로 진행하지 못합니다.
 - 이미 획득 중인 카메라가 있으면 Route를 다시 적용하지 않고 `true`를 반환합니다.
-- 같은 장치가 서로 다른 Sink Pad를 통해 탐색 대기열에 두 번 들어가면, 실제 Route로 이어지지 않는 조합이 기록될 가능성이 있습니다.
+- 같은 장치가 서로 다른 Sink Pad를 통해 탐색 Queue에 두 번 들어가면, 실제 Route로 이어지지 않는 조합이 기록될 가능성이 있습니다.
 - `simple`의 `routedSourcePads`는 공통 구현과 다르게 동작합니다. 잘못된 Source Pad를 만나면 경고만 남기고 빈 Pointer를 목록에 추가합니다.
 
 ## Media Link 활성화와 부분 실패 상태
@@ -207,7 +207,7 @@ flowchart TB
 2. `media-ctl -p`처럼 장치들의 연결 관계를 Kernel에서 새로 읽는 도구로 현재 상태를 조회합니다.
 3. Sensor 쪽 Media Link부터 경로 순서대로 `ENABLED` 여부를 확인합니다. 꺼졌어야 할 다른 Media Link도 함께 확인합니다.
 
-### rkisp1과 simple의 Media Link 전환 순서
+### RkISP1과 simple의 Media Link 전환 순서
 
 **`rkisp1`**의 `configure`는 이 Handler가 따로 가진 `initLinks`를 호출합니다. 처리 순서는 다음과 같습니다.
 
@@ -215,7 +215,7 @@ flowchart TB
 2. Sensor 경로를 켭니다.
 3. 설정에 포함된 출력에 해당하는 path만 활성화합니다.
 
-여기서 path는 영상을 처리하는 장치인 ISP의 출력 경로이며, main path와 self path가 있습니다. self path는 장치에 있을 때만 대상이 됩니다.
+여기서 path는 영상을 처리하는 장치인 ISP의 출력 경로이며, Main Path와 Self Path가 있습니다. Self Path는 장치에 있을 때만 대상이 됩니다.
 
 뒤에서 실패해도 이전 Media Link 구성은 복원되지 않습니다. 끄는 도중에 실패하면 일부만 꺼진 상태가 남습니다. 알 수 없는 Stream이 있으면 Media Link를 바꾼 뒤에 `-EINVAL` 오류를 반환합니다. 이 오류는 전달한 값이나 요청이 올바르지 않음을 알립니다.
 
@@ -283,7 +283,7 @@ flowchart TB
 
 `imx8-isi`는 공통 전파가 끝나면 카메라에 속한 모든 ISI Sink Pad에 Format을 설정합니다. 코드의 주석에 따르면 `crossbar` 출력 Media Link는 바꿀 수 없습니다. 그래서 사용하지 않는 출력의 ISI 처리 경로(Pipe)까지 연결에 포함됩니다. 모두 설정하는 이유는 영상 전송을 시작할 때 Media Link 검증이 실패하는 것을 피하기 위해서입니다.
 
-이때 모든 Pipe에 같은 `format` Variable을 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 Capture를 수행하는 쪽의 설정에도 값 비교가 보이지 않습니다.
+이때 모든 Pipe에 같은 `format` Variable을 차례로 사용합니다. 조정 결과를 비교하지 않으므로, 앞 Pipe에서 바뀐 값이 다음 Pipe의 요청값이 됩니다. 이어지는 ISI Source Pad 설정과 영상을 Capture하는 쪽의 설정에도 값 비교가 보이지 않습니다.
 
 ### simple의 Format 비교와 Video Node 예외
 
@@ -333,7 +333,7 @@ flowchart TB
 
 `setupFormats`는 Sensor를 먼저 설정합니다. 따라서 `ActiveFormat` 전파 중에 실패하면 Sensor 설정과 앞 구간의 Format이 남을 수 있습니다. 코드와 크기 비교에서 실패했다면 조정된 Sink Format도 남습니다. 이 코드에는 복구 처리가 보이지 않습니다.
 
-### rkisp1에 남는 RAW·Dewarper 선택값
+### RkISP1에 남는 RAW·Dewarper 선택값
 
 `rkisp1`도 같은 공통 전파를 사용합니다. 이 Handler는 Media Link를 설정한 뒤에 `isRaw_` 값을 갱신합니다. 이 값은 요청한 출력이 가공 전 Sensor 데이터인 RAW인지를 나타냅니다.
 

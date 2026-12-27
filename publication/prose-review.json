@@ -1,0 +1,23 @@
+{
+  "source_commit": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
+  "base": "a4d52ba886db0b80e74bfc7838bbc1978553df27",
+  "build_id": "63ec3489060bdd04cdb4005dd1ebf4fb7b5fb41d1cdd3750fd4b643b512ccd4c",
+  "inputs": {
+    "parent": "776c15457a566560f91a0fe0406333319a55a5b83f60efadf1793dddd3230fdc",
+    "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
+    "project": "68fde26173e650e4c17ae2f4ed27bfe23b88f1d73e284eebe05c0c35c0bb9ce0"
+  },
+  "terms": 263,
+  "human_review": "pending",
+  "generator_revision": "a5ab39f98972e333908f170faabc02d0d12df3b3",
+  "command": "python -m sdd.term_edition BASE/docs OUTPUT examples/libcamera/sdd.yaml",
+  "korean_pages": 24,
+  "figures": 113,
+  "updated_figures": 34,
+  "review": {
+    "runner": "codex",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "scope": "Korean reader prose and diagram labels. Technical spelling, phrasing, contextual noun and particle checks. No private HAL inputs."
+  }
+}

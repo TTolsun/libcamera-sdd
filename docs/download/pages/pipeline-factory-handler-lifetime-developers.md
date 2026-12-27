@@ -53,7 +53,7 @@ addCamera()가 새 ID를 저장하면 Camera가 Handler를 붙잡지만, 중복 
 
 ### 관리자·열거기·Handler의 역할 관계
 
-libcamera는 카메라를 다루는 Library입니다. 그 안에서 장치를 찾고 카메라 목록을 관리하는 Object가 `CameraManager`며, 아래에서는 관리자라고 부릅니다. 관리자는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
+libcamera는 카메라를 다루는 Library입니다. 그 안에서 장치를 찾고 카메라 목록을 관리하는 Object가 `CameraManager`이며, 아래에서는 관리자라고 부릅니다. 관리자는 전용 Thread에서 일합니다. Thread는 실행 중인 프로그램 안에서 작업을 순서대로 실행하는 흐름입니다.
 
 관리자는 열거기를 사용합니다. 열거기는 시스템의 장치를 조사하여 목록으로 가지고 있는 Object입니다.
 
@@ -61,9 +61,9 @@ libcamera는 카메라를 다루는 Library입니다. 그 안에서 장치를 �
 
 Media Device는 entity라고 부르는 구성 요소들로 이루어집니다. entity 가운데에는 Device Node가 있는 것이 있습니다. Device Node는 entity를 열어 사용할 수 있게 운영체제가 제공하는 접근 지점입니다.
 
-장치 종류마다 다른 처리를 맡는 Object는 Pipeline Handler며, 아래에서는 Handler라고 부릅니다. Handler를 새로 만드는 Object는 Factory입니다.
+장치 종류마다 다른 처리를 맡는 Object는 Pipeline Handler이며, 아래에서는 Handler라고 부릅니다. Handler를 새로 만드는 Object는 Factory입니다.
 
-Handler는 맡을 장치를 찾으면 `Camera` Object를 만듭니다. 응용 프로그램은 이 Object로 카메라를 사용합니다.
+Handler는 맡을 장치를 찾으면 `Camera` Object를 만듭니다. Application은 이 Object로 카메라를 사용합니다.
 
 ### 등록·사용·반환의 정상 흐름
 
@@ -72,7 +72,7 @@ Handler는 맡을 장치를 찾으면 `Camera` Object를 만듭니다. 응용 �
 3. 관리자가 Factory를 골라 Handler를 만듭니다.
 4. Handler가 장치를 찾아 점유합니다. 점유는 그 장치를 쓰고 있다는 표시를 남기는 일입니다.
 5. Handler가 카메라를 관리자에 등록합니다.
-6. 응용 프로그램이 카메라를 획득하여 사용하고 해제합니다. 획득은 사용권을 얻는 일입니다.
+6. Application이 카메라를 획득하여 사용하고 해제합니다. 획득은 사용권을 얻는 일입니다.
 7. 카메라와 Handler가 삭제되면서 장치의 점유가 풀립니다.
 
 ## Factory 등록
@@ -270,7 +270,7 @@ Regular Expression 검사는 정확한 이름 검사와 규칙이 다릅니다. 
 
 잠금은 카메라를 사용하는 동안 다른 libcamera Process의 사용을 막으려는 것입니다. 같은 방식을 따르는 참여자 사이에서 유효합니다.
 
-응용 프로그램이 `Camera::acquire()`를 호출하면 이 Function은 `PipelineHandler::acquire()`를 호출합니다. Handler는 자신을 사용 중인 횟수를 `useCount_`에 기록합니다. 잠금 다음에는 카메라별 준비를 하는 `acquireDevice()` Function을 호출합니다.
+Application이 `Camera::acquire()`를 호출하면 이 Function은 `PipelineHandler::acquire()`를 호출합니다. Handler는 자신을 사용 중인 횟수를 `useCount_`에 기록합니다. 잠금 다음에는 카메라별 준비를 하는 `acquireDevice()` Function을 호출합니다.
 
 ```
 useCount_가 0이면 Handler의 모든 장치 잠금
@@ -302,7 +302,7 @@ flowchart TB
 
 ### 마지막 사용 해제에 따른 잠금 해제
 
-응용 프로그램이 `Camera::release()`를 호출하면, 획득한 카메라에 한해 `PipelineHandler::release()`가 실행됩니다. `useCount_`가 1이던 마지막 해제에서만 잠금을 풉니다. 이때에도 점유는 유지합니다.
+Application이 `Camera::release()`를 호출하면, 획득한 카메라에 한해 `PipelineHandler::release()`가 실행됩니다. `useCount_`가 1이던 마지막 해제에서만 잠금을 풉니다. 이때에도 점유는 유지합니다.
 
 ### 잠금 확인과 실패 반환값의 한계
 
@@ -316,31 +316,31 @@ flowchart TB
 
 ## RkISP1의 매칭 성공 조건
 
-`PipelineHandlerRkISP1`은 rkisp1 장치를 맡는 Handler입니다. 이 Handler의 `match()`는 장치를 찾는 것만으로는 `true`를 반환하지 않으며, 카메라를 하나 이상 만들어야 합니다.
+`PipelineHandlerRkISP1`은 RkISP1 장치를 맡는 Handler입니다. 이 Handler의 `match()`는 장치를 찾는 것만으로는 `true`를 반환하지 않으며, 카메라를 하나 이상 만들어야 합니다.
 
 아래 내용에 필요한 용어는 다음과 같습니다.
 
 - ISP는 이미지 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 - stats는 ISP가 만든 영상 통계를 받는 Device Node입니다.
 - params는 ISP에 처리 설정값을 전달하는 Device Node입니다.
-- main path와 self path는 rkisp1 ISP의 두 출력 경로입니다.
+- Main Path와 Self Path는 RkISP1 ISP의 두 출력 경로입니다.
 - Sensor는 빛을 받아 영상 데이터를 내보내는 부품입니다.
 
 순서 2의 Hardware Revision은 Hardware의 버전을 나타내는 값입니다.
 
 | 순서 | 조건 | 결과 |
 | --- | --- | --- |
-| 1 | 필수 entity를 갖춘 rkisp1 장치를 점유하지 못합니다. | `false` |
+| 1 | 필수 entity를 갖춘 RkISP1 장치를 점유하지 못합니다. | `false` |
 | 2 | Hardware Revision이 없습니다. | 오류 로그 후 `false` |
-| 3 | ISP, stats, params Node 열기 또는 main path 초기화에 실패합니다. | `false` |
-| 4 | self path가 있는데 초기화에 실패합니다. | `false` |
+| 3 | ISP, stats, params Node 열기 또는 Main Path 초기화에 실패합니다. | `false` |
+| 4 | Self Path가 있는데 초기화에 실패합니다. | `false` |
 | 5 | Sensor entity마다 `createCamera()`를 호출합니다. | 하나라도 0이면 `true` |
 
 표의 마지막 Function `createCamera()`는 Sensor 하나에 대한 카메라를 만듭니다. 끝까지 성공하면 Sensor의 ID를 가진 `Camera`를 만듭니다. ID는 대상을 구별하는 이름이나 번호입니다. 그다음에 카메라를 등록하는 `registerCamera()` Function을 호출하고 0을 반환합니다.
 
 ### 공통 초기화와 Sensor별 생성 결과
 
-공통 초기화에는 리비전 확인, Node 열기, 경로 초기화가 포함됩니다.
+공통 초기화에는 Hardware Revision 확인, Node 열기, 경로 초기화가 포함됩니다.
 
 ```mermaid
 flowchart TB
@@ -357,7 +357,7 @@ flowchart TB
   v3 -->|"성공 없음"| v5
 ```
 
-self path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 바로잡는 Hardware인 DW100도 필수 조건이 아닙니다.
+Self Path가 **없는 것**은 실패가 아닙니다. 영상의 휘어짐을 바로잡는 Hardware인 DW100도 필수 조건이 아닙니다.
 
 `createCamera()`는 다음 중 하나가 실패하면 0이 아닌 값을 반환합니다.
 
@@ -376,12 +376,12 @@ Sensor 두 개 중 하나만 성공해도 `true`입니다. Sensor entity가 없�
 카메라 등록은 Handler가 만든 카메라를 Handler와 관리자의 목록에 올리는 일입니다. Handler의 `registerCamera()` Function은 다음 순서로 동작합니다.
 
 1. Handler의 목록에 카메라의 Weak Reference를 추가합니다. Weak Reference는 대상을 가리키지만 대상의 수명은 연장하지 않는 참조입니다.
-2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node며, 여기에서는 영상을 받아 내는 것을 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
+2. Handler가 점유한 장치가 있으면 Video Node의 장치 번호를 모읍니다. Video Node는 프로그램이 영상 데이터를 주고받을 때 여는 Device Node이며, 여기에서는 영상을 받아 내는 것을 모읍니다. 모은 번호는 카메라의 `SystemDevices` 속성에 넣습니다.
 3. 관리자에 카메라를 추가하는 `addCamera()` Function을 호출합니다.
 
 점유한 장치가 없는 가상 Handler는 2번 단계를 건너뜁니다.
 
-`addCamera()`는 관리자 Thread에서 목록을 보호하는 Mutex를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 Mutex를 풀고 `cameraAdded` 신호를 냅니다.
+`addCamera()`는 관리자 Thread에서 목록을 보호하는 Mutex를 잡고 카메라 ID를 비교합니다. 새 ID면 카메라를 목록에 저장합니다. 그 뒤에 Mutex를 풀고 `cameraAdded` Signal을 냅니다.
 
 ### ID 판정과 결과 없는 반환
 
@@ -426,7 +426,7 @@ Object 수명은 Handler를 누가 살려 두는지에 따라 정해집니다. �
 | --- | --- | --- |
 | `pipelineFactoryMatch()`의 지역 Variable | Handler | 강한 참조, 반복 한 회 동안 |
 | `CameraManager::Private` | `Camera` | 강한 참조 |
-| 응용 프로그램 | `Camera` | 보관한 Shared Pointer는 강한 참조 |
+| Application | `Camera` | 보관한 Shared Pointer는 강한 참조 |
 | `Camera::Private` | Handler | 강한 참조 |
 | Handler | `Camera` | Weak Reference |
 | Handler | 점유한 `MediaDevice` | 강한 참조 |

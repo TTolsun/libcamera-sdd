@@ -10,7 +10,7 @@
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
 - **CameraManager**: CameraManager는 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 Thread에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
-- **Android Framework**: Android에서 앱과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
+- **Android Framework**: Android에서 Application과 HAL 사이에 있는 시스템 코드입니다. HAL에 카메라 목록 조회와 열기를 요청하고, Callback으로 상태 변화를 전달받습니다.
 - **Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
 - **Pipeline Handler**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` Handler는 USB 비디오 Class 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
@@ -33,7 +33,7 @@ CameraHalManager::cameraRemoved는 Adapter 목록에 카메라가 없으면 바�
 
 **Callback 등록 전에 외장 카메라가 분리되면 어떻게 되나요?**
 
-[앱에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#d1-fig-dev-removal-branches)
+[Application에서 카메라까지의 연결 경로 · Android HAL](https://ttolsun.github.io/libcamera-sdd/index.html#fig-stack) · [등록 여부·분류·Callback에 따른 제거 결과](#d1-fig-dev-removal-branches)
 
 [연결부터 재연결까지의 제품 시험 기록과 출시 전 확인 조건](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html#vendor-first-checks)
 
@@ -47,13 +47,13 @@ libcamera에서 카메라 목록을 관리하는 Object는 `CameraManager`입니
 
 Adapter 전체의 카메라 목록은 `CameraHalManager`가 관리합니다. Adapter는 `Camera` 하나를 `CameraDevice` Object로 감싸서 보관합니다.
 
-`CameraManager`는 카메라가 추가되거나 제거되면 신호를 보냅니다. 신호는 미리 연결해 둔 Function을 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 Function을 이 신호에 연결합니다.
+`CameraManager`는 카메라가 추가되거나 제거되면 Signal을 보냅니다. Signal은 미리 연결해 둔 Function을 호출하는 알림 수단입니다. `CameraHalManager`는 시작할 때 자기 Function을 이 Signal에 연결합니다.
 
 Android Framework는 Adapter에 Callback을 등록합니다. Callback은 상태 변화가 생겼을 때 호출해 달라고 미리 등록해 두는 Function입니다.
 
 Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `PRESENT`는 카메라가 존재한다는 상태 값이고, `NOT_PRESENT`는 카메라가 없어졌다는 상태 값입니다. 알릴 때는 카메라를 구별하는 번호인 정수 ID로 카메라를 가리킵니다.
 
-추가와 제거의 신호는 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android Adapter에 속합니다.
+추가와 제거의 Signal은 libcamera의 공통 API에 속합니다. API는 다른 코드가 기능을 사용하는 접점입니다. 반면 `PRESENT`, `NOT_PRESENT`, 정수 ID는 libcamera의 Android Adapter에 속합니다.
 
 대표 흐름은 다음과 같습니다. 여기에서 외장 카메라는 기기 바깥에 연결하는 카메라입니다.
 
@@ -67,7 +67,7 @@ Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `P
 
 | Class | 먼저 읽을 Function | 역할 |
 | --- | --- | --- |
-| `CameraManager::Private` | `addCamera`, `removeCamera` | 목록을 바꾼 뒤 `cameraAdded`, `cameraRemoved` 신호를 보냅니다. |
+| `CameraManager::Private` | `addCamera`, `removeCamera` | 목록을 바꾼 뒤 `cameraAdded`, `cameraRemoved` Signal을 보냅니다. |
 | `CameraHalManager` | `cameraAdded`, `cameraRemoved`, `setCallbacks`, `open` | ID를 정하고 Android에 상태를 알립니다. |
 | `CameraDevice` | `initialize`, `open`, `close` | 열기 전에 조회하는 정보를 준비하고 실제 열기를 처리합니다. |
 | `Camera` | `acquire`, `release`, `disconnect` | 사용권과 분리 상태를 관리합니다. |
@@ -78,7 +78,7 @@ Adapter는 이 Callback으로 `PRESENT` 또는 `NOT_PRESENT`를 알립니다. `P
 카메라가 추가되면 Adapter는 카메라를 준비해 목록에 넣고 `PRESENT`를 보냅니다. 알림을 보내려면 초기화와 목록 등록에 성공해야 하고, 저장해 둔 Callback `callbacks_`가 있어야 합니다.
 
 1. 먼저 `CameraManager` 쪽의 `addCamera` Function이 카메라의 ID 문자열이 중복인지 검사하고 목록에 넣습니다. ID 문자열은 libcamera가 카메라를 구별하는 이름입니다.
-2. 이 Function은 목록의 잠금을 푼 뒤 `cameraAdded` 신호를 보냅니다.
+2. 이 Function은 목록의 잠금을 푼 뒤 `cameraAdded` Signal을 보냅니다.
 3. `CameraHalManager`가 내장인지 외장인지 분류하고 `CameraDevice`를 만듭니다.
 4. 이어서 이 Object의 `initialize` Function을 호출해 카메라 정보를 준비합니다.
 5. 성공하면 Adapter의 목록 `cameras_`에 넣고, Callback이 있으면 `PRESENT`를 보냅니다.
@@ -215,7 +215,7 @@ flowchart TB
 
 등록할 때의 임시 획득은 `initialize`에서 이어지는 기능 정보 초기화 단계에서 일어납니다. 이 단계는 Stream(영상 출력) 구성과 정적 Metadata를 만든 뒤 사용권을 반환합니다. 정적 Metadata는 카메라를 열기 전에 조회되는 정보입니다. 이 정보를 만들려면 장치에 잠시 접근해야 하므로 임시 획득을 합니다.
 
-실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
+실제 열기는 `CameraDevice::open`에서 합니다. 이 Function은 사용권을 얻은 뒤 장치 Struct를 채우고, `close`할 때까지 사용권을 유지합니다. 장치 Struct는 Framework에 넘기는 Object이며, 그 안의 `priv` Pointer는 해당 `CameraDevice`를 가리킵니다.
 
 ```
 등록: 임시 획득, 정보 생성, 사용권 반환
@@ -294,8 +294,8 @@ flowchart TB
 
 카메라가 분리되면 libcamera와 Adapter가 각자의 목록에서 카메라를 지웁니다. 그런데 Callback이 없는 상태에서 Adapter 목록의 외장 카메라를 제거하면 null Pointer를 역참조합니다. 알림이 단순히 누락되는 데 그치지 않고 잘못된 Memory 접근이 됩니다.
 
-1. `Camera::disconnect`가 실행 중 상태를 `Configured`(설정된 상태)로 바꾸고 분리 표시를 한 뒤 `disconnected` 신호를 보냅니다.
-2. `removeCamera` Function이 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` 신호를 보냅니다.
+1. `Camera::disconnect`가 실행 중 상태를 `Configured`(설정된 상태)로 바꾸고 분리 표시를 한 뒤 `disconnected` Signal을 보냅니다.
+2. `removeCamera` Function이 `CameraManager`의 목록에서 카메라를 지우고 `cameraRemoved` Signal을 보냅니다.
 3. Adapter가 자기 목록에서 카메라를 찾고, 없으면 바로 반환합니다.
 4. ID가 1000 이상이면 Callback이 null인지 검사하지 않고 `NOT_PRESENT`를 알립니다.
 5. Adapter가 `CameraDevice`를 삭제합니다.
@@ -334,7 +334,7 @@ flowchart TB
 - 카메라가 열려 있거나 실행 중인지 검사하지 않고 삭제합니다. Framework에 넘긴 장치 Struct와 그 `priv` Pointer가 삭제된 Object를 가리킬 위험이 있습니다.
 - Adapter의 `open`이 잠금을 푼 뒤, 진입점이 반환받은 Object를 사용하기 전에도 제거가 끼어들 수 있습니다.
 - 분리된 `Camera`에 새로 `acquire`를 호출하면 `-ENODEV`입니다. 반면 `release`는 분리 상태에서도 허용합니다. 따라서 분리 후에는 모든 호출이 실패한다고 일반화할 수 없습니다.
-- 대기 중인 요청(영상 촬영 작업)의 처리는 남은 과제로 표시되어 있습니다.
+- 대기 중인 Request(영상 촬영 작업)의 처리는 남은 과제로 표시되어 있습니다.
 
 ## Adapter 잠금의 Deadlock과 Callback Reentrancy 위험
 

@@ -1,8 +1,8 @@
 # 설정 전환 실패 뒤의 복구 시험 기준
 
-설정 B로 전환하지 못했더라도 미리보기 A의 장치 설정과 요청이 그대로 유효하다고 볼 수는 없습니다. 제품은 새 configure()가 0을 반환하고 새 Stream, Buffer, Request를 준비하기 전까지 촬영 재개를 보류하는 기준을 두는 것이 안전합니다.
+설정 B로 전환하지 못했더라도 미리보기 A의 장치 설정과 Request가 그대로 유효하다고 볼 수는 없습니다. 제품은 새 configure()가 0을 반환하고 새 Stream, Buffer, Request를 준비하기 전까지 촬영 재개를 보류하는 기준을 두는 것이 안전합니다.
 
-**미리보기 A를 중지하고 B로 전환하다 실패한 제품은 언제 다시 요청을 제출해도 될까요?**
+**미리보기 A를 중지하고 B로 전환하다 실패한 제품은 언제 다시 Request를 제출해도 될까요?**
 
 [설정과 Request Object의 참조와 수명 · Camera](index.md#fig-objects) · [전환 실패 뒤의 제품 복구 분기](#fig-vendors-validity)
 {: .chapter-route}
@@ -13,13 +13,13 @@
 
 공개 계약에서 Stream의 유효 기간은 다음 configure() 또는 release() 호출까지이며, 성공한 호출로 한정하지 않습니다. 따라서 실패한 뒤에도 A의 Stream과 Request를 계속 사용할 수 있다고 약속해서는 안 됩니다. 여기서 Stream은 영상 출력 흐름을, Request는 Buffer와 설정을 묶어 촬영을 요청하는 Object를 뜻합니다.
 
-## 요청 재개를 허용하는 시점 {#validity}
+## Request 재개를 허용하는 시점 {#validity}
 
-제품의 재개 조건은 이전 요청이 거절되는지가 아니라 새 설정이 확정되었는지로 정하시기 바랍니다. 내부 검사를 통과할 수 있는 이전 Object가 있더라도 크기와 Format, 장치 상태까지 맞는다는 증거는 아닙니다.
+제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하시기 바랍니다. 내부 검사를 통과할 수 있는 이전 Object가 있더라도 크기와 Format, 장치 상태까지 맞는다는 증거는 아닙니다.
 
 ### 전환 실패 뒤의 제품 복구 분기 {#fig-vendors-validity}
 
-제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 Stream, Buffer, Request를 다시 준비한 뒤에 시작하기를 권합니다. 요청은 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 Format에 대조합니다. 이는 Library가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
+제품은 A 복귀와 B 재시도 가운데 복구할 설정을 먼저 정해야 합니다. Camera가 연결되어 있고 A의 중지가 끝났다는 전제에서, 어느 쪽이든 새 configure()가 0을 반환하고 그 결과로 Stream, Buffer, Request를 다시 준비한 뒤에 시작하기를 권합니다. Request는 start()도 0을 반환한 뒤에만 제출합니다. 결과 영상은 선택한 설정의 크기와 Format에 대조합니다. 이는 Library가 모두 강제하는 동작이 아니라 제품 정책 제안입니다.
 
 ~~~mermaid
 flowchart TB
@@ -41,7 +41,7 @@ configure()가 0을 반환한 것만으로는 합격을 정하지 않습니다. 
 | 관찰 조건 | 시험 판정 | 후속 조치 |
 | --- | --- | --- |
 | 새 설정 성공과 새 Request의 정상 완료 | 합격 후보 | 크기와 Format의 대조 |
-| 설정 재시도 실패 | 중단 | 요청 제출 보류와 원인 기록 |
+| 설정 재시도 실패 | 중단 | Request 제출 보류와 원인 기록 |
 | 새 configure() 성공 전의 시작 또는 제출 | 불합격 | 제품 상태 제어의 수정 |
 | Process 종료 | 중단 | 로그와 backtrace의 보존 |
 | 결과 크기나 Format의 불일치 | 불합격 | 장치 설정의 재조회 |
@@ -71,7 +71,7 @@ flowchart TB
 
 시험 한 번마다 제품이 정한 회차 번호를 붙여 전환 전 촬영과 복구 뒤 촬영을 구분합니다. Stream 주소가 같거나 다르다는 관측은 남길 수 있지만 주소만으로 설정의 동일성을 판정하지 않습니다.
 
-V4L2 호환 경로를 사용하면 앱이 받은 errno와 변환 전 로그를 함께 보관합니다. errno는 실패한 호출의 원인 분류를 전달하는 값이며, 설정 요청에서는 서로 다른 원인이 EINVAL로 합쳐질 수 있습니다.
+V4L2 호환 경로를 사용하면 Application이 받은 errno와 변환 전 로그를 함께 보관합니다. errno는 실패한 호출의 원인 분류를 전달하는 값이며, 설정 요청에서는 서로 다른 원인이 EINVAL로 합쳐질 수 있습니다.
 
 | 기록 대상 | 식별값 | 결과 |
 | --- | --- | --- |
@@ -86,6 +86,6 @@ V4L2 호환 경로를 사용하면 앱이 받은 errno와 변환 전 로그를 �
 
 고객사는 전환 실패 중에 보일 화면, 재시도 횟수, 촬영을 중단할 조건을 제품 계약으로 정하시기 바랍니다. release()와 재획득 또는 장치 재시작이 복구를 보장한다고 미리 가정하지 말고 대상 장치에서 확인해야 합니다.
 
-설정 재검증은 4장, 부분 적용 상태는 6장, 요청 제출은 9장, 중지와 재사용은 10장의 내용을 기준으로 함께 확인합니다.
+설정 재검증은 4장, 부분 적용 상태는 6장, Request 제출은 9장, 중지와 재사용은 10장의 내용을 기준으로 함께 확인합니다.
 
 [영상 조합의 설정 단계와 확인 순서](stream-candidates-pipeline-limits-vendors.md#vendor-basics) · [설정 실패 후 재시도 조건과 시험 범위](media-links-format-negotiation-vendors.md#vendor-retry-and-test-trust) · [용량과 통지 순서의 시험 판정](request-queue-completion-vendors.md#acceptance) · [늦은 후속 처리가 섞이는 반복 재시작](request-cancel-reuse-vendors.md#repeat-verdict) · [queueRequest의 선행 검사 순서](reconfigure-request-validation-developers.md#validity)

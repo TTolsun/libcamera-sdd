@@ -19,7 +19,7 @@ Sensor를 사용하려면 Hardware를 움직이는 Kernel Driver가 필요합니
 
 Driver가 준비되어도 두 가지를 따로 확인해야 합니다. 첫째는 helper라는 구성 요소이며, Sensor마다 다른 설정값을 해석합니다.
 
-둘째는 영상 처리를 조정하는 값을 담은 tuning 파일입니다. tuning 파일은 Platform별로 확인합니다. Platform은 칩과 보드, 그 위의 Driver를 묶어 가리키는 말입니다.
+둘째는 영상 처리를 조정하는 값을 담은 Tuning File입니다. Tuning File은 Platform별로 확인합니다. Platform은 칩과 보드, 그 위의 Driver를 묶어 가리키는 말입니다.
 
 마지막으로 Sensor Mode를 확인합니다. Sensor Mode는 Sensor가 어느 영역을 읽고 어떤 크기와 방식으로 영상을 내보낼지 정해지는 동작 조합입니다.
 
@@ -30,7 +30,7 @@ Sensor Mode에서 확인할 것은 필요한 Resolution과 Frame Rate가 나오�
 1. Sensor와 보드의 물리적 연결을 확인합니다.
 2. Kernel Driver가 제공하는 Control과 영역 정보를 확인합니다.
 3. Sensor별 helper를 확인합니다.
-4. 대상 Platform용 tuning 파일을 확인합니다.
+4. 대상 Platform용 Tuning File을 확인합니다.
 5. 필요한 Resolution과 Frame Rate를 확인합니다.
 
 ## 지원 Sensor 목록의 보장 범위 {#vendor-supported-sensor-list}
@@ -115,7 +115,7 @@ Driver 공급자에게 다음을 확인하시기 바랍니다.
 
 영상의 상하좌우 반전이 필요하면 확인할 것이 더 있습니다. 반전 Control에 값을 쓸 수 있어야 합니다.
 
-RAW Sensor에서 색 Pixel이 배열되는 순서는 Bayer 배열이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 Driver가 그 변화를 올바르게 알려야 합니다.
+RAW Sensor에서 색 Pixel이 배열되는 순서는 Bayer Pattern이라고 합니다. 반전으로 이 배열이 바뀌는 경우에는 Driver가 그 변화를 올바르게 알려야 합니다.
 
 문서와 구현 사이에는 차이가 있습니다. Driver 요구사항 문서는 `V4L2_CID_CAMERA_ORIENTATION`과 Selection API를 선택 요구사항으로 분류합니다. Selection API는 crop 같은 사각형 범위를 조회하거나 지정하는 접점입니다. 그러나 `CameraSensorRaw`는 위와 같이 문서보다 엄격하게 검사합니다.
 
@@ -129,7 +129,7 @@ Sensor 구현에는 `CameraSensorLegacy`라는 다른 종류도 있습니다. �
 
 code와 실제 배율을 서로 변환하려면 Sensor별 helper가 필요합니다. 코드에서 이 구성 요소의 이름은 `CameraSensorHelper`입니다.
 
-tuning 파일은 Platform의 영상 처리에 맞춰 따로 확인해야 합니다. 한 Platform에서 쓰는 파일이 있다고 해서 다른 Platform의 준비가 끝난 것은 아닙니다.
+Tuning File은 Platform의 영상 처리에 맞춰 따로 확인해야 합니다. 한 Platform에서 쓰는 파일이 있다고 해서 다른 Platform의 준비가 끝난 것은 아닙니다.
 
 아래 표의 왼쪽 열은 점검할 항목이고, 오른쪽 열은 공급자에게 요청할 자료입니다.
 
@@ -139,7 +139,7 @@ tuning 파일은 Platform의 영상 처리에 맞춰 따로 확인해야 합니�
 | tuning | 대상 Platform과 Sensor 모델에 맞는 파일 |
 | 화질 | 대상 조명과 Mode에서 평가한 결과 |
 
-helper와 tuning 파일은 사용할 libcamera 버전에서 Sensor 모델 이름으로 확인하시기 바랍니다. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
+helper와 Tuning File은 사용할 libcamera 버전에서 Sensor 모델 이름으로 확인하시기 바랍니다. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
 
 ## Sensor Mode 요청의 반영 범위 {#vendor-sensor-mode-request}
 
@@ -194,18 +194,18 @@ RkISP1은 Rockchip의 일부 칩 등에 들어가는 ISP와 그 Driver의 이름
 
 Frame은 영상 한 장이고, Frame 시간은 한 장을 내보내는 데 걸리는 시간입니다. Frame 시간은 보이는 Pixel에 여백까지 더한 총 길이와 Pixel Rate로 정해집니다. Pixel Rate는 앞에서 설명한 Pixel 속도입니다.
 
-다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 Sensor의 사양이나 측정 결과가 아닙니다. 목록의 디지털 crop은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
+다음은 계산 방법을 보이기 위해 **가정한 값**이며, 특정 Sensor의 사양이나 측정 결과가 아닙니다. 목록의 Digital Crop은 축소한 영상에서 일부를 다시 잘라 내는 것입니다.
 
 - analog crop: 3840×2160
 - binning: 가로와 세로 각각 2
 - skipping: 1(건너뛰지 않음)
-- 별도의 디지털 crop은 적용하지 않습니다.
+- 별도의 Digital Crop은 적용하지 않습니다.
 - 출력 크기: 1920×1080
 - 수평 여백: 280 Pixel
 - 수직 여백: 45줄
 - Pixel rate: 초당 74,250,000 Pixel
 
-이 예에서는 Skipping과 디지털 crop이 크기를 바꾸지 않습니다. 따라서 crop의 가로와 세로를 각각 2로 나눈 값이 출력 크기입니다.
+이 예에서는 Skipping과 Digital Crop이 크기를 바꾸지 않습니다. 따라서 crop의 가로와 세로를 각각 2로 나눈 값이 출력 크기입니다.
 
 - 출력 폭 = 3840 ÷ 2 = 1920
 - 출력 높이 = 2160 ÷ 2 = 1080
@@ -218,7 +218,7 @@ FPS는 1초당 Frame 수를 뜻합니다.
 
 ### 가정한 crop·Binning Mode의 Frame 시간 계산 {#fig-vendor-frame-time-estimate}
 
-별도의 디지털 crop이 없다고 가정한 계산입니다.
+별도의 Digital Crop이 없다고 가정한 계산입니다.
 
 ~~~mermaid
 flowchart TB
@@ -266,7 +266,7 @@ Format 시험을 통과해도 실제 적용은 반전 설정 단계에서 실패
 
 성공 반환도 요청과 결과가 같다는 뜻은 아닙니다. Driver는 크기와 Format code를 바꾸어 돌려줄 수 있습니다. Format code는 데이터 Format을 나타내는 값입니다.
 
-Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer 배열 순서가 달라질 수도 있습니다.
+Sensor 설정을 적용하는 `applyConfiguration`은 돌려받은 값을 요청과 다시 비교하지 않고 성공을 반환합니다. 반전에 따라 Bayer Pattern 순서가 달라질 수도 있습니다.
 
 실패하면 로그에서 `validate`, 반전 설정, Format 설정 중 어느 단계인지 나누어 확인하시기 바랍니다. 성공한 경우에도 반환된 크기와 Format을 요청값과 비교하시기 바랍니다.
 
@@ -313,7 +313,7 @@ libcamera의 `camera-sensor` 시험은 Sensor 설정의 적용을 확인하는 �
 
 | 확인할 것 | 이 장에서 볼 내용 |
 |---|---|
-| 해결할 문제 | Driver Control, Sensor별 helper, tuning 파일, 실제 Mode를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
+| 해결할 문제 | Driver Control, Sensor별 helper, Tuning File, 실제 Mode를 나누어 확인하면 영상 출력만 보고 도입을 결정할 때 놓치기 쉬운 준비 항목을 미리 드러낼 수 있습니다. |
 | 적용 조건 | RAW Sensor를 `CameraSensorRaw`로 다루는지부터 공급자에게 확인하고, 대상 Platform과 libcamera 버전, 필요한 Resolution과 Frame Rate를 정해 두셔야 합니다. |
 | 시작할 곳 | 먼저 Driver 공급자에게 `V4L2_CID_EXPOSURE`를 비롯한 여섯 필수 Control과 영역 조회의 지원 여부, 노출 값의 단위를 요청하시기 바랍니다. |
 | 성공 기준 | 대상 보드에서 돌려받은 출력 크기와 Format이 요청과 같고, 현재 Analog Crop을 읽은 값과 Driver 설정 자료로 확인한 Binning·Skipping이 요구와 일치하며, 측정한 Frame 간격과 화질이 정해 둔 요구를 충족하는지를 성공 기준으로 삼으시기 바랍니다. |

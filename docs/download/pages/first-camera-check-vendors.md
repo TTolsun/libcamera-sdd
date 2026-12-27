@@ -40,9 +40,9 @@
 
 ## cam·카메라 관리자·Handler의 역할 관계
 
-libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source Library며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 Hardware는 운영체제의 중심인 Kernel에서 장치별 Driver를 통해 다룹니다.
+libcamera는 Linux와 Android 등에서 카메라를 다루는 Open Source Library이며, 프로그램이 기능을 요청하는 공통 접점인 API를 제공합니다. 실제 Hardware는 운영체제의 중심인 Kernel에서 장치별 Driver를 통해 다룹니다.
 
-libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고 부릅니다. Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 매칭이라고 합니다.
+libcamera 안에서는 Pipeline Handler가 장치 종류마다 다른 처리를 맡습니다. 아래에서는 줄여서 Handler라고 부릅니다. Handler가 자신이 맡을 장치를 찾아 카메라를 구성해 보는 단계를 match라고 합니다.
 
 `cam`은 libcamera를 사용해 카메라를 조회하고 시험하는 명령행 프로그램입니다. `cam`은 먼저 카메라 관리자(`CameraManager`)를 시작합니다. 카메라 관리자는 장치를 찾고 카메라 목록을 관리하는 창구입니다. `cam`은 이 관리자에게서 조회한 시점의 목록을 받아 출력합니다.
 
@@ -171,7 +171,7 @@ flowchart TB
 
 ### Capture Frame의 완료 줄
 
-Capture에서는 요청이라는 작업 단위를 카메라에 넣습니다. 요청은 영상을 담을 Memory인 Buffer와 설정 값을 담습니다.
+Capture에서는 Request라는 작업 단위를 카메라에 넣습니다. Request는 영상을 담을 Memory인 Buffer와 설정 값을 담습니다.
 
 3단계에서는 `cam -c 1 --capture=1`을 실행하고 완료 줄이 나오는지 확인합니다. 완료 줄은 다음 형태입니다.
 
@@ -181,13 +181,13 @@ Capture에서는 요청이라는 작업 단위를 카메라에 넣습니다. 요
 
 `bytesused:` 뒤에는 Byte 수가 나옵니다. 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나를 Plane이라고 합니다. Plane이 여러 개이면 Byte 수를 `/`로 구분합니다.
 
-`cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 요청(`RequestCancelled`)도 Frame 완료로 세지 않습니다.
+`cam0: Capture 1 frames`는 Capture를 시작했다는 안내이므로 완료 줄로 세지 않습니다. 취소된 Request(`RequestCancelled`)도 Frame 완료로 세지 않습니다.
 
 세션 구성에 성공해도 Capture 시작이 실패할 수 있습니다. Capture를 시작한 뒤에도 완료 줄이 나오지 않을 수 있습니다. 두 경우는 관찰 결과에 따라 기록합니다.
 
 ### 완료 줄과 실패 Message의 증명 한계
 
-첫 완료 줄은 취소되지 않은 요청 1개가 완료되어 `cam`이 처리했다는 것까지만 증명합니다. 이 줄은 영상 내용의 정상 여부를 증명하지 않습니다. 파일 저장, 화면 표시, 연속 촬영의 성공도 증명하지 않습니다. 이 출력 과정에서는 Buffer의 오류 상태도 검사하지 않습니다.
+첫 완료 줄은 취소되지 않은 Request 1개가 완료되어 `cam`이 처리했다는 것까지만 증명합니다. 이 줄은 영상 내용의 정상 여부를 증명하지 않습니다. 파일 저장, 화면 표시, 연속 촬영의 성공도 증명하지 않습니다. 이 출력 과정에서는 Buffer의 오류 상태도 검사하지 않습니다.
 
 `Failed to create camera session`만으로는 선택, 획득, 설정 중 어느 단계가 실패했는지 알 수 없습니다. 따라서 전체 출력에서 앞뒤의 원인 Message를 함께 확인해야 합니다.
 
@@ -217,7 +217,7 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 | `Failed to configure camera`가 출력됩니다. | "획득과 세션 구성 성공, Capture 설정 적용 실패"로 기록하고, 사용한 명령과 전체 출력을 보존합니다. |
 | `Failed to start camera session`이 출력됩니다. 전체 출력의 앞뒤에서 `Can't allocate buffers`, `Can't create request`, `Can't set buffer for request`, `Failed to start capture`, `Can't queue request` 같은 원인 Message를 확인합니다. | "획득과 세션 구성 성공, 3단계 실패"로 기록하고, 원인 Message를 포함한 전체 출력을 보존합니다. |
 | `cam0: Capture 1 frames`가 출력된 뒤 완료 줄 없이 끝나지 않거나, Ctrl-C를 눌러 `Exiting`이 출력됩니다. | "Frame 미완료"로 기록하고, 시험자가 정한 대기 시간을 함께 기록합니다. Ctrl-C로 끝낸 경우의 Exit Code 0은 성공으로 보지 않습니다. |
-| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개의 완료로 기록합니다. 취소된 요청은 Frame 완료로 세지 않습니다. |
+| `seq:`와 `bytesused:`가 담긴 완료 줄이 출력됩니다. | Frame 1개의 완료로 기록합니다. 취소된 Request는 Frame 완료로 세지 않습니다. |
 
 지원을 문의할 때에는 다음 자료를 함께 전달합니다.
 

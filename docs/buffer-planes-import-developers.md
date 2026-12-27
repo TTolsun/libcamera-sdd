@@ -6,7 +6,7 @@ importBuffers는 기존 Cache가 있으면 Memory 방식을 바꾸기 전에 실
 
 **UVC에서 `STREAMOFF`가 실패한 뒤 Buffer를 해제하면 어떤 상태가 남나요?**
 
-[UVC의 한 Frame 요청과 완료 · Pipeline Handler](index.md#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#fig-dev-streamoff-state)
+[UVC의 한 Frame Request와 완료 · Pipeline Handler](index.md#fig-frame) · [정지 결과와 UVC 해제에 따른 상태 전이](#fig-dev-streamoff-state)
 {: .chapter-route}
 
 [실제 장치 인수에 필요한 Buffer 배치와 실패 기록](buffer-planes-import-vendors.md#vendor-acceptance-values)
@@ -15,9 +15,9 @@ importBuffers는 기존 Cache가 있으면 Memory 방식을 바꾸기 전에 실
 
 UVC는 웹캠 같은 영상 장치가 USB로 컴퓨터와 통신하는 방법을 정한 표준입니다. libcamera는 Linux 등에서 카메라를 다루는 Open Source Library입니다. 프로그램은 libcamera를 통해 영상 한 장, 곧 한 Frame을 받습니다.
 
-FrameBuffer는 영상 한 장의 Memory 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 Buffer를 만듭니다. Stream은 영상 출력 하나이고 요청은 그 출력에 쓸 Buffer와 제어값을 담는 작업 단위입니다.
+FrameBuffer는 영상 한 장의 Memory 배치와 촬영 결과를 담으며 FrameBufferAllocator는 선택적으로 Buffer를 만듭니다. Stream은 영상 출력 하나이고 Request는 그 출력에 쓸 Buffer와 Control 값을 담는 작업 단위입니다.
 
-Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 Object는 video 장치 Object를 통해 Buffer를 주고받습니다. video 장치 Object는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 Kernel Interface입니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object이며, UVC 카메라는 `PipelineHandlerUVC`가 맡습니다. 이 Object는 video 장치 Object를 통해 Buffer를 주고받습니다. video 장치 Object는 V4L2 영상 장치 하나를 다룹니다. V4L2는 Linux에서 프로그램이 영상 장치를 제어하는 Kernel Interface입니다.
 
 Buffer 처리에는 두 가지 준비 작업이 있습니다. 내보내기는 장치가 만든 Buffer를 다른 곳에서도 쓸 수 있는 DMA-BUF로 꺼내는 일입니다. DMA-BUF는 장치와 Process가 같은 Memory를 함께 쓰게 해 주는 Linux의 Buffer Object입니다. 가져오기는 이미 있는 DMA-BUF를 장치가 받아 쓰도록 준비하는 일입니다.
 
@@ -29,9 +29,9 @@ video 장치 Object는 두 값을 기억합니다. `memoryType_`은 Buffer의 Me
 
 1. 할당기의 `allocate` Function이 Buffer를 내보냅니다. 호출은 `exportFrameBuffers`를 거쳐 `exportBuffers`에 이릅니다. 내보낸 뒤에는 장치의 Buffer 관리를 비웁니다.
 2. UVC Handler의 `start` Function이 `importBuffers`로 Buffer를 가져옵니다. 성공하면 Memory 방식은 `DMABUF`가 되고 빈 Cache가 만들어집니다.
-3. 시작 제어값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
-4. Handler의 `queueRequestDevice` Function이 요청에서 Buffer를 찾고 제어값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 대기열(Queue)에 등록합니다.
-5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 Buffer를 꺼냅니다. Buffer가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 요청을 완료합니다.
+3. 시작 Control 값이 있으면 적용합니다. 그다음 `streamOn`으로 영상 전송(Streaming)을 켭니다.
+4. Handler의 `queueRequestDevice` Function이 Request에서 Buffer를 찾고 Control 값을 적용합니다. 이어서 `queueBuffer`로 Buffer를 장치의 Queue에 등록합니다.
+5. 장치가 처리를 마치면 `dequeueBuffer`가 완료 Buffer를 꺼냅니다. Buffer가 준비되었다는 알림인 `bufferReady`가 발생합니다. 이 알림을 받은 `imageBufferReady`가 Request를 완료합니다.
 6. 정지할 때는 `stopDevice`가 `streamOff`로 Streaming을 끕니다. 이어서 `releaseBuffers`로 장치의 Buffer 관리를 해제합니다.
 
 ### 할당기, Handler, video 장치의 직렬 호출 {#fig-dev-uvc-one-frame}
@@ -53,17 +53,17 @@ flowchart TB
   v5 -->|"이후 정지"| v6
 ~~~
 
-### Queue 등록 실패에 따른 요청 취소 {#dev-uvc-one-frame-part-2}
+### Queue 등록 실패에 따른 Request 취소 {#dev-uvc-one-frame-part-2}
 
-프로그램은 `Camera::queueRequest`로 요청을 넣습니다. 이 Function은 요청을 비동기 방식으로 넘긴 뒤, 곧 실제 처리를 기다리지 않고 0을 반환합니다. 그러므로 4단계의 실패는 이 반환값으로 알 수 없습니다.
+프로그램은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function은 Request를 비동기 방식으로 넘긴 뒤, 곧 실제 처리를 기다리지 않고 0을 반환합니다. 그러므로 4단계의 실패는 이 반환값으로 알 수 없습니다.
 
-4단계에서 요청에 맞는 Buffer가 없으면 `-ENOENT`가 반환됩니다. `ENOENT`는 필요한 항목이 없다는 오류 코드입니다.
+4단계에서 Request에 맞는 Buffer가 없으면 `-ENOENT`가 반환됩니다. `ENOENT`는 필요한 항목이 없다는 오류 코드입니다.
 
 `queueRequestDevice`가 오류를 반환하면 공통 처리 Function인 `PipelineHandler::doQueueRequest`가 `cancelRequest`를 호출합니다. 그 결과는 다음과 같습니다.
 
 - 아직 끝나지 않은 Buffer는 취소 상태가 되고, Buffer마다 완료 알림 `bufferCompleted`가 발생합니다.
-- 요청 상태는 대기 중인 `RequestPending`에서 취소된 `RequestCancelled`로 바뀝니다.
-- Request 완료 알림 `requestCompleted`는 요청을 넣은 순서대로 전달됩니다. 앞 요청이 아직 대기 중이면 `completeRequest`가 전달을 미룹니다.
+- Request 상태는 대기 중인 `RequestPending`에서 취소된 `RequestCancelled`로 바뀝니다.
+- Request 완료 알림 `requestCompleted`는 Request를 넣은 순서대로 전달됩니다. 앞 Request가 아직 대기 중이면 `completeRequest`가 전달을 미룹니다.
 
 이 취소 경로는 6단계의 `streamOff`가 장치 Queue의 Buffer를 직접 취소하는 경로와 별개입니다.
 
@@ -191,13 +191,13 @@ flowchart TB
 
 RkISP1은 Rockchip의 일부 칩에 들어 있는 ISP와 그 Driver의 이름입니다. ISP는 Sensor의 원시 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다. RkISP1의 Pipeline Handler는 UVC와 다른 방식으로 여러 구성 요소를 시작합니다.
 
-RkISP1에는 출력 경로 후보로 main path와 self path가 있습니다. main path는 `isEnabled`가 참일 때 시작합니다. self path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
+RkISP1에는 출력 경로 후보로 Main Path와 Self Path가 있습니다. Main Path는 `isEnabled`가 참일 때 시작합니다. Self Path는 `hasSelfPath_`와 `isEnabled`가 모두 참일 때 시작합니다.
 
 ### 최소 Buffer 수와 ISP 내부 Buffer {#dev-path-start-part-1}
 
 bufferCount는 Stream 하나에 쓸 Buffer 수이며 설정 검증의 kRkISP1MinBufferCount는 4입니다. 4보다 작은 설정은 유효하다고 인정하지 않고 조정할 때 4로 올립니다. RAW가 아닌 영상에는 설정값을 전달하는 Parameter Buffer와 통계를 받는 Buffer를 각각 4개 할당합니다.
 
-Dewarper는 ISP 출력 뒤에서 렌즈 Distortion Correction 등을 하는 장치입니다. 이 장치를 쓰면 ISP의 내부 Buffer 4개를 main path에서 내보냅니다. 그러나 main path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
+Dewarper는 ISP 출력 뒤에서 렌즈 Distortion Correction 등을 하는 장치입니다. 이 장치를 쓰면 ISP의 내부 Buffer 4개를 Main Path에서 내보냅니다. 그러나 Main Path를 시작할 때 넘기는 개수는 main Stream의 `bufferCount`입니다.
 
 ### RkISP1Path::start의 Buffer 가져오기와 Streaming {#dev-path-start-part-2}
 
@@ -217,17 +217,17 @@ streamOn으로 Streaming 켜기
 - `importBuffers`가 실패하면 별도의 해제 없이 반환합니다.
 - `streamOn`이 실패하면 `releaseBuffers`를 호출합니다.
 
-self path의 시작이 실패하면, 앞서 등록해 둔 되돌리기 동작이 main path를 정지합니다.
+Self Path의 시작이 실패하면, 앞서 등록해 둔 되돌리기 동작이 Main Path를 정지합니다.
 
-### self path 시작 실패 후 main path 정지 {#fig-dev-path-start}
+### Self Path 시작 실패 후 Main Path 정지 {#fig-dev-path-start}
 
 두 경로가 모두 활성인 상태에서 두 번째 시작이 실패한 경우입니다.
 
 ~~~mermaid
 flowchart TB
-  v1["RkISP1 Handler · main 경로 시작"]
-  v2["RkISP1 Handler · self 경로 시작 시도"]
-  v3["RkISP1 Handler · main 경로 되돌리기"]
+  v1["RkISP1 Handler · Main Path 시작"]
+  v2["RkISP1 Handler · Self Path 시작 시도"]
+  v3["RkISP1 Handler · Main Path 되돌리기"]
   v1 -->|"성공"| v2
   v2 -->|"실패"| v3
 ~~~
@@ -267,7 +267,7 @@ flowchart TB
   v1 -->|"요청 실패"| v3
 ~~~
 
-UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 제어값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
+UVC의 `start`는 가져오기가 실패하면 `releaseBuffers` 없이 바로 반환합니다. 가져오기에 성공한 뒤 Control 값 적용이나 `streamOn`이 실패하면 `releaseBuffers`를 호출하고 원래 오류를 반환합니다.
 
 `releaseBuffers`는 Cache를 지우고 Driver에 Buffer 0개를 요청합니다. `memoryType_`은 `MMAP`으로 되돌리지 않습니다. UVC는 이 해제 요청의 오류를 버립니다.
 
@@ -349,14 +349,14 @@ flowchart TB
   v4["UVC Handler · Request 완료"]
   v1 -->|"정상"| v2
   v2 -->|"이어서"| v3
-  v3 -->|"완료 신호"| v4
+  v3 -->|"완료 Signal"| v4
 ~~~
 
 ### Buffer 꺼내기 실패와 UVC의 상태 미확인 {#dev-completion-part-1}
 
 `DQBUF`가 실패하거나 Queue 기록에 없는 Index를 받으면 `dequeueBuffer`는 `nullptr`을 반환합니다. 이때는 `bufferReady`가 발생하지 않습니다. 두 경우 모두 `put`과 Queue 기록 삭제 전에 반환합니다. 따라서 `dequeueBuffer`는 Cache 점유, `queuedBuffers_`, `memoryType_`을 바꾸지 않습니다.
 
-UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 요청의 SensorTimestamp에 넣은 뒤 요청을 완료합니다. 성공한 streamOff가 취소 Buffer에 보낸 bufferReady가 이 Function에 도달하면 유효하지 않은 timestamp를 읽게 되므로 응용은 Request 완료와 별도로 Buffer의 status를 확인해야 합니다.
+UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 Request의 SensorTimestamp에 넣은 뒤 Request를 완료합니다. 성공한 streamOff가 취소 Buffer에 보낸 bufferReady가 이 Function에 도달하면 유효하지 않은 timestamp를 읽게 되므로 Application은 Request 완료와 별도로 Buffer의 status를 확인해야 합니다.
 
 ## streamOff 결과에 따른 Buffer와 Queue 상태 {#dev-streamoff-state}
 
@@ -371,7 +371,7 @@ UVC의 imageBufferReady는 status를 확인하지 않고 timestamp를 요청의 
 
 취소 Buffer를 처리하는 순서는 정해져 있지 않습니다.
 
-정지에 실패하면 오류를 반환합니다. 상태, Queue 기록, Cache 점유, 완료 알림은 호출 전 그대로 남습니다. 취소 신호도 발생하지 않습니다.
+정지에 실패하면 오류를 반환합니다. 상태, Queue 기록, Cache 점유, 완료 알림은 호출 전 그대로 남습니다. 취소 Signal도 발생하지 않습니다.
 
 ### 정지 결과와 UVC 해제에 따른 상태 전이 {#fig-dev-streamoff-state}
 
@@ -402,15 +402,15 @@ Cache가 없는 상태에서 남은 Index가 완료되면, `dequeueBuffer`는 Ca
 
 ## cam의 처리 순서와 시험 범위 {#dev-cam-and-tests}
 
-`cam`은 libcamera로 영상을 촬영하는 프로그램입니다. 출력 처리기는 `cam`에서 완료된 요청을 받아 처리하는 Object입니다.
+`cam`은 libcamera로 영상을 촬영하는 프로그램입니다. 출력 처리기는 `cam`에서 완료된 Request를 받아 처리하는 Object입니다.
 
 `cam`은 다음 순서로 촬영을 시작합니다.
 
 1. Stream마다 `allocate`를 호출합니다.
-2. Stream별 할당 수 가운데 최솟값만큼 요청을 만듭니다.
+2. Stream별 할당 수 가운데 최솟값만큼 Request를 만듭니다.
 3. 출력 처리기가 있으면 시작합니다.
 4. 카메라를 시작합니다.
-5. 요청을 Queue에 넣습니다.
+5. Request를 Queue에 넣습니다.
 
 ### Buffer 할당부터 Request Queue 전달까지 {#fig-dev-cam-and-tests}
 
@@ -419,7 +419,7 @@ Cache가 없는 상태에서 남은 Index가 완료되면, `dequeueBuffer`는 Ca
 ~~~mermaid
 flowchart TB
   v1["cam · Buffer 할당"]
-  v2["cam · 요청 구성"]
+  v2["cam · Request 구성"]
   v3["cam · 출력 처리기 시작"]
   v4["cam · 카메라 시작"]
   v5["cam · Request Queue 전달"]
@@ -429,12 +429,12 @@ flowchart TB
   v4 -->|"성공"| v5
 ~~~
 
-정상 정지에서는 카메라를 정지하고, 출력 처리기를 해제한 뒤, 요청과 할당기를 차례로 삭제합니다.
+정상 정지에서는 카메라를 정지하고, 출력 처리기를 해제한 뒤, Request와 할당기를 차례로 삭제합니다.
 
 ### cam의 오류 변환과 Buffer 상태 검사 누락 {#dev-cam-and-tests-part-1}
 
 - `allocate`가 어떤 오류를 내든 `cam`은 `-ENOMEM`으로 바꾸어 반환합니다. 따라서 이 값만으로는 원래 원인을 알 수 없습니다.
-- 요청의 Queue 등록 호출이 실패하면 카메라와 출력 처리기를 정지합니다.
+- Request의 Queue 등록 호출이 실패하면 카메라와 출력 처리기를 정지합니다.
 - 완료 처리에서 `timestamp`와 `bytesused`를 읽어 출력하는 부분은 Buffer의 `status`를 검사하지 않습니다.
 
 ### Buffer 관련 시험의 확인 대상과 제외 범위 {#dev-cam-and-tests-part-2}
@@ -443,7 +443,7 @@ flowchart TB
 |---|---|
 | `request_buffers` | Buffer 8개를 할당할 때의 반환 개수 |
 | `buffer_sharing` | 4개 내보내기와 가져오기, 30 Frame 순환, 정지 |
-| `capture`, `buffer_import` | 기본 설정의 성공 Buffer 수와 완료 요청 수 |
+| `capture`, `buffer_import` | 기본 설정의 성공 Buffer 수와 완료 Request 수 |
 | `buffer_cache` | Cache 선택과 반환 |
 | `mapped-buffer` | Buffer를 프로그램의 Memory 주소에 연결하는 방식과 그 Object의 이동 |
 
@@ -454,7 +454,7 @@ flowchart TB
 실패 처리를 바꿀 때에는 아래 시험으로 주요 분기를 확인합니다. 특히 정지 실패 뒤의 Kernel 상태, Driver의 Buffer 개수 한계와 `offset` 해석, 장치를 여는 도중에 실패한 뒤의 자원 정리는 대상 장치에서 따로 점검해야 합니다.
 
 1. 기존 Cache 충돌, 개수 요청 실패, 확보 수 부족을 각각 만들고 반환값과 `memoryType_`을 기록합니다.
-2. 앞 요청이 남아 있는 상태에서, Index를 얻은 뒤의 Queue 등록을 실패시킵니다. `bufferCompleted`, 요청 상태, `requestCompleted`의 순서를 확인합니다. Request 완료 알림을 받은 뒤에 같은 Buffer를 다시 등록합니다.
+2. 앞 Request가 남아 있는 상태에서, Index를 얻은 뒤의 Queue 등록을 실패시킵니다. `bufferCompleted`, Request 상태, `requestCompleted`의 순서를 확인합니다. Request 완료 알림을 받은 뒤에 같은 Buffer를 다시 등록합니다.
 3. `offset`이 0이 아닌 Buffer를 대상 장치에 등록하고 영상의 내용을 확인합니다.
 4. 정지 요청을 실패시키고 Cache, Queue 기록, 늦게 도착하는 완료를 추적합니다.
 

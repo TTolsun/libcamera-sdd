@@ -37,7 +37,7 @@ UVC 웹캠의 설정은 성공했는데 첫 영상이 오지 않는 상황을 �
 
 ### Stream 설정값과 Buffer Memory의 구분
 
-응용은 카메라를 사용하는 프로그램입니다. Stream은 카메라가 영상을 내보내는 출력 하나입니다. 응용은 먼저 Stream의 Resolution과 Pixel Format(Pixel을 데이터로 표현하는 방식)을 설정합니다.
+Application은 카메라를 사용하는 프로그램입니다. Stream은 카메라가 영상을 내보내는 출력 하나입니다. Application은 먼저 Stream의 Resolution과 Pixel Format(Pixel을 데이터로 표현하는 방식)을 설정합니다.
 
 설정의 성공은 Format과 크기, Buffer 개수가 정해졌다는 뜻입니다. 영상을 담을 Memory가 장치에 전달되었다는 뜻은 아닙니다. 그래서 설정에 성공해도 첫 Frame이 도착하지 않을 수 있습니다.
 
@@ -45,7 +45,7 @@ StreamConfiguration은 Buffer 개수인 bufferCount와 한 줄의 Byte 간격인
 
 ### UVC의 Slot 준비, Stream 시작, Queue 등록
 
-UVC 카메라는 `UVC handler`가 맡습니다. Handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 Library입니다.
+UVC 카메라는 `UVC Handler`가 맡습니다. Handler는 장치 종류에 맞는 처리를 담당하는 libcamera의 구성 요소이며, libcamera는 카메라를 다루는 Library입니다.
 
 첫 Frame을 기다리려면 다음 세 단계가 차례로 성공해야 합니다.
 
@@ -53,7 +53,7 @@ UVC 카메라는 `UVC handler`가 맡습니다. Handler는 장치 종류에 맞�
 2. Stream을 시작합니다. 영상 데이터를 주고받는 video 장치가 동작을 시작하는 단계입니다.
 3. Queue 등록을 합니다. 확보해 둔 Buffer의 `fd`를 장치에 전달하여 영상을 채울 차례를 기다리게 하는 단계입니다.
 
-`FrameBufferAllocator`는 응용이 Buffer를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 Buffer를 사용해도 UVC는 시작할 때 `DMABUF`용 Slot을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 Memory를 장치가 받아 쓰는 방식입니다. 각 Buffer의 `fd`는 Queue 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 Buffer 자체의 문제는 Queue 등록에서 드러날 수 있습니다.
+`FrameBufferAllocator`는 Application이 Buffer를 만들 때 쓸 수 있는 선택적 할당기입니다. 이 할당기로 만든 Buffer를 사용해도 UVC는 시작할 때 `DMABUF`용 Slot을 개수만큼 준비할 뿐입니다. `DMABUF`는 `fd`로 공유하는 Memory를 장치가 받아 쓰는 방식입니다. 각 Buffer의 `fd`는 Queue 등록 때 전달됩니다. 따라서 할당과 시작이 성공해도 Buffer 자체의 문제는 Queue 등록에서 드러날 수 있습니다.
 
 ### <a id="d1-fig-vendor-first-frame"></a>Queue 등록에 필요한 Buffer 확보와 Stream 시작
 
@@ -63,7 +63,7 @@ Buffer를 확보하고 가져오기 Slot 준비와 Stream 시작을 성공해야
 
 ```mermaid
 flowchart TB
-  v1["응용 · 설정 적용"]
+  v1["Application · 설정 적용"]
   v2["Buffer 공급자 · Buffer 확보"]
   v3["UVC Handler · 가져오기 Slot 준비"]
   v4["video 장치 · Stream 시작"]
@@ -77,7 +77,7 @@ flowchart TB
 
 ### 단계별 반환값과 오류 로그
 
-요청은 Capture에 사용할 Buffer와 제어 값을 담은 작업 단위입니다. 응용은 `Camera::queueRequest`로 요청을 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 요청을 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
+Request는 Capture에 사용할 Buffer와 Control 값을 담은 작업 단위입니다. Application은 `Camera::queueRequest`로 Request를 넣습니다. 이 Function이 0을 반환해도 장치의 Queue 등록이 성공했다는 뜻은 아닙니다. 이 Function은 Request를 Handler 쪽에 처리하도록 넘기고 바로 반환하기 때문입니다.
 
 공급사에는 할당, 가져오기, 시작, Queue 등록의 반환값과 오류 로그를 요청합니다. 각 단계가 성공해야 첫 Frame을 기다릴 수 있습니다. 실패한 기록이 있으면 어느 단계에서 실패했는지를 구분합니다.
 
@@ -85,8 +85,8 @@ flowchart TB
 
 공급사와는 다음 세 가지를 먼저 정합니다.
 
-1. Buffer 공급자를 정합니다. 응용은 외부 장치나 외부 할당기의 Buffer를 제공할 수 있습니다. Buffer를 구할 방법이 없을 때는 `FrameBufferAllocator`를 선택할 수 있습니다.
-2. 삭제 주체를 정합니다. 할당기가 만든 Buffer는 응용이 소유합니다. Queue에 등록되어 아직 완료되지 않은 Buffer는 삭제하지 않아야 합니다. 할당기의 해제 Function `free`는 Buffer가 사용 중인지 검사하지 않기 때문에 응용이 직접 지켜야 합니다.
+1. Buffer 공급자를 정합니다. Application은 외부 장치나 외부 할당기의 Buffer를 제공할 수 있습니다. Buffer를 구할 방법이 없을 때는 `FrameBufferAllocator`를 선택할 수 있습니다.
+2. 삭제 주체를 정합니다. 할당기가 만든 Buffer는 Application이 소유합니다. Queue에 등록되어 아직 완료되지 않은 Buffer는 삭제하지 않아야 합니다. 할당기의 해제 Function `free`는 Buffer가 사용 중인지 검사하지 않기 때문에 Application이 직접 지켜야 합니다.
 3. 외부 Buffer의 회수 주체를 정합니다. 이 내용은 공급 측 계약에 명시해야 합니다.
 
 ## 장치가 수용할 수 있는 Plane 배치
@@ -186,13 +186,13 @@ Buffer에는 영상과 함께 완료 정보인 Metadata가 있습니다. `status
 
 정상 영상의 Buffer는 `status`가 `FrameSuccess`입니다. 다른 상태이면 표의 처리 방법을 따릅니다.
 
-요청이 완료되었다는 통지만으로 Buffer의 성공을 판단하지 않도록 공급사와 응용 담당자에게 확인합니다.
+Request가 완료되었다는 통지만으로 Buffer의 성공을 판단하지 않도록 공급사와 Application 담당자에게 확인합니다.
 
 ### 촬영 시각의 유효성, 수명, bytesused 범위
 
-`SensorTimestamp`는 요청의 Metadata에 담기는 촬영 시각입니다. UVC는 `status`를 확인하지 않고 Buffer의 `timestamp`를 이 항목에 채웁니다. 따라서 값이 있어도 유효하다고 판단하지 말고, Buffer의 `status`를 먼저 확인한 뒤에 사용합니다.
+`SensorTimestamp`는 Request의 Metadata에 담기는 촬영 시각입니다. UVC는 `status`를 확인하지 않고 Buffer의 `timestamp`를 이 항목에 채웁니다. 따라서 값이 있어도 유효하다고 판단하지 말고, Buffer의 `status`를 먼저 확인한 뒤에 사용합니다.
 
-Buffer Metadata는 Buffer 완료 시점부터 유효합니다. Buffer를 새 요청에 다시 사용하거나 삭제하면 더는 유효하지 않습니다.
+Buffer Metadata는 Buffer 완료 시점부터 유효합니다. Buffer를 새 Request에 다시 사용하거나 삭제하면 더는 유효하지 않습니다.
 
 `bytesused`에는 영상의 각 줄에 덧붙는 여백 Byte(줄 패딩)가 포함됩니다. 압축 Format에서는 이 값이 Frame마다 달라질 수 있습니다.
 
@@ -213,7 +213,7 @@ Cache는 장치의 Buffer 번호(Index)와 Memory의 연결, 그리고 사용 �
 | 가져오기: 기존 Cache 있음 | 기존 Cache와 `memoryType_`이 그대로 남습니다. | 기존 Cache를 만든 쪽이 해제해야 합니다. |
 | 가져오기: 개수 요청 실패 | Cache는 없고 `memoryType_`은 `DMABUF`입니다. | 재시도 조건을 정해야 합니다. |
 | Stream 시작 실패 | Cache를 해제하며 `memoryType_`은 되돌리지 않습니다. | 해제 요청의 실패 여부를 확인해야 합니다. |
-| Queue 등록 실패 (Plane 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. Cache에서 잡은 Index는 반환되고 Cache는 유지됩니다. 공통 처리 코드가 요청을 취소합니다. | 응용은 `requestCompleted`를 받은 뒤에 Buffer를 회수해야 합니다. |
+| Queue 등록 실패 (Plane 검사의 `-EINVAL`, `VIDIOC_QBUF` 오류 등) | `queueBuffer`가 음수를 반환합니다. Cache에서 잡은 Index는 반환되고 Cache는 유지됩니다. 공통 처리 코드가 Request를 취소합니다. | Application은 `requestCompleted`를 받은 뒤에 Buffer를 회수해야 합니다. |
 | Stream 정지 실패 | Cache는 해제되지만 Queue에 남은 Buffer가 있으면 Queue 기록이 남습니다. 남은 Buffer의 `FrameCancelled` 완료 통지는 `streamOff`에서 발생하지 않습니다. | 완료 통지에 의존하지 않는 Buffer 회수 조건과 장치를 다시 열지 등의 복구 절차를 정해야 합니다. 장치를 다시 열면 복구된다고 전제해서는 안 됩니다. |
 
 ### 가져오기, 시작, Queue 등록, 정지의 실패별 잔존 상태
@@ -235,21 +235,21 @@ flowchart TB
 
 ### Queue 등록 실패의 Buffer 및 Request 완료 통지
 
-Queue 등록 실패는 `Camera::queueRequest`의 반환값으로 알 수 없습니다. Handler가 요청을 장치에 넣다가 오류를 반환하면, 모든 Handler가 함께 쓰는 공통 처리 코드가 요청을 취소하고 다음 순서로 통지합니다.
+Queue 등록 실패는 `Camera::queueRequest`의 반환값으로 알 수 없습니다. Handler가 Request를 장치에 넣다가 오류를 반환하면, 모든 Handler가 함께 쓰는 공통 처리 코드가 Request를 취소하고 다음 순서로 통지합니다.
 
 1. 아직 완료되지 않은 Buffer를 취소 상태로 바꾸고, Buffer마다 Buffer 완료 통지인 `bufferCompleted`를 보냅니다.
-2. 요청의 상태를 `RequestCancelled`로 정합니다.
-3. 앞서 넣은 요청이 모두 끝난 뒤에 `requestCompleted`를 보냅니다. Request 완료는 넣은 순서대로 전달되기 때문입니다.
+2. Request의 상태를 `RequestCancelled`로 정합니다.
+3. 앞서 넣은 Request가 모두 끝난 뒤에 `requestCompleted`를 보냅니다. Request 완료는 넣은 순서대로 전달되기 때문입니다.
 
-따라서 Buffer 완료 통지를 먼저 받았더라도, 해당 요청의 `requestCompleted`를 받을 때까지는 요청과 Buffer를 유지합니다. 앞 요청이 남아 있으면 그만큼 통지가 늦어집니다.
+따라서 Buffer 완료 통지를 먼저 받았더라도, 해당 Request의 `requestCompleted`를 받을 때까지는 Request와 Buffer를 유지합니다. 앞 Request가 남아 있으면 그만큼 통지가 늦어집니다.
 
 ### streamOff의 취소 범위와 정지 실패의 복구 한계
 
-Queue 등록 실패의 취소는 `streamOff`의 취소와 다릅니다. Queue 등록이 실패하면 Stream을 정지하지 않아도 공통 처리 코드가 해당 요청을 취소합니다. `streamOff`는 정지할 때 장치 Queue에 이미 등록된 Buffer를 직접 취소합니다.
+Queue 등록 실패의 취소는 `streamOff`의 취소와 다릅니다. Queue 등록이 실패하면 Stream을 정지하지 않아도 공통 처리 코드가 해당 Request를 취소합니다. `streamOff`는 정지할 때 장치 Queue에 이미 등록된 Buffer를 직접 취소합니다.
 
 UVC는 `streamOff`의 결과를 확인하거나 기록하지 않습니다. 따라서 카메라를 정지하는 `Camera::stop`이 0을 반환해도 장치가 정상적으로 정지했다고 판단하기에는 부족합니다.
 
-또한 `Camera::stop`은 반환하기 전에 남은 요청이 없어야 한다는 검사를 합니다. 요청이 남으면 정상적으로 반환하지 못할 수 있습니다.
+또한 `Camera::stop`은 반환하기 전에 남은 Request가 없어야 한다는 검사를 합니다. Request가 남으면 정상적으로 반환하지 못할 수 있습니다.
 
 장치를 다시 여는 것은 효과가 보장된 복구 수단이 아닙니다. 따라서 인수 절차에서는 다시 열기만으로 복구된다고 간주하지 않습니다.
 

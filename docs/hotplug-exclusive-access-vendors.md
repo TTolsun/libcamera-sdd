@@ -6,7 +6,7 @@
 
 **PRESENT 알림을 받은 외장 카메라가 열리지 않을 수 있나요?**
 
-[앱에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 시점별 알림과 열기 결과](#fig-vendor-present-not-open)
+[Application에서 카메라까지의 연결 경로 · Android HAL](index.md#fig-stack) · [등록 시점별 알림과 열기 결과](#fig-vendor-present-not-open)
 {: .chapter-route}
 
 [Callback 등록 전 외장 카메라 제거와 Object 삭제의 위험](hotplug-exclusive-access-developers.md#dev-removal-branches)
@@ -52,7 +52,7 @@ Callback이 등록되기 전에 연결된 카메라는 외장과 내장의 처�
 
 카메라들이 영상을 처리하는 같은 Hardware 경로를 공유할 수 있습니다. 이런 카메라들은 한 Process가 사용하는 동안 다른 Process가 얻지 못할 수 있습니다. 이때에도 다른 Process는 카메라 목록을 조회할 수 있습니다.
 
-Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource Cost'을 담아 보고합니다. Resource Cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
+Adapter는 카메라 정보에 '함께 쓸 수 없는 장치'와 'Resource Cost'를 담아 보고합니다. Resource Cost는 카메라를 사용할 때 드는 공유 Hardware의 사용량을 추정한 값입니다.
 
 공개 Adapter는 함께 쓸 수 없는 장치를 비워 두고 Resource Cost를 0으로 보고합니다. 모든 카메라에 같은 값을 넣으므로, 이 값을 근거로 동시 사용이 가능하다고 판단해서는 안 됩니다.
 
@@ -190,7 +190,7 @@ flowchart TB
 | `-ENODEV` | Callback 등록 여부, ID, 카메라 분리 여부를 확인합니다. |
 | 그 밖의 값 | 값을 그대로 기록하고 개발팀에 전달합니다. |
 
-`-EUSERS`라는 값만으로 다른 앱이 사용 중이라고 단정해서는 안 됩니다. 여러 원인이 같은 값으로 바뀌기 때문입니다.
+`-EUSERS`라는 값만으로 다른 Application이 사용 중이라고 단정해서는 안 됩니다. 여러 원인이 같은 값으로 바뀌기 때문입니다.
 
 ### 연결부터 재연결까지의 시험 기록 {#vendor-first-checks-part-3}
 
@@ -201,7 +201,7 @@ flowchart TB
 - 받은 알림
 - 오류 코드와 로그
 
-HAL ID가 로그에 남으려면 HAL의 Debug 로그를 켜야 합니다. Debug 로그는 프로그램의 내부 동작까지 자세히 남기는 기록입니다.
+HAL ID가 로그에 남으려면 HAL의 DEBUG 로그를 켜야 합니다. DEBUG 로그는 프로그램의 내부 동작까지 자세히 남기는 기록입니다.
 
 ### Callback 등록 전 분리와 사용 중 분리의 위험 {#vendor-first-checks-part-4}
 

@@ -17,7 +17,7 @@ Configured 상태는 start() 호출의 상태 검사를 통과할 수 있다는 
 
 queueRequest()는 activeStreams_를 가장 먼저 확인하지 않습니다. 그러므로 앞선 검사에서 반환한 오류만으로 A의 Stream이 남았는지 판단할 수 없습니다.
 
-모든 선행 검사를 통과해 0을 반환해도 Handler Thread에 요청을 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
+모든 선행 검사를 통과해 0을 반환해도 Handler Thread에 Request를 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
 
 ### A의 Request가 만나는 검사 지점 {#fig-developers-validity}
 
@@ -28,7 +28,7 @@ flowchart TB
   v1["상태 · 연결과 실행 확인 · 분리된 Camera는 -ENODEV, 실행 중이 아닌 Camera는 -EACCES를 반환합니다."]
   v2["소속 · 생성 Camera 확인 · 다른 Camera에서 만든 Request는 -EXDEV를 반환합니다."]
   v1 --> v2
-  v3["요청 · Pending과 controls 확인 · Pending이 아니거나 controls의 기준 맵이 다르면 -EINVAL을 반환합니다."]
+  v3["Request · Pending과 controls 확인 · Pending이 아니거나 controls의 기준 맵이 다르면 -EINVAL을 반환합니다."]
   v2 --> v3
   v4["Buffer · Buffer 존재 확인 · Buffer가 하나도 없으면 -EINVAL을 반환합니다."]
   v3 --> v4
@@ -87,7 +87,7 @@ V4L2CameraProxy는 S_FMT에서 vcam_의 configure() 오류를 모두 -EINVAL로 
 
 streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패해도 실행 표시가 남습니다. 다음 STREAMON이 0을 반환할 수 있으므로 모든 대기 Request가 접수되었다는 뜻으로 해석하지 않습니다.
 
-| 호출 경계 | 변환 전 결과 | 앱에 전달되는 분류 |
+| 호출 경계 | 변환 전 결과 | Application에 전달되는 분류 |
 | --- | --- | --- |
 | S_FMT의 configure() | 음수 오류 | EINVAL |
 | STREAMON의 start() 또는 제출 | -EACCES | EBUSY |
@@ -101,4 +101,4 @@ streamOn()에서는 start() 성공 뒤 대기 Request 제출이 중간에 실패
 
 수정할 때는 새 configure()가 성공한 뒤 그 설정의 stream()으로 Buffer와 Request를 구성하는 흐름을 사용합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 이어 확인합니다.
 
-[직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 요청의 준비와 제출 대기열](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [요청 재개를 허용하는 시점](reconfigure-request-validation-vendors.md#validity)
+[직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 Queue](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [Request 재개를 허용하는 시점](reconfigure-request-validation-vendors.md#validity)

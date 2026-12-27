@@ -21,7 +21,7 @@ CameraManager::Private::init()에서 장치 탐색기 생성이나 열거가 실
 
 찾은 장치 가운데 Media Device는 `MediaDevice`라는 Object로 나타냅니다. Media Device는 Kernel이 영상 장치의 구성을 알려 주는 단위입니다. Kernel은 운영체제의 중심 부분입니다.
 
-Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object며, 이하에서는 Handler라고 부릅니다. 예를 들어 `uvcvideo` Handler는 USB 영상 장치 표준(UVC)을 따르는 카메라를 맡습니다.
+Pipeline Handler는 장치 종류마다 다른 처리를 맡는 Object이며, 이하에서는 Handler라고 부릅니다. 예를 들어 `uvcvideo` Handler는 USB 영상 장치 표준(UVC)을 따르는 카메라를 맡습니다.
 
 Factory는 Handler Object를 만드는 Object입니다. Factory가 등록되어 있어도 담당할 장치를 찾았다는 뜻은 아닙니다.
 

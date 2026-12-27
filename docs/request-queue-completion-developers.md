@@ -1,37 +1,37 @@
-# 요청 준비부터 순서에 따른 완료 발신까지
+# Request 준비부터 순서에 따른 완료 발신까지
 
-접수에 성공한 요청이 장치 등록 단계에서 취소되는 경우가 있습니다. 어디서 실패했는지에 따라 확인할 반환값과 완료 경로가 달라집니다.
+접수에 성공한 Request가 장치 등록 단계에서 취소되는 경우가 있습니다. 어디서 실패했는지에 따라 확인할 반환값과 완료 경로가 달라집니다.
 
-Camera::queueRequest()가 Buffer 없는 요청을 거절하면 그 요청은 대기열에 들어가지 않습니다. 반면 접수 뒤 PipelineHandlerUVC::queueRequestDevice()에서 Buffer 자리 확보나 장치 등록이 실패하면 공통 처리에서 취소와 완료가 진행되므로 반환값뿐 아니라 이후 신호까지 추적해야 합니다.
+Camera::queueRequest()가 Buffer 없는 Request를 거절하면 그 Request는 Queue에 들어가지 않습니다. 반면 접수 뒤 PipelineHandlerUVC::queueRequestDevice()에서 Buffer 자리 확보나 장치 등록이 실패하면 공통 처리에서 취소와 완료가 진행되므로 반환값뿐 아니라 이후 신호까지 추적해야 합니다.
 
-**B의 Buffer와 요청 상태가 먼저 완료되면 앱에는 어느 요청의 완료 신호가 먼저 발신될까요?**
+**B의 Buffer와 Request 상태가 먼저 완료되면 Application에는 어느 Request의 완료 Signal이 먼저 발신될까요?**
 
-[UVC의 한 Frame 요청과 완료 · Request](index.md#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#fig-developers-order)
+[UVC의 한 Frame Request와 완료 · Request](index.md#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#fig-developers-order)
 {: .chapter-route}
 
-[동시 장치 등록 수와 완료 신호 발신 순서의 제품 시험 판정](request-queue-completion-vendors.md#acceptance)
+[동시 장치 등록 수와 완료 Signal 발신 순서의 제품 시험 판정](request-queue-completion-vendors.md#acceptance)
 
-## 요청에 담긴 Buffer와 접수 조건 {#request}
+## Request에 담긴 Buffer와 접수 조건 {#request}
 
-앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 Buffer 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 요청이고 B는 나중에 접수된 요청이며 각각 Buffer가 하나입니다.
+Application이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 Buffer 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 Request이고 B는 나중에 접수된 Request이며 각각 Buffer가 하나입니다.
 
 Request는 Stream별 Buffer와 촬영 설정인 Control을 묶고 결과 정보인 Metadata를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 Control만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
-Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, 요청이 다른 카메라에 속하거나 Pending이 아닌 경우, Control 목록이 유효하지 않거나 Buffer가 없거나 비활성 Stream을 쓰는 경우에는 접수가 거절됩니다.
+Camera::queueRequest를 처음 열어 보세요. 카메라가 Running 상태가 아니거나 연결이 끊긴 경우, Request가 다른 카메라에 속하거나 Pending이 아닌 경우, Control 목록이 유효하지 않거나 Buffer가 없거나 비활성 Stream을 쓰는 경우에는 접수가 거절됩니다.
 
 ## Buffer 완료와 순서대로 발신되는 Request 완료 {#order}
 
 접수 성공은 Camera::queueRequest가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
 
-PipelineHandler::completeBuffer는 bufferCompleted를 발신한 뒤 Buffer를 미완료 집합에서 제거합니다. 따라서 같은 Thread에서 즉시 실행되는 Callback은 발신 시점에 해당 Buffer가 아직 미완료 집합에 있고 요청도 Pending인 상태를 볼 수 있습니다.
+PipelineHandler::completeBuffer는 bufferCompleted를 발신한 뒤 Buffer를 미완료 집합에서 제거합니다. 따라서 같은 Thread에서 즉시 실행되는 Callback은 발신 시점에 해당 Buffer가 아직 미완료 집합에 있고 Request도 Pending인 상태를 볼 수 있습니다.
 
-마지막 Buffer가 끝나도 요청은 자동으로 완료되지 않습니다. PipelineHandler::completeRequest가 B의 상태를 먼저 확정해도 앞의 A가 Pending이면 B의 requestCompleted 발신은 보류됩니다.
+마지막 Buffer가 끝나도 Request는 자동으로 완료되지 않습니다. PipelineHandler::completeRequest가 B의 상태를 먼저 확정해도 앞의 A가 Pending이면 B의 requestCompleted 발신은 보류됩니다.
 
-A의 상태도 확정되면 completeRequest는 대기열 선두부터 A와 B의 신호를 발신하고 기다리는 요청의 제출을 다시 시도합니다. 이 순서는 신호의 발신 순서이며 서로 다른 Thread에서 실행되는 Callback이나 화면 로그의 표시 순서를 보장하지 않습니다.
+A의 상태도 확정되면 completeRequest는 Queue 선두부터 A와 B의 신호를 발신하고 기다리는 Request의 제출을 다시 시도합니다. 이 순서는 신호의 발신 순서이며 서로 다른 Thread에서 실행되는 Callback이나 화면 로그의 표시 순서를 보장하지 않습니다.
 
 ### B가 먼저 끝난 경우의 신호 발신 {#fig-developers-order}
 
-A와 B가 각각 Buffer 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 Buffer가 먼저 끝나고 completeRequest도 B부터 호출되더라도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.
+A와 B가 각각 Buffer 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 Buffer가 먼저 끝나고 completeRequest도 B부터 호출되더라도 Request 완료 Signal은 A 다음 B 순서로 발신됩니다.
 
 ~~~mermaid
 flowchart TB
@@ -40,32 +40,32 @@ flowchart TB
   v1 --> v2
   v3["B · 처리 완료 · Buffer를 알리고 상태를 확정하나 통지는 보류합니다."]
   v2 --> v3
-  v4["A · 처리 완료 · Buffer를 알리고 요청 상태를 확정합니다."]
+  v4["A · 처리 완료 · Buffer를 알리고 Request 상태를 확정합니다."]
   v3 --> v4
-  v5["A · 완료 신호 발신 · A의 Request 완료 신호를 발신합니다."]
+  v5["A · 완료 Signal 발신 · A의 Request 완료 Signal을 발신합니다."]
   v4 --> v5
-  v6["B · 완료 신호 발신 · B의 Request 완료 신호를 발신합니다."]
+  v6["B · 완료 Signal 발신 · B의 Request 완료 Signal을 발신합니다."]
   v5 --> v6
 ~~~
 
-## 선두 요청의 준비와 제출 대기열 {#queue}
+## 선두 Request의 준비와 제출 Queue {#queue}
 
-접수된 요청 Pointer는 CameraManager Thread의 PipelineHandler::queueRequest로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 Buffer가 유효하도록 수명을 관리해야 합니다.
+접수된 Request Pointer는 CameraManager Thread의 PipelineHandler::queueRequest로 전달됩니다. Application은 완료 통지를 처리할 때까지 Request와 관련 Buffer가 유효하도록 수명을 관리해야 합니다.
 
-waitingRequests_는 준비가 덜 되었거나 장치 요청 한도 때문에 기다리는 요청을 추적합니다. prepared 신호는 PipelineHandler::doQueueRequests에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
+waitingRequests_는 준비가 덜 되었거나 장치 Request 한도 때문에 기다리는 Request를 추적합니다. prepared Signal은 PipelineHandler::doQueueRequests에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
 
-앞 요청의 준비가 끝나지 않았거나 장치 요청 한도에 도달하면 제출이 멈춥니다. 뒤 요청이 준비되어도 같은 카메라의 대기열 선두를 추월하지 못합니다.
+앞 Request의 준비가 끝나지 않았거나 장치 Request 한도에 도달하면 제출이 멈춥니다. 뒤 Request가 준비되어도 같은 카메라의 Queue 선두를 추월하지 못합니다.
 
-Camera::Private의 queuedRequests_에는 장치 제출을 시도하기 직전 요청이 추가됩니다. 요청 상태가 확정되어도 앞 요청이 Pending이면 완료 신호 발신을 기다리며 목록에 남고 장치 요청 한도에도 포함됩니다. 준비 실패나 등록 실패 요청도 완료 처리를 위해 이 목록에 들어갈 수 있습니다.
+Camera::Private의 queuedRequests_에는 장치 제출을 시도하기 직전 Request가 추가됩니다. Request 상태가 확정되어도 앞 Request가 Pending이면 완료 Signal 발신을 기다리며 목록에 남고 장치 Request 한도에도 포함됩니다. 준비 실패나 등록 실패 Request도 완료 처리를 위해 이 목록에 들어갈 수 있습니다.
 
-### 접수된 요청이 제출에 이르는 길 {#fig-developers-queue}
+### 접수된 Request가 제출에 이르는 길 {#fig-developers-queue}
 
 ~~~mermaid
 flowchart TB
   v1["접수 · 접수 예약 · Camera::queueRequest가 검사 후 처리 호출을 예약합니다."]
-  v2["준비 · 대기열 진입 · PipelineHandler::queueRequest가 A를 대기열에 넣고 준비합니다."]
+  v2["준비 · Queue 진입 · PipelineHandler::queueRequest가 A를 Queue에 넣고 준비합니다."]
   v1 --> v2
-  v3["신호 · 준비 완료 · prepared 신호가 제출 처리를 깨웁니다."]
+  v3["Signal · 준비 완료 · prepared Signal이 제출 처리를 깨웁니다."]
   v2 --> v3
   v4["제출 · 장치 전달 · doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다."]
   v3 --> v4
@@ -73,13 +73,13 @@ flowchart TB
 
 ## UVC Buffer 등록과 오류 전파 {#uvc}
 
-공통 Pipeline의 기본 장치 요청 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 Buffer 수 4는 별도 자원입니다. 시작할 때 설정된 수를 기준으로 V4L2 Buffer 가져오기를 준비하므로 이 한도가 실제 장치에 요청 32개를 등록할 수 있다는 뜻은 아닙니다.
+공통 Pipeline의 기본 장치 Request 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 Buffer 수 4는 별도 자원입니다. 시작할 때 설정된 수를 기준으로 V4L2 Buffer 가져오기를 준비하므로 이 한도가 실제 장치에 Request 32개를 등록할 수 있다는 뜻은 아닙니다.
 
 PipelineHandlerUVC::queueRequestDevice는 Stream Buffer를 찾고 Control을 처리한 뒤 V4L2VideoDevice::queueBuffer를 호출합니다. 빈 V4L2 Cache Slot이 없거나 Control 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 Pipeline으로 반환됩니다.
 
-이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 Buffer를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 요청과 다르며 앞 요청이 Pending이면 Request 완료 신호 발신은 기다립니다.
+이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 Buffer를 취소하고 완료를 처리합니다. 처음부터 Camera::queueRequest가 거절한 Request와 다르며 앞 Request가 Pending이면 Request 완료 Signal 발신은 기다립니다.
 
-UVC는 video_의 bufferReady 신호를 UVCCameraData::imageBufferReady에 연결합니다. 정상 Buffer 준비 경로에서는 V4L2VideoDevice::bufferAvailable이 Buffer를 꺼내 이 신호를 발신합니다. imageBufferReady는 Buffer의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.
+UVC는 video_의 bufferReady Signal을 UVCCameraData::imageBufferReady에 연결합니다. 정상 Buffer 준비 경로에서는 V4L2VideoDevice::bufferAvailable이 Buffer를 꺼내 이 Signal을 발신합니다. imageBufferReady는 Buffer의 timestamp를 SensorTimestamp에 기록하고 completeBuffer와 completeRequest를 순서대로 호출합니다.
 
 ### UVC 장치 등록의 두 결과 {#fig-developers-uvc}
 
@@ -88,27 +88,27 @@ flowchart TB
   v1["시도 · Buffer 등록 시도 · UVC가 Buffer와 Control을 확인하고 queueBuffer로 등록을 시도합니다."]
   v2["성공 · 장치 등록 성공 · VIDIOC_QBUF가 성공하면 장치가 Buffer를 보유하고 완료를 기다립니다."]
   v1 --> v2
-  v3["실패 · 오류 전파와 취소 · Slot 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 Pipeline에 반환됩니다. 남은 Buffer를 취소하고 요청을 완료 처리합니다. 앞선 요청이 Pending이면 완료 신호 발신은 기다립니다."]
+  v3["실패 · 오류 전파와 취소 · Slot 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 Pipeline에 반환됩니다. 남은 Buffer를 취소하고 Request를 완료 처리합니다. 앞선 Request가 Pending이면 완료 Signal 발신은 기다립니다."]
   v1 --> v3
 ~~~
 
-## 요청 상태와 Frame 유효성의 구분 {#status}
+## Request 상태와 Frame 유효성의 구분 {#status}
 
-RequestComplete는 요청 처리가 끝났다는 상태이며 이미지 데이터가 유효하다는 보장은 아닙니다. 취소된 Buffer가 있으면 요청은 RequestCancelled가 되므로 요청 상태와 FrameMetadata의 상태를 각각 확인해야 합니다.
+RequestComplete는 Request 처리가 끝났다는 상태이며 이미지 데이터가 유효하다는 보장은 아닙니다. 취소된 Buffer가 있으면 Request는 RequestCancelled가 되므로 Request 상태와 FrameMetadata의 상태를 각각 확인해야 합니다.
 
 FrameMetadata::FrameSuccess는 유효한 Frame을 뜻합니다. FrameError에서는 데이터가 손상되거나 유효하지 않을 수 있고 sequence와 timestamp만 유효하며, FrameCancelled에서는 status를 제외한 필드가 유효하지 않습니다.
 
 FrameStartup은 Capture는 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 imageBufferReady는 상태를 분기하지 않고 timestamp를 복사하므로 FrameCancelled의 timestamp를 유효한 SensorTimestamp로 취급하면 안 됩니다.
 
-등록 실패 시 공통 취소 경로는 남은 Buffer를 취소하고 bufferCompleted를 직접 발신한 뒤 요청을 완료합니다. 이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 Buffer를 취소하고 bufferReady를 발신해 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 Buffer를 요청에 반영합니다.
+등록 실패 시 공통 취소 경로는 남은 Buffer를 취소하고 bufferCompleted를 직접 발신한 뒤 Request를 완료합니다. 이와 달리 UVC의 stopDevice가 호출한 streamOff에서 VIDIOC_STREAMOFF가 성공하면, 아직 장치에 등록된 Buffer를 취소하고 bufferReady를 발신해 imageBufferReady로 전달합니다. 이때 completeBuffer는 취소된 Buffer를 Request에 반영합니다.
 
 ## 발신 지점 로그와 회귀 시험 기준 {#reader-guide}
 
-Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 요청 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 FrameMetadata::sequence는 Stream의 Frame 번호이므로 서로 같은 번호로 가정하지 마세요.
+Request::sequence는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 Request 추적 번호입니다. cookie는 Application이 정하는 식별 값이고 FrameMetadata::sequence는 Stream의 Frame 번호이므로 서로 같은 번호로 가정하지 마세요.
 
-완료 신호는 CameraManager Thread에서 발신됩니다. Object Slot의 기본 연결은 같은 Thread에서는 동기식이고 다른 Thread에서는 수신 Object의 Event Loop에서 비동기식이며, 직접 연결이나 일반 Function 연결도 실제 연결 방식을 확인해야 합니다.
+완료 Signal은 CameraManager Thread에서 발신됩니다. Object Slot의 기본 연결은 같은 Thread에서는 동기식이고 다른 Thread에서는 수신 Object의 Event Loop에서 비동기식이며, 직접 연결이나 일반 Function 연결도 실제 연결 방식을 확인해야 합니다.
 
-진단을 추가한다면 발신 지점과 Callback 지점에서 각각 사건 종류, cookie, 요청 순번, Thread와 관찰 시각을 기록하세요. 비동기 전달에 쓰이는 Pointer는 수신까지 유효해야 하고 CameraManager Thread의 Callback은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 Pipeline은 해당 요청에 접근하면 안 됩니다.
+진단을 추가한다면 발신 지점과 Callback 지점에서 각각 사건 종류, cookie, Request 순번, Thread와 관찰 시각을 기록하세요. 비동기 전달에 쓰이는 Pointer는 수신까지 유효해야 하고 CameraManager Thread의 Callback은 오래 막지 않아야 하며 completeRequest가 반환된 뒤 Pipeline은 해당 Request에 접근하면 안 됩니다.
 
 회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 Buffer와 상태가 먼저 끝나고 requestCompleted가 A 다음 B로 발신되면 통과입니다. 발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류하며, Buffer와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
 

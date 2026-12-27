@@ -22,15 +22,15 @@
 - **Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - **VC4**: 라즈베리 파이의 일부 모델에 들어 있는 브로드컴 영상 처리 Hardware 계열을 가리키는 이름이며, 이 장에서는 해당 계열용 카메라 Platform을 구분할 때 씁니다.
 - **PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 Hardware의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
-- **Packing**: Pixel 값을 Memory에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. 비트 깊이가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
+- **Packing**: Pixel 값을 Memory에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. Bit Depth가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
 - **Buffer**: Buffer는 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 Buffer와 제어 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
+- **Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 넣는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 실제 처리가 끝났다는 뜻은 아니므로, 완료 결과는 따로 확인하세요.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
 </details>
 
-rkisp1에서 같은 조합의 역할 요청이 거절되더라도 두 단일 역할의 후보를 각각 얻었다면 직접 추가 시험을 이어갈 수 있습니다. 두 경로가 있는 설정에 처리 영상과 RAW를 직접 넣어도 검증이 선행 검사를 통과하면 첫 항목의 종류에 따라 RAW 또는 처리 영상이 제거됩니다. 동시 수신이 필수인 제품은 후보를 만들 수 있다는 사실만으로 채택해서는 안 됩니다.
+RkISP1에서 같은 조합의 역할 요청이 거절되더라도 두 단일 역할의 후보를 각각 얻었다면 직접 추가 시험을 이어갈 수 있습니다. 두 경로가 있는 설정에 처리 영상과 RAW를 직접 넣어도 검증이 선행 검사를 통과하면 첫 항목의 종류에 따라 RAW 또는 처리 영상이 제거됩니다. 동시 수신이 필수인 제품은 후보를 만들 수 있다는 사실만으로 채택해서는 안 됩니다.
 
 **미리보기와 RAW의 조합 후보가 없으면 시험을 멈춰야 하나요?**
 
@@ -73,7 +73,7 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 Str
 3. `validate()`를 호출하기 전과 후의 설정을 비교합니다.
 4. `configure()`의 반환값을 기록합니다.
 
-## rkisp1·imx8-isi의 RAW·미리보기 동시 구성 제약
+## RkISP1·imx8-isi의 RAW·미리보기 동시 구성 제약
 
 여기에서는 같은 카메라에서 RAW와 미리보기를 한 번에 받을 수 있는지를 판단합니다. 결론은 `rkisp1`과 `imx8-isi` 모두 이 조합을 구성할 수 없다는 것입니다.
 
@@ -81,7 +81,7 @@ libcamera는 역할을 받아 설정의 후보를 만듭니다. 후보에는 Str
 
 ### 출력 경로, ISI Pipe와 영상 Format
 
-`rkisp1`의 ISP에는 main 경로와 self 경로라는 출력 경로가 있습니다. self 경로는 구성에 따라 있을 수도 있고 없을 수도 있습니다.
+`rkisp1`의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. Self Path는 구성에 따라 있을 수도 있고 없을 수도 있습니다.
 
 ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 장치입니다. Pipe는 ISI 안에서 Sensor 입력을 연결받는 처리 단위입니다.
 
@@ -97,7 +97,7 @@ ISI는 i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하�
 
 | 확인 항목 | `rkisp1` | `imx8-isi` |
 | --- | --- | --- |
-| 카메라 한 대의 Stream 상한 | self 경로가 있으면 2, 없으면 1입니다 | Pipe 수를 카메라 수로 나눈 몫과 3 가운데 작은 값입니다 |
+| 카메라 한 대의 Stream 상한 | Self Path가 있으면 2, 없으면 1입니다 | Pipe 수를 카메라 수로 나눈 몫과 3 가운데 작은 값입니다 |
 | `{Viewfinder, Raw}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | Sensor가 YUV와 Bayer를 모두 지원하면 RAW 항목이 `YUYV`로 바뀝니다 |
 | `{Raw, Viewfinder}` 순서로 요청 | 후보를 받지 못합니다(`nullptr`) | 미리보기 항목의 Format과 크기가 첫 RAW 항목에 맞춰집니다 |
 | 직접 추가하고 처리 영상이 첫 항목 | RAW 항목이 삭제됩니다 | RAW 항목이 `YUYV`로 바뀝니다 |
@@ -171,7 +171,7 @@ flowchart TB
 
 상한은 Platform 이름만으로 정해지지 않으므로 보드의 구성을 먼저 확인해야 합니다. Platform은 카메라를 사용하는 칩, 보드, Driver를 묶어 가리키는 말입니다. Driver는 Hardware를 움직이는 Software입니다.
 
-### self 경로 유무에 따른 rkisp1 상한
+### Self Path 유무에 따른 RkISP1 상한
 
 Kernel은 운영체제의 중심 부분입니다. Kernel은 카메라를 이루는 장치들의 연결 관계를 Media Graph로 제공합니다.
 
@@ -195,7 +195,7 @@ Kernel은 운영체제의 중심 부분입니다. Kernel은 카메라를 이루�
 
 ### 개수 판정의 범위와 다중 카메라 재확인
 
-보드의 self 경로 유무, Pipe 수, 카메라 수를 확인해 위 규칙에 넣습니다.
+보드의 Self Path 유무, Pipe 수, 카메라 수를 확인해 위 규칙에 넣습니다.
 
 필요한 Stream 수가 상한보다 많으면 그 조합은 개수 조건을 통과하지 못합니다. 상한 이내라는 결과는 개수 조건을 통과했다는 뜻일 뿐입니다. 크기와 Format 때문에 구성이 거절될 수 있습니다.
 
@@ -229,7 +229,7 @@ Raspberry Pi Handler는 직접 추가한 RAW 항목 하나와 처리 영상 항�
 
 RAW의 Format은 VC4와 PiSP가 다르게 고칩니다. PiSP는 RAW를 16비트 계열 Format으로 바꿉니다.
 
-고객 요구서에는 RAW의 비트 깊이와 Packing이 적혀 있을 수 있습니다. 비트 깊이는 Pixel 값 하나를 나타내는 비트 수입니다. Packing은 Pixel 값을 Memory에 담는 방식입니다. 이 두 가지가 요구서에 있다면 `validate()` 뒤의 값과 비교해야 합니다.
+고객 요구서에는 RAW의 Bit Depth와 Packing이 적혀 있을 수 있습니다. Bit Depth는 Pixel 값 하나를 나타내는 비트 수입니다. Packing은 Pixel 값을 Memory에 담는 방식입니다. 이 두 가지가 요구서에 있다면 `validate()` 뒤의 값과 비교해야 합니다.
 
 ## 개수의 의미와 적용 중단 판단
 
@@ -239,7 +239,7 @@ RAW의 Format은 VC4와 PiSP가 다르게 고칩니다. PiSP는 RAW를 16비트 
 
 "두 개"나 "네 개"라는 말은 무엇을 세는지에 따라 뜻이 달라집니다.
 
-Buffer는 영상 한 장의 데이터를 담는 Memory입니다. `Request`는 Buffer와 제어 값을 담아 카메라의 대기열에 넣는 작업 단위입니다.
+Buffer는 영상 한 장의 데이터를 담는 Memory입니다. `Request`는 Buffer와 Control 값을 담아 카메라의 Queue에 넣는 작업 단위입니다.
 
 아래 표는 각 값이 무엇을 세는지와 가정한 제품에서의 예를 보여 줍니다.
 
@@ -248,7 +248,7 @@ Buffer는 영상 한 장의 데이터를 담는 Memory입니다. `Request`는 Bu
 | 역할 수 | 처음에 원하는 용도 | 미리보기와 RAW, 2개입니다 |
 | Stream 설정 수 | 조정을 거친 뒤 남은 출력 | 1개로 줄 수 있습니다 |
 | Buffer 수(`bufferCount`) | Stream 하나에 쓸 Buffer | `rkisp1`은 최소 4개입니다 |
-| 요청 수 | Capture를 위해 대기열에 넣는 `Request` | Application이 정합니다 |
+| Request 수 | Capture를 위해 Queue에 넣는 `Request` | Application이 정합니다 |
 
 Buffer가 4개라고 해서 Stream을 4개 받을 수 있는 것은 아닙니다. `Request`를 여러 개 넣어도 Stream은 늘지 않습니다.
 

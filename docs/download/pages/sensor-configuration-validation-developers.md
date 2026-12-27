@@ -52,7 +52,7 @@ Sensor 설정을 적용한 뒤에도 호출자가 고른 Format과 Driver가 돌
 
 </details>
 
-CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고르지만 CameraSensorRaw::applyConfiguration은 요청한 비트 깊이에 맞는 Format 중 폭과 높이가 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 현재 crop과 subsampling을 크기 계산에서 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
+CameraSensorRaw::getFormat은 요청 이상의 크기에서 후보를 고르지만 CameraSensorRaw::applyConfiguration은 요청한 Bit Depth에 맞는 Format 중 폭과 높이가 정확히 같은 후보가 없으면 -EINVAL을 반환합니다. RkISP1 검증은 명시된 Sensor 출력 크기와 선택 결과가 다르면 Invalid를 반환합니다. applyConfiguration은 현재 crop과 subsampling을 크기 계산에서 무시하므로 각 단계의 입력과 반환값을 따로 확인합니다.
 
 **Sensor Format 후보가 없거나 Flip을 지원하지 않으면 어떻게 되나요?**
 
@@ -199,7 +199,7 @@ code를 비교할 때에는 Flip의 영향을 고려해야 합니다. Sensor에 
 
 ## RkISP1의 출력 경로 Format과 Sensor Format 결정
 
-RkISP1의 ISP에는 main path와 self path라는 출력 경로가 있습니다. 두 경로는 받을 수 있는 Format과 크기가 다를 수 있습니다.
+RkISP1의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. 두 경로는 받을 수 있는 Format과 크기가 다를 수 있습니다.
 
 ### Stream 조합 검증과 경로 배정
 
@@ -262,7 +262,7 @@ Sensor 조회에는 Sensor Object의 `getFormat`을 씁니다. Sensor 구현이 
 
 Dewarper는 ISP 출력 뒤에서 렌즈 Distortion Correction 등을 하는 장치입니다. Dewarper를 쓰는 경우에도 이 Variable에는 최종 출력 크기로 되돌리기 전의 경로 크기를 사용합니다.
 
-크기 상한은 main path의 최대 Resolution입니다. 조회한 크기가 비어 있으면 크기만 Sensor Resolution으로 채우며, code까지 채우지는 않습니다.
+크기 상한은 Main Path의 최대 Resolution입니다. 조회한 크기가 비어 있으면 크기만 Sensor Resolution으로 채우며, code까지 채우지는 않습니다.
 
 Sensor 설정이 있으면 `configure`는 여기서 고른 Format을 적용 code로 쓰지 않습니다. `applyConfiguration`이 다시 고른 값으로 덮어쓰므로 두 code가 같다고 가정하지 않습니다.
 
@@ -315,7 +315,7 @@ flowchart TB
 
 ### SensorConfiguration 유무별 일치 조건과 적용 Format
 
-Sensor 설정이 있으면 고른 Format의 비트 깊이와 크기가 설정과 정확히 같아야 합니다. 다르면 `Invalid`입니다. 설정이 없으면 이 비교를 하지 않습니다. 그래서 정확히 같은 크기가 Sensor에 없어도 검증이 통과할 수 있습니다.
+Sensor 설정이 있으면 고른 Format의 Bit Depth와 크기가 설정과 정확히 같아야 합니다. 다르면 `Invalid`입니다. 설정이 없으면 이 비교를 하지 않습니다. 그래서 정확히 같은 크기가 Sensor에 없어도 검증이 통과할 수 있습니다.
 
 설정이 없으면 `configure`가 점수로 고른 Format을 Sensor의 `setFormat`에 넘깁니다.
 
@@ -336,10 +336,10 @@ RAW Stream과 출력 Stream은 별도 목록에 담습니다. 두 종류를 섞�
 | 대상 | 시험 | 적용 |
 | --- | --- | --- |
 | Sensor subdev | `TryFormat`으로 Format만 시험합니다 | Flip 설정 항목을 먼저 바꾼 뒤 Format을 설정합니다 |
-| RkISP1 Video Node | 호출이 실패하면 `Invalid`이고, 성공하면 `stride`와 `frameSize`를 옮깁니다 | 결과의 크기나 fourcc가 다르면 `-EINVAL`입니다 |
+| RkISP1 Video Node | 호출이 실패하면 `Invalid`이고, 성공하면 `stride`와 `frameSize`를 옮깁니다 | 결과의 크기나 FourCC가 다르면 `-EINVAL`입니다 |
 | Raspberry Pi Video Node | 돌려받은 Format을 Stream 설정에 반영합니다 | Platform별 설정 단계에서 진행합니다 |
 
-`stride`는 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다. fourcc는 Pixel Format을 식별하는 네 문자 코드입니다.
+`stride`는 영상 한 줄의 시작부터 다음 줄의 시작까지의 Byte 수입니다. FourCC는 Pixel Format을 식별하는 네 문자 코드입니다.
 
 ### Camera::configure의 Valid 진행 조건
 
@@ -347,7 +347,7 @@ RAW Stream과 출력 Stream은 별도 목록에 담습니다. 두 종류를 섞�
 
 ### 검증에서 드러나지 않는 적용 오류
 
-RkISP1 검증은 `tryFormat`이 제안한 크기와 fourcc를 비교하지 않습니다. `Adjusted` 여부도 시험 전에 정한 설정과 원래 요청을 비교해 판단합니다.
+RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않습니다. `Adjusted` 여부도 시험 전에 정한 설정과 원래 요청을 비교해 판단합니다.
 
 따라서 Driver가 다른 값을 제안해도 검증에서는 드러나지 않을 수 있습니다. 다만 시험에서 값이 달랐다고 해서 적용이 반드시 실패한다고 단정할 수는 없습니다.
 
@@ -366,7 +366,7 @@ Flip을 먼저 설정하므로, 뒤의 Format 설정이 실패하면 Flip 값만
 1. `initLinks`로 Media Link를 설정합니다.
 2. Sensor 설정이 있으면 `applyConfiguration`, 없으면 `setFormat`을 호출합니다.
 3. Internal Pipe와 ISP를 설정합니다. Internal Pipe는 Sensor부터 ISP까지 영상 데이터가 지나가는 장치와 Media Link의 묶음입니다.
-4. Stream마다 경로를 설정합니다. Dewarper를 쓰는 main path는 Dewarper를 먼저 설정합니다.
+4. Stream마다 경로를 설정합니다. Dewarper를 쓰는 Main Path는 Dewarper를 먼저 설정합니다.
 
 ### Media Link 설정 이후의 Sensor 성패별 흐름
 
@@ -449,7 +449,7 @@ RkISP1은 Sensor 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 구현의 조건은 더 엄격할 수 있습니다.
 
 - `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` Control 중 하나라도 없으면 `-EINVAL`로 실패합니다. Pixel Array의 crop 정보를 읽지 못해도 실패합니다.
-- `CameraSensorLegacy`는 rotation Control이 없으면 Debug 로그를 남깁니다. orientation Control이 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
+- `CameraSensorLegacy`는 rotation Control이 없으면 DEBUG 로그를 남깁니다. orientation Control이 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
 
 ### Driver·속성·Tuning File·영상 조건 점검
 

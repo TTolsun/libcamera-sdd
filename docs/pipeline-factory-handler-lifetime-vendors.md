@@ -117,7 +117,7 @@ flowchart TB
 
 ### Environment Variable과 설정 파일의 조회 경로 {#preferred-list-part-1}
 
-Environment Variable을 바꾸지 말고, 응용 프로그램과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
+Environment Variable을 바꾸지 말고, Application과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
 1. `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`를 실행해 어떤 방식으로 시도했는지 봅니다. `Found listed`는 목록으로 시도했다는 뜻이고, `Found registered`는 등록된 Factory 전체를 시도했다는 뜻입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.
 2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 Environment Variable의 상태를 봅니다. 설정하지 않았으면 Exit Code가 1입니다. 빈 문자열이면 빈 줄이 출력되고 Exit Code가 0입니다.
@@ -128,7 +128,7 @@ Environment Variable을 바꾸지 말고, 응용 프로그램과 같은 실행 �
 
 첫 번째 파일이 있으면, 열기나 해석에 실패하거나 `version`이 1이 아니어도 두 번째 파일로 넘어가지 않습니다.
 
-실제 위치를 알려면 응용 프로그램이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 `build`가 아니면 명령에 적힌 경로를 바꿔야 합니다.
+실제 위치를 알려면 Application이 사용하는 libcamera를 만든 빌드의 생성 설정을 아래 명령으로 조회해 주십시오. 빌드 디렉터리가 `build`가 아니면 명령에 적힌 경로를 바꿔야 합니다.
 
 ```bash
 grep -E "LIBCAMERA_(SYSCONF|DATA)_DIR" build/config.h
@@ -205,7 +205,7 @@ Secure Execution Environment에서는 Environment Variable을 읽지 않을 수 
 
 ### RkISP1 Handler의 실패·성공 반환 조건 {#vendor-registration-part-4}
 
-RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 Hardware 버전인 리비전 확인 또는 Device Node 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 Sensor마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
+RkISP1 Handler는 조건에 맞는 장치를 점유하지 못하거나 Hardware 버전인 Hardware Revision 확인 또는 Device Node 초기화에 실패하면 false를 반환합니다. 빛을 받아 영상 데이터를 내보내는 Sensor마다 카메라를 만들어 보고, 하나 이상 만들었을 때 true를 반환합니다.
 
 ## 미인식 장치의 매칭 조건 {#match-conditions}
 
@@ -224,7 +224,7 @@ Regular Expression은 찾으려는 문자열의 모양을 기호로 나타내는
 | 판정 항목 | 공통 규칙 | RkISP1 예 | 자사 값 |
 |---|---|---|---|
 | 점유 상태 | 이미 점유한 장치는 검사하지 않습니다. | 동일 | |
-| Driver 이름 | 정확히 같아야 합니다. | rkisp1 | |
+| Driver 이름 | 정확히 같아야 합니다. | RkISP1 | |
 | 필수 entity | 이름이 같고 Device Node가 있어야 합니다. | rkisp1_isp, rkisp1_resizer_mainpath, rkisp1_mainpath, rkisp1_stats, rkisp1_params | |
 | Regular Expression entity | 이름의 부분 일치를 허용하며, 순서 규칙을 따릅니다. | 사용하지 않음 | |
 | 선택 entity | Handler가 따로 판단합니다. | rkisp1_selfpath | |
@@ -249,13 +249,13 @@ Regular Expression 하나마다 장치가 가진 entity 목록을 정해진 순�
 
 ## 카메라 release() 이후의 장치 반환 시점 {#device-release}
 
-응용 프로그램의 코드를 검토할 때는 카메라 사용을 끝내는 일과 Handler가 장치를 반환하는 일을 구분해 주십시오. 카메라를 `release()`했다고 해서 Handler가 장치를 반환하는 것은 아닙니다.
+Application의 코드를 검토할 때는 카메라 사용을 끝내는 일과 Handler가 장치를 반환하는 일을 구분해 주십시오. 카메라를 `release()`했다고 해서 Handler가 장치를 반환하는 것은 아닙니다.
 
 목록에서 고른 카메라의 사용권을 얻는 일을 획득(`acquire`)이라고 하며, `release()`는 그 사용권을 돌려주는 Function입니다. 카메라를 사용하는 동안에는 다른 libcamera Process가 쓰지 못하도록 장치에 잠금을 겁니다. Process는 실행 중인 프로그램 하나입니다. 이 잠금은 같은 방식을 따르는 참여자 사이에서 유효합니다.
 
 ### 강한 참조에 따른 Handler 수명 {#device-release-part-1}
 
-관리자의 카메라 목록과 응용 프로그램이 보관한 Shared Pointer는 Camera를 살아 있게 유지하는 강한 참조입니다. Camera도 자신을 만든 Handler를 강하게 참조하므로 응용이 참조를 보관하면 장치 점유가 유지될 수 있으며, Handler의 마지막 강한 참조가 사라져야 소멸과 점유 해제가 일어납니다.
+관리자의 카메라 목록과 Application이 보관한 Shared Pointer는 Camera를 살아 있게 유지하는 강한 참조입니다. Camera도 자신을 만든 Handler를 강하게 참조하므로 Application이 참조를 보관하면 장치 점유가 유지될 수 있으며, Handler의 마지막 강한 참조가 사라져야 소멸과 점유 해제가 일어납니다.
 
 ### release·정지·소멸의 해제 범위 {#device-release-part-2}
 
@@ -264,16 +264,16 @@ Regular Expression 하나마다 장치가 가진 entity 목록을 정해진 순�
 | 동작 | 풀리는 것 | 남는 것 |
 |---|---|---|
 | 마지막 `Camera::release()` | Process 사이의 잠금 | Handler의 장치 점유 |
-| `CameraManager` 정지 | 관리자가 가진 카메라 참조 | 응용이 가진 카메라 참조 |
+| `CameraManager` 정지 | 관리자가 가진 카메라 참조 | Application이 가진 카메라 참조 |
 | Handler 소멸 | 장치 점유 | 열거기가 살아 있는 동안의 장치 Object |
 
 ### 관리자 정지 전의 카메라 참조 해제 {#device-release-part-3}
 
-종료 절차에서는 응용이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다.
+종료 절차에서는 Application이 가진 카메라 참조를 먼저 놓은 뒤에 관리자를 정지하시기를 권합니다.
 
 ### 참조 해제 순서에 따른 장치 반환 결과 {#fig-device-release}
 
-응용의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를 놓으면 삭제 요청이 처리되지 않아 Handler와 장치 점유가 남을 수 있습니다.
+Application의 카메라 참조를 모두 놓은 뒤에 관리자를 정지해야 합니다. 정지 뒤에 마지막 참조를 놓으면 삭제 요청이 처리되지 않아 Handler와 장치 점유가 남을 수 있습니다.
 
 ~~~mermaid
 flowchart TB
@@ -282,7 +282,7 @@ flowchart TB
   v3["Camera · release#40;#41;로 잠금을 풉니다. 점유는 남습니다."]
   v4["관리자 · 정지하며 자신의 카메라 참조를 놓습니다."]
   v5["Handler · 소멸하며 점유한 장치를 반환합니다."]
-  v6["응용 · 참조를 늦게 놓아 반환이 보장되지 않습니다."]
+  v6["Application · 참조를 늦게 놓아 반환이 보장되지 않습니다."]
   v1 -->|"카메라 사용"| v2
   v1 -->|"사용 없이 종료"| v4
   v2 -->|"사용 종료"| v3
@@ -293,7 +293,7 @@ flowchart TB
 
 ### 장치 점유 기간 안의 잠금 구간 {#view-device-release}
 
-점유는 Handler가 장치를 잡아 둔 동안 이어지고, 잠금은 응용이 카메라를 사용하는 동안에만 걸립니다.
+점유는 Handler가 장치를 잡아 둔 동안 이어지고, 잠금은 Application이 카메라를 사용하는 동안에만 걸립니다.
 
 ~~~mermaid
 flowchart TB
@@ -301,7 +301,7 @@ flowchart TB
   v2["Handler · 장치 잠금"]
   v3["Handler · 장치 잠금 해제"]
   v4["Handler · 장치 점유 해제"]
-  v1 -->|"응용이 카메라 사용 획득"| v2
+  v1 -->|"Application이 카메라 사용 획득"| v2
   v2 -->|"마지막 사용 반환"| v3
   v3 -->|"Handler의 마지막 강한 참조 소멸"| v4
 ~~~
@@ -312,7 +312,7 @@ flowchart TB
 |---|---|
 | 해결할 문제 | 선호 목록을 사용하면 시도할 Handler의 범위와 순서를 설정으로 정할 수 있습니다. |
 | 적용 조건 | 공급사 Handler가 빌드에 포함되어 있고, 등록 이름이 다른 Handler와 겹치지 않아야 합니다. |
-| 시작할 곳 | 응용 프로그램과 같은 실행 환경에서 `LIBCAMERA_PIPELINES_MATCH_LIST` Environment Variable과 설정 파일의 `pipelines_match_list`를 확인해 실제로 적용되는 선호 목록이 있는지 살펴봐 주십시오. 목록이 정의되어 있으면 그 목록에 공급사 Handler 이름이 있는지 확인해 주십시오. 목록이 없으면 기본 동작으로 등록된 Factory를 모두 시도하므로, 이름을 넣기 위한 목록을 새로 만들지 말고 그대로 두십시오. |
+| 시작할 곳 | Application과 같은 실행 환경에서 `LIBCAMERA_PIPELINES_MATCH_LIST` Environment Variable과 설정 파일의 `pipelines_match_list`를 확인해 실제로 적용되는 선호 목록이 있는지 살펴봐 주십시오. 목록이 정의되어 있으면 그 목록에 공급사 Handler 이름이 있는지 확인해 주십시오. 목록이 없으면 기본 동작으로 등록된 Factory를 모두 시도하므로, 이름을 넣기 위한 목록을 새로 만들지 말고 그대로 두십시오. |
 | 성공 기준 | DEBUG 로그에서 공급사 Handler의 시도와 `matched` 기록을 확인하고, 카메라 목록에 기대한 ID가 나타나야 합니다. |
 | 다음 확인 | 시도 기록이 없으면 목록의 이름 철자와 Environment Variable의 우선 적용 여부를 확인하고, 목록 없이 실행해도 `Found registered`에 이름이 없으면 공급사에 빌드 포함 여부를 문의해 주십시오. |
 
