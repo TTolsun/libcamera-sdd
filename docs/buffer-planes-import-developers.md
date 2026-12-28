@@ -475,3 +475,5 @@ flowchart TB
 | 회귀 시험 | 확보 수가 요청보다 적으면 `-ENOMEM`과 캐시 없음이 나오는지, 인덱스를 얻은 뒤 `QBUF`를 실패시키면 `requestCompleted` 이후 같은 버퍼를 다시 등록할 수 있는지 시험해 보시기 바랍니다. |
 
 [해당 절부터 읽기](#dev-import-failure)
+
+[IPA 선택과 격리](ipa-loading-isolation-developers.md)

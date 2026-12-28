@@ -520,3 +520,5 @@ flowchart TB
 | 회귀 시험 | 시험 제안으로, 미디어 장치를 점유하는 가짜 핸들러에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
 
 [해당 절부터 읽기](#d1-duplicate-camera-id)
+
+[IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)

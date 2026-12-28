@@ -1,0 +1,69 @@
+# IPA 로드와 격리 경계
+
+RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 초기화는 실패할 수 있습니다. IPA는 `Image Processing Algorithm`의 줄임말로, 영상 통계로 화질 설정값을 계산하는 모듈입니다. 핵심은 모듈 선택, 프록시 생성, 초기화 성공을 서로 다른 판정으로 읽는 것입니다.
+
+[설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [RkISP1 프록시의 선택 분기](#fig-developers-proxy-decision)
+{: .chapter-route}
+
+## 핸들러에서 IPA까지의 객체 관계와 호출 경계 {#call-boundary}
+
+`RkISP1CameraData::loadIPA`는 IPA를 요청하고 프록시를 받습니다. 핸들러가 프록시를 통해 호출하므로 같은 프로세스 실행과 격리 실행의 차이를 프록시가 맡습니다.
+
+코드는 `IPAManager::createIPA`부터 여십시오. 이어서 `IPAManager::module`과 `IPAModule::match`, `IPAManager::isSignatureValid`, 프록시의 isValid 판정을 확인합니다. 이 목록은 읽는 순서이며 확장 지점 안내가 아닙니다.
+
+| 구성 요소 | 맡는 일 |
+| --- | --- |
+| RkISP1 핸들러 | IPA 요청과 초기화 결과 처리 |
+| IPAManager | 모듈 선택과 프록시 방식 결정 |
+| 프록시 | 스레드 호출 또는 프로세스 간 호출 연결 |
+| IPARkISP1 | 하드웨어와 센서에 맞는 초기화 및 알고리즘 처리 |
+
+## 모듈 탐색 순서와 이름·버전 대조 {#module-matching}
+
+모듈 탐색은 IPAManager를 생성할 때 수행합니다. `ipa.module_paths`에 적힌 순서, 미설치 실행의 빌드 경로, IPA_MODULE_DIR 순으로 목록을 만들며 각 탐색 호출에서 찾은 경로는 정렬합니다.
+
+RkISP1은 프록시의 `T::name()`과 버전 범위 1~1로 조회합니다. 관리자는 조건에 맞는 첫 모듈을 고릅니다. 뒤의 후보와 버전을 비교하지 않고, 고른 모듈의 프록시가 실패해도 다음 후보를 시도하지 않습니다.
+
+## 서명 확인 결과에 따른 스레드·격리 프록시 결정 {#proxy-decision}
+
+격리 여부를 한곳에서 정하므로 핸들러가 서명 조건별 호출 방식을 따로 구현하지 않아도 됩니다. 검증 지원이 없는 빌드, 강제 격리, 파일 읽기 실패, 검증 실패는 모두 Isolated 경로입니다.
+
+Threaded 생성자는 load와 createInterface가 모두 성공해야 유효 상태가 됩니다. init은 호출 스레드에서 실행한 뒤 객체를 IPA 스레드로 옮기며, 스레드는 start에서 시작합니다.
+
+이름과 버전이 맞는 모듈을 찾은 경우입니다.
+
+### RkISP1 프록시의 선택 분기 {#fig-developers-proxy-decision}
+
+~~~mermaid
+flowchart TB
+  v1["판정 · 실행 조건 확인 · 강제 격리와 검증 지원 여부에 따라 서명을 확인합니다."]
+  v2["성공 · Threaded 생성 · 서명이 유효하면 같은 프로세스에서 모듈을 로드합니다."]
+  v1 --> v2
+  v3["그 외 · Isolated 생성 · 격리 조건이면 별도 워커를 사용합니다."]
+  v1 --> v3
+~~~
+
+## 모듈 부재와 프록시 생성 실패의 반환 흐름 {#failure-returns}
+
+맞는 모듈이 없으면 createIPA는 별도 로그 없이 `nullptr`를 반환합니다. RkISP1의 loadIPA는 프록시 생성 실패를 `-ENOENT`로 돌려주고 해당 센서의 카메라는 등록되지 않습니다. 등록에 성공한 카메라가 하나도 없으면 match는 `false`입니다.
+
+Isolated의 isValid는 워커의 모듈 로드 성공까지 보장하지 않습니다. 부모는 clone3 성공까지만 확인합니다. 워커의 초기화 실패 값은 양수인데 main은 음수만 검사하므로, successfully initialized 로그도 성공 근거로 충분하지 않습니다. 이는 템플릿을 정적으로 확인한 결과입니다.
+
+IPA 생성 단계에는 아직 공유 버퍼가 없으므로 여기서 실패하면 버퍼를 해제하는 절차로 이어지지 않습니다.
+
+워커 생성은 성공했지만 이후 응답을 받지 못하는 경우입니다.
+
+### 격리 생성 뒤에 드러나는 실패 {#fig-developers-failure-returns}
+
+~~~mermaid
+flowchart TB
+  v1["생성 · 워커 프로세스 분기 · 부모는 자식의 실행과 모듈 로드 결과를 아직 받지 않습니다."]
+  v2["호출 · init 요청 · 메시지를 보낸 뒤 동기 응답을 기다립니다."]
+  v1 --> v2
+  v3["2초 · 응답 시간 초과 · 응답 대기 시간이 지나면 오류를 반환합니다."]
+  v2 --> v3
+  v4["반환 · 초기화 실패 처리 · RkISP1은 IPA initialization failure를 기록합니다."]
+  v3 --> v4
+~~~
+
+[객체 수명과 지연 삭제](pipeline-factory-handler-lifetime-developers.md#object-lifetime) · [가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [IPA 배포와 격리 조건](ipa-loading-isolation-vendors.md)

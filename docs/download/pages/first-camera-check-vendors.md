@@ -5,7 +5,7 @@
 앱은 libcamera를 통해 카메라를 찾고 사용권을 얻은 뒤 스트림을 설정하고 Request를 제출해 영상을 받습니다. 장치 종류에 따라 달라지는 처리는 파이프라인 핸들러가 맡습니다. `CameraSensorHelper`와 튜닝 파일은 센서별 게인 변환과 화질 튜닝을 뒷받침합니다.
 
 <details open>
-<summary>이 문서의 용어: libcamera, Request, `CameraSensorHelper`, 센서 외 22개</summary>
+<summary>이 문서의 용어: libcamera, Request, `CameraSensorHelper`, 센서 외 23개</summary>
 
 - **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
 - **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
@@ -17,6 +17,7 @@
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 앱을 실행하는 스크립트입니다.
+- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **파이프라인 핸들러**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` 핸들러는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
@@ -55,6 +56,7 @@ libcamera는 `CameraManager`로 카메라 목록을 관리하고 장치 종류�
 - [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
 - [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
+- [IPA 배포와 격리 조건](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-vendors.html) — 공급사 IPA의 구현 심벌과 설치, 서명, 대상 장치 확인 항목을 안내합니다.
 
 [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)
 
