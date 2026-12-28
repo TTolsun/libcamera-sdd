@@ -104,10 +104,11 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - <a id="d1-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d1-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- <a id="d1-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
 - <a id="d1-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
   Related · [EACCES](#d1-term-eacces) · [Hotplug](#d1-term-hotplug)  
   Code · `Camera::queueRequest`
-- <a id="d1-term-enoent"></a>**ENOENT**: An error code indicating that a required item does not exist. Here, it is used when there is no buffer or no free index.
+- <a id="d1-term-enoent"></a>**ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when RkISP1CameraData::loadIPA receives no IPA proxy.
 - <a id="d1-term-enolink"></a>**ENOLINK**: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.
 - <a id="d1-term-enomem"></a>**ENOMEM**: An error code indicating that the required memory or buffers could not be obtained.
 - <a id="d1-term-enotty"></a>**ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.

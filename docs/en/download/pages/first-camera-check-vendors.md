@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 An app uses libcamera to find and acquire a camera, configure streams, and submit Requests to receive video. A Pipeline Handler handles device-specific processing. `CameraSensorHelper` and tuning files support sensor-specific gain conversion and image quality tuning.
 
 <details open>
-<summary>Terms in this document: libcamera, Request, `CameraSensorHelper`, Sensor, and 22 more</summary>
+<summary>Terms in this document: libcamera, Request, `CameraSensorHelper`, Sensor, and 23 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
@@ -19,6 +19,7 @@ An app uses libcamera to find and acquire a camera, configure streams, and submi
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -57,6 +58,7 @@ If there is no suitable Handler or Sensor support, consider extending that part.
 - [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
 - [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
 - [V4L2 App Connection](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) — Covers the call sites to check first, the normal sequence, release, and error checks when connecting an existing V4L2 application through libcamerify.
+- [IPA deployment and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-vendors.html) — Covers the symbols a vendor IPA module implements, plus installation, signing and checks on the target device.
 
 [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html)
 

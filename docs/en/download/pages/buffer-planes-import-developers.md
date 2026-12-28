@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 As a video frame is received from a UVC camera, the same memory is exported, imported, and registered in the device queue in turn. Creating a buffer does not mean that the device is ready to fill it.
 
 <details open>
-<summary>Terms in this document: UVC, Buffer, `FrameBufferAllocator`, `FrameBuffer`, and 19 more</summary>
+<summary>Terms in this document: UVC, Buffer, `FrameBufferAllocator`, `FrameBuffer`, and 20 more</summary>
 
 - **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
@@ -32,6 +32,7 @@ As a video frame is received from a UVC camera, the same memory is exported, imp
 - **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
@@ -621,3 +622,5 @@ When you change failure handling, check the main branches with the tests below. 
 | Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
 
 [Start with the relevant section](#d1-dev-import-failure)
+
+[IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)

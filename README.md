@@ -14,6 +14,7 @@
 - [Request 처리와 중지·복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html)
 - [Android 카메라 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html)
 - [기존 V4L2 Application의 libcamera 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html)
+- [IPA의 제품 탑재 조건](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-vendors.html)
 
 ## For Developers
 
@@ -31,6 +32,7 @@
 - [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html)
 - [재설정 실패 후의 Request 유효성](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html)
 - [호환 계층의 파일별 Buffer 제어 권한과 공유 Request 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)
+- [IPA 로드와 격리 경계](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
 
 ## 발행 절차
 

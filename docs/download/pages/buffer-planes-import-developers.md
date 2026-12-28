@@ -5,7 +5,7 @@
 UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례로 내보내고, 가져오고, 장치 큐에 등록합니다. 버퍼를 만들었다고 해서 장치가 그 버퍼를 채울 준비까지 마친 것은 아닙니다.
 
 <details open>
-<summary>이 문서의 용어: UVC, 버퍼, `FrameBufferAllocator`, `FrameBuffer` 외 19개</summary>
+<summary>이 문서의 용어: UVC, 버퍼, `FrameBufferAllocator`, `FrameBuffer` 외 20개</summary>
 
 - **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
 - **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
@@ -30,6 +30,7 @@ UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례�
 - **`bufferCount`**: 스트림 하나에 사용할 버퍼의 수를 나타내는 설정 값입니다.
 - **RAW**: 센서가 내보낸 데이터를 완성된 영상 포맷으로 처리하기 전의 영상 데이터입니다. 센서에 따라 베이어 데이터나 단색 데이터 등이 될 수 있습니다.
 - **Dewarper**: 렌즈 왜곡 보정 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
+- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 
 다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
 
@@ -507,3 +508,5 @@ flowchart TB
 | 회귀 시험 | 확보 수가 요청보다 적으면 `-ENOMEM`과 캐시 없음이 나오는지, 인덱스를 얻은 뒤 `QBUF`를 실패시키면 `requestCompleted` 이후 같은 버퍼를 다시 등록할 수 있는지 시험해 보시기 바랍니다. |
 
 [해당 절부터 읽기](#d1-dev-import-failure)
+
+[IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)

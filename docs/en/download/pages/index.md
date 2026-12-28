@@ -633,6 +633,7 @@ To connect a device, read the Pipeline Handler and Sensor topics. To match video
 - [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
 - [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
 - [V4L2 App Connection](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) — Covers the call sites to check first, the normal sequence, release, and error checks when connecting an existing V4L2 application through libcamerify.
+- [IPA deployment and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-vendors.html) — Covers the symbols a vendor IPA module implements, plus installation, signing and checks on the target device.
 
 ## Path following the flow of a single Frame
 
@@ -654,6 +655,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
 - [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) — Distinguish passing internal checks from Object validity after applying a configuration fails.
 - [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
+- [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
 
 ## Source version and verification limits
 

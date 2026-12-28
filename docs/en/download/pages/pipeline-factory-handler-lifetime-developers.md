@@ -670,3 +670,5 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 | Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
 
 [Start with the relevant section](#d1-duplicate-camera-id)
+
+[IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)

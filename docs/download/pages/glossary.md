@@ -102,10 +102,11 @@
 - <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 Buffer 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - <a id="d1-term-eexist"></a>**EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - <a id="d1-term-einval"></a>**EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
+- <a id="d1-term-elf"></a>**ELF**: Executable and Linkable Format의 줄임말로, Linux에서 실행 파일과 공유 Object에 쓰는 파일 형식입니다. libcamera는 IPA를 실행하기 전에 이 Format에서 ipaModuleInfo 심벌을 읽어 식별 정보를 확인합니다.
 - <a id="d1-term-enodev"></a>**ENODEV**: Camera::queueRequest에서 -ENODEV는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 Running 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.  
   관련 용어 · [EACCES](#d1-term-eacces) · [Hotplug](#d1-term-hotplug)  
   코드 · `Camera::queueRequest`
-- <a id="d1-term-enoent"></a>**ENOENT**: 필요한 항목이 없음을 나타내는 오류 코드이며, 여기서는 Buffer나 빈 Index가 없을 때 사용합니다.
+- <a id="d1-term-enoent"></a>**ENOENT**: ENOENT는 필요한 대상을 찾거나 얻지 못했음을 나타내는 오류 코드입니다. Request에 맞는 Buffer나 Cache, 빈 Buffer Index가 없을 때와 RkISP1CameraData::loadIPA가 IPA Proxy를 받지 못했을 때에도 반환됩니다.
 - <a id="d1-term-enolink"></a>**ENOLINK**: `MediaPipeline::init`이 목표 장치까지의 경로를 찾지 못했을 때 음수로 반환하는 오류 값입니다.
 - <a id="d1-term-enomem"></a>**ENOMEM**: 필요한 Memory나 Buffer를 확보하지 못했음을 나타내는 오류 코드입니다.
 - <a id="d1-term-enotty"></a>**ENOTTY**: ENOTTY는 호환 계층이 지원하지 않는 ioctl 요청을 받았을 때 반환하는 오류입니다.
