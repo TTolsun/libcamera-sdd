@@ -83,5 +83,16 @@
       "reader-guide": "preview-switch"
     },
     "default": "preview-switch"
+  },
+  "ipa-loading-isolation-vendors.html": {
+    "page": "pipeline-factory-handler-lifetime-vendors.html",
+    "fragments": {
+      "module-symbols": "module-symbols",
+      "match-and-install": "match-and-install",
+      "signature-and-isolation": "signature-and-isolation",
+      "fig-vendors-signature-and-isolation": "fig-vendors-signature-and-isolation",
+      "target-checks": "target-checks"
+    },
+    "default": "vendor-ipa"
   }
 }

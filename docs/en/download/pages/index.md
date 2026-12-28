@@ -571,6 +571,7 @@ Use the table below to find chapters for your area.
 | --- | --- | --- |
 | `CameraManager` | [First support check](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) | [Camera listing and acquisition](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) |
 | Pipeline Handler | [Vendor handler adoption](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) | [Handler matching and acquisition](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) |
+| IPA | [Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa) | [Threaded or isolated proxy decision from signature verification](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#proxy-decision) |
 | `CameraManager` | [External camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) | [Camera notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html) |
 | Camera | [Concurrent stream combinations](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) | [Stream candidate validation](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) |
 | Camera hardware | [New sensor conditions](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) | [Sensor format selection and application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html) |
@@ -626,14 +627,13 @@ Customer developers should first check the boundary between default behavior and
 To connect a device, read the Pipeline Handler and Sensor topics. To match video output and Memory, read the Stream configuration and external Buffer topics. To integrate with your product platform, read the request handling and Android camera topics. You do not need to read every chapter in order.
 
 - [Product Structure and First Frame](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html) — Understand what libcamera provides by default and check the success criteria for the first Frame on a new board.
-- [New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — Decide whether to use an existing Pipeline Handler or implement a new one, and check the matching result.
+- [New boards, handlers, and IPA](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — This chapter covers when a handler is tried and registers cameras on a new board, and what to check when implementing and deploying a vendor IPA.
 - [Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) — Find the information a Sensor Driver must provide and where to implement gain conversion.
 - [Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) — Determine whether the output combination your product needs passes validation and application.
 - [External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) — Connect external Buffers and decide Fence responsibilities and how to reclaim them after expiry.
 - [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
 - [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
 - [V4L2 App Connection](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) — Covers the call sites to check first, the normal sequence, release, and error checks when connecting an existing V4L2 application through libcamerify.
-- [IPA deployment and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-vendors.html) — Covers the symbols a vendor IPA module implements, plus installation, signing and checks on the target device.
 
 ## Path following the flow of a single Frame
 

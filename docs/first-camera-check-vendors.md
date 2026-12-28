@@ -13,14 +13,13 @@ libcamera는 `CameraManager`로 카메라 목록을 관리하고 장치 종류�
 [카메라 발견부터 촬영 시작까지 · 카메라 등록](index.md#fig-discovery) · [cam -l의 시작과 목록 결과](#fig-empty-list-verdict)
 {: .chapter-route}
 
-- [새 보드와 핸들러](pipeline-factory-handler-lifetime-vendors.md) — 기존 파이프라인 핸들러를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
+- [새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md) — 새 보드에서 핸들러가 시도되고 카메라를 등록하는 조건과, 공급사 IPA를 구현하고 탑재할 때 확인할 사항을 안내합니다.
 - [센서 연결과 튜닝](sensor-configuration-validation-vendors.md) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
 - [출력 조합과 스트림](stream-candidates-pipeline-limits-vendors.md) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
 - [외부 버퍼와 Fence](buffer-planes-import-vendors.md) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](request-queue-completion-vendors.md) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](hotplug-exclusive-access-vendors.md) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
 - [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
-- [IPA 배포와 격리 조건](ipa-loading-isolation-vendors.md) — 공급사 IPA의 구현 심벌과 설치, 서명, 대상 장치 확인 항목을 안내합니다.
 
 [카메라 발견](first-camera-check-developers.md)
 

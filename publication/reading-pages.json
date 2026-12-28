@@ -9,7 +9,6 @@
   "request-queue-completion-vendors.html",
   "hotplug-exclusive-access-vendors.html",
   "v4l2-buffer-request-pool-vendors.html",
-  "ipa-loading-isolation-vendors.html",
   "first-camera-check-developers.html",
   "pipeline-factory-handler-lifetime-developers.html",
   "hotplug-exclusive-access-developers.html",

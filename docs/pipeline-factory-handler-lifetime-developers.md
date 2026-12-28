@@ -11,7 +11,7 @@
 [공개 API와 장치별 처리의 책임 · 파이프라인 핸들러](index.md#fig-architecture) · [match() 반환값에 따른 재시도와 종료](#fig-match-loop)
 {: .chapter-route}
 
-[새 보드와 핸들러](pipeline-factory-handler-lifetime-vendors.md)
+[새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md)
 
 ## 핸들러 관련 객체와 처리 흐름 {#overview}
 
