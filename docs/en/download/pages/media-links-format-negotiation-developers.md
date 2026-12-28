@@ -7,12 +7,13 @@ English translation · human review pending. Review states below refer to the Ko
 When camera configuration fails and you are about to retry, some of the device connections may already be enabled. Do not assume that, because a function returned an error, the Media Links and Formats applied before it were also reverted automatically.
 
 <details open>
-<summary>Terms in this document: media link, Format, API, `EINVAL`, and 18 more</summary>
+<summary>Terms in this document: media link, Format, API, `EINVAL`, and 21 more</summary>
 
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
@@ -27,6 +28,8 @@ When camera configuration fails and you are about to retry, some of the device c
 - **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
 - **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
 - **CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
+- **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
+- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Video Node**: A V4L2 device node that a program opens to exchange video data.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
 - **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
@@ -44,7 +47,7 @@ If activation of the second link fails, the first link may remain enabled. If a 
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Continuation or -EINVAL return after format comparison](#d1-fig-dev-format-propagation-and-color-space)
 
-[New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
+[New boards, handlers, and IPA](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
 
 ## Connection elements and processing order from sensor to ISI
 
@@ -369,6 +372,8 @@ After `setFormat` succeeds, if the code or size differs, it leaves the adjusted 
 `setFormat` applies the `colorSpace` value to the kernel request only when the value is present. The flag for color space conversion (CSC) is set only for source pads. Therefore, sink pad requests do not carry this flag.
 
 If the value read is `V4L2_COLORSPACE_DEFAULT`, `colorSpace` is left empty.
+
+RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
 
 ### Follow-up setup of all ISI sink pads
 

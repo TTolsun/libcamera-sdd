@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
 <details open>
-<summary>Terms in this document: libcamera, Raw, Sensor, match, and 18 more</summary>
+<summary>Terms in this document: libcamera, Raw, Sensor, match, and 19 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
@@ -21,6 +21,7 @@ A Sensor that produced images in another program may stop at initialization in l
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Bit Depth**: The number of bits used to represent one pixel value.
 - **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
 - **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
@@ -144,6 +145,8 @@ In the table below, the left column lists the items to review, and the right col
 | Image quality | Results evaluated under the target lighting and mode |
 
 Check for the helper and the tuning file by Sensor model name in the libcamera version you will use. Even if the files exist, you must evaluate image quality on the target board.
+
+[Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
 ## Effective scope of sensor mode requests
 

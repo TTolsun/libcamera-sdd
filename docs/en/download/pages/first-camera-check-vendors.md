@@ -15,11 +15,11 @@ An app uses libcamera to find and acquire a camera, configure streams, and submi
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
 - **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
 - **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
 - **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
 - **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
 - **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
 - **ID**: A name or number assigned to distinguish one particular item from others.
@@ -51,14 +51,13 @@ If there is no suitable Handler or Sensor support, consider extending that part.
 
 [From Camera Discovery to Capture Start · Camera register](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
-- [New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — Decide whether to use an existing Pipeline Handler or implement a new one, and check the matching result.
+- [New boards, handlers, and IPA](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) — This chapter covers when a handler is tried and registers cameras on a new board, and what to check when implementing and deploying a vendor IPA.
 - [Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) — Find the information a Sensor Driver must provide and where to implement gain conversion.
 - [Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) — Determine whether the output combination your product needs passes validation and application.
 - [External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html) — Connect external Buffers and decide Fence responsibilities and how to reclaim them after expiry.
 - [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html) — Distinguish acceptance from completion and define the conditions for resuming after a stop or configuration failure.
 - [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) — Test connection notification and successful opening separately on Android and decide how to handle failures.
 - [V4L2 App Connection](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) — Covers the call sites to check first, the normal sequence, release, and error checks when connecting an existing V4L2 application through libcamerify.
-- [IPA deployment and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-vendors.html) — Covers the symbols a vendor IPA module implements, plus installation, signing and checks on the target device.
 
 [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html)
 

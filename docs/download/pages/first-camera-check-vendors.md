@@ -13,11 +13,11 @@
 - **센서**: 빛을 받아 픽셀 값으로 바꾸어 영상 데이터를 내보내는 부품입니다.
 - **`CameraManager`**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
 - **커널**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 드라이버를 통해 하드웨어를 움직입니다.
+- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **스트림**: 스트림은 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. Request는 이 출력에 사용할 버퍼와 제어 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.
 - **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
 - **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
 - **libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 앱을 실행하는 스크립트입니다.
-- **IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 모듈입니다. 영상 처리 알고리즘이 이 계산을 수행합니다.
 - **API**: 프로그램이 다른 소프트웨어의 기능을 정해진 방식으로 요청하고 사용할 수 있게 하는 접점입니다.
 - **파이프라인 핸들러**: 장치 종류마다 다른 처리를 맡는 담당자입니다. 예를 들어 \`uvcvideo\` 핸들러는 USB 비디오 클래스 카메라를 맡습니다.
 - **ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
@@ -49,14 +49,13 @@ libcamera는 `CameraManager`로 카메라 목록을 관리하고 장치 종류�
 
 [카메라 발견부터 촬영 시작까지 · 카메라 등록](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [cam -l의 시작과 목록 결과](#d1-fig-empty-list-verdict)
 
-- [새 보드와 핸들러](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 기존 파이프라인 핸들러를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
+- [새 보드·핸들러·IPA](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 새 보드에서 핸들러가 시도되고 카메라를 등록하는 조건과, 공급사 IPA를 구현하고 탑재할 때 확인할 사항을 안내합니다.
 - [센서 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
 - [출력 조합과 스트림](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
 - [외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
 - [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
-- [IPA 배포와 격리 조건](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-vendors.html) — 공급사 IPA의 구현 심벌과 설치, 서명, 대상 장치 확인 항목을 안내합니다.
 
 [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html)
 

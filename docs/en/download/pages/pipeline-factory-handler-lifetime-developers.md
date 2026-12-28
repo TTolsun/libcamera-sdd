@@ -7,11 +7,12 @@ English translation · human review pending. Review states below refer to the Ko
 Seeing the manager create another Handler even after `match()` has succeeded once may look like duplicate behavior. This repetition uses a new Object to check whether there are more devices that have not yet been taken on.
 
 <details open>
-<summary>Terms in this document: match, ID, API, libcamera, and 24 more</summary>
+<summary>Terms in this document: match, ID, API, IPA, and 24 more</summary>
 
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **API**: A defined interface through which a program requests and uses the functions of other software.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
@@ -19,7 +20,6 @@ Seeing the manager create another Handler even after `match()` has succeeded onc
 - **Macro**: A name in C++ that is replaced with predefined code before compilation.
 - **Shared Pointer**: A C++ tool that lets several places point to the same object together. The object does not disappear as long as at least one place still points to it.
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - **Regular Expression**: A notation that uses symbols to describe the shape of the string you want to find.
@@ -50,7 +50,7 @@ A registered Camera keeps holding its Handler. However, if every registration is
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Retry or exit based on the match() result](#d1-fig-match-loop)
 
-[New boards and Handlers](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
+[New boards, handlers, and IPA](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
 
 ## Handler-related objects and processing flow
 

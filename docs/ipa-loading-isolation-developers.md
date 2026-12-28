@@ -20,6 +20,8 @@ RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 
 
 ## 모듈 탐색 순서와 이름·버전 대조 {#module-matching}
 
+모듈 탐색은 ELF 포맷과 비트 폭, 바이트 순서, `ipaModuleInfo`와 그 크기, API 버전, 이름 문자를 검사합니다. 이 단계에서는 `ipaCreate`를 확인하지 않으므로, 목록에 올랐더라도 진입점은 따로 확인하십시오.
+
 모듈 탐색은 IPAManager를 생성할 때 수행합니다. `ipa.module_paths`에 적힌 순서, 미설치 실행의 빌드 경로, IPA_MODULE_DIR 순으로 목록을 만들며 각 탐색 호출에서 찾은 경로는 정렬합니다.
 
 RkISP1은 프록시의 `T::name()`과 버전 범위 1~1로 조회합니다. 관리자는 조건에 맞는 첫 모듈을 고릅니다. 뒤의 후보와 버전을 비교하지 않고, 고른 모듈의 프록시가 실패해도 다음 후보를 시도하지 않습니다.
@@ -66,4 +68,17 @@ flowchart TB
   v3 --> v4
 ~~~
 
-[객체 수명과 지연 삭제](pipeline-factory-handler-lifetime-developers.md#object-lifetime) · [가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [IPA 배포와 격리 조건](ipa-loading-isolation-vendors.md)
+### 로드와 격리 로그의 해석 {#ipa-diagnostics}
+
+대상 장치에서는 어느 파일이 어떤 방식으로 로드됐는지 확인한 뒤, IPA 초기화와 카메라 등록까지 확인하십시오. is signed 로그는 서명 파일을 열었다는 뜻일 뿐 검증 성공을 뜻하지 않습니다. 상당수 로그는 Debug 수준입니다.
+
+격리 워커는 새 사용자 및 네트워크 네임스페이스에서 시작하므로 대상 환경이 이를 허용하는지도 확인해야 합니다. 이것만으로 전체 샌드박스가 보장되지는 않습니다. LIBCAMERA_LOG_FILE이 syslog가 아니면 워커에서는 해제되므로 부모의 로그 파일 외에 표준 오류도 수집하십시오.
+
+| 확인할 징후 | 의미 | 다음 확인 |
+| --- | --- | --- |
+| loading IPA from | 선택한 파일과 실행 방식이 기록됩니다. | 예상한 설치본인지 대조합니다. |
+| signature is not valid | 서명 검증에 실패해 격리 대상입니다. | 설치본 서명과 워커를 확인합니다. |
+| `Failed to get proxy worker path` | 실행할 워커를 찾지 못했습니다. | 설치 위치와 실행 권한을 확인합니다. |
+| IPA initialization failure | IPA 초기화에 실패했습니다. | 격리 실행이라면 `Call timeout!`과 `Failed to call init` 로그, 워커의 표준 오류를 먼저 보고 워커 실행과 `ipaCreate` 로드를 점검합니다. 이어서 하드웨어 리비전, 센서 지원, 튜닝 파일을 확인합니다. |
+
+[객체 수명과 지연 삭제](pipeline-factory-handler-lifetime-developers.md#object-lifetime) · [가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [공급사 IPA의 구현과 탑재](pipeline-factory-handler-lifetime-vendors.md#vendor-ipa)

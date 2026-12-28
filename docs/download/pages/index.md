@@ -358,6 +358,7 @@ Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비R
 | --- | --- | --- |
 | `CameraManager` | [지원 첫 점검](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) | [카메라 목록과 획득](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) |
 | 파이프라인 핸들러 | [공급사 핸들러 도입](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) | [핸들러 매칭과 점유](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) |
+| IPA | [공급사 IPA의 구현과 탑재](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa) | [서명 확인 결과에 따른 스레드·격리 프록시 결정](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html#proxy-decision) |
 | `CameraManager` | [외장 카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) | [카메라 알림·열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) |
 | Camera | [동시 스트림 조합](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) | [스트림 후보 생성·검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) |
 | 카메라 하드웨어 | [새 센서 도입 조건](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) | [센서 포맷 선택·적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) |
@@ -413,14 +414,13 @@ cam -l
 장치를 연결하려면 파이프라인 핸들러와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
 
 - [제품 구조와 첫 프레임](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
-- [새 보드와 핸들러](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 기존 파이프라인 핸들러를 쓸지 새로 구현할지 판단하고 매칭 결과를 확인합니다.
+- [새 보드·핸들러·IPA](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html) — 새 보드에서 핸들러가 시도되고 카메라를 등록하는 조건과, 공급사 IPA를 구현하고 탑재할 때 확인할 사항을 안내합니다.
 - [센서 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
 - [출력 조합과 스트림](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
 - [외부 버퍼와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
 - [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
 - [Android 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
 - [V4L2 앱 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
-- [IPA 배포와 격리 조건](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-vendors.html) — 공급사 IPA의 구현 심벌과 설치, 서명, 대상 장치 확인 항목을 안내합니다.
 
 ## 한 프레임의 흐름을 따라가는 경로
 

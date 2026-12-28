@@ -11,7 +11,7 @@
 [공개 API와 장치별 처리의 책임 · 파이프라인 핸들러](index.md#fig-architecture) · [포맷 비교에 따른 계속 진행과 -EINVAL 반환](#fig-dev-format-propagation-and-color-space)
 {: .chapter-route}
 
-[새 보드와 핸들러](pipeline-factory-handler-lifetime-vendors.md)
+[새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md)
 
 ## 센서에서 ISI까지의 연결 요소와 처리 순서 {#parts-and-connections}
 
@@ -251,6 +251,8 @@ flowchart TB
 `setFormat`은 `colorSpace` 값이 있을 때만 그 값을 커널 요청에 반영합니다. 색 공간 변환(CSC)을 위한 플래그는 소스 패드에 한하여 설정합니다. 따라서 싱크 패드 요청에는 이 플래그가 붙지 않습니다.
 
 읽은 결과가 `V4L2_COLORSPACE_DEFAULT`면 `colorSpace`는 비게 됩니다.
+
+RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcamera가 알 수 없는 코드에 기본값이 아닌 색 공간이 붙어 있으면, libcamera는 경고를 남기고 RGB 인코딩으로 가정하여 변환합니다.
 
 ### 전체 ISI 싱크 패드의 후속 설정 {#dev-format-propagation-and-color-space-part-4}
 

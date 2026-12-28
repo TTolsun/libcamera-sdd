@@ -7,14 +7,13 @@
 고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다. 장치를 연결한다면 Pipeline Handler와 Sensor 항목을, 영상 출력과 Memory를 맞춘다면 Stream 설정과 외부 Buffer 항목을, 제품 플랫폼에 붙인다면 요청 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
 
 - [제품 구조와 첫 Frame](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html)
-- [새 보드와 Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html)
+- [새 보드의 핸들러와 IPA](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html)
 - [새 Sensor 연결과 튜닝](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html)
 - [출력 조합과 Stream 설정](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html)
 - [외부 Buffer와 Fence](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html)
 - [Request 처리와 중지·복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html)
 - [Android 카메라 알림과 열기](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-vendors.html)
 - [기존 V4L2 Application의 libcamera 연결](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html)
-- [IPA의 제품 탑재 조건](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-vendors.html)
 
 ## For Developers
 

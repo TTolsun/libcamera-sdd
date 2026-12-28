@@ -1,4 +1,4 @@
-# New Boards and Pipeline Handlers
+# Handlers and IPA for new boards
 
 Review copy
 
@@ -7,8 +7,9 @@ English translation · human review pending. Review states below refer to the Ko
 You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
 
 <details open>
-<summary>Terms in this document: libcamera, Inheritance, match, DEBUG, and 21 more</summary>
+<summary>Terms in this document: IPA, libcamera, Inheritance, match, and 24 more</summary>
 
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
@@ -16,24 +17,26 @@ You may add a supplied Handler to the build and see no sign in the log that it w
 - **ID**: A name or number assigned to distinguish one particular item from others.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
+- **Process**: A single running program. If you run the same program twice, there are two processes.
+- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
+- **ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when `RkISP1CameraData::loadIPA` receives no IPA proxy.
 - **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
 - **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
 - **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
 - **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
 - **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
+- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
 - **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
+- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
+- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
 - **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **Competing Link**: Another link that is connected to a device on the path to be used but is not used by that path. Some devices cannot enable several links at once, so such a link must be disabled first.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
@@ -87,6 +90,85 @@ If the handler could not create a camera, it must return `false`. The loop then 
 ### Failure and success returns in the RkISP1 handler
 
 `PipelineHandlerRkISP1::match` first acquires a matching device, checks its hardware revision, and initializes the device nodes and output paths. It returns `false` if any of these steps fails. After initialization, it attempts to create a camera for each connected sensor and returns `true` if it creates at least one.
+
+## Vendor IPA implementation and deployment
+
+An IPA is a module that uses camera statistics to calculate settings such as exposure and color. Use the provided IPA if its name and version match the target handler and it supports the product's hardware, sensor, and image quality requirements; if only the sensor changes, first check whether a sensor helper and tuning file are enough. If no IPA matches the handler, or the existing one lacks a required calculation, the vendor needs to implement one against that handler's IPA interface or modify the existing implementation.
+
+### Identification and entry point a vendor IPA module provides
+
+A vendor must export `ipaModuleInfo` and `ipaCreate` with C linkage from the IPA shared object. `ipaModuleInfo` holds the module API version, handler version and name. In the RkISP1 example, the API version is IPA_MODULE_API_VERSION, which is 1, the handler version is 1 and the name is `rkisp1`.
+
+`ipaCreate` must create and return an object that implements `ipa::rkisp1::IPARkISP1Interface`. This interface is generated from `rkisp1.mojom`, and IPARkISP1 is the implementation class to use as a reference.
+
+Implement setup and execution in init, configure, start and stop, buffer mapping and unmapping in mapBuffers and unmapBuffers, and frame processing in `queueRequest`, computeParams and processStats. Results go back to the handler through the paramsComputed, setSensorControls and metadataReady signals.
+
+| Connection point | Work for existing or new interfaces |
+| --- | --- |
+| Interface and generated targets | For an existing interface, implement the one in its mojom. Define a new one in a mojom. For a new handler, in either case, register the handler name and mojom file in pipeline_ipa_mojom_mapping in the IPA header meson.build. |
+| IPA build selection | Map the handler to the IPA name in supported_ipas in the top IPA source meson.build. Also add a new IPA name to the ipas choices in meson_options.txt and make sure the build selects it. |
+| Module install and signing targets | In the new module meson.build, install a shared_module to ipa_install_dir and add its name to ipa_names. When ipa_sign_module is `true`, add a signing custom_target too. ipa_names feeds the post-install re-signing list. |
+| IPA request in the handler | Specify the proxy class as the template argument of createIPA, and pass the minimum version, then the maximum version. The module name must equal the value of `name()` for the proxy class. The overload that takes an IPA name as its first argument is deprecated and must not be used in new handlers. The example `RkISP1CameraData::loadIPA` uses `ipa::rkisp1::IPAProxyRkISP1` as the template argument and passes a minimum version of 1 and a maximum version of 1. |
+| Signal connection order | First check for a missing proxy, then connect the event interface signals and call init. RkISP1 connects setSensorControls, paramsComputed and metadataReady. |
+
+### Module installation and selection path
+
+The RkISP1 Meson build installs `ipa_rkisp1.so` in `libdir/libcamera/ipa`, where libdir is the installation library directory. Selection is based on the name and version in `ipaModuleInfo`, not on the file name.
+
+If your product sets `ipa.module_paths`, those paths come before the install location. An old module with the same name and version left there is selected instead of the new installation, so check the paths on the target device.
+
+### Signing and worker setup
+
+If signature verification succeeds, the IPA runs in the same process using a separate thread. If the signature is missing or verification fails, it is isolated in a separate process. It is also isolated when `ipa.force_isolation` is `true`, and a build without signature verification support always isolates it regardless of this setting.
+
+The libcamera library embeds the public key that corresponds to the private key of its build, so a module passes verification only when signed with that same private key. Place the signature file next to the installed module, as in `ipa_rkisp1.so.sign`. Automatic re-signing after installation applies only to modules built as part of that libcamera build. A module built separately outside the tree is not signed automatically, and it is isolated if it has no matching signature.
+
+If you use isolation, you must also deploy the `rkisp1_ipa_proxy` worker with execute permission. An installed run searches `ipa.proxy_paths` first and then IPA_PROXY_DIR. The code does not check licenses, so verify license conditions through a separate procedure.
+
+Applies to modules built as part of a Meson build in which ipa_sign_module is `true`.
+
+### Timing of signature checks on the installed copy
+
+> Timing of signature checks on the installed copy  
+> RPATH cleanup  
+> The binary changes during installation, which  
+> invalidates the signature made at build time.  
+> 1  
+> Install  
+> Re-sign installed module  
+> The .sign file is generated again for the installed  
+> module.  
+> 2  
+> After  
+> Compare outputs  
+> If the binary was changed afterward, check that the  
+> signature still matches.  
+> 3  
+> Package  
+> Signature verification  
+> The verification result decides the execution mode.  
+> 4  
+> Run  
+> Applies to modules built as part of a Meson build in which  
+> ipa_sign_module is `true`.  
+> v1 · Install · RPATH cleanup · The binary changes during installation, which invalidates the signature made at build time.  
+> v2 v1 → v2 · After · Re-sign installed module · The .sign file is generated again for the installed module. · v1\>v2  
+> v3 v2 → v3 · Package · Compare outputs · If the binary was changed afterward, check that the signature still matches. · v2\>v3  
+> v4 v3 → v4 · Run · Signature verification · The verification result decides the execution mode. · v3\>v4
+
+### Selection results and failure signs to check on the target device
+
+On the target device, check the selected module and execution mode, then confirm IPA initialization and camera ID registration separately.
+
+| Situation to judge | Acceptance evidence and next check |
+| --- | --- |
+| Missing entry point | Being in the module list does not confirm ipaCreate. Check that it is exported with C linkage, then look for an ipaCreate load error or the worker standard error, depending on the execution mode. |
+| No matching module | createIPA returns `nullptr` without a dedicated log, and RkISP1 turns this into `-ENOENT`. Compare the ipaModuleInfo name and version and the module search paths. |
+| Signature found versus verified | is signed only means the signature file was opened. If you expect threaded execution, confirm signature is valid in the Debug log. If it says not valid, recheck the installed signature. |
+| Isolated worker requirements | Deploy an executable worker and confirm that the target allows new user and network namespaces. A LIBCAMERA_LOG_FILE other than syslog is unset for the worker, so capture its standard error. |
+| Initialization versus registration | Do not accept on proxy creation or the worker successfully initialized log alone. Confirm that IPA init succeeded, and separately that the expected camera ID is registered. |
+
+[Threaded or isolated proxy decision from signature verification](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#proxy-decision) · [Load and isolation log signals](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#ipa-diagnostics)
 
 ## Attempt scope set by the preference list
 
@@ -237,21 +319,13 @@ If the `matched` log never appears, interpret this as meaning that no `match()` 
 
 The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
 
-## Camera path components and conditions for a normal state
-
-The image data output by the sensor passes through several devices in turn and arrives at the video input device. A connection point on a device where data enters or leaves is called a pad. The side where data enters is a sink pad, and the side where it leaves is a source pad.
-
-A link is a connection between a source pad of one device and a sink pad of another device. A link has an enabled or disabled state.
-
-A route is a setting that connects a sink pad and a source pad within one device. A route that is currently set to be connected is called an active route.
-
-A Format is the size and data representation that devices must match when they exchange video. Video can be sent only when the Formats of the two connected pads match.
-
-libcamera is an open source library for handling cameras on Linux and other systems. The part of libcamera that handles the processing for each device type is called a pipeline handler, or handler for short.
+## Active path verification
 
 To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.
 
 If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
+
+[Connection elements and processing order from sensor to ISI](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#parts-and-connections)
 
 ## Candidate paths checked against actual device state
 
@@ -259,42 +333,15 @@ What you need to decide here is whether the result that a path was found also ma
 
 ### Candidate paths versus link activation
 
-The following is an example configuration for explanation, not a real board. In this example, the sensor is connected to a formatter. A formatter is a device in the middle of the path that matches the format of the pixel data.
+A successful path search alone does not show that the routes are set correctly. If the sink pad reached by the search has no active route, every source pad becomes a candidate, even when another sink pad has an active route.
 
-A `crossbar` is a switching device that connects several sensor inputs to video processing paths. The formatter in the example has two source pads. The two pads are connected to the `crossbar` by link A and link B, respectively.
+[Sensor path search and active routes](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-route-candidates-and-call-order)
 
-A candidate path found by MediaPipeline is different from a path that is actually enabled. If only the route toward A is active at the sink pad reached by the search, only A becomes a candidate. If no active route can be obtained, all source pads become candidates. Even if you enable the link to A, you must separately check whether the device accepts the requested format unchanged.
+### Board link and format test
 
-### Link candidate selection from active formatter routes
-
-Illustrative configuration. Candidate selection is independent of whether links are enabled.
-
-> Link candidate selection from active formatter routes  
-> MediaPipeline · Query formatter active routes  
-> Formatter reached via a sink pad  
-> Only A active  
-> No active route obtained for this sink  
-> MediaPipeline · Only link A  
-> selected as candidate  
-> Only A-side active route obtained  
-> for reached sink pad  
-> MediaPipeline · Expand both  
-> links A and B as candidates  
-> No active route obtained for  
-> reached sink pad  
-> v1 · MediaPipeline · Query formatter active routes  
-> v1 → v2 · Only A active  
-> v1 → v3 · No active route obtained for this sink  
-> v2 · MediaPipeline · Only link A selected as candidate  
-> v3 · MediaPipeline · Expand both links A and B as candidates
+For example, on a board with a formatter in the path, acquire and configure the camera, then query the routes, links, and each pad format from the device again and compare them with the intended values. Common format propagation compares only code and size, so the color space can differ from the requirement even when configuration succeeds. Fail the test if an unintended path is enabled or a format does not meet the requirement.
 
 ### Timing of ISI route, link and format setup
-
-ISI is a device in the i.MX8 family that receives video input and processes its size and format. In the handler responsible for ISI, the device state is determined at three separate points in time.
-
-1. In the `match` stage, which finds the devices, the path is recorded and a routing table is created. The routing table is the list of routes to apply to the `crossbar`. The `MediaPipeline` processing that records the path does not change links or routes. At this stage, the routing table is not written to the `crossbar` device.
-2. Obtaining the right to use a camera is called acquisition. The routing table is applied to the device at the first acquisition.
-3. In the `configure` stage, which configures the camera, the links are enabled first. Then the sensor format is set and passed on to the following devices in turn.
 
 If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.
 
@@ -357,24 +404,13 @@ The required path must be connected and the formats must match the requirements.
 
 ### Color space omitted from format propagation checks
 
-The common handling that passes on the Format in order compares only the code and size. Therefore, it passes even if the color space differs.
-
 If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
 
-### Special cases in route fallback and color space conversion
+### Color space verification
 
-In the following cases, the search treats all source pads as candidates. The result is the same even if other sink pads have active routes.
+If the color space is empty, or a warning shows that libcamera assumed RGB encoding for an unknown code, do not treat the required color space as confirmed; check the driver's support and the actual output.
 
-- When the device does not support routing
-- When the sink pad that was reached has no active route
-- When opening or querying the device fails
-- When the source pad number of a route is wrong
-
-Therefore, you must not judge that the routes are correct solely from the fact that the path search succeeded.
-
-V4L2 is the kernel interface that programs on Linux use to control video devices. If the driver returns `V4L2_COLORSPACE_DEFAULT` as the color space, libcamera's color space value is left empty (`std::nullopt`).
-
-RGB is a way of representing color with red, green, and blue. If a code unknown to libcamera has a non-default color space attached, libcamera logs a warning. It then converts it by assuming RGB encoding.
+[Code, size, and color space handling during format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)
 
 ## Retry conditions and test coverage after setup failure
 
@@ -382,7 +418,9 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 ### Partially applied settings and cached link state
 
-In the example, if enabling the link on the crossbar side fails after the link on the sensor side has been enabled, the earlier link remains enabled. A failure during format propagation also leaves settings that have already been applied in place, so failure does not mean the original state has been restored.
+Links and formats applied before a failure may remain, so query the device state again before retrying.
+
+[Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure)
 
 libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
 
@@ -450,7 +488,5 @@ On your own company's board, you should make each of the following three a separ
 - Format that differs only in color space
 
 ### Handler-specific residual state and limits of object state
-
-The state left after a failure differs from handler to handler. For example, the `simple` handler disables competing links while it sets up the path. A competing link is a link that is connected to a device on the path to be used, but is not used by that path.
 
 If `configure` fails, the state of the camera object is not updated. Even if the previous state was `Configured`, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.

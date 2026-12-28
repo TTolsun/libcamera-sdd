@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.
 
 <details open>
-<summary>Terms in this document: IPA, RkISP1, Process, match, and 4 more</summary>
+<summary>Terms in this document: IPA, RkISP1, Process, match, and 8 more</summary>
 
 - **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
 - **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
@@ -15,8 +15,12 @@ An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initi
 - **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
 - **Thread**: A flow inside a process that runs work in order. One process can have several of them.
 - **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
+- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
+- **API**: A defined interface through which a program requests and uses the functions of other software.
 - **ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when `RkISP1CameraData::loadIPA` receives no IPA proxy.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
@@ -38,6 +42,8 @@ Open the code at `IPAManager::createIPA` first. Then check `IPAManager::module` 
 | IPARkISP1 | Performs initialization and algorithm processing for the hardware and sensor |
 
 ## Module search order and name and version matching
+
+Module discovery checks the ELF format, bit width, byte order, `ipaModuleInfo` and its size, the API version and the characters in the name. It does not check `ipaCreate` at this stage, so verify the entry point separately even if the module appears in the list.
 
 Module discovery runs when IPAManager is constructed. The list is built in this order: the order written in `ipa.module_paths`, the build path for an uninstalled run, then IPA_MODULE_DIR. The paths found by each search call are sorted.
 
@@ -110,4 +116,17 @@ Applies when the worker was created but no response arrives afterward.
 > v3 v2 → v3 · 2 s · Response timeout · When the response wait time elapses, an error is returned. · v2\>v3  
 > v4 v3 → v4 · Return · Handle initialization failure · RkISP1 records IPA initialization failure. · v3\>v4
 
-[Object lifetime and deferred deletion](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#object-lifetime) · [Import failures and memoryType\_](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-import-failure) · [IPA deployment and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-vendors.html)
+### Load and isolation log signals
+
+On the target device, check which file was loaded and in which mode, then check through IPA initialization and camera registration. The is signed log only means that the signature file was opened, not that verification succeeded. Many of these logs are at Debug level.
+
+The isolated worker starts in new user and network namespaces, so also check that the target environment allows this. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless its value is syslog, so collect standard error in addition to the parent's log file.
+
+| Sign to check | Meaning | Next checks |
+| --- | --- | --- |
+| loading IPA from | The selected file and execution mode are recorded. | Confirm that it is the expected installation. |
+| signature is not valid | Signature verification failed, so the module is to be isolated. | Check the installed signature and the worker. |
+| `Failed to get proxy worker path` | The worker to run was not found. | Check the install location and execute permission. |
+| IPA initialization failure | IPA initialization failed. | For isolated execution, first look at the `Call timeout!` and `Failed to call init` logs and the worker's standard error, and check that the worker runs and loads `ipaCreate`. Then check the hardware revision, sensor support and tuning file. |
+
+[Object lifetime and deferred deletion](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#object-lifetime) · [Import failures and memoryType\_](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-import-failure) · [Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)

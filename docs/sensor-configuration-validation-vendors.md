@@ -97,6 +97,8 @@ code와 실제 배율을 서로 변환하려면 센서별 helper가 필요합니
 
 사용할 libcamera 버전에서 센서 모델 이름으로 helper와 튜닝 파일을 확인하세요. 파일이 있더라도 대상 보드에서 화질을 평가해야 합니다.
 
+[공급사 IPA의 구현과 탑재](pipeline-factory-handler-lifetime-vendors.md#vendor-ipa)
+
 ## 센서 모드 요청의 반영 범위 {#vendor-sensor-mode-request}
 
 이 절에서는 요청한 센서 모드가 그대로 선택된다고 볼 수 있는지 설명합니다.
