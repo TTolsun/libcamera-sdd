@@ -6,7 +6,7 @@
 
 Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합니다. 이때 설정과 결과는 비워집니다.
 
-`ReuseBuffers`로 버퍼 연결을 유지해도 Fence는 자동으로 회수되지 않습니다. 버퍼에 남은 Fence는 `releaseFence()`로 회수해 처리하고 앞선 버퍼 사용이 끝났는지 확인하십시오. 카메라가 다시 실행 중일 때 Request를 제출하십시오.
+`ReuseBuffers`로 버퍼를 유지해도 Fence는 남을 수 있습니다. Request 완료 뒤 버퍼별로 회수와 사용 종료를 확인하고 카메라가 다시 실행 중일 때 제출하십시오.
 
 [UVC의 한 프레임 Request와 완료 · Request](index.md#fig-frame) · [공통 중지 함수의 정리 순서](#fig-developers-stop)
 {: .chapter-route}
@@ -51,7 +51,7 @@ flowchart TB
 
 `completeRequest` 함수는 선두 Request가 끝났을 때만 `queuedRequests_`에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 콜백이 Request를 초기화해 `queueRequest`를 부르면, 카메라 상태가 실행 중이 아니어서 `-EACCES`를 받습니다.
 
-신호의 수신 객체가 다른 스레드에 속하면 슬롯은 나중에 실행될 수 있습니다. 앱이 직접 만든 작업 큐도 후속 처리를 늦출 수 있으므로, stop의 반환을 앱의 모든 콜백 작업이 끝났다는 보장으로 해석하면 안 됩니다.
+다른 스레드의 슬롯이나 앱 작업 큐는 `stop()`이 반환한 뒤에도 실행될 수 있습니다. 재시작 직후의 재제출을 조사할 때는 작업을 예약한 촬영 회차와 실행한 회차를 대조하십시오. · [촬영 회차를 대조하는 시험](request-queue-completion-vendors.md#repeat-verdict)
 
 UVC에서는 `stopDevice`가 호출한 `streamOff`가 성공하면 취소된 버퍼가 `imageBufferReady`를 거쳐 처리되고 Request가 완료됩니다.
 
@@ -63,7 +63,7 @@ Request가 완료된 뒤 reuse 함수를 호출하면 Request 상태가 `Pending
 
 `ReuseBuffers`를 지정하면 기존 버퍼를 다시 연결하고, 기본 방식에서는 연결을 비우므로 `addBuffer`로 버퍼를 다시 연결해야 합니다. 두 방식 모두 버퍼의 Fence를 회수하지 않지만, 남은 Fence를 즉시 거절하는 검사는 `addBuffer`에만 있습니다.
 
-중지에 따른 cancel은 감시자와 타이머를 지워도 Fence를 버퍼에 남길 수 있습니다. 재사용할 버퍼마다 releaseFence를 호출해 반환된 Fence의 수명을 처리해야 합니다. 이 호출은 Fence의 소유권만 넘기므로, 회수한 Fence의 신호 등으로 앞선 버퍼 사용이 끝났는지 확인한 뒤 제출하세요.
+중지로 감시자와 타이머가 사라져도 버퍼에는 Fence가 남을 수 있습니다. Request 완료 뒤 각 버퍼에서 `releaseFence()`로 남은 Fence를 넘겨받아 관리합니다. 회수는 소유권만 옮기므로 신호 등으로 앞선 작업이 끝났는지 확인한 뒤 재제출하십시오. · [등록·신호·만료별 회수 책임](fence-ownership-developers.md#dev-ownership-results)
 
 다음 촬영에도 새 Fence가 필요하면 `ReuseBuffers` 대신 기본 방식을 쓰고 `addBuffer`로 버퍼와 Fence를 함께 등록합니다.
 

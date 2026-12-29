@@ -520,7 +520,7 @@ flowchart TB
 
 ### 이미 전달된 버퍼의 반환 시점 검증 {#dev-isi-partial-failure-part-3}
 
-버퍼를 차례로 넣는 함수 안에는 앞서 넣은 버퍼를 되돌리는 코드가 없습니다.
+이 경우에는 설정을 마친 뒤 버퍼를 전달하다 실패했습니다. 둘째 파이프가 거절해도 버퍼를 전달하는 함수는 첫째 파이프에 넣은 버퍼를 회수하지 않습니다. · [설정 중단 시 남는 링크와 포맷](media-links-format-negotiation-developers.md#dev-state-after-configure-failure)
 
 공통 핸들러의 설명에 따르면 장치 전달에 실패한 Request는 취소됩니다. 이때 이미 장치에 들어간 버퍼의 반환 시점을 알아보려면, 두 스트림 가운데 둘째의 전달을 실패시키는 오류 주입 시험이 필요합니다.
 

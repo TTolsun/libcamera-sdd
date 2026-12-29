@@ -12,7 +12,7 @@ The following test-double scenario shows the limits of the internal checks. Do n
 
 If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if `configure()` for B fails after `stop()`, a Request for A may pass the checks if `start()` succeeds again and the Request is prepared again and submitted.
 
-An identical Stream Pointer does not reveal whether the size or Format has changed, and some of B's settings may already have been applied to the device. Passing the checks therefore does not mean that use is safe.
+This check compares stream pointers. The same pointer can refer to a different size or format, and the device may already have applied parts of B. Never resubmit the old objects on real hardware in this test.
 
 To resume safely, wait until `configure()` returns 0 for the configuration you will use, then prepare new Buffers and Requests with that configuration's Streams. Submit only after `start()` has also succeeded.
 
@@ -159,7 +159,7 @@ First confirm the `configure()` return value and failure point, then identify wh
 
 When the libcamera API is called directly, the `-EINVAL` from `addBuffer()` rejecting a `nullptr` Stream is not a result of reaching the Stream lookup in `queueRequest()`. `QBUF` on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.
 
-When making changes, wait for the new `configure()` to succeed, then build Buffer and Request objects using `stream()` from that configuration. For further background, see revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.
+Check that the revised code builds buffers and Requests from the new configuration’s `stream()` only after `configure()` succeeds.
 
 [Validation of added configurations and configure rechecks](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [Head request preparation and submission queues](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#resubmit-failure) · [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#validity)
 

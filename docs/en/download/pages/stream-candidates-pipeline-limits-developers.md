@@ -670,7 +670,7 @@ The crossbar routes for all cameras are applied together when the device is acqu
 
 ### Return timing of already delivered buffers
 
-The function that puts in buffers one by one has no code that takes back the buffers put in earlier.
+Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe. · [Links and formats left after a configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure)
 
 According to the description of the common handler, a request that fails to be passed to the device is cancelled. To find out when the buffers already in the device are returned in this case, a fault injection test is needed that makes passing the second of the two streams fail.
 

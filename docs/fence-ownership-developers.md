@@ -205,13 +205,13 @@ flowchart TB
 
 ### 재사용 방식 {#dev-reuse-modes}
 
-완료된 Request를 초기화하는 기본 `reuse()`는 버퍼 목록을 비우므로, 미리 보관한 버퍼를 `addBuffer()`로 다시 등록해야 합니다. 남은 Fence는 등록 전에 회수해야 합니다.
+기본 `reuse()`는 완료된 Request의 버퍼 목록을 비웁니다. 보관해 둔 버퍼에 Fence가 남아 있으면 회수한 뒤 `addBuffer()`로 다시 등록합니다.
 
-`ReuseBuffers`를 선택하면 `addBuffer()` 검사를 거치지 않고 버퍼가 다시 들어갑니다. 남은 Fence는 다음 `prepare()`에서 감시합니다. 하지만 소스의 사용 규칙은 Fence를 사용할 때 `ReuseBuffers`를 쓰지 않도록 명시합니다.
+`ReuseBuffers`는 기존 버퍼를 다시 연결하고 남은 Fence를 다음 `prepare()`에서 감시합니다.
 
 ### 재사용 방식별 Fence 검사 {#fig-dev-release-reuse}
 
-`ReuseBuffers`는 `addBuffer`의 잔존 Fence 검사를 거치지 않습니다.
+`ReuseBuffers`는 `addBuffer()` 검사를 건너뜁니다. Fence를 사용할 때는 기본 `reuse()`를 선택하십시오.
 
 ~~~mermaid
 flowchart TB
@@ -232,7 +232,7 @@ flowchart TB
 
 ## 결과별 Fence 소유자 {#dev-ownership-results}
 
-Fence의 소유자는 등록과 대기의 결과에 따라 정해집니다.
+Request가 취소되면 버퍼마다 마지막으로 끝난 단계를 확인합니다. 신호가 온 버퍼에서는 라이브러리가 Fence를 닫지만, 신호를 기다리다 만료된 버퍼에서는 앱이 회수해야 합니다. · [재제출 전 버퍼 연결 방식 선택](request-cancel-reuse-developers.md#reuse-fence)
 
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 |---|---|---|---|

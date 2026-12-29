@@ -1746,7 +1746,7 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 ### Partially applied settings and cached link state
 
-Links and formats applied before a failure may remain, so query the device state again before retrying.
+Links enabled and formats applied before failure can persist. Before retrying the same settings, compare the kernel’s report with the handler’s cached state.
 
 [Settings left after configuration failure](#d16-dev-state-after-configure-failure)
 
@@ -1767,7 +1767,7 @@ Check in the following order.
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
 
-Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the `flags()` cache, then check how the handler resets links.
+In particular, check whether `flags()` marks a link as enabled while the kernel reports it disabled.
 
 > Kernel query, cache check, recovery review  
 > UML / Activity  
@@ -1817,7 +1817,7 @@ On your own company's board, you should make each of the following three a separ
 
 ### Handler-specific residual state and limits of object state
 
-If `configure` fails, the state of the camera object is not updated. Even if the previous state was `Configured`, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
+A failed `configure()` can leave the camera marked `Configured`. That state alone cannot establish that the device has recovered its previous configuration.
 
 <a id="doc-5"></a>
 
@@ -2833,18 +2833,16 @@ Reclaiming means taking out the fence left on the Buffer, so that the caller tak
 
 ### Fence responsibility by registration and signal outcome
 
-Each row in the table below is one outcome. The second column is who holds the fence at that point, and the third column is what the application has to do.
+At registration, record the return value and Fence validity. After completion, record the reclamation result for each buffer.
 
-| Result | Holder of the fence | Application's responsibility |
+| When to check | Observation | Application action |
 | --- | --- | --- |
-| Successful registration: return value `0`, valid fence | Buffer | The passed fence is not closed separately, and the Buffer is kept until the request completes. |
-| Failed registration: negative return value | The caller, if it was kept in a named variable | Reuses or closes the fence. |
-| Signal arrives | The library takes it from the buffer and closes it | It does not reclaim or close that fence. |
-| Timeout | An unsignaled fence remains in the buffer | Reclaims it after request completion and decides how to handle it. |
+| Registration | Return value `0` and a valid Fence | Keep the buffer until Request completion. The buffer owns the Fence, so do not close it separately. |
+| Registration | Negative return value | The caller retains a Fence passed in a named variable. Reuse it or close it. |
+| Completion | The buffer’s Fence signalled | The library removed and closed the Fence. Do not close it again. |
+| Cancellation on timeout | The buffer’s Fence did not signal | Reclaim the Fence from the buffer after Request completion. Wait for previous access to end before reusing the memory. |
 
-When testing the situation in which all signals arrive, the expected result is that the request completes and `releaseFence()` returns null.
-
-However, the fact that one Buffer returned null must not by itself lead to the judgment that all signals have arrived. Even when only some signals arrive and the request is cancelled, a Buffer that received its signal returns null.
+If all Fences signal, `releaseFence()` returns null for every buffer after completion. One null result cannot establish success for all buffers.
 
 ### Fences left with the caller after failed registration or invalidity
 
@@ -2962,7 +2960,7 @@ The library determines whether a fence has signaled by whether a notification ha
 
 The side that produces the signal must take responsibility for making the signal arrive within the time limit.
 
-## Observed outcomes of partial signaling and expiry
+## <a id="d7-vendor-partial-signal"></a>Observed outcomes of partial signaling and expiry
 
 This explains the state in which the request and Buffer end up when only some of the signals have arrived.
 
@@ -2984,7 +2982,7 @@ The two Buffers are cancelled together, but their remaining fences differ.
 
 Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together.
 
-After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions.
+If only A signals before timeout, reclamation after Request completion returns null for A and a Fence for B. The two buffers belong to the same Request but have different outcomes.
 
 > Differing fence states of two buffers  
 > Library · Close fence A  
@@ -3021,9 +3019,7 @@ Even when waiting requests are cancelled because the camera is stopped, fences t
 
 ## Conditions for fence release and buffer re-registration
 
-This explains the conditions for reusing a cancelled request's Buffer in the next capture.
-
-The library does not close an unsignaled fence and leaves it in the buffer. The application decides how to handle the remaining fence.
+Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request completes, the app takes responsibility for it with `releaseFence()`.
 
 ### Order of fence release and re-registration
 
@@ -3034,8 +3030,6 @@ The library does not close an unsignaled fence and leaves it in the buffer. The 
 5. Add the Buffer to a request whose corresponding stream is empty, and check the return value. In the normal case, `0` is returned.
 
 ### Ownership transfer of the remaining fence
-
-Reclaiming is a transfer of responsibility. Confirming that the memory is safe to use is a separate step.
 
 > Ownership transfer of the remaining fence  
 > UML / Activity  
@@ -3066,7 +3060,7 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 | Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
 | Safety check | Determines whether the earlier work has finished using the Buffer. |
 
-Reclaiming or closing the fence does not make the memory safe to use. If the signal has not arrived, earlier work may still be using the Buffer.
+Has the previous user finished with the memory? Taking or closing the Fence cannot establish this. Confirm that access has ended, for example by observing the signal, before handing the buffer back. · [Fence ownership by outcome](#d18-dev-ownership-results)
 
 ### Re-registration conditions rejected with -EEXIST
 
@@ -3096,15 +3090,13 @@ For products that use their own work Queue, we recommend storing the capture ses
 
 A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After `stop()`, reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
-If switching configurations fails, use the following as your product's criterion for resuming. After `configure()` returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after `start()` also succeeds.
+If a configuration switch fails, keep capture stopped while selecting the configuration to restore.
 
 [UVC single-frame request and completion · Request](#d1-fig-frame) · [Conditions for a Fifth Registration](#d8-fig-vendors-capacity)
 
 [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-20) · [Reconfiguration failure](#doc-21)
 
 ## Requests combining buffers and controls
-
-In the assumed log, A and B are accepted, followed by completion of B's buffer and then A's buffer. The request completion signal log shows A followed by B.
 
 A request groups the buffers used for a frame with the capture settings, called controls. Result information, called metadata, is also associated with the request. Unsupported controls must not be included.
 
@@ -3151,11 +3143,11 @@ FrameStartup means capture succeeded, but the frame is in the image quality star
 
 ## Completion signals in acceptance order
 
-Acceptance is the stage at which `Camera::queueRequest()` schedules processing, while device submission passes a prepared request to the device. Even after the buffers complete, the pipeline must complete the request separately. If the later request B completes while the earlier accepted request A is still pending, B's request completion signal is held until A completes.
+For each Request ID on one camera, log the return value of `queueRequest()`, the buffer completion time and the emission time of `requestCompleted`. Compare emission order with the acceptance order of calls that returned zero.
 
 ### Signal Emission When B Completes First
 
-Assume that a single camera accepts requests A and B in that order and submits them to the device without fences. Even if B's buffer and request status complete first, the request completion signals are emitted for A and then B.
+One camera accepts A then B and submits both without Fences. Even if B’s buffer and Request status finish first, the signal log must show A → B. Defer judgement if you only have callback times from different threads.
 
 [Diagram of request completion signals when B finishes first](#d19-fig-developers-order)
 
@@ -3218,7 +3210,7 @@ Callbacks running on the `CameraManager` thread must not block for long. Pass th
 
 Assume that on one camera, requests A and B are in the device, and request C is waiting for a fence, the signal that its buffer may be used. The user presses stop and then start right away, and the product reuses the returned requests as they are.
 
-Because all three requests have returned, it is easy to expect them to be in the same state. However, a cancellation notification means that request processing has ended, not that the request is ready to be submitted again.
+A and B return from the device, while C can be cancelled before reaching it. Even with all three notifications, check C’s buffer separately before reuse.
 
 | Check target | Common expectation | Actual criterion |
 | --- | --- | --- |
@@ -3234,9 +3226,9 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 
 ### Differences in reclaim results for three requests
 
-Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit.
+Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
 
-Notification reclaim and fence reclaim therefore need to be separate acceptance items.
+Record the notification count per Request and the Fence reclamation result per buffer separately. After completion, reclaim any remaining Fences and return only buffers whose previous use has ended. · [Test with only one of two Fences signalled](#d7-vendor-partial-signal)
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
@@ -3268,13 +3260,13 @@ Notification reclaim and fence reclaim therefore need to be separate acceptance 
 > v3 v2 → v3 · Cleanup · Cancellation reclaim of C · C, never queued to the device, also gets a cancellation notification, but the fence on its buffer remains. · v2\>v3  
 > v4 v3 → v4 · Verdict · Separate check of notification and fence · After confirming the three notifications and reclaiming the fence of C, also confirm that earlier use of the buffer has ended before reusing it. · v3\>v4
 
-## Repeated restart mixed with late follow-up work
+## <a id="d8-repeat-verdict"></a>Repeated restart mixed with late follow-up work
 
 If the product hands follow-up work of the completion notification to its own work queue, work from the previous capture can run after restart. Because the camera is running at that point, a validly reset previous request can be accepted into the new capture.
 
 The sequence number returns to 0 after stop, so do not tell capture runs apart by sequence number alone.
 
-Consider a policy in which the product assigns a run number at each start and stores with each request the run number in effect when it was submitted. Just before resubmission, follow-up work compares the stored run number with the current value and does not resubmit if they differ. Recording the run number only when late work executes cannot identify previous requests.
+Store the capture session ID when submitting the Request. Drop the work if its ID differs from the current session just before resubmission. Assigning the ID when the job runs would conceal stale work.
 
 ### Two ways of handling work from a previous run
 
@@ -3319,7 +3311,7 @@ Here, a Stream is a video output flow, and a Request is an object that bundles B
 
 ## <a id="d8-validity"></a>Point at which request resumption is allowed
 
-Base the product resumption condition on whether a new configuration has been committed, not on whether old requests are rejected. An old object that can pass internal checks is still no evidence that the size, format, and device state match.
+After a failed switch, do not probe recovery by submitting the old Request. Acceptance cannot confirm that the size, format and device state agree. · [State retained at each failure point](#d21-configure-failures)
 
 ### Product recovery branches after a switch failure
 
@@ -6285,7 +6277,7 @@ The crossbar routes for all cameras are applied together when the device is acqu
 
 ### Return timing of already delivered buffers
 
-The function that puts in buffers one by one has no code that takes back the buffers put in earlier.
+Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe. · [Links and formats left after a configuration failure](#d16-dev-state-after-configure-failure)
 
 According to the description of the common handler, a request that fails to be passed to the device is cancelled. To find out when the buffers already in the device are returned in this case, a fault injection test is needed that makes passing the second of the two streams fail.
 
@@ -7321,7 +7313,7 @@ If a failure occurs in the format stage, you need to check not only the segment 
 - Format of the preceding segment
 - `Adjusted` sink format
 
-No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.
+This path does not undo earlier writes. Record the values read from the device separately from the values retained by each caller.
 
 ### Object state and supplied settings after Camera::configure fails
 
@@ -7329,7 +7321,7 @@ If the handler fails in `Camera::configure`, the active stream list (`activeStre
 
 ### Propagation of a format mismatch error to Camera
 
-Not updating state is different from restoring the hardware.
+An old stream list can coexist with newly enabled links. · [Checks on active streams and old Requests](#d21-configure-failures)
 
 > Propagation of a format mismatch error to Camera  
 > UML / Activity  
@@ -7838,7 +7830,7 @@ The values that can be read differ depending on the state.
 
 ### From completed buffer cleanup to request completion
 
-Request completion in UVC does not mean that the Buffer succeeded.
+For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error. · [Buffer completion and Request signal order](#d19-order)
 
 > From completed buffer cleanup to request completion  
 > UML / Activity  
@@ -8261,13 +8253,13 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 ### Reuse modes
 
-The default `reuse()` call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with `addBuffer()`. Any remaining fence must be reclaimed before registration.
+Default `reuse()` clears the completed Request’s buffer list. Reclaim any remaining Fence before registering a saved buffer again with `addBuffer()`.
 
-If `ReuseBuffers` is selected, the buffers are added again without the `addBuffer()` check. The next `prepare()` monitors the remaining fence. However, the source explicitly says not to use `ReuseBuffers` when fences are used.
+`ReuseBuffers` reattaches existing buffers. The next `prepare()` watches any remaining Fence.
 
 ### Fence checks by reuse mode
 
-`ReuseBuffers` does not go through the leftover-fence check in `addBuffer`.
+`ReuseBuffers` bypasses the `addBuffer()` check. Use default `reuse()` with Fences.
 
 > Fence checks by reuse mode  
 > Application · Select reuse  
@@ -8297,9 +8289,9 @@ After `ReuseBuffers`, a Buffer for the same stream is already present. So even i
 
 Adding fence release to `reuse()` changes when the fd is closed and who is responsible for closing it.
 
-## Fence owner by outcome
+## <a id="d18-dev-ownership-results"></a>Fence owner by outcome
 
-The owner of the fence is determined by the results of registration and waiting.
+After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer. · [Choosing how to reattach buffers](#d20-reuse-fence)
 
 | Result | Code location | Owner | Responsibility for closing and reclaiming |
 | --- | --- | --- | --- |
@@ -8379,7 +8371,7 @@ Device processing and order management are separate, so the application can rely
 
 ## Request buffers and acceptance conditions
 
-Imagine that an app submits A and then B to the same camera and observes B's buffer complete first. A is the earlier request and B is the later request, and each has one buffer.
+Consider two Requests with one buffer each, accepted by the same camera in the order A, then B.
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
@@ -8400,7 +8392,7 @@ Once A's state is also finalized, `completeRequest` emits signals for A and B fr
 
 ### <a id="d19-fig-developers-order"></a>Signal Emission When B Finishes First
 
-Assume A and B each have one buffer, are accepted in order without fences, and are submitted to the device. Even if B's buffer finishes first and `completeRequest` is called for B first, request completion signals are emitted for A and then B.
+Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B. · [When one RkISP1 Request can complete](#d25-why-request-remains)
 
 > Signal Emission When B Finishes First  
 > A  
@@ -8563,7 +8555,7 @@ When a camera is stopped, some Requests are already at the device while others a
 
 To use a Request again, reset its state with `Request::reuse()`. This clears its settings and results.
 
-Even when `ReuseBuffers` preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with `releaseFence()`, and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.
+`ReuseBuffers` can leave a Fence attached. After completion, check reclamation and previous access for each buffer. Resubmit only when the camera is running again.
 
 [UVC single-frame request and completion · Request](#d1-fig-frame) · [Cleanup order of the common stop function](#d20-fig-developers-stop)
 
@@ -8624,19 +8616,19 @@ This prevents completion handling from queuing pending requests to the device ag
 
 The `completeRequest` function removes a request from `queuedRequests_` and notifies only when the head request has finished. If a callback invoked directly in the same execution flow during stop resets the request and calls `queueRequest`, it receives `-EACCES` because the camera is not in the running state.
 
-If the receiver object of a Signal belongs to another thread, the slot can run later. A work queue created by the application can also delay follow-up work, so do not read the return of stop as a guarantee that all application callback work has finished.
+A slot on another thread or work on the app’s queue can run after `stop()` returns. For a resubmission just after restart, compare the capture session that scheduled the work with the one in which it ran. · [Testing for stale capture sessions](#d8-repeat-verdict)
 
 In UVC, `stopDevice` calls `streamOff`, and on success, cancelled buffers go through `imageBufferReady` to request completion.
 
 If `streamOff` fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
 
-## Two reuse modes and remaining fences
+## <a id="d20-reuse-fence"></a>Two reuse modes and remaining fences
 
 Calling the reuse function after request completion returns the request status to RequestPending and clears controls and metadata. Move result values out first and set the needed settings again, and do not expect this function to reject a request still in progress.
 
 Specifying `ReuseBuffers` reattaches the existing buffers, while the default mode clears the attachments and requires `addBuffer` again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in `addBuffer`.
 
-cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence.
+Stopping removes the watcher and timer but can leave a Fence attached. After Request completion, take charge of any remaining Fence on each buffer with `releaseFence()`. This transfers ownership only. Confirm that prior access has ended, for example from the signal, before resubmitting. · [Reclamation after registration, signalling or timeout](#d18-dev-ownership-results)
 
 If the next capture also needs a new fence, use the default mode instead of `ReuseBuffers` and register the buffer and fence together with `addBuffer`.
 
@@ -8730,7 +8722,7 @@ The following test-double scenario shows the limits of the internal checks. Do n
 
 If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if `configure()` for B fails after `stop()`, a Request for A may pass the checks if `start()` succeeds again and the Request is prepared again and submitted.
 
-An identical Stream Pointer does not reveal whether the size or Format has changed, and some of B's settings may already have been applied to the device. Passing the checks therefore does not mean that use is safe.
+This check compares stream pointers. The same pointer can refer to a different size or format, and the device may already have applied parts of B. Never resubmit the old objects on real hardware in this test.
 
 To resume safely, wait until `configure()` returns 0 for the configuration you will use, then prepare new Buffers and Requests with that configuration's Streams. Submit only after `start()` has also succeeded.
 
@@ -8788,7 +8780,7 @@ If `reuse()` and Buffer setup are done and every other condition is met, the Req
 > v4 v3 → v4 · Buffer · Buffer presence check · A Request without any Buffer returns `-EINVAL`. · v3\>v4  
 > v5 v4 → v5 · Stream · Stream address lookup · A Stream pointer missing from `activeStreams_` returns `-EINVAL`. · v4\>v5
 
-## State changes by failure point
+## <a id="d21-configure-failures"></a>State changes by failure point
 
 After passing the state check, `configure()` clears the Stream pointers of the input configuration and revalidates it. An `Adjusted` revalidation result is also rejected, and because input values may have been adjusted, the failed object is not regarded as the valid configuration of A.
 
@@ -8877,7 +8869,7 @@ First confirm the `configure()` return value and failure point, then identify wh
 
 When the libcamera API is called directly, the `-EINVAL` from `addBuffer()` rejecting a `nullptr` Stream is not a result of reaching the Stream lookup in `queueRequest()`. `QBUF` on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.
 
-When making changes, wait for the new `configure()` to succeed, then build Buffer and Request objects using `stream()` from that configuration. For further background, see revalidation in chapter 4, partial application in chapter 6, submission in chapter 9, and reuse in chapter 10.
+Check that the revised code builds buffers and Requests from the new configuration’s `stream()` only after `configure()` succeeds.
 
 [Validation of added configurations and configure rechecks](#d14-dev-configure-revalidation) · [Settings left after configuration failure](#d16-dev-state-after-configure-failure) · [Head request preparation and submission queues](#d19-queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](#d20-resubmit-failure) · [Point at which request resumption is allowed](#d8-validity)
 
@@ -9359,7 +9351,7 @@ The image to be shown on screen has already arrived, but the application is stil
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Processing path of one non-RAW Request](#d25-fig-developers-parameter-to-metadata)
 
-## Pending Requests after image buffer completion
+## <a id="d25-why-request-remains"></a>Pending Requests after image buffer completion
 
 The first code to open is `PipelineHandlerRkISP1::tryCompleteRequest`. For non-RAW, all three conditions below must be met. If even one remains, the function returns as is and checks again at the next callback.
 
@@ -9477,7 +9469,7 @@ If the statistics buffer is `FrameCancelled`, metadataProcessed is set to `true`
 
 The 300ms in `PipelineHandler::queueRequest` applies to the preparation stage before device submission, and a timer is created only when waiting on a Fence. The code examined has no timer that watches the image buffers, parameter buffer, statistics buffer or IPA results after submission.
 
-Completion signals follow submission order, so if the head Request remains, the application is not notified of later Requests even when they satisfy their conditions. Once the RkISP1 device submission limit of 4 is reached, waiting Requests are not submitted either. A delay caused by an unresponsive IPA is a possibility inferred from the code, not a result reproduced on real hardware.
+If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware. · [Why the head Request holds up notifications](#d19-order)
 
 A situation is assumed in which the IPA metadata for the head Request never arrives.
 

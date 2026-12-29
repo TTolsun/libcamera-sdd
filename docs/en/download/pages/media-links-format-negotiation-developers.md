@@ -363,7 +363,7 @@ If a failure occurs in the format stage, you need to check not only the segment 
 - Format of the preceding segment
 - `Adjusted` sink format
 
-No handling that reverts this is visible in this code. Apart from the hardware, the state that software remembers must be checked separately for each caller.
+This path does not undo earlier writes. Record the values read from the device separately from the values retained by each caller.
 
 ### Object state and supplied settings after Camera::configure fails
 
@@ -371,7 +371,7 @@ If the handler fails in `Camera::configure`, the active stream list (`activeStre
 
 ### Propagation of a format mismatch error to Camera
 
-Not updating state is different from restoring the hardware.
+An old stream list can coexist with newly enabled links. · [Checks on active streams and old Requests](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html#configure-failures)
 
 > Propagation of a format mismatch error to Camera  
 > UML / Activity  

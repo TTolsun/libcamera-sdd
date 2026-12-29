@@ -8,7 +8,7 @@
 
 반환값 0은 접수 성공을 뜻하므로 Request 상태와 프레임 상태를 따로 확인해야 합니다. `stop()` 뒤에는 접수한 Request별 통지와 버퍼에 남은 Fence를 대조한 다음 Request를 다시 준비하십시오.
 
-설정 전환에 실패했다면 다음을 제품의 재개 기준으로 삼으십시오. 선택한 설정의 `configure()`가 0을 반환하면 새 스트림, 버퍼, Request를 준비하고, `start()`까지 성공한 뒤 제출하십시오.
+설정 전환이 실패하면 촬영을 멈춘 채 복구할 설정을 먼저 정합니다.
 
 [UVC의 한 프레임 Request와 완료 · Request](index.md#fig-frame) · [다섯 번째 등록을 판단하는 조건](#fig-vendors-capacity)
 {: .chapter-route}
@@ -16,8 +16,6 @@
 [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [재설정 실패](reconfigure-request-validation-developers.md)
 
 ## 버퍼와 설정을 묶은 Request {#request}
-
-가정한 로그에는 A 접수와 B 접수 뒤에 B 버퍼 완료와 A 버퍼 완료가 나타납니다. Request 완료 신호의 발신 기록은 A 다음 B입니다.
 
 Request는 프레임에 사용할 버퍼와 촬영 설정인 제어를 묶습니다. 결과 정보인 메타데이터도 Request에 연결되며 지원하지 않는 제어는 넣지 않아야 합니다.
 
@@ -47,11 +45,11 @@ flowchart TB
 
 ## 접수 순서를 따르는 완료 신호 {#order}
 
-`Camera::queueRequest()`가 처리를 예약하면 요청이 접수됩니다. 장치 제출은 준비된 Request를 장치에 전달하는 단계입니다. 버퍼가 완료된 뒤에도 파이프라인이 Request를 따로 완료해야 합니다. 먼저 접수된 Request A가 대기 중일 때 나중 Request B가 먼저 완료되어도 B의 Request 완료 신호는 보류됩니다.
+같은 카메라에서 Request 식별값별로 `queueRequest()`의 반환값과 버퍼 완료 시각, `requestCompleted` 발신 시각을 기록합니다. 반환값이 0인 건만 접수 순서에 넣고 발신 순서와 대조하십시오.
 
 ### B가 먼저 끝난 경우의 발신 기록 {#fig-vendors-order}
 
-한 카메라에서 Fence 없이 A와 B를 차례로 접수하고 장치에 제출했다고 가정합니다. B의 버퍼와 Request 상태가 먼저 완료되어도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.
+한 카메라가 Fence 없이 A와 B를 차례로 접수해 장치에 제출한 경우입니다. B의 버퍼와 Request 상태가 먼저 완료돼도 발신 기록은 A → B여야 합니다. 서로 다른 스레드의 콜백 시각만 있으면 판정을 보류합니다.
 
 [B가 먼저 끝난 경우의 Request 완료 신호 발신 그림](request-queue-completion-developers.md#fig-developers-order)
 
@@ -97,7 +95,7 @@ flowchart TB
 
 한 카메라에서 Request A와 B는 장치에 들어가 있고, Request C는 버퍼를 써도 된다는 신호인 Fence를 기다린다고 가정해 보겠습니다. 사용자는 중지를 누른 직후 다시 시작을 누르고, 제품은 돌려받은 Request를 그대로 재사용합니다.
 
-세 Request가 모두 돌아왔으니 같은 상태라고 예상하기 쉽습니다. 그러나 취소 통지는 Request 처리가 끝났다는 뜻이며, 다시 제출할 준비가 끝났다는 뜻은 아닙니다.
+A와 B는 장치에서 돌아오지만 C는 장치에 도달하기 전에 취소될 수 있습니다. 세 건의 통지를 다 받아도 C의 버퍼가 재사용 가능한지는 따로 확인해야 합니다.
 
 | 확인 대상 | 흔한 예상 | 실제 판단 기준 |
 | --- | --- | --- |
@@ -113,9 +111,9 @@ Request를 회수했는지 판단할 때는 제출에 성공한 Request마다 �
 
 ### 세 Request의 회수 결과 차이 {#fig-vendors-stop}
 
-셋째 Request의 버퍼에 사용 가능 신호인 Fence가 신호를 받지 못한 채 남았다고 가정하면, Request를 초기화해도 그 Fence는 사라지지 않습니다. 버퍼 연결을 유지한 채 다시 제출하면 남은 Fence를 또 기다리고, 준비 제한 시간 안에 신호가 오지 않으면 다시 취소됩니다.
+C의 버퍼에 신호가 오지 않은 Fence가 남아 있으면 Request를 초기화해도 사라지지 않습니다. 버퍼 연결을 유지한 채 재제출하면 같은 신호를 기다리다 다시 시간 초과로 취소될 수 있습니다.
 
-따라서 통지 회수와 Fence 회수를 별도의 합격 항목으로 두어야 합니다.
+시험 기록에는 Request별 통지 횟수와 버퍼별 Fence 회수 결과를 따로 남깁니다. 완료 뒤 남은 Fence를 회수하고 앞선 사용이 끝난 버퍼만 다시 넘깁니다. · [버퍼 두 개 중 하나만 신호를 받은 시험](buffer-planes-import-vendors.md#vendor-partial-signal)
 
 ~~~mermaid
 flowchart TB
@@ -134,7 +132,7 @@ flowchart TB
 
 중지 뒤 순번은 0으로 돌아가므로 순번만으로 촬영 회차를 구분하면 안 됩니다.
 
-제품이 시작할 때마다 회차 번호를 정하고, Request를 제출할 때의 회차를 그 Request와 함께 보관하는 정책을 검토하시기 바랍니다. 후속 작업은 재제출 직전에 보관한 회차를 현재 값과 비교하고, 다르면 재제출하지 않습니다. 늦은 작업이 실행될 때 회차를 새로 기록하면 이전 Request를 가려낼 수 없습니다.
+제품에서는 제출 시점의 촬영 회차를 작업에 저장하십시오. 재제출 직전에 현재 회차와 다르면 작업을 버립니다. 실행 시점에 회차를 붙이면 이전 작업을 구별할 수 없습니다.
 
 ### 이전 회차 작업의 두 가지 처리 {#fig-vendors-repeat-verdict}
 
@@ -159,7 +157,7 @@ flowchart TB
 
 ## Request 재개를 허용하는 시점 {#validity}
 
-제품의 재개 조건은 이전 Request가 거절되는지가 아니라 새 설정이 확정되었는지로 정하세요. 이전 객체가 내부 검사를 통과할 수 있더라도 크기와 포맷, 장치 상태까지 맞는다는 증거는 아닙니다.
+전환 실패 뒤에는 기존 Request로 복구 여부를 시험하지 마십시오. 접수에 성공해도 크기와 포맷, 장치 상태가 일치한다는 보장은 없습니다. · [실패 단계별로 남는 상태](reconfigure-request-validation-developers.md#configure-failures)
 
 ### 전환 실패 뒤의 제품 복구 분기 {#fig-vendors-validity}
 
