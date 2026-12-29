@@ -8,7 +8,7 @@
 
 `Request::addBuffer()`가 0을 반환하고 Fence가 유효할 때만 Fence의 책임이 버퍼로 옮겨집니다. Fence를 이름 있는 변수로 전달하고 반환값과 변수의 상태를 확인해 주십시오.
 
-300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 대기가 만료되면 Request 완료 뒤 모든 버퍼에서 `releaseFence()`를 확인하고 남은 Fence를 처리한 다음, 앞선 사용이 끝났는지 확인하고 버퍼를 다시 사용해야 합니다.
+300ms 상한은 Fence 신호 대기에만 적용됩니다. 촬영이나 완료 통지까지 걸리는 시간은 별개입니다. 시간이 만료되면 Request 완료 뒤 버퍼마다 `releaseFence()`로 남은 Fence를 확인합니다. 앞선 사용이 끝나기 전에 다시 등록하려면 회수한 유효한 Fence도 함께 넘깁니다. 앱이 메모리에 직접 쓰려면 버퍼를 돌려받고 앞선 사용이 끝났는지 확인해야 합니다.
 
 [카메라 발견부터 촬영 시작까지 · 촬영 시작](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [큐 등록에 필요한 버퍼 확보와 스트림 시작](#d1-fig-vendor-first-frame)
 
@@ -463,7 +463,9 @@ flowchart TB
 | 닫기 | 호출자의 fd를 정리합니다. 신호를 보내는 동작이 아닙니다. |
 | 안전 확인 | 앞선 작업이 버퍼 사용을 끝냈는지 판단합니다. |
 
-앞선 작업이 메모리 사용을 끝냈습니까? Fence를 꺼내거나 닫아도 이 사실은 확인되지 않습니다. 신호 등으로 사용 종료를 확인한 뒤 버퍼를 넘기십시오. · [결과별 Fence 소유자](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html#dev-ownership-results)
+**재등록과 메모리 사용을 구분하십시오.** 앞선 작업이 끝났다면 그 작업의 Fence 없이 버퍼를 다시 등록할 수 있습니다. 작업이 아직 끝나지 않았다면 회수한 유효한 Fence를 버퍼와 함께 `addBuffer()`에 넘겨 libcamera가 신호를 기다리게 할 수 있습니다.
+
+Fence를 회수하거나 닫는 동작은 앞선 작업을 끝내지 않습니다. 등록에 성공해도 앱이 메모리에 바로 써도 된다는 뜻은 아닙니다. 앱이 직접 쓰기 전에는 앞선 사용이 끝났고 버퍼가 앱에 돌아왔는지 확인하십시오. · [결과별 Fence 소유자](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html#dev-ownership-results)
 
 ### -EEXIST로 거절되는 재등록 조건
 

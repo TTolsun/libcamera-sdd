@@ -10,9 +10,9 @@ An application submits a Request with `Camera::queueRequest()` and receives the 
 
 For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
 
-A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After `stop()`, reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
+A zero return from `queueRequest()` means the Request was accepted. On completion, check the Request status and the buffer’s frame status separately. After `stop()`, check for a notification for each accepted Request and inspect each buffer for a remaining Fence that signals the end of earlier work.
 
-If a configuration switch fails, keep capture stopped while selecting the configuration to restore.
+If a configuration switch fails, keep capture stopped and choose the configuration to restore. With the camera still connected, wait for `configure()` to return 0, then prepare new buffers and Requests for the resulting streams. Submit them only after `start()` also returns 0.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Conditions for a Fifth Registration](#d1-fig-vendors-capacity)
 
@@ -150,7 +150,7 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 
 Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
 
-Record the notification count per Request and the Fence reclamation result per buffer separately. After completion, reclaim any remaining Fences and return only buffers whose previous use has ended. · [Test with only one of two Fences signalled](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-partial-signal)
+Record the notification count per Request and the Fence retrieval result per buffer separately. When C completes, call `releaseFence()` on each of its buffers. `null` means no Fence remains on that buffer. If a Fence is returned, the app takes responsibility for it. Retrieval alone does not end prior use. In this test, confirm that prior use has ended before resubmitting the buffer. · [Test with only one of two Fences signalled](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-partial-signal)
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  

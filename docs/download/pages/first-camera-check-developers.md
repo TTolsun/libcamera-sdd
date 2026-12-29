@@ -12,7 +12,9 @@
 
 획득한 뒤에는 설정 후보를 만들어 `configure()`로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 `requestCompleted`를 연결하고 `start()`를 호출한 다음 `queueRequest()`로 Request를 제출합니다.
 
-완료 통지를 받으면 Request 상태와 해당 버퍼의 프레임 상태를 각각 확인해 첫 프레임을 정상적으로 받았는지 판단하십시오. 촬영을 마치면 `stop()`으로 중지하고 `release()`로 사용권을 돌려주십시오.
+첫 완료 통지가 오면 Request 상태를 봅니다. `RequestCancelled`이면 촬영 성공으로 세지 않습니다. `RequestComplete`이면 사용할 영상 버퍼의 `FrameMetadata::status`를 확인합니다. `FrameSuccess`일 때 그 영상을 정상 프레임으로 셉니다.
+
+`FrameStartup`은 화질이 안정되기 전의 영상이고 `FrameError`는 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임으로 쓰지 않습니다. 촬영을 마치면 `stop()`으로 중지하고 `release()`로 사용권을 돌려줍니다.
 
 처음에는 `CameraManager::start()`부터 읽어 보십시오. 목록이 비어 있다면 조회 함수보다 앞선 매칭과 등록 단계를 살펴보면 됩니다.
 

@@ -2,7 +2,9 @@
 
 검토용 문서
 
-공급받은 핸들러를 빌드에 넣었는데 로그에 시도한 흔적이 보이지 않을 수 있습니다. 시도 기록은 디버그 로그이므로 먼저 로그 수준을 확인하고, 디버그 로그를 켜도 흔적이 없다면 매칭 코드를 고치기 전에 선호 목록이 그 핸들러를 제외하고 있지 않은지 확인해야 합니다.
+빌드에 넣은 핸들러가 시도됐는지 보려면 먼저 현재 환경에서 `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l`을 실행합니다. 로그와 카메라 목록을 함께 보관하고, 설정을 바꾸기 전에 `printenv LIBCAMERA_PIPELINES_MATCH_LIST`로 선호 목록도 기록합니다.
+
+`Found listed`는 선호 목록에서, `Found registered`는 전체 등록 목록에서 시도할 핸들러를 찾았다는 뜻입니다. 대상 이름이 보이지 않으면 빌드와 선호 목록부터 확인합니다.
 
 기존 핸들러가 대상 장치를 맡을 수 있다면 `LIBCAMERA_PIPELINES_MATCH_LIST`나 설정 파일의 `pipelines_match_list`로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 핸들러는 시도하지 않습니다.
 
@@ -10,7 +12,7 @@
 
 `match()`는 필요한 미디어 장치를 찾아 점유하고 카메라 구성에 성공하면 `true`를, 더 맡을 대상이 없거나 구성하지 못하면 `false`를 반환해야 합니다. `true`이면 새 핸들러 객체로 다시 시도합니다.
 
-첫 확인에서는 `LIBCAMERA_LOG_LEVELS`=Camera:DEBUG로 Camera 범주의 디버그 로그를 켜 주십시오. 그다음 Found 로그만 보지 말고 matched 로그와 기대한 카메라 ID가 모두 나타나는지 확인해 주십시오.
+대상 핸들러가 `matched`를 기록했더라도 `cam -l`의 목록에 기대한 카메라 ID가 있는지 확인합니다. 핸들러가 장치를 찾은 것과 관리자가 그 카메라를 등록한 것은 별개의 결과입니다. 여러 핸들러가 매칭됐다면 `Adding camera`로 시작하는 메시지 한 줄에서 카메라 ID와 `for pipeline handler` 뒤의 이름을 함께 확인합니다.
 
 [카메라 발견부터 촬영 시작까지 · 핸들러 매칭](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [목록 유무와 반환값에 따른 팩토리 반복](#d1-fig-preferred-list)
 

@@ -91,15 +91,23 @@ flowchart TB
 
 ## 부분 제출 실패와 정지 {#submit-failure-stop}
 
-대기 Request 두 개 중 두 번째 제출만 실패한다고 가정하겠습니다. `V4L2Camera::streamOn`은 모든 제출이 성공한 뒤에야 `pendingRequests_`를 비웁니다. 중간에 반환하므로 이미 제출한 첫 Request도 목록에 남습니다. Camera는 시작되었고 `isRunning_`은 참입니다.
+**두 번째 제출만 실패한 경우**를 살펴봅니다. `pendingRequests_`는 제출을 기다리는 Request의 포인터 목록입니다. `V4L2Camera::streamOn`은 모든 제출이 성공한 뒤에야 이 목록을 비웁니다. 두 번째 제출에서 오류로 반환하면 이미 제출한 첫 Request의 포인터도 목록에 남습니다. Camera는 시작됐고 `isRunning_`은 참입니다.
 
 그래서 `STREAMON`을 다시 불러 0을 받아도 남은 Request가 제출되거나 복구된 것은 아닙니다.
 
+**실행 중 정지**
+
 Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 `STREAMOFF`는 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 `QBUF`가 ENOMEM으로 실패할 수 있습니다.
+
+**시작 전 정지**
 
 실행 중이 아닐 때 `STREAMOFF`를 호출하면 풀 전체에 reuse를 호출하지만 `pendingRequests_`는 비우지 않습니다. `STREAMON` 전에 `QBUF`, `STREAMOFF`, `QBUF`를 차례로 호출하거나 시작에 실패한 뒤 정지하고 다시 접수하면 같은 Request가 목록에 중복됩니다. count가 0인 `REQBUFS`는 `pendingRequests_` 목록을 비웁니다.
 
+**정지 실패**
+
 stop이 실패하면 `isRunning_`은 참으로 남고 대기자를 깨우는 단계에 가지 못합니다. 그래도 대기 목록과 프록시의 버퍼 플래그는 이미 지워집니다.
+
+**정지 성공 후 재할당**
 
 `STREAMOFF`가 성공해도 완료 목록 `completedBuffers_`, 대기 여부를 정하는 `bufferAvailableCount_`, eventfd 값은 비우지 않습니다. 완료 목록과 `bufferAvailableCount_`는 count 0의 `REQBUFS` 뒤에도 남습니다. 재시작이나 재할당 뒤 이전 완료가 새 상태 배열에 반영될 수 있고, 새 count가 더 작으면 범위 밖 접근이 생길 수 있습니다.
 

@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
+To see whether libcamera tried the handler you built, run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together. Before changing any settings, record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST`.
+
+`Found listed` identifies a handler found on the preferred list. `Found registered` identifies one found while iterating over all registered handlers. If the target name is missing, check the build and the preferred list first.
 
 If an existing Handler can take on the target device, set the names and order to try with `LIBCAMERA_PIPELINES_MATCH_LIST` or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
 
@@ -12,7 +14,7 @@ If no handler can take the device on, implement `match()` in a class derived fro
 
 `match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
-For the first check, enable debug logging for the Camera category with `LIBCAMERA_LOG_LEVELS`=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
+Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes. If several handlers match, read the camera ID and the name after `for pipeline handler` on the same `Adding camera` log line.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
 

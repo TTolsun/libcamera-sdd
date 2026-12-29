@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-During auto capture, screen brightness can keep changing even though only the exposure time is fixed. This is because AGC still decides AnalogueGain when only ExposureTimeMode is changed to Manual. Finding where the brightness values come from requires separating the points in time that a single Request passes through.
+Brightness can still change after you lock exposure time during automatic capture. In RkISP1, AGC uses image statistics to calculate whichever controls remain automatic. Exposure time is how long the sensor collects light. Analogue gain is the factor by which the sensor signal is amplified.
+
+If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Creation and Use Points of Exposure Values](#d1-fig-developers-request-value-path)
 

@@ -124,15 +124,23 @@ A blocking `DQBUF` unlocks `proxyMutex_` before waiting, because holding the loc
 
 ## Partial Submission Failure and Stop
 
-Suppose that of two pending Requests, only the second submission fails. `V4L2Camera::streamOn` empties `pendingRequests_` only after every submission succeeds. Because it returns partway, the first Request, already submitted, also stays in the list. The Camera has started and `isRunning_` is `true`.
+**Failure on the second submission.** `pendingRequests_` holds pointers to Requests awaiting submission. `V4L2Camera::streamOn` clears the list only after every submission succeeds. When the second submission fails, the list still contains the pointer to the first Request even though it has already been submitted. Camera has started and `isRunning_` is true.
 
 So calling `STREAMON` again and receiving 0 does not submit the remaining Request or recover anything.
 
+**Stopping while running**
+
 Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. `STREAMOFF` while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next `QBUF` of the same index can fail with ENOMEM.
+
+**Stopping before streaming starts**
 
 `STREAMOFF` while not running calls reuse on the whole pool but does not empty `pendingRequests_`. Calling `QBUF`, `STREAMOFF`, and `QBUF` before `STREAMON`, or stopping and queuing again after a start failure, puts the same Request in the list twice. `REQBUFS` with count 0 empties this list.
 
+**Stop failure**
+
 If stop fails, `isRunning_` remains `true` and the step that wakes waiters is not reached. Even so, the pending list and the Buffer flags in Proxy are already cleared.
+
+**Reallocation after a successful stop**
 
 Even when `STREAMOFF` succeeds, it does not empty the completion list `completedBuffers_`, `bufferAvailableCount_`, which decides whether to wait, or the eventfd value. The completion list and `bufferAvailableCount_` remain after `REQBUFS` with count 0 as well. After a restart or reallocation, an old completion can be applied to the new state array, and if the new count is smaller this can cause an out-of-bounds access.
 

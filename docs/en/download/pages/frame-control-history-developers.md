@@ -36,7 +36,7 @@ applyControls writes controls with longer delays first and those with shorter de
 
 Take the imx219 exposure delay of 2 and gain delay of 1 as an example. The values are assumed V4L2 codes, and VBLANK is not changed. The initial exposure and gain are 1000 and 100. After the start of sequence 0, push A, which is 2000 and 200. After the start of sequence 1, push B, which is 3000 and 300.
 
-Exposure 2000 is written at sequence 1 and is calculated to take effect 2 frames later, at sequence 3. Gain 200, sent with it, is written at sequence 2 to line up at sequence 3, 1 frame later. This calculation holds only if the delay values in the table match the real sensor.
+Exposure 2000 is written at sequence 1 and gain 200 at sequence 2. Apply the assumed delays of two frames for exposure and one for gain. Exposure gives `1 + 2 = 3` and gain gives `2 + 1 = 3`. Both are expected to take effect at sequence 3 only if these delays match the sensor.
 
 After writing, writeCount\_ is set to one more than sequence, and if queueCount\_ falls short it is filled with empty pushes. VBLANK can affect the exposure range, so it is written separately before the other values. Conversely, if pushes accumulate faster than frames arrive, values take effect even later.
 

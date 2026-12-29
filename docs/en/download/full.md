@@ -1353,7 +1353,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
+To see whether libcamera tried the handler you built, run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together. Before changing any settings, record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST`.
+
+`Found listed` identifies a handler found on the preferred list. `Found registered` identifies one found while iterating over all registered handlers. If the target name is missing, check the build and the preferred list first.
 
 If an existing Handler can take on the target device, set the names and order to try with `LIBCAMERA_PIPELINES_MATCH_LIST` or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
 
@@ -1361,7 +1363,7 @@ If no handler can take the device on, implement `match()` in a class derived fro
 
 `match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
-For the first check, enable debug logging for the Camera category with `LIBCAMERA_LOG_LEVELS`=Camera:DEBUG. Then do not look only at the Found log; confirm that both the matched log and the expected camera ID appear.
+Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes. If several handlers match, read the camera ID and the name after `for pipeline handler` on the same `Adding camera` log line.
 
 [From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [Factory iteration by list presence and return value](#d4-fig-preferred-list)
 
@@ -1833,7 +1835,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
-Among the implementations that handle RAW sensors, `CameraSensorRaw` is selected for sensors that meet its `match()` conditions.
+Run `LIBCAMERA_LOG_LEVELS=CameraSensor:DEBUG cam -l`. Find the line for your sensor and read the implementation name after `matched by`. If it says `matched by CameraSensorRaw`, use the RAW sensor checks below.
+
+Initialization can fail before this success message appears. If you see `Failed to create sensor`, look for earlier errors for the same sensor. `CameraSensorRaw::match()` checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, `init()` can still fail.
 
 `CameraSensorHelper` handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model.
 
@@ -1841,7 +1845,7 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in `CameraSensorRaw` does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-First check which implementation is selected for your target sensor. If it uses `CameraSensorRaw`, crop region queries and controls for analogue gain, exposure, horizontal and vertical blanking, pixel rate, and layout information are required. Ask the driver supplier to confirm support and whether exposure is measured in image lines.
+For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report both the default and current crop rectangles and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate and orientation. Also confirm that exposure is expressed in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [From request records to frame interval measurement](#d5-fig-vendor-device-comparison)
 
@@ -2495,7 +2499,9 @@ If `validate()` returns `Adjusted`, compare the changed entries with the origina
 
 When the first check returns `Adjusted`, the adjustment can be accepted. `Adjusted` from that first check is not itself a permanent failure.
 
-Suppose configure rechecks the configuration after the adjustment is accepted and gets `Adjusted`. Camera rejects the request and returns `-EINVAL` to the caller. A `Valid` result on recheck is a precondition for applying the configuration, but it does not guarantee success.
+Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
+
+The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
 
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
@@ -2545,7 +2551,7 @@ An application can provide externally allocated buffers or use `FrameBufferAlloc
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
-The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check `releaseFence()` on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
+The 300 ms limit applies only to waiting for Fence signals. Capture and completion notification can take longer. After a timeout, wait for Request completion and call `releaseFence()` on each buffer. To register a buffer again before prior use ends, pass the valid Fence you retrieved along with it. Before writing to memory directly, the app must have the buffer back and confirm that prior use has ended.
 
 [From Camera Discovery to Capture Start · Start capture](#d1-fig-discovery) · [Buffers and stream start needed for queuing](#d7-fig-vendor-first-frame)
 
@@ -3081,7 +3087,9 @@ Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request 
 | Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
 | Safety check | Determines whether the earlier work has finished using the Buffer. |
 
-Has the previous user finished with the memory? Taking or closing the Fence cannot establish this. Confirm that access has ended, for example by observing the signal, before handing the buffer back. · [Fence ownership by outcome](#d18-dev-ownership-results)
+**Registering a buffer and accessing its memory are separate steps.** If the previous operation has finished, you can register the buffer again without that operation’s Fence. If it is still running, pass the valid Fence you retrieved along with the buffer to `addBuffer()` so that libcamera can wait for the signal.
+
+Retrieving or closing the Fence does not end the previous operation. Successful registration does not give the app immediate write access. Before writing to the memory, check that the previous operation has finished and the app has the buffer back. · [Fence ownership by outcome](#d18-dev-ownership-results)
 
 ### Re-registration conditions rejected with -EEXIST
 
@@ -3109,9 +3117,9 @@ An application submits a Request with `Camera::queueRequest()` and receives the 
 
 For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
 
-A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After `stop()`, reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
+A zero return from `queueRequest()` means the Request was accepted. On completion, check the Request status and the buffer’s frame status separately. After `stop()`, check for a notification for each accepted Request and inspect each buffer for a remaining Fence that signals the end of earlier work.
 
-If a configuration switch fails, keep capture stopped while selecting the configuration to restore.
+If a configuration switch fails, keep capture stopped and choose the configuration to restore. With the camera still connected, wait for `configure()` to return 0, then prepare new buffers and Requests for the resulting streams. Submit them only after `start()` also returns 0.
 
 [UVC single-frame request and completion · Request](#d1-fig-frame) · [Conditions for a Fifth Registration](#d8-fig-vendors-capacity)
 
@@ -3249,7 +3257,7 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 
 Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
 
-Record the notification count per Request and the Fence reclamation result per buffer separately. After completion, reclaim any remaining Fences and return only buffers whose previous use has ended. · [Test with only one of two Fences signalled](#d7-vendor-partial-signal)
+Record the notification count per Request and the Fence retrieval result per buffer separately. When C completes, call `releaseFence()` on each of its buffers. `null` means no Fence remains on that buffer. If a Fence is returned, the app takes responsibility for it. Retrieval alone does not end prior use. In this test, confirm that prior use has ended before resubmitting the buffer. · [Test with only one of two Fences signalled](#d7-vendor-partial-signal)
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
@@ -3765,7 +3773,11 @@ Match the failing call and its error code with the compatibility layer log. · [
 
 Test restart after stopping and resolution changes separately, using the app’s actual call sequence.
 
-If you stop while completions have not been received, the old completion records can remain even after buffers are allocated again. The first `DQBUF` after a restart can reflect an old result, and if the new count is smaller there is a risk of going outside an internal array.
+If the app stops before consuming all completions, the first `DQBUF` after reallocation may reflect a previous run. A smaller new `count` also risks an out-of-bounds access in an internal array.
+
+**Restart test.** Keep the buffer count unchanged. Capture marker A before stopping, switch to marker B while stopped and keep B in view after restarting. Log the run and buffer index in the app and check the first image. Seeing B alone does not establish that the completion record is new.
+
+In an instrumented compatibility layer, save the run ID at Request submission. In `requestComplete()`, tag the completion record with the saved ID, even if the callback runs after a restart. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
 
 | Situation | Application action | Point to check |
 | --- | --- | --- |
@@ -3802,7 +3814,9 @@ The application gets a copy of the current list with `cameras()`, then acquires 
 
 After acquiring it, the application creates a candidate configuration, applies it with `configure()`, prepares buffers and adds them to Requests. It then connects the completion signal `requestCompleted`, calls `start()`, and submits a Request with `queueRequest()`.
 
-When the completion notification arrives, check the Request status and the corresponding buffer's frame status to determine whether the first frame was received successfully. When capture is finished, stop with `stop()` and release the camera with `release()`.
+At the first completion notification, check the Request status. Do not count `RequestCancelled` as a successful capture. For `RequestComplete`, inspect `FrameMetadata::status` on the image buffer you intend to use. Count that image as a good frame when its status is `FrameSuccess`.
+
+`FrameStartup` marks an image captured before image quality has settled. `FrameError` indicates a problem with the data. Exclude both when looking for the first good frame. When finished, call `stop()` to stop capture and `release()` to give up access.
 
 Start reading from `CameraManager::start()`. If the list is empty, examine the matching and registration stages that come before the query function.
 
@@ -4506,7 +4520,7 @@ Seeing the manager create another Handler even after `match()` has succeeded onc
 
 An object that creates Pipeline Handlers is called a Factory. When the `create()` function of a Factory registered with `REGISTER_PIPELINE_HANDLER` creates a new Handler, the manager calls `match()`.
 
-If `match()` claims the devices it handles, registers a camera and returns `true`, the manager tries again with a new Handler. If it returns `false`, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with `Camera::acquire()`.
+If `match()` claims devices, attempts camera registration and returns `true`, the manager tries again with a new handler. A return of `false` ends the loop for that factory. Claiming marks a device as being in use by a handler. The app obtains its own right of access through `Camera::acquire()`.
 
 A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
@@ -4668,6 +4682,8 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 ## <a id="d12-match-loop"></a>Repeated matching with new handlers
 
 The manager's `pipelineFactoryMatch()` function takes one factory and repeats matching. On each iteration, it **Create a new handler, and** attempts matching. If the result is `true`, it tries once more, and it stops at the first `false`.
+
+Here, **success means that the handler matched**. Even if the log says `matched`, the manager can reject camera registration because of a duplicate ID. To check registration, look for the `cameraAdded` signal for the target ID and check the manager’s log for duplicate ID errors.
 
 ```
 Repeat:
@@ -6422,7 +6438,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When you apply a Format that passed a `tryFormat()` test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of `setFormat()` must be checked again.
+In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
+
+The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by `setFormat()` with the values requested for that device.
 
 A Sensor Mode is a set of conditions, such as the size and format of the video output by the Sensor, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler selects a Sensor Format and passes it to `setFormat()` of `CameraSensor`.
 
@@ -6449,7 +6467,7 @@ Normal operation proceeds in the following order.
 
 An application can also specify the Sensor bit depth and output size directly. The bit depth is the number of bits that represent one pixel value. The name of the set of values specified this way is `SensorConfiguration`.
 
-When it configures the Sensor, the pipeline handler calls functions of the object that handles the Sensor inside libcamera. The class name of this object is `CameraSensor`. If there is a set of values, it is applied with the `applyConfiguration` function. If there is none, the Format chosen by the pipeline handler is passed to the `setFormat` function.
+`CameraSensor` represents the sensor in libcamera. RkISP1 and Raspberry Pi use `applyConfiguration()` when a `SensorConfiguration` is present. Otherwise they pass the format chosen by the handler to `setFormat()`. The imx8-isi handler described earlier does not follow this branch.
 
 ```
 validate: check the application's request and adjust it if needed
@@ -6589,7 +6607,7 @@ The values that the apply function uses from the configuration are `bitDepth` an
 
 ### Format selection differences between validation and application
 
-If a sensor configuration exists, `configure` on both platforms passes a pointer to the format variable to `applyConfiguration`. If applying succeeds, that variable is overwritten with the result that the apply function selected again using the bit depth and the exact size.
+With an explicit sensor configuration, both RkISP1 and Raspberry Pi pass a pointer to the format variable from `configure` to `applyConfiguration`. On success, `applyConfiguration` overwrites that variable with the format selected using the bit depth and exact output size.
 
 Validation uses a selection function, either `getFormat` or `findBestFormat`. Because the selection rules differ, do not assume that the code chosen during validation is the same as the code that is applied.
 
@@ -6788,7 +6806,7 @@ RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. 
 
 So even if the driver proposes a different value, validation may not reveal it. However, a different value in a test does not mean that applying it will always fail.
 
-No call to the Sensor's `tryFormat` or `applyConfiguration` is visible in the validation code of either Platform. Errors in the flip setting or the subdev Format setting may first appear at the apply stage.
+Neither RkISP1 nor Raspberry Pi calls the sensor’s `tryFormat` or `applyConfiguration` during validation. Errors setting the flip controls or the subdevice format may first surface when the configuration is applied.
 
 Because flip is set first, if the subsequent Format setting fails, only the flip values may remain changed.
 
@@ -8735,7 +8753,7 @@ After capturing with configuration A and then failing while applying configurati
 
 `Camera::configure()` replaces the active Stream list after the Handler successfully applies the configuration. `queueRequest()` checks the camera state, ownership, Request status and settings list, and Buffers, then checks whether each Buffer's Stream Pointer is in the active list.
 
-The following test-double scenario shows the limits of the internal checks. Do not try it on a real device.
+The example isolates the checks made by Camera. Imagine a test handler in place of the one that talks to the device. It reports an error when applying B and success on the subsequent start. This example shows only that a Request from A can pass the checks. **Do not test this by resubmitting an old Request on real hardware.**
 
 If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if `configure()` for B fails after `stop()`, a Request for A may pass the checks if `start()` succeeds again and the Request is prepared again and submitted.
 
@@ -9022,15 +9040,23 @@ A blocking `DQBUF` unlocks `proxyMutex_` before waiting, because holding the loc
 
 ## Partial Submission Failure and Stop
 
-Suppose that of two pending Requests, only the second submission fails. `V4L2Camera::streamOn` empties `pendingRequests_` only after every submission succeeds. Because it returns partway, the first Request, already submitted, also stays in the list. The Camera has started and `isRunning_` is `true`.
+**Failure on the second submission.** `pendingRequests_` holds pointers to Requests awaiting submission. `V4L2Camera::streamOn` clears the list only after every submission succeeds. When the second submission fails, the list still contains the pointer to the first Request even though it has already been submitted. Camera has started and `isRunning_` is true.
 
 So calling `STREAMON` again and receiving 0 does not submit the remaining Request or recover anything.
 
+**Stopping while running**
+
 Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. `STREAMOFF` while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next `QBUF` of the same index can fail with ENOMEM.
+
+**Stopping before streaming starts**
 
 `STREAMOFF` while not running calls reuse on the whole pool but does not empty `pendingRequests_`. Calling `QBUF`, `STREAMOFF`, and `QBUF` before `STREAMON`, or stopping and queuing again after a start failure, puts the same Request in the list twice. `REQBUFS` with count 0 empties this list.
 
+**Stop failure**
+
 If stop fails, `isRunning_` remains `true` and the step that wakes waiters is not reached. Even so, the pending list and the Buffer flags in Proxy are already cleared.
+
+**Reallocation after a successful stop**
 
 Even when `STREAMOFF` succeeds, it does not empty the completion list `completedBuffers_`, `bufferAvailableCount_`, which decides whether to wait, or the eventfd value. The completion list and `bufferAvailableCount_` remain after `REQBUFS` with count 0 as well. After a restart or reallocation, an old completion can be applied to the new state array, and if the new count is smaller this can cause an out-of-bounds access.
 
@@ -9259,7 +9285,7 @@ applyControls writes controls with longer delays first and those with shorter de
 
 Take the imx219 exposure delay of 2 and gain delay of 1 as an example. The values are assumed V4L2 codes, and VBLANK is not changed. The initial exposure and gain are 1000 and 100. After the start of sequence 0, push A, which is 2000 and 200. After the start of sequence 1, push B, which is 3000 and 300.
 
-Exposure 2000 is written at sequence 1 and is calculated to take effect 2 frames later, at sequence 3. Gain 200, sent with it, is written at sequence 2 to line up at sequence 3, 1 frame later. This calculation holds only if the delay values in the table match the real sensor.
+Exposure 2000 is written at sequence 1 and gain 200 at sequence 2. Apply the assumed delays of two frames for exposure and one for gain. Exposure gives `1 + 2 = 3` and gain gives `2 + 1 = 3`. Both are expected to take effect at sequence 3 only if these delays match the sensor.
 
 After writing, writeCount\_ is set to one more than sequence, and if queueCount\_ falls short it is filled with empty pushes. VBLANK can affect the exposure range, so it is written separately before the other values. Conversely, if pushes accumulate faster than frames arrive, values take effect even later.
 
@@ -9543,7 +9569,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-During auto capture, screen brightness can keep changing even though only the exposure time is fixed. This is because AGC still decides AnalogueGain when only ExposureTimeMode is changed to Manual. Finding where the brightness values come from requires separating the points in time that a single Request passes through.
+Brightness can still change after you lock exposure time during automatic capture. In RkISP1, AGC uses image statistics to calculate whichever controls remain automatic. Exposure time is how long the sensor collects light. Analogue gain is the factor by which the sensor signal is amplified.
+
+If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and Use Points of Exposure Values](#d26-fig-developers-request-value-path)
 

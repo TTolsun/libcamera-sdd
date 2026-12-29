@@ -14,7 +14,9 @@ The application gets a copy of the current list with `cameras()`, then acquires 
 
 After acquiring it, the application creates a candidate configuration, applies it with `configure()`, prepares buffers and adds them to Requests. It then connects the completion signal `requestCompleted`, calls `start()`, and submits a Request with `queueRequest()`.
 
-When the completion notification arrives, check the Request status and the corresponding buffer's frame status to determine whether the first frame was received successfully. When capture is finished, stop with `stop()` and release the camera with `release()`.
+At the first completion notification, check the Request status. Do not count `RequestCancelled` as a successful capture. For `RequestComplete`, inspect `FrameMetadata::status` on the image buffer you intend to use. Count that image as a good frame when its status is `FrameSuccess`.
+
+`FrameStartup` marks an image captured before image quality has settled. `FrameError` indicates a problem with the data. Exclude both when looking for the first good frame. When finished, call `stop()` to stop capture and `release()` to give up access.
 
 Start reading from `CameraManager::start()`. If the list is empty, examine the matching and registration stages that come before the query function.
 
