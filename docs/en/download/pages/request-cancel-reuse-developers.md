@@ -10,7 +10,7 @@ When a camera is stopped, some Requests are already at the device while others a
 
 To use a Request again, reset its state with `Request::reuse()`. This clears its settings and results.
 
-Even when `ReuseBuffers` preserves Buffer associations, Fences are not recovered automatically. Reclaim and handle any Fence left on a Buffer with `releaseFence()`, and confirm that the earlier use of the Buffer has finished. Submit the Request when the camera is running again.
+`ReuseBuffers` can leave a Fence attached. After completion, check reclamation and previous access for each buffer. Resubmit only when the camera is running again.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Cleanup order of the common stop function](#d1-fig-developers-stop)
 
@@ -71,7 +71,7 @@ This prevents completion handling from queuing pending requests to the device ag
 
 The `completeRequest` function removes a request from `queuedRequests_` and notifies only when the head request has finished. If a callback invoked directly in the same execution flow during stop resets the request and calls `queueRequest`, it receives `-EACCES` because the camera is not in the running state.
 
-If the receiver object of a Signal belongs to another thread, the slot can run later. A work queue created by the application can also delay follow-up work, so do not read the return of stop as a guarantee that all application callback work has finished.
+A slot on another thread or work on the app’s queue can run after `stop()` returns. For a resubmission just after restart, compare the capture session that scheduled the work with the one in which it ran. · [Testing for stale capture sessions](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#repeat-verdict)
 
 In UVC, `stopDevice` calls `streamOff`, and on success, cancelled buffers go through `imageBufferReady` to request completion.
 
@@ -83,7 +83,7 @@ Calling the reuse function after request completion returns the request status t
 
 Specifying `ReuseBuffers` reattaches the existing buffers, while the default mode clears the attachments and requires `addBuffer` again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in `addBuffer`.
 
-cancel during stop can leave the fence on the buffer even though it removes the watcher and timer. For each buffer to be reused, call releaseFence and manage the lifetime of the returned fence. This call only transfers ownership of the fence, so before submitting, confirm that earlier use of the buffer has ended, for example through the signal of the reclaimed fence.
+Stopping removes the watcher and timer but can leave a Fence attached. After Request completion, take charge of any remaining Fence on each buffer with `releaseFence()`. This transfers ownership only. Confirm that prior access has ended, for example from the signal, before resubmitting. · [Reclamation after registration, signalling or timeout](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-ownership-results)
 
 If the next capture also needs a new fence, use the default mode instead of `ReuseBuffers` and register the buffer and fence together with `addBuffer`.
 

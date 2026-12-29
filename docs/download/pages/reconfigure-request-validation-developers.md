@@ -10,7 +10,7 @@ A 설정으로 촬영한 뒤 B 설정을 적용하다 실패해도 A의 Request�
 
 핸들러 단계에서 설정이 실패하면 A의 스트림이 목록에 남을 수 있습니다. 따라서 `stop()` 뒤 B의 `configure()`가 실패했더라도 `start()`에 다시 성공하고 A의 Request를 다시 준비해 제출하면 검사를 통과할 수 있습니다.
 
-같은 스트림 포인터는 크기나 포맷이 바뀌었는지 알려 주지 않으며, 장치에는 B의 설정 일부가 이미 적용됐을 수 있습니다. 따라서 검사 통과를 안전한 사용으로 보면 안 됩니다.
+이 검사가 비교하는 것은 스트림 포인터입니다. 포인터가 같아도 크기와 포맷은 달라질 수 있고, 장치에는 이미 B의 일부가 적용됐을 수 있습니다. 이전 객체를 실장치에 다시 제출하지 마십시오.
 
 안전하게 재개하려면 사용할 설정의 `configure()`가 0을 반환한 뒤 그 설정의 스트림으로 버퍼와 Request를 새로 준비하십시오. `start()`까지 성공한 다음에 제출하십시오.
 
@@ -118,7 +118,7 @@ V4L2CameraProxy는 `S_FMT`에서 `vcam_`의 `configure()` 오류를 모두 `-EIN
 
 libcamera API를 직접 호출할 때 `addBuffer()`가 `nullptr` 스트림을 거절한 `-EINVAL`은 `queueRequest()`의 스트림 조회에 도달한 결과가 아닙니다. V4L2 호환 경로의 `QBUF`는 이 거절에 도달하기 전에 빈 버퍼 목록에 접근할 수 있으므로 같은 방식으로 해석하지 않습니다.
 
-수정할 때는 새 `configure()`가 성공한 뒤 해당 설정의 `stream()`으로 버퍼와 Request를 구성합니다. 세부 배경은 4장의 재검증, 6장의 부분 적용, 9장의 제출, 10장의 재사용 설명에서 확인합니다.
+수정한 코드는 새 `configure()`가 성공한 뒤 그 설정의 `stream()`으로 버퍼와 Request를 구성하는지 확인합니다.
 
 [직접 추가한 설정의 검증과 configure 재검증](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 큐](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#resubmit-failure) · [Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#validity)
 

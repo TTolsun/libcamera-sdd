@@ -424,7 +424,7 @@ The values that can be read differ depending on the state.
 
 ### From completed buffer cleanup to request completion
 
-Request completion in UVC does not mean that the Buffer succeeded.
+For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error. · [Buffer completion and Request signal order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#order)
 
 > From completed buffer cleanup to request completion  
 > UML / Activity  

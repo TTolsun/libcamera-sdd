@@ -248,13 +248,13 @@ Reclaiming does not signal the fence. Nor is there any guarantee that earlier wo
 
 ### Reuse modes
 
-The default `reuse()` call clears the buffer list when it resets a completed request, so buffers saved in advance must be registered again with `addBuffer()`. Any remaining fence must be reclaimed before registration.
+Default `reuse()` clears the completed Request’s buffer list. Reclaim any remaining Fence before registering a saved buffer again with `addBuffer()`.
 
-If `ReuseBuffers` is selected, the buffers are added again without the `addBuffer()` check. The next `prepare()` monitors the remaining fence. However, the source explicitly says not to use `ReuseBuffers` when fences are used.
+`ReuseBuffers` reattaches existing buffers. The next `prepare()` watches any remaining Fence.
 
 ### Fence checks by reuse mode
 
-`ReuseBuffers` does not go through the leftover-fence check in `addBuffer`.
+`ReuseBuffers` bypasses the `addBuffer()` check. Use default `reuse()` with Fences.
 
 > Fence checks by reuse mode  
 > Application · Select reuse  
@@ -286,7 +286,7 @@ Adding fence release to `reuse()` changes when the fd is closed and who is respo
 
 ## Fence owner by outcome
 
-The owner of the fence is determined by the results of registration and waiting.
+After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer. · [Choosing how to reattach buffers](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#reuse-fence)
 
 | Result | Code location | Owner | Responsibility for closing and reclaiming |
 | --- | --- | --- | --- |

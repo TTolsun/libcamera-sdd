@@ -399,7 +399,7 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 ### Partially applied settings and cached link state
 
-Links and formats applied before a failure may remain, so query the device state again before retrying.
+Links enabled and formats applied before failure can persist. Before retrying the same settings, compare the kernel’s report with the handler’s cached state.
 
 [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure)
 
@@ -420,7 +420,7 @@ Check in the following order.
 
 A recommended inspection order, not a recovery procedure that the code performs automatically.
 
-Check the failed step and return value, then query the links, routes and formats from the kernel again. Compare the link state with the `flags()` cache, then check how the handler resets links.
+In particular, check whether `flags()` marks a link as enabled while the kernel reports it disabled.
 
 > Kernel query, cache check, recovery review  
 > UML / Activity  
@@ -470,4 +470,4 @@ On your own company's board, you should make each of the following three a separ
 
 ### Handler-specific residual state and limits of object state
 
-If `configure` fails, the state of the camera object is not updated. Even if the previous state was `Configured`, which means configuration was complete, this does not mean the hardware has returned to the previous configuration.
+A failed `configure()` can leave the camera marked `Configured`. That state alone cannot establish that the device has recovered its previous configuration.

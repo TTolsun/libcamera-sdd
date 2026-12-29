@@ -16,7 +16,7 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 
 ## Request에 담긴 버퍼와 접수 조건
 
-앱이 같은 카메라에 A와 B를 차례로 접수한 뒤 B의 버퍼 완료를 먼저 관찰했다고 생각해 보겠습니다. A는 먼저 접수된 Request이고 B는 나중에 접수된 Request이며 각 Request에는 버퍼가 하나씩 있습니다.
+같은 카메라에서 버퍼 하나씩을 담은 A와 B를 순서대로 접수한 경우를 따라가겠습니다.
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
@@ -37,7 +37,7 @@ A의 상태도 확정되면 `completeRequest`는 큐 선두부터 A와 B의 신�
 
 ### <a id="d1-fig-developers-order"></a>B가 먼저 끝난 경우의 신호 발신
 
-A와 B가 각각 버퍼 하나를 가지고 Fence 없이 순서대로 접수되고 장치에 제출되었다고 가정합니다. B의 버퍼가 먼저 끝나고 `completeRequest`도 B부터 호출되더라도 Request 완료 신호는 A 다음 B 순서로 발신됩니다.
+두 Request 모두 Fence 없이 장치에 제출된 경우입니다. B가 먼저 끝나 `completeRequest`가 B부터 호출돼도 큐 선두의 A가 끝나야 A와 B의 신호를 차례로 보냅니다. · [RkISP1에서 한 건이 완료되는 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html#why-request-remains)
 
 ```mermaid
 flowchart TB

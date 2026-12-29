@@ -12,15 +12,13 @@ For products that use their own work Queue, we recommend storing the capture ses
 
 A return value of 0 means successful acceptance, so check the Request status and Frame status separately. After `stop()`, reconcile the notification for each accepted Request and the Fences remaining on its Buffers before preparing the Request again.
 
-If switching configurations fails, use the following as your product's criterion for resuming. After `configure()` returns 0 for the selected configuration, prepare new Streams, Buffers and Requests. Submit them only after `start()` also succeeds.
+If a configuration switch fails, keep capture stopped while selecting the configuration to restore.
 
 [UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Conditions for a Fifth Registration](#d1-fig-vendors-capacity)
 
 [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) · [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) · [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html)
 
 ## Requests combining buffers and controls
-
-In the assumed log, A and B are accepted, followed by completion of B's buffer and then A's buffer. The request completion signal log shows A followed by B.
 
 A request groups the buffers used for a frame with the capture settings, called controls. Result information, called metadata, is also associated with the request. Unsupported controls must not be included.
 
@@ -67,11 +65,11 @@ FrameStartup means capture succeeded, but the frame is in the image quality star
 
 ## Completion signals in acceptance order
 
-Acceptance is the stage at which `Camera::queueRequest()` schedules processing, while device submission passes a prepared request to the device. Even after the buffers complete, the pipeline must complete the request separately. If the later request B completes while the earlier accepted request A is still pending, B's request completion signal is held until A completes.
+For each Request ID on one camera, log the return value of `queueRequest()`, the buffer completion time and the emission time of `requestCompleted`. Compare emission order with the acceptance order of calls that returned zero.
 
 ### Signal Emission When B Completes First
 
-Assume that a single camera accepts requests A and B in that order and submits them to the device without fences. Even if B's buffer and request status complete first, the request completion signals are emitted for A and then B.
+One camera accepts A then B and submits both without Fences. Even if B’s buffer and Request status finish first, the signal log must show A → B. Defer judgement if you only have callback times from different threads.
 
 [Diagram of request completion signals when B finishes first](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#fig-developers-order)
 
@@ -134,7 +132,7 @@ Callbacks running on the `CameraManager` thread must not block for long. Pass th
 
 Assume that on one camera, requests A and B are in the device, and request C is waiting for a fence, the signal that its buffer may be used. The user presses stop and then start right away, and the product reuses the returned requests as they are.
 
-Because all three requests have returned, it is easy to expect them to be in the same state. However, a cancellation notification means that request processing has ended, not that the request is ready to be submitted again.
+A and B return from the device, while C can be cancelled before reaching it. Even with all three notifications, check C’s buffer separately before reuse.
 
 | Check target | Common expectation | Actual criterion |
 | --- | --- | --- |
@@ -150,9 +148,9 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 
 ### Differences in reclaim results for three requests
 
-Assume that the buffer of the third request still holds an unsignalled fence, the signal that the buffer may be used. Resetting the request does not remove that fence. If the request is resubmitted with its buffers still attached, it waits for the remaining fence again and is cancelled again when no signal arrives within the preparation time limit.
+Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
 
-Notification reclaim and fence reclaim therefore need to be separate acceptance items.
+Record the notification count per Request and the Fence reclamation result per buffer separately. After completion, reclaim any remaining Fences and return only buffers whose previous use has ended. · [Test with only one of two Fences signalled](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-partial-signal)
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
@@ -190,7 +188,7 @@ If the product hands follow-up work of the completion notification to its own wo
 
 The sequence number returns to 0 after stop, so do not tell capture runs apart by sequence number alone.
 
-Consider a policy in which the product assigns a run number at each start and stores with each request the run number in effect when it was submitted. Just before resubmission, follow-up work compares the stored run number with the current value and does not resubmit if they differ. Recording the run number only when late work executes cannot identify previous requests.
+Store the capture session ID when submitting the Request. Drop the work if its ID differs from the current session just before resubmission. Assigning the ID when the job runs would conceal stale work.
 
 ### Two ways of handling work from a previous run
 
@@ -235,7 +233,7 @@ Here, a Stream is a video output flow, and a Request is an object that bundles B
 
 ## Point at which request resumption is allowed
 
-Base the product resumption condition on whether a new configuration has been committed, not on whether old requests are rejected. An old object that can pass internal checks is still no evidence that the size, format, and device state match.
+After a failed switch, do not probe recovery by submitting the old Request. Acceptance cannot confirm that the size, format and device state agree. · [State retained at each failure point](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html#configure-failures)
 
 ### Product recovery branches after a switch failure
 

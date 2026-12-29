@@ -126,7 +126,7 @@ If the statistics buffer is `FrameCancelled`, metadataProcessed is set to `true`
 
 The 300ms in `PipelineHandler::queueRequest` applies to the preparation stage before device submission, and a timer is created only when waiting on a Fence. The code examined has no timer that watches the image buffers, parameter buffer, statistics buffer or IPA results after submission.
 
-Completion signals follow submission order, so if the head Request remains, the application is not notified of later Requests even when they satisfy their conditions. Once the RkISP1 device submission limit of 4 is reached, waiting Requests are not submitted either. A delay caused by an unresponsive IPA is a possibility inferred from the code, not a result reproduced on real hardware.
+If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware. · [Why the head Request holds up notifications](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#order)
 
 A situation is assumed in which the IPA metadata for the head Request never arrives.
 

@@ -344,7 +344,7 @@ flowchart TB
 
 ### 완료 버퍼 정리부터 Request 완료까지
 
-UVC의 Request 완료는 버퍼의 성공을 뜻하지 않습니다.
+UVC에서 영상을 쓸 수 있는지는 해당 버퍼의 `status`로 판단합니다. Request가 완료돼도 버퍼에 오류가 있을 수 있습니다. · [버퍼 완료와 Request 발신 순서](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#order)
 
 ```mermaid
 flowchart TB

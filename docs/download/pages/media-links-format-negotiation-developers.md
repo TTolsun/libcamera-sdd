@@ -276,7 +276,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 - 앞 구간의 포맷
 - 조정된 싱크 포맷
 
-이 코드에는 이를 되돌리는 처리가 보이지 않습니다. 하드웨어와 별도로, 소프트웨어가 기억하는 상태는 호출하는 쪽마다 따로 확인해야 합니다.
+이 경로에는 앞서 적용한 값을 되돌리는 처리가 없습니다. 장치에서 읽은 값과 각 호출자가 보관한 값을 나누어 기록합니다.
 
 ### Camera::configure 실패 후의 객체 상태와 전달 설정
 
@@ -284,7 +284,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 ### 포맷 불일치 오류의 Camera 전달 경로
 
-상태를 갱신하지 않는 것과 하드웨어를 복구하는 것은 다릅니다.
+이전 목록이 남아 있어도 이미 켠 링크는 그대로일 수 있습니다. · [활성 스트림과 이전 Request 검사](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html#configure-failures)
 
 ```mermaid
 flowchart TB

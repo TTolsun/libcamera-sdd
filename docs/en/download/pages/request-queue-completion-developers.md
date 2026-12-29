@@ -18,7 +18,7 @@ Device processing and order management are separate, so the application can rely
 
 ## Request buffers and acceptance conditions
 
-Imagine that an app submits A and then B to the same camera and observes B's buffer complete first. A is the earlier request and B is the later request, and each has one buffer.
+Consider two Requests with one buffer each, accepted by the same camera in the order A, then B.
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
@@ -39,7 +39,7 @@ Once A's state is also finalized, `completeRequest` emits signals for A and B fr
 
 ### <a id="d1-fig-developers-order"></a>Signal Emission When B Finishes First
 
-Assume A and B each have one buffer, are accepted in order without fences, and are submitted to the device. Even if B's buffer finishes first and `completeRequest` is called for B first, request completion signals are emitted for A and then B.
+Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B. · [When one RkISP1 Request can complete](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html#why-request-remains)
 
 > Signal Emission When B Finishes First  
 > A  

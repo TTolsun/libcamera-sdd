@@ -319,18 +319,16 @@ Reclaiming means taking out the fence left on the Buffer, so that the caller tak
 
 ### Fence responsibility by registration and signal outcome
 
-Each row in the table below is one outcome. The second column is who holds the fence at that point, and the third column is what the application has to do.
+At registration, record the return value and Fence validity. After completion, record the reclamation result for each buffer.
 
-| Result | Holder of the fence | Application's responsibility |
+| When to check | Observation | Application action |
 | --- | --- | --- |
-| Successful registration: return value `0`, valid fence | Buffer | The passed fence is not closed separately, and the Buffer is kept until the request completes. |
-| Failed registration: negative return value | The caller, if it was kept in a named variable | Reuses or closes the fence. |
-| Signal arrives | The library takes it from the buffer and closes it | It does not reclaim or close that fence. |
-| Timeout | An unsignaled fence remains in the buffer | Reclaims it after request completion and decides how to handle it. |
+| Registration | Return value `0` and a valid Fence | Keep the buffer until Request completion. The buffer owns the Fence, so do not close it separately. |
+| Registration | Negative return value | The caller retains a Fence passed in a named variable. Reuse it or close it. |
+| Completion | The buffer’s Fence signalled | The library removed and closed the Fence. Do not close it again. |
+| Cancellation on timeout | The buffer’s Fence did not signal | Reclaim the Fence from the buffer after Request completion. Wait for previous access to end before reusing the memory. |
 
-When testing the situation in which all signals arrive, the expected result is that the request completes and `releaseFence()` returns null.
-
-However, the fact that one Buffer returned null must not by itself lead to the judgment that all signals have arrived. Even when only some signals arrive and the request is cancelled, a Buffer that received its signal returns null.
+If all Fences signal, `releaseFence()` returns null for every buffer after completion. One null result cannot establish success for all buffers.
 
 ### Fences left with the caller after failed registration or invalidity
 
@@ -470,7 +468,7 @@ The two Buffers are cancelled together, but their remaining fences differ.
 
 Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together.
 
-After the request completes, reclaiming A returns null, while B's fence can be reclaimed. The diagram below also assumes these conditions.
+If only A signals before timeout, reclamation after Request completion returns null for A and a Fence for B. The two buffers belong to the same Request but have different outcomes.
 
 > Differing fence states of two buffers  
 > Library · Close fence A  
@@ -507,9 +505,7 @@ Even when waiting requests are cancelled because the camera is stopped, fences t
 
 ## Conditions for fence release and buffer re-registration
 
-This explains the conditions for reusing a cancelled request's Buffer in the next capture.
-
-The library does not close an unsignaled fence and leaves it in the buffer. The application decides how to handle the remaining fence.
+Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request completes, the app takes responsibility for it with `releaseFence()`.
 
 ### Order of fence release and re-registration
 
@@ -520,8 +516,6 @@ The library does not close an unsignaled fence and leaves it in the buffer. The 
 5. Add the Buffer to a request whose corresponding stream is empty, and check the return value. In the normal case, `0` is returned.
 
 ### Ownership transfer of the remaining fence
-
-Reclaiming is a transfer of responsibility. Confirming that the memory is safe to use is a separate step.
 
 > Ownership transfer of the remaining fence  
 > UML / Activity  
@@ -552,7 +546,7 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 | Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
 | Safety check | Determines whether the earlier work has finished using the Buffer. |
 
-Reclaiming or closing the fence does not make the memory safe to use. If the signal has not arrived, earlier work may still be using the Buffer.
+Has the previous user finished with the memory? Taking or closing the Fence cannot establish this. Confirm that access has ended, for example by observing the signal, before handing the buffer back. · [Fence ownership by outcome](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-ownership-results)
 
 ### Re-registration conditions rejected with -EEXIST
 
