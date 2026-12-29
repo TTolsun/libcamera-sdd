@@ -130,3 +130,5 @@ The isolated worker starts in new user and network namespaces, so also check tha
 | IPA initialization failure | IPA initialization failed. | For isolated execution, first look at the `Call timeout!` and `Failed to call init` logs and the worker's standard error, and check that the worker runs and loads `ipaCreate`. Then check the hardware revision, sensor support and tuning file. |
 
 [Object lifetime and deferred deletion](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#object-lifetime) · [Import failures and memoryType\_](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-import-failure) · [Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
+
+[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)

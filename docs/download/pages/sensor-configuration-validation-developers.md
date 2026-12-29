@@ -498,3 +498,5 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 | 회귀 시험 | 드라이버가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하세요. 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지도 시험하세요. |
 
 [해당 절부터 읽기](#d1-developer-sensor-apply-configuration)
+
+[제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)

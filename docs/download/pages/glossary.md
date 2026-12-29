@@ -14,6 +14,7 @@
   관련 용어 · [TryFormat](#d1-term-tryformat) · [Format](#d1-term-형식)  
   코드 · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: 서로 다른 Interface나 구성 요소가 함께 동작하도록 연결하는 구성 요소입니다.
+- <a id="d1-term-agc"></a>**AGC**: 장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 Algorithm입니다.
 - <a id="d1-term-ai"></a>**AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - <a id="d1-term-algorithm"></a>**Algorithm**: 문제를 해결하거나 결과를 계산하는 절차입니다. libcamera의 영상 Algorithm은 예를 들어 촬영 상태에 맞는 화질 설정값을 계산합니다.
 - <a id="d1-term-analog-crop"></a>**Analog Crop**: Pixel Array의 활성 영역 가운데 Sensor가 읽어 내는 부분을 고르는 것입니다.

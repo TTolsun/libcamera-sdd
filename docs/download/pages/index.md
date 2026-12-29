@@ -443,6 +443,7 @@ cam -l
 - [재설정 실패](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
 - [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
 - [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
+- [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
 
 ## 기준 버전과 확인 한계
 
