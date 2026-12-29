@@ -121,9 +121,9 @@ Therefore, a program that must not miss added devices should also consider the `
 
 ## Conditions for an empty camera list
 
-`cameras()` returns a copy of the manager's current camera list while holding a lock; it does not search for devices again.
+`cameras()` copies the manager’s current list under lock. It does not start another device scan.
 
-Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
+`cam -l` prints this snapshot.
 
 ### Empty-list output after successful startup
 
@@ -162,7 +162,7 @@ The manager Thread stores the result of `init()` in a value called `status_`, an
 
 ### Camera list initialization, query, and shutdown flow
 
-Even if the start succeeds, the list is empty if there is no registered camera. This diagram is a code path.
+Trace the two paths separately in the diagram. Startup can fail, or it can succeed with no cameras registered. · [When matching stops for a factory](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#match-loop)
 
 > Startup wait and device enumeration  
 > 01 CamApp caller thread · Call `start()`  

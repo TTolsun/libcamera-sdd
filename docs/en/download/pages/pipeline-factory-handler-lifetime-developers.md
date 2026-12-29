@@ -169,8 +169,6 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 
 ## Repeated matching with new handlers
 
-Matching is performed by the handler's `match()` function, which returns the result as `true` or `false`.
-
 The manager's `pipelineFactoryMatch()` function takes one factory and repeats matching. On each iteration, it **Create a new handler, and** attempts matching. If the result is `true`, it tries once more, and it stops at the first `false`.
 
 ```
@@ -192,9 +190,7 @@ According to the source comment, the loop repeats so that it can create one hand
 
 ### <a id="d1-fig-match-loop"></a>Retry or exit based on the match() result
 
-There is no upper limit on the number of iterations.
-
-When `match()` returns `true`, a new handler is created and tried again. The loop ends when it returns `false`. There is no limit on the number of iterations.
+The loop in the diagram creates a fresh handler to look for another device.
 
 > Retry or exit based on the `match()` result  
 > Factory · A / Create new handler  
@@ -221,7 +217,7 @@ When `match()` returns `true`, a new handler is created and tried again. The loo
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
 
-There is no upper limit on the number of iterations. Therefore, if there is a handler that keeps returning `true`, the loop does not end.
+There is no iteration limit. If `match()` keeps returning `true`, the search never ends.
 
 Also, if initialization of the first candidate fails and the result is `false`, the loop ends. Even if a device of the same kind comes later, this loop does not try it.
 

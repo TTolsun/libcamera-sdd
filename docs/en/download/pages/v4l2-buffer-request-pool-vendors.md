@@ -87,11 +87,11 @@ Pass buffers to `QBUF` in order starting from index 0. `DQBUF` does not pick out
 
 ## Returned count and Release Conditions
 
-Even if you request four buffers from `REQBUFS`, the returned count may differ. Base the application's loops and array sizes on the returned count. When passing image data to another part of the application, perform `QBUF` and release only after that use has finished.
+Even if `REQBUFS` requests four buffers, size arrays and loops from the returned `count`. Wait for downstream users to finish before requeuing with `QBUF` or releasing the buffer.
 
-Do not determine the cause from a single error code, but check the compatibility layer log as well.
+Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html#buffer-ownership)
 
-Restarting after a stop and changing resolution must be tested separately using the actual call sequence of the application.
+Test restart after stopping and resolution changes separately, using the app’s actual call sequence.
 
 If you stop while completions have not been received, the old completion records can remain even after buffers are allocated again. The first `DQBUF` after a restart can reflect an old result, and if the new count is smaller there is a risk of going outside an internal array.
 

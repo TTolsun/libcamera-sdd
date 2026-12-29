@@ -10,7 +10,7 @@
 
 처음 열 함수는 `V4L2CompatManager::openat`입니다. 이 함수는 실제 장치를 열어 카메라 노드인지 확인합니다. 일치하면 실제 fd를 닫고 eventfd의 번호를 V4L2CameraFile에 연결한 뒤 eventfd를 반환합니다.
 
-`V4L2CompatManager::dup`은 같은 파일 객체를 새 번호에 한 번 더 연결합니다. 다시 open하면 새 파일 객체를 만듭니다.
+`V4L2CompatManager::dup`은 새 번호를 기존 파일 객체에 연결합니다. 같은 장치를 다시 `open`하면 별도 파일 객체가 생깁니다. 이 차이가 풀을 제어할 권한을 결정합니다.
 
 책임은 네 클래스에 나뉩니다.
 
@@ -33,7 +33,7 @@ flowchart TB
 
 ## 파일 소유권의 획득과 해제
 
-프록시는 fd 번호가 아니라 파일 객체의 주소를 `owner_`와 비교합니다. A가 소유자라면 A의 복제 fd도 통과합니다. B의 `QBUF`는 색인 검사를 통과한 뒤 `EBUSY`가 됩니다.
+프록시가 `owner_`와 비교하는 값은 파일 객체의 주소입니다. A가 소유자라면 A를 복제한 fd도 통과합니다. 별도로 연 B에서 `QBUF`를 호출하면 색인 검사를 통과한 뒤 `EBUSY`가 반환됩니다. · [앱의 해제 순서와 오류 대응](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-vendors.html#release-and-errors)
 
 acquire를 부르는 곳은 두 곳입니다. `V4L2CameraProxy::vidioc_s_fmt`은 우선순위를 확인한 뒤 포맷을 검사하기 전에 부릅니다. 그래서 포맷 설정이 실패해도 소유권이 남을 수 있습니다. `V4L2CameraProxy::vidioc_reqbufs`는 count가 0보다 클 때 할당과 배열 작성을 마친 뒤 부릅니다.
 

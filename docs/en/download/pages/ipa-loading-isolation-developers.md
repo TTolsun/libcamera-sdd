@@ -98,7 +98,7 @@ Applies when the worker was created but no response arrives afterward.
 
 ### Load and isolation log signals
 
-On the target device, check which file was loaded and in which mode, then check through IPA initialization and camera registration. The is signed log only means that the signature file was opened, not that verification succeeded. Many of these logs are at Debug level.
+Use Debug logs to identify the selected file and execution mode. `is signed` records that the signature file was opened. Verify signature validation, IPA initialization and camera registration separately. · [Vendor IPA deployment requirements](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
 The isolated worker starts in new user and network namespaces, so also check that the target environment allows this. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless its value is syslog, so collect standard error in addition to the parent's log file.
 

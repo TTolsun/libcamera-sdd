@@ -158,7 +158,7 @@ code를 비교할 때에는 반전의 영향을 고려해야 합니다. 센서�
 
 ## RkISP1의 출력 경로 포맷과 센서 포맷 결정 {#developer-rkisp1-path-format}
 
-RkISP1의 ISP에는 Main Path와 Self Path라는 출력 경로가 있습니다. 두 경로는 받을 수 있는 포맷과 크기가 다를 수 있습니다.
+RkISP1의 Main Path와 Self Path는 지원하는 출력 포맷과 크기가 다를 수 있습니다. 각 경로의 출력 조건과 두 경로에 영상을 공급할 센서의 포맷을 나누어 살펴봅니다. · [두 출력 경로의 배정 순서](stream-candidates-pipeline-limits-developers.md#dev-rkisp1-paths)
 
 ### 스트림 조합 검증과 경로 배정 {#developer-rkisp1-path-format-part-1}
 
@@ -290,7 +290,7 @@ RAW 스트림과 출력 스트림은 별도 목록에 담습니다. 두 종류�
 
 ## tryFormat 시험과 setFormat 적용의 차이 {#developer-try-versus-set-format}
 
-`tryFormat`은 포맷을 시험하고, `setFormat`은 장치 상태를 바꿉니다. 따라서 검증에서 `Valid`를 받아도 `configure`가 오류를 반환할 수 있습니다.
+`tryFormat()`은 포맷을 시험하고 `setFormat()`은 장치에 적용합니다. 검증 결과가 `Valid`여도 `configure()`가 실패할 수 있으므로 적용 후 반환된 포맷을 확인합니다.
 
 | 대상 | 시험 | 적용 |
 | --- | --- | --- |

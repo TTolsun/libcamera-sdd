@@ -71,7 +71,7 @@ flowchart TB
 
 ### 로드와 격리 로그의 해석
 
-대상 장치에서는 어느 파일이 어떤 방식으로 로드됐는지 확인한 뒤, IPA 초기화와 카메라 등록까지 확인하십시오. is signed 로그는 서명 파일을 열었다는 뜻일 뿐 검증 성공을 뜻하지 않습니다. 상당수 로그는 Debug 수준입니다.
+Debug 로그에서 실제로 선택된 파일과 실행 방식을 확인합니다. `is signed`는 서명 파일을 열었다는 기록입니다. 검증 결과, IPA 초기화 결과, 카메라 등록 여부를 따로 확인하십시오. · [공급사 IPA 탑재 조건](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
 격리 워커는 새 사용자 및 네트워크 네임스페이스에서 시작하므로 대상 환경이 이를 허용하는지도 확인해야 합니다. 이것만으로 전체 샌드박스가 보장되지는 않습니다. LIBCAMERA_LOG_FILE이 syslog가 아니면 워커에서는 해제되므로 부모의 로그 파일 외에 표준 오류도 수집하십시오.
 

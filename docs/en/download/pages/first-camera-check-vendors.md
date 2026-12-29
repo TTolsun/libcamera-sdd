@@ -178,7 +178,7 @@ Being listed in the documentation does not guarantee that a particular device wo
 
 ## Empty list versus unsupported device
 
-Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
+An empty `cam -l` list alone **does not establish that the device is unsupported**.
 
 To check, run `cam -l`, which requests the camera list. If all is normal, numbered camera entries appear under the heading `Available cameras:`. If the list is empty, there are no entries under the heading, as follows.
 
@@ -188,15 +188,13 @@ Available cameras:
 
 The example above is the list portion, without the log lines.
 
-This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
+In this example the manager started and the program exited with code 0. No cameras were registered at the time of the query.
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
 ### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
-
-The list can be empty even if startup succeeds. The diagram alone does not explain why.
 
 > cam -l startup and list results  
 > CamApp (calling thread) · Call to `start()`  
@@ -227,7 +225,7 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-If the list is empty, do not conclude that the device is "unsupported". Check the support conditions and the observed results.
+Check the device connection, then compare the handlers included in the build with those actually tried. · [Compare exit codes and camera IDs](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#same-exit-code)
 
 ## Follow-up actions by observed output
 

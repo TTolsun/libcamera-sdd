@@ -137,9 +137,7 @@ libcamera의 핸들러 작성 안내는 `validate()`가 입력을 신뢰하지 �
 
 ### configure의 거절 분기와 활성 스트림 갱신 {#fig-dev-configure-revalidation}
 
-validate가 `Adjusted`를 반환하면 앱은 조정 내용을 검토할 수 있습니다. configure는 `Adjusted`를 거절합니다.
-
-Camera는 `configure()`에서 다시 검증하며 `Valid`만 통과시킵니다. 재검증 결과가 `Adjusted` 또는 `Invalid`이면 오류를 반환합니다.
+앱은 `validate()`의 `Adjusted` 결과를 검토해 변경을 받아들일 수 있습니다. `configure()`는 다시 검증해 `Valid`만 통과시키며 `Adjusted`와 `Invalid`는 거절합니다.
 
 ~~~mermaid
 flowchart TB

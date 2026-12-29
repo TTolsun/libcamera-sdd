@@ -12,7 +12,7 @@ Suppose one process opens a camera to get A, dups A, and then opens the same dev
 
 The first function to open is `V4L2CompatManager::openat`. It opens the real device and checks whether it is a camera node. If it matches, the function closes the real fd, associates the eventfd number with a V4L2CameraFile, and then returns the eventfd.
 
-`V4L2CompatManager::dup` associates the same file object with one more new number. Opening again creates a new file object.
+`V4L2CompatManager::dup` associates a new number with the existing file object. Opening the same device again creates a separate object. That distinction determines who can control the pool.
 
 Responsibilities are divided among four classes.
 
@@ -48,7 +48,7 @@ Completion notification uses the original eventfd number stored in the file obje
 
 ## Acquisition and Release of File Ownership
 
-Proxy compares `owner_` with the address of the file object, not the fd number. If A is the owner, the duplicate fd of A also passes. A `QBUF` from B gets `EBUSY` after passing the index check.
+The proxy compares the file object’s address with `owner_`. If A owns the pool, its duplicate passes too. On a separately opened B, `QBUF` returns `EBUSY` after the index check succeeds. · [Release order and error handling in the app](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html#release-and-errors)
 
 acquire is called from two places. `V4L2CameraProxy::vidioc_s_fmt` calls it after checking priority and before validating the format. Ownership can therefore remain even if format configuration fails. `V4L2CameraProxy::vidioc_reqbufs` calls it after finishing allocation and array setup when count is greater than 0.
 

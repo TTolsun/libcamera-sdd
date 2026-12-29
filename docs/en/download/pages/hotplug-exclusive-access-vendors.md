@@ -126,7 +126,7 @@ A camera classified as built-in does not increase the number of cameras reported
 
 ## PRESENT notification versus successful opening
 
-PRESENT indicates that a camera is registered, so successful opening must be tested separately.
+`PRESENT` reports that the camera has been registered. Whether it can be opened depends on conditions at the time of the open request.
 
 ### Registration conditions for PRESENT delivery
 
@@ -189,9 +189,9 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 
 ### Separate tests for notification and opening
 
-Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
+Connect the camera on the target product, then try to open the same ID. Record `PRESENT` and the open result separately. Both must succeed for the test to pass.
 
-If there is no notification, inspect the log from the registration process. If opening fails, check the error code.
+If no notification arrives, check registration logs. If opening fails after notification, compare the error code with the connection and ownership state at that moment. · [Access during registration and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html#dev-temporary-acquire)
 
 ### Product behavior for open failures after notification
 

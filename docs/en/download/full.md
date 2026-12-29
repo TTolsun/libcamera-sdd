@@ -1254,7 +1254,7 @@ Being listed in the documentation does not guarantee that a particular device wo
 
 ## Empty list versus unsupported device
 
-Here we determine whether an empty list alone is enough to judge a device as 'unsupported'. The conclusion is that **An empty list alone is not enough to decide**.
+An empty `cam -l` list alone **does not establish that the device is unsupported**.
 
 To check, run `cam -l`, which requests the camera list. If all is normal, numbered camera entries appear under the heading `Available cameras:`. If the list is empty, there are no entries under the heading, as follows.
 
@@ -1264,15 +1264,13 @@ Available cameras:
 
 The example above is the list portion, without the log lines.
 
-This result means that the camera manager started and the list was empty when queried. An exit code of 0 does not mean a camera was found. The device connection, support status, or other cause of the empty list still needs investigation.
+In this example the manager started and the program exited with code 0. No cameras were registered at the time of the query.
 
 `CamApp` in the figure below is the part that takes care of running the `cam` program. The calling thread is the flow of execution that requests the start and the query. `start()` is the function that starts the camera manager.
 
 ### <a id="d3-fig-empty-list-verdict"></a>cam -l startup and list results
 
 These are conditional branches, not concurrent execution. The list can be empty even when startup succeeds, and this diagram does not show why it is empty.
-
-The list can be empty even if startup succeeds. The diagram alone does not explain why.
 
 > cam -l startup and list results  
 > CamApp (calling thread) · Call to `start()`  
@@ -1303,7 +1301,7 @@ The list can be empty even if startup succeeds. The diagram alone does not expla
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-If the list is empty, do not conclude that the device is "unsupported". Check the support conditions and the observed results.
+Check the device connection, then compare the handlers included in the build with those actually tried. · [Compare exit codes and camera IDs](#d4-same-exit-code)
 
 ## Follow-up actions by observed output
 
@@ -1404,7 +1402,7 @@ If the handler could not create a camera, it must return `false`. The loop then 
 
 ## <a id="d4-vendor-ipa"></a>Vendor IPA implementation and deployment
 
-An IPA is a module that uses camera statistics to calculate settings such as exposure and color. Use the provided IPA if its name and version match the target handler and it supports the product's hardware, sensor, and image quality requirements; if only the sensor changes, first check whether a sensor helper and tuning file are enough. If no IPA matches the handler, or the existing one lacks a required calculation, the vendor needs to implement one against that handler's IPA interface or modify the existing implementation.
+An IPA calculates settings such as exposure and colour from image statistics. Reuse an existing module if its name and version match the handler and it meets the hardware, sensor and image quality requirements. For a sensor change, check the sensor helper and tuning file first. Implement or adapt the handler’s IPA interface if no compatible module exists or a required calculation is missing. · [Checking gain conversion and tuning files](#d5-vendor-helper-tuning)
 
 ### Identification and entry point a vendor IPA module provides
 
@@ -1469,7 +1467,7 @@ Applies to modules built as part of a Meson build in which ipa_sign_module is `t
 
 ### Selection results and failure signs to check on the target device
 
-On the target device, check the selected module and execution mode, then confirm IPA initialization and camera ID registration separately.
+Record the selected module and execution mode on the target device, then verify IPA initialization and registration of the expected camera ID separately.
 
 | Situation to judge | Acceptance evidence and next check |
 | --- | --- |
@@ -1615,11 +1613,11 @@ If a user configuration file exists, the search does not move on to the system c
 
 In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.
 
-## Pass criteria with exit code 0 and camera IDs
+## <a id="d4-same-exit-code"></a>Pass criteria with exit code 0 and camera IDs
 
-When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
+Two runs can try different handlers and both exit with code 0, even if one finds no cameras.
 
-We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
+For board acceptance, record the exit code and **camera ID list** together and check for the expected ID. · [How startup can yield an empty list](#d11-empty-snapshot-path)
 
 ### Test commands for preference list values
 
@@ -1920,17 +1918,15 @@ There is a difference between the documentation and the implementation. The driv
 
 There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no placement information, this implementation logs a warning and sets an error value. If it cannot read the areas, it substitutes default values.
 
-## Sensor-specific gain conversion and platform-specific tuning
+## <a id="d5-vendor-helper-tuning"></a>Sensor-specific gain conversion and platform-specific tuning
 
 Brightness and image quality require preparation beyond the mandatory controls. Providing a control, interpreting its value correctly, and tuning image quality are separate tasks.
 
 The control value for analogue gain is called the gain code, and its unit differs from Sensor to Sensor. For example, a code of 100 does not mean that the gain is 100 times.
 
-Converting between a code and the actual gain requires a Sensor-specific helper. In the code, the name of this component is `CameraSensorHelper`.
+`CameraSensorHelper` converts between a sensor’s gain code and its physical gain multiplier in both directions.
 
-The tuning file must be checked separately to match the image processing of the platform. Having a file that is used on one platform does not mean that preparation for another platform is complete.
-
-In the table below, the left column lists the items to review, and the right column lists the material to request from the supplier.
+The tuning file must match the target platform’s image processing. Check it separately even if another platform supports the same sensor.
 
 | Check item | Evidence to request from the supplier |
 | --- | --- |
@@ -2193,9 +2189,11 @@ The guidance says that Sensors not on the list can also be added if the Linux Ke
 
 Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
 
-Set the allowed delay for your product, and measure separately from the time the control is requested and from the time a sensor write is attempted. Hold the lighting and other automatic controls fixed, change exposure and gain one at a time, and then decide pass or fail by comparing the brightness change for each sequence of the image buffers with the request time and with the write time in the Setting log. The RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect. The values of request N become due for a sensor write only after processStats for N sends them, so do not fail the test merely because image and metadata disagree while values are changing. Use metadata only as reference information about requested and calculated values. On RPi only, you can separately check `rpi::ControlListSequence` for the request number treated as applied, but this value is not the result of reading the sensor again.
+Set the product’s delay limit. Keep lighting and other automatic controls fixed and change exposure or gain one at a time. Use the image buffer’s `sequence` to locate the brightness change. Measure the delay from the request and from the attempted sensor write separately.
 
-In the Debug log of DelayedControls, check frame N started, Queuing, Setting and Reading in that order. Setting records an attempt to write to the sensor. It does not mean that the write succeeded, and it is not a value measured on the device. Read the device sequence at the time of the write from the nearest frame N started before Setting. The at index in the log is not the device sequence.
+On RkISP1, a value can be written only after `processStats` sends it for Request N. Use exposure and gain metadata only to check requested and calculated values. A timing difference between metadata and the image alone does not establish failure. On RPi, `rpi::ControlListSequence` identifies the Request treated as applied. It is not a sensor measurement.
+
+Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedControls` DEBUG log. Use the nearest preceding `frame N started` entry for the device sequence of the write attempt. The `at` value is a history index. `Setting` records an attempt, not a successful write or a measurement. · [Mapping device sequences to control history](#d24-history-read)
 
 | Test condition | Pass criterion | Observation limit |
 | --- | --- | --- |
@@ -2219,9 +2217,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 Consider requesting preview and RAW together and getting `nullptr` back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
 
-libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether `validate()` adjusted the candidate, then applies it with `configure()`.
+libcamera builds a candidate stream configuration from the roles requested by the app.
 
-In your application, record the original request. Compare the number of streams, format, and size before and after `validate()` on the `CameraConfiguration`. Then check that `Camera::configure()` returns 0.
+Save the original request. Compare stream count, format and size in the `CameraConfiguration` before and after `validate()`. Check that both required outputs remain, then verify that `Camera::configure()` returns 0.
 
 The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
 
@@ -2309,7 +2307,7 @@ On the board, first test the role combination. Run the direct-addition test only
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If the role combination request returns `nullptr`, check the candidate for each role.
 
-The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
+The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request.
 
 Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
@@ -2318,7 +2316,7 @@ Regardless of the role combination request result, generate a candidate for each
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-Even if you have not changed the candidate, you must call `validate()` and check the result. If the camera state check passes, `configure()` validates it again and rejects any result other than `Valid` with `-EINVAL`, indicating an invalid request.
+Run `validate()` even on an unchanged candidate. After the camera state check, `configure()` revalidates it and rejects any result other than `Valid` with `-EINVAL`. · [Revalidation of manually added entries](#d14-dev-configure-revalidation)
 
 ### <a id="d6-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
@@ -2608,7 +2606,7 @@ First settle the following three things with the supplier.
 
 ## Plane layouts acceptable to the device
 
-This section explains how to determine whether the device can accept the plane layout of a Buffer.
+For an external buffer, compare the supplier’s plane layout with the plane count required by the device format.
 
 ### Contiguity by first offset, lengths and shared memory
 
@@ -2623,7 +2621,7 @@ The table below is a simplified example of 640×480 video with a brightness comp
 | Layout with gaps | 0 | 10 | 0 | 307200 | 307200 |
 | Layout with gaps | 1 | 10 | 311296 | 153600 | 464896 |
 
-For a buffer to be considered contiguous, the first offset must be 0, and each subsequent offset must equal the sum of the preceding lengths. All fd values must be the same or have the same inode identifying the same memory object.
+A contiguous layout starts at offset 0. Each subsequent offset equals the sum of the preceding lengths. The file descriptors must be identical or refer to the same memory object with the same inode.
 
 A layout with adjacent planes meets these conditions, but a layout with a 4096-byte gap is non-contiguous. The result is stored in the buffer, and creation does not fail solely because the buffer is non-contiguous.
 
@@ -2654,7 +2652,7 @@ The next result depends on the number of V4L2 planes in the device format.
 - If the device Format has one plane, a two-plane Buffer with a gap is rejected by the queue check with `-EINVAL` (an error that reports an invalid value or request).
 - If the device Format has two planes, the counts are equal, so the contiguity check is not performed. However, the queuing code passes only `fd` to the device and does not pass `offset`.
 
-Therefore, passing the check alone must not be taken to mean that the driver (the software that operates the device) interprets the position of the second plane correctly.
+Even when the check passes, verify that the driver locates the second plane correctly. · [How the code checks plane contiguity](#d17-dev-offset-contiguity)
 
 ### Vendor confirmation of plane values and offset support
 
@@ -3532,7 +3530,7 @@ A camera classified as built-in does not increase the number of cameras reported
 
 ## PRESENT notification versus successful opening
 
-PRESENT indicates that a camera is registered, so successful opening must be tested separately.
+`PRESENT` reports that the camera has been registered. Whether it can be opened depends on conditions at the time of the open request.
 
 ### Registration conditions for PRESENT delivery
 
@@ -3595,9 +3593,9 @@ An open error is returned if the camera ID is no longer in the list or exclusive
 
 ### Separate tests for notification and opening
 
-Ask the development team to test connecting and opening a camera on the target product. Record receipt of `PRESENT` and a successful open separately. Both results must appear for it to be normal.
+Connect the camera on the target product, then try to open the same ID. Record `PRESENT` and the open result separately. Both must succeed for the test to pass.
 
-If there is no notification, inspect the log from the registration process. If opening fails, check the error code.
+If no notification arrives, check registration logs. If opening fails after notification, compare the error code with the connection and ownership state at that moment. · [Access during registration and opening](#d13-dev-temporary-acquire)
 
 ### Product behavior for open failures after notification
 
@@ -3736,13 +3734,13 @@ Pass buffers to `QBUF` in order starting from index 0. `DQBUF` does not pick out
 > v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, `DQBUF`, frame processing, and `QBUF` of the same index. · v3\>v4  
 > v5 v4 → v5 · Teardown · Stop and resource release · Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, and close in that order. · v4\>v5
 
-## Returned count and Release Conditions
+## <a id="d10-release-and-errors"></a>Returned count and Release Conditions
 
-Even if you request four buffers from `REQBUFS`, the returned count may differ. Base the application's loops and array sizes on the returned count. When passing image data to another part of the application, perform `QBUF` and release only after that use has finished.
+Even if `REQBUFS` requests four buffers, size arrays and loops from the returned `count`. Wait for downstream users to finish before requeuing with `QBUF` or releasing the buffer.
 
-Do not determine the cause from a single error code, but check the compatibility layer log as well.
+Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](#d22-buffer-ownership)
 
-Restarting after a stop and changing resolution must be tested separately using the actual call sequence of the application.
+Test restart after stopping and resolution changes separately, using the app’s actual call sequence.
 
 If you stop while completions have not been received, the old completion records can remain even after buffers are allocated again. The first `DQBUF` after a restart can reflect an old result, and if the new count is smaller there is a risk of going outside an internal array.
 
@@ -3886,11 +3884,11 @@ A successful `start()` does not mean that all devices are ready. A device that b
 
 Therefore, a program that must not miss added devices should also consider the `cameraAdded` notification. With this notification, a function connected in advance is called when a camera is added. That function should not do work that blocks for a long time.
 
-## Conditions for an empty camera list
+## <a id="d11-empty-snapshot-path"></a>Conditions for an empty camera list
 
-`cameras()` returns a copy of the manager's current camera list while holding a lock; it does not search for devices again.
+`cameras()` copies the manager’s current list under lock. It does not start another device scan.
 
-Giving `cam` the `-l` option prints this copy. If the list in this output is empty, it means that `cameras()` returned an empty vector.
+`cam -l` prints this snapshot.
 
 ### Empty-list output after successful startup
 
@@ -3929,7 +3927,7 @@ The manager Thread stores the result of `init()` in a value called `status_`, an
 
 ### Camera list initialization, query, and shutdown flow
 
-Even if the start succeeds, the list is empty if there is no registered camera. This diagram is a code path.
+Trace the two paths separately in the diagram. Startup can fail, or it can succeed with no cameras registered. · [When matching stops for a factory](#d12-match-loop)
 
 > Startup wait and device enumeration  
 > 01 CamApp caller thread · Call `start()`  
@@ -4644,9 +4642,7 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 
 `init()` returns 0 even if no matching succeeds.
 
-## Repeated matching with new handlers
-
-Matching is performed by the handler's `match()` function, which returns the result as `true` or `false`.
+## <a id="d12-match-loop"></a>Repeated matching with new handlers
 
 The manager's `pipelineFactoryMatch()` function takes one factory and repeats matching. On each iteration, it **Create a new handler, and** attempts matching. If the result is `true`, it tries once more, and it stops at the first `false`.
 
@@ -4669,9 +4665,7 @@ According to the source comment, the loop repeats so that it can create one hand
 
 ### <a id="d12-fig-match-loop"></a>Retry or exit based on the match() result
 
-There is no upper limit on the number of iterations.
-
-When `match()` returns `true`, a new handler is created and tried again. The loop ends when it returns `false`. There is no limit on the number of iterations.
+The loop in the diagram creates a fresh handler to look for another device.
 
 > Retry or exit based on the `match()` result  
 > Factory · A / Create new handler  
@@ -4698,7 +4692,7 @@ When `match()` returns `true`, a new handler is created and tried again. The loo
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
 
-There is no upper limit on the number of iterations. Therefore, if there is a handler that keeps returning `true`, the loop does not end.
+There is no iteration limit. If `match()` keeps returning `true`, the search never ends.
 
 Also, if initialization of the first candidate fails and the result is `false`, the loop ends. Even if a device of the same kind comes later, this loop does not try it.
 
@@ -5361,11 +5355,11 @@ The exceptions and cautions are as follows.
 - If it overlaps with the add processing, `PRESENT` for the same camera may be sent twice. Therefore, you cannot assume that the notification arrives exactly once.
 - Registering the callback again can repeat the notifications for external cameras.
 
-## Temporary registration acquire and open-time ownership
+## <a id="d13-dev-temporary-acquire"></a>Temporary registration acquire and open-time ownership
 
-`acquire` is the function that obtains the right to use a camera, and `release` is the function that returns that right. The adapter also obtains the right to use a camera when it registers it, but this is not an open.
+`acquire()` obtains access and `release()` returns it. Registration and opening acquire access separately, with different lifetimes.
 
-The temporary acquisition during registration happens in the capability information initialization step that follows from `initialize`. This step creates the stream (video output) configurations and the static metadata, and then returns the right to use the camera. Static metadata is information that is queried before the camera is opened. Creating this information requires brief access to the device, so a temporary acquisition is performed.
+During `initialize()`, the adapter briefly acquires the device to build stream configurations and the static metadata available before opening. It releases access once that information is ready.
 
 The actual open is done in `CameraDevice::open`. After obtaining the right to use the camera, this function fills in the device structure and keeps that right until `close`. The device structure is the object passed to the framework, and the `priv` pointer inside it points to the corresponding `CameraDevice`.
 
@@ -5378,7 +5372,7 @@ Close: stop video processing, then return the usage right
 
 ### Registration and open paths by acquire result
 
-The acquisition made during registration is released, and the camera is acquired again on open.
+Another process can acquire the camera between registration and opening, so an open can fail even after `PRESENT`.
 
 > Registration and open paths by acquire result  
 > `CameraDevice` · Temporary acquire  
@@ -5770,9 +5764,7 @@ If revalidation passes, the handler configures the hardware. After the handler s
 
 ### <a id="d14-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
-`Adjusted` is subject to review in the application's validate, but is rejected in configure.
-
-Camera validates again in `configure()` and accepts only `Valid`. It returns an error if revalidation returns `Adjusted` or `Invalid`.
+When `validate()` returns `Adjusted`, the app can inspect the changes. Revalidation inside `configure()` accepts only `Valid` and rejects both `Adjusted` and `Invalid`.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
@@ -6590,7 +6582,7 @@ When comparing codes, the effect of flip must be taken into account. On some Sen
 
 ## RkISP1 output path and sensor format selection
 
-The ISP in RkISP1 has output paths called the main path and the self path. The two paths may accept different Formats and sizes.
+RkISP1’s Main Path and Self Path may support different output formats and sizes. Distinguish the output constraints of each path from the sensor format that feeds them. · [How the two output paths are assigned](#d14-dev-rkisp1-paths)
 
 ### Stream combination validation and path assignment
 
@@ -6753,7 +6745,7 @@ Next, look at `Format` and `Score` in the validation log to check which candidat
 
 ## Differences between tryFormat trials and setFormat application
 
-`tryFormat` tries a format, while `setFormat` changes the device state. Therefore, even if validation returns `Valid`, `configure` can still return an error.
+`tryFormat()` tests a format and `setFormat()` applies it to the device. Even after a `Valid` result, `configure()` can fail. Check the format returned at application time.
 
 | Target | Test | Application |
 | --- | --- | --- |
@@ -7541,7 +7533,7 @@ The documentation requires allocation after the camera is configured and while i
 
 The return value of the zero-count request sent after a successful export is not checked.
 
-## Plane offsets and contiguity detection
+## <a id="d17-dev-offset-contiguity"></a>Plane offsets and contiguity detection
 
 A plane is one memory region that holds part of the data of one image. Each plane is described by three values.
 
@@ -7549,14 +7541,14 @@ A plane is one memory region that holds part of the data of one image. Each plan
 - `offset` is the position of the plane in bytes from the start of that memory.
 - `length` is the length of the plane in bytes.
 
-The constructor that runs when a `FrameBuffer` is created examines the planes one by one and determines whether the memory is contiguous. Both of the following conditions are required for it to be determined contiguous.
+The `FrameBuffer` constructor checks each plane in turn. Both conditions below must hold for a contiguous layout.
 
 1. Each `offset` must start at 0 and equal the cumulative sum of the preceding `length` values.
 2. Every `fd` must be equal to the `fd` of the first plane or point to the same inode.
 
 An inode is a number that identifies a file object. Even a `fd` with a different number can point to the same dmabuf, so the comparison uses the inode.
 
-The result of the determination is stored in `isContiguous_`. Therefore, if `offset` is not 0, it is non-contiguous even if there is only one plane.
+The result is stored in `isContiguous_`. Even a single plane is noncontiguous if its first offset is nonzero. The flag describes memory layout. Check device queue registration separately.
 
 The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is `true`. `length` has no default initial value, so you must fill it in.
 
@@ -8038,7 +8030,7 @@ The order of normal operation is as follows.
 
 ## Buffer registration checks and conditional move
 
-`addBuffer()` of a `Request` object is a function that takes a stream, a Buffer, and an optional fence, and registers the Buffer in the request. It returns `0` on success, and returns a negative error value when it rejects the call.
+`Request::addBuffer()` associates a buffer with a stream and accepts an optional Fence. Zero means registration succeeded and a negative value means rejection. Check Fence validity as well to establish whether ownership moved.
 
 ### Order of checks and registration
 
@@ -8048,7 +8040,7 @@ The order of normal operation is as follows.
 4. It sets the request on the Buffer and inserts the Buffer into `pending_`, the collection of buffers that have not completed.
 5. If the fence is not null and has a valid fd, the fence is moved with the Buffer's `setFence()` function. After that, `0` is returned.
 
-The reason for checking for a remaining fence is to avoid waiting on a stale fence, as the code comment states. In the case of rejection, `bufferMap_`, `pending_`, and the fence are not changed.
+The leftover Fence check prevents another wait on an old Fence. Rejection leaves `bufferMap_`, `pending_` and the Fence unchanged. · [Separate checks at the device queue](#d17-dev-queue-index)
 
 ```
 if stream is null, reject with EINVAL
@@ -8893,7 +8885,7 @@ Suppose one process opens a camera to get A, dups A, and then opens the same dev
 
 The first function to open is `V4L2CompatManager::openat`. It opens the real device and checks whether it is a camera node. If it matches, the function closes the real fd, associates the eventfd number with a V4L2CameraFile, and then returns the eventfd.
 
-`V4L2CompatManager::dup` associates the same file object with one more new number. Opening again creates a new file object.
+`V4L2CompatManager::dup` associates a new number with the existing file object. Opening the same device again creates a separate object. That distinction determines who can control the pool.
 
 Responsibilities are divided among four classes.
 
@@ -8927,9 +8919,9 @@ Completion notification uses the original eventfd number stored in the file obje
 > v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and `refcount_` remains 1. · v1\>v2  
 > v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the `refcount_` of the same Proxy becomes 2. · v2\>v3
 
-## Acquisition and Release of File Ownership
+## <a id="d22-buffer-ownership"></a>Acquisition and Release of File Ownership
 
-Proxy compares `owner_` with the address of the file object, not the fd number. If A is the owner, the duplicate fd of A also passes. A `QBUF` from B gets `EBUSY` after passing the index check.
+The proxy compares the file object’s address with `owner_`. If A owns the pool, its duplicate passes too. On a separately opened B, `QBUF` returns `EBUSY` after the index check succeeds. · [Release order and error handling in the app](#d10-release-and-errors)
 
 acquire is called from two places. `V4L2CameraProxy::vidioc_s_fmt` calls it after checking priority and before validating the format. Ownership can therefore remain even if format configuration fails. `V4L2CameraProxy::vidioc_reqbufs` calls it after finishing allocation and array setup when count is greater than 0.
 
@@ -9181,7 +9173,7 @@ Applies when the worker was created but no response arrives afterward.
 
 ### <a id="d23-ipa-diagnostics"></a>Load and isolation log signals
 
-On the target device, check which file was loaded and in which mode, then check through IPA initialization and camera registration. The is signed log only means that the signature file was opened, not that verification succeeded. Many of these logs are at Debug level.
+Use Debug logs to identify the selected file and execution mode. `is signed` records that the signature file was opened. Verify signature validation, IPA initialization and camera registration separately. · [Vendor IPA deployment requirements](#d4-vendor-ipa)
 
 The isolated worker starts in new user and network namespaces, so also check that the target environment allows this. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless its value is syslog, so collect standard error in addition to the parent's log file.
 
@@ -9272,9 +9264,9 @@ A calculation from the code assuming imx219 delay values and consecutive sequenc
 > v3 v2 → v3 · Seq 2 · Gain write · 200 is written, along with exposure 3000 of B. · v2\>v3  
 > v4 v3 → v4 · Seq 3 · A due to apply · Exposure 2000 and gain 200 line up on the same frame. · v3\>v4
 
-## Reading past values by device sequence
+## <a id="d24-history-read"></a>Reading past values by device sequence
 
-get returns the values at the index obtained by subtracting maxDelay\_ from sequence, and uses index 0 if the result is negative. In the example above, get(2) is the initial 1000 and 100, get(3) is 2000 and 200 of A, and get(4) is 3000 and 300 of B.
+`get()` looks up stored values without reading the sensor again. The index is the device `sequence` minus `maxDelay_`, with negative results clamped to zero. Here `get(2)` returns the initial 1000 and 100, `get(3)` returns A’s 2000 and 200, and `get(4)` returns B’s 3000 and 300.
 
 On the non-RAW path, statBufferReady passes to processStats the values obtained by get with the sequence of the statistics buffer, together with the control number held in the frame member of info. On the RAW path, `imageBufferReady` uses the sequence of the image buffer and puts 0 in bufferId. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed.
 

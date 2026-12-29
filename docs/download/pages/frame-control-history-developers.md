@@ -55,7 +55,7 @@ flowchart TB
 
 ## 장치 순번으로 지난 값을 읽는 방법
 
-get은 sequence에서 maxDelay\_를 뺀 색인의 값을 돌려주며, 음수면 색인 0을 씁니다. 위 예에서 get(2)는 초기값 1000과 100, get(3)은 A의 2000과 200, get(4)는 B의 3000과 300입니다.
+`get()`은 센서를 다시 읽지 않고 이력에서 값을 찾습니다. 장치 순번 `sequence`에서 `maxDelay_`를 뺀 값을 색인으로 쓰되 음수이면 0을 씁니다. 이 예에서 `get(2)`는 초기값 1000과 100, `get(3)`은 A의 2000과 200, `get(4)`는 B의 3000과 300을 반환합니다.
 
 RAW가 아닌 경로의 statBufferReady는 통계 버퍼의 sequence로 get한 값을, info의 프레임 필드에 담긴 제어 번호와 함께 processStats에 넘깁니다. RAW 경로의 `imageBufferReady`는 영상 버퍼의 sequence를 쓰고 bufferId에 0을 넣습니다. 해당 버퍼가 취소되면 get과 processStats를 건너뛰고 metadataProcessed만 설정합니다.
 

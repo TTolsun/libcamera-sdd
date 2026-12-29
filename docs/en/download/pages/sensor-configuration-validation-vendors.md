@@ -101,11 +101,9 @@ Brightness and image quality require preparation beyond the mandatory controls. 
 
 The control value for analogue gain is called the gain code, and its unit differs from Sensor to Sensor. For example, a code of 100 does not mean that the gain is 100 times.
 
-Converting between a code and the actual gain requires a Sensor-specific helper. In the code, the name of this component is `CameraSensorHelper`.
+`CameraSensorHelper` converts between a sensor’s gain code and its physical gain multiplier in both directions.
 
-The tuning file must be checked separately to match the image processing of the platform. Having a file that is used on one platform does not mean that preparation for another platform is complete.
-
-In the table below, the left column lists the items to review, and the right column lists the material to request from the supplier.
+The tuning file must match the target platform’s image processing. Check it separately even if another platform supports the same sensor.
 
 | Check item | Evidence to request from the supplier |
 | --- | --- |
@@ -368,9 +366,11 @@ The guidance says that Sensors not on the list can also be added if the Linux Ke
 
 Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
 
-Set the allowed delay for your product, and measure separately from the time the control is requested and from the time a sensor write is attempted. Hold the lighting and other automatic controls fixed, change exposure and gain one at a time, and then decide pass or fail by comparing the brightness change for each sequence of the image buffers with the request time and with the write time in the Setting log. The RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect. The values of request N become due for a sensor write only after processStats for N sends them, so do not fail the test merely because image and metadata disagree while values are changing. Use metadata only as reference information about requested and calculated values. On RPi only, you can separately check `rpi::ControlListSequence` for the request number treated as applied, but this value is not the result of reading the sensor again.
+Set the product’s delay limit. Keep lighting and other automatic controls fixed and change exposure or gain one at a time. Use the image buffer’s `sequence` to locate the brightness change. Measure the delay from the request and from the attempted sensor write separately.
 
-In the Debug log of DelayedControls, check frame N started, Queuing, Setting and Reading in that order. Setting records an attempt to write to the sensor. It does not mean that the write succeeded, and it is not a value measured on the device. Read the device sequence at the time of the write from the nearest frame N started before Setting. The at index in the log is not the device sequence.
+On RkISP1, a value can be written only after `processStats` sends it for Request N. Use exposure and gain metadata only to check requested and calculated values. A timing difference between metadata and the image alone does not establish failure. On RPi, `rpi::ControlListSequence` identifies the Request treated as applied. It is not a sensor measurement.
+
+Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedControls` DEBUG log. Use the nearest preceding `frame N started` entry for the device sequence of the write attempt. The `at` value is a history index. `Setting` records an attempt, not a successful write or a measurement. · [Mapping device sequences to control history](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html#history-read)
 
 | Test condition | Pass criterion | Observation limit |
 | --- | --- | --- |
