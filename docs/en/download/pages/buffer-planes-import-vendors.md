@@ -218,8 +218,6 @@ The cache records the link between the device's Buffer numbers (indexes) and mem
 
 `VIDIOC_QBUF` asks the driver to queue a buffer, and `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` is the request completion notification, and `FrameCancelled` is the status of a canceled buffer.
 
-The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.
-
 | Failure point | State that remains in UVC | Responsibilities to check |
 | --- | --- | --- |
 | Import: a cache already exists | The existing cache and `memoryType_` remain as they are. | Whoever created the existing cache must release it. |
@@ -413,8 +411,6 @@ A pipeline handler is the part of the library responsible for the processing tha
 
 In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.
 
-The table below shows how the timer behaves for each item in the left column.
-
 | Item | Behavior |
 | --- | --- |
 | Start point | It is when the request enters the queue and starts preparing to wait. |
@@ -549,8 +545,6 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 > v4 · Application · Re-add to empty request
 
 ### Release, closing, and safety confirmation
-
-The three operations are different from one another. The table below shows the scope of what each operation means.
 
 | Behavior | Meaning |
 | --- | --- |

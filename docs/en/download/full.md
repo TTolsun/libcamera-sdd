@@ -2438,8 +2438,6 @@ The meaning of "two" or "four" depends on what is being counted.
 
 A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
-The table below shows what each value counts, with examples from an assumed product.
-
 | Value | What is counted | Example in an assumed product |
 | --- | --- | --- |
 | Role count | Uses initially wanted | Preview and Raw, 2 |
@@ -2715,8 +2713,6 @@ The cache records the link between the device's Buffer numbers (indexes) and mem
 
 `VIDIOC_QBUF` asks the driver to queue a buffer, and `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` is the request completion notification, and `FrameCancelled` is the status of a canceled buffer.
 
-The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.
-
 | Failure point | State that remains in UVC | Responsibilities to check |
 | --- | --- | --- |
 | Import: a cache already exists | The existing cache and `memoryType_` remain as they are. | Whoever created the existing cache must release it. |
@@ -2910,8 +2906,6 @@ A pipeline handler is the part of the library responsible for the processing tha
 
 In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.
 
-The table below shows how the timer behaves for each item in the left column.
-
 | Item | Behavior |
 | --- | --- |
 | Start point | It is when the request enters the queue and starts preparing to wait. |
@@ -3046,8 +3040,6 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 > v4 · Application · Re-add to empty request
 
 ### Release, closing, and safety confirmation
-
-The three operations are different from one another. The table below shows the scope of what each operation means.
 
 | Behavior | Meaning |
 | --- | --- |
@@ -4788,7 +4780,7 @@ Do the camera-specific preparation with acquireDevice()
     On success, increment useCount_
 ```
 
-If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
+If `acquireDevice()` fails, `useCount_` is not incremented.
 
 ### Locking and camera preparation by use count
 
@@ -8193,8 +8185,6 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 1. `doQueueRequests()` takes requests out in queue order.
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
-
-Therefore, expiry handling and finalization of the status can happen at different times.
 
 ### <a id="d18-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 

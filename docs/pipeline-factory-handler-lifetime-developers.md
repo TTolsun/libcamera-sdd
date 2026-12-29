@@ -245,7 +245,7 @@ acquireDevice()로 카메라별 준비
     성공하면 useCount_ 증가
 ```
 
-`acquireDevice()`가 실패하면 `useCount_`는 늘어나지 않습니다. 첫 사용에서 실패하면 잠금을 풀고, 이미 사용 중이면 잠금을 유지합니다.
+`acquireDevice()`가 실패하면 `useCount_`는 늘어나지 않습니다.
 
 ### 사용 횟수에 따른 잠금과 카메라 준비 {#fig-acquire-and-lock}
 

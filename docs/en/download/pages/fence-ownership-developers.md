@@ -192,8 +192,6 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
 
-Therefore, expiry handling and finalization of the status can happen at different times.
-
 ### <a id="d1-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.

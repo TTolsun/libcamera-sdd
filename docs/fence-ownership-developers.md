@@ -160,8 +160,6 @@ Fence 신호는 `pending_`의 버퍼 수를 줄이지 않습니다. 버퍼 완�
 2. Request 하나를 넘겨받는 `doQueueRequest()`는 취소 표시가 있으면 장치 제출 없이 `completeRequest()`를 호출합니다.
 3. 이 과정에서 `Private::complete()` 함수가 Request 상태를 취소됨을 뜻하는 `RequestCancelled`로 설정합니다.
 
-따라서 만료 처리와 상태 확정은 서로 다른 시점일 수 있습니다.
-
 ### 신호와 만료의 완료 경로 {#fig-dev-signal-cancel}
 
 만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다.

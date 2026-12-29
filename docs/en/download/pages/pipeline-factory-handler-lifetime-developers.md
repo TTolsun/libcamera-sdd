@@ -314,7 +314,7 @@ Do the camera-specific preparation with acquireDevice()
     On success, increment useCount_
 ```
 
-If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
+If `acquireDevice()` fails, `useCount_` is not incremented.
 
 ### Locking and camera preparation by use count
 
