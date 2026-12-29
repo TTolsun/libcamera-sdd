@@ -314,7 +314,7 @@ Do the camera-specific preparation with acquireDevice()
     On success, increment useCount_
 ```
 
-If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
+If `acquireDevice()` fails, `useCount_` is not incremented.
 
 ### Locking and camera preparation by use count
 
@@ -633,6 +633,6 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 | Scope of impact | Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with `false`, later devices of the same type are not attempted in that loop. |
 | Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
 
-[Start with the relevant section](#d1-duplicate-camera-id)
+[Camera registration and duplicate IDs](#d1-duplicate-camera-id)
 
 [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)

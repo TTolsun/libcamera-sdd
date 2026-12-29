@@ -608,4 +608,4 @@ flowchart TB
 | 영향 범위 | 정리 순서를 바꾸면 직접 만들거나 수정한 설정에서 남는 항목과 Main Path·Self Path 배정이 달라질 수 있습니다. 경로 수를 넘는 역할 요청과 RAW 혼합 역할 요청은 `nullptr`로 거절되므로, `cam`의 후보 수락 결과를 이 변경의 확인 수단으로 삼지 마십시오. |
 | 회귀 시험 | 현재 동작을 유지한다면 경로가 둘인 장치에서 `[YUV, Raw, YUV]`는 `YUV` 하나, `[Raw, YUV]`는 RAW 하나가 남는지 시험해 주십시오. |
 
-[해당 절부터 읽기](#d1-dev-rkisp1-paths)
+[RkISP1의 Main Path와 Self Path 배정](#d1-dev-rkisp1-paths)

@@ -380,4 +380,4 @@ libcamera의 `hotplug-cameras` 시험은 UVC 장치를 unbind한 뒤 다시 bind
 | 영향 범위 | null 검사를 추가해도 열림 여부를 확인하지 않고 `CameraDevice`를 삭제하는 위험은 남으므로 객체 수명은 따로 검토해야 합니다. |
 | 회귀 시험 | 콜백 등록 전에 외장 카메라를 연결했다가 제거한 뒤 콜백을 등록하는 시험을 추가하고, 잘못된 메모리 접근과 해당 카메라의 `PRESENT`가 없기를 기대 결과로 삼으십시오. |
 
-[해당 절부터 읽기](#d1-dev-removal-branches)
+[카메라 제거의 알림 조건과 객체 삭제 위험](#d1-dev-removal-branches)

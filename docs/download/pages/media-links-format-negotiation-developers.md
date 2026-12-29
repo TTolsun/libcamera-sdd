@@ -352,4 +352,4 @@ flowchart TB
 | 영향 범위 | 공통 전파의 비교 조건을 바꾸면 `rkisp1`에도 영향이 미칠 수 있고, `simple`은 `setupFormats`에서 따로 비교하므로 같은 정책이 필요한지 별도로 확인해야 합니다. |
 | 회귀 시험 | 마지막인 둘째 미디어 링크에서 코드와 크기는 같고 색 공간만 다른 입력으로 `-EINVAL`이 반환되고, 켠 미디어 링크와 조정된 포맷에 복구 처리가 없으며, `enabledStreams_`의 이전 목록이 유지되는지 확인하는 방안을 제안합니다. 색 공간이 일치할 때 계속 성공하는지도 함께 확인하십시오. |
 
-[해당 절부터 읽기](#d1-dev-format-propagation-and-color-space)
+[포맷 전파의 코드·크기·색 공간 처리](#d1-dev-format-propagation-and-color-space)

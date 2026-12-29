@@ -589,6 +589,6 @@ When you change failure handling, check the main branches with the tests below. 
 | Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
 | Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
 
-[Start with the relevant section](#d1-dev-import-failure)
+[Import failures and memoryType\_](#d1-dev-import-failure)
 
 [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)

@@ -448,4 +448,4 @@ When you test a Format that differs only in color space, distinguish between the
 | Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
 | Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
 
-[Start with the relevant section](#d1-dev-format-propagation-and-color-space)
+[Code, size, and color space handling during format propagation](#d1-dev-format-propagation-and-color-space)

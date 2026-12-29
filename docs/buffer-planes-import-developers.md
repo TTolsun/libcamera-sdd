@@ -474,6 +474,6 @@ flowchart TB
 | 영향 범위 | 정지 실패 뒤에 캐시를 남기도록 바꾸면 다음 `importBuffers`가 기존 캐시 때문에 `-EINVAL`을 반환하므로 재시작 절차도 함께 정해야 합니다. |
 | 회귀 시험 | 확보 수가 요청보다 적으면 `-ENOMEM`과 캐시 없음이 나오는지, 인덱스를 얻은 뒤 `QBUF`를 실패시키면 `requestCompleted` 이후 같은 버퍼를 다시 등록할 수 있는지 시험해 보시기 바랍니다. |
 
-[해당 절부터 읽기](#dev-import-failure)
+[가져오기 실패와 memoryType_](#dev-import-failure)
 
 [IPA 선택과 격리](ipa-loading-isolation-developers.md)

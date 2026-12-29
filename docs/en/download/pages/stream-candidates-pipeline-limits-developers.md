@@ -788,4 +788,4 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Start with the relevant section](#d1-dev-rkisp1-paths)
+[Main and self path assignment in rkisp1](#d1-dev-rkisp1-paths)
