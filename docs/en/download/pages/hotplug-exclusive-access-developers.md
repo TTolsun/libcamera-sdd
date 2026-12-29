@@ -6,31 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 Receiving a PRESENT notification after plugging an external camera into an Android device does not mean that the subsequent open has also succeeded. On removal too, the time at which the camera disappears from the list may differ from the time at which the camera Object disappears.
 
-<details open>
-<summary>Terms in this document: PRESENT, NOT_PRESENT, HAL, libcamera, and 13 more</summary>
-
-- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
-- **NOT_PRESENT**: A status value that tells the framework a camera is gone.
-- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **`EBUSY`**: `EBUSY` is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or `PipelineHandler` fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls `QBUF`, when `S_FMT` is called while a file with higher priority exists, or when `REQBUFS` with count 0 is called while mappings or streaming remain.
-- **EUSERS**: EUSERS is what the Android open entry point returns in place of `EBUSY`, and it does not prove that another process is using the camera.
-- **unbind**: Disconnecting a Kernel driver from a device. The Hotplug test uses this operation instead of physically unplugging the camera.
-- **bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 In the Android adapter, `CameraHalManager::cameraAdded()` classifies the camera, creates a `CameraDevice` and adds it to the list if `initialize()` succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
 
 The actual open goes through `CameraHalManager::open()` and is handled by `CameraDevice::open()`. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.

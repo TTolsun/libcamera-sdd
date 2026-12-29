@@ -22,5 +22,6 @@
   "reconfigure-request-validation-developers.html",
   "v4l2-buffer-request-pool-developers.html",
   "ipa-loading-isolation-developers.html",
-  "frame-control-history-developers.html"
+  "frame-control-history-developers.html",
+  "isp-completion-conditions-developers.html"
 ]

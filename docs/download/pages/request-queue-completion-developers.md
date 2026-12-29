@@ -4,28 +4,6 @@
 
 앱이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 신호는 A를 건너뛰어 B부터 발신되지 않습니다.
 
-<details open>
-<summary>이 문서의 용어: Request, 버퍼, 콜백, UVC 외 10개</summary>
-
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **콜백**: 상태가 바뀌었을 때 호출하도록 미리 등록하는 함수입니다.
-- **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **`ENODEV`**: `Camera::queueRequest`에서 `-ENODEV`는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 `Running` 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.
-- **`EACCES`**: `Camera::queueRequest`는 카메라가 `Running` 상태가 아니면 Request를 큐에 넣지 않고 `-EACCES`를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 `-ENODEV`를 반환합니다.
-- **EXDEV**: 여기서는 Request를 만든 Camera와 Request를 제출받은 Camera가 다름을 나타내는 오류 코드입니다.
-- **`EINVAL`**: 함수에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
-- **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-- **`CameraManager`**: 프로그램이 libcamera에서 카메라를 찾고 목록을 관리할 때 사용하는 창구이며, 전용 스레드에서 동작합니다. 초기화가 성공해도 카메라 목록은 비어 있을 수 있으므로, 빈 목록이 나왔다면 장치 매칭과 카메라 등록 과정을 확인하세요.
-- **V4L2**: Linux에서 프로그램이 카메라 같은 영상 장치를 제어하고 영상 데이터를 주고받을 때 사용하는 커널 인터페이스입니다.
-- **`FrameMetadata`**: `FrameMetadata`에는 버퍼의 완료 상태와 순번, 시각, 플레인별 사용 바이트가 담깁니다. Request의 상태만 보고 프레임이 유효하다고 판단하지 말고 `FrameMetadata`의 상태도 확인하세요.
-- **이벤트 루프**: 이벤트 루프는 스레드에 도착한 Event와 메시지를 반복해서 꺼내 처리합니다. 이벤트 루프가 실행되지 않으면 그 스레드에 맡긴 지연 삭제도 자동으로 처리되지 않습니다. 따라서 종료 순서를 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-
-다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
-
-</details>
-
 Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. 접수된 Request는 `PipelineHandler::queueRequest()`의 큐에 들어가고, 준비가 끝나면 장치별 `queueRequestDevice()`로 전달됩니다.
 
 `Camera::queueRequest()`의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. `completeBuffer()`는 완료된 버퍼를 바로 알리지만, `completeRequest()`는 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다.
@@ -153,3 +131,5 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 [버퍼 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) · [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)
 
 [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
+
+[ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)

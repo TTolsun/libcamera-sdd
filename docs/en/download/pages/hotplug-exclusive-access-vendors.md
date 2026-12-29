@@ -6,23 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 When you connect an external camera, the PRESENT notification may arrive, yet opening it may return an error. If the camera is removed or another Process obtains ownership after the notification is received, a successful connection and successful use diverge.
 
-<details open>
-<summary>Terms in this document: PRESENT, HAL, Android framework, libcamera, and 5 more</summary>
-
-- **PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
-- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Android Framework**: The system code in Android that sits between apps and the HAL. It asks the HAL to list and open cameras, and receives state changes through callbacks.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **NOT_PRESENT**: A status value that tells the framework a camera is gone.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 The Android HAL adapter reports PRESENT when camera registration succeeds and a callback exists. External cameras that were connected before callback registration and are still present are reported when the callback is registered. The adapter rechecks the callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately.
 
 Check the per-camera location entry in the HAL configuration file. An internal candidate without an entry is not registered, and a camera reported as external is classified as internal if you assign it front or back.

@@ -33,6 +33,7 @@
 - [호환 계층의 파일별 Buffer 제어 권한과 공유 Request 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)
 - [IPA 로드와 격리 경계](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
 - [센서 제어의 적용 지연과 프레임 이력](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
+- [ISP 통계·매개변수와 Request 완료의 합류](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
 
 ## 발행 절차
 

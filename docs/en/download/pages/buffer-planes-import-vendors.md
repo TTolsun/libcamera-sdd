@@ -6,31 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
 
-<details open>
-<summary>Terms in this document: Fence, Request, Buffer, `FrameBufferAllocator`, and 13 more</summary>
-
-- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **fd**: An fd is a number a program uses to refer to an open file or device.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **SKIP**: A test result marked as skipped (SKIP) is neither a success nor a failure. A skipped test is not used as verification evidence for any behavior.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **`std::move`**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
-- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 An application can provide externally allocated buffers or use `FrameBufferAllocator`. Confirm with the supplier that each Plane's fd, offset and length match the device Format.
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.

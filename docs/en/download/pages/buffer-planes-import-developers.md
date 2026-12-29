@@ -6,38 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 As a video frame is received from a UVC camera, the same memory is exported, imported, and registered in the device queue in turn. Creating a buffer does not mean that the device is ready to fill it.
 
-<details open>
-<summary>Terms in this document: UVC, Buffer, `FrameBufferAllocator`, `FrameBuffer`, and 20 more</summary>
-
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **inode**: a number that identifies a file object. It is used to compare whether different fds point to the same object.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 `FrameBufferAllocator::allocate()` prepares a `FrameBuffer` to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
 When capture starts, PipelineHandlerUVC prepares to import buffers using `importBuffers()`. Then `queueRequestDevice()` calls `queueBuffer()` to add the buffer to the device queue.

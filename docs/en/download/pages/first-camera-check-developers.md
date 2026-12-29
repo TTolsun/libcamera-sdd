@@ -6,32 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 A program may start `CameraManager` successfully and still find the camera list empty. The fact that `CameraManager` has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.
 
-<details open>
-<summary>Terms in this document: `CameraManager`, Thread, match, Buffer, and 14 more</summary>
-
-- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **CameraSession**: The object that the \`cam\` program creates to select, acquire and configure one camera.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **udev**: A system component on Linux that detects when devices are connected or disconnected, and manages the nodes used to access devices. libcamera uses it to find devices and to be notified of changes.
-- **Dependency Node**: A device node that must be ready before a media device can be used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
-- **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 `CameraManager::start()` waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in `match()`, then creates and registers a Camera.
 
 `CameraManager` manages the list, while each Handler manages the configuration of its devices.

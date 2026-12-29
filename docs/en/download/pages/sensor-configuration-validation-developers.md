@@ -6,55 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 When you apply a Format that passed a `tryFormat()` test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of `setFormat()` must be checked again.
 
-<details open>
-<summary>Terms in this document: Sensor, Format, Stream, SensorConfiguration, and 37 more</summary>
-
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Bit Depth**: The number of bits used to represent one pixel value.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **Pixel Array**: The grid of all the pixels placed on the sensor. It also includes pixels that are not used in the image.
-- **Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
-- **Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
-- **Skipping**: A method that reduces image size by skipping some adjacent pixels without reading them.
-- **Digital Crop**: Digital Crop selects a portion of image data.
-- **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
-- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
-- **VBLANK**: The vertical blanking added after the visible lines in one frame.
-- **D-PHY**: A physical layer standard for exchanging video signals between a camera and a chip. It is one of several physical layers defined by MIPI.
-- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
-- **subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
-- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- **Transform**: A transform to apply to the image orientation, such as rotation or flipping.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **Video Node**: A V4L2 device node that a program opens to exchange video data.
-- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Internal Pipe**: The set of devices and links in RkISP1 that video data passes through from the Sensor to the ISP. The pipeline handler passes the Format set on the Sensor along this path to the ISP.
-- **Resizer**: A device on an RkISP1 output path that crops or resizes the video sent by the ISP. It comes before the video node that receives the video. Some chips, such as the i.MX8MP, do not support cropping here.
-- **Media Graph**: A graph showing how the devices, pads and links that make up a camera are connected.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained together.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
-- **Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- **Tuning File**: A file containing values that tune image processing for a particular sensor and platform.
-- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 A Sensor Mode is a set of conditions, such as the size and format of the video output by the Sensor, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler selects a Sensor Format and passes it to `setFormat()` of `CameraSensor`.
 
 When a SensorConfiguration is specified, handling differs by Handler. RkISP1 applies it with `applyConfiguration()`, whereas `configure()` in imx8-isi passes the Sensor Format computed during validation to `setFormat()`.

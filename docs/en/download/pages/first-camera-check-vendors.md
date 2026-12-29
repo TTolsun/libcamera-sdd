@@ -6,41 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 An app uses libcamera to find and acquire a camera, configure streams, and submit Requests to receive video. A Pipeline Handler handles device-specific processing. `CameraSensorHelper` and tuning files support sensor-specific gain conversion and image quality tuning.
 
-<details open>
-<summary>Terms in this document: libcamera, Request, `CameraSensorHelper`, Sensor, and 23 more</summary>
-
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Plane**: one of the memory regions that the data of a single image is divided into. Formats that store brightness and color in separate regions have multiple planes.
-- **Dedicated Handler**: a pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **Generic Handler**: a pipeline handler that is not for one specific platform. It takes care of multiple devices that can be handled in the same way, such as USB cameras.
-- **IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
-- **IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
-- **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
-- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
 libcamera manages the camera list with `CameraManager` and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.

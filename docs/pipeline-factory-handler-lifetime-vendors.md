@@ -115,6 +115,23 @@ flowchart TB
 
 [서명 확인 결과에 따른 스레드·격리 프록시 결정](ipa-loading-isolation-developers.md#proxy-decision) · [로드와 격리 로그의 해석](ipa-loading-isolation-developers.md#ipa-diagnostics)
 
+## 공급사 IPA의 결과 반환 의무와 완료 확인 {#vendor-ipa-results}
+
+공급사 IPA가 계산을 마치고도 결과 신호를 내지 않으면 Request가 완료되지 않을 수 있습니다. 참조 구현인 IPARkISP1처럼 정상 경로마다 요청받은 프레임 번호로 결과를 반환하는지 확인해야 합니다.
+
+아래 시험은 인수할 때 수행할 항목이며, 이미 통과했다는 기록이 아닙니다. 신호 반환과 Request 완료를 확인해도 메타데이터 값의 정확성, 같은 프레임의 영상과 통계라는 사실, 모든 시점의 중지 안전성까지 증명되지는 않습니다.
+
+| 상황 | 반환 신호와 프레임 | 시험과 판정 한계 |
+| --- | --- | --- |
+| 비RAW의 computeParams | 같은 프레임의 paramsComputed와 bytesused | 버퍼 등록으로 이어지는지 확인하며 매개변수 값의 정확성은 별도 판정 |
+| 비RAW의 processStats | 같은 프레임의 metadataReady와 메타데이터 | Request 완료까지 확인하며 메타데이터 유효성은 별도 판정 |
+| RAW의 processStats | 같은 프레임의 metadataReady와 메타데이터 | 통계 버퍼 없이 bufferId 0을 처리하는지 확인 |
+| 통계 버퍼 취소 | IPA 호출과 metadataReady 없음 | RequestComplete만으로 IPA 처리를 통과 판정하지 않음 |
+| 결과 신호 누락 주입 | 정상 반환이 없는 실패 사례 | `Pending` 지속과 후속 통지 정체를 관찰하며 자동 복구는 기대하지 않습니다. Request가 남은 채 중지하면 assertion이 활성화된 빌드에서 실패할 수 있으므로(코드 추론, 실장치 미관찰), 프로세스가 중단되어도 되는 격리된 시험 환경에서 수행합니다. |
+| 반복 촬영 | 각 Request의 프레임에 한 번씩 반환하는지 기록 | 누락과 중복을 확인하되 핸들러가 모든 중복을 검출한다고 보지 않음 |
+
+[ISP 완료 조건](isp-completion-conditions-developers.md)
+
 ## 선호 목록이 정하는 시도 범위 {#preferred-list}
 
 여기에서 판단할 것은 현재 설정에서 공급사 핸들러가 시도되는지입니다. 선호 목록은 우선순위만 정하는 설정이 아닙니다. 목록이 있으면 **시도 범위 자체가 목록으로 좁아집니다.**

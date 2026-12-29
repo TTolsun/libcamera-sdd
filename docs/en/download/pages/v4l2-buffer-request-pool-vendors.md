@@ -6,43 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 Suppose you want to connect a V4L2 capture application that already works well to a libcamera camera. `Running` it through libcamerify lets you try the application code as is. However, the way the application makes its calls must fall within what the compatibility layer supports.
 
-<details open>
-<summary>Terms in this document: V4L2, libcamera, libcamerify, fd, and 25 more</summary>
-
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
-- **fd**: An fd is a number a program uses to refer to an open file or device.
-- **MMAP**: A memory method that uses buffers allocated by the V4L2 driver.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **USERPTR**: USERPTR is a method that uses app-provided memory for video buffers, and this compatibility layer does not support it.
-- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
-- **QUERYCTRL**: QUERYCTRL (VIDIOC_QUERYCTRL) is the V4L2 ioctl for querying control information, but it is not on this compatibility layer's supported list, so calling it on a camera fd opened through the layer fails with ENOTTY.
-- **ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
-- **ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **QUERYCAP**: QUERYCAP is a call that reports a device's driver name and capabilities.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **ENUMINPUT**: In this compatibility layer, ENUMINPUT (VIDIOC_ENUMINPUT) reports only one input, at index 0, with the camera type (V4L2_INPUT_TYPE_CAMERA) and the QUERYCAP card value as its name, and fails with `EINVAL` for any other index.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **`S_FMT`**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera `configure()` function.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **`REQBUFS`**: `REQBUFS` is a call that requests video buffers, or asks to release them when the count is zero.
-- **QUERYBUF**: QUERYBUF is a call that reports a buffer's length, offset, and state.
-- **`QBUF`**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
-- **`DQBUF`**: `DQBUF` is the call an app uses to get back information about a finished video buffer.
-- **EXPBUF**: EXPBUF is a call that asks for a separate fd so a video buffer can be shared with another component.
-- **`STREAMON`**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
-- **`STREAMOFF`**: `STREAMOFF` is a call that asks video streaming to stop.
-- **`EAGAIN`**: `EAGAIN` is an error that `DQBUF` can return on a nonblocking device when no frame is ready yet.
-- **ERROR**: The ERROR flag marks a returned buffer whose frame has an error and should not be used as a good result.
-- **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
-- **`EBUSY`**: `EBUSY` is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or `PipelineHandler` fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls `QBUF`, when `S_FMT` is called while a file with higher priority exists, or when `REQBUFS` with count 0 is called while mappings or streaming remain.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 [Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Capture Flow on One Original fd](#d1-fig-vendors-normal-capture-flow)
 
 ## Call Sites to Check First in the Application
