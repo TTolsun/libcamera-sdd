@@ -4,20 +4,6 @@
 
 카메라를 중지할 때 어떤 Request는 이미 장치에 있고 어떤 Request는 아직 차례를 기다립니다. 완료 통지를 받았다고 곧바로 다시 제출하면 카메라 상태나 남은 Fence 때문에 실패할 수 있습니다.
 
-<details open>
-<summary>이 문서의 용어: Request, Fence, 버퍼, UVC 외 2개</summary>
-
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **UVC**: 웹캠 같은 영상 장치가 범용 직렬 버스 연결을 통해 컴퓨터와 통신하는 방법을 정한 표준입니다.
-- **`EACCES`**: `Camera::queueRequest`는 카메라가 `Running` 상태가 아니면 Request를 큐에 넣지 않고 `-EACCES`를 반환합니다. 다만 연결이 끊겼는지를 상태보다 먼저 확인하므로, 연결이 끊긴 카메라에는 `-ENODEV`를 반환합니다.
-- **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-
-다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
-
-</details>
-
 `PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다.
 
 Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합니다. 이때 설정과 결과는 비워집니다.
@@ -121,3 +107,5 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 [큐 검사 순서와 인덱스 반환](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html#dev-queue-index) · [Fence 회수와 Request 재사용](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html#dev-release-reuse) · [UVC 버퍼 등록과 오류 전파](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#uvc) · [중지 직후의 회수 누락 판정](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#stop)
 
 [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)
+
+[ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)

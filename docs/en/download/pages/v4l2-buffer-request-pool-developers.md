@@ -6,34 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 Suppose one process opens a camera to get A, dups A, and then opens the same device again to get B. There are three fds but two file objects, and one pool of Buffers and Requests. What differs per file is the permission to operate on that pool.
 
-<details open>
-<summary>Terms in this document: Request, Process, dup, fd, and 16 more</summary>
-
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **dup**: dup is a call that creates a new fd referring to the same already open item.
-- **fd**: An fd is a number a program uses to refer to an open file or device.
-- **eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a substitute for a fence.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **`QBUF`**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
-- **`EBUSY`**: `EBUSY` is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or `PipelineHandler` fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls `QBUF`, when `S_FMT` is called while a file with higher priority exists, or when `REQBUFS` with count 0 is called while mappings or streaming remain.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **`REQBUFS`**: `REQBUFS` is a call that requests video buffers, or asks to release them when the count is zero.
-- **ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
-- **`DQBUF`**: `DQBUF` is the call an app uses to get back information about a finished video buffer.
-- **`STREAMON`**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
-- **`STREAMOFF`**: `STREAMOFF` is a call that asks video streaming to stop.
-- **QUERYBUF**: QUERYBUF is a call that reports a buffer's length, offset, and state.
-- **`S_FMT`**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera `configure()` function.
-- **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
-- **`EAGAIN`**: `EAGAIN` is an error that `DQBUF` can return on a nonblocking device when no frame is ready yet.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Changes in File Objects and Reference Count](#d1-fig-developers-files-and-proxy)
 
 ## Three fds and a Shared Proxy

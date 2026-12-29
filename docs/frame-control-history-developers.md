@@ -97,3 +97,5 @@ RPi는 ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMo
 RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push는 현재 항목을 갱신하고 start에서 reset을 호출하므로, 앞에서 설명한 누적과 재시작 동작을 RPi에 그대로 적용하면 안 됩니다. RPi에 한해서는 Request 메타데이터의 `rpi::ControlListSequence`로 방금 적용된 것으로 처리한 제어 목록의 Request 번호를 확인할 수 있습니다. 이 번호는 `Request::sequence` 기준이며, 파이프라인이 지연 이력을 바탕으로 기록한 값이지 센서를 다시 읽은 결과가 아닙니다.
 
 [센서 제어의 반영 지연 확인과 제품 시험](sensor-configuration-validation-vendors.md#vendor-control-delay) · [센서 모드](sensor-configuration-validation-developers.md) · [Request 제출과 완료](request-queue-completion-developers.md) · [IPA 선택과 격리](ipa-loading-isolation-developers.md)
+
+[ISP 완료 조건](isp-completion-conditions-developers.md)

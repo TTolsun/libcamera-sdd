@@ -6,49 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way.
 
-<details open>
-<summary>Terms in this document: libcamera, Sensor, Kernel, pipeline handler, and 31 others</summary>
-
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **CPU**: A CPU is the central processing unit that executes program instructions in a computer. In this context, IPA is needed only on platforms where the host CPU controls the ISP, which is the image processing unit.
-- **`CameraManager`**: `CameraManager` is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **`FrameBufferAllocator`**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- **`FrameMetadata`**: `FrameMetadata` holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the `FrameMetadata` status too.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
-- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **DMA-BUF**: a Linux buffer object that shares the same memory between a device and a process through a file descriptor.
-- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
-- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
-- **SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 Customer developers can start from the feature they want to implement to find what the product provides by default and what they need to handle. New developers can follow the flow of a single Frame to learn why responsibilities are divided as they are.
 
 ## Hardware abstraction and support conditions
@@ -657,6 +614,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
 - [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
 - [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
+- [ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html) — Trace, callback by callback, the completion conditions that remain after the image is finished.
 
 ## Source version and verification limits
 

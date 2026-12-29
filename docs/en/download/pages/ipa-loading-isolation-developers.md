@@ -6,26 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.
 
-<details open>
-<summary>Terms in this document: IPA, RkISP1, Process, match, and 8 more</summary>
-
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when `RkISP1CameraData::loadIPA` receives no IPA proxy.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Proxy selection branches for RkISP1](#d1-fig-developers-proxy-decision)
 
 ## Objects and call boundary from the handler to the IPA
@@ -132,3 +112,5 @@ The isolated worker starts in new user and network namespaces, so also check tha
 [Object lifetime and deferred deletion](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html#object-lifetime) · [Import failures and memoryType\_](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-import-failure) · [Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
 [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
+
+[ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
