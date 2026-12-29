@@ -315,3 +315,22 @@ DelayedControls의 DEBUG 로그에서는 프레임 N started, Queuing, Setting, 
 | 모드 재설정 | 새 모드에서 지연 판정을 다시 수행 | 이전 이력이 남을 수 있음 |
 
 [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
+
+## ISP 지원 범위와 노출·게인 전환 시험
+
+기능 표에서 RK3399·RK3288은 Auto Gain 제어 Stats와 AWB가 지원이지만 AF는 개발 필요입니다. Raspberry Pi 4는 AF도 지원으로 표시됩니다. 플랫폼 수준의 표시이므로 특정 카메라나 제품의 동작을 보장하지 않습니다.
+
+RkISP1의 AGC 경로를 쓰는 제품은 앞에서 준비한 helper와 tuning을 바탕으로 대상 카메라를 시험합니다. 카메라의 튜닝 파일이 없으면 uncalibrated.yaml이 선택될 수 있으므로 실제로 읽은 파일을 기록합니다. 시험 전에는 Camera의 controls에서 두 모드의 선택지와 ExposureTime, AnalogueGain, FrameDurationLimits의 범위를 저장합니다.
+
+아래 시험은 별도 표시가 없으면 AGC가 활성인 비RAW 구성에서 수행합니다. 장면, 조명, FrameDurationLimits를 고정하고 수동 값은 광고 범위와 프레임 시간 안에서 고릅니다. 메타데이터는 Request별로 기록합니다.
+
+| 시험 | 입력 | 관찰할 합격 경계 |
+| --- | --- | --- |
+| 한쪽 수동 | 두 모드가 Auto인 상태에서 ExposureTimeMode만 Manual로 바꾸고 ExposureTime을 함께 넣은 뒤 조명을 바꿉니다. 게인만 수동인 조합도 반복합니다. | 수동 항목은 Manual이고 값이 고정되어야 합니다. 노출 시간은 라인 단위 변환 오차를 허용합니다. 다른 항목은 Auto여야 하며 값의 변화는 필수가 아닙니다. |
+| 값 없는 전환 | 두 모드가 Auto인 상태에서 두 모드만 Manual로 바꾸고 노출값과 게인은 넣지 않습니다. | 전환 Request부터 두 모드가 Manual이고 이후 Request의 값이 같아야 합니다. 앱이 직전에 받은 메타데이터와의 일치는 요구하지 않습니다. |
+| 자동 복귀 | 명시한 값으로 수동 촬영해 통계가 처리된 Request를 여러 개 확보한 뒤 두 모드를 Auto로 바꿉니다. | 두 모드가 Auto여야 합니다. 마지막 수동 값과 첫 자동 보고값의 원래 값과 차이를 모두 기록합니다. 시험 전에 정한 라인 변환 허용 오차와 해당하는 게인 코드 허용 오차로 비교합니다. 허용 오차를 넘는 경우에만 권장 시작점과 구현을 대조합니다. 첫 보고값 하나만으로는 위반을 입증할 수 없습니다. |
+| RAW 수동 | RAW 세션에서 광고 모드를 확인하고 ExposureTime과 AnalogueGain을 넣습니다. | 광고 모드는 Manual뿐이어야 합니다. 취소되지 않은 Request의 메타데이터도 Manual과 지정 값을 보여야 하며 라인 단위 변환 오차는 허용합니다. |
+| 실측 응답 | RAW 세션에서 조명과 노출 시간을 고정하고 포화되지 않는 범위에서 게인만 바꿉니다. | 후속 영상의 측정 밝기가 게인 변화 방향을 따라야 합니다. 허용 지연과 오차는 시험 전에 정합니다. 메타데이터 일치만으로는 센서 적용을 합격 처리하지 않습니다. |
+| 메타데이터 없음 | 위 시험에서 판정할 Request에 AGC 메타데이터가 없는 경우입니다. | 판정 불가로 기록하고 다시 시험합니다. 이전 Request의 값으로 채우거나 합격 처리하지 않습니다. |
+
+[자동 노출 값 결정](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)

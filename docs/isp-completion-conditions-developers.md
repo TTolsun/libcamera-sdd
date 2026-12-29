@@ -120,3 +120,5 @@ flowchart TB
 | metadataProcessed | statBufferReady, processStats, metadataReady | 통계 도착, IPA 요청, 결과 반환 중 끊긴 곳 |
 
 [공급사 IPA의 결과 반환 의무와 완료 확인](pipeline-factory-handler-lifetime-vendors.md#vendor-ipa-results) · [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [IPA 선택과 격리](ipa-loading-isolation-developers.md) · [제어 적용 지연](frame-control-history-developers.md)
+
+[자동 노출 값 결정](auto-exposure-isp-features-developers.md)

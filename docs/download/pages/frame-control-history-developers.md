@@ -100,3 +100,5 @@ RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push�
 [센서 제어의 반영 지연 확인과 제품 시험](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-control-delay) · [센서 모드](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) · [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) · [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
 
 [ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
+
+[자동 노출 값 결정](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)

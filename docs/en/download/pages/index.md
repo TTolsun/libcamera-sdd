@@ -615,6 +615,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
 - [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
 - [ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html) — Trace, callback by callback, the completion conditions that remain after the image is finished.
+- [Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
 
 ## Source version and verification limits
 

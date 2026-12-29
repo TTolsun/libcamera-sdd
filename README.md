@@ -34,6 +34,7 @@
 - [IPA 로드와 격리 경계](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
 - [센서 제어의 적용 지연과 프레임 이력](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
 - [ISP 통계·매개변수와 Request 완료의 합류](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
+- [자동 노출 값의 결정과 전환](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)
 
 ## 발행 절차
 

@@ -86,3 +86,5 @@ flowchart TB
 [제어 적용 지연](frame-control-history-developers.md)
 
 [ISP 완료 조건](isp-completion-conditions-developers.md)
+
+[자동 노출 값 결정](auto-exposure-isp-features-developers.md)

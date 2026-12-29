@@ -114,3 +114,5 @@ The isolated worker starts in new user and network namespaces, so also check tha
 [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
 
 [ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
+
+[Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html)

@@ -1,6 +1,6 @@
 # Camera HAL SDD · 전체 문서
 
-25편
+26편
 
 - **원본 사이트**: [https://ttolsun.github.io/libcamera-sdd/](https://ttolsun.github.io/libcamera-sdd/)
 
@@ -39,6 +39,7 @@
    13. [IPA 로드와 격리 경계](#doc-23)
    14. [센서 제어의 적용 지연과 프레임 이력](#doc-24)
    15. [ISP 통계·매개변수와 Request 완료의 합류](#doc-25)
+   16. [자동 노출 값의 결정과 전환](#doc-26)
 
 <a id="doc-1"></a>
 
@@ -448,6 +449,7 @@ cam -l
 - [IPA 선택과 격리](#doc-23) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
 - [제어 적용 지연](#doc-24) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
 - [ISP 완료 조건](#doc-25) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.
+- [자동 노출 값 결정](#doc-26) — RkISP1의 한 Request를 따라 노출과 게인의 출처, 자동·수동 전환의 조건을 추적합니다.
 
 ## 기준 버전과 확인 한계
 
@@ -473,6 +475,7 @@ cam -l
   관련 용어 · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)  
   코드 · `V4L2Subdevice::setFormat`
 - <a id="d2-term-adapter"></a>**Adapter**: 서로 다른 Interface나 구성 요소가 함께 동작하도록 연결하는 구성 요소입니다.
+- <a id="d2-term-af"></a>**AF**: AF는 Auto Focus의 약자로, 피사체가 선명하게 보이도록 초점을 자동으로 맞추는 기능입니다.
 - <a id="d2-term-agc"></a>**AGC**: 장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 Algorithm입니다.
 - <a id="d2-term-ai"></a>**AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - <a id="d2-term-algorithm"></a>**Algorithm**: 문제를 해결하거나 결과를 계산하는 절차입니다. libcamera의 영상 Algorithm은 예를 들어 촬영 상태에 맞는 화질 설정값을 계산합니다.
@@ -483,6 +486,7 @@ cam -l
 - <a id="d2-term-argument"></a>**Argument**: Function을 호출할 때 전달하는 값입니다.
 - <a id="d2-term-assert"></a>**ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.  
   관련 용어 · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)
+- <a id="d2-term-awb"></a>**AWB**: AWB는 Auto White Balance의 약자로, 조명의 색에 맞춰 화이트 밸런스를 자동으로 조정하는 기능입니다.
 - <a id="d2-term-bayer-pattern"></a>**Bayer Pattern**: RAW Sensor에서 빨강, 초록, 파랑 Pixel이 배열되는 순서입니다.
 - <a id="d2-term-bind"></a>**bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - <a id="d2-term-binning"></a>**Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
@@ -1794,6 +1798,25 @@ DelayedControls의 DEBUG 로그에서는 프레임 N started, Queuing, Setting, 
 | 모드 재설정 | 새 모드에서 지연 판정을 다시 수행 | 이전 이력이 남을 수 있음 |
 
 [제어 적용 지연](#doc-24)
+
+## <a id="d5-vendor-exposure-tests"></a>ISP 지원 범위와 노출·게인 전환 시험
+
+기능 표에서 RK3399·RK3288은 Auto Gain 제어 Stats와 AWB가 지원이지만 AF는 개발 필요입니다. Raspberry Pi 4는 AF도 지원으로 표시됩니다. 플랫폼 수준의 표시이므로 특정 카메라나 제품의 동작을 보장하지 않습니다.
+
+RkISP1의 AGC 경로를 쓰는 제품은 앞에서 준비한 helper와 tuning을 바탕으로 대상 카메라를 시험합니다. 카메라의 튜닝 파일이 없으면 uncalibrated.yaml이 선택될 수 있으므로 실제로 읽은 파일을 기록합니다. 시험 전에는 Camera의 controls에서 두 모드의 선택지와 ExposureTime, AnalogueGain, FrameDurationLimits의 범위를 저장합니다.
+
+아래 시험은 별도 표시가 없으면 AGC가 활성인 비RAW 구성에서 수행합니다. 장면, 조명, FrameDurationLimits를 고정하고 수동 값은 광고 범위와 프레임 시간 안에서 고릅니다. 메타데이터는 Request별로 기록합니다.
+
+| 시험 | 입력 | 관찰할 합격 경계 |
+| --- | --- | --- |
+| 한쪽 수동 | 두 모드가 Auto인 상태에서 ExposureTimeMode만 Manual로 바꾸고 ExposureTime을 함께 넣은 뒤 조명을 바꿉니다. 게인만 수동인 조합도 반복합니다. | 수동 항목은 Manual이고 값이 고정되어야 합니다. 노출 시간은 라인 단위 변환 오차를 허용합니다. 다른 항목은 Auto여야 하며 값의 변화는 필수가 아닙니다. |
+| 값 없는 전환 | 두 모드가 Auto인 상태에서 두 모드만 Manual로 바꾸고 노출값과 게인은 넣지 않습니다. | 전환 Request부터 두 모드가 Manual이고 이후 Request의 값이 같아야 합니다. 앱이 직전에 받은 메타데이터와의 일치는 요구하지 않습니다. |
+| 자동 복귀 | 명시한 값으로 수동 촬영해 통계가 처리된 Request를 여러 개 확보한 뒤 두 모드를 Auto로 바꿉니다. | 두 모드가 Auto여야 합니다. 마지막 수동 값과 첫 자동 보고값의 원래 값과 차이를 모두 기록합니다. 시험 전에 정한 라인 변환 허용 오차와 해당하는 게인 코드 허용 오차로 비교합니다. 허용 오차를 넘는 경우에만 권장 시작점과 구현을 대조합니다. 첫 보고값 하나만으로는 위반을 입증할 수 없습니다. |
+| RAW 수동 | RAW 세션에서 광고 모드를 확인하고 ExposureTime과 AnalogueGain을 넣습니다. | 광고 모드는 Manual뿐이어야 합니다. 취소되지 않은 Request의 메타데이터도 Manual과 지정 값을 보여야 하며 라인 단위 변환 오차는 허용합니다. |
+| 실측 응답 | RAW 세션에서 조명과 노출 시간을 고정하고 포화되지 않는 범위에서 게인만 바꿉니다. | 후속 영상의 측정 밝기가 게인 변화 방향을 따라야 합니다. 허용 지연과 오차는 시험 전에 정합니다. 메타데이터 일치만으로는 센서 적용을 합격 처리하지 않습니다. |
+| 메타데이터 없음 | 위 시험에서 판정할 Request에 AGC 메타데이터가 없는 경우입니다. | 판정 불가로 기록하고 다시 시험합니다. 이전 Request의 값으로 채우거나 합격 처리하지 않습니다. |
+
+[자동 노출 값 결정](#doc-26)
 
 <a id="doc-6"></a>
 
@@ -5470,6 +5493,8 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 
 [제어 적용 지연](#doc-24)
 
+[자동 노출 값 결정](#doc-26)
+
 <a id="doc-16"></a>
 
 For Developers
@@ -7241,6 +7266,8 @@ flowchart TB
 
 [ISP 완료 조건](#doc-25)
 
+[자동 노출 값 결정](#doc-26)
+
 <a id="doc-24"></a>
 
 For Developers
@@ -7347,6 +7374,8 @@ RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push�
 [센서 제어의 반영 지연 확인과 제품 시험](#d5-vendor-control-delay) · [센서 모드](#doc-15) · [Request 제출과 완료](#doc-19) · [IPA 선택과 격리](#doc-23)
 
 [ISP 완료 조건](#doc-25)
+
+[자동 노출 값 결정](#doc-26)
 
 <a id="doc-25"></a>
 
@@ -7475,3 +7504,139 @@ flowchart TB
 | metadataProcessed | statBufferReady, processStats, metadataReady | 통계 도착, IPA 요청, 결과 반환 중 끊긴 곳 |
 
 [공급사 IPA의 결과 반환 의무와 완료 확인](#d4-vendor-ipa-results) · [Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-20) · [IPA 선택과 격리](#doc-23) · [제어 적용 지연](#doc-24)
+
+[자동 노출 값 결정](#doc-26)
+
+<a id="doc-26"></a>
+
+For Developers
+
+# 자동 노출 값의 결정과 전환
+
+검토용 문서
+
+자동 촬영 중에 노출 시간만 고정했는데 화면 밝기가 계속 달라질 수 있습니다. ExposureTimeMode만 Manual로 바꾸면 AnalogueGain은 여전히 AGC가 정하기 때문입니다. 밝기를 정하는 값이 어디에서 왔는지 알려면 Request 하나가 지나가는 시점을 나눠 보아야 합니다.
+
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [노출값의 생성과 사용 시점](#d26-fig-developers-request-value-path)
+
+## 한 Request의 값 경로
+
+AGC는 AE 평균과 히스토그램, DelayedControls에서 얻은 센서 노출·게인, Request의 제어를 입력으로 받습니다. 비RAW 처리에서 queueRequestDevice는 한 Request에 대해 `queueRequest`와 computeParams를 차례로 호출합니다. 따라서 이번 프레임의 노출·게인은 통계가 도착하기 전에 prepare에서 정해집니다.
+
+processStats가 새로 계산한 자동 값은 activeState에 저장됩니다. 같은 호출의 setControls는 새 값이 아니라 해당 frameContext에 이미 정해 둔 값을 보냅니다. Request를 여러 개 미리 넣었다면 먼저 준비된 Request에는 새 계산이 반영되지 않습니다.
+
+AGC가 활성인 비RAW 구성에서 유효한 통계가 도착한 경우입니다.
+
+### <a id="d26-fig-developers-request-value-path"></a>노출값의 생성과 사용 시점
+
+```mermaid
+flowchart TB
+  v1["접수 · 제어 상태 기록 · queueRequest가 모드와 수동 값을 반영합니다."]
+  v2["준비 · 이번 값 확정 · prepare가 자동 항목을 activeState의 자동 값으로 채웁니다."]
+  v1 --> v2
+  v3["통계 · 자동 상태 갱신 · processStats가 다음 값을 계산하고 이번 값을 메타데이터와 센서 제어로 보냅니다."]
+  v2 --> v3
+  v4["이후 · 갱신 값 사용 · 뒤에 실행되는 prepare가 새 자동 값을 읽습니다."]
+  v3 --> v4
+```
+
+## helper와 tuning의 전제
+
+`CameraSensorHelper`는 센서의 게인 코드를 실제 배율로 바꾸고, 출력할 때 배율을 다시 코드로 바꿉니다. RkISP1 IPA는 helper를 만들지 못하면 초기화에서 `-ENODEV`를 반환합니다. libipa에 helper가 없을 때의 AgcMSV 분기가 있어도 이 초기화에서는 도달하지 않습니다. helper는 있고 노출 여유 값만 없으면 경고를 남기고 4라인을 사용합니다.
+
+튜닝 파일을 열거나 해석하지 못하거나, version이 1이 아니거나, algorithms 항목이 없으면 초기화에 실패합니다. 측광 모드를 하나도 읽지 못하면 matrix 가중치를 기본으로 씁니다. 이 장의 설명은 tuning에서 AGC가 활성인 구성을 전제하며, AGC가 빠지거나 꺼진 구성의 동작은 다루지 않습니다.
+
+## 모드 지정과 수동 값 수용
+
+AgcAlgorithm의 `queueRequest`는 AeEnable을 직접 읽지 않습니다. 그 전에 `Camera::patchControlList`가 AeEnable을 ExposureTimeMode와 AnalogueGainMode로 바꿉니다. 카메라가 광고하는 모드에만 채우며, 같은 Request에 직접 지정한 모드가 있으면 그 모드를 유지합니다.
+
+ExposureTime과 AnalogueGain은 해당 항목이 Manual일 때만 저장됩니다. 모드 전환과 값을 같은 Request에 넣으면 그 값을 바로 씁니다. Auto 상태에서 보낸 값은 무시되고 나중을 위해 보관되지도 않습니다. 수동 노출 시간은 라인 수로 바뀐 뒤 프레임 시간 범위에 맞게 제한됩니다.
+
+## 한쪽 수동의 결정 주체
+
+노출과 게인의 모드는 서로 독립입니다. 통계를 처리할 때 AGC는 수동인 항목의 상한과 하한을 같은 값으로 두고, 자동인 항목만 센서나 프레임 시간의 범위에서 정합니다.
+
+그래서 노출 시간을 고정해도 장면이 변하면 게인이 따라 움직일 수 있습니다. 밝기를 정하는 두 값을 모두 앱이 정해야 한다면 두 모드를 함께 Manual로 지정합니다.
+
+| 모드 조합 | 노출 시간 | 아날로그 게인 |
+| --- | --- | --- |
+| 둘 다 Auto | AGC | AGC |
+| 노출만 Manual | 앱의 수동 상태 | AGC |
+| 게인만 Manual | AGC | 앱의 수동 상태 |
+| 둘 다 Manual | 앱의 수동 상태 | 앱의 수동 상태 |
+
+## 초기값과 값 없는 전환
+
+수동 상태의 초기값은 노출이 센서 기본값이고 게인이 센서 최소 배율입니다. 광고되는 AnalogueGain 기본값과 같다고 가정하면 안 됩니다. 자동을 허용하지 않는 구성은 이 초기값에서 수동으로 시작합니다.
+
+Auto에서 Manual로 바꾸면서 값을 주지 않으면 전환 플래그가 기록되고, prepare가 그 시점의 자동 값을 수동 값으로 복사합니다. 첫 Request에서 전환했고 아직 통계를 처리하지 않았다면 복사되는 값도 초기값입니다. 앱이 마지막으로 받은 메타데이터와 같다는 보장은 없습니다.
+
+자동 상태에서 수동 값을 넣지 않고 모드만 바꾸는 비RAW Request입니다.
+
+### 값 없는 수동 전환의 값 복사
+
+```mermaid
+flowchart TB
+  v1["접수 · 전환 플래그 기록 · queueRequest가 값이 없는 전환임을 frameContext에 남깁니다."]
+  v2["준비 · 자동 값 복사 · prepare가 현재 자동 값을 수동 상태와 이번 프레임에 씁니다."]
+  v1 --> v2
+  v3["후속 · 수동 값 유지 · 다음 Request는 새 값을 주기 전까지 복사된 값을 씁니다."]
+  v2 --> v3
+```
+
+## 자동 복귀의 시작값
+
+Manual에서 Auto로 돌아갈 때 수동 값을 자동 상태로 복사하는 코드는 없습니다. prepare는 activeState에 있는 자동 값을 읽습니다. 이 값은 수동 제한 아래에서 통계를 처리하며 갱신됩니다.
+
+수동 구간의 통계가 아직 처리되지 않았다면 마지막 수동 값에서 시작한다는 제어 계약이 성립하지 않을 수 있습니다. IPA의 stop은 frameContext만 지우므로, 다시 configure하지 않고 재시작하면 activeState의 모드와 값이 남습니다. 첫 Request라고 해서 항상 초기값인 것은 아닙니다.
+
+수동으로 촬영하던 비RAW 세션이 Auto를 지정하는 경우입니다.
+
+### 자동 복귀 때의 상태 의존
+
+```mermaid
+flowchart TB
+  v1["수동 · 통계 처리 · 처리된 통계가 있어야 수동 제한이 자동 상태에 반영됩니다."]
+  v2["접수 · 자동 모드 기록 · queueRequest는 수동 값을 자동 상태로 옮기지 않습니다."]
+  v1 --> v2
+  v3["준비 · 저장된 값 사용 · prepare가 그때까지 갱신된 자동 값을 씁니다."]
+  v2 --> v3
+```
+
+## 제어 계약과 구현의 차이
+
+제어 정의는 앱이 기대할 의미를 설명하고, RkISP1의 실제 동작은 AGC 코드가 정합니다. 두 설명이 갈리는 지점은 제품 시험에서 따로 확인해야 합니다.
+
+AgcAlgorithm은 수동 게인을 범위 제한하거나 센서 코드 단위로 맞추지 않은 채 frameContext에 둡니다. 센서에는 helper가 변환한 코드가 전달되므로 요청한 배율과 센서 배율이 다를 수 있습니다.
+
+| 항목 | 제어 계약 | 현재 구현 |
+| --- | --- | --- |
+| 메타데이터 노출값 | 센서에 적용한 값 | frameContext에 정한 값 |
+| 자동 복귀 | 마지막 수동 값에서 시작 | 저장된 자동 상태 사용 |
+| AeState | AGC 상태 보고 | libipa 메타데이터에서 설정하지 않음 |
+
+## 통계 공백과 호출 누락
+
+processStats가 호출됐지만 AE나 히스토그램 통계가 빠졌다면 새 자동 값을 계산하지 않고 이전 자동 상태를 유지합니다. 프레임 시간 처리와 메타데이터 작성, 센서 제어 전달은 계속합니다.
+
+통계 버퍼가 취소된 경우는 다릅니다. statBufferReady가 metadataProcessed만 표시하고 processStats를 호출하지 않습니다. Request는 완료 조건을 채울 수 있지만 AGC 메타데이터가 있다고 가정하면 안 됩니다.
+
+| 상황 | 자동 상태 | AGC 메타데이터와 센서 전달 |
+| --- | --- | --- |
+| 유효 통계 | 새로 계산 | 수행 |
+| 통계 항목 누락 | 이전 값 유지 | 수행 |
+| 통계 버퍼 취소 | 갱신 없음 | 호출 누락 |
+
+## 노출 메타데이터의 해석 한계
+
+메타데이터의 ExposureTime과 AnalogueGain은 frameContext의 AGC 값으로 작성합니다. DelayedControls에서 읽어 frameContext의 센서에 둔 값은 AGC 계산의 입력이며 이 두 메타데이터의 출처가 아닙니다. 따라서 메타데이터만으로 센서 적용을 확인할 수 없습니다.
+
+압축을 지원하는 구성에서는 quantizationGain이 ISP에도 반영되므로 AnalogueGain을 영상 전체의 게인으로 읽으면 안 됩니다. 또한 setControls에 넘기는 프레임 번호는 아직 센서 지연을 충분히 반영한다고 볼 수 없으므로, 이 번호만으로 값이 적용되는 프레임을 단정하면 안 됩니다.
+
+## RAW 세션의 수동 제한
+
+RAW 세션은 자동 제어를 허용하지 않고 두 모드에 Manual만 광고합니다. `queueRequest`가 수동 상태를 frameContext에 넣으며, queueRequestDevice는 computeParams를 호출하지 않습니다.
+
+취소되지 않은 영상 버퍼가 도착하면 통계 없이 processStats를 호출해 프레임 시간, 메타데이터, 센서 제어를 처리합니다. 영상 버퍼가 취소되면 이 호출도 없습니다. 비RAW 세션의 자동 동작 시험 결과를 RAW 세션에 옮기지 않습니다.
+
+[ISP 지원 범위와 노출·게인 전환 시험](#d5-vendor-exposure-tests) · [센서 모드](#doc-15) · [IPA 선택과 격리](#doc-23) · [제어 적용 지연](#doc-24) · [ISP 완료 조건](#doc-25)
