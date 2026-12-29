@@ -171,6 +171,8 @@ When repeated matching ends, the next name or next factory is tried. The path wi
 
 The manager's `pipelineFactoryMatch()` function takes one factory and repeats matching. On each iteration, it **Create a new handler, and** attempts matching. If the result is `true`, it tries once more, and it stops at the first `false`.
 
+Here, **success means that the handler matched**. Even if the log says `matched`, the manager can reject camera registration because of a duplicate ID. To check registration, look for the `cameraAdded` signal for the target ID and check the manager’s log for duplicate ID errors.
+
 ```
 Repeat:
     Create a new handler with the factory

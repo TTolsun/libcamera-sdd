@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When you apply a Format that passed a `tryFormat()` test, the returned value may differ from what you expected. A test differs from an application, which changes the current settings of the device, so the result of `setFormat()` must be checked again.
+In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
+
+The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by `setFormat()` with the values requested for that device.
 
 A Sensor Mode is a set of conditions, such as the size and format of the video output by the Sensor, and may differ from the Stream size the application wants to receive. If the application does not specify a SensorConfiguration, the Handler selects a Sensor Format and passes it to `setFormat()` of `CameraSensor`.
 

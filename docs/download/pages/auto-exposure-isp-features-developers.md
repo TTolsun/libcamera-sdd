@@ -2,7 +2,9 @@
 
 검토용 문서
 
-자동 촬영 중에 노출 시간만 고정했는데 화면 밝기가 계속 달라질 수 있습니다. ExposureTimeMode만 Manual로 바꾸면 AnalogueGain은 여전히 AGC가 정하기 때문입니다. 밝기를 정하는 값이 어디에서 왔는지 알려면 Request 하나가 지나가는 시점을 나눠 보아야 합니다.
+자동 촬영 중에 노출 시간만 고정했는데도 화면 밝기가 달라질 수 있습니다. RkISP1에서 AGC는 영상 통계를 바탕으로 노출 시간과 아날로그 게인 중 자동으로 설정된 항목을 계산합니다. 노출 시간은 센서가 빛을 모으는 시간이고, 아날로그 게인은 센서 신호를 증폭하는 배율입니다.
+
+`ExposureTimeMode`만 `Manual`로 바꾸고 `AnalogueGainMode`를 `Auto`로 두면 AGC가 계속 게인을 조절합니다. 한 Request를 따라가며 앱이 지정한 값과 AGC가 계산한 값이 각각 언제 쓰이는지 살펴보겠습니다.
 
 [설정과 Request 객체의 참조와 수명](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [노출값의 생성과 사용 시점](#d1-fig-developers-request-value-path)
 

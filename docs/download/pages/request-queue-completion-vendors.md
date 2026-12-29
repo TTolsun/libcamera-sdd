@@ -8,9 +8,9 @@
 
 자체 작업 큐를 쓰는 제품에는 각 작업에 촬영 회차를 함께 보관해 이전 회차의 늦은 재제출을 막는 방식을 권장합니다.
 
-반환값 0은 접수 성공을 뜻하므로 Request 상태와 프레임 상태를 따로 확인해야 합니다. `stop()` 뒤에는 접수한 Request별 통지와 버퍼에 남은 Fence를 대조한 다음 Request를 다시 준비하십시오.
+`queueRequest()`가 0을 반환하면 접수에 성공한 것입니다. 완료 통지에서 Request 상태와 버퍼의 프레임 상태를 따로 확인합니다. `stop()` 뒤에는 접수한 Request별로 통지가 왔는지, 각 버퍼에 이전 작업의 종료를 알리는 Fence가 남았는지 확인합니다.
 
-설정 전환이 실패하면 촬영을 멈춘 채 복구할 설정을 먼저 정합니다.
+설정 전환에 실패하면 촬영을 멈춘 채 복구할 설정을 정합니다. 연결된 카메라에서 `configure()`가 0을 반환하면 그 설정의 스트림으로 버퍼와 Request를 새로 준비합니다. `start()`도 0을 반환한 뒤에 제출합니다.
 
 [UVC의 한 프레임 Request와 완료 · Request](https://ttolsun.github.io/libcamera-sdd/index.html#fig-frame) · [다섯 번째 등록을 판단하는 조건](#d1-fig-vendors-capacity)
 
@@ -114,7 +114,7 @@ Request를 회수했는지 판단할 때는 제출에 성공한 Request마다 �
 
 C의 버퍼에 신호가 오지 않은 Fence가 남아 있으면 Request를 초기화해도 사라지지 않습니다. 버퍼 연결을 유지한 채 재제출하면 같은 신호를 기다리다 다시 시간 초과로 취소될 수 있습니다.
 
-시험 기록에는 Request별 통지 횟수와 버퍼별 Fence 회수 결과를 따로 남깁니다. 완료 뒤 남은 Fence를 회수하고 앞선 사용이 끝난 버퍼만 다시 넘깁니다. · [버퍼 두 개 중 하나만 신호를 받은 시험](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html#vendor-partial-signal)
+시험 기록에는 Request별 통지 횟수와 버퍼별 Fence 회수 결과를 따로 남깁니다. C의 완료 통지를 받으면 각 버퍼에서 `releaseFence()`를 호출합니다. `null`이면 그 버퍼에 남은 Fence가 없고, Fence가 반환되면 앱이 관리할 책임을 넘겨받습니다. 회수만으로 앞선 사용이 끝나지는 않습니다. 이 시험에서는 사용 종료를 확인한 뒤 버퍼를 다시 제출합니다. · [버퍼 두 개 중 하나만 신호를 받은 시험](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-vendors.html#vendor-partial-signal)
 
 ```mermaid
 flowchart TB

@@ -238,7 +238,7 @@ VC4와 PiSP는 RAW의 포맷을 서로 다르게 고칩니다. PiSP는 RAW를 16
 
 첫 검사에서 `Adjusted`가 나온 설정은 조정을 수용할 수 있으며, `Adjusted` 자체가 영구 실패를 뜻하지는 않습니다.
 
-조정을 수용한 설정을 configure가 다시 검사한 결과 `Adjusted`가 나왔다고 가정해 봅시다. Camera는 호출자에게 `-EINVAL`을 반환해 Request를 거절합니다. 재검사에서 `Valid`가 나와도 설정 적용을 위한 전제만 충족할 뿐, 성공이 보장되지는 않습니다.
+앱이 첫 조정을 받아들였더라도 `configure()`의 재검사에서 다시 `Adjusted`가 나오면 `configure()`는 `-EINVAL`을 반환합니다. 이때 거절된 것은 스트림 설정입니다. 아직 촬영용 Request를 제출하는 단계에 이르지 않았습니다. `Valid`가 나오면 설정 적용을 시도할 수 있지만 실제 적용 결과는 반환값으로 확인해야 합니다.
 
 ```mermaid
 flowchart TB

@@ -462,7 +462,9 @@ flowchart TB
 | 닫기 | 호출자의 fd를 정리합니다. 신호를 보내는 동작이 아닙니다. |
 | 안전 확인 | 앞선 작업이 버퍼 사용을 끝냈는지 판단합니다. |
 
-앞선 작업이 메모리 사용을 끝냈습니까? Fence를 꺼내거나 닫아도 이 사실은 확인되지 않습니다. 신호 등으로 사용 종료를 확인한 뒤 버퍼를 넘기십시오. · [결과별 Fence 소유자](fence-ownership-developers.md#dev-ownership-results)
+**재등록과 메모리 사용을 구분하십시오.** 앞선 작업이 끝났다면 그 작업의 Fence 없이 버퍼를 다시 등록할 수 있습니다. 작업이 아직 끝나지 않았다면 회수한 유효한 Fence를 버퍼와 함께 `addBuffer()`에 넘겨 libcamera가 신호를 기다리게 할 수 있습니다.
+
+Fence를 회수하거나 닫는 동작은 앞선 작업을 끝내지 않습니다. 등록에 성공해도 앱이 메모리에 바로 써도 된다는 뜻은 아닙니다. 앱이 직접 쓰기 전에는 앞선 사용이 끝났고 버퍼가 앱에 돌아왔는지 확인하십시오. · [결과별 Fence 소유자](fence-ownership-developers.md#dev-ownership-results)
 
 ### -EEXIST로 거절되는 재등록 조건 {#vendor-recovery-part-3}
 

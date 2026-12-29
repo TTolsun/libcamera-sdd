@@ -546,7 +546,9 @@ Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request 
 | Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
 | Safety check | Determines whether the earlier work has finished using the Buffer. |
 
-Has the previous user finished with the memory? Taking or closing the Fence cannot establish this. Confirm that access has ended, for example by observing the signal, before handing the buffer back. · [Fence ownership by outcome](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-ownership-results)
+**Registering a buffer and accessing its memory are separate steps.** If the previous operation has finished, you can register the buffer again without that operation’s Fence. If it is still running, pass the valid Fence you retrieved along with the buffer to `addBuffer()` so that libcamera can wait for the signal.
+
+Retrieving or closing the Fence does not end the previous operation. Successful registration does not give the app immediate write access. Before writing to the memory, check that the previous operation has finished and the app has the buffer back. · [Fence ownership by outcome](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-ownership-results)
 
 ### Re-registration conditions rejected with -EEXIST
 

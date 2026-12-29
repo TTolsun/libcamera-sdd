@@ -261,7 +261,7 @@ If `validate()` returns `Adjusted`, compare the changed entries with the origina
 
 When the first check returns `Adjusted`, the adjustment can be accepted. `Adjusted` from that first check is not itself a permanent failure.
 
-Suppose configure rechecks the configuration after the adjustment is accepted and gets `Adjusted`. Camera rejects the request and returns `-EINVAL` to the caller. A `Valid` result on recheck is a precondition for applying the configuration, but it does not guarantee success.
+Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
 
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
