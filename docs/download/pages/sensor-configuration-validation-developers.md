@@ -448,6 +448,6 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 | 영향 범위 | 새 오류를 반환하는 시점에는 반전과 센서 포맷이 이미 바뀌었을 수 있고, RkISP1의 미디어 링크 변경이나 Raspberry Pi의 버퍼 해제도 앞서 실행된 상태입니다. |
 | 회귀 시험 | 드라이버가 다른 크기를 돌려주는 시험 사례를 만들어 새 오류가 반환되는지와 남은 장치 상태를 확인하세요. 요청과 같은 크기를 돌려주는 사례는 계속 성공하는지도 시험하세요. |
 
-[해당 절부터 읽기](#d1-developer-sensor-apply-configuration)
+[SensorConfiguration의 센서 적용 동작](#d1-developer-sensor-apply-configuration)
 
 [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)

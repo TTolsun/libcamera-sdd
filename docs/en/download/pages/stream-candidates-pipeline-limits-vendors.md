@@ -244,8 +244,6 @@ The meaning of "two" or "four" depends on what is being counted.
 
 A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
-The table below shows what each value counts, with examples from an assumed product.
-
 | Value | What is counted | Example in an assumed product |
 | --- | --- | --- |
 | Role count | Uses initially wanted | Preview and Raw, 2 |

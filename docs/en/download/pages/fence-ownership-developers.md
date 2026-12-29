@@ -192,8 +192,6 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
 
-Therefore, expiry handling and finalization of the status can happen at different times.
-
 ### <a id="d1-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.
@@ -342,4 +340,4 @@ It does not check addition failure, temporary objects, the case where only some 
 | Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
 | Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
 
-[Start with the relevant section](#d1-dev-fence-test)
+[Coverage of the fence test code](#d1-dev-fence-test)

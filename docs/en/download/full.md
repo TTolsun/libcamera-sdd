@@ -1084,11 +1084,11 @@ An app uses libcamera to find and acquire a camera, configure streams, and submi
 
 For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
-libcamera manages the camera list with `CameraManager` and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
+libcamera manages the camera list with `CameraManager`. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
 
 For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 `--capture=1`.
 
-If there is no suitable Handler or Sensor support, consider extending that part. The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
+The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
 
 [From Camera Discovery to Capture Start · Camera register](#d1-fig-discovery) · [cam -l startup and list results](#d3-fig-empty-list-verdict)
 
@@ -2457,8 +2457,6 @@ The meaning of "two" or "four" depends on what is being counted.
 
 A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
-The table below shows what each value counts, with examples from an assumed product.
-
 | Value | What is counted | Example in an assumed product |
 | --- | --- | --- |
 | Role count | Uses initially wanted | Preview and Raw, 2 |
@@ -2734,8 +2732,6 @@ The cache records the link between the device's Buffer numbers (indexes) and mem
 
 `VIDIOC_QBUF` asks the driver to queue a buffer, and `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` is the request completion notification, and `FrameCancelled` is the status of a canceled buffer.
 
-The table below shows, in order, the failure point, the state left in UVC at that time, and the responsibility to check.
-
 | Failure point | State that remains in UVC | Responsibilities to check |
 | --- | --- | --- |
 | Import: a cache already exists | The existing cache and `memoryType_` remain as they are. | Whoever created the existing cache must release it. |
@@ -2929,8 +2925,6 @@ A pipeline handler is the part of the library responsible for the processing tha
 
 In the normal case, all signals arrive within the time limit, and the request becomes eligible for submission to the device.
 
-The table below shows how the timer behaves for each item in the left column.
-
 | Item | Behavior |
 | --- | --- |
 | Start point | It is when the request enters the queue and starts preparing to wait. |
@@ -3065,8 +3059,6 @@ Reclaiming is a transfer of responsibility. Confirming that the memory is safe t
 > v4 · Application · Re-add to empty request
 
 ### Release, closing, and safety confirmation
-
-The three operations are different from one another. The table below shows the scope of what each operation means.
 
 | Behavior | Meaning |
 | --- | --- |
@@ -3787,7 +3779,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A program may start `CameraManager` successfully and still find the camera list empty. The fact that `CameraManager` has started does not mean that a camera has been discovered and registered or that a registered camera is available for use.
+A program may start `CameraManager` successfully and still find the camera list empty. Even when a camera is listed, the app must check whether it can acquire it.
 
 `CameraManager::start()` waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in `match()`, then creates and registers a Camera.
 
@@ -4485,7 +4477,7 @@ However, in a program where several users share the same `Camera` object, it is 
 | Scope of impact | Even if the error number is printed, `-EBUSY` is used both for state rejection and for a handler's acquisition failure, so you still need to check the surrounding logs for the cause. |
 | Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
 
-[Start with the relevant section](#d11-selection-acquire-fork)
+[Camera object selection and access acquisition failure](#d11-selection-acquire-fork)
 
 <a id="doc-12"></a>
 
@@ -4807,7 +4799,7 @@ Do the camera-specific preparation with acquireDevice()
     On success, increment useCount_
 ```
 
-If `acquireDevice()` fails, `useCount_` is not incremented. If it fails on first use, the lock is released. If already in use, the lock is kept.
+If `acquireDevice()` fails, `useCount_` is not incremented.
 
 ### Locking and camera preparation by use count
 
@@ -5126,7 +5118,7 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 | Scope of impact | Changing the return type of the registration function also requires checking the call sites in other handlers. If the loop ends with `false`, later devices of the same type are not attempted in that loop. |
 | Regression tests | As a proposed test, give duplicate IDs to a fake handler that acquires a media device, then verify that the `match()` call terminates in finite time and the device is released. |
 
-[Start with the relevant section](#d12-duplicate-camera-id)
+[Camera registration and duplicate IDs](#d12-duplicate-camera-id)
 
 [IPA module selection and isolation](#doc-23)
 
@@ -5615,7 +5607,7 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 | Scope of impact | Even if a null check is added, the risk of deleting `CameraDevice` without checking whether it is open remains, so object lifetime must be reviewed separately. |
 | Regression tests | Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no `PRESENT` for that camera. |
 
-[Start with the relevant section](#d13-dev-removal-branches)
+[Camera removal notification conditions and deletion risks](#d13-dev-removal-branches)
 
 <a id="doc-14"></a>
 
@@ -6411,7 +6403,7 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Start with the relevant section](#d14-dev-rkisp1-paths)
+[Main and self path assignment in rkisp1](#d14-dev-rkisp1-paths)
 
 <a id="doc-15"></a>
 
@@ -6956,7 +6948,7 @@ Next, turn each of the situations below into a separate test case, and check the
 | Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
 | Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
 
-[Start with the relevant section](#d15-developer-sensor-apply-configuration)
+[SensorConfiguration application to the sensor](#d15-developer-sensor-apply-configuration)
 
 [Control delays](#doc-24)
 
@@ -7414,7 +7406,7 @@ When you test a Format that differs only in color space, distinguish between the
 | Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
 | Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
 
-[Start with the relevant section](#d16-dev-format-propagation-and-color-space)
+[Code, size, and color space handling during format propagation](#d16-dev-format-propagation-and-color-space)
 
 <a id="doc-17"></a>
 
@@ -8011,7 +8003,7 @@ When you change failure handling, check the main branches with the tests below. 
 | Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
 | Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
 
-[Start with the relevant section](#d17-dev-import-failure)
+[Import failures and memoryType\_](#d17-dev-import-failure)
 
 [IPA module selection and isolation](#doc-23)
 
@@ -8213,8 +8205,6 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
 
-Therefore, expiry handling and finalization of the status can happen at different times.
-
 ### <a id="d18-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.
@@ -8363,7 +8353,7 @@ It does not check addition failure, temporary objects, the case where only some 
 | Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
 | Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
 
-[Start with the relevant section](#d18-dev-fence-test)
+[Coverage of the fence test code](#d18-dev-fence-test)
 
 <a id="doc-19"></a>
 

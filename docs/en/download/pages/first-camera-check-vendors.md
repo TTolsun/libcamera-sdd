@@ -8,11 +8,11 @@ An app uses libcamera to find and acquire a camera, configure streams, and submi
 
 For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
-libcamera manages the camera list with `CameraManager` and delegates device-specific handling to Pipeline Handlers. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
+libcamera manages the camera list with `CameraManager`. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
 
 For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 `--capture=1`.
 
-If there is no suitable Handler or Sensor support, consider extending that part. The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
+The first completion line shows only that one Request was processed without being cancelled, so check image content, on-screen display, and continuous capture separately.
 
 [From Camera Discovery to Capture Start · Camera register](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
