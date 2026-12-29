@@ -6,37 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 After capturing with configuration A and then failing while applying configuration B, a Request for A may still pass the checks. Do not conclude from acceptance alone that the settings and Objects of A can still be used safely.
 
-<details open>
-<summary>Terms in this document: Request, Stream, pipeline handler, Thread, and 19 more</summary>
-
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **`EACCES`**: `Camera::queueRequest` returns `-EACCES` without queuing the Request when the camera is not in the `Running` state. It checks for disconnection first, however, and returns `-ENODEV` if the camera is disconnected.
-- **`EINVAL`**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- **UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.
-- **ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is `false`, but does not evaluate the condition in builds that define NDEBUG.
-- **NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **`S_FMT`**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera `configure()` function.
-- **`QBUF`**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.
-- **`STREAMON`**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.
-- **`EBUSY`**: `EBUSY` is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or `PipelineHandler` fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls `QBUF`, when `S_FMT` is called while a file with higher priority exists, or when `REQBUFS` with count 0 is called while mappings or streaming remain.
-- **EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.
-- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-- **ENOMEM**: An error code indicating that the required memory or Buffer could not be obtained.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 `Camera::configure()` replaces the active Stream list after the Handler successfully applies the configuration. `queueRequest()` checks the camera state, ownership, Request status and settings list, and Buffers, then checks whether each Buffer's Stream Pointer is in the active list.
 
 The following test-double scenario shows the limits of the internal checks. Do not try it on a real device.

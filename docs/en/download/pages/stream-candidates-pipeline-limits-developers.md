@@ -6,41 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 You may receive a candidate configuration for preview, change one size, apply it and have it rejected. A candidate is not a finalized configuration but a starting point for validation.
 
-<details open>
-<summary>Terms in this document: Stream, StreamRole, `CameraConfiguration`, Raw, and 23 more</summary>
-
-- **Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.
-- **StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.
-- **`CameraConfiguration`**: `CameraConfiguration` holds `StreamConfiguration` objects in order and validates them together. If `CameraConfiguration::validate` returns `Adjusted`, check what changed before applying the configuration.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Pipeline Handler**: The component that provides the processing specific to each kind of device. For example, the \`uvcvideo\` handler is responsible for USB Video Class cameras.
-- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **YUV**: A way of representing image color as one brightness component and two color difference components.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
-- **Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
-- **Media Bus Code**: A value representing the data format exchanged between a sensor and hardware blocks.
-- **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-- **Platform**: a term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
-- **VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
-- **PiSP**: The name of the image processing hardware used in the Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
-- **`bufferCount`**: A configuration value giving the number of buffers to use for one stream.
-- **Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it connects the Buffer to a memory address of the program so that the Buffer contents can be read.
-- **vimc**: A virtual media driver used for testing without a physical camera.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **`FrameMetadata`**: `FrameMetadata` holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the `FrameMetadata` status too.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 `Camera::generateConfiguration()` takes a list of StreamRole values expressing the intended uses and returns a `CameraConfiguration` candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with `validate()`.
 
 The result of `validate()` is `Valid` if the configuration can be used as is, `Adjusted` if values have changed, or `Invalid` if it cannot be configured. `Camera::configure()` validates the configuration again and passes it to the Handler only if the result is `Valid`.
@@ -823,4 +788,4 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Start with the relevant section](#d1-dev-rkisp1-paths)
+[Main and self path assignment in rkisp1](#d1-dev-rkisp1-paths)

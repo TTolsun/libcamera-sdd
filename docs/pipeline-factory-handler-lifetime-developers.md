@@ -482,6 +482,6 @@ flowchart TB
 | 영향 범위 | 등록 함수의 반환형을 바꾸면 다른 핸들러의 호출부도 점검해야 하며, `false`로 반복이 끝나면 같은 종류의 뒤쪽 장치는 그 반복에서 시도되지 않습니다. |
 | 회귀 시험 | 시험 제안으로, 미디어 장치를 점유하는 가짜 핸들러에 중복 ID를 주고 `match()` 호출이 유한하게 끝나며 장치 점유가 해제되는지 확인합니다. |
 
-[해당 절부터 읽기](#duplicate-camera-id)
+[카메라 등록과 중복 ID](#duplicate-camera-id)
 
 [IPA 선택과 격리](ipa-loading-isolation-developers.md)

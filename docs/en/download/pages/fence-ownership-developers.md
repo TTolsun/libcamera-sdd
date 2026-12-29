@@ -6,25 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 When you try to add a completed Buffer again, `addBuffer()` may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
 
-<details open>
-<summary>Terms in this document: Fence, Buffer, Request, `FrameBuffer`, and 7 more</summary>
-
-- **Fence**: An object that wraps, as an fd, the ready signal announcing that earlier work has finished.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **`FrameBuffer`**: A `FrameBuffer` is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.
-- **EEXIST**: The error code used when an operation is rejected because of an item that already exists.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **fd**: An fd is a number a program uses to refer to an open file or device.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.
-- **UniqueFD**: An object that solely owns one fd and closes it when destroyed.
-- **`std::unique_ptr`**: A C++ smart pointer that solely owns one object.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 `Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order.
 
 If `Request::addBuffer()` returns `-EEXIST`, the caller’s pointer is unchanged. A Request that times out waiting for a Fence is cancelled without being sent to the device.
@@ -361,4 +342,4 @@ It does not check addition failure, temporary objects, the case where only some 
 | Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
 | Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
 
-[Start with the relevant section](#d1-dev-fence-test)
+[Coverage of the fence test code](#d1-dev-fence-test)

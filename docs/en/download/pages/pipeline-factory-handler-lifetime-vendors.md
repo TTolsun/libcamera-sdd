@@ -6,42 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 You may add a supplied Handler to the build and see no sign in the log that it was tried. Attempts are recorded as debug messages, so check the log level first. If there is still no trace with debug logging enabled, check whether the preference list is excluding that Handler before you modify the matching code.
 
-<details open>
-<summary>Terms in this document: IPA, libcamera, Inheritance, match, and 24 more</summary>
-
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
-- **Inheritance**: A C++ method of creating a new class that takes on the functionality of an existing class.
-- **match**: The stage in which a handler looks for the devices it is responsible for and tries to build a camera from them.
-- **DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
-- **ID**: A name or number assigned to distinguish one particular item from others.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **Hardware Revision**: A value that indicates the version of the hardware. It is read from the media device, and the format of the value differs from driver to driver.
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **API**: A defined interface through which a program requests and uses the functions of other software.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **Meson**: A build tool that configures the process of turning source code into executables and libraries. libcamera uses this tool to build and to run tests.
-- **Process**: A single running program. If you run the same program twice, there are two processes.
-- **Thread**: A flow inside a process that runs work in order. One process can have several of them.
-- **ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when `RkISP1CameraData::loadIPA` receives no IPA proxy.
-- **Environment Variable**: A setting passed to a program as a name and a value when the program is run.
-- **Exit Code**: The number a program returns when it ends. Usually, 0 means it ended without an error.
-- **Format**: The size and data representation that devices must match when they exchange images. The formats of two connected pads must match before images can be streamed through them.
-- **Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who launched it. In this state, libcamera may not read some environment variables. In environments that do not check this state, such as Android, it reads them as usual.
-- **USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- **Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
-- **ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
-- **Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- **Formatter**: A device that adjusts the format of the pixel data partway along the path from the sensor to the video input device. It may be absent, depending on the product configuration.
-- **Color Space**: Information that defines the color primaries, transfer function, YCbCr encoding and value range.
-- **Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
-- **RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 If an existing Handler can take on the target device, set the names and order to try with `LIBCAMERA_PIPELINES_MATCH_LIST` or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
 
 If no handler can take the device on, implement `match()` in a class derived from libcamera's `PipelineHandler` and register it with `REGISTER_PIPELINE_HANDLER`.

@@ -4,25 +4,6 @@
 
 완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 `addBuffer()`가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
 
-<details open>
-<summary>이 문서의 용어: Fence, 버퍼, Request, `FrameBuffer` 외 7개</summary>
-
-- **Fence**: Fence는 앞선 작업이 끝났는지 알 수 있도록 준비 신호를 파일 디스크립터로 감싼 객체입니다. 버퍼에 기존 Fence가 남아 있으면 `Request::addBuffer()`가 `-EEXIST`를 반환할 수 있습니다. 버퍼를 다시 등록할 때 남아 있는 Fence를 확인하세요.
-- **버퍼**: 데이터를 담아 두는 메모리 영역입니다. 영상 전체가 항상 하나의 버퍼에 담긴다고 가정하지 말고, 용도와 포맷에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.
-- **Request**: Request는 촬영에 쓸 버퍼와 제어 값을 담아 카메라 큐에 제출하는 작업 단위입니다. `Camera::queueRequest`가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.
-- **`FrameBuffer`**: `FrameBuffer`는 프레임을 담는 각 플레인의 메모리 배치와 촬영이 끝난 뒤의 메타데이터를 함께 가진 객체입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.
-- **EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
-- **libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 오픈 소스 라이브러리입니다.
-- **fd**: fd는 프로그램이 열어 둔 파일이나 장치를 가리키는 번호입니다.
-- **스레드**: 프로세스 안에서 작업을 순서대로 실행하는 흐름입니다. 한 프로세스에 여러 개가 있을 수 있습니다.
-- **파일 디스크립터**: 파일 디스크립터는 프로그램이 연 파일이나 장치를 가리키는 번호입니다. 예를 들어 DMA-BUF를 공유하거나 이미 열린 장치를 전달할 때 이 번호가 무엇을 가리키는지 확인하세요.
-- **UniqueFD**: fd 하나를 단독으로 소유하고 소멸할 때 닫는 객체입니다.
-- **`std::unique_ptr`**: 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다.
-
-다른 용어는 [용어집](https://ttolsun.github.io/libcamera-sdd/glossary.html)에서 찾을 수 있습니다.
-
-</details>
-
 `Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
 
 `Request::addBuffer()`가 `-EEXIST`를 반환하면 호출자가 넘긴 포인터의 상태는 바뀌지 않습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
@@ -308,4 +289,4 @@ Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 
 | 영향 범위 | 마지막 신호를 판단하는 방식을 바꾸면 타이머 해제와 `prepared` 신호의 시점이 달라져, 큐에서 뒤에 있는 Request의 처리에도 영향을 줄 수 있습니다. |
 | 회귀 시험 | 두 버퍼 중 하나의 Fence만 신호하는 시험을 추가해, 요청이 `RequestCancelled`가 되고 완료 뒤 `releaseFence()`가 신호된 버퍼에서는 null, 다른 버퍼에서는 남은 Fence를 반환하는지 확인하기를 제안합니다. |
 
-[해당 절부터 읽기](#d1-dev-fence-test)
+[Fence 시험 코드의 검사 범위](#d1-dev-fence-test)

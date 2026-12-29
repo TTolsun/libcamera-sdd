@@ -6,25 +6,6 @@ English translation · human review pending. Review states below refer to the Ko
 
 You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.
 
-<details open>
-<summary>Terms in this document: Sensor, RkISP1, IPA, Request, and 7 more</summary>
-
-- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
-- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
-- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
-- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
-- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
-- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- **VBLANK**: The vertical blanking added after the visible lines in one frame.
-- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
-- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
-- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- **AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
-
-Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
-
-</details>
-
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d1-fig-developers-frame-start-write)
 
 ## Pipeline control number, device sequence and history index
