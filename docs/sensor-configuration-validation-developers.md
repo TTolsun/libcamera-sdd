@@ -450,3 +450,5 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 [SensorConfiguration의 센서 적용 동작](#developer-sensor-apply-configuration)
 
 [제어 적용 지연](frame-control-history-developers.md)
+
+[자동 노출 값 결정](auto-exposure-isp-features-developers.md)

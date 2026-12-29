@@ -381,3 +381,22 @@ In the Debug log of DelayedControls, check frame N started, Queuing, Setting and
 | Mode reconfiguration | Repeat the delay judgment in the new mode | The previous history may remain |
 
 [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
+
+## ISP Support Scope and Exposure and Gain Transition Tests
+
+In the feature table, RK3399·RK3288 has Auto Gain Control Stats and AWB marked Supported, but AF marked Needs Development. Raspberry Pi 4 has AF marked Supported as well. These are platform-level marks and do not guarantee the behavior of a particular camera or product.
+
+A product that uses the RkISP1 AGC path tests the target camera on the basis of the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file actually read. Before testing, save from the Camera controls the options of both modes and the ranges of ExposureTime, AnalogueGain, and FrameDurationLimits.
+
+Unless stated otherwise, run the tests below in a non-RAW configuration with Agc active. Keep the scene, lighting, and FrameDurationLimits fixed, and choose manual values within the advertised ranges and the frame duration. Record metadata for each Request.
+
+| Test | Input | Observable acceptance boundary |
+| --- | --- | --- |
+| One side manual | With both modes Auto, change only ExposureTimeMode to Manual, supply ExposureTime, then change the lighting. Repeat with only gain manual. | The manual item must be Manual with a fixed value. Allow line conversion error for exposure time. The other item must stay Auto, and its value is not required to change. |
+| Switch without values | With both modes Auto, change only the two modes to Manual and supply neither exposure nor gain. | Both modes must be Manual from the switching Request, and later Requests must keep the same values. A match with the metadata last received by the application is not required. |
+| Return to auto | Capture manually with explicit values until several Requests have processed statistics, then change both modes to Auto. | Both modes must be Auto. Record the original last manual and first reported auto values and their differences. Compare them using predetermined line conversion and applicable gain code tolerances. Only for excess deviations, check the recommended starting point against the implementation. The first reported sample alone cannot prove a violation. |
+| RAW manual | In a RAW session, check the advertised modes and supply ExposureTime and AnalogueGain. | Only Manual must be advertised. Metadata of Requests that are not cancelled must also show Manual and the supplied values, allowing line conversion error. |
+| Measured response | In a RAW session, fix the lighting and exposure time and change only the gain within an unsaturated range. | Measured brightness of later images must follow the direction of the gain change. Set the allowed delay and error before testing. Matching metadata alone does not pass sensor application. |
+| Absent metadata | A Request to be judged in the tests above has no AGC metadata. | Record the result as inconclusive and retest. Do not fill in values from an earlier Request or mark it as passed. |
+
+[Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html)

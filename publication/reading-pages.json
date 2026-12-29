@@ -23,5 +23,6 @@
   "v4l2-buffer-request-pool-developers.html",
   "ipa-loading-isolation-developers.html",
   "frame-control-history-developers.html",
-  "isp-completion-conditions-developers.html"
+  "isp-completion-conditions-developers.html",
+  "auto-exposure-isp-features-developers.html"
 ]

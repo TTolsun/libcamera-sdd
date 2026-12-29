@@ -16,6 +16,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Related · [TryFormat](#d1-term-tryformat) · [Format](#d1-term-형식)  
   Code · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
+- <a id="d1-term-af"></a>**AF**: AF, short for Auto Focus, is the function that automatically adjusts focus so that the subject appears sharp.
 - <a id="d1-term-agc"></a>**AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
 - <a id="d1-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d1-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
@@ -26,6 +27,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-argument"></a>**Argument**: A value passed to a function when it is called.
 - <a id="d1-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.  
   Related · [NDEBUG](#d1-term-ndebug) · [LOG](#d1-term-log)
+- <a id="d1-term-awb"></a>**AWB**: AWB, short for Auto White Balance, is the function that automatically adjusts the white balance to suit the color of the lighting.
 - <a id="d1-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - <a id="d1-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d1-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.

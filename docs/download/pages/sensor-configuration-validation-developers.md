@@ -451,3 +451,5 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 [SensorConfiguration의 센서 적용 동작](#d1-developer-sensor-apply-configuration)
 
 [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
+
+[자동 노출 값 결정](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)

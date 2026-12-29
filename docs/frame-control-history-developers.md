@@ -99,3 +99,5 @@ RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push�
 [센서 제어의 반영 지연 확인과 제품 시험](sensor-configuration-validation-vendors.md#vendor-control-delay) · [센서 모드](sensor-configuration-validation-developers.md) · [Request 제출과 완료](request-queue-completion-developers.md) · [IPA 선택과 격리](ipa-loading-isolation-developers.md)
 
 [ISP 완료 조건](isp-completion-conditions-developers.md)
+
+[자동 노출 값 결정](auto-exposure-isp-features-developers.md)

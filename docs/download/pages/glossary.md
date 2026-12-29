@@ -14,6 +14,7 @@
   관련 용어 · [TryFormat](#d1-term-tryformat) · [Format](#d1-term-형식)  
   코드 · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: 서로 다른 Interface나 구성 요소가 함께 동작하도록 연결하는 구성 요소입니다.
+- <a id="d1-term-af"></a>**AF**: AF는 Auto Focus의 약자로, 피사체가 선명하게 보이도록 초점을 자동으로 맞추는 기능입니다.
 - <a id="d1-term-agc"></a>**AGC**: 장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 Algorithm입니다.
 - <a id="d1-term-ai"></a>**AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - <a id="d1-term-algorithm"></a>**Algorithm**: 문제를 해결하거나 결과를 계산하는 절차입니다. libcamera의 영상 Algorithm은 예를 들어 촬영 상태에 맞는 화질 설정값을 계산합니다.
@@ -24,6 +25,7 @@
 - <a id="d1-term-argument"></a>**Argument**: Function을 호출할 때 전달하는 값입니다.
 - <a id="d1-term-assert"></a>**ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.  
   관련 용어 · [NDEBUG](#d1-term-ndebug) · [LOG](#d1-term-log)
+- <a id="d1-term-awb"></a>**AWB**: AWB는 Auto White Balance의 약자로, 조명의 색에 맞춰 화이트 밸런스를 자동으로 조정하는 기능입니다.
 - <a id="d1-term-bayer-pattern"></a>**Bayer Pattern**: RAW Sensor에서 빨강, 초록, 파랑 Pixel이 배열되는 순서입니다.
 - <a id="d1-term-bind"></a>**bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - <a id="d1-term-binning"></a>**Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.

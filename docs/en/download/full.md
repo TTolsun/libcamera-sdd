@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-25 pages
+26 pages
 
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
@@ -39,6 +39,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    13. [IPA Module Loading and the Isolation Boundary](#doc-23)
    14. [Sensor Control Delays and Frame History](#doc-24)
    15. [Joining ISP Statistics and Parameters with Request Completion](#doc-25)
+   16. [Auto Exposure Value Decisions and Transitions](#doc-26)
 
 <a id="doc-1"></a>
 
@@ -661,6 +662,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [IPA module selection and isolation](#doc-23) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
 - [Control delays](#doc-24) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
 - [ISP completion conditions](#doc-25) — Trace, callback by callback, the completion conditions that remain after the image is finished.
+- [Auto Exposure Value Decisions](#doc-26) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
 
 ## Source version and verification limits
 
@@ -688,6 +690,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
   Related · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)  
   Code · `V4L2Subdevice::setFormat`
 - <a id="d2-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
+- <a id="d2-term-af"></a>**AF**: AF, short for Auto Focus, is the function that automatically adjusts focus so that the subject appears sharp.
 - <a id="d2-term-agc"></a>**AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
 - <a id="d2-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d2-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
@@ -698,6 +701,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
 - <a id="d2-term-argument"></a>**Argument**: A value passed to a function when it is called.
 - <a id="d2-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.  
   Related · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)
+- <a id="d2-term-awb"></a>**AWB**: AWB, short for Auto White Balance, is the function that automatically adjusts the white balance to suit the color of the lighting.
 - <a id="d2-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - <a id="d2-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d2-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
@@ -2206,6 +2210,25 @@ In the Debug log of DelayedControls, check frame N started, Queuing, Setting and
 | Mode reconfiguration | Repeat the delay judgment in the new mode | The previous history may remain |
 
 [Control delays](#doc-24)
+
+## <a id="d5-vendor-exposure-tests"></a>ISP Support Scope and Exposure and Gain Transition Tests
+
+In the feature table, RK3399·RK3288 has Auto Gain Control Stats and AWB marked Supported, but AF marked Needs Development. Raspberry Pi 4 has AF marked Supported as well. These are platform-level marks and do not guarantee the behavior of a particular camera or product.
+
+A product that uses the RkISP1 AGC path tests the target camera on the basis of the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file actually read. Before testing, save from the Camera controls the options of both modes and the ranges of ExposureTime, AnalogueGain, and FrameDurationLimits.
+
+Unless stated otherwise, run the tests below in a non-RAW configuration with Agc active. Keep the scene, lighting, and FrameDurationLimits fixed, and choose manual values within the advertised ranges and the frame duration. Record metadata for each Request.
+
+| Test | Input | Observable acceptance boundary |
+| --- | --- | --- |
+| One side manual | With both modes Auto, change only ExposureTimeMode to Manual, supply ExposureTime, then change the lighting. Repeat with only gain manual. | The manual item must be Manual with a fixed value. Allow line conversion error for exposure time. The other item must stay Auto, and its value is not required to change. |
+| Switch without values | With both modes Auto, change only the two modes to Manual and supply neither exposure nor gain. | Both modes must be Manual from the switching Request, and later Requests must keep the same values. A match with the metadata last received by the application is not required. |
+| Return to auto | Capture manually with explicit values until several Requests have processed statistics, then change both modes to Auto. | Both modes must be Auto. Record the original last manual and first reported auto values and their differences. Compare them using predetermined line conversion and applicable gain code tolerances. Only for excess deviations, check the recommended starting point against the implementation. The first reported sample alone cannot prove a violation. |
+| RAW manual | In a RAW session, check the advertised modes and supply ExposureTime and AnalogueGain. | Only Manual must be advertised. Metadata of Requests that are not cancelled must also show Manual and the supplied values, allowing line conversion error. |
+| Measured response | In a RAW session, fix the lighting and exposure time and change only the gain within an unsaturated range. | Measured brightness of later images must follow the direction of the gain change. Set the allowed delay and error before testing. Matching metadata alone does not pass sensor application. |
+| Absent metadata | A Request to be judged in the tests above has no AGC metadata. | Record the result as inconclusive and retest. Do not fill in values from an earlier Request or mark it as passed. |
+
+[Auto Exposure Value Decisions](#doc-26)
 
 <a id="doc-6"></a>
 
@@ -6944,6 +6967,8 @@ Next, turn each of the situations below into a separate test case, and check the
 
 [Control delays](#doc-24)
 
+[Auto Exposure Value Decisions](#doc-26)
+
 <a id="doc-16"></a>
 
 For Developers
@@ -9198,6 +9223,8 @@ The isolated worker starts in new user and network namespaces, so also check tha
 
 [ISP completion conditions](#doc-25)
 
+[Auto Exposure Value Decisions](#doc-26)
+
 <a id="doc-24"></a>
 
 For Developers
@@ -9336,6 +9363,8 @@ DelayedControls of RPi is a separate implementation from the one RkISP1 uses. pu
 [Verifying sensor control delays in product tests](#d5-vendor-control-delay) · [Sensor modes](#doc-15) · [Request submission and completion](#doc-19) · [IPA module selection and isolation](#doc-23)
 
 [ISP completion conditions](#doc-25)
+
+[Auto Exposure Value Decisions](#doc-26)
 
 <a id="doc-25"></a>
 
@@ -9509,3 +9538,183 @@ If not even the image has arrived, also check the log for a queuing failure in p
 | metadataProcessed | statBufferReady, processStats, metadataReady | Where the break is among statistics arrival, IPA request and result return |
 
 [Result obligations of a vendor IPA and completion checks](#d4-vendor-ipa-results) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-20) · [IPA module selection and isolation](#doc-23) · [Control delays](#doc-24)
+
+[Auto Exposure Value Decisions](#doc-26)
+
+<a id="doc-26"></a>
+
+For Developers
+
+# Auto Exposure Value Decisions and Transitions
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+During auto capture, screen brightness can keep changing even though only the exposure time is fixed. This is because AGC still decides AnalogueGain when only ExposureTimeMode is changed to Manual. Finding where the brightness values come from requires separating the points in time that a single Request passes through.
+
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and Use Points of Exposure Values](#d26-fig-developers-request-value-path)
+
+## Value Path of One Request
+
+AGC takes as inputs the AE means and histogram, the sensor exposure and gain obtained from DelayedControls, and the controls of the Request. In non-RAW processing, queueRequestDevice calls `queueRequest` and then computeParams for one Request. The exposure and gain of the current frame are therefore decided in prepare before the statistics arrive.
+
+The auto values newly computed by processStats are stored in activeState. The setControls in the same call sends the values already decided in the corresponding frameContext, not the new ones. If several Requests were queued in advance, the new calculation is not reflected in the Requests prepared earlier.
+
+The case where valid statistics arrive in a non-RAW configuration with Agc active.
+
+### <a id="d26-fig-developers-request-value-path"></a>Creation and Use Points of Exposure Values
+
+> Creation and Use Points of Exposure Values  
+> Control state recording  
+> `queueRequest` applies the modes and manual values.  
+> 1  
+> Intake  
+> Current value finalization  
+> prepare fills the auto items with the auto values in  
+> activeState.  
+> 2  
+> Prepare  
+> Auto state update  
+> processStats computes the next values and sends the  
+> current values to metadata and sensor controls.  
+> 3  
+> Stats  
+> Updated value use  
+> A prepare that runs afterward reads the new auto  
+> values.  
+> 4  
+> Later  
+> The case where valid statistics arrive in a non-RAW configuration with  
+> Agc active.  
+> v1 · Intake · Control state recording · `queueRequest` applies the modes and manual values.  
+> v2 v1 → v2 · Prepare · Current value finalization · prepare fills the auto items with the auto values in activeState. · v1\>v2  
+> v3 v2 → v3 · Stats · Auto state update · processStats computes the next values and sends the current values to metadata and sensor controls. · v2\>v3  
+> v4 v3 → v4 · Later · Updated value use · A prepare that runs afterward reads the new auto values. · v3\>v4
+
+## Helper and Tuning Prerequisites
+
+`CameraSensorHelper` converts the sensor gain code into an actual multiplier and, on output, converts the multiplier back into a code. The RkISP1 IPA returns `-ENODEV` at initialization if it cannot create the helper. Although libipa has an AgcMSV branch for a missing helper, this initialization never reaches it. If the helper exists and only the exposure margin value is missing, a warning is logged and 4 lines are used.
+
+Initialization fails if the tuning file cannot be opened or parsed, if version is not 1, or if the algorithms entry is missing. If not a single metering mode can be read, matrix weights are used by default. The description in this chapter assumes a configuration with Agc active in tuning and does not cover the behavior of configurations where Agc is absent or disabled.
+
+## Mode Selection and Manual Value Acceptance
+
+`queueRequest` of AgcAlgorithm does not read AeEnable directly. Before that, `Camera::patchControlList` converts AeEnable into ExposureTimeMode and AnalogueGainMode. It fills in only modes that the camera advertises, and if the same Request has a directly specified mode, that mode is kept.
+
+ExposureTime and AnalogueGain are stored only when the corresponding item is Manual. If a mode transition and a value are put in the same Request, that value is used immediately. A value sent in the Auto state is ignored and is not kept for later either. The manual exposure time is converted into a line count and then limited to fit the frame duration range.
+
+## Decision Owners with One Side Manual
+
+The exposure and gain modes are independent of each other. When processing statistics, AGC sets the upper and lower limits of a manual item to the same value and decides only the auto items within the sensor or frame duration range.
+
+So even with the exposure time fixed, the gain can move as the scene changes. If the application must decide both values that determine brightness, set both modes to Manual together.
+
+| Mode combination | Exposure time | Analogue gain |
+| --- | --- | --- |
+| Both Auto | AGC | AGC |
+| Only exposure Manual | Application manual state | AGC |
+| Only gain Manual | AGC | Application manual state |
+| Both Manual | Application manual state | Application manual state |
+
+## Initial Values and Transitions without Values
+
+The initial values of the manual state are the sensor default for exposure and the sensor minimum multiplier for gain. Do not assume they equal the advertised AnalogueGain default. A configuration that does not allow auto starts in manual from these initial values.
+
+When switching from Auto to Manual without giving a value, a transition flag is recorded, and prepare copies the auto values at that point into the manual values. If the switch happens in the first Request and no statistics have been processed yet, the copied values are also the initial values. There is no guarantee that they match the metadata the application last received.
+
+A non-RAW Request that changes only the mode from the auto state without supplying manual values.
+
+### Value Copy in a Manual Transition without Values
+
+> Value Copy in a Manual Transition without Values  
+> Transition flag recording  
+> `queueRequest` records in frameContext that this is a  
+> transition without values.  
+> 1  
+> Intake  
+> Auto value copy  
+> prepare writes the current auto values to the manual  
+> state and the current frame.  
+> 2  
+> Prepare  
+> Manual value retention  
+> Following Requests use the copied values until new  
+> values are given.  
+> 3  
+> Next  
+> A non-RAW Request that changes only the mode from the auto state  
+> without supplying manual values.  
+> v1 · Intake · Transition flag recording · `queueRequest` records in frameContext that this is a transition without values.  
+> v2 v1 → v2 · Prepare · Auto value copy · prepare writes the current auto values to the manual state and the current frame. · v1\>v2  
+> v3 v2 → v3 · Next · Manual value retention · Following Requests use the copied values until new values are given. · v2\>v3
+
+## Starting Values on Return to Auto
+
+No code copies the manual values into the auto state when returning from Manual to Auto. prepare reads the auto values in activeState. These values are updated while statistics are processed under the manual limits.
+
+If the statistics of the manual interval have not been processed yet, the control contract of starting from the last manual value may not hold. Because the IPA stop clears only frameContext, the modes and values in activeState remain after a restart without reconfigure. A first Request does not always mean initial values.
+
+The case where a non-RAW session that was capturing in manual specifies Auto.
+
+### State Dependency on Return to Auto
+
+> State Dependency on Return to Auto  
+> Statistics processing  
+> The manual limits are reflected in the auto state only  
+> if statistics have been processed.  
+> 1  
+> Manual  
+> Auto mode recording  
+> `queueRequest` does not move the manual values into the  
+> auto state.  
+> 2  
+> Intake  
+> Stored value use  
+> prepare uses the auto values as updated up to that  
+> point.  
+> 3  
+> Prepare  
+> The case where a non-RAW session that was capturing in manual specifies  
+> Auto.  
+> v1 · Manual · Statistics processing · The manual limits are reflected in the auto state only if statistics have been processed.  
+> v2 v1 → v2 · Intake · Auto mode recording · `queueRequest` does not move the manual values into the auto state. · v1\>v2  
+> v3 v2 → v3 · Prepare · Stored value use · prepare uses the auto values as updated up to that point. · v2\>v3
+
+## Gaps between Control Contract and Implementation
+
+The control definitions describe the meaning an application can expect, while the AGC code determines the actual behavior of RkISP1. Points where the two descriptions diverge must be checked separately in product testing.
+
+AgcAlgorithm places the manual gain in frameContext without range limiting it or aligning it to sensor code units. Because the sensor receives the code converted by the helper, the requested multiplier and the sensor multiplier can differ.
+
+| Item | Control contract | Current implementation |
+| --- | --- | --- |
+| Metadata exposure values | Values applied to the sensor | Values decided in frameContext |
+| Return to auto | Start from the last manual value | Use of the stored auto state |
+| AeState | AGC state report | Not set in libipa metadata |
+
+## Statistics Gaps and Missing Calls
+
+If processStats is called but the AE or histogram statistics are missing, no new auto values are computed and the previous auto state is kept. Frame duration handling, metadata writing, and sensor control delivery continue.
+
+A cancelled statistics buffer is a different case. statBufferReady only marks metadataProcessed and does not call processStats. The Request can satisfy its completion conditions, but do not assume that AGC metadata is present.
+
+| Situation | Auto state | AGC metadata and sensor delivery |
+| --- | --- | --- |
+| `Valid` statistics | Newly computed | Performed |
+| Missing statistics items | Previous values kept | Performed |
+| Statistics buffer cancellation | No update | Call missing |
+
+## Interpretation Limits of Exposure Metadata
+
+ExposureTime and AnalogueGain in metadata are written from the AGC values in frameContext. The values read from DelayedControls and placed in the sensor field of frameContext are inputs to the AGC calculation and are not the source of these two metadata items. Sensor application therefore cannot be confirmed from metadata alone.
+
+In configurations that support compression, quantizationGain is also applied to the ISP, so AnalogueGain must not be read as the gain of the whole image. In addition, the frame number passed to setControls cannot yet be taken to fully account for the sensor delay, so do not determine from this number alone which frame the values apply to.
+
+## Manual Restrictions in RAW Sessions
+
+A RAW session does not allow auto control and advertises only Manual for both modes. `queueRequest` puts the manual state into frameContext, and queueRequestDevice does not call computeParams.
+
+When a video buffer that is not cancelled arrives, processStats is called without statistics to handle frame duration, metadata, and sensor controls. If the video buffer is cancelled, this call does not happen either. Do not carry over auto behavior test results from non-RAW sessions to RAW sessions.
+
+[ISP Support Scope and Exposure and Gain Transition Tests](#d5-vendor-exposure-tests) · [Sensor modes](#doc-15) · [IPA module selection and isolation](#doc-23) · [Control delays](#doc-24) · [ISP completion conditions](#doc-25)

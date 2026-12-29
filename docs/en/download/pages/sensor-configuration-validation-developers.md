@@ -540,3 +540,5 @@ Next, turn each of the situations below into a separate test case, and check the
 [SensorConfiguration application to the sensor](#d1-developer-sensor-apply-configuration)
 
 [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
+
+[Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html)
