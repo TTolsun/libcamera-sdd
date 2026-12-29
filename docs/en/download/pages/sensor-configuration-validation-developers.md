@@ -187,7 +187,7 @@ When comparing codes, the effect of flip must be taken into account. On some Sen
 
 ## RkISP1 output path and sensor format selection
 
-The ISP in RkISP1 has output paths called the main path and the self path. The two paths may accept different Formats and sizes.
+RkISP1’s Main Path and Self Path may support different output formats and sizes. Distinguish the output constraints of each path from the sensor format that feeds them. · [How the two output paths are assigned](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
 
 ### Stream combination validation and path assignment
 
@@ -350,7 +350,7 @@ Next, look at `Format` and `Score` in the validation log to check which candidat
 
 ## Differences between tryFormat trials and setFormat application
 
-`tryFormat` tries a format, while `setFormat` changes the device state. Therefore, even if validation returns `Valid`, `configure` can still return an error.
+`tryFormat()` tests a format and `setFormat()` applies it to the device. Even after a `Valid` result, `configure()` can fail. Check the format returned at application time.
 
 | Target | Test | Application |
 | --- | --- | --- |

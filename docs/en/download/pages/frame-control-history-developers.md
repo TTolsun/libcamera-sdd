@@ -70,7 +70,7 @@ A calculation from the code assuming imx219 delay values and consecutive sequenc
 
 ## Reading past values by device sequence
 
-get returns the values at the index obtained by subtracting maxDelay\_ from sequence, and uses index 0 if the result is negative. In the example above, get(2) is the initial 1000 and 100, get(3) is 2000 and 200 of A, and get(4) is 3000 and 300 of B.
+`get()` looks up stored values without reading the sensor again. The index is the device `sequence` minus `maxDelay_`, with negative results clamped to zero. Here `get(2)` returns the initial 1000 and 100, `get(3)` returns A’s 2000 and 200, and `get(4)` returns B’s 3000 and 300.
 
 On the non-RAW path, statBufferReady passes to processStats the values obtained by get with the sequence of the statistics buffer, together with the control number held in the frame member of info. On the RAW path, `imageBufferReady` uses the sequence of the image buffer and puts 0 in bufferId. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed.
 

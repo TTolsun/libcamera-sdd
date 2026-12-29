@@ -57,7 +57,7 @@ If the handler could not create a camera, it must return `false`. The loop then 
 
 ## Vendor IPA implementation and deployment
 
-An IPA is a module that uses camera statistics to calculate settings such as exposure and color. Use the provided IPA if its name and version match the target handler and it supports the product's hardware, sensor, and image quality requirements; if only the sensor changes, first check whether a sensor helper and tuning file are enough. If no IPA matches the handler, or the existing one lacks a required calculation, the vendor needs to implement one against that handler's IPA interface or modify the existing implementation.
+An IPA calculates settings such as exposure and colour from image statistics. Reuse an existing module if its name and version match the handler and it meets the hardware, sensor and image quality requirements. For a sensor change, check the sensor helper and tuning file first. Implement or adapt the handler’s IPA interface if no compatible module exists or a required calculation is missing. · [Checking gain conversion and tuning files](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-helper-tuning)
 
 ### Identification and entry point a vendor IPA module provides
 
@@ -122,7 +122,7 @@ Applies to modules built as part of a Meson build in which ipa_sign_module is `t
 
 ### Selection results and failure signs to check on the target device
 
-On the target device, check the selected module and execution mode, then confirm IPA initialization and camera ID registration separately.
+Record the selected module and execution mode on the target device, then verify IPA initialization and registration of the expected camera ID separately.
 
 | Situation to judge | Acceptance evidence and next check |
 | --- | --- |
@@ -270,9 +270,9 @@ In a secure execution environment, environment variables may not be read. A secu
 
 ## Pass criteria with exit code 0 and camera IDs
 
-When setting the pass criteria for the adoption check, do not judge it as normal based only on Exit code 0. Usually, 0 means that the program finished without an error. However, runs that tried different handlers and found no camera at all can each finish with 0 as well.
+Two runs can try different handlers and both exit with code 0, even if one finds no cameras.
 
-We recommend including **camera ID list** in the acceptance criteria, along with the exit code.
+For board acceptance, record the exit code and **camera ID list** together and check for the expected ID. · [How startup can yield an empty list](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#empty-snapshot-path)
 
 ### Test commands for preference list values
 

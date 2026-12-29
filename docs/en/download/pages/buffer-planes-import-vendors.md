@@ -94,7 +94,7 @@ First settle the following three things with the supplier.
 
 ## Plane layouts acceptable to the device
 
-This section explains how to determine whether the device can accept the plane layout of a Buffer.
+For an external buffer, compare the supplier’s plane layout with the plane count required by the device format.
 
 ### Contiguity by first offset, lengths and shared memory
 
@@ -109,7 +109,7 @@ The table below is a simplified example of 640×480 video with a brightness comp
 | Layout with gaps | 0 | 10 | 0 | 307200 | 307200 |
 | Layout with gaps | 1 | 10 | 311296 | 153600 | 464896 |
 
-For a buffer to be considered contiguous, the first offset must be 0, and each subsequent offset must equal the sum of the preceding lengths. All fd values must be the same or have the same inode identifying the same memory object.
+A contiguous layout starts at offset 0. Each subsequent offset equals the sum of the preceding lengths. The file descriptors must be identical or refer to the same memory object with the same inode.
 
 A layout with adjacent planes meets these conditions, but a layout with a 4096-byte gap is non-contiguous. The result is stored in the buffer, and creation does not fail solely because the buffer is non-contiguous.
 
@@ -140,7 +140,7 @@ The next result depends on the number of V4L2 planes in the device format.
 - If the device Format has one plane, a two-plane Buffer with a gap is rejected by the queue check with `-EINVAL` (an error that reports an invalid value or request).
 - If the device Format has two planes, the counts are equal, so the contiguity check is not performed. However, the queuing code passes only `fd` to the device and does not pass `offset`.
 
-Therefore, passing the check alone must not be taken to mean that the driver (the software that operates the device) interprets the position of the second plane correctly.
+Even when the check passes, verify that the driver locates the second plane correctly. · [How the code checks plane contiguity](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-offset-contiguity)
 
 ### Vendor confirmation of plane values and offset support
 

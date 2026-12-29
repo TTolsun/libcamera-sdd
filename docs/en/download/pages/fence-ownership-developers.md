@@ -33,7 +33,7 @@ The order of normal operation is as follows.
 
 ## Buffer registration checks and conditional move
 
-`addBuffer()` of a `Request` object is a function that takes a stream, a Buffer, and an optional fence, and registers the Buffer in the request. It returns `0` on success, and returns a negative error value when it rejects the call.
+`Request::addBuffer()` associates a buffer with a stream and accepts an optional Fence. Zero means registration succeeded and a negative value means rejection. Check Fence validity as well to establish whether ownership moved.
 
 ### Order of checks and registration
 
@@ -43,7 +43,7 @@ The order of normal operation is as follows.
 4. It sets the request on the Buffer and inserts the Buffer into `pending_`, the collection of buffers that have not completed.
 5. If the fence is not null and has a valid fd, the fence is moved with the Buffer's `setFence()` function. After that, `0` is returned.
 
-The reason for checking for a remaining fence is to avoid waiting on a stale fence, as the code comment states. In the case of rejection, `bufferMap_`, `pending_`, and the fence are not changed.
+The leftover Fence check prevents another wait on an old Fence. Rejection leaves `bufferMap_`, `pending_` and the Fence unchanged. · [Separate checks at the device queue](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-queue-index)
 
 ```
 if stream is null, reject with EINVAL

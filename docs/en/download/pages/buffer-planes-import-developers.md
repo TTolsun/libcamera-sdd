@@ -143,14 +143,14 @@ A plane is one memory region that holds part of the data of one image. Each plan
 - `offset` is the position of the plane in bytes from the start of that memory.
 - `length` is the length of the plane in bytes.
 
-The constructor that runs when a `FrameBuffer` is created examines the planes one by one and determines whether the memory is contiguous. Both of the following conditions are required for it to be determined contiguous.
+The `FrameBuffer` constructor checks each plane in turn. Both conditions below must hold for a contiguous layout.
 
 1. Each `offset` must start at 0 and equal the cumulative sum of the preceding `length` values.
 2. Every `fd` must be equal to the `fd` of the first plane or point to the same inode.
 
 An inode is a number that identifies a file object. Even a `fd` with a different number can point to the same dmabuf, so the comparison uses the inode.
 
-The result of the determination is stored in `isContiguous_`. Therefore, if `offset` is not 0, it is non-contiguous even if there is only one plane.
+The result is stored in `isContiguous_`. Even a single plane is noncontiguous if its first offset is nonzero. The flag describes memory layout. Check device queue registration separately.
 
 The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is `true`. `length` has no default initial value, so you must fill it in.
 

@@ -6,9 +6,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 Consider requesting preview and RAW together and getting `nullptr` back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
 
-libcamera creates a candidate configuration from roles that describe how the camera will be used. The application checks whether `validate()` adjusted the candidate, then applies it with `configure()`.
+libcamera builds a candidate stream configuration from the roles requested by the app.
 
-In your application, record the original request. Compare the number of streams, format, and size before and after `validate()` on the `CameraConfiguration`. Then check that `Camera::configure()` returns 0.
+Save the original request. Compare stream count, format and size in the `CameraConfiguration` before and after `validate()`. Check that both required outputs remain, then verify that `Camera::configure()` returns 0.
 
 The current RkISP1 and imx8-isi configurations cannot receive processed video and RAW at the same time.
 
@@ -96,7 +96,7 @@ On the board, first test the role combination. Run the direct-addition test only
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If the role combination request returns `nullptr`, check the candidate for each role.
 
-The candidate received from a role request is a value that has already been adjusted once. So even if `validate()`, called again, is `Valid`, that does not mean there was no adjustment. For this reason, you must compare it directly with the original request.
+The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request.
 
 Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
@@ -105,7 +105,7 @@ Regardless of the role combination request result, generate a candidate for each
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-Even if you have not changed the candidate, you must call `validate()` and check the result. If the camera state check passes, `configure()` validates it again and rejects any result other than `Valid` with `-EINVAL`, indicating an invalid request.
+Run `validate()` even on an unchanged candidate. After the camera state check, `configure()` revalidates it and rejects any result other than `Valid` with `-EINVAL`. · [Revalidation of manually added entries](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation)
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
