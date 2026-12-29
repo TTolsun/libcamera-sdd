@@ -243,9 +243,9 @@ The exceptions and cautions are as follows.
 
 ## Temporary registration acquire and open-time ownership
 
-`acquire` is the function that obtains the right to use a camera, and `release` is the function that returns that right. The adapter also obtains the right to use a camera when it registers it, but this is not an open.
+`acquire()` obtains access and `release()` returns it. Registration and opening acquire access separately, with different lifetimes.
 
-The temporary acquisition during registration happens in the capability information initialization step that follows from `initialize`. This step creates the stream (video output) configurations and the static metadata, and then returns the right to use the camera. Static metadata is information that is queried before the camera is opened. Creating this information requires brief access to the device, so a temporary acquisition is performed.
+During `initialize()`, the adapter briefly acquires the device to build stream configurations and the static metadata available before opening. It releases access once that information is ready.
 
 The actual open is done in `CameraDevice::open`. After obtaining the right to use the camera, this function fills in the device structure and keeps that right until `close`. The device structure is the object passed to the framework, and the `priv` pointer inside it points to the corresponding `CameraDevice`.
 
@@ -258,7 +258,7 @@ Close: stop video processing, then return the usage right
 
 ### Registration and open paths by acquire result
 
-The acquisition made during registration is released, and the camera is acquired again on open.
+Another process can acquire the camera between registration and opening, so an open can fail even after `PRESENT`.
 
 > Registration and open paths by acquire result  
 > `CameraDevice` · Temporary acquire  

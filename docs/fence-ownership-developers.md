@@ -30,7 +30,7 @@ libcamera에서 `FrameBuffer`는 영상 버퍼를 나타내고, Request는 스�
 
 ## 버퍼 등록 검사와 조건부 이동 {#dev-add-buffer}
 
-`Request` 객체의 `addBuffer()`는 스트림과 버퍼, 선택적으로 Fence를 받아 버퍼를 Request에 등록합니다. 성공하면 `0`을 반환하고, 거절하면 음수 오류 값을 반환합니다.
+`Request::addBuffer()`는 스트림에 버퍼를 연결할 때 Fence도 함께 받을 수 있습니다. 반환값 0은 등록 성공을, 음수는 거절을 뜻합니다. Fence가 실제로 이동했는지는 유효성까지 확인해야 합니다.
 
 ### 검사와 등록의 순서 {#dev-add-buffer-order}
 
@@ -40,7 +40,7 @@ libcamera에서 `FrameBuffer`는 영상 버퍼를 나타내고, Request는 스�
 4. 버퍼에 Request를 설정하고, 완료되지 않은 버퍼의 모음인 `pending_`에 넣습니다.
 5. Fence가 null이 아니고 유효한 fd를 가지면 버퍼의 `setFence()` 함수로 Fence를 옮깁니다. 그 뒤 `0`을 반환합니다.
 
-남은 Fence를 검사하는 이유는 코드 주석에 적혀 있듯이 오래된 Fence를 기다리지 않기 위해서입니다. 거절한 경우에는 `bufferMap_`, `pending_`, Fence가 바뀌지 않습니다.
+이전 작업의 Fence를 다시 기다리지 않도록 남은 Fence를 검사합니다. 등록을 거절하면 `bufferMap_`과 `pending_`, Fence는 그대로입니다. · [장치 큐의 별도 검사](buffer-planes-import-developers.md#dev-queue-index)
 
 ```text
 Stream이 null이면 EINVAL로 거절

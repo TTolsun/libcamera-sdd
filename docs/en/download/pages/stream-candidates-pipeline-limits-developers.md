@@ -163,9 +163,7 @@ If revalidation passes, the handler configures the hardware. After the handler s
 
 ### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
-`Adjusted` is subject to review in the application's validate, but is rejected in configure.
-
-Camera validates again in `configure()` and accepts only `Valid`. It returns an error if revalidation returns `Adjusted` or `Invalid`.
+When `validate()` returns `Adjusted`, the app can inspect the changes. Revalidation inside `configure()` accepts only `Valid` and rejects both `Adjusted` and `Invalid`.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
