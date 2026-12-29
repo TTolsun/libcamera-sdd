@@ -7,7 +7,7 @@ English translation · human review pending. Review states below refer to the Ko
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
 <details open>
-<summary>Terms in this document: libcamera, Raw, Sensor, match, and 19 more</summary>
+<summary>Terms in this document: libcamera, Raw, Sensor, match, and 21 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
@@ -32,6 +32,8 @@ A Sensor that produced images in another program may stop at initialization in l
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
+- **VBLANK**: The vertical blanking added after the visible lines in one frame.
+- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 
 Other terms can be found in the [Glossary](https://ttolsun.github.io/libcamera-sdd/en/glossary.html).
 
@@ -394,3 +396,21 @@ So even if a name is in the list, you cannot know the following three things.
 Even if you find the name in the list, check each of the five inspection items above.
 
 The guidance says that Sensors not on the list can also be added if the Linux Kernel supports them. The amount of work required in that case must be checked separately.
+
+## Verifying sensor control delays in product tests
+
+Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
+
+Set the allowed delay for your product, and measure separately from the time the control is requested and from the time a sensor write is attempted. Hold the lighting and other automatic controls fixed, change exposure and gain one at a time, and then decide pass or fail by comparing the brightness change for each sequence of the image buffers with the request time and with the write time in the Setting log. The RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect. The values of request N become due for a sensor write only after processStats for N sends them, so do not fail the test merely because image and metadata disagree while values are changing. Use metadata only as reference information about requested and calculated values. On RPi only, you can separately check `rpi::ControlListSequence` for the request number treated as applied, but this value is not the result of reading the sensor again.
+
+In the Debug log of DelayedControls, check frame N started, Queuing, Setting and Reading in that order. Setting records an attempt to write to the sensor. It does not mean that the write succeeded, and it is not a value measured on the device. Read the device sequence at the time of the write from the nearest frame N started before Setting. The at index in the log is not the device sequence.
+
+| Test condition | Pass criterion | Observation limit |
+| --- | --- | --- |
+| Change either exposure or gain | Check that the sequence where brightness changes is within the allowed delay | RkISP1 exposure and gain metadata cannot identify the frame on which a value took effect |
+| Consecutive requests | Check that no requested change is lost or further delayed | The control number frame\_ and the device sequence can differ |
+| Dropped frames | Compare the brightness change per image sequence after the drop with the request time and the Setting log, and check that it is within the allowed delay | Waiting values may not be written |
+| Restart after stop | From the first frame, compare brightness per image sequence with the request time and the Setting log | RkISP1 does not initialize the history again on restart |
+| Mode reconfiguration | Repeat the delay judgment in the new mode | The previous history may remain |
+
+[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)

@@ -82,3 +82,5 @@ flowchart TB
 | IPA initialization failure | IPA 초기화에 실패했습니다. | 격리 실행이라면 `Call timeout!`과 `Failed to call init` 로그, 워커의 표준 오류를 먼저 보고 워커 실행과 `ipaCreate` 로드를 점검합니다. 이어서 하드웨어 리비전, 센서 지원, 튜닝 파일을 확인합니다. |
 
 [객체 수명과 지연 삭제](pipeline-factory-handler-lifetime-developers.md#object-lifetime) · [가져오기 실패와 memoryType_](buffer-planes-import-developers.md#dev-import-failure) · [공급사 IPA의 구현과 탑재](pipeline-factory-handler-lifetime-vendors.md#vendor-ipa)
+
+[제어 적용 지연](frame-control-history-developers.md)

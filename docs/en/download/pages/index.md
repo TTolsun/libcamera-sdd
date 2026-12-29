@@ -656,6 +656,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) — Distinguish passing internal checks from Object validity after applying a configuration fails.
 - [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
 - [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
+- [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
 
 ## Source version and verification limits
 

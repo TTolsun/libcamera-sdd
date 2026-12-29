@@ -16,6 +16,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Related · [TryFormat](#d1-term-tryformat) · [Format](#d1-term-형식)  
   Code · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
+- <a id="d1-term-agc"></a>**AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
 - <a id="d1-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d1-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
 - <a id="d1-term-analog-crop"></a>**Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.

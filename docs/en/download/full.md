@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-23 pages
+24 pages
 
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
@@ -37,6 +37,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    11. [Request Validity after Reconfiguration Failure](#doc-21)
    12. [Per-File Buffer Control and the Shared Request Pool in the Compatibility Layer](#doc-22)
    13. [IPA Module Loading and the Isolation Boundary](#doc-23)
+   14. [Sensor Control Delays and Frame History](#doc-24)
 
 <a id="doc-1"></a>
 
@@ -700,6 +701,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Reconfiguration failure](#doc-21) — Distinguish passing internal checks from Object validity after applying a configuration fails.
 - [Per-file control and shared pool](#doc-22) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
 - [IPA module selection and isolation](#doc-23) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
+- [Control delays](#doc-24) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
 
 ## Source version and verification limits
 
@@ -727,6 +729,7 @@ Shortcuts: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [
   Related · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)  
   Code · `V4L2Subdevice::setFormat`
 - <a id="d2-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
+- <a id="d2-term-agc"></a>**AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
 - <a id="d2-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d2-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
 - <a id="d2-term-analog-crop"></a>**Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
@@ -1924,7 +1927,7 @@ English translation · human review pending. Review states below refer to the Ko
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
 <details open>
-<summary>Terms in this document: libcamera, Raw, Sensor, match, and 19 more</summary>
+<summary>Terms in this document: libcamera, Raw, Sensor, match, and 21 more</summary>
 
 - **libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
 - **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
@@ -1949,6 +1952,8 @@ A Sensor that produced images in another program may stop at initialization in l
 - **Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
 - **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
 - **Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
+- **VBLANK**: The vertical blanking added after the visible lines in one frame.
+- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
 
 Other terms can be found in the [Glossary](#doc-2).
 
@@ -2311,6 +2316,24 @@ So even if a name is in the list, you cannot know the following three things.
 Even if you find the name in the list, check each of the five inspection items above.
 
 The guidance says that Sensors not on the list can also be added if the Linux Kernel supports them. The amount of work required in that case must be checked separately.
+
+## <a id="d5-vendor-control-delay"></a>Verifying sensor control delays in product tests
+
+Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
+
+Set the allowed delay for your product, and measure separately from the time the control is requested and from the time a sensor write is attempted. Hold the lighting and other automatic controls fixed, change exposure and gain one at a time, and then decide pass or fail by comparing the brightness change for each sequence of the image buffers with the request time and with the write time in the Setting log. The RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect. The values of request N become due for a sensor write only after processStats for N sends them, so do not fail the test merely because image and metadata disagree while values are changing. Use metadata only as reference information about requested and calculated values. On RPi only, you can separately check `rpi::ControlListSequence` for the request number treated as applied, but this value is not the result of reading the sensor again.
+
+In the Debug log of DelayedControls, check frame N started, Queuing, Setting and Reading in that order. Setting records an attempt to write to the sensor. It does not mean that the write succeeded, and it is not a value measured on the device. Read the device sequence at the time of the write from the nearest frame N started before Setting. The at index in the log is not the device sequence.
+
+| Test condition | Pass criterion | Observation limit |
+| --- | --- | --- |
+| Change either exposure or gain | Check that the sequence where brightness changes is within the allowed delay | RkISP1 exposure and gain metadata cannot identify the frame on which a value took effect |
+| Consecutive requests | Check that no requested change is lost or further delayed | The control number frame\_ and the device sequence can differ |
+| Dropped frames | Compare the brightness change per image sequence after the drop with the request time and the Setting log, and check that it is within the allowed delay | Waiting values may not be written |
+| Restart after stop | From the first frame, compare brightness per image sequence with the request time and the Setting log | RkISP1 does not initialize the history again on restart |
+| Mode reconfiguration | Repeat the delay judgment in the new mode | The previous history may remain |
+
+[Control delays](#doc-24)
 
 <a id="doc-6"></a>
 
@@ -7361,6 +7384,8 @@ Next, turn each of the situations below into a separate test case, and check the
 
 [Start with the relevant section](#d15-developer-sensor-apply-configuration)
 
+[Control delays](#doc-24)
+
 <a id="doc-16"></a>
 
 For Developers
@@ -9060,6 +9085,8 @@ If only displayed logs were compared without observing the emission point, or re
 
 [Buffer handling](#doc-17) · [Fence ownership and reclamation](#doc-18)
 
+[Control delays](#doc-24)
+
 <a id="doc-20"></a>
 
 For Developers
@@ -9805,3 +9832,161 @@ The isolated worker starts in new user and network namespaces, so also check tha
 | IPA initialization failure | IPA initialization failed. | For isolated execution, first look at the `Call timeout!` and `Failed to call init` logs and the worker's standard error, and check that the worker runs and loads `ipaCreate`. Then check the hardware revision, sensor support and tuning file. |
 
 [Object lifetime and deferred deletion](#d12-object-lifetime) · [Import failures and memoryType\_](#d17-dev-import-failure) · [Vendor IPA implementation and deployment](#d4-vendor-ipa)
+
+[Control delays](#doc-24)
+
+<a id="doc-24"></a>
+
+For Developers
+
+# Sensor Control Delays and Frame History
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.
+
+<details open>
+<summary>Terms in this document: Sensor, RkISP1, IPA, Request, and 7 more</summary>
+
+- **Sensor**: A component that receives light, converts it into pixel values, and sends out image data.
+- **RkISP1**: The name of the ISP included in some Rockchip chips and others, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
+- **IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- **Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from `Camera::queueRequest` does not mean processing has finished, so check the completion result separately.
+- **Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.
+- **RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
+- **VBLANK**: The vertical blanking added after the visible lines in one frame.
+- **HBLANK**: The horizontal blanking added after the visible pixels in one line.
+- **V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.
+- **`CameraSensorHelper`**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
+- **AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
+
+Other terms can be found in the [Glossary](#doc-2).
+
+</details>
+
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d24-fig-developers-frame-start-write)
+
+## Pipeline control number, device sequence and history index
+
+All three numbers start near 0 and look alike, but they count different things. The RkISP1 pipeline increments the control number frame\_ when it accepts a request, and uses it to tie IPA calls to the frame processing information. It is a separate value from `Request::sequence`, which records the order in which requests are queued to the camera. The device sequence, sequence, arrives with frame-start events and buffers. The history index is the position of a value inside DelayedControls.
+
+frame\_ is not a pure running count of requests. On the non-RAW path, if the sequence of the statistics is greater than or equal to frame\_, frame\_ jumps to one more than sequence. The RAW path has no such correction. The history index also covers the initial-value slot and empty entries, so do not read it as a control number or a device sequence.
+
+The first code to open is `PipelineHandlerRkISP1::createCamera`. It registers gain, exposure and VBLANK with the delay values of the sensor model and connects frameStart of isp\_ to `DelayedControls::applyControls`. HBLANK is not registered, and a control that the device does not expose is left out after an Error log.
+
+| Number | Question it answers |
+| --- | --- |
+| frame\_ | Which request is this processing for |
+| sequence | Which frame of the device is this |
+| History index | Which slot of the history holds the value |
+
+## The order in which IPA values enter the history
+
+The IPA emits the setSensorControls signal inside `IPARkISP1::processStats`, which processes the statistics. `RkISP1CameraData::setSensorControls` receives it, does not use the frame argument, and passes only the list to `DelayedControls::push`. The values therefore carry no mark of which request they belong to.
+
+push copies the previous entry, marks each newly received value as updated, meaning it still has to be written, and then increments queueCount\_. If there is an unknown or unregistered control, it returns `false` and does not increment queueCount\_, but the caller does not check this result.
+
+reset creates the starting state. It places the values read from the device at index 0 and sets queueCount\_ to 1 and writeCount\_ to 0. These initial values are not written to the sensor again.
+
+## Frame-start events and sensor write timing
+
+applyControls writes controls with longer delays first and those with shorter delays afterwards. For each control it picks the index obtained by subtracting from writeCount\_ the difference between maxDelay\_ and the delay of that control, and uses 0 if the result is negative. It writes the entry only if it is marked updated.
+
+Take the imx219 exposure delay of 2 and gain delay of 1 as an example. The values are assumed V4L2 codes, and VBLANK is not changed. The initial exposure and gain are 1000 and 100. After the start of sequence 0, push A, which is 2000 and 200. After the start of sequence 1, push B, which is 3000 and 300.
+
+Exposure 2000 is written at sequence 1 and is calculated to take effect 2 frames later, at sequence 3. Gain 200, sent with it, is written at sequence 2 to line up at sequence 3, 1 frame later. This calculation holds only if the delay values in the table match the real sensor.
+
+After writing, writeCount\_ is set to one more than sequence, and if queueCount\_ falls short it is filled with empty pushes. VBLANK can affect the exposure range, so it is written separately before the other values. Conversely, if pushes accumulate faster than frames arrive, values take effect even later.
+
+A calculation from the code assuming imx219 delay values and consecutive sequences, not an observation on a device.
+
+### <a id="d24-fig-developers-frame-start-write"></a>Write and effect order of exposure 2000 and gain 200
+
+> Write and effect order of exposure 2000 and gain 200  
+> A queued  
+> After start processing, 2000 and 200 wait at index 1.  
+> 1  
+> Seq 0  
+> Exposure write  
+> 2000 is written while gain 200 still waits.  
+> 2  
+> Seq 1  
+> Gain write  
+> 200 is written, along with exposure 3000 of B.  
+> 3  
+> Seq 2  
+> A due to apply  
+> Exposure 2000 and gain 200 line up on the same frame.  
+> 4  
+> Seq 3  
+> A calculation from the code assuming imx219 delay values and consecutive  
+> sequences, not an observation on a device.  
+> v1 · Seq 0 · A queued · After start processing, 2000 and 200 wait at index 1.  
+> v2 v1 → v2 · Seq 1 · Exposure write · 2000 is written while gain 200 still waits. · v1\>v2  
+> v3 v2 → v3 · Seq 2 · Gain write · 200 is written, along with exposure 3000 of B. · v2\>v3  
+> v4 v3 → v4 · Seq 3 · A due to apply · Exposure 2000 and gain 200 line up on the same frame. · v3\>v4
+
+## Reading past values by device sequence
+
+get returns the values at the index obtained by subtracting maxDelay\_ from sequence, and uses index 0 if the result is negative. In the example above, get(2) is the initial 1000 and 100, get(3) is 2000 and 200 of A, and get(4) is 3000 and 300 of B.
+
+On the non-RAW path, statBufferReady passes to processStats the values obtained by get with the sequence of the statistics buffer, together with the control number held in the frame member of info. On the RAW path, `imageBufferReady` uses the sequence of the image buffer and puts 0 in bufferId. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed.
+
+The next place to check is processStats. The values returned by get are in V4L2 units, so exposure is a number of lines and gain is a sensor gain code. `agc::extractControls` of libipa keeps the exposure line count as it is, converts the gain code to a multiplier through `CameraSensorHelper`, and stores both in frameContext.sensor. These are inputs to the AGC calculation, and for a frameContext with compress enabled the gain is multiplied by quantizationGain before being passed in. The exposure and gain carried in the metadata of the Request, however, come from frameContext.agc, not from frameContext.sensor. `AgcAlgorithm::fillMetadata` records as ExposureTime the exposure line count of frameContext.agc multiplied by the line duration, in microseconds, and records as AnalogueGain the gain multiplier of frameContext.agc without applying quantizationGain. This metadata is merged into the Request through metadataReady. It is therefore not the value actually applied to the image of that Request, and the RkISP1 exposure and gain metadata cannot be used to decide the frame on which a value took effect. The values of request N enter the history, and become due for a sensor write, only after processStats for N sends them through setSensorControls. A mismatch between image brightness and metadata while values are changing can therefore be normal behavior.
+
+## Skipped sequences and the limits of what the history guarantees
+
+The values returned by get are not the result of reading the sensor again. Suppose A and B are pushed back to back after sequence 0 and the next event is sequence 3. Then only exposure 2000 is written, and at the following sequence 4 there is no new value to write. Yet get(5) returns 3000 and 300 of B. The values last requested from the sensor are exposure 2000 and the initial gain 100, so they disagree with the history.
+
+This is the result of tracing the code and was not reproduced on a device. A skip does not lose every value. The problem arises when it passes over a waiting entry marked updated. Pushing the same control again makes it due for writing again.
+
+Restart also needs care. The current RkISP1 calls reset only when the object is created and does not call it again in start or configure. If the device sequence starts over, it may disagree with the remaining indices. This is a risk inferred from the source.
+
+Traced through the code for the case where the event after sequence 0 is 3.
+
+| Condition | What is not guaranteed |
+| --- | --- |
+| A sequence that is too old or not yet filled | A valid value from the 16-entry circular history |
+| setControls failure | Agreement between the history and the sensor values |
+| Skipped sequence | The sensor write of waiting values |
+| Restart after stop | Correspondence between new sequences and history indices |
+
+### History and sensor requests diverging after skipped sequences
+
+> History and sensor requests diverging after skipped  
+> sequences  
+> A and B queued  
+> After start processing, the two values wait back to  
+> back.  
+> 1  
+> Seq 0  
+> A exposure write  
+> Only exposure 2000 is written, and B is copied into an  
+> empty entry.  
+> 2  
+> Seq 3  
+> Nothing to write  
+> The values of B and the gain of A are not requested  
+> from the sensor.  
+> 3  
+> Seq 4  
+> History read  
+> get returns 3000 and 300 of B.  
+> 4  
+> Seq 5  
+> Traced through the code for the case where the event after sequence 0 is  
+> 3.  
+> v1 · Seq 0 · A and B queued · After start processing, the two values wait back to back.  
+> v2 v1 → v2 · Seq 3 · A exposure write · Only exposure 2000 is written, and B is copied into an empty entry. · v1\>v2  
+> v3 v2 → v3 · Seq 4 · Nothing to write · The values of B and the gain of A are not requested from the sensor. · v2\>v3  
+> v4 v3 → v4 · Seq 5 · History read · get returns 3000 and 300 of B. · v3\>v4
+
+## Differences from the RPi pipeline
+
+RPi puts ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode and AnalogueGainMode into the IPA arguments right away, and holds the rest together with the request sequence. Putting them in right away does not mean they take effect on the sensor immediately. Held entries are merged in order once their number is at or below delayContext, and for the same control the later value overwrites the earlier one.
+
+DelayedControls of RPi is a separate implementation from the one RkISP1 uses. push updates the current entry and start calls reset, so the accumulation and restart behavior described above must not be applied to RPi as is. On RPi only, `rpi::ControlListSequence` in the Request metadata gives the request number of the control list that the pipeline treats as just applied. The number follows `Request::sequence`. It is a value the pipeline records from its delay history, not the result of reading the sensor again.
+
+[Verifying sensor control delays in product tests](#d5-vendor-control-delay) · [Sensor modes](#doc-15) · [Request submission and completion](#doc-19) · [IPA module selection and isolation](#doc-23)

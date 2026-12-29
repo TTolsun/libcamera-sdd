@@ -587,3 +587,5 @@ Next, turn each of the situations below into a separate test case, and check the
 | Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
 
 [Start with the relevant section](#d1-developer-sensor-apply-configuration)
+
+[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)

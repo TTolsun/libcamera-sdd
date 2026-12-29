@@ -151,3 +151,5 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류합니다. 버퍼와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
 
 [버퍼 처리](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) · [Fence 소유권과 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)
+
+[제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)

@@ -203,3 +203,5 @@ A regression test passes if A and B are controlled as assumed in the figure, B's
 If only displayed logs were compared without observing the emission point, or reverse-order completion could not be reproduced with UVC, defer confirmation on that device. For earlier context on buffers and fences, see chapters 7 and 8.
 
 [Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) · [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html)
+
+[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
