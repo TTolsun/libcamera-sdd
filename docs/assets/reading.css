@@ -269,6 +269,7 @@ article li>strong[id^="term-"]~small{display:inline-block;margin-top:4px;font-si
 @media(max-width:760px){article strong[id^="term-"]{scroll-margin-top:calc(var(--site-header-height,112px) + 18px)}}
 
 /* Reading flow */
+@media screen and (max-width:760px){html{scroll-padding-top:max(128px,calc(var(--site-header-height,112px) + 16px))}}
 main > .breadcrumb:has(.reader-group){display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:10px}
 main > .breadcrumb .reader-group{padding:0;color:var(--accent)}
 main > .breadcrumb .review-state{padding:2px 7px;color:#505956;font:500 12px/1.4 system-ui,sans-serif}
