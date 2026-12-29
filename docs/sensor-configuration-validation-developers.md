@@ -30,7 +30,7 @@ SensorConfiguration을 지정했을 때 처리하는 방법은 핸들러마다 �
 
 앱은 센서의 비트 깊이와 출력 크기를 직접 지정할 수도 있습니다. 비트 깊이는 픽셀 값 하나를 나타내는 비트 수입니다. 이렇게 지정하는 값 묶음의 이름은 `SensorConfiguration`입니다.
 
-센서를 설정할 때 파이프라인 핸들러는 libcamera 안에서 센서를 다루는 객체의 함수를 호출합니다. 이 객체의 클래스 이름은 `CameraSensor`입니다. 값 묶음이 있으면 `applyConfiguration` 함수로 적용합니다. 없으면 파이프라인 핸들러가 고른 포맷을 `setFormat` 함수에 넘깁니다.
+libcamera에서 센서를 다루는 객체는 `CameraSensor`입니다. RkISP1과 Raspberry Pi는 `SensorConfiguration`이 있으면 `applyConfiguration()`으로 적용합니다. 없으면 핸들러가 고른 포맷을 `setFormat()`에 넘깁니다. 앞에서 본 imx8-isi는 이 분기를 따르지 않습니다.
 
 ```text
 validate: Application의 요청을 검증하고 필요하면 조정
@@ -144,7 +144,7 @@ flowchart TB
 
 ### 검증 단계와 적용 단계의 포맷 선택 차이 {#developer-sensor-apply-configuration-part-3}
 
-센서 설정이 있으면 두 플랫폼의 `configure`는 포맷을 담는 변수의 포인터를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 적용 함수가 비트 깊이와 정확한 크기를 기준으로 다시 고른 결과로 그 변수를 덮어씁니다.
+센서 설정이 있으면 RkISP1과 Raspberry Pi의 `configure`는 포맷을 담는 변수의 포인터를 `applyConfiguration`에 넘깁니다. 적용에 성공하면 적용 함수가 비트 깊이와 정확한 크기를 기준으로 다시 고른 결과로 그 변수를 덮어씁니다.
 
 검증에서는 `getFormat`이나 `findBestFormat`이라는 선택 함수를 씁니다. 선택 규칙이 다르므로, 검증에서 고른 code와 적용한 code가 같다고 가정하지 않습니다.
 
@@ -312,7 +312,7 @@ RkISP1 검증은 `tryFormat`이 제안한 크기와 FourCC를 비교하지 않�
 
 따라서 드라이버가 다른 값을 제안해도 검증에서는 드러나지 않을 수 있습니다. 다만 시험에서 값이 달랐다고 해서 적용이 반드시 실패한다고 단정할 수는 없습니다.
 
-두 플랫폼의 검증 코드에는 센서의 `tryFormat`이나 `applyConfiguration` 호출이 보이지 않습니다. 반전 설정이나 subdev 포맷 설정의 오류는 적용 단계에서 처음 나타날 수 있습니다.
+RkISP1과 Raspberry Pi의 검증 코드에는 센서의 `tryFormat`이나 `applyConfiguration` 호출이 보이지 않습니다. 반전 설정이나 subdev 포맷 설정의 오류는 적용 단계에서 처음 나타날 수 있습니다.
 
 반전을 먼저 설정하므로, 뒤의 포맷 설정이 실패하면 반전 값만 바뀐 채 남을 수 있습니다.
 

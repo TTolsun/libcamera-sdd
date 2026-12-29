@@ -8,7 +8,7 @@
 
 `Request::addBuffer()`가 0을 반환하고 Fence가 유효할 때만 Fence의 책임이 버퍼로 옮겨집니다. Fence를 이름 있는 변수로 전달하고 반환값과 변수의 상태를 확인해 주십시오.
 
-300ms 상한은 Fence 신호 대기에만 적용되며 촬영이나 완료 통지까지의 시간을 제한하지 않습니다. 대기가 만료되면 Request 완료 뒤 모든 버퍼에서 `releaseFence()`를 확인하고 남은 Fence를 처리한 다음, 앞선 사용이 끝났는지 확인하고 버퍼를 다시 사용해야 합니다.
+300ms 상한은 Fence 신호 대기에만 적용됩니다. 촬영이나 완료 통지까지 걸리는 시간은 별개입니다. 시간이 만료되면 Request 완료 뒤 버퍼마다 `releaseFence()`로 남은 Fence를 확인합니다. 앞선 사용이 끝나기 전에 다시 등록하려면 회수한 유효한 Fence도 함께 넘깁니다. 앱이 메모리에 직접 쓰려면 버퍼를 돌려받고 앞선 사용이 끝났는지 확인해야 합니다.
 
 [카메라 발견부터 촬영 시작까지 · 촬영 시작](https://ttolsun.github.io/libcamera-sdd/index.html#fig-discovery) · [큐 등록에 필요한 버퍼 확보와 스트림 시작](#d1-fig-vendor-first-frame)
 

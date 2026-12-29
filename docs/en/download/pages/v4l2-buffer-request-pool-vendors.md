@@ -97,7 +97,7 @@ If the app stops before consuming all completions, the first `DQBUF` after reall
 
 **Restart test.** Keep the buffer count unchanged. Capture marker A before stopping, switch to marker B while stopped and keep B in view after restarting. Log the run and buffer index in the app and check the first image. Seeing B alone does not establish that the completion record is new.
 
-In an instrumented compatibility layer, tag each completion record with its capture run when `requestComplete()` stores it. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
+In an instrumented compatibility layer, save the run ID at Request submission. In `requestComplete()`, tag the completion record with the saved ID, even if the callback runs after a restart. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
 
 | Situation | Application action | Point to check |
 | --- | --- | --- |

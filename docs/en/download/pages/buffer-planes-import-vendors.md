@@ -10,7 +10,7 @@ An application can provide externally allocated buffers or use `FrameBufferAlloc
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
-The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check `releaseFence()` on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
+The 300 ms limit applies only to waiting for Fence signals. Capture and completion notification can take longer. After a timeout, wait for Request completion and call `releaseFence()` on each buffer. To register a buffer again before prior use ends, pass the valid Fence you retrieved along with it. Before writing to memory directly, the app must have the buffer back and confirm that prior use has ended.
 
 [From Camera Discovery to Capture Start · Start capture](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Buffers and stream start needed for queuing](#d1-fig-vendor-first-frame)
 

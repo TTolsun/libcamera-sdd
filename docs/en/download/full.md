@@ -1363,7 +1363,7 @@ If no handler can take the device on, implement `match()` in a class derived fro
 
 `match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
-Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes.
+Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes. If several handlers match, read the camera ID and the name after `for pipeline handler` on the same `Adding camera` log line.
 
 [From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [Factory iteration by list presence and return value](#d4-fig-preferred-list)
 
@@ -2501,6 +2501,8 @@ When the first check returns `Adjusted`, the adjustment can be accepted. `Adjust
 
 Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
 
+The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
+
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
 > Camera  
@@ -2549,7 +2551,7 @@ An application can provide externally allocated buffers or use `FrameBufferAlloc
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
-The 300ms limit applies only to waiting for the Fence signal and does not limit the time until capture or completion notification. If the wait expires, check `releaseFence()` on every buffer after the Request completes, handle any remaining Fence, and reuse the buffer only after confirming that the earlier use has finished.
+The 300 ms limit applies only to waiting for Fence signals. Capture and completion notification can take longer. After a timeout, wait for Request completion and call `releaseFence()` on each buffer. To register a buffer again before prior use ends, pass the valid Fence you retrieved along with it. Before writing to memory directly, the app must have the buffer back and confirm that prior use has ended.
 
 [From Camera Discovery to Capture Start · Start capture](#d1-fig-discovery) · [Buffers and stream start needed for queuing](#d7-fig-vendor-first-frame)
 
@@ -3775,7 +3777,7 @@ If the app stops before consuming all completions, the first `DQBUF` after reall
 
 **Restart test.** Keep the buffer count unchanged. Capture marker A before stopping, switch to marker B while stopped and keep B in view after restarting. Log the run and buffer index in the app and check the first image. Seeing B alone does not establish that the completion record is new.
 
-In an instrumented compatibility layer, tag each completion record with its capture run when `requestComplete()` stores it. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
+In an instrumented compatibility layer, save the run ID at Request submission. In `requestComplete()`, tag the completion record with the saved ID, even if the callback runs after a restart. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
 
 | Situation | Application action | Point to check |
 | --- | --- | --- |
@@ -4518,7 +4520,7 @@ Seeing the manager create another Handler even after `match()` has succeeded onc
 
 An object that creates Pipeline Handlers is called a Factory. When the `create()` function of a Factory registered with `REGISTER_PIPELINE_HANDLER` creates a new Handler, the manager calls `match()`.
 
-If `match()` claims the devices it handles, registers a camera and returns `true`, the manager tries again with a new Handler. If it returns `false`, the manager ends the loop for that Factory. Claiming means that a Handler marks a device as being in use by it, which is different from the right of use that an application obtains with `Camera::acquire()`.
+If `match()` claims devices, attempts camera registration and returns `true`, the manager tries again with a new handler. A return of `false` ends the loop for that factory. Claiming marks a device as being in use by a handler. The app obtains its own right of access through `Camera::acquire()`.
 
 A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
@@ -6465,7 +6467,7 @@ Normal operation proceeds in the following order.
 
 An application can also specify the Sensor bit depth and output size directly. The bit depth is the number of bits that represent one pixel value. The name of the set of values specified this way is `SensorConfiguration`.
 
-When it configures the Sensor, the pipeline handler calls functions of the object that handles the Sensor inside libcamera. The class name of this object is `CameraSensor`. If there is a set of values, it is applied with the `applyConfiguration` function. If there is none, the Format chosen by the pipeline handler is passed to the `setFormat` function.
+`CameraSensor` represents the sensor in libcamera. RkISP1 and Raspberry Pi use `applyConfiguration()` when a `SensorConfiguration` is present. Otherwise they pass the format chosen by the handler to `setFormat()`. The imx8-isi handler described earlier does not follow this branch.
 
 ```
 validate: check the application's request and adjust it if needed
@@ -6605,7 +6607,7 @@ The values that the apply function uses from the configuration are `bitDepth` an
 
 ### Format selection differences between validation and application
 
-If a sensor configuration exists, `configure` on both platforms passes a pointer to the format variable to `applyConfiguration`. If applying succeeds, that variable is overwritten with the result that the apply function selected again using the bit depth and the exact size.
+With an explicit sensor configuration, both RkISP1 and Raspberry Pi pass a pointer to the format variable from `configure` to `applyConfiguration`. On success, `applyConfiguration` overwrites that variable with the format selected using the bit depth and exact output size.
 
 Validation uses a selection function, either `getFormat` or `findBestFormat`. Because the selection rules differ, do not assume that the code chosen during validation is the same as the code that is applied.
 
@@ -6804,7 +6806,7 @@ RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. 
 
 So even if the driver proposes a different value, validation may not reveal it. However, a different value in a test does not mean that applying it will always fail.
 
-No call to the Sensor's `tryFormat` or `applyConfiguration` is visible in the validation code of either Platform. Errors in the flip setting or the subdev Format setting may first appear at the apply stage.
+Neither RkISP1 nor Raspberry Pi calls the sensor’s `tryFormat` or `applyConfiguration` during validation. Errors setting the flip controls or the subdevice format may first surface when the configuration is applied.
 
 Because flip is set first, if the subsequent Format setting fails, only the flip values may remain changed.
 

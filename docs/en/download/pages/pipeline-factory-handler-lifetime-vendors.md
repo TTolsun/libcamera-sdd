@@ -14,7 +14,7 @@ If no handler can take the device on, implement `match()` in a class derived fro
 
 `match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
 
-Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes.
+Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes. If several handlers match, read the camera ID and the name after `for pipeline handler` on the same `Adding camera` log line.
 
 [From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
 

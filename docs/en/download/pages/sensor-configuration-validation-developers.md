@@ -33,7 +33,7 @@ Normal operation proceeds in the following order.
 
 An application can also specify the Sensor bit depth and output size directly. The bit depth is the number of bits that represent one pixel value. The name of the set of values specified this way is `SensorConfiguration`.
 
-When it configures the Sensor, the pipeline handler calls functions of the object that handles the Sensor inside libcamera. The class name of this object is `CameraSensor`. If there is a set of values, it is applied with the `applyConfiguration` function. If there is none, the Format chosen by the pipeline handler is passed to the `setFormat` function.
+`CameraSensor` represents the sensor in libcamera. RkISP1 and Raspberry Pi use `applyConfiguration()` when a `SensorConfiguration` is present. Otherwise they pass the format chosen by the handler to `setFormat()`. The imx8-isi handler described earlier does not follow this branch.
 
 ```
 validate: check the application's request and adjust it if needed
@@ -173,7 +173,7 @@ The values that the apply function uses from the configuration are `bitDepth` an
 
 ### Format selection differences between validation and application
 
-If a sensor configuration exists, `configure` on both platforms passes a pointer to the format variable to `applyConfiguration`. If applying succeeds, that variable is overwritten with the result that the apply function selected again using the bit depth and the exact size.
+With an explicit sensor configuration, both RkISP1 and Raspberry Pi pass a pointer to the format variable from `configure` to `applyConfiguration`. On success, `applyConfiguration` overwrites that variable with the format selected using the bit depth and exact output size.
 
 Validation uses a selection function, either `getFormat` or `findBestFormat`. Because the selection rules differ, do not assume that the code chosen during validation is the same as the code that is applied.
 
@@ -372,7 +372,7 @@ RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. 
 
 So even if the driver proposes a different value, validation may not reveal it. However, a different value in a test does not mean that applying it will always fail.
 
-No call to the Sensor's `tryFormat` or `applyConfiguration` is visible in the validation code of either Platform. Errors in the flip setting or the subdev Format setting may first appear at the apply stage.
+Neither RkISP1 nor Raspberry Pi calls the sensor’s `tryFormat` or `applyConfiguration` during validation. Errors setting the flip controls or the subdevice format may first surface when the configuration is applied.
 
 Because flip is set first, if the subsequent Format setting fails, only the flip values may remain changed.
 

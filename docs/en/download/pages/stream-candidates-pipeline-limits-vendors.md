@@ -263,6 +263,8 @@ When the first check returns `Adjusted`, the adjustment can be accepted. `Adjust
 
 Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
 
+The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
+
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
 > Camera  

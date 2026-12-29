@@ -239,6 +239,8 @@ VC4와 PiSP는 RAW의 포맷을 서로 다르게 고칩니다. PiSP는 RAW를 16
 
 앱이 첫 조정을 받아들였더라도 `configure()`의 재검사에서 다시 `Adjusted`가 나오면 `configure()`는 `-EINVAL`을 반환합니다. 이때 거절된 것은 스트림 설정입니다. 아직 촬영용 Request를 제출하는 단계에 이르지 않았습니다. `Valid`가 나오면 설정 적용을 시도할 수 있지만 실제 적용 결과는 반환값으로 확인해야 합니다.
 
+`-EINVAL`만으로 실패 단계를 단정하지 마십시오. 같은 호출의 Camera 로그에서 `Can't configure camera with invalid configuration`이 보이면 재검사에서 거절된 것입니다. `configuring streams:`까지 나왔다면 재검사를 통과했으므로 이어지는 핸들러 로그를 확인합니다.
+
 ~~~mermaid
 flowchart TB
   v1["Camera · validate 호출"]
