@@ -3525,7 +3525,11 @@ The Android HAL adapter reports PRESENT when camera registration succeeds and a 
 
 If an external camera's `PRESENT` notification is missing, check the HAL initialization log first. If the configuration file exists but is invalid, the HAL camera manager logs `HAL configuration file is not valid` and fails to initialize.
 
-Once the manager has initialized, check `location` in the HAL configuration. A front or back setting makes the HAL treat a camera reported as external as an internal camera. An internal camera cannot be registered without the required location entry.
+Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.
+
+**A camera is new if registration has never succeeded.** This includes a camera reconnected after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`. Either setting makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. An internal camera cannot be registered without the required location setting.
+
+**A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`.
 
 If registration fails, look for `HAL configuration file is mandatory for internal cameras`, `HAL configuration entry for internal camera` or `Failed to initialize camera` in the log.
 

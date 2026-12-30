@@ -1,9 +1,9 @@
 {
   "dependencies": {
-    "Markdown": "3.10.3",
-    "PyYAML": "6.0.3",
+    "Markdown": "3.11.5",
+    "PyYAML": "6.0.5",
     "html5lib": "1.1",
-    "pymdown-extensions": "12.0.1"
+    "pymdown-extensions": "14.1"
   },
   "diagram_policy": 2,
   "engine": {
@@ -72,7 +72,7 @@
     "source_identity.py": "05ff7c38d19d8eed9ab6e2d0c89e8e9c692c45d1dd49af2619c2f6991675e9d4",
     "source_links.py": "8cffca0327c8b52df79537b9108256e869a24672963caee71fc654ff0bd3c6eb",
     "spelling.py": "819b64a53a521e0e8716ddf49cd36791b584bb65872aed883d3708ad05ebfa74",
-    "term_edition.py": "5be91cf26e86894ee8ea80cc6752d6276a4f735f0c8a3f92f0b844c2926b37a5",
+    "term_edition.py": "7e034b9d82026aafc9a4068c4cdf6a2654458e260fb982b06ba126675ee7af84",
     "terminology.py": "fd7b8c973f355e5e47e43c77b7fad6a4b8f0759d76fe9d1b987dc3c28101909e",
     "translation_context.py": "b0aaa3d5b9a1d1093d7511e391d54313246c0813f71844455c4975c3253323d3",
     "validation_execution.py": "a7a47bff4d7d12f23e51a8c7fb4a0ce594054fcf8750f1c67d543d59d8c6ba07",
@@ -83,7 +83,7 @@
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840"
   },
   "inputs": {
-    "configuration": "a8aa297bb9c8ef440a324cce6fcad2b3ec2bf87f03f0997b027ccfef0a20379a",
+    "configuration": "5ff875a2d176c2139b57d4be34e7f61e2535318992347ef8c17528366bedea83",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -118,34 +118,34 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "61e1b2e41991ff74586fe2ad843db3745ec7f98387c34781d574bec6fba5a177",
     "terminology": {
-      "parent": "923b03cbc9198977f848f48a92a3eac8a2d04cf0db9dd8c606fe4e11ffc74198",
+      "parent": "022378571e968959188c4139bb9cfa6f85729195115226027916a65b6b0a467c",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "25885ad672f9d4876bec6c54cb59806471ecf1328dcdd49493da62f2b8b6eb60",
       "reviewed_prose": "64bf64ed08f5d9c3d88791d992304f0756a183e3c7ef19238e114668cd320fdc"
     },
     "reading_flow": {
-      "parent": "1619151d73a88e78595ff2bc1e8e5f279208bba81b3a1c0ff8f177a7541ed5c5",
+      "parent": "2725569ab087139e4f726aba8cc57e5a2620dc67a1fbf57f6da63de4421cb481",
       "layout": "aaba79284d5f1133a71bc7b3ea71e46c0c5f85711de932917bded3b478fb6497",
       "edition": "34104074e1b440413835cdfe6acbe67f8eb38d3ce39db89faef14174fc1c60cc"
     },
     "chapter_summary": {
-      "parent": "ba8897b8254e65a3570f0fa9e884ecb67ce30e36360e57e50af7908662092046",
+      "parent": "4d0ab67e722f1b4615ff88433c52cd3774b63584dfd44cfbc591049fd5f84cdc",
       "edits": "a696fca5b097f0c49c3009ef977151149bcec90088c6230daa9920dc7606ac97",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "reader-seven": {
-      "parent": "66f615fc4ca5fa3cd7b90783d13e5a59f5c3d649f5237410ef10ec5bd6bfd696",
+      "parent": "222b62cdc7e84b1b300551197a9dd964996db9e4f0704c651f926d3d3d7a27f6",
       "edits": "9fba00f2ef8c207d6899089d46f5d82adcc79a27c3f081798d0e61a155e5c24e",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "first-read": {
-      "parent": "c405ddd8020914dff94708b06bd525707fe87e77facd76cd9e68cf6383acb2ac",
+      "parent": "7cdcb9e16611e64528084ee430e438fa18616a964682a0086b1d5b0cee15915e",
       "edits": "4c55ca497d99091e576a777f6a05ad65aca279c9770848f73983b804b1429b08",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "whole-book": {
-      "parent": "bd498fe36fec1e8ac3409bc93d6a674db45ec08cdbdba5bc66bf7023ec7876ec",
-      "edits": "daa43f8c3206d899fd63eda06157d524f6de7ad78aaa2477611fa2a56700bd94",
+      "parent": "708c73acd83c7b0afbd84cdc4db6f0af555805e569e86945f32ea5faca31788c",
+      "edits": "1c31d4d805629efbd73f23440e9cf63c720658490810038750484fda6ffbc0b9",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     }
   },
@@ -236,8 +236,8 @@
     "buffer-planes-import-developers.md": "b432fde07a2b32495c22777fc8782518af1ac131f85a95adee796823cee31832",
     "buffer-planes-import-vendors.html": "997f85323f203684e8cddd464ad007a94888ceaa60710321fc3c129cd1f224b0",
     "buffer-planes-import-vendors.md": "4d228e67a2659ebab60daea7f11babe0154a5f597a1ab12b3b85b124b95a561e",
-    "download/full.html": "75a78829233453a0e29483de4be435d5f0c7562e287da2855f8c07b3e99258d6",
-    "download/full.md": "a63da09b71b65c998bf2557ec1dbeb92146b5709d9fa77fad7eed82b52742a2e",
+    "download/full.html": "7a9d7015ca934e2082c4be7fa9adab92a7b5ba70822d14c52238a46b763ac9a9",
+    "download/full.md": "3aeee3d31645cd40a3d5ebf7303f7d1450104ce2b66b55e1cc16339583a422e9",
     "download/pages/auto-exposure-isp-features-developers.html": "cfac9f0a1baab96b05c065a8a78dc2a5b5d67b1dc9505e7ca34f3ebeea3b2681",
     "download/pages/auto-exposure-isp-features-developers.md": "b28e4561e036d602965047b6174a9044cd4e1b83e779d88938c5e12dd9a4b6cf",
     "download/pages/buffer-planes-import-developers.html": "d82e5bb6ca31859371174ce3eec561d94cd2fe793285ec7f9fee9c031a524e7f",
@@ -260,8 +260,8 @@
     "download/pages/gstreamer-negotiation-developers.md": "0f48ea683cb333e868666f49bb75a7ca08e0669769eee14b22b5b0cc6553f580",
     "download/pages/hotplug-exclusive-access-developers.html": "7545a55ba1df6bd1043cc39a920ee8448876bcf06e2122b52644aa20c4b2f497",
     "download/pages/hotplug-exclusive-access-developers.md": "d81cc3c44c284b62ea6ee2b610e5e27126143f49ee6bb62f18562ffe7be4a618",
-    "download/pages/hotplug-exclusive-access-vendors.html": "e8d006f34c549e9f8cd3b389227d8be1023a38050ca1eec2f722eeab4de495f3",
-    "download/pages/hotplug-exclusive-access-vendors.md": "8d0467a174697be00a8182efea295b434cc1d769398374d8abb397507e850e7e",
+    "download/pages/hotplug-exclusive-access-vendors.html": "50f6be400c6e7f8c16ae92c2eb43f5c3ddaf7a5c6b73db588741f4d9a6671073",
+    "download/pages/hotplug-exclusive-access-vendors.md": "7368632a1fae5d2396bbd8dd882b046ef22165ac533b169757e29b3d2c54058a",
     "download/pages/index.html": "7246a698ecad2d0b448e0bc5a11499771a0071f8dbbfd4e2a92546bcbfaf341a",
     "download/pages/index.md": "0207b60a3fd7763c4dabb4905d0918802bb04900c4cdb8c8a7bfb88f3acc3d54",
     "download/pages/ipa-loading-isolation-developers.html": "66e082d67151cc8d993e72e95856d32f69051ae98e03ca7c6502b440fc6cb7c8",
@@ -301,8 +301,8 @@
     "en/auto-exposure-isp-features-developers.html": "6659140f63840016a5c1b6af35580c108079542657be22484f74a34391a4322d",
     "en/buffer-planes-import-developers.html": "c7d4f1929fe5f1a6313b06e0e2fbe3956929f6ea9a74af552fbbb5aaeab05716",
     "en/buffer-planes-import-vendors.html": "4d4434b75b5f26f03587305a04b2cd07895dd6fe6a51be5e0f3903a03f03d027",
-    "en/download/full.html": "1df0d1c51fe4aa2a6893be012bd4fa3a6a6eb8f3ce79b764f552534e1eb51668",
-    "en/download/full.md": "bf0edd8f39892e76ef222a63eb3d99b41f42629cf5c2674175503af2670b6c06",
+    "en/download/full.html": "e65258721cb2020819f717f049a36ffd54f23a5ed9c8d89bc027de9a44109949",
+    "en/download/full.md": "8dbecfe603d5631f2eb44ffd3ab89526827ca6c8a3beff715e0bc885f2e9c1ce",
     "en/download/pages/auto-exposure-isp-features-developers.html": "af0e0afe97656df89d8ebd921e01d8f42dc596813681bed3e62273398264301a",
     "en/download/pages/auto-exposure-isp-features-developers.md": "85b3db6c03f89959b134d92f2e318e700d7b33713c9dfba5786177b65aa36512",
     "en/download/pages/buffer-planes-import-developers.html": "210216d45c85787a25332f7df94566bbddda7817d944a3351428c54dfc202e35",
@@ -325,8 +325,8 @@
     "en/download/pages/gstreamer-negotiation-developers.md": "82d4d900d088a9e727eb683bdd05e263befe6451be4795648cc3727e94a6e039",
     "en/download/pages/hotplug-exclusive-access-developers.html": "e8896e65ef2fe24992d68a4f2f8c0006735d8481efb72f1bd26462a799826fc8",
     "en/download/pages/hotplug-exclusive-access-developers.md": "8b4779a62485da4ccb478d33a80ce8e6df640f441d40427ea374072ba500690c",
-    "en/download/pages/hotplug-exclusive-access-vendors.html": "b0749edbb533acc3559ba10d44c5b7648faa3c4474b59d4d043e0ed0d0dbf929",
-    "en/download/pages/hotplug-exclusive-access-vendors.md": "4bdc9b55146a92380bd48b3cd7a46a716b92d8fd7b21cabfd6f1c805d82b3689",
+    "en/download/pages/hotplug-exclusive-access-vendors.html": "a89d82eab170a9b54db6fcdb0000dd7b616f4ed71235f682c07a2b9b8f4e6e6c",
+    "en/download/pages/hotplug-exclusive-access-vendors.md": "3b8ef213bbea0e64231737d924cce72fbf13d09251792b2d6439d3520c5aedb4",
     "en/download/pages/index.html": "0f05194b6fca68847d1ed52080b03bee3b56e796fa2a8c3b8af214f95494ffd7",
     "en/download/pages/index.md": "27822bb13da3e2b7cd9d78e68f2c08321bf774c0520f0d837e0fc3dd8db8b6dc",
     "en/download/pages/ipa-loading-isolation-developers.html": "4daeea19a90a00b0299bbe2aa8f03c78851e219d10e9157e5799323cba444404",
@@ -370,7 +370,7 @@
     "en/gstreamer-memory-lifetime-developers.html": "bf9ce68680279b50091818567548dbbf17c3e6ad67f9708499ecc8c0c12e1901",
     "en/gstreamer-negotiation-developers.html": "de8f87c34bd38fe72ae206fbe983675b53fd46eb6b411dba2f0b1eb55191f9f5",
     "en/hotplug-exclusive-access-developers.html": "7ea66bbb5b2ee044f2fc8d3e436060ea3a097aa94bb94b167164ca56d5f71045",
-    "en/hotplug-exclusive-access-vendors.html": "8952b1266d2ac84adc8ed3cbcb93576fd5d4618a14e01429fe3957483f48e11e",
+    "en/hotplug-exclusive-access-vendors.html": "398350a094e3cb8879f05406652c1a907a3421fe1eb7179457f3af00b748dad4",
     "en/index.html": "4dc911c3c2ec1cc89f50b23e7a4c9f275cc0030ff8034129f05dd04e01774341",
     "en/ipa-loading-isolation-developers.html": "6c3805ded82ca0c310336874736b71999d9fa4d03bb53c4d5454cf6a40030eee",
     "en/ipa-loading-isolation-vendors.html": "e23d63df3c167a36a33425c62bbff33a0537bb79bae9df9c1009226987449d75",
@@ -408,8 +408,8 @@
     "gstreamer-negotiation-developers.md": "4fa44c5df5d9d0915f424d090bfe8b8839419169002693cce4fab6ae61a11851",
     "hotplug-exclusive-access-developers.html": "06071d660b0e92a54592cef862265dc4237375f6e1700b07e11fcbef62a5047e",
     "hotplug-exclusive-access-developers.md": "b7c03dd6c1d4b08eb76c9e382767bbe8cfa53ef6f69e4572482f42c9180dab5b",
-    "hotplug-exclusive-access-vendors.html": "557f32d025942fa942a67838fa88cb667309a95578c0fe2f07a2a530f573e44d",
-    "hotplug-exclusive-access-vendors.md": "9988911b11d00aa70657d738953e45435946dc0f43b2e17d3d7d14b2eb752ae4",
+    "hotplug-exclusive-access-vendors.html": "1a39937911ab5da7547c5dbcbfbf50a10a3715e72c46874510114cc8c17382f9",
+    "hotplug-exclusive-access-vendors.md": "643259de82151988003a02773d054f59b197bb4ed1bdf70140fe997266632ebf",
     "index.html": "ac5fe33806acbb6afb89b9506c4e2cf444c831702f82d604544e7771f92a6ee8",
     "index.md": "319dfeac584c2a7cbe7725f70a7c96a460f101c3836526e6d239fbccd17e6d4d",
     "ipa-loading-isolation-developers.html": "2dd992385eafe14334be133438cd61da58ef2bcc7c02c5a681e9ab94e1acee28",
@@ -450,5 +450,5 @@
     "v4l2-buffer-request-pool-vendors.md": "73b729b745a6259677e017f3fe1b0fdbe77f7a7db1499bdf82d3dd3dfe72a277"
   },
   "schema": 1,
-  "build_id": "ee5475eba4427af5c0d01a640382ef1ec104b78bf1a8d91f0e3aa0d496b3dd62"
+  "build_id": "52ecd15f8350b93487d70f6a3296dc909f2c4c23f7a462704d80ca46411b321e"
 }
