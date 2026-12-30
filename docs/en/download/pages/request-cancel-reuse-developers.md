@@ -162,3 +162,5 @@ UVC stop failure is not covered by success path testing, so keep it as an error 
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
 
 [GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
+
+[GStreamer sample lifetime](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-memory-lifetime-developers.html)

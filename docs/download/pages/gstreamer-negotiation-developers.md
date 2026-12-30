@@ -105,3 +105,5 @@ flowchart TB
 ```
 
 [GStreamer 출력 조합과 재협상 시험](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#vendor-gst-test) · [스트림 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) · [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) · [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) · [재설정 실패](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html)
+
+[GStreamer 샘플 수명](https://ttolsun.github.io/libcamera-sdd/gstreamer-memory-lifetime-developers.html)

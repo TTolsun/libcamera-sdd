@@ -561,3 +561,20 @@ If re-registering a buffer fails with `-EEXIST`, check whether a previous fence 
 `reuse()` is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default `reuse()`, which empties the Buffers, or is newly created.
 
 `ReuseBuffers` is an option value that lets a request be used again while keeping the previously added Buffer. This approach does not go through the fence check, so the contract is that it is not used.
+
+## GStreamer Sample Retention, Copy Choice, and Memory Reclamation Tests
+
+The memory in this section is not a buffer imported from outside but a buffer allocated directly by libcamerasrc. First decide whether the product processes a sample briefly or retains it to read again later. Retaining the original for a long time reduces the frames available for reuse and can prevent new requests from being submitted.
+
+For data to be retained for a long time, consider copying the pixels into separate memory owned by the app and then releasing the original sample. Creating only a new GstBuffer object while sharing the memory is not an independent copy. Check that the copy API in use creates separate memory.
+
+Set the retention limit on the target device based on the number of buffers actually allocated to the stream and the processing delay. During streaming, the return of the last plane normally means only that the frame can be reused, not that its memory has been reclaimed. To measure reclamation, confirm that the NULL transition has completed and that the pool and source element have released their allocator references. Also confirm that all outstanding holders, including samples, buffers, and memory objects, have released their references, then compare usage with the baseline across repeated cycles. Choose an observation method whose validity has been confirmed on the target device, such as fd or dma-buf usage. The items below have not yet been verified on a device.
+
+| Choice or test | What to observe | Pass criterion |
+| --- | --- | --- |
+| Retention limit | Record frame arrival while increasing the number of retained samples. | The required frame rate and latency must be met at the product limit. |
+| Independent copy | Read the pixels of the copy after releasing the original. | The pixels must match the reference values and the original frame must be used again. |
+| Last reference | Release the references one at a time after the NULL transition. | The remaining holders must be explainable and there must be no error during release. |
+| Reclaiming | Confirm completion of the NULL transition, release of the pool and source allocator references, and release by all outstanding holders, including samples, buffers, and memory objects, then repeatedly compare usage at the pre-start baseline, during retention, and after release. | Usage measured after confirming these release conditions must be within the set baseline range and must not grow across repeated cycles. |
+
+[GStreamer sample lifetime](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-memory-lifetime-developers.html)

@@ -104,3 +104,5 @@ flowchart TB
 ~~~
 
 [GStreamer 출력 조합과 재협상 시험](stream-candidates-pipeline-limits-vendors.md#vendor-gst-test) · [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) · [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [재설정 실패](reconfigure-request-validation-developers.md)
+
+[GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md)

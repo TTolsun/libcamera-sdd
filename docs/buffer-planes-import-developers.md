@@ -479,3 +479,5 @@ flowchart TB
 [IPA 선택과 격리](ipa-loading-isolation-developers.md)
 
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
+
+[GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md)
