@@ -111,3 +111,5 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 [ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
 
 [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)
+
+[GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html)

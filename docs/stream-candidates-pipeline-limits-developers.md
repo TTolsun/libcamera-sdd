@@ -610,3 +610,5 @@ flowchart TB
 [RkISP1의 Main Path와 Self Path 배정](#dev-rkisp1-paths)
 
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
+
+[GStreamer 재협상](gstreamer-negotiation-developers.md)

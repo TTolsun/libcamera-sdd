@@ -791,3 +791,5 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 [Main and self path assignment in rkisp1](#d1-dev-rkisp1-paths)
 
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
+
+[GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)

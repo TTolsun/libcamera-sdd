@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-27 pages
+28 pages
 
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
@@ -41,6 +41,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    15. [Sensor Control Delays and Frame History](#doc-25)
    16. [Joining ISP Statistics and Parameters with Request Completion](#doc-26)
    17. [Auto Exposure Value Decisions and Transitions](#doc-27)
+   18. [GStreamer Caps and Stream Renegotiation](#doc-28)
 
 <a id="doc-1"></a>
 
@@ -665,6 +666,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Control delays](#doc-25) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
 - [ISP completion conditions](#doc-26) — Trace, callback by callback, the completion conditions that remain after the image is finished.
 - [Auto Exposure Value Decisions](#doc-27) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
+- [GStreamer renegotiation](#doc-28) — Explains the flow and failure points as libcamerasrc converts caps into stream configurations and continues through renegotiation and request submission.
 
 ## Source version and verification limits
 
@@ -706,6 +708,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
   Related · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)
 - <a id="d2-term-awb"></a>**AWB**: AWB, short for Auto White Balance, is the function that automatically adjusts the white balance to suit the color of the lighting.
 - <a id="d2-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
+- <a id="d2-term-bgr888"></a>**BGR888**: A libcamera pixel format name that represents each pixel with 8 bits each of blue, green and red. The order in the name is the reverse of the byte order in memory, so it corresponds to the RGB format in GStreamer.
 - <a id="d2-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d2-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - <a id="d2-term-bit-depth"></a>**Bit Depth**: The number of bits used to represent one pixel value.
@@ -786,6 +789,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d2-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - <a id="d2-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
+- <a id="d2-term-enobufs"></a>**ENOBUFS**: An error code meaning that there is not enough buffer space. In the request submission step of this chapter, it is returned as a negative value when a buffer cannot be obtained from a pool and the request is not submitted. Completed request processing also uses it to mean that there is no further completed request ready to process.
 - <a id="d2-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
   Related · [EACCES](#d2-term-eacces) · [Hotplug](#d2-term-hotplug)  
   Code · `Camera::queueRequest`
@@ -2573,6 +2577,21 @@ Next, check the upper limit of the board, and fill in the five conditions above 
 `cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
 
 However, it may fail to catch values that had already changed at the candidate creation step. So you must not rely on this option alone.
+
+## <a id="d6-vendor-gst-test"></a>GStreamer output combination and renegotiation tests
+
+Specify the camera with camera-name, the purpose with stream-role on each source pad, and the output conditions with a caps filter after the pad. Use src\_%u request pads for additional outputs. Write format, width, height, colorimetry and framerate for each pad, and specify the same frame rate value for all pads.
+
+Before testing, decide the range of adjustment the product will allow. Judge by the actual caps of each pad and the arrival of consecutive frames, not by the acceptance query or whether a call was made. In change tests, also confirm that the change method in use actually triggers renegotiation.
+
+| Test | Pass criterion | Action on failure |
+| --- | --- | --- |
+| Initial output combination | Video with allowed caps keeps arriving on all pads | Record bus errors but also check whether the process stopped without any error, then reduce outputs one at a time to identify the failing combination and check that the configuration count is preserved after validate |
+| Condition causing adjustment | Actual caps after the adjustment message are within the allowed range | If outside the range, treat the combination as unsupported or revise the requested values |
+| Runtime change | New conditions are applied to all pads and video resumes | Take down the pipeline and build it again with a verified combination |
+| Change to caps to be rejected | The product detects the error or video interruption and recovers | Recreate the pipeline if the set wait time is exceeded |
+
+[GStreamer renegotiation](#doc-28)
 
 <a id="doc-7"></a>
 
@@ -6481,6 +6500,8 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 
 [cam calls and file output](#doc-20)
 
+[GStreamer renegotiation](#doc-28)
+
 <a id="doc-15"></a>
 
 For Developers
@@ -8633,6 +8654,8 @@ If only displayed logs were compared without observing the emission point, or re
 
 [cam calls and file output](#doc-20)
 
+[GStreamer renegotiation](#doc-28)
+
 <a id="doc-20"></a>
 
 For Developers
@@ -8925,6 +8948,8 @@ UVC stop failure is not covered by success path testing, so keep it as an error 
 
 [cam calls and file output](#doc-20)
 
+[GStreamer renegotiation](#doc-28)
+
 <a id="doc-22"></a>
 
 For Developers
@@ -9095,6 +9120,8 @@ Check that the revised code builds buffers and Requests from the new configurati
 [Validation of added configurations and configure rechecks](#d14-dev-configure-revalidation) · [Settings left after configuration failure](#d16-dev-state-after-configure-failure) · [Head request preparation and submission queues](#d19-queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](#d21-resubmit-failure) · [Point at which request resumption is allowed](#d8-validity)
 
 [Per-file control and shared pool](#doc-23)
+
+[GStreamer renegotiation](#doc-28)
 
 <a id="doc-23"></a>
 
@@ -9928,3 +9955,163 @@ A RAW session does not allow auto control and advertises only Manual for both mo
 When a video buffer that is not cancelled arrives, processStats is called without statistics to handle frame duration, metadata, and sensor controls. If the video buffer is cancelled, this call does not happen either. Do not carry over auto behavior test results from non-RAW sessions to RAW sessions.
 
 [ISP Support Scope and Exposure and Gain Transition Tests](#d5-vendor-exposure-tests) · [Sensor modes](#doc-15) · [IPA module selection and isolation](#doc-24) · [Control delays](#doc-25) · [ISP completion conditions](#doc-26)
+
+<a id="doc-28"></a>
+
+For Developers
+
+# GStreamer Caps and Stream Renegotiation
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+Video may fail to appear on screen even after downstream has answered that it can accept the caps. The acceptance query is only one step that asks whether a format can be accepted, and caps delivery, buffer preparation, camera start, request submission and frame delivery still remain. Caps are a description of conditions such as video format and size. A pad is a connection point of a GStreamer element, and the peer pad is the opposite end connected to it. A pool is where buffers are prepared in advance, lent out and taken back. libcamerasrc assigns one stream to each source pad, queries the peer's caps, configures the camera and then submits the pool's buffers in a Request. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
+
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Negotiation order for an adjusted configuration](#d28-fig-developers-adjusted-result-acceptance)
+
+## Conversion between caps and stream configuration
+
+The center of negotiation is gst_libcamera_src_negotiate. For each pad, it builds supported candidates with gst_libcamera_stream_formats_to_caps and calls gst_pad_peer_query_caps with them as the filter. If the result is empty, negotiation fails. If there are candidates, gst_libcamera_configure_stream_from_caps picks one and transfers it into a `StreamConfiguration`.
+
+For size, it picks the value close to the default configuration, but a candidate with fixed width and height, if present, is used before range candidates. Closeness is calculated as the product of the width difference and the height difference, so the difference is 0 even when only one dimension matches. If the desired size is clear, it is better to specify both width and height in the downstream caps.
+
+Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. If the caps have no frame rate, 30fps is used, and with multiple pads the value of the last processed pad remains.
+
+| caps field | Mapped setting |
+| --- | --- |
+| format | `pixelFormat` |
+| width and height | size |
+| colorimetry | colorSpace |
+| framerate | FrameDurationLimits control |
+
+## Applying adjusted results and caps acceptance
+
+Even if downstream requests 1280x720, validate may adjust it to a different size. If only the size changes, to 1280x960 for instance, and the number of stream configurations stays the same, the status is `Adjusted`, and the element leaves an info message and then calls `Camera::configure` with the adjusted configuration. If the status is `Invalid` or the configure call fails, negotiation ends there. The exception is that an `Adjusted` result may also come from validate removing stream configurations, which reduces their number. The element compares the configuration count with the pad count by an assert right after the initial generateConfiguration, and after configure succeeds it does not check the count again but accesses one configuration per pad. If there are fewer configurations than pads, this is an out-of-range access with undefined behaviour, so normal error reporting such as a negotiation failure return or a bus error cannot be guaranteed. Therefore support only combinations in which the number of outputs the product requires is preserved after validate, and confirm on the product that video with allowed caps keeps arriving on all pads.
+
+gst_pad_peer_query_accept_caps is called only when the status is `Adjusted`. At this point the camera configuration has already been applied, so a rejection by downstream cannot be taken to mean that the camera returns to the previous configuration. With multiple pads, a later pad may also fail after new caps have been delivered to an earlier pad.
+
+Even after the query passes, gst_pad_push_event, allocator creation and preparation of any required copy pool remain. If any one of them fails, the negotiation function returns `false`.
+
+The case where the validate result is `Adjusted`.
+
+### <a id="d28-fig-developers-adjusted-result-acceptance"></a>Negotiation order for an adjusted configuration
+
+> Negotiation order for an adjusted configuration  
+> Candidate adjustment  
+> validate changes some of the requested values.  
+> 1  
+> Validate  
+> Camera configuration  
+> `Camera::configure` applies the adjusted configuration.  
+> 2  
+> Apply  
+> Downstream acceptance  
+> Each pad is asked whether it can accept the adjusted  
+> caps.  
+> 3  
+> Query  
+> caps event delivery  
+> New caps are sent to the accepted pads.  
+> 4  
+> Send  
+> Buffer and pool setup  
+> Allocation must succeed for negotiation to finish.  
+> 5  
+> Allocate  
+> The case where the validate result is `Adjusted`.  
+> v1 · Validate · Candidate adjustment · validate changes some of the requested values.  
+> v2 v1 → v2 · Apply · Camera configuration · `Camera::configure` applies the adjusted configuration. · v1\>v2  
+> v3 v2 → v3 · Query · Downstream acceptance · Each pad is asked whether it can accept the adjusted caps. · v2\>v3  
+> v4 v3 → v4 · Send · caps event delivery · New caps are sent to the accepted pads. · v3\>v4  
+> v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
+
+## Runtime renegotiation and failure reporting
+
+The streaming task checks for a pad's renegotiation request with gst_pad_check_reconfigure. Even when there is a request, it does not stop the camera right away. It queries the peer with the current caps as the filter, and only when the result is empty or its first structure differs from the current one does it perform `Camera::stop`, clearRequests and renegotiation in turn.
+
+If the initial negotiation fails, it empties initControls\_, reports an error, stops the task and returns. A runtime failure also calls GST_ELEMENT_FLOW_ERROR and gst_task_stop, but there is no return. gst_task_stop does not end the function that is currently running, so the same iteration goes on to `Camera::start`, request submission and completed request processing.
+
+The return value of `Camera::start` is not checked here. The fact that it was called therefore must not be taken to mean that the camera has restarted. An application that receives the error must decide whether to take down the pipeline or change the conditions and build it again.
+
+There is a separate path for when the result of pushing a buffer downstream is NOT_NEGOTIATED. If at least one pad has the renegotiation mark, the condition above is checked again in a later iteration. If none has the mark, the task stops, and this branch itself does not post an element error message.
+
+The case where the negotiation function returns `false` at runtime.
+
+| Behavior after failure | Initial negotiation | Runtime renegotiation |
+| --- | --- | --- |
+| Error report and task stop calls | Performed | Performed |
+| Immediate function return | Return | Does not return |
+| Camera start in the same flow | Not called | Called |
+
+### Same iteration after renegotiation failure
+
+> Same iteration after renegotiation failure  
+> Capture stop  
+> The camera is stopped and the completion queue is  
+> emptied.  
+> 1  
+> Stop  
+> Error and stop request  
+> The error is reported and a task stop is requested.  
+> 2  
+> Failure  
+> Camera start call  
+> The return value is not checked.  
+> 3  
+> Start  
+> Request creation and submission  
+> The task function keeps running.  
+> 4  
+> Submit  
+> The case where the negotiation function returns `false` at runtime.  
+> v1 · Stop · Capture stop · The camera is stopped and the completion queue is emptied.  
+> v2 v1 → v2 · Failure · Error and stop request · The error is reported and a task stop is requested. · v1\>v2  
+> v3 v2 → v3 · Start · Camera start call · The return value is not checked. · v2\>v3  
+> v4 v3 → v4 · Submit · Request creation and submission · The task function keeps running. · v3\>v4
+
+## Buffer pools and request submission
+
+`GstLibcameraSrcState::queueRequest` creates a Request with createRequest and hands it to a RequestWrap. It then obtains a buffer from the pool of every pad and adds it. If even one cannot be obtained, it returns `-ENOBUFS`, and as the RequestWrap is destroyed, it releases the references of the buffers already added and cleans up the Request as well. The task may wait until a buffer return signal or the completion of another request wakes it again.
+
+If Request creation fails, the `-ENOMEM` branch reports a resource error, stops the task and returns immediately. createRequest is also allowed in the `Configured` state, but `Camera::queueRequest` requires the `Running` state. Successful creation therefore does not mean successful submission.
+
+The element also does not check the return value of `Camera::queueRequest`, puts the RequestWrap into the queue and returns 0. If submission is rejected, there is no basis for expecting a completion signal for that Request, and the buffers it holds may stay tied up in the queue. When there is no video, check both submission rejections and completion signals in the libcamera log.
+
+When a normally submitted request completes, processRequest sends the buffers downstream. If downstream does not support video meta and the `stride` differs, they are first copied into buffers from a separate pool.
+
+The case where buffers were obtained for some pads and then the next pad failed.
+
+### Request cleanup on buffer shortage
+
+> Request cleanup on buffer shortage  
+> Request creation  
+> RequestWrap owns the Request.  
+> 1  
+> Create  
+> Per-pad buffer acquisition  
+> Obtained buffers are added to the Request in turn.  
+> 2  
+> Acquire  
+> Pool acquisition abort  
+> It returns `-ENOBUFS` and does not submit.  
+> 3  
+> Failure  
+> Held resource release  
+> The references of the added buffers and the Request  
+> are cleaned up.  
+> 4  
+> Cleanup  
+> Next signal wait  
+> A return or completion signal wakes the task again.  
+> 5  
+> Wait  
+> The case where buffers were obtained for some pads and then the next pad  
+> failed.  
+> v1 · Create · Request creation · RequestWrap owns the Request.  
+> v2 v1 → v2 · Acquire · Per-pad buffer acquisition · Obtained buffers are added to the Request in turn. · v1\>v2  
+> v3 v2 → v3 · Failure · Pool acquisition abort · It returns `-ENOBUFS` and does not submit. · v2\>v3  
+> v4 v3 → v4 · Cleanup · Held resource release · The references of the added buffers and the Request are cleaned up. · v3\>v4  
+> v5 v4 → v5 · Wait · Next signal wait · A return or completion signal wakes the task again. · v4\>v5
+
+[GStreamer output combination and renegotiation tests](#d6-vendor-gst-test) · [Stream candidates and paths](#doc-14) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21) · [Reconfiguration failure](#doc-22)

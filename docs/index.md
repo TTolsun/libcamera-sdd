@@ -402,6 +402,7 @@ cam -l
 - [제어 적용 지연](frame-control-history-developers.md) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
 - [ISP 완료 조건](isp-completion-conditions-developers.md) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.
 - [자동 노출 값 결정](auto-exposure-isp-features-developers.md) — RkISP1의 한 Request를 따라 노출과 게인의 출처, 자동·수동 전환의 조건을 추적합니다.
+- [GStreamer 재협상](gstreamer-negotiation-developers.md) — libcamerasrc가 caps를 스트림 설정으로 바꾸고 재협상과 Request 제출을 이어 가는 흐름과 실패 지점을 설명합니다.
 
 ## 기준 버전과 확인 한계 {#document-basis}
 

@@ -36,6 +36,7 @@
 - [센서 제어의 적용 지연과 프레임 이력](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
 - [ISP 통계·매개변수와 Request 완료의 합류](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
 - [자동 노출 값의 결정과 전환](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)
+- [GStreamer caps와 스트림 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html)
 
 ## 발행 절차
 

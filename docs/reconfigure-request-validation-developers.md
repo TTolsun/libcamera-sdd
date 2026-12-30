@@ -122,3 +122,5 @@ libcamera API를 직접 호출할 때 `addBuffer()`가 `nullptr` 스트림을 �
 [직접 추가한 설정의 검증과 configure 재검증](stream-candidates-pipeline-limits-developers.md#dev-configure-revalidation) · [구성 실패 후의 잔존 설정](media-links-format-negotiation-developers.md#dev-state-after-configure-failure) · [선두 Request의 준비와 제출 큐](request-queue-completion-developers.md#queue) · [즉시 거절과 접수 후 취소의 재제출 실패](request-cancel-reuse-developers.md#resubmit-failure) · [Request 재개를 허용하는 시점](request-queue-completion-vendors.md#validity)
 
 [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)
+
+[GStreamer 재협상](gstreamer-negotiation-developers.md)
