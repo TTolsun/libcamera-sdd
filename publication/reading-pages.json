@@ -26,5 +26,6 @@
   "isp-completion-conditions-developers.html",
   "auto-exposure-isp-features-developers.html",
   "native-app-cam-output-developers.html",
-  "gstreamer-negotiation-developers.html"
+  "gstreamer-negotiation-developers.html",
+  "gstreamer-memory-lifetime-developers.html"
 ]

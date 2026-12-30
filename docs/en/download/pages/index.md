@@ -618,6 +618,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html) — Trace, callback by callback, the completion conditions that remain after the image is finished.
 - [Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
 - [GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html) — Explains the flow and failure points as libcamerasrc converts caps into stream configurations and continues through renegotiation and request submission.
+- [GStreamer sample lifetime](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-memory-lifetime-developers.html) — Follow the references from a sample to the allocator and distinguish frame reuse from memory release.
 
 ## Source version and verification limits
 

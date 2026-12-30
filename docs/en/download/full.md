@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-28 pages
+29 pages
 
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
@@ -42,6 +42,7 @@ This copy reflects the documentation at export time. Automated checks do not imp
    16. [Joining ISP Statistics and Parameters with Request Completion](#doc-26)
    17. [Auto Exposure Value Decisions and Transitions](#doc-27)
    18. [GStreamer Caps and Stream Renegotiation](#doc-28)
+   19. [Lifetime of Memory Held by GStreamer Samples](#doc-29)
 
 <a id="doc-1"></a>
 
@@ -667,6 +668,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [ISP completion conditions](#doc-26) — Trace, callback by callback, the completion conditions that remain after the image is finished.
 - [Auto Exposure Value Decisions](#doc-27) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
 - [GStreamer renegotiation](#doc-28) — Explains the flow and failure points as libcamerasrc converts caps into stream configurations and continues through renegotiation and request submission.
+- [GStreamer sample lifetime](#doc-29) — Follow the references from a sample to the allocator and distinguish frame reuse from memory release.
 
 ## Source version and verification limits
 
@@ -789,6 +791,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d2-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - <a id="d2-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
+- <a id="d2-term-encoded"></a>**ENCODED**: A GstVideoFormat value for compressed video whose pixel layout is not directly described. In this chapter, no video pool for copying is created for an ENCODED format, even if the strides differ.
 - <a id="d2-term-enobufs"></a>**ENOBUFS**: An error code meaning that there is not enough buffer space. In the request submission step of this chapter, it is returned as a negative value when a buffer cannot be obtained from a pool and the request is not submitted. Completed request processing also uses it to mean that there is no further completed request ready to process.
 - <a id="d2-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
   Related · [EACCES](#d2-term-eacces) · [Hotplug](#d2-term-hotplug)  
@@ -3158,6 +3161,23 @@ If re-registering a buffer fails with `-EEXIST`, check whether a previous fence 
 `reuse()` is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default `reuse()`, which empties the Buffers, or is newly created.
 
 `ReuseBuffers` is an option value that lets a request be used again while keeping the previously added Buffer. This approach does not go through the fence check, so the contract is that it is not used.
+
+## <a id="d7-vendor-sample-retention"></a>GStreamer Sample Retention, Copy Choice, and Memory Reclamation Tests
+
+The memory in this section is not a buffer imported from outside but a buffer allocated directly by libcamerasrc. First decide whether the product processes a sample briefly or retains it to read again later. Retaining the original for a long time reduces the frames available for reuse and can prevent new requests from being submitted.
+
+For data to be retained for a long time, consider copying the pixels into separate memory owned by the app and then releasing the original sample. Creating only a new GstBuffer object while sharing the memory is not an independent copy. Check that the copy API in use creates separate memory.
+
+Set the retention limit on the target device based on the number of buffers actually allocated to the stream and the processing delay. During streaming, the return of the last plane normally means only that the frame can be reused, not that its memory has been reclaimed. To measure reclamation, confirm that the NULL transition has completed and that the pool and source element have released their allocator references. Also confirm that all outstanding holders, including samples, buffers, and memory objects, have released their references, then compare usage with the baseline across repeated cycles. Choose an observation method whose validity has been confirmed on the target device, such as fd or dma-buf usage. The items below have not yet been verified on a device.
+
+| Choice or test | What to observe | Pass criterion |
+| --- | --- | --- |
+| Retention limit | Record frame arrival while increasing the number of retained samples. | The required frame rate and latency must be met at the product limit. |
+| Independent copy | Read the pixels of the copy after releasing the original. | The pixels must match the reference values and the original frame must be used again. |
+| Last reference | Release the references one at a time after the NULL transition. | The remaining holders must be explainable and there must be no error during release. |
+| Reclaiming | Confirm completion of the NULL transition, release of the pool and source allocator references, and release by all outstanding holders, including samples, buffers, and memory objects, then repeatedly compare usage at the pre-start baseline, during retention, and after release. | Usage measured after confirming these release conditions must be within the set baseline range and must not grow across repeated cycles. |
+
+[GStreamer sample lifetime](#doc-29)
 
 <a id="doc-8"></a>
 
@@ -8110,6 +8130,8 @@ When you change failure handling, check the main branches with the tests below. 
 
 [cam calls and file output](#doc-20)
 
+[GStreamer sample lifetime](#doc-29)
+
 <a id="doc-18"></a>
 
 For Developers
@@ -8949,6 +8971,8 @@ UVC stop failure is not covered by success path testing, so keep it as an error 
 [cam calls and file output](#doc-20)
 
 [GStreamer renegotiation](#doc-28)
+
+[GStreamer sample lifetime](#doc-29)
 
 <a id="doc-22"></a>
 
@@ -10115,3 +10139,142 @@ The case where buffers were obtained for some pads and then the next pad failed.
 > v5 v4 → v5 · Wait · Next signal wait · A return or completion signal wakes the task again. · v4\>v5
 
 [GStreamer output combination and renegotiation tests](#d6-vendor-gst-test) · [Stream candidates and paths](#doc-14) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21) · [Reconfiguration failure](#doc-22)
+
+[GStreamer sample lifetime](#doc-29)
+
+<a id="doc-29"></a>
+
+For Developers
+
+# Lifetime of Memory Held by GStreamer Samples
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+Frame memory can remain after an app keeps one sample and brings libcamerasrc down to the NULL state. This is because the buffer allocation objects underneath are also kept alive while a GstMemory attached to the sample references the allocator. The NULL transition therefore cannot be treated as the point of memory reclamation, and whether the pixels can still be read after the transition must be checked separately.
+
+[Configuration and Request Lifetimes](#d1-fig-objects) · [GstBuffer pointer handoff across a Request](#d29-fig-developers-cookie-buffer-handoff)
+
+## Source Memory Lifetime with Sample Retention and Copying
+
+First, distinguish which memory the retained sample points to. A sample points to a GstBuffer that holds the video data, and the buffer links one or more GstMemory objects. On the original path, this memory is the planes of a camera frame allocated by libcamerasrc.
+
+On the separate copy path, `processRequest()` copies the frame into a buffer from the video pool. It then immediately releases the reference to the original GstBuffer and sends the copy downstream. In this case, even if the app retains the copy, that copy does not hold on to the original frame.
+
+The video pool is created when the `stride` of the camera differs from that of GstVideoInfo, the format is not ENCODED, and downstream support for video meta is not confirmed. No property that lets the app directly choose whether to copy has been confirmed. The rules by which a sample references a buffer are GStreamer behavior, so they must be checked in the version in use.
+
+| Delivery path | Memory received downstream | References to the original frame |
+| --- | --- | --- |
+| Original | GstMemory wrapping the camera planes | They remain while the receiver holds it. |
+| Separate copy | Memory of a video pool buffer | The source releases the original buffer after copying. |
+
+## GstBuffer Handoff through the Cookie
+
+The cookie is used to find which GstBuffer to push out when a request has completed. `attachBuffer()` of RequestWrap, called from `queueRequest()`, adds the `FrameBuffer` to the Request and stores the GstBuffer pointer in the cookie. After completion, `processRequest()` takes out the pointer with `detachBuffer()` and changes the cookie to 0.
+
+qdata differs in direction and role. The cookie finds the GstBuffer from a `FrameBuffer`, while qdata finds, from a GstMemory, the FrameWrap that manages that plane. `attachBuffer()` obtains the `FrameBuffer` through the qdata of the first GstMemory.
+
+A cancelled request, or a request that could not be submitted because of a buffer shortage, does not reach `detachBuffer()`. In this case, the RequestWrap destructor releases the reference to the GstBuffer remaining in the cookie.
+
+The case in which a request is submitted and completes normally.
+
+### <a id="d29-fig-developers-cookie-buffer-handoff"></a>GstBuffer pointer handoff across a Request
+
+> GstBuffer pointer handoff across a Request  
+> Buffer taken from the pool  
+> The memory of all planes of the frame is attached to  
+> the GstBuffer.  
+> 1  
+> Acquire  
+> attachBuffer call  
+> The cookie holds the GstBuffer pointer.  
+> 2  
+> Prequeue  
+> `requestCompleted` handling  
+> The RequestWrap moves to the completed queue.  
+> 3  
+> Complete  
+> detachBuffer call  
+> The pointer is taken over and the cookie is changed to  
+> 0.  
+> 4  
+> Process  
+> The case in which a request is submitted and completes normally.  
+> v1 · Acquire · Buffer taken from the pool · The memory of all planes of the frame is attached to the GstBuffer.  
+> v2 v1 → v2 · Prequeue · attachBuffer call · The cookie holds the GstBuffer pointer. · v1\>v2  
+> v3 v2 → v3 · Complete · `requestCompleted` handling · The RequestWrap moves to the completed queue. · v2\>v3  
+> v4 v3 → v4 · Process · detachBuffer call · The pointer is taken over and the cookie is changed to 0. · v3\>v4
+
+## Pool and Allocator References and Plane Return
+
+`gst_libcamera_allocator_new()` creates a FrameWrap for each `FrameBuffer` of a stream. FrameWrap creates a GstMemory for each plane, and because DONT_CLOSE is specified, these memory objects do not close the fd. `gst_libcamera_allocator_prepare_buffer()` increases the outstanding count and the allocator reference by one each time it attaches a memory to a GstBuffer.
+
+When the last reference to a GstMemory is released, `gst_libcamera_allocator_release()` revives the object and drops an allocator reference. If only one is returned in a two-plane frame, the FrameWrap is still in use. Both must be returned before it goes back to the FrameWrap queue of the allocator.
+
+The queue of GstLibcameraPool separately holds the shell objects called GstBuffer. When a buffer is returned to the pool, reset_buffer detaches all memory. Even if the shell comes back, the frame cannot be reused while another reference holds on to a GstMemory. The return of a FrameWrap to its queue is also only readiness for reuse, not actual release of memory.
+
+The case in which the original frame has two planes and their last references are released one after the other.
+
+### Return of a two-plane frame
+
+> Return of a two-plane frame  
+> Two memories linked  
+> There are two outstanding planes.  
+> 1  
+> Attach  
+> End of references to one memory  
+> One remains, so the FrameWrap does not go to the  
+> queue.  
+> 2  
+> Return 1  
+> End of the remaining references  
+> The FrameWrap goes back to the queue and can be used  
+> again.  
+> 3  
+> Return 2  
+> The case in which the original frame has two planes and their last  
+> references are released one after the other.  
+> v1 · Attach · Two memories linked · There are two outstanding planes.  
+> v2 v1 → v2 · Return 1 · End of references to one memory · One remains, so the FrameWrap does not go to the queue. · v1\>v2  
+> v3 v2 → v3 · Return 2 · End of the remaining references · The FrameWrap goes back to the queue and can be used again. · v2\>v3
+
+## Memory Retention after NULL and Test Limits
+
+`gst_libcamera_src_task_leave()`, which runs on leaving the streaming task, stops the camera, empties the completed queue, and then releases the pools of the pads and the allocator reference of the source element. The allocator reference left by the memory of a sample is separate from this cleanup. The allocator keeps its `FrameBufferAllocator` and `CameraManager` references, and `FrameBufferAllocator` keeps a Camera reference.
+
+When the last reference to the allocator ends, dispose deletes the FrameWraps in the queues. The following finalize deletes `FrameBufferAllocator` and lastly deletes the `CameraManager` reference.
+
+gstreamer_memory_lifetime_test transitions to NULL while holding a sample and then checks that there is no crash when it is released in `cleanup()`. It does not map or read pixels after the transition and does not measure the amount reclaimed. The default ASan options of the test helper also turn off leak detection. Read safety, pixel preservation, and memory reclamation are not confirmed by this test alone.
+
+The case in which a sample holding original memory becomes the last user of the allocator.
+
+### Shutdown order with a retained sample
+
+> Shutdown order with a retained sample  
+> Source element cleanup  
+> The memory of the sample continues to reference the  
+> allocator.  
+> 1  
+> NULL  
+> End of the last sample reference  
+> The memory is returned if there is no other holder.  
+> 2  
+> Unref  
+> Allocator dispose  
+> The FrameWraps in the queues are deleted.  
+> 3  
+> Dispose  
+> Allocator finalize  
+> The manager reference is deleted after the buffer  
+> allocator.  
+> 4  
+> Finalize  
+> The case in which a sample holding original memory becomes the last user  
+> of the allocator.  
+> v1 · NULL · Source element cleanup · The memory of the sample continues to reference the allocator.  
+> v2 v1 → v2 · Unref · End of the last sample reference · The memory is returned if there is no other holder. · v1\>v2  
+> v3 v2 → v3 · Dispose · Allocator dispose · The FrameWraps in the queues are deleted. · v2\>v3  
+> v4 v3 → v4 · Finalize · Allocator finalize · The manager reference is deleted after the buffer allocator. · v3\>v4
+
+[GStreamer Sample Retention, Copy Choice, and Memory Reclamation Tests](#d7-vendor-sample-retention) · [Buffer allocation and registration](#doc-17) · [Request cancellation and reuse](#doc-21) · [GStreamer renegotiation](#doc-28)
