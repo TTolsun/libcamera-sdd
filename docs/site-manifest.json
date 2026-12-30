@@ -83,7 +83,7 @@
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840"
   },
   "inputs": {
-    "configuration": "5073bf141d23df45fad92af3a870dfe02c5ebe1540edaabfd85781587301785e",
+    "configuration": "28c56c4b85c17564f3b1e7a2d876d62c67d814a3a296d9aeb70b1bf8efb2686f",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -115,34 +115,34 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "fe4b44f6b8936586e0901c2da7e34c3bea5a45c6eacf73ee694a928dd23fb5df",
     "terminology": {
-      "parent": "abe177f98e165863d02a32f575f9f831d80b265fd6b198a9b43d7cdfbbee051a",
+      "parent": "053873ef1b3e0826d89a0b211c7523e04fd84b94ef004405583a489541361cbb",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "25885ad672f9d4876bec6c54cb59806471ecf1328dcdd49493da62f2b8b6eb60",
       "reviewed_prose": "64bf64ed08f5d9c3d88791d992304f0756a183e3c7ef19238e114668cd320fdc"
     },
     "reading_flow": {
-      "parent": "a52464c90b06fe2f2443d4293c284309e2a05460ca414a99d0606926e72a5b41",
+      "parent": "751213bc573ed1b41a3864def5f011fd2e7550827ffe23afad9ab0c65c91c09b",
       "layout": "aaba79284d5f1133a71bc7b3ea71e46c0c5f85711de932917bded3b478fb6497",
       "edition": "34104074e1b440413835cdfe6acbe67f8eb38d3ce39db89faef14174fc1c60cc"
     },
     "chapter_summary": {
-      "parent": "c3a3d9aea04f5d39d5460821ec1c404fa73c6bebe5136c296d4fdedc0772af8e",
+      "parent": "c61981d8143d13670439ed9297727cce9b5d82a432be61919457c53dae439948",
       "edits": "a696fca5b097f0c49c3009ef977151149bcec90088c6230daa9920dc7606ac97",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "reader-seven": {
-      "parent": "72e395df62bd12a47044719b0a6cb3c5bb6dccd11b1ccffd18e19dd9b3b98cd4",
+      "parent": "c2c6d93bdd3db96e87b7e064973651a0b62a41ea8ce09391ad1bdf691de9a429",
       "edits": "9fba00f2ef8c207d6899089d46f5d82adcc79a27c3f081798d0e61a155e5c24e",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "first-read": {
-      "parent": "2816980ce1b7851fc849aa9ea66875e1f539a0171bda7d72931c68d4625aad17",
+      "parent": "971499e172e37e288f3d027c270b2f135746256c25f46deee14b89ab1fb038c0",
       "edits": "4c55ca497d99091e576a777f6a05ad65aca279c9770848f73983b804b1429b08",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "whole-book": {
-      "parent": "0dd145faa5a7b7d9704e363ca84b37b912e414b147b62101e474c70f5bdfec3a",
-      "edits": "99f6873835a6c7ee76aadfc7e465fdc071a707fcba999baee3dd6da779174b70",
+      "parent": "3a1a83e3e78cd163cacc7919c0f993d4a3cf94b99412406e4faa56d837873f4f",
+      "edits": "df14ba9dc2c6a0eb12502f0aa8f9e12ee93f7a7a1f75f7838add6e9c8aba4907",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     }
   },
@@ -233,8 +233,8 @@
     "buffer-planes-import-developers.md": "235c353cf27125cf4d814e576f4bb67f9826bb985be093d8bd46204ef6eab052",
     "buffer-planes-import-vendors.html": "ce45af622fc908f2730eacbf4c439ca6976733efa675a85c73f6fb22a835c16a",
     "buffer-planes-import-vendors.md": "a9d0c74d46ac6f0aa42e7885d77f35243190b3a4d0867a3a854a1ba64b4fa506",
-    "download/full.html": "d9ee7ee38aed92c3fa5b0d4fd1a0e35969d993322af94976d3e587123774e8f4",
-    "download/full.md": "958fc4e6f5c4d179f64ce430b8651e62c83de1f4b3eae1e91b40f7f4ab1bceb3",
+    "download/full.html": "e45f46abb650f62f376d1c16852641797386811e558f28acdfb5257c91c50f71",
+    "download/full.md": "f4593423a648fed4bcbf31004386445483bc81323201a9e3ad02c7dcd784c9ba",
     "download/pages/auto-exposure-isp-features-developers.html": "cfac9f0a1baab96b05c065a8a78dc2a5b5d67b1dc9505e7ca34f3ebeea3b2681",
     "download/pages/auto-exposure-isp-features-developers.md": "b28e4561e036d602965047b6174a9044cd4e1b83e779d88938c5e12dd9a4b6cf",
     "download/pages/buffer-planes-import-developers.html": "72d9a6beffdd206e8e238b194bbb85180b41ce9d3b63fc516c9e4ddb72920896",
@@ -247,8 +247,8 @@
     "download/pages/first-camera-check-developers.md": "b6f9799643393ebd814a45e39b2b6057aa3b918bee95fc0b458c926eb0e41221",
     "download/pages/first-camera-check-vendors.html": "99c0094636747db798ab4d2b670bc60178b84ddb783fe21ca82ea3c94ad2074b",
     "download/pages/first-camera-check-vendors.md": "22945815697aee25324c408b724952da0340c8763148eb19e5aca1c5f100294f",
-    "download/pages/frame-control-history-developers.html": "f310e159f56a7927382ccb701b1e3b26b4b4d5f00577ce9790b6324cee215cc9",
-    "download/pages/frame-control-history-developers.md": "ec109f7564336874f2dbb2890cfaf09f074830959be7691f98e198540012ee64",
+    "download/pages/frame-control-history-developers.html": "d22027380a6c51e48e4ff5269b6dda96e6a255108037ca7a8b83bddd93a980a6",
+    "download/pages/frame-control-history-developers.md": "8a33a9467cfde9b088ad8372f3565f994492cba9510a370a2ba36ee7854cb968",
     "download/pages/glossary.html": "fdcbc30a49a0f5e29c41bee5c21fa1365c1aefdd5507f34c72dd53270539120e",
     "download/pages/glossary.md": "bbc53f712a28e1126ee1ce4d35d366c9469ef6fe569e7fa06e9ae6d9efc2100a",
     "download/pages/hotplug-exclusive-access-developers.html": "7545a55ba1df6bd1043cc39a920ee8448876bcf06e2122b52644aa20c4b2f497",
@@ -261,8 +261,8 @@
     "download/pages/ipa-loading-isolation-developers.md": "ca94e8e50d2b8719927642ec2a2de9769826c6e3f2caa01ed1273bc7b6556189",
     "download/pages/isp-completion-conditions-developers.html": "cf78c709d6d833e3c410b0d41f12cd80e3ee519a1f5141aa364fd3709d44e253",
     "download/pages/isp-completion-conditions-developers.md": "194415d81db591107d13abe58bf2e41b7ba086eebf224401a2dc6a8411e7366c",
-    "download/pages/media-links-format-negotiation-developers.html": "05778cfe429377d90aab5741fc4affdcdb25a19b7ee176bc7490474748e9932c",
-    "download/pages/media-links-format-negotiation-developers.md": "e298dc75c18ad66ff2764e4bc22640f4ec46ea40e02d19fc62166bc34c25a3e3",
+    "download/pages/media-links-format-negotiation-developers.html": "8f54fec7c7a35bd4c3b725408002581a252ca93c660e620c70cf1853fe7dd2bb",
+    "download/pages/media-links-format-negotiation-developers.md": "1e52bd387241c118251b5463e1590b350a2583cc0478a067c451e827ab3c1104",
     "download/pages/pipeline-factory-handler-lifetime-developers.html": "8d8189847aac8e2eb2c27c10ae974a032b9676dde112d916b71cad73770994f6",
     "download/pages/pipeline-factory-handler-lifetime-developers.md": "3414cb2a1ac3e085a30e21003aa9e0101d5bb0494df9e71b49ddc79c49a85764",
     "download/pages/pipeline-factory-handler-lifetime-vendors.html": "a1e5337e973cd92083730522fe5fc48598a64185b2d7e0e5a5d109d4f0e488f7",
@@ -292,8 +292,8 @@
     "en/auto-exposure-isp-features-developers.html": "e6859f02088c970ab65c16c8b4f5f01ee5e0b414e7f69f4a63aea4246dbb8c83",
     "en/buffer-planes-import-developers.html": "105ad3a37b3b6b9afeda5fc5bba29f82ea4ce3b8604af7626710046483923f1f",
     "en/buffer-planes-import-vendors.html": "1823afd1c3917f03fe9baf52430a8dbe41c84448e3dd085ffe66870f59b33bb8",
-    "en/download/full.html": "040ff6d1c9a0ba9c187a6a4112cf9ba65dfcfb31a2ed68c2b88e6bcfcf218cd9",
-    "en/download/full.md": "34c1f9dc44aac56f460802e81505201fd80c2cfb306251f5caebeda18dfeb2c2",
+    "en/download/full.html": "196d4825e7333957d5f69ccc5164f13072f7bc730c0d986c558f401ed271e459",
+    "en/download/full.md": "0b5e468a99528d0adc0e64508facd4c0621f4176457eebb6d02c18c06c931066",
     "en/download/pages/auto-exposure-isp-features-developers.html": "af0e0afe97656df89d8ebd921e01d8f42dc596813681bed3e62273398264301a",
     "en/download/pages/auto-exposure-isp-features-developers.md": "85b3db6c03f89959b134d92f2e318e700d7b33713c9dfba5786177b65aa36512",
     "en/download/pages/buffer-planes-import-developers.html": "c7874f3315ac301c1e35901e50e29b7811c6d43304510e29e3b0ca8adac264a1",
@@ -306,8 +306,8 @@
     "en/download/pages/first-camera-check-developers.md": "6db91cc9448de619cd51c498eb47ba74d3c543328908f130f52eca422943d64a",
     "en/download/pages/first-camera-check-vendors.html": "604b1648c534d2aa6052d01266b3bebeb3a923ef3cc48136d5bc260ac352fe86",
     "en/download/pages/first-camera-check-vendors.md": "b65bc8a3de77993b40bbd324e3376f51ad2f4a9113be0e4c7089e85e610256b8",
-    "en/download/pages/frame-control-history-developers.html": "265e50e5753f3b9fdae959e20e97dbf680613557ef496560c8f6e449a32b453e",
-    "en/download/pages/frame-control-history-developers.md": "6ff779a20ad11b1c9382431f4eecc569b5f5ac570fee98b017183e211d8ac642",
+    "en/download/pages/frame-control-history-developers.html": "798cde5fbacf09791eb9470cdb2178843461039d9d460e9a21e5467658876b49",
+    "en/download/pages/frame-control-history-developers.md": "a14a5f07203cf188adcdeb108563501af42a832a51832a5190ec6f3ec1ba9baa",
     "en/download/pages/glossary.html": "2d0dd536f8e028d1d1982c2cf17cb8907f3554cd38263a2aa6a4d81ae5d42007",
     "en/download/pages/glossary.md": "294c91838ce2bfe358beecba2b46e04dba7d158920ad0f7ad0442f486d916bbf",
     "en/download/pages/hotplug-exclusive-access-developers.html": "e8896e65ef2fe24992d68a4f2f8c0006735d8481efb72f1bd26462a799826fc8",
@@ -320,8 +320,8 @@
     "en/download/pages/ipa-loading-isolation-developers.md": "f03a7bf329919130daeb7140dafd01b8bdf71c42b23dce94231733b9819cf9a2",
     "en/download/pages/isp-completion-conditions-developers.html": "db81b52975125b328e6143eb997ae1afe13f99fd3e0ebfca3ee1c310d2c61100",
     "en/download/pages/isp-completion-conditions-developers.md": "e978e5ba802200235676cd22147682888e61e7806b4af4fe8232290a0008b0c5",
-    "en/download/pages/media-links-format-negotiation-developers.html": "bccbf9ee076c88e13c194d93dbd401b6e5b028175adf18f4d353902fdb0aedbd",
-    "en/download/pages/media-links-format-negotiation-developers.md": "c65ca58e8149e0f62508e3428922ee2341fa4fae6925299a209361a2fe260ffc",
+    "en/download/pages/media-links-format-negotiation-developers.html": "ad8e9de608bc905ff567eee43229c7231b9ebbab59e40923831b2bc862e1d0d8",
+    "en/download/pages/media-links-format-negotiation-developers.md": "adb6f85fa57e4b2c13ffaa08ad54b5ee9f18ee1d21f94ae74a23b7bd73d940f3",
     "en/download/pages/pipeline-factory-handler-lifetime-developers.html": "7403090336e3ef8aef2ade06bcc21aa636f7ca960edf2a02cc41be30d179b8b6",
     "en/download/pages/pipeline-factory-handler-lifetime-developers.md": "c99d83532b4080bbf05d1eb0032a19add289e84d7831cbc2a6ed073c2bea8d89",
     "en/download/pages/pipeline-factory-handler-lifetime-vendors.html": "feb435071b3ca60c8ddbaeed6a16b18b03dfb68de18fcd075f567336d3657813",
@@ -350,7 +350,7 @@
     "en/fence-ownership-vendors.html": "b282740375939f7004e6e3caf2fe17e1748b778f4af8f842c97c9a8f6a5696b2",
     "en/first-camera-check-developers.html": "3b36511a265b9c3436cf34b1d032390e4837b9b797eb00765b7cdb801e841ff5",
     "en/first-camera-check-vendors.html": "76ebcecc3dfc207046b59513978a23dc3812c3b7ffb47289d64a117068ac09cf",
-    "en/frame-control-history-developers.html": "23f1c84648e4d1d3002fe600524e01889269fa4e247711bc91a387daf1b1031f",
+    "en/frame-control-history-developers.html": "6228cea18b024355f93810c33861ced2158624ffb6ce689708029ffbb4896f7a",
     "en/glossary.html": "606f9363b38565fb58f9dbe5cd2f46c1eb5a29c2a9caa34984640b71d11730e4",
     "en/hotplug-exclusive-access-developers.html": "b965bafe86109405d777be5a4ed1fe3fdd0d4334b026a850fd659be0db4bada9",
     "en/hotplug-exclusive-access-vendors.html": "6e1c4f8f14d0529e413129199f9773b19dadd9cd24f3af0df74bb1b7dd816164",
@@ -358,7 +358,7 @@
     "en/ipa-loading-isolation-developers.html": "f0fe558e167b5417070123871ff76902997d454b8ca12b2253c23807da73acea",
     "en/ipa-loading-isolation-vendors.html": "e23d63df3c167a36a33425c62bbff33a0537bb79bae9df9c1009226987449d75",
     "en/isp-completion-conditions-developers.html": "9b4c998dcde2244f235241c77afaaeb7c07170c36d40ad127f596d62ffd26cd4",
-    "en/media-links-format-negotiation-developers.html": "3188438a67e0a1a92d241ea8893f3c6e18de34a41b1d1578b59e2e11fb78da9a",
+    "en/media-links-format-negotiation-developers.html": "4a1fe9f97e566a81f3745ad9d26f7481e826b412afa0552a6f6a4a6c11517f15",
     "en/media-links-format-negotiation-vendors.html": "a5f59cab41e636df6932a059efb8e2542d9b57831e68454eab5787148a1508a0",
     "en/pipeline-factory-handler-lifetime-developers.html": "175f4cb4f2cd5da728eb7584bf679c2196545d7b97bf9b7d23dd348d51d88911",
     "en/pipeline-factory-handler-lifetime-vendors.html": "c7e85a6f5ac96df7881f54bcd57677dba6bc436bbdd36bf8762d952aa8e2f0a1",
@@ -381,8 +381,8 @@
     "first-camera-check-developers.md": "09d5ba5634756c8b0b23913c44f669466a5afc044786a55e15596f8ba9aee995",
     "first-camera-check-vendors.html": "bce11698ba0faa8317696ddd3e2257e2414206e2d2b84461528d7f88af1c3b38",
     "first-camera-check-vendors.md": "c15bb7ad718bb9a0e5e5753726c9d9f913d4b68528904d9dbe4e77472beb1cbd",
-    "frame-control-history-developers.html": "9d8e2fdc3327447ef01c0cf35d0a69003a3c3f8f7581a30be2b491c84f046bd8",
-    "frame-control-history-developers.md": "61d3a2289c325b3d3c495fd6e07d15e176551eb9fac3f2a57611893647f5f25d",
+    "frame-control-history-developers.html": "bed31e8dc8e9037c52cf03cbcdaccb39db321795f4e2a8f63602dd9fcabfb288",
+    "frame-control-history-developers.md": "17119d4d6fcee005df328eab594991296381ca4c894d700520094f1f2acd0214",
     "glossary.html": "d786f4cc1903538d34f60140d77120c80e697c6fb0507acbb17ed7ca0c8efc34",
     "hotplug-exclusive-access-developers.html": "364a59c5e5a2148bd26c8ab1562f7a3413eed597d49d12166cbd5130a236276c",
     "hotplug-exclusive-access-developers.md": "b7c03dd6c1d4b08eb76c9e382767bbe8cfa53ef6f69e4572482f42c9180dab5b",
@@ -395,8 +395,8 @@
     "ipa-loading-isolation-vendors.html": "758ce5485186a21facbaf4a8df17c06a9e34a7f1fa3fe423d47aef8c4f8ca948",
     "isp-completion-conditions-developers.html": "88d813b5035dc200b52b3c8e93eca04fb6c43de5c8e2b569f38ee0e9a329b61a",
     "isp-completion-conditions-developers.md": "0ea20e100b4b39008e59436ee86ab89730b6ae044343ea28931efc01166fe491",
-    "media-links-format-negotiation-developers.html": "0e271fdc230427dbf304c5187381bf3794166f05e0c50161a43b2cade42ef9c8",
-    "media-links-format-negotiation-developers.md": "ecdd404827c3d001eb7c8bacfc35594bcc1573497c1c6c0ab0bd1158fa9f8ed0",
+    "media-links-format-negotiation-developers.html": "f4139e4175aa0c5279286c07b912c58f8b9d00182bd1e42d13656dd1b69ae208",
+    "media-links-format-negotiation-developers.md": "2f6b3a39961d4ad6fa61fd4422a1e907335b325120151ba52ee7996ec880b066",
     "media-links-format-negotiation-vendors.html": "25f3b72b045371eb9d7865a1bdf5dbf2cca36c1a169852d15739d23ca217b8d0",
     "pipeline-factory-handler-lifetime-developers.html": "8229e33d7b4488ad362261c61383d7c4860bfdbdd29fa1e82acf1d245a3da173",
     "pipeline-factory-handler-lifetime-developers.md": "c8666c96712b450c7bab8e73b0d34525d473e40d831737d0fe3a0edce87409f0",
@@ -426,5 +426,5 @@
     "v4l2-buffer-request-pool-vendors.md": "73b729b745a6259677e017f3fe1b0fdbe77f7a7db1499bdf82d3dd3dfe72a277"
   },
   "schema": 1,
-  "build_id": "c7f078582fce5440c1d1332f48558a737603ed853912af91e52b5ba25ffa4dfb"
+  "build_id": "ef3cb5048a745725f8c9dbfe04f2583c7a4b64d61bed18fef287e9d3d08acd36"
 }

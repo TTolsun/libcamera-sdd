@@ -5702,7 +5702,7 @@ flowchart TB
 
 ### 커널에서 다시 읽는 실제 미디어 링크 상태
 
-실패 뒤에는 저장해 둔 플래그만으로 판단하지 말고 장치에서 다시 조회합니다. 다음 절차를 제안합니다.
+실패하면 저장한 플래그와 커널에서 다시 읽은 상태를 대조합니다. 예를 들어 저장한 값만 켜짐이면 `initLinks()`는 실제로 꺼진 링크를 건너뛸 수 있습니다. 이때는 같은 구성을 반복하지 마십시오. 다른 사용자가 경로를 바꾸는지 확인하고, 장치를 안전하게 다시 열거해 현재 상태로 경로를 구성한 뒤 링크를 다시 확인합니다. 상태 차이가 남으면 촬영을 재개하지 않습니다. 다음 순서로 확인하십시오.
 
 1. 오류 로그에서 실패한 미디어 링크를 확인합니다.
 2. `media-ctl -p`처럼 장치들의 연결 관계를 커널에서 새로 읽는 도구로 현재 상태를 조회합니다.
@@ -7371,7 +7371,7 @@ flowchart TB
 
 RAW가 아닌 경로의 statBufferReady는 통계 버퍼의 sequence로 get한 값을, info의 프레임 필드에 담긴 제어 번호와 함께 processStats에 넘깁니다. RAW 경로의 `imageBufferReady`는 영상 버퍼의 sequence를 쓰고 bufferId에 0을 넣습니다. 해당 버퍼가 취소되면 get과 processStats를 건너뛰고 metadataProcessed만 설정합니다.
 
-다음 확인 지점은 processStats입니다. get이 돌려준 값은 V4L2 단위이므로 노출은 라인 수이고 게인은 센서 게인 코드입니다. libipa의 `agc::extractControls`는 노출 라인 수를 그대로 두고, 게인 코드는 `CameraSensorHelper`를 통해 배율로 바꿔 frameContext.sensor에 담습니다. 이 값은 AGC 계산의 입력이며, frameContext의 compress가 켜져 있으면 게인에 quantizationGain을 곱해 넘깁니다. 하지만 Request의 메타데이터에 실리는 노출과 게인은 frameContext.sensor가 아니라 frameContext.agc에서 옵니다. `AgcAlgorithm::fillMetadata`는 ExposureTime에 frameContext.agc의 노출 라인 수와 라인 시간을 곱한 마이크로초 값을 기록하고, AnalogueGain에는 frameContext.agc의 게인 배율을 quantizationGain을 곱하지 않은 채 기록합니다. 이 메타데이터는 metadataReady를 거쳐 Request에 병합됩니다. 따라서 그 Request의 영상에 실제 적용된 값이 아니며, RkISP1의 노출·게인 메타데이터로는 반영 프레임을 판정할 수 없습니다. 요청 N의 값은 N의 processStats가 setSensorControls로 보낸 뒤에야 이력에 쌓여 센서 쓰기 대상이 됩니다. 그러므로 값이 바뀌는 구간에서 영상의 밝기와 메타데이터가 어긋나도 정상 동작일 수 있습니다.
+다음 확인 지점은 processStats입니다. get이 돌려준 값은 V4L2 단위이므로 노출은 라인 수이고 게인은 센서 게인 코드입니다. libipa의 `agc::extractControls`는 노출 라인 수를 그대로 두고, 게인 코드는 `CameraSensorHelper`를 통해 배율로 바꿔 frameContext.sensor에 담습니다. 이 값은 AGC 계산의 입력이며, frameContext의 compress가 켜져 있으면 게인에 quantizationGain을 곱해 넘깁니다. 하지만 Request의 메타데이터에 실리는 노출과 게인은 frameContext.sensor가 아니라 frameContext.agc에서 옵니다. `AgcAlgorithm::fillMetadata`는 ExposureTime에 frameContext.agc의 노출 라인 수와 라인 시간을 곱한 마이크로초 값을 기록하고, AnalogueGain에는 frameContext.agc의 게인 배율을 quantizationGain을 곱하지 않은 채 기록합니다. 이 메타데이터는 metadataReady를 거쳐 Request에 병합됩니다. 이 값은 그 영상에서 측정한 값이 아닙니다. 제어가 안정되면 실제 적용값과 같을 수도 있지만, RkISP1의 노출·게인 메타데이터로는 반영 프레임을 판정할 수 없습니다. 요청 N의 값은 N의 processStats가 setSensorControls로 보낸 뒤에야 이력에 쌓여 센서 쓰기 대상이 됩니다. 그러므로 값이 바뀌는 구간에서 영상의 밝기와 메타데이터가 어긋나도 정상 동작일 수 있습니다.
 
 ## 순번 건너뜀과 이력의 보장 한계
 

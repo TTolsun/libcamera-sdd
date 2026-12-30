@@ -252,7 +252,7 @@ A failure case in the illustrative configuration. No automatic recovery step is 
 
 ### Rereading actual link state from the kernel
 
-After a failure, do not judge from the stored flag alone. Query the device again. The following procedure is suggested.
+After a failure, compare the stored flags with the current kernel state. If only the stored flag says enabled, `initLinks()` can skip a disabled link. Do not repeat the same configuration blindly. Check for other users changing the route. When it is safe to re-enumerate the devices, rebuild the route from current state and verify the links again. Keep capture stopped if the discrepancy persists. Check in this order.
 
 1. Identify the failed link in the error log.
 2. Query the current state with a tool such as `media-ctl -p`, which reads the connections between devices anew from the kernel.
