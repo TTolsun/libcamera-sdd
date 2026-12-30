@@ -2530,6 +2530,12 @@ When the first check returns `Adjusted`, the adjustment can be accepted. `Adjust
 
 Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
 
+If `configure()` fails, compare the return value with the Camera log for that call. The camera checks the connection and its state before it revalidates the stream configuration.
+
+At this check, `-ENODEV` means the camera has disconnected. After reconnection, find the camera again and call `acquire()` on the new camera object. Do not retry on the disconnected object.
+
+If `-EACCES` accompanies `state trying configure() requiring state between`, check the current state in that log entry. You can configure the camera only after acquiring it (`Acquired`) or after a successful configuration (`Configured`). If capture is running, wait for `stop()` to succeed and return the camera to `Configured` before retrying. Rejection at the state check precedes stream revalidation. Missing log messages alone do not identify the failing stage.
+
 The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
 
 Rejection during revalidation occurs before device setup. Compare the adjusted values with the requested outputs again. If the handler failed during setup, do not assume the previous state was restored. For example, imx8-isi enables the connections along the image path (media links) before setting the sensor format. The links can remain enabled if setting the format fails.

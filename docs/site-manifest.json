@@ -1,9 +1,9 @@
 {
   "dependencies": {
-    "Markdown": "3.10.3",
-    "PyYAML": "6.0.3",
+    "Markdown": "3.11.5",
+    "PyYAML": "6.0.5",
     "html5lib": "1.1",
-    "pymdown-extensions": "12.0.1"
+    "pymdown-extensions": "14.1"
   },
   "diagram_policy": 2,
   "engine": {
@@ -72,7 +72,7 @@
     "source_identity.py": "05ff7c38d19d8eed9ab6e2d0c89e8e9c692c45d1dd49af2619c2f6991675e9d4",
     "source_links.py": "8cffca0327c8b52df79537b9108256e869a24672963caee71fc654ff0bd3c6eb",
     "spelling.py": "819b64a53a521e0e8716ddf49cd36791b584bb65872aed883d3708ad05ebfa74",
-    "term_edition.py": "5be91cf26e86894ee8ea80cc6752d6276a4f735f0c8a3f92f0b844c2926b37a5",
+    "term_edition.py": "7e034b9d82026aafc9a4068c4cdf6a2654458e260fb982b06ba126675ee7af84",
     "terminology.py": "fd7b8c973f355e5e47e43c77b7fad6a4b8f0759d76fe9d1b987dc3c28101909e",
     "translation_context.py": "b0aaa3d5b9a1d1093d7511e391d54313246c0813f71844455c4975c3253323d3",
     "validation_execution.py": "a7a47bff4d7d12f23e51a8c7fb4a0ce594054fcf8750f1c67d543d59d8c6ba07",
@@ -83,7 +83,7 @@
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840"
   },
   "inputs": {
-    "configuration": "07d5b4aff7cc074e699deeb0f738989e02b3c7495dd58c98be08a28b32862eba",
+    "configuration": "65e088b0404913c8ffbc66b7bec57588f0a5fcc5a0a08eb87653ae1c1f700884",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -116,34 +116,34 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "10c7c6e0f8020d48f823cc40c2478e03fcb030de52ffafde9654a51e0e4dea5d",
     "terminology": {
-      "parent": "6815458f17231b972746e29372407d5b4f36ba93fb7962ffd0f603cb2e9de9bc",
+      "parent": "4b20819caf7cf31aa3ff3e3cc3bed48a986e8b7b8e79a28fdf8d8016ae5c8716",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "25885ad672f9d4876bec6c54cb59806471ecf1328dcdd49493da62f2b8b6eb60",
       "reviewed_prose": "64bf64ed08f5d9c3d88791d992304f0756a183e3c7ef19238e114668cd320fdc"
     },
     "reading_flow": {
-      "parent": "ba6893bf13525bf0c0c7e5320ffcd8646b7fdd2d5cd0962adace2406f9a7d6ed",
+      "parent": "967ce81d7fd4e62a256f65f5a21a697a3272b98031c5db6516887cb60c6aa750",
       "layout": "aaba79284d5f1133a71bc7b3ea71e46c0c5f85711de932917bded3b478fb6497",
       "edition": "34104074e1b440413835cdfe6acbe67f8eb38d3ce39db89faef14174fc1c60cc"
     },
     "chapter_summary": {
-      "parent": "a06f133efb27999fbdda81a69d18ea2f8202e7231b837a8a60c09d2cfe035886",
+      "parent": "3c7e636bb46308f7b4eee519368e5d54171f0fa04549813d6735c44034633835",
       "edits": "a696fca5b097f0c49c3009ef977151149bcec90088c6230daa9920dc7606ac97",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "reader-seven": {
-      "parent": "53cbb2c6f421277f112d880dbee63e2a03218656209adfebea203b8bf4ab670d",
+      "parent": "27468c2204c2f3e4d7e7fb7e977ba4ecc999809b8e47ac869f5fd1dbe4c4e279",
       "edits": "9fba00f2ef8c207d6899089d46f5d82adcc79a27c3f081798d0e61a155e5c24e",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "first-read": {
-      "parent": "72f968623c8fccdaee592f196c26970c1181827e04daad45ae53f0384d8e3075",
+      "parent": "4c54fdcfde8998f9cd9a790fc7d4f22a040b4acf2f1f771bbdaf9e9ec9ae91f2",
       "edits": "4c55ca497d99091e576a777f6a05ad65aca279c9770848f73983b804b1429b08",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "whole-book": {
-      "parent": "2762a5000f1d5244c142ce164ed21a23b2e8fd49062048aa5ac98bcde4fb7184",
-      "edits": "a1f03fc7db58eddd4d46765aa733a98efca92620a9ac64c73f112d6ea770099f",
+      "parent": "6661e4fc8036fbdeaea54807eb7dc1d904295aec02a192ffd11c8da4ffe7747b",
+      "edits": "8c2dbeee6944dd43e0d5ed44f64c6c589d1e45299865dd49c8b9b9f0872763b8",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     }
   },
@@ -234,8 +234,8 @@
     "buffer-planes-import-developers.md": "3073ea1d3c34d0c826682cfe5f801905ccbe815420f52d6e21b3c64ae1210624",
     "buffer-planes-import-vendors.html": "9643d106121d7500f0d848ed2ed8df1dbe2dd94603bc781e6309ac29b6ffb364",
     "buffer-planes-import-vendors.md": "a9d0c74d46ac6f0aa42e7885d77f35243190b3a4d0867a3a854a1ba64b4fa506",
-    "download/full.html": "aff66fd33ab6cf27be007b93e7042a032abbd5eaae7255b89a9d6459c0bc33a3",
-    "download/full.md": "463f91f5867cb247cb75ad32b497b45a48aa0c07a321b3133cafdb707c7697a4",
+    "download/full.html": "d6e458af3170f5e11a6f2e0a5b2bad1d5afbc82d252aaf68d82b7014cd8608a2",
+    "download/full.md": "8bb81198cdccbf3abe46bd698b559b44b784a38bb2e0d0b1e446475effc4b6ff",
     "download/pages/auto-exposure-isp-features-developers.html": "cfac9f0a1baab96b05c065a8a78dc2a5b5d67b1dc9505e7ca34f3ebeea3b2681",
     "download/pages/auto-exposure-isp-features-developers.md": "b28e4561e036d602965047b6174a9044cd4e1b83e779d88938c5e12dd9a4b6cf",
     "download/pages/buffer-planes-import-developers.html": "91d73da632585436c033d94c510c23c8f1d0fb7c11f3bdffffcc31792817a8f4",
@@ -284,8 +284,8 @@
     "download/pages/sensor-configuration-validation-vendors.md": "e0b7b3c00485efc74995d9f11e2fc4a47f531346acbc218811c884b36206a07a",
     "download/pages/stream-candidates-pipeline-limits-developers.html": "72950906b58818935a7c181cc3c67ebddfdd3ebaa8a128f1f1a009a06352222c",
     "download/pages/stream-candidates-pipeline-limits-developers.md": "5a81473e0ebc0a2d6a57e66f480b30b0622164304ee56b8496be72f3fde90997",
-    "download/pages/stream-candidates-pipeline-limits-vendors.html": "01dd19538a024b96a4ee2a8acffab1baa59ff9dbcfcce0bab611efdfa64acbe6",
-    "download/pages/stream-candidates-pipeline-limits-vendors.md": "60c5c089be991b0f5d85c3c0ee799405c01ff40a0caf4a026deacec30422c6f3",
+    "download/pages/stream-candidates-pipeline-limits-vendors.html": "cb11f639d9043bbc6c243cc617e3c8fdc9ac1f25bb34e92b379c95b755f3912a",
+    "download/pages/stream-candidates-pipeline-limits-vendors.md": "832aa6c0810750ecf45919c13c592f30eaa1157ca92fba6645dc9e25e5d2bd09",
     "download/pages/v4l2-buffer-request-pool-developers.html": "9fa363e02c22d6be25aea90202b75e61d84aa2c49cc3147087313849fceb680a",
     "download/pages/v4l2-buffer-request-pool-developers.md": "f5aaef00024abdc91debdb55c06aa97d2536958f252282d8e8f42a0d9ca5e8f0",
     "download/pages/v4l2-buffer-request-pool-vendors.html": "496dc7c1c649c33f7bd7ec6bef94b6e3f51aa0033847f49fc7f594a453e244fd",
@@ -295,8 +295,8 @@
     "en/auto-exposure-isp-features-developers.html": "3283dd87e1e54b85d0651c6c0f3eb0d5c070e16608542cf3cd1b415bb634ae9e",
     "en/buffer-planes-import-developers.html": "28ab6d1eac2c78d6519ce3c39587b4226ffc451c9f811bd58b4b1251e392e4b7",
     "en/buffer-planes-import-vendors.html": "4c7f98f44665acd1e3b6e60d60243dbb018cd6b29d5543f0cdbc659fc6cef7b8",
-    "en/download/full.html": "01b8c50868a1baca3f1bf13a998884676e611e2f59996017014c6be84ca470da",
-    "en/download/full.md": "4db324fcd5806a62587d2fcd851982024b46ec23f964409b2f0db408969c08af",
+    "en/download/full.html": "f592c6738832b6bc2feecb57c5aa639e9381b80bd072bc9bbf251a1bd108f566",
+    "en/download/full.md": "b9a21a2dc28b178ac0f57b40167254fbc83107e55ed5b532372f525307cef403",
     "en/download/pages/auto-exposure-isp-features-developers.html": "af0e0afe97656df89d8ebd921e01d8f42dc596813681bed3e62273398264301a",
     "en/download/pages/auto-exposure-isp-features-developers.md": "85b3db6c03f89959b134d92f2e318e700d7b33713c9dfba5786177b65aa36512",
     "en/download/pages/buffer-planes-import-developers.html": "ea2232a901241e581adcd469911a0c57a9322a6bc2b472a0b6102702f0086eee",
@@ -345,8 +345,8 @@
     "en/download/pages/sensor-configuration-validation-vendors.md": "ee17832419c6935652bc2906750097d095a9a9350da773089dbbe434e57eb477",
     "en/download/pages/stream-candidates-pipeline-limits-developers.html": "163e7065f3218e55b97a2a1de0cb23cf9ca9ee09596d0ba63e8a55a67b8b5ccf",
     "en/download/pages/stream-candidates-pipeline-limits-developers.md": "9ed8b3267be0c3b7d39de6df32c888a57d5c1295d551fcf23a5c1af618946308",
-    "en/download/pages/stream-candidates-pipeline-limits-vendors.html": "373fc7d42f856f56f676a6c83e4ee082ac27ccb2e4b625dba2b65bb761ee954b",
-    "en/download/pages/stream-candidates-pipeline-limits-vendors.md": "067de5275ae6a9d4312d4cccebd5032d9e882da69ea95c39d76fc227e3052271",
+    "en/download/pages/stream-candidates-pipeline-limits-vendors.html": "3889ebbe65434f5e572b8bb3a1781142258999fe2b037f82ac88680aa83e3872",
+    "en/download/pages/stream-candidates-pipeline-limits-vendors.md": "943d3fb862beab0b25a50e3672cba4f8eb138b536c597e8afc23e35510be0df3",
     "en/download/pages/v4l2-buffer-request-pool-developers.html": "4038d7d6f800fd4543187f10d4229d8067a300cfd9f03f4ac77f2ef8e1b3a88c",
     "en/download/pages/v4l2-buffer-request-pool-developers.md": "3a9ac88664965eb6528bd789e44554d8026781adea2d5d99cf5c07a0e95a7450",
     "en/download/pages/v4l2-buffer-request-pool-vendors.html": "3d16d3aaf149c441a8610279404f122a35d094f3d506cdb511dceb375a751f10",
@@ -377,7 +377,7 @@
     "en/sensor-configuration-validation-developers.html": "436ddcc16495401796d471cbc6066025406dfd20d29c085ea2564c43e53056f3",
     "en/sensor-configuration-validation-vendors.html": "78b2f7ff1b060da2e3e783b9bbb6ac31d87528ea02f51dc2e708bbcc032a2151",
     "en/stream-candidates-pipeline-limits-developers.html": "74e523408e15bfdbb3f0db4dd38106c56881da2952fec950e75b205d5493cdcc",
-    "en/stream-candidates-pipeline-limits-vendors.html": "05936e0270ce62f83d6a69de3a0a97337c91f0f971931b4f1ac8db0242de57c8",
+    "en/stream-candidates-pipeline-limits-vendors.html": "2ac9fd9bd2514b0f05f5feb83f79925c8ab2409fee8bafb23b02de4a60fa3b06",
     "en/v4l2-buffer-request-pool-developers.html": "a9ea522bac75a5c961866ed4c737d103a22fd2584b0f23a2aabe427bd7e1517e",
     "en/v4l2-buffer-request-pool-vendors.html": "11351f9d4e7268930f2eeb6e9d4e719a5c23bb5951b3cb1cd85cb9c6ff9dd9ae",
     "fence-ownership-developers.html": "beb802797fa168d0ffa3ceee1a11ae9010bd79a0bfc3e3a8b758aeae7274cd7c",
@@ -426,13 +426,13 @@
     "sensor-configuration-validation-vendors.md": "a1d1b2144b32fa5ae65e076453bdd31b6b40b800345cf34ece876f38d0bea117",
     "stream-candidates-pipeline-limits-developers.html": "6fee84e78a7998a312455ca5cccfb25529f1d8e0bc64a457d58b8ae7d90fe3a8",
     "stream-candidates-pipeline-limits-developers.md": "3c40d36ed54fcd8d56560dd82d8f14ccbdbd672266593abca0a3d176e92856e8",
-    "stream-candidates-pipeline-limits-vendors.html": "3caff1843d973e53d465b0cd8e90a972cd0e123c910b1d248c72ccbd307e14fb",
-    "stream-candidates-pipeline-limits-vendors.md": "e27c833ac3b52c4230fe5e8d98c41e2343be9667a1ad82b8107845b76b8f5087",
+    "stream-candidates-pipeline-limits-vendors.html": "c27461d187abaf004a26e5637b113cbafb87ae77a1ae1e6fec580ed6cb26d4f6",
+    "stream-candidates-pipeline-limits-vendors.md": "9b3af55ab548c5515d728fc8eee87b7e5a1b3820a15ed2d43519fbb856f38f5e",
     "v4l2-buffer-request-pool-developers.html": "668c20669d4c1d8b12dc5e00edd40db94816e13fe447ea383044152bd771f927",
     "v4l2-buffer-request-pool-developers.md": "98e27cf307e56b5eb2ae561e6552175eda3d769299f709e07470a039dc69a5b7",
     "v4l2-buffer-request-pool-vendors.html": "7e3436e2ceb1c6609912b05baa9db8134c3ef0fa217a3ae0d2762b1ca144e651",
     "v4l2-buffer-request-pool-vendors.md": "73b729b745a6259677e017f3fe1b0fdbe77f7a7db1499bdf82d3dd3dfe72a277"
   },
   "schema": 1,
-  "build_id": "847c54b285faf4eeac551266dfb7c743ec756f4ecf305cef9bf79fb0a188ab9d"
+  "build_id": "cdbdc80da571ef5bbc7633afabaf0ad62f6633074045932eb92cb2e59edbf7ed"
 }
