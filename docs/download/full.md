@@ -2880,7 +2880,11 @@ Android HAL의 어댑터는 카메라 등록에 성공하고 콜백이 있을 �
 
 외장 카메라의 `PRESENT` 알림이 오지 않으면 먼저 HAL 초기화 로그를 확인하십시오. 설정 파일이 있지만 내용이 유효하지 않으면 `HAL configuration file is not valid`가 기록되고 HAL 카메라 관리자 초기화가 실패합니다.
 
-초기화에 성공했다면 HAL 설정의 `location`을 확인하십시오. 외장으로 보고된 카메라도 위치를 앞면이나 뒷면으로 지정하면 내장으로 분류됩니다. 내장 카메라에 필요한 위치 항목이 없으면 등록되지 않습니다.
+HAL 카메라 관리자 초기화에 성공했다면, 현재 HAL 프로세스에서 같은 libcamera ID로 등록에 성공한 적이 있는지 확인하십시오. 같은 장치를 다시 연결해도 이전 등록의 성공 여부에 따라 분류 방법이 달라집니다.
+
+**등록에 성공한 적이 없으면 새 카메라입니다.** 첫 등록에 실패한 뒤 다시 연결한 경우도 여기에 해당합니다. libcamera가 외장으로 보고하면 외장으로 분류하되, HAL 설정의 `location`이 앞면(`front`)이나 뒷면(`back`)이면 내장으로 분류합니다. libcamera가 위치를 보고하지 않거나 내장으로 보고한 경우도 내장으로 분류합니다. 내장 카메라는 필요한 위치 설정이 없으면 등록할 수 없습니다.
+
+**이미 등록에 성공했다면 이전 분류를 유지합니다.** 어댑터는 같은 libcamera ID에 저장해 둔 Android 카메라 번호를 다시 사용합니다. 예를 들어 외장으로 등록했던 카메라를 분리했다가 같은 ID로 다시 연결하면 `location`으로 재분류하지 않고 외장으로 다시 등록을 시도합니다.
 
 등록이 실패했다면 로그에서 `HAL configuration file is mandatory for internal cameras`, `HAL configuration entry for internal camera`, `Failed to initialize camera`를 찾으십시오.
 
