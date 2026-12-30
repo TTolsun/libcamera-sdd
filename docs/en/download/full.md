@@ -2509,6 +2509,10 @@ Even if the app accepts the first adjustment, a second `Adjusted` during validat
 
 The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
 
+Rejection during revalidation occurs before device setup. Compare the adjusted values with the requested outputs again. If the handler failed during setup, do not assume the previous state was restored. For example, imx8-isi enables the connections along the image path (media links) before setting the sensor format. The links can remain enabled if setting the format fails.
+
+Keep capture stopped. Locate the failing call in the log and read back the links and formats changed by earlier calls from the device. If they differ from the intended path, identify and correct the discrepancy before validating the configuration again. Prepare for capture only when `configure()` returns zero and all required outputs are still present.
+
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
 > Camera  
