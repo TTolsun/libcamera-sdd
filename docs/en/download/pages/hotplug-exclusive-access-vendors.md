@@ -8,11 +8,11 @@ A `PRESENT` notification reports that an external camera is available. Opening i
 
 The Android HAL adapter reports PRESENT when camera registration succeeds and a callback exists. External cameras that were connected before callback registration and are still present are reported when the callback is registered. The adapter rechecks the callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately.
 
-If an external notification is missing, first check whether `location` in the HAL configuration changed the classification. A camera reported as external is treated as internal if set to front or back. An internal candidate without the required location entry is not registered.
+If an external camera's `PRESENT` notification is missing, check the HAL initialization log first. If the configuration file exists but is invalid, the HAL camera manager logs `HAL configuration file is not valid` and fails to initialize.
 
-If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails.
+Once the manager has initialized, check `location` in the HAL configuration. A front or back setting makes the HAL treat a camera reported as external as an internal camera. An internal camera cannot be registered without the required location entry.
 
-If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, and Failed to initialize camera.
+If registration fails, look for `HAL configuration file is mandatory for internal cameras`, `HAL configuration entry for internal camera` or `Failed to initialize camera` in the log.
 
 If opening fails, record the error code and define retry and user guidance in your product.
 

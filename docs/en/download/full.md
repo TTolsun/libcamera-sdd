@@ -1533,17 +1533,15 @@ The tests below are items to perform at acceptance, not a record that they have 
 
 ## Attempt scope set by the preference list
 
-What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, **the scope of attempts itself narrows to the list.**
+Even if the build includes your handler, the manager skips it if the preference list excludes it. Check which list applies to your application.
 
 The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST` or the `pipelines_match_list` item in the configuration file. If the Environment variable has a value, it takes priority over the list in the configuration file.
 
-In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
+If a list is in effect, check that it contains the registered name of your handler. The manager tries registered names in list order and skips unknown names. Without a list, it considers all registered factories.
 
 ### <a id="d4-fig-preferred-list"></a>Factory iteration by list presence and return value
 
-If there is a list, only the names in the list are tried. On either path, `match()` must return `false` to move on to the next target.
-
-If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when `match()` returns `false`.
+In either case, when `match()` returns `true`, the manager tries again with a new handler from the same factory. It moves on to the next candidate when `match()` returns `false`.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
@@ -3505,11 +3503,11 @@ A `PRESENT` notification reports that an external camera is available. Opening i
 
 The Android HAL adapter reports PRESENT when camera registration succeeds and a callback exists. External cameras that were connected before callback registration and are still present are reported when the callback is registered. The adapter rechecks the callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately.
 
-If an external notification is missing, first check whether `location` in the HAL configuration changed the classification. A camera reported as external is treated as internal if set to front or back. An internal candidate without the required location entry is not registered.
+If an external camera's `PRESENT` notification is missing, check the HAL initialization log first. If the configuration file exists but is invalid, the HAL camera manager logs `HAL configuration file is not valid` and fails to initialize.
 
-If there is no notification, check the HAL initialization log first. If the configuration file exists but is not valid, HAL configuration file is not valid is logged and initialization fails.
+Once the manager has initialized, check `location` in the HAL configuration. A front or back setting makes the HAL treat a camera reported as external as an internal camera. An internal camera cannot be registered without the required location entry.
 
-If initialization succeeded, look in the registration log for HAL configuration file is mandatory for internal cameras, HAL configuration entry for internal camera, and Failed to initialize camera.
+If registration fails, look for `HAL configuration file is mandatory for internal cameras`, `HAL configuration entry for internal camera` or `Failed to initialize camera` in the log.
 
 If opening fails, record the error code and define retry and user guidance in your product.
 
@@ -4584,11 +4582,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Seeing the manager create another Handler even after `match()` has succeeded once may look like duplicate behavior. This repetition uses a new Object to check whether there are more devices that have not yet been taken on.
+A pipeline handler connects the devices needed to capture images from a camera. The camera manager calls the handler’s `match()` method to find a set of devices the handler can manage.
 
-An object that creates Pipeline Handlers is called a Factory. When the `create()` function of a Factory registered with `REGISTER_PIPELINE_HANDLER` creates a new Handler, the manager calls `match()`.
+A factory creates handlers. The manager calls `create()` on a factory registered with `REGISTER_PIPELINE_HANDLER` and then calls `match()` on the new handler. The handler claims the devices it needs and attempts to register cameras.
 
-If `match()` claims devices, attempts camera registration and returns `true`, the manager tries again with a new handler. A return of `false` ends the loop for that factory. Claiming marks a device as being in use by a handler. The app obtains its own right of access through `Camera::acquire()`. When searching for a device, the next handler skips devices for which `busy()` is true.
+When `match()` returns `true`, the manager creates another handler from the same factory to look for another set of unclaimed devices. A return value of `false` ends the loop for that factory.
+
+Claiming a device marks it as in use by a handler. The next handler skips devices for which `busy()` returns true. This claim is separate from the camera access an application obtains through `Camera::acquire()`.
 
 A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
