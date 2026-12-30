@@ -569,7 +569,7 @@ cam -l
 
 Only `Available cameras:` may appear, with no entries. This output alone cannot establish the cause or that the camera is unsupported.
 
-For your first success, check the following three things in turn and use the recorded state as your baseline. Splitting it into steps lets you tell how far you got.
+Find the target camera number with `cam -l`. For camera 1, look for `Using camera … as cam0` from `cam -c 1`. This confirms acquisition and session setup. Run `cam -c 1 --capture=1` and look for a completion line containing `seq:` and `bytesused:`. A capture start message alone does not confirm completion. Record the three results separately.
 
 1. A camera entry appears in the output of `cam -l`.
 2. Acquiring that camera succeeds.

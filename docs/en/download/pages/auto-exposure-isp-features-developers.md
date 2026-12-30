@@ -6,7 +6,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 Brightness can still change after you lock exposure time during automatic capture. In RkISP1, AGC uses image statistics to calculate whichever controls remain automatic. Exposure time is how long the sensor collects light. Analogue gain is the factor by which the sensor signal is amplified.
 
-If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used.
+The auto-exposure algorithm (AGC) keeps automatic values across requests in `activeState`. First `prepare` selects values for this capture in its per-request record, `frameContext`. Later `processStats` uses image statistics to calculate new automatic values.
+
+If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips `processStats` entirely.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Creation and Use Points of Exposure Values](#d1-fig-developers-request-value-path)
 

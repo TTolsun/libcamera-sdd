@@ -12,7 +12,7 @@ The image to be shown on screen has already arrived, but the application is stil
 
 The first code to open is `PipelineHandlerRkISP1::tryCompleteRequest`. For non-RAW, all three conditions below must be met. If even one remains, the function returns as is and checks again at the next callback.
 
-The arrival of the statistics buffer is not in itself a completion condition. The parameter buffer and the statistics buffer are internal buffers of the handler, not buffers carried by the Request, so the list of remaining buffers alone does not reveal their state.
+The arrival of the statistics buffer is not in itself a completion condition. The parameter buffer and the statistics buffer are internal buffers of the handler, not buffers carried by the Request, so the list of remaining buffers alone does not reveal their state. `paramDequeued` tracks return of the parameter buffer and `metadataProcessed` tracks metadata processing. RAW skips the parameter buffer wait. Normal RAW image completion still needs `metadataReady`, whereas cancellation sets `metadataProcessed` immediately.
 
 | Completion condition | Where the condition is satisfied | Notes |
 | --- | --- | --- |

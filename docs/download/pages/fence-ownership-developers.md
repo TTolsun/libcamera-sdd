@@ -4,7 +4,7 @@
 
 완료된 버퍼를 다시 등록할 때 이전 Fence가 남아 있으면 `addBuffer()`가 버퍼를 거절할 수 있습니다. Fence는 앞선 작업이 끝났음을 알리는 신호이므로, 안전하게 정리하려면 현재 누가 Fence를 소유하는지 알아야 합니다.
 
-`Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다.
+버퍼 등록에 성공해도 Fence가 없거나 파일 디스크립터가 유효하지 않으면 소유권은 이동하지 않습니다. `Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다. 시간 초과로 버퍼를 취소한 시점과 Request의 최종 상태를 확정하는 시점도 구분해야 합니다.
 
 `Request::addBuffer()`가 `-EEXIST`를 반환하면 호출자가 넘긴 포인터의 상태는 바뀌지 않습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
 
@@ -237,7 +237,7 @@ Request가 취소되면 버퍼마다 마지막으로 끝난 단계를 확인합�
 
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 | --- | --- | --- | --- |
-| 등록 성공 | `addBuffer()`의 `setFence()` | 버퍼 | 라이브러리의 대기 처리로 넘어갑니다. |
+| 유효한 Fence와 함께 등록 성공 | `addBuffer()`의 `setFence()` | 버퍼 | 라이브러리의 대기 처리로 넘어갑니다. |
 | 등록 실패 | `addBuffer()`의 조기 반환 | 인자로 넘긴 객체 | 호출자가 정리합니다. 임시 객체는 자동으로 파괴됩니다. |
 | 신호 | `notifierActivated()` | 없음 | 라이브러리가 `releaseFence()`로 꺼내 닫습니다. |
 | 만료 | `timeout()` | 버퍼 | 앱이 회수합니다. |

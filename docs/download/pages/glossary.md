@@ -151,7 +151,7 @@
 - <a id="d1-term-frame-completion"></a>**Frame Completion**: Capture를 요청한 Frame 한 장의 처리가 끝나 프로그램에 결과가 돌아온 상태입니다.
 - <a id="d1-term-frame-length"></a>**Frame Length**: 한 Frame의 전체 길이를 line 단위로 나타낸 값이며, 출력 높이와 VBLANK의 합입니다.
 - <a id="d1-term-frame-rate"></a>**Frame Rate**: 초당 촬영하거나 전달하는 Frame의 수입니다.
-- <a id="d1-term-framebuffer"></a>**FrameBuffer**: FrameBuffer는 Frame을 담는 각 Plane의 Memory 배치와 촬영이 끝난 뒤의 Metadata를 함께 가진 Object입니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.  
+- <a id="d1-term-framebuffer"></a>**FrameBuffer**: FrameBuffer는 영상 한 장을 담는 메모리 구획(Plane)의 배치와 촬영이 끝난 뒤의 결과 정보(Metadata)를 함께 보관합니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.  
   관련 용어 · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [FrameMetadata](#d1-term-framemetadata) · [Fence](#d1-term-fence)  
   코드 · `FrameBuffer::planes`
 - <a id="d1-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane은 Frame의 한 Plane을 저장할 영역을 DMA-BUF File Descriptor, 시작 Offset, Length로 나타냅니다. 여러 Plane이 같은 DMA-BUF를 쓴다면 Offset이 서로 달라야 하고, Offset과 Length로 정한 영역도 겹치지 않아야 합니다.  

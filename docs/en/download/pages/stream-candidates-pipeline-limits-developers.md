@@ -8,7 +8,9 @@ You may receive a candidate configuration for preview, change one size, apply it
 
 `Camera::generateConfiguration()` takes a list of StreamRole values expressing the intended uses and returns a `CameraConfiguration` candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with `validate()`.
 
-The result of `validate()` is `Valid` if the configuration can be used as is, `Adjusted` if values have changed, or `Invalid` if it cannot be configured. `Camera::configure()` validates the configuration again and passes it to the Handler only if the result is `Valid`.
+Save the original request because the handler may already adjust the candidate during generation. Stop if `validate()` returns `Invalid`. Compare the result with the original request for both `Adjusted` and `Valid`, since earlier adjustments can otherwise go unnoticed.
+
+`Camera::configure()` clears the stream associations before validating again. Either `Adjusted` or `Invalid` now returns `-EINVAL`. The configuration object may have changed, but device configuration has not begun. Only `Valid` reaches the handler.
 
 Camera handles state checks, while the device-specific Handler handles output combinations and path assignment. Look for the cause of a rejection in these two stages separately.
 
@@ -159,7 +161,7 @@ Only `Valid` passes here. `Adjusted` also becomes a `-EINVAL` error. This error 
 
 The libcamera handler writing guide explains that `validate()` must not trust its input. The revalidation in `configure()` can also be interpreted as having the same intent. However, this is an interpretation, and the guide does not directly state the reason for the revalidation.
 
-If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete.
+If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete. A handler failure returns its error. Unlike rejection during revalidation, this can leave the device partly configured.
 
 ### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
@@ -269,7 +271,7 @@ If there is no self path, test only the main path in the following order; otherw
 3. Tests the main path with adjustment allowed.
 4. Tests the self path with adjustment allowed.
 
-If all remaining paths reject it, the result is `Invalid`. No code undoes the earlier assignments and searches again.
+If all remaining paths reject it, the result is `Invalid`. No code undoes the earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This assignment order is specific to RkISP1.
 
 An entry with a buffer count below 4 does not pass an attempt without adjustment. In an attempt with adjustment, the buffer count is raised to 4 and the result is `Adjusted`.
 
@@ -662,7 +664,7 @@ Normal completion arrives for each Buffer. The function that receives a complete
 
 The start position that each camera uses in the crossbar is stored in `xbarSourceOffset_`. This value is the number of previously registered cameras multiplied by the number of streams per camera.
 
-The `pipeIndex()` function obtains the number of the pipe that a stream will use. It is the stream's index plus the start position.
+In imx8-isi, `pipeIndex()` adds the stream index to the camera’s `xbarSourceOffset_`. With an offset of 2, streams 0 and 1 use pipes 2 and 3 respectively.
 
 The crossbar routes for all cameras are applied together when the device is acquired while the use count is 0. If applying them fails, the acquisition fails. Therefore, a product that uses two cameras must verify concurrent capture in addition to the results of testing one camera at a time.
 

@@ -6,9 +6,11 @@ English translation · human review pending. Review states below refer to the Ko
 
 An application may submit A and then B, and the video for B may be ready first. Even so, the Request completion Signal is not emitted for B first by skipping over A.
 
-A Request is a unit of work that bundles per-Stream Buffers with capture settings. An accepted Request enters the queue of `PipelineHandler::queueRequest()` and, once ready, is passed to the device-specific `queueRequestDevice()`.
+A Request groups per-stream buffers and capture settings. `PipelineHandler::queueRequest()` puts accepted requests on a waiting list. A ready request must wait if an earlier request is not ready or the device request limit has been reached.
 
-A return value of 0 from `Camera::queueRequest()` means only that the Request was accepted, not that capture succeeded. `completeBuffer()` reports a finished Buffer immediately, whereas `completeRequest()` reports only Requests whose status has been finalized, in order from the front of the queue.
+A zero return from `Camera::queueRequest()` means acceptance. A Fence signals that previous access to a buffer has finished. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.
+
+`completeBuffer()` reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s.
 
 Device processing and order management are separate, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
 

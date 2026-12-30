@@ -4,13 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-As a video frame is received from a UVC camera, the same memory is exported, imported, and registered in the device queue in turn. Creating a buffer does not mean that the device is ready to fill it.
+A UVC frame uses the same memory across several steps. Allocation exports shareable memory (DMA-BUF) to the application and frees the device slots used for allocation. At capture time, import prepares slots for external memory again. Queueing then supplies the actual buffer.
 
-`FrameBufferAllocator::allocate()` prepares a `FrameBuffer` to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
+Allocate after configuring the camera and while capture is stopped. The caller must enforce this order because `allocate()` does not check that state itself. `FrameBufferAllocator::allocate()` prepares a `FrameBuffer` to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
 
 When capture starts, PipelineHandlerUVC prepares to import buffers using `importBuffers()`. Then `queueRequestDevice()` calls `queueBuffer()` to add the buffer to the device queue.
 
-The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number.
+The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number. If an incompatible plane layout later makes `queueBuffer()` fail, the earlier zero return from `Camera::queueRequest()` cannot report that error. Check buffer cancellation and look for `RequestCancelled` at `requestCompleted`. Earlier requests can delay notification.
 
 A completed buffer is dequeued with `dequeueBuffer()`, and the Request is completed through `imageBufferReady()`. When stopping, `releaseBuffers()` is called after `streamOff()`.
 
@@ -381,7 +381,7 @@ The failures that the guard handles are as follows.
 
 ### Cache index return and device queueing
 
-On a failure after the index is acquired, the scope exit guard returns it.
+On failure after index acquisition, the guard clears the in-use flag. It does not restore earlier plane associations or usage order.
 
 > Cache index return and device queueing  
 > Cache index · Occupied  

@@ -8,7 +8,7 @@ An app uses libcamera to find and acquire a camera, configure streams, and submi
 
 For a new board, rather than building everything from scratch, first check whether an existing Handler and Sensor support can cover the target device, then extend whatever is missing.
 
-libcamera manages the camera list with `CameraManager`. First check the target device's kernel driver, the Handlers included in the build, the `pipelines_match_list` setting, and device access permissions.
+`CameraManager` maintains the camera list. If it is empty, check the kernel driver and device permissions. Check which handlers were built and whether `pipelines_match_list` restricts which ones run. A nonempty list excludes even built-in handlers that it does not name.
 
 For the first run, check the list with cam -l, attempt acquisition and default configuration with cam -c 1, and then check for the completion line of a single frame with cam -c 1 `--capture=1`.
 
@@ -139,7 +139,7 @@ The number of bytes follows `bytesused:`. A plane is one of the memory regions t
 
 `cam0: Capture 1 frames` is a notice that capture has started, so do not count it as a completion line. Do not count a cancelled request (`RequestCancelled`) as a completed frame either.
 
-Capture can fail to start even if session configuration succeeds. A completion line may also fail to appear even after capture has started. Record these two cases according to the observed results.
+Capture can fail to start even if session configuration succeeds. A completion line may also fail to appear even after capture has started. Record these two cases according to the observed results. If the start message is not followed by a completion line, record the wait time. Check application logs for acceptance of the request, then look for its completion notification and check for cancellation.
 
 ### Limits of completion and failure messages
 

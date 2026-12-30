@@ -4,9 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When a camera is stopped, some Requests are already at the device while others are still waiting their turn. Resubmitting one as soon as you receive its completion notification may fail because of the camera state or a remaining Fence.
+At shutdown some Requests have reached the device while others are still waiting. A Fence signals the end of previous use of a buffer. An unsignalled Fence may remain attached after cancellation, so resubmitting immediately on completion can fail.
 
-`PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first.
+`PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first. This is the required shutdown order. If UVC `streamOff` fails, device cancellation notifications may never arrive. Withhold reuse of the affected requests and buffers until device shutdown and the end of buffer access are confirmed.
 
 To use a Request again, reset its state with `Request::reuse()`. This clears its settings and results.
 
@@ -71,11 +71,11 @@ This prevents completion handling from queuing pending requests to the device ag
 
 The `completeRequest` function removes a request from `queuedRequests_` and notifies only when the head request has finished. If a callback invoked directly in the same execution flow during stop resets the request and calls `queueRequest`, it receives `-EACCES` because the camera is not in the running state.
 
-A slot on another thread or work on the app’s queue can run after `stop()` returns. For a resubmission just after restart, compare the capture session that scheduled the work with the one in which it ran. · [Testing for stale capture sessions](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#repeat-verdict)
+A slot on another thread or work on the app’s queue can run after `stop()` returns. For a resubmission just after restart, compare the capture session that scheduled the work with the one in which it ran. If the runs differ, discard the stale job without resubmitting its Request. · [Testing for stale capture sessions](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#repeat-verdict)
 
 In UVC, `stopDevice` calls `streamOff`, and on success, cancelled buffers go through `imageBufferReady` to request completion.
 
-If `streamOff` fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check.
+If `streamOff` fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check. Do not reuse requests or buffers whose completion is unconfirmed. Resume recovery only after verifying that the device has stopped and no longer uses those buffers.
 
 ## Two reuse modes and remaining fences
 

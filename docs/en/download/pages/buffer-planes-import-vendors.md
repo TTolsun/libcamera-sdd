@@ -4,9 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-To hand a Buffer that the display device is still reading back to the camera, you must first wait for the signal that it has finished. If time expires when only one of the two Buffers' signals has arrived, the Request is cancelled, but the Fence remaining on each Buffer differs.
+Before the camera writes to image memory (a buffer) still in use by a display, it must wait for a signal (a Fence) that the previous operation has finished. A Request groups the buffers for one capture. If only one of two Fences signals before timeout, the Request is cancelled, but the buffers differ in which Fence remains to reclaim.
 
-An application can provide externally allocated buffers or use `FrameBufferAllocator`. Confirm with the supplier that each Plane's fd, offset and length match the device Format.
+The app can supply external buffers or use `FrameBufferAllocator`. Compare each memory region (plane) with the device format using its file descriptor (fd), starting offset and length. Plane counts alone cannot establish compatibility. Compare the count accepted by the handler with the actual allocation too. UVC fails with `-ENOMEM` if the driver allocates fewer buffers than requested.
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
@@ -94,7 +94,7 @@ First settle the following three things with the supplier.
 
 ## Plane layouts acceptable to the device
 
-For an external buffer, compare the supplier’s plane layout with the plane count required by the device format.
+For an external buffer, compare the supplier’s plane layout with the plane count required by the device format. For example, if the buffer has two planes and the device expects one, the first offset must be zero and the second must equal the first length. Both fds must refer to the same memory object. If the device also expects two planes, the queue passes fds without offsets. Verify how the second plane is located.
 
 ### Contiguity by first offset, lengths and shared memory
 
@@ -546,7 +546,9 @@ Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request 
 | Close | This cleans up the caller's fd. It is not an operation that sends a signal. |
 | Safety check | Determines whether the earlier work has finished using the Buffer. |
 
-**Registering a buffer and accessing its memory are separate steps.** If the previous operation has finished, you can register the buffer again without that operation’s Fence. If it is still running, pass the valid Fence you retrieved along with the buffer to `addBuffer()` so that libcamera can wait for the signal.
+**Clear the Request before adding the buffer again.** Use the default `reuse()` or create a fresh request. Avoid `ReuseBuffers` here because it bypasses Fence checks.
+
+If prior access has ended, add the buffer without a Fence. Otherwise pass the reclaimed valid Fence with the buffer to `addBuffer()`. If this fails, a Fence passed from a named variable remains with the caller. Reuse it or close it.
 
 Retrieving or closing the Fence does not end the previous operation. Successful registration does not give the app immediate write access. Before writing to the memory, check that the previous operation has finished and the app has the buffer back. · [Fence ownership by outcome](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-ownership-results)
 

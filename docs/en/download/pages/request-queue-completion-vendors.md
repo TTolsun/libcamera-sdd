@@ -4,13 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-If you restart immediately after stopping, one of the returned Requests may be cancelled again. A completion notification means only that processing of that Request has ended, not that Fence recovery has also finished.
+A Request groups settings and buffers for one capture. It may be cancelled again just after restart. Completion ends request processing. A Fence signalling the end of previous buffer use may still need to be reclaimed.
 
 An application submits a Request with `Camera::queueRequest()` and receives the result through `requestCompleted`. Completion signals are emitted in acceptance order, but the execution order of callbacks on different threads is not guaranteed.
 
 For products that use their own work Queue, we recommend storing the capture session number with each item to prevent late resubmission from a previous session.
 
-A zero return from `queueRequest()` means the Request was accepted. On completion, check the Request status and the buffer’s frame status separately. After `stop()`, check for a notification for each accepted Request and inspect each buffer for a remaining Fence that signals the end of earlier work.
+A zero return from `queueRequest()` means acceptance. At completion require both `RequestComplete` and `FrameSuccess` on the intended buffer for a good image. On a cancelled request, ignore metadata other than status for a `FrameCancelled` buffer. At shutdown account for completion per request and Fence recovery per buffer.
 
 If a configuration switch fails, keep capture stopped and choose the configuration to restore. With the camera still connected, wait for `configure()` to return 0, then prepare new buffers and Requests for the resulting streams. Submit them only after `start()` also returns 0.
 
@@ -149,6 +149,8 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 ### Differences in reclaim results for three requests
 
 Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
+
+To restart with the same configuration, check both the `stop()` result and device error logs. Account for each accepted request’s completion, reclaim remaining Fences and discard resubmission jobs from the previous run. Defer reuse if shutdown or recovery is uncertain. Prepare the requests again and resubmit only after `start()` returns zero.
 
 Record the notification count per Request and the Fence retrieval result per buffer separately. When C completes, call `releaseFence()` on each of its buffers. `null` means no Fence remains on that buffer. If a Fence is returned, the app takes responsibility for it. Retrieval alone does not end prior use. In this test, confirm that prior use has ended before resubmitting the buffer. · [Test with only one of two Fences signalled](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-partial-signal)
 

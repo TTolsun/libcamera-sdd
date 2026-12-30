@@ -4,9 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Consider requesting preview and RAW together and getting `nullptr` back instead of a candidate configuration. Even if you add the entries yourself, one of them may disappear or its Format may change during validation.
+When an app requests preview and RAW together, libcamera tries to build a configuration for both outputs. A null pointer (`nullptr`) means there is no candidate. Even with a candidate, validation may remove an output or change its format.
 
-libcamera builds a candidate stream configuration from the roles requested by the app.
+Stop if there is no candidate. Also stop if `validate()` returns `Invalid`, even if the entries look suitable. For `Adjusted`, check the resulting combination against product requirements.
 
 Save the original request. Compare stream count, format and size in the `CameraConfiguration` before and after `validate()`. Check that both required outputs remain, then verify that `Camera::configure()` returns 0.
 
@@ -120,10 +120,10 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > Go to B  
 > `nullptr`  
 > Go to C  
-> B / Compare candidate with original request, entry by entry  
+> B / Validate combined candidate and compare with request  
 > Candidate received  
 > After comparison recorded  
-> C / Directly add another entry to a single-role candidate  
+> C / Add directly only if both single-role candidates exist  
 > Role request results recorded  
 > Each of the two orders  
 > D / Call `validate()` on each configuration and compare  
@@ -140,9 +140,9 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
 > v1 → v3 · `nullptr`  
-> v2 · Tester · Compare candidate with original request, entry by entry  
+> v2 · Tester · Validate combined candidate and compare with request  
 > v2 → v3 · After comparison recorded  
-> v3 · Tester · Directly add another entry to a single-role candidate  
+> v3 · Tester · Add directly only if both single-role candidates exist  
 > v3 → v4 · Each of the two orders  
 > v4 · Tester · Call `validate()` on each configuration and compare  
 > v4 → v5 · Requirements met  

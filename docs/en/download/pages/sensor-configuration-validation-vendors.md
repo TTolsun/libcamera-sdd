@@ -6,6 +6,8 @@ English translation · human review pending. Review states below refer to the Ko
 
 A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
 
+The checks depend on which implementation libcamera selects for the sensor. First distinguish `CameraSensorRaw` for RAW sensors from the legacy implementation, `CameraSensorLegacy`.
+
 Run `LIBCAMERA_LOG_LEVELS=CameraSensor:DEBUG cam -l`. Find the line for your sensor and read the implementation name after `matched by`. If it says `matched by CameraSensorRaw`, use the RAW sensor checks below.
 
 Initialization can fail before this success message appears. If you see `Failed to create sensor`, look for earlier errors for the same sensor. `CameraSensorRaw::match()` checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, `init()` can still fail.
@@ -369,6 +371,8 @@ The guidance says that Sensors not on the list can also be added if the Linux Ke
 Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
 
 Set the product’s delay limit. Keep lighting and other automatic controls fixed and change exposure or gain one at a time. Use the image buffer’s `sequence` to locate the brightness change. Measure the delay from the request and from the attempted sensor write separately.
+
+If the delay precedes the write attempt, trace statistics processing and control delivery. If the frame count from the write to the brightness change repeatedly differs from the configured delay, confirm the write succeeded. When measurements agree with the sensor specification, set that model’s `exposureDelay` or `gainDelay` to the measured frame count and repeat the test under the same conditions. Do not use the product limit or the total delay from the request. On retest, compare the full request-to-brightness interval with the product limit.
 
 On RkISP1, a value can be written only after `processStats` sends it for Request N. Use exposure and gain metadata only to check requested and calculated values. A timing difference between metadata and the image alone does not establish failure. On RPi, `rpi::ControlListSequence` identifies the Request treated as applied. It is not a sensor measurement.
 

@@ -4,7 +4,7 @@
 
 빌드에 넣은 핸들러가 시도됐는지 보려면 먼저 현재 환경에서 `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l`을 실행합니다. 로그와 카메라 목록을 함께 보관하고, 설정을 바꾸기 전에 `printenv LIBCAMERA_PIPELINES_MATCH_LIST`로 선호 목록도 기록합니다.
 
-`Found listed`는 선호 목록에서, `Found registered`는 전체 등록 목록에서 시도할 핸들러를 찾았다는 뜻입니다. 대상 이름이 보이지 않으면 빌드와 선호 목록부터 확인합니다.
+`Found listed`는 선호 목록에서, `Found registered`는 전체 등록 목록에서 시도할 핸들러를 찾았다는 뜻입니다. 어느 쪽도 카메라 등록을 보장하지 않습니다. 이름이 빠졌다면 빌드와 선호 목록을, 이름이 보인다면 장치 매칭과 카메라 등록 결과를 확인합니다. 등록 이름이 겹치면 먼저 선택된 팩토리가 어느 구현을 만드는지도 확인합니다.
 
 기존 핸들러가 대상 장치를 맡을 수 있다면 `LIBCAMERA_PIPELINES_MATCH_LIST`나 설정 파일의 `pipelines_match_list`로 시도할 이름과 순서를 정합니다. 목록이 있으면 목록 밖의 핸들러는 시도하지 않습니다.
 
@@ -57,7 +57,9 @@
 
 ## 공급사 IPA의 구현과 탑재
 
-IPA는 영상 통계로 노출과 색 등을 계산합니다. 대상 핸들러와 이름·버전이 맞고 하드웨어·센서·화질 요구를 충족하면 기존 모듈을 사용합니다. 센서만 바뀌었다면 센서 헬퍼와 튜닝 파일로 지원 가능한지 먼저 확인하십시오. 호환되는 IPA가 없거나 필요한 계산이 빠졌을 때 해당 핸들러의 인터페이스에 맞춰 구현하거나 수정합니다. · [게인 변환과 튜닝 파일 확인](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-helper-tuning)
+IPA는 영상 통계로 노출과 색 등을 계산합니다. 대상 핸들러와 이름·버전이 맞고 하드웨어·센서·화질 요구를 충족하면 기존 모듈을 사용합니다. 센서만 바뀌었다면 센서 헬퍼와 튜닝 파일로 지원 가능한지 먼저 확인하십시오. 호환되는 IPA가 없거나 필요한 계산이 빠졌을 때 해당 핸들러의 인터페이스에 맞춰 구현하거나 수정합니다.
+
+기존 모듈을 평가할 때는 대상 센서의 게인 변환과 튜닝 파일을 확인하고, 같은 장면에서 노출과 색이 제품 기준에 맞는지 측정하십시오. 격리 실행이면 실행 가능한 워커와 사용자·네트워크 네임스페이스를 만들 수 있는 환경도 필요합니다. 초기화와 등록 후에는 요청마다 결과 신호와 완료 통지가 돌아오는지 확인합니다. 완료만으로 영상과 통계가 같은 프레임인지, 메타데이터가 정확한지는 알 수 없습니다. · [게인 변환과 튜닝 파일 확인](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-helper-tuning)
 
 ### 공급사 IPA가 갖출 식별 정보와 진입점
 
@@ -172,7 +174,7 @@ flowchart TB
 
 환경 변수를 바꾸지 말고, 앱과 같은 실행 환경에서 아래 순서로 확인해 주십시오.
 
-1. `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`를 실행해 어떤 방식으로 시도했는지 봅니다. `Found listed`는 목록으로 시도했다는 뜻이고, `Found registered`는 등록된 팩토리 전체를 시도했다는 뜻입니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.
+1. `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?`를 실행해 어떤 방식으로 시도했는지 봅니다. `Found listed`는 목록으로 시도했다는 뜻이고, `Found registered`는 전체 등록 목록에서 해당 팩토리를 찾았다는 뜻입니다. 이 줄은 매칭을 시도하기 전에 출력되므로 전체 순회나 카메라 등록이 끝났다는 증거가 아닙니다. 둘 다 없으면 목록의 이름이 모두 등록되어 있지 않은지 확인합니다.
 2. `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?`를 실행해 환경 변수의 상태를 봅니다. 설정하지 않았으면 종료 코드가 1입니다. 빈 문자열이면 빈 줄이 출력되고 종료 코드가 0입니다.
 3. 사용자 설정 파일 `$XDG_CONFIG_HOME/libcamera/configuration.yaml`을 확인합니다. `XDG_CONFIG_HOME`은 사용자 설정 파일의 위치를 정하는 환경 변수입니다. 이 변수가 설정되어 있지 않으면 `~/.config/libcamera/configuration.yaml`을 확인합니다.
 4. 사용자 설정 파일이 없으면 시스템 설정 파일을 확인합니다. `XDG_CONFIG_HOME`이 빈 문자열이어도 사용자 설정 파일은 읽지 않습니다.

@@ -2,9 +2,11 @@
 
 앱이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 신호는 A를 건너뛰어 B부터 발신되지 않습니다.
 
-Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. 접수된 Request는 `PipelineHandler::queueRequest()`의 큐에 들어가고, 준비가 끝나면 장치별 `queueRequestDevice()`로 전달됩니다.
+Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. `PipelineHandler::queueRequest()`가 접수한 요청을 대기열에 넣습니다. 앞선 요청이 아직 준비되지 않았거나 장치에 넘긴 요청 수가 한도에 이르면 다음 요청이 준비돼도 기다립니다.
 
-`Camera::queueRequest()`의 반환값 0은 접수를 뜻할 뿐 촬영 성공을 뜻하지 않습니다. `completeBuffer()`는 완료된 버퍼를 바로 알리지만, `completeRequest()`는 큐 앞에서부터 상태가 확정된 Request만 순서대로 알립니다.
+`Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. Fence는 버퍼의 이전 사용이 끝났음을 알리는 신호입니다. `doQueueRequests()`는 이 신호 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.
+
+`completeBuffer()`는 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다.
 
 장치 처리와 순서 관리를 나누었으므로 핸들러마다 완료 시점이 달라도 앱은 일정한 신호 발신 순서를 따를 수 있습니다. 다만 서로 다른 스레드의 콜백 실행 순서까지 보장되지는 않습니다.
 

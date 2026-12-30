@@ -6,9 +6,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 When camera configuration fails and you are about to retry, some of the device connections may already be enabled. Do not assume that, because a function returned an error, the Media Links and Formats applied before it were also reverted automatically.
 
-A Media Link connects an output point of a device to an input point of the next device. In imx8-isi, `MediaPipeline::init()` finds and records the path from the Sensor to the processing device, but this search does not enable any Link.
+A media link connects one device’s output to the next device’s input. In imx8-isi, `MediaPipeline::init()` traces and records the route from the sensor to the crossbar that routes the signals. It does not enable links during this search.
 
-During configuration, `initLinks()` activates the Links. `CameraSensor` then sets the Sensor Format, and `MediaPipeline::configure()` passes it to the downstream devices.
+At acquisition, crossbar routing is applied only if this handler’s `useCount()` is zero. Another camera already held on that handler prevents reapplication. During configuration, `initLinks()` activates the Links. `CameraSensor` then sets the Sensor Format, and `MediaPipeline::configure()` passes it to the downstream devices.
 
 If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.
 
@@ -226,7 +226,7 @@ If the Kernel request fails, a value of the form `-errno`, which is the error nu
 - The later links are not attempted.
 - Execution does not enter sensor format configuration.
 
-This function does not disable other links that compete for the same device.
+This function does not disable other links that compete for the same device. Before retrying, check both the enabled links on the selected route and competing links that should be disabled.
 
 ### First link left enabled after second-link failure
 

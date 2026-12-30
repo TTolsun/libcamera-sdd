@@ -12,11 +12,15 @@ A program may start `CameraManager` successfully and still find the camera list 
 
 The application gets a copy of the current list with `cameras()`, then acquires the right to use a camera with `acquire()`.
 
-After acquiring it, the application creates a candidate configuration, applies it with `configure()`, prepares buffers and adds them to Requests. It then connects the completion signal `requestCompleted`, calls `start()`, and submits a Request with `queueRequest()`.
+After acquisition, the app creates a candidate, sets the requested values and calls `validate()`. Stop on `Invalid`. For `Adjusted`, check whether the revised outputs meet the requirements. The `cam` option `--strict-formats` rejects adjustments too. Only a successful `configure()` establishes the device configuration.
+
+Prepare image buffers for the configured streams. Call `createRequest()` to create a Request for one capture and `addBuffer()` to associate each stream with its buffer. Connect `requestCompleted` and submit with `queueRequest()` only after the camera’s `start()` succeeds. Do not submit if configuration or startup fails. If submission itself is rejected, do not wait for that request to complete.
 
 At the first completion notification, check the Request status. Do not count `RequestCancelled` as a successful capture. For `RequestComplete`, inspect `FrameMetadata::status` on the image buffer you intend to use. Count that image as a good frame when its status is `FrameSuccess`.
 
-`FrameStartup` marks an image captured before image quality has settled. `FrameError` indicates a problem with the data. Exclude both when looking for the first good frame. When finished, call `stop()` to stop capture and `release()` to give up access.
+Exclude `FrameStartup` images captured before quality settles and `FrameError` images with data errors. To continue, check for another accepted request. If none is pending, verify the camera is running and the buffer is available, then prepare and submit another request. Wait for completion only after acceptance. Do not resubmit a request cancelled during shutdown before restarting.
+
+When finished, check that `stop()` returns zero before calling `release()`. If stopping fails, do not proceed to release. A zero return from `release()` confirms that ownership has been relinquished.
 
 Start reading from `CameraManager::start()`. If the list is empty, examine the matching and registration stages that come before the query function.
 
@@ -224,7 +228,7 @@ The function that attempts matching is `match()`. The manager takes one factory,
 > no registration)  
 > Go to C  
 > 05 pipeline handler · B / Register camera  
-> `Configured`, unique ID, 0+  
+> New camera, unique ID, 0+  
 > Additional registration  
 > Back to B  
 > `match()` returns, next  
@@ -449,7 +453,7 @@ If acquisition fails, leave a failure message and end
 
 For its first user, the handler locks the media devices and performs the preparation work specific to its type. On success, it increments the use count (`useCount_`) and returns `true`.
 
-If the first acquisition fails partway, the lock is rolled back. When the handler returns `true`, the camera state becomes `Acquired` (acquired), and `CameraSession` goes on to create, apply and validate the output configuration.
+A failed first acquisition rolls back the lock. If the handler returns `true`, the camera enters `Acquired`. `CameraSession` creates a candidate, updates it with command-line options and validates it. Device configuration comes later, when the session starts and calls `configure()`.
 
 If session creation fails, `CamApp` prints `Failed to create camera session` and returns `-EINVAL`. `-EINVAL` is an error value indicating that a value or request is not valid. On success, it prints the first camera under the name `cam0`.
 
@@ -552,7 +556,7 @@ The acquisition branch is a code path.
 > `-EINVAL`  
 > Continuation  
 > 11 CameraSession · Create,  
-> apply, validate  
+> edit, validate  
 > Continuation  
 > v1 · 07 `PipelineHandler` · Unlock media devices  
 > v2 · 08 `PipelineHandler` · ++`useCount_`, return `true`  
@@ -563,17 +567,17 @@ The acquisition branch is a code path.
 > v3 → v6 · Session creation failed  
 > v4 → v5 · Acquisition succeeded  
 > v6 · 13 CamApp · Print error, `-EINVAL`  
-> v5 · 11 CameraSession · Create, apply, validate
+> v5 · 11 CameraSession · Create, edit, validate
 
 > Stream configuration results and session cleanup  
-> 11 CameraSession · A / Create, apply, validate  
+> 11 CameraSession · A / Create, edit, validate  
 > Acquisition succeeded  
 > Configuration failed  
 > Go to B  
 > Configuration succeeded  
 > Go to D  
 > 12 CameraSession · B / Print config fail, return  
-> Create/apply/check fails  
+> Create/edit/check fails  
 > Session creation failed  
 > 13 CamApp · C / Print error, `-EINVAL`  
 > Session is not valid  
@@ -584,7 +588,7 @@ The acquisition branch is a code path.
 > Execution finishes and the session is destroyed  
 > 15 CameraSession dtor · E / release(): by state  
 > Has camera\_; `Running` fails  
-> v1 · 11 CameraSession · Create, apply, validate  
+> v1 · 11 CameraSession · Create, edit, validate  
 > v1 → v2 · Configuration failed  
 > v1 → v4 · Configuration succeeded  
 > v2 · 12 CameraSession · Print config fail, return  
