@@ -611,3 +611,5 @@ flowchart TB
 [RkISP1의 Main Path와 Self Path 배정](#d1-dev-rkisp1-paths)
 
 [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)
+
+[GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html)

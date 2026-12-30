@@ -164,3 +164,5 @@ Check that the revised code builds buffers and Requests from the new configurati
 [Validation of added configurations and configure rechecks](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation) · [Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure) · [Head request preparation and submission queues](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#resubmit-failure) · [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html#validity)
 
 [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)
+
+[GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)

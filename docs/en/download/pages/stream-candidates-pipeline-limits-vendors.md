@@ -306,3 +306,18 @@ Next, check the upper limit of the board, and fill in the five conditions above 
 `cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
 
 However, it may fail to catch values that had already changed at the candidate creation step. So you must not rely on this option alone.
+
+## GStreamer output combination and renegotiation tests
+
+Specify the camera with camera-name, the purpose with stream-role on each source pad, and the output conditions with a caps filter after the pad. Use src\_%u request pads for additional outputs. Write format, width, height, colorimetry and framerate for each pad, and specify the same frame rate value for all pads.
+
+Before testing, decide the range of adjustment the product will allow. Judge by the actual caps of each pad and the arrival of consecutive frames, not by the acceptance query or whether a call was made. In change tests, also confirm that the change method in use actually triggers renegotiation.
+
+| Test | Pass criterion | Action on failure |
+| --- | --- | --- |
+| Initial output combination | Video with allowed caps keeps arriving on all pads | Record bus errors but also check whether the process stopped without any error, then reduce outputs one at a time to identify the failing combination and check that the configuration count is preserved after validate |
+| Condition causing adjustment | Actual caps after the adjustment message are within the allowed range | If outside the range, treat the combination as unsupported or revise the requested values |
+| Runtime change | New conditions are applied to all pads and video resumes | Take down the pipeline and build it again with a verified combination |
+| Change to caps to be rejected | The product detects the error or video interruption and recovers | Recreate the pipeline if the set wait time is exceeded |
+
+[GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)

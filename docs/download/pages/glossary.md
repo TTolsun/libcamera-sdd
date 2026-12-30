@@ -28,6 +28,7 @@
   관련 용어 · [NDEBUG](#d1-term-ndebug) · [LOG](#d1-term-log)
 - <a id="d1-term-awb"></a>**AWB**: AWB는 Auto White Balance의 약자로, 조명의 색에 맞춰 화이트 밸런스를 자동으로 조정하는 기능입니다.
 - <a id="d1-term-bayer-pattern"></a>**Bayer Pattern**: RAW Sensor에서 빨강, 초록, 파랑 Pixel이 배열되는 순서입니다.
+- <a id="d1-term-bgr888"></a>**BGR888**: libcamera의 Pixel Format 이름으로, Pixel 하나를 파랑·초록·빨강 각 8비트로 나타냅니다. 이름의 순서는 Memory의 Byte 순서와 반대이므로 GStreamer의 RGB Format에 대응합니다.
 - <a id="d1-term-bind"></a>**bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - <a id="d1-term-binning"></a>**Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
 - <a id="d1-term-bit-depth"></a>**Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
@@ -108,6 +109,7 @@
 - <a id="d1-term-eexist"></a>**EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
 - <a id="d1-term-einval"></a>**EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - <a id="d1-term-elf"></a>**ELF**: Executable and Linkable Format의 줄임말로, Linux에서 실행 파일과 공유 Object에 쓰는 파일 형식입니다. libcamera는 IPA를 실행하기 전에 이 Format에서 ipaModuleInfo 심벌을 읽어 식별 정보를 확인합니다.
+- <a id="d1-term-enobufs"></a>**ENOBUFS**: Buffer 공간이 부족함을 뜻하는 오류 코드입니다. 이 장의 Request 제출 과정에서는 풀에서 Buffer를 얻지 못해 Request를 제출하지 않을 때 음수 값으로 반환합니다. 완료 Request 처리에서는 바로 처리할 다음 완료 Request가 없다는 뜻으로도 씁니다.
 - <a id="d1-term-enodev"></a>**ENODEV**: Camera::queueRequest에서 -ENODEV는 카메라 연결이 끊어졌을 때 반환되는 오류입니다. 연결 상태를 Running 상태보다 먼저 확인하므로, 이 오류를 받았다면 먼저 카메라 연결을 살펴보세요.  
   관련 용어 · [EACCES](#d1-term-eacces) · [Hotplug](#d1-term-hotplug)  
   코드 · `Camera::queueRequest`
