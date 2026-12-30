@@ -7535,7 +7535,7 @@ This shows only the normal path of one frame, laid out serially.
 
 ### Request cancellation after queueing failure
 
-The program submits a request asynchronously with `Camera::queueRequest`. The call returns 0 without waiting for processing, so a failure in step 4 cannot be detected from the return value.
+A negative return from `Camera::queueRequest()` means submission was rejected. Do not wait for a completion notification for that attempt. Zero means the request was accepted. The call can return before device processing finishes. A subsequent failure in step 4 is visible through cancellation and completion notification, not through that earlier return value.
 
 If step 4 has no Buffer matching the request, `-ENOENT` is returned. `ENOENT` is the error code meaning that a required entry does not exist.
 

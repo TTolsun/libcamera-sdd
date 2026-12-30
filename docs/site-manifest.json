@@ -83,7 +83,7 @@
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840"
   },
   "inputs": {
-    "configuration": "28c56c4b85c17564f3b1e7a2d876d62c67d814a3a296d9aeb70b1bf8efb2686f",
+    "configuration": "32a050042518c89e70450c6b5d6aac6824508afb3dc3654cd79182eabd0311da",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -115,34 +115,34 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "fe4b44f6b8936586e0901c2da7e34c3bea5a45c6eacf73ee694a928dd23fb5df",
     "terminology": {
-      "parent": "053873ef1b3e0826d89a0b211c7523e04fd84b94ef004405583a489541361cbb",
+      "parent": "ec45f246b1609aa261e12001759842bd9e75f3359fec1ee244d8e6096e564954",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "25885ad672f9d4876bec6c54cb59806471ecf1328dcdd49493da62f2b8b6eb60",
       "reviewed_prose": "64bf64ed08f5d9c3d88791d992304f0756a183e3c7ef19238e114668cd320fdc"
     },
     "reading_flow": {
-      "parent": "751213bc573ed1b41a3864def5f011fd2e7550827ffe23afad9ab0c65c91c09b",
+      "parent": "39b0b4b6e89612b94d6f8572cdf23cb85e882dc514dafecd1d6e0c542fdbc762",
       "layout": "aaba79284d5f1133a71bc7b3ea71e46c0c5f85711de932917bded3b478fb6497",
       "edition": "34104074e1b440413835cdfe6acbe67f8eb38d3ce39db89faef14174fc1c60cc"
     },
     "chapter_summary": {
-      "parent": "c61981d8143d13670439ed9297727cce9b5d82a432be61919457c53dae439948",
+      "parent": "8ed8a5df1c7a68ef2b0059ede44fddf7343aa49779eb56258859791aada83279",
       "edits": "a696fca5b097f0c49c3009ef977151149bcec90088c6230daa9920dc7606ac97",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "reader-seven": {
-      "parent": "c2c6d93bdd3db96e87b7e064973651a0b62a41ea8ce09391ad1bdf691de9a429",
+      "parent": "711a2078df00761bbe436c113979eeddfe48248b5ae75f7b162d871266a92523",
       "edits": "9fba00f2ef8c207d6899089d46f5d82adcc79a27c3f081798d0e61a155e5c24e",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "first-read": {
-      "parent": "971499e172e37e288f3d027c270b2f135746256c25f46deee14b89ab1fb038c0",
+      "parent": "19936c15ac2a0d41f31fa3a403ab2c8826b75641002ef305e44dc80b9ab422d5",
       "edits": "4c55ca497d99091e576a777f6a05ad65aca279c9770848f73983b804b1429b08",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     },
     "whole-book": {
-      "parent": "3a1a83e3e78cd163cacc7919c0f993d4a3cf94b99412406e4faa56d837873f4f",
-      "edits": "df14ba9dc2c6a0eb12502f0aa8f9e12ee93f7a7a1f75f7838add6e9c8aba4907",
+      "parent": "a116d9ca917487e64fba7662520e4554b0997ffd6b9237af1ea6d3dfcca3fa94",
+      "edits": "0bd862a8b8195533d78205e6829d6ec31cdf3f9f5000add69c41f14343c60d22",
       "compiler": "c88e8fd8681e19c1fefe3379560eb3fd69bf55923b7c0e953f0818728c3eb206"
     }
   },
@@ -229,16 +229,16 @@
     "assets/site.js": "11a77e7fe46acc7eebdd45a5da6e3a6ca46cd1cdabfb50fc7ce3841284ba9d44",
     "auto-exposure-isp-features-developers.html": "49d729071c29dfee428caf10548b58e74658c8a1c940dbe60f16f5e7472daeab",
     "auto-exposure-isp-features-developers.md": "9d20c60af419d15b6bd557099f6895a9afd3897ec98d87e2ae3d3cfe9f839384",
-    "buffer-planes-import-developers.html": "6e26e12d369d3484cb989182d4e8b26cae3ca48e3212330291b5da0ebb58e966",
-    "buffer-planes-import-developers.md": "235c353cf27125cf4d814e576f4bb67f9826bb985be093d8bd46204ef6eab052",
+    "buffer-planes-import-developers.html": "d8ec93f97b119953f4ab559505abfdb6bc7ecb94c05b4223a688c92da32f4c57",
+    "buffer-planes-import-developers.md": "dab0f83fe11b810717a6fd25c88071f5cb3e1af26f5e432b40d1786fdda0f8da",
     "buffer-planes-import-vendors.html": "ce45af622fc908f2730eacbf4c439ca6976733efa675a85c73f6fb22a835c16a",
     "buffer-planes-import-vendors.md": "a9d0c74d46ac6f0aa42e7885d77f35243190b3a4d0867a3a854a1ba64b4fa506",
-    "download/full.html": "e45f46abb650f62f376d1c16852641797386811e558f28acdfb5257c91c50f71",
-    "download/full.md": "f4593423a648fed4bcbf31004386445483bc81323201a9e3ad02c7dcd784c9ba",
+    "download/full.html": "9e7285619130f782ced199c05cea372c1805190ea9355f33eced2e8714f37752",
+    "download/full.md": "725b68d11331027471e46ae2ced00745a2a4c1df9f2c32db87cb0fa882b08b59",
     "download/pages/auto-exposure-isp-features-developers.html": "cfac9f0a1baab96b05c065a8a78dc2a5b5d67b1dc9505e7ca34f3ebeea3b2681",
     "download/pages/auto-exposure-isp-features-developers.md": "b28e4561e036d602965047b6174a9044cd4e1b83e779d88938c5e12dd9a4b6cf",
-    "download/pages/buffer-planes-import-developers.html": "72d9a6beffdd206e8e238b194bbb85180b41ce9d3b63fc516c9e4ddb72920896",
-    "download/pages/buffer-planes-import-developers.md": "e739e851d967a99496ea12be16eae2505c9e7dad24e239ed3037bf6ecbff53b2",
+    "download/pages/buffer-planes-import-developers.html": "fdc0c61cc8cbbb6a9f8addfac9e8887ea207cdbe0f0cf8d2cda5edd816765740",
+    "download/pages/buffer-planes-import-developers.md": "726fd81158e7415dfd3dda31c8d2f47749f52ebaaf24e79331f096ad10300a59",
     "download/pages/buffer-planes-import-vendors.html": "47869577f43b374d66f73fb279914fd9549e07d86ada2b45af90f8252b033879",
     "download/pages/buffer-planes-import-vendors.md": "35eb8dedcce2f300868dd58a2935e2af059a143986d6c126f283d69a4c10217b",
     "download/pages/fence-ownership-developers.html": "32c526a2915d387ad6bb194ee98d7a6b2bb87096546519bfc0e7bf13c77e3e0b",
@@ -290,14 +290,14 @@
     "en/assets/glossary.json": "5938e498ff7c1c692f6d4b424e7ef6fe17eacffd96f84827f89e3d4825a681f2",
     "en/assets/search.json": "b69d7ac5d49c1e132a1aa7ca113b15b964f7fe9080d8d578cbab278a1de758b6",
     "en/auto-exposure-isp-features-developers.html": "e6859f02088c970ab65c16c8b4f5f01ee5e0b414e7f69f4a63aea4246dbb8c83",
-    "en/buffer-planes-import-developers.html": "105ad3a37b3b6b9afeda5fc5bba29f82ea4ce3b8604af7626710046483923f1f",
+    "en/buffer-planes-import-developers.html": "cf3b0bc4ef759a17772ef87e9150a705602486439824104e456a8ecece6667fd",
     "en/buffer-planes-import-vendors.html": "1823afd1c3917f03fe9baf52430a8dbe41c84448e3dd085ffe66870f59b33bb8",
-    "en/download/full.html": "196d4825e7333957d5f69ccc5164f13072f7bc730c0d986c558f401ed271e459",
-    "en/download/full.md": "0b5e468a99528d0adc0e64508facd4c0621f4176457eebb6d02c18c06c931066",
+    "en/download/full.html": "32c7dcd9c95e1e9241a95d1a5414e5c7e7d1d6b0c7094b254e78adaf73bc558a",
+    "en/download/full.md": "37ffafdfdf1defcea7d699526ccdfce068aa843c2121ebb6bf6e129dbc045d74",
     "en/download/pages/auto-exposure-isp-features-developers.html": "af0e0afe97656df89d8ebd921e01d8f42dc596813681bed3e62273398264301a",
     "en/download/pages/auto-exposure-isp-features-developers.md": "85b3db6c03f89959b134d92f2e318e700d7b33713c9dfba5786177b65aa36512",
-    "en/download/pages/buffer-planes-import-developers.html": "c7874f3315ac301c1e35901e50e29b7811c6d43304510e29e3b0ca8adac264a1",
-    "en/download/pages/buffer-planes-import-developers.md": "d37a9d1931fab76ca4527337b800e5383df9b62355f62425912fa54ae95bfe36",
+    "en/download/pages/buffer-planes-import-developers.html": "20cb6b287dc7ebf9b29df1c5b2bac727db19200d08e653d61eee010db3ad8698",
+    "en/download/pages/buffer-planes-import-developers.md": "3bf775dd87f2c0a5f5601fa1155341c125bfb7d28ce989ef3f1ce32a637a1f04",
     "en/download/pages/buffer-planes-import-vendors.html": "a38227dccd77d8bacd300ad472d6fa99dd5dff8338b5cd4f6be911b4b77c8bc8",
     "en/download/pages/buffer-planes-import-vendors.md": "cd4d7268234c4613f4de453f915f21de1a40f3b9ac831a28f792a77b606a2db0",
     "en/download/pages/fence-ownership-developers.html": "8f624c0da82037bbbca2fae0a79a9b33a92197a56f8c3881a5563e5e739c0b4f",
@@ -426,5 +426,5 @@
     "v4l2-buffer-request-pool-vendors.md": "73b729b745a6259677e017f3fe1b0fdbe77f7a7db1499bdf82d3dd3dfe72a277"
   },
   "schema": 1,
-  "build_id": "ef3cb5048a745725f8c9dbfe04f2583c7a4b64d61bed18fef287e9d3d08acd36"
+  "build_id": "6942521f150e491654ee3f2ee8ee2464c40353abe1849ab186b85ac5119a41df"
 }
