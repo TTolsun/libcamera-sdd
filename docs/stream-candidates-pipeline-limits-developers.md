@@ -608,3 +608,5 @@ flowchart TB
 | 회귀 시험 | 현재 동작을 유지한다면 경로가 둘인 장치에서 `[YUV, Raw, YUV]`는 `YUV` 하나, `[Raw, YUV]`는 RAW 하나가 남는지 시험해 주십시오. |
 
 [RkISP1의 Main Path와 Self Path 배정](#dev-rkisp1-paths)
+
+[cam 호출과 파일 저장](native-app-cam-output-developers.md)

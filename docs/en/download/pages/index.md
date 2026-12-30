@@ -609,6 +609,7 @@ Read the remaining chapters when you have questions about a point in this flow o
 - [Buffer allocation and registration](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) — Follow how a Buffer holding one image moves from allocation to return.
 - [Fence waiting and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html) — Determine who owns and must clean up a Fence depending on the outcome.
 - [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) — Distinguish Request acceptance from completion and understand the order of completion notifications.
+- [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html) — Follow the call order and buffer return in cam to find where file save failures become visible.
 - [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
 - [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html) — Distinguish passing internal checks from Object validity after applying a configuration fails.
 - [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.

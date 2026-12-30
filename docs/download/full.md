@@ -1,6 +1,6 @@
 # Camera HAL SDD · 전체 문서
 
-26편
+27편
 
 - **원본 사이트**: [https://ttolsun.github.io/libcamera-sdd/](https://ttolsun.github.io/libcamera-sdd/)
 
@@ -33,13 +33,14 @@
    7. [버퍼 할당과 등록](#doc-17)
    8. [Fence 대기와 회수](#doc-18)
    9. [Request 제출과 완료](#doc-19)
-   10. [Request 취소와 재사용](#doc-20)
-   11. [재설정 실패 후의 Request 유효성](#doc-21)
-   12. [호환 계층의 파일별 버퍼 제어 권한과 공유 Request 풀](#doc-22)
-   13. [IPA 로드와 격리 경계](#doc-23)
-   14. [센서 제어의 적용 지연과 프레임 이력](#doc-24)
-   15. [ISP 통계·매개변수와 Request 완료의 합류](#doc-25)
-   16. [자동 노출 값의 결정과 전환](#doc-26)
+   10. [cam의 촬영 완료와 파일 저장](#doc-20)
+   11. [Request 취소와 재사용](#doc-21)
+   12. [재설정 실패 후의 Request 유효성](#doc-22)
+   13. [호환 계층의 파일별 버퍼 제어 권한과 공유 Request 풀](#doc-23)
+   14. [IPA 로드와 격리 경계](#doc-24)
+   15. [센서 제어의 적용 지연과 프레임 이력](#doc-25)
+   16. [ISP 통계·매개변수와 Request 완료의 합류](#doc-26)
+   17. [자동 노출 값의 결정과 전환](#doc-27)
 
 <a id="doc-1"></a>
 
@@ -362,7 +363,7 @@ Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비R
 | --- | --- | --- |
 | `CameraManager` | [지원 첫 점검](#doc-3) | [카메라 목록과 획득](#doc-11) |
 | 파이프라인 핸들러 | [공급사 핸들러 도입](#doc-4) | [핸들러 매칭과 점유](#doc-12) |
-| IPA | [공급사 IPA의 구현과 탑재](#d4-vendor-ipa) | [서명 확인 결과에 따른 스레드·격리 프록시 결정](#d23-proxy-decision) |
+| IPA | [공급사 IPA의 구현과 탑재](#d4-vendor-ipa) | [서명 확인 결과에 따른 스레드·격리 프록시 결정](#d24-proxy-decision) |
 | `CameraManager` | [외장 카메라 알림·열기](#doc-9) | [카메라 알림·열기](#doc-13) |
 | Camera | [동시 스트림 조합](#doc-6) | [스트림 후보 생성·검증](#doc-14) |
 | 카메라 하드웨어 | [새 센서 도입 조건](#doc-5) | [센서 포맷 선택·적용](#doc-15) |
@@ -370,8 +371,8 @@ Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비R
 | `FrameBuffer` | [DMA-BUF 공급과 회수](#doc-7) | [버퍼 처리](#doc-17) |
 | `FrameBuffer` | [Fence 책임 분담](#d7-vendor-fence-responsibility) | [Fence 소유권과 회수](#doc-18) |
 | Request | [Request 용량과 완료 순서](#doc-8) | [Request 큐 구현](#doc-19) |
-| Request | [재시작 회수 판정](#d8-restart-case) | [취소와 재사용 추적](#doc-20) |
-| Camera | [전환 실패 복구 판정](#d8-preview-switch) | [재설정 실패 추적](#doc-21) |
+| Request | [재시작 회수 판정](#d8-restart-case) | [취소와 재사용 추적](#doc-21) |
+| Camera | [전환 실패 복구 판정](#d8-preview-switch) | [재설정 실패 추적](#doc-22) |
 
 ## 설치와 첫 프레임 확인
 
@@ -443,13 +444,14 @@ cam -l
 - [버퍼 할당과 등록](#doc-17) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
 - [Fence 대기와 회수](#doc-18) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
 - [Request 제출과 완료](#doc-19) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
-- [Request 취소와 재사용](#doc-20) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
-- [재설정 실패](#doc-21) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
-- [파일별 제어 권한과 공유 풀](#doc-22) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
-- [IPA 선택과 격리](#doc-23) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
-- [제어 적용 지연](#doc-24) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
-- [ISP 완료 조건](#doc-25) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.
-- [자동 노출 값 결정](#doc-26) — RkISP1의 한 Request를 따라 노출과 게인의 출처, 자동·수동 전환의 조건을 추적합니다.
+- [cam 호출과 파일 저장](#doc-20) — cam의 호출 순서와 버퍼 반환을 따라가며 파일 저장 실패가 드러나는 위치를 찾습니다.
+- [Request 취소와 재사용](#doc-21) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
+- [재설정 실패](#doc-22) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
+- [파일별 제어 권한과 공유 풀](#doc-23) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
+- [IPA 선택과 격리](#doc-24) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
+- [제어 적용 지연](#doc-25) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
+- [ISP 완료 조건](#doc-26) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.
+- [자동 노출 값 결정](#doc-27) — RkISP1의 한 Request를 따라 노출과 게인의 출처, 자동·수동 전환의 조건을 추적합니다.
 
 ## 기준 버전과 확인 한계
 
@@ -467,8 +469,9 @@ cam -l
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d2-term-acquisition-acquire) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cache) · [D](#d2-term-d-phy) · [E](#d2-term-eacces) · [F](#d2-term-facing) · [G](#d2-term-범용-handler) · [H](#d2-term-hal) · [I](#d2-term-id) · [K](#d2-term-커널) · [L](#d2-term-lc-compliance) · [M](#d2-term-매크로) · [N](#d2-term-ndebug) · [O](#d2-term-object) · [P](#d2-term-packing) · [Q](#d2-term-qbuf) · [R](#d2-term-raw) · [S](#d2-term-s_fmt) · [T](#d2-term-스레드) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [X](#d2-term-xdg_config_home) · [Y](#d2-term-yuv)
+바로가기: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cache) · [D](#d2-term-d-phy) · [E](#d2-term-eacces) · [F](#d2-term-facing) · [G](#d2-term-범용-handler) · [H](#d2-term-hal) · [I](#d2-term-id) · [K](#d2-term-커널) · [L](#d2-term-lc-compliance) · [M](#d2-term-매크로) · [N](#d2-term-ndebug) · [O](#d2-term-object) · [P](#d2-term-packing) · [Q](#d2-term-qbuf) · [R](#d2-term-raw) · [S](#d2-term-s_fmt) · [T](#d2-term-스레드) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [X](#d2-term-xdg_config_home) · [Y](#d2-term-yuv)
 
+- <a id="d2-term-abi"></a>**ABI**: Application Binary Interface의 약자로, 컴파일된 프로그램과 Library가 Function 호출 방식, 데이터 배치, 심볼 이름을 맞추는 이진 수준의 Interface 규약입니다.
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용할 수 있도록 사용권을 얻는 단계입니다. 목록에 카메라가 보여도 아직 사용권을 얻은 것은 아닙니다.
 - <a id="d2-term-active-route"></a>**Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
 - <a id="d2-term-activeformat"></a>**ActiveFormat**: V4L2 Subdevice에서 실제로 적용된 Format을 조회하거나 설정할 때 쓰는 선택값입니다. 이를 사용하면 시험용 상태인 TryFormat 대신 활성 Format을 확인하거나 변경합니다.  
@@ -555,6 +558,7 @@ cam -l
 - <a id="d2-term-dmabuf"></a>**DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.  
   관련 용어 · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [File Descriptor](#d2-term-파일-디스크립터)  
   코드 · `FrameBuffer::Plane`
+- <a id="d2-term-dng"></a>**DNG**: Digital Negative의 약자로, Adobe가 공개한 TIFF 기반의 원시 영상 파일 형식이며 Sensor의 원시 데이터와 해석에 필요한 Metadata를 담습니다.
 - <a id="d2-term-dqbuf"></a>**DQBUF**: DQBUF는 처리가 끝난 영상 Buffer의 정보를 Application이 돌려받는 호출입니다.
 - <a id="d2-term-driver"></a>**Driver**: 운영체제에서 Hardware 장치를 제어하는 Software입니다. libcamera는 Driver에 Buffer를 요청하거나 등록해 영상 장치와 데이터를 주고받습니다.
 - <a id="d2-term-dup"></a>**dup**: dup은 이미 열린 대상을 함께 가리키는 새 fd를 만드는 호출입니다.
@@ -733,6 +737,7 @@ cam -l
 - <a id="d2-term-plane"></a>**Plane**: 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
 - <a id="d2-term-플랫폼"></a>**Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - <a id="d2-term-pointer"></a>**Pointer**: Memory에 있는 Object를 가리키는 값입니다. 예를 들어 Stream Pointer가 null이면 아무 Object도 가리키지 않습니다.
+- <a id="d2-term-ppm"></a>**PPM**: Portable Pixmap의 약자로, 짧은 텍스트 헤더 뒤에 RGB Pixel 값을 저장하는 단순한 컬러 영상 파일 형식입니다.
 - <a id="d2-term-preferred-pipeline-list"></a>**Preferred Pipeline List**: 시도할 Handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
 - <a id="d2-term-present"></a>**PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
 - <a id="d2-term-프로세스"></a>**Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
@@ -826,6 +831,7 @@ cam -l
   관련 용어 · [Device Node](#d2-term-device-node) · [V4L2](#d2-term-v4l2)  
   코드 · `CameraManager`
 - <a id="d2-term-스레드"></a>**Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
+- <a id="d2-term-tiff"></a>**TIFF**: Tag Image File Format의 약자로, 영상 데이터와 그 속성을 태그 구조로 저장하는 파일 형식이며 DNG의 바탕이 됩니다.
 - <a id="d2-term-timeout"></a>**Timeout**: 정해 둔 대기 시간이 지나 만료되는 상황입니다.
 - <a id="d2-term-transform"></a>**Transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
 - <a id="d2-term-tryformat"></a>**TryFormat**: 활성 상태를 바꾸지 않고 subdev가 어떤 Format을 받아들이는지 시험하는 설정 방식입니다.  
@@ -1078,6 +1084,23 @@ LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l
 
 위의 확인 순서는 원인을 좁히기 위한 제안이며, 원인 판정표가 아닙니다.
 
+## <a id="d3-vendor-save-test"></a>통합 언어·버전과 저장 시험
+
+통합 언어를 고를 때는 사용할 libcamera 버전도 함께 고정합니다. 확인한 소스의 선언 버전은 0.8.0이며, 릴리스 사이의 ABI와 API 호환은 보장되지 않습니다.
+
+저장 시험은 매번 이름이 겹치지 않는 새 폴더에서 합니다. 아래 명령은 폴더를 만들지 못하면 촬영을 실행하지 않습니다. 카메라 번호와 폴더 이름은 대상 환경에 맞게 정합니다.
+
+mkdir cam-save-test-01 && cam -c 1 `--capture=1` `--file=cam-save-test-01/frame-`#.bin
+
+완료 줄과 종료 코드만으로 합격을 판정하지 않습니다. 오류 출력에 열기, 쓰기, 크기 관련 메시지가 없는지 보고, 스트림마다 파일이 생겼는지와 크기가 해당 bytesused의 플레인 합계와 맞는지 확인합니다. 마지막으로 설정한 해상도와 픽셀 포맷으로 파일을 해석해 내용을 확인합니다. 하나라도 어긋나면 저장 실패로 기록하고 원인을 조사합니다.
+
+| 통합 방식 | 확인한 사항 | 정할 일 |
+| --- | --- | --- |
+| C++ | libcamera는 C++20으로 빌드 | 버전 고정과 갱신 시 재빌드 및 재검증 |
+| Python | 바인딩은 작업 중이며 API 변경 가능, 완료 Request는 eventfd와 get_ready_requests로 수신 | 버전 고정과 완료 처리 및 저장 확인 |
+
+[cam 호출과 파일 저장](#doc-20)
+
 <a id="doc-4"></a>
 
 For Vendors
@@ -1202,7 +1225,7 @@ flowchart TB
 | 격리 워커의 실행 조건 | 실행 권한이 있는 워커를 배포하고 대상 환경이 새 사용자·네트워크 네임스페이스를 허용하는지 확인합니다. LIBCAMERA_LOG_FILE이 syslog가 아니면 워커에서 해제되므로 표준 오류를 수집합니다. |
 | 초기화와 카메라 등록 | 프록시 생성이나 워커의 successfully initialized 로그만으로 합격시키지 않습니다. IPA의 init 성공을 확인하고, 기대한 카메라 ID가 등록됐는지도 따로 확인합니다. |
 
-[서명 확인 결과에 따른 스레드·격리 프록시 결정](#d23-proxy-decision) · [로드와 격리 로그의 해석](#d23-ipa-diagnostics)
+[서명 확인 결과에 따른 스레드·격리 프록시 결정](#d24-proxy-decision) · [로드와 격리 로그의 해석](#d24-ipa-diagnostics)
 
 ## <a id="d4-vendor-ipa-results"></a>공급사 IPA의 결과 반환 의무와 완료 확인
 
@@ -1219,7 +1242,7 @@ flowchart TB
 | 결과 신호 누락 주입 | 정상 반환이 없는 실패 사례 | `Pending` 지속과 후속 통지 정체를 관찰하며 자동 복구는 기대하지 않습니다. Request가 남은 채 중지하면 assertion이 활성화된 빌드에서 실패할 수 있으므로(코드 추론, 실장치 미관찰), 프로세스가 중단되어도 되는 격리된 시험 환경에서 수행합니다. |
 | 반복 촬영 | 각 Request의 프레임에 한 번씩 반환하는지 기록 | 누락과 중복을 확인하되 핸들러가 모든 중복을 검출한다고 보지 않음 |
 
-[ISP 완료 조건](#doc-25)
+[ISP 완료 조건](#doc-26)
 
 ## 선호 목록이 정하는 시도 범위
 
@@ -1795,7 +1818,7 @@ libcamera의 `camera-sensor` 시험은 센서 설정의 적용을 확인하는 �
 
 RkISP1은 요청 N의 `processStats`가 값을 보낸 뒤에야 센서에 쓸 수 있습니다. 노출·게인 메타데이터는 요청값과 계산값을 확인하는 데만 쓰고, 영상과 값이 바뀌는 시점이 다르다는 이유만으로 불합격시키지 마십시오. RPi의 `rpi::ControlListSequence`도 적용된 것으로 처리한 Request 번호이며 센서 실측값은 아닙니다.
 
-`DelayedControls`의 DEBUG 로그에서 프레임 N started, Queuing, Setting, Reading을 따라갑니다. 쓰기 시도의 장치 순번은 Setting 직전의 프레임 N started에서 읽습니다. at은 이력 색인이고 Setting은 쓰기 성공이나 실측값을 보장하지 않습니다. · [장치 순번과 제어 이력의 대응](#d24-history-read)
+`DelayedControls`의 DEBUG 로그에서 프레임 N started, Queuing, Setting, Reading을 따라갑니다. 쓰기 시도의 장치 순번은 Setting 직전의 프레임 N started에서 읽습니다. at은 이력 색인이고 Setting은 쓰기 성공이나 실측값을 보장하지 않습니다. · [장치 순번과 제어 이력의 대응](#d25-history-read)
 
 | 시험 조건 | 합격 확인 기준 | 관찰 한계 |
 | --- | --- | --- |
@@ -1805,7 +1828,7 @@ RkISP1은 요청 N의 `processStats`가 값을 보낸 뒤에야 센서에 쓸 �
 | 정지 후 재시작 | 첫 프레임부터 영상 sequence별 밝기를 요청 시점 및 Setting 로그와 대조 | RkISP1은 재시작할 때 이력을 다시 초기화하지 않음 |
 | 모드 재설정 | 새 모드에서 지연 판정을 다시 수행 | 이전 이력이 남을 수 있음 |
 
-[제어 적용 지연](#doc-24)
+[제어 적용 지연](#doc-25)
 
 ## <a id="d5-vendor-exposure-tests"></a>ISP 지원 범위와 노출·게인 전환 시험
 
@@ -1824,7 +1847,7 @@ RkISP1의 AGC 경로를 쓰는 제품은 앞에서 준비한 helper와 tuning을
 | 실측 응답 | RAW 세션에서 조명과 노출 시간을 고정하고 포화되지 않는 범위에서 게인만 바꿉니다. | 후속 영상의 측정 밝기가 게인 변화 방향을 따라야 합니다. 허용 지연과 오차는 시험 전에 정합니다. 메타데이터 일치만으로는 센서 적용을 합격 처리하지 않습니다. |
 | 메타데이터 없음 | 위 시험에서 판정할 Request에 AGC 메타데이터가 없는 경우입니다. | 판정 불가로 기록하고 다시 시험합니다. 이전 Request의 값으로 채우거나 합격 처리하지 않습니다. |
 
-[자동 노출 값 결정](#doc-26)
+[자동 노출 값 결정](#doc-27)
 
 <a id="doc-6"></a>
 
@@ -2610,7 +2633,7 @@ For Vendors
 
 [UVC의 한 프레임 Request와 완료 · Request](#d1-fig-frame) · [다섯 번째 등록을 판단하는 조건](#d8-fig-vendors-capacity)
 
-[Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-20) · [재설정 실패](#doc-21)
+[Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-21) · [재설정 실패](#doc-22)
 
 ## 버퍼와 설정을 묶은 Request
 
@@ -2756,7 +2779,7 @@ flowchart TB
 
 ## <a id="d8-validity"></a>Request 재개를 허용하는 시점
 
-전환 실패 뒤에는 기존 Request로 복구 여부를 시험하지 마십시오. 접수에 성공해도 크기와 포맷, 장치 상태가 일치한다는 보장은 없습니다. · [실패 단계별로 남는 상태](#d21-configure-failures)
+전환 실패 뒤에는 기존 Request로 복구 여부를 시험하지 마십시오. 접수에 성공해도 크기와 포맷, 장치 상태가 일치한다는 보장은 없습니다. · [실패 단계별로 남는 상태](#d22-configure-failures)
 
 ### 전환 실패 뒤의 제품 복구 분기
 
@@ -3074,7 +3097,7 @@ flowchart TB
 
 `REQBUFS`에 네 개를 요청해도 앱의 배열 크기와 반복 횟수는 반환된 `count`로 정합니다. 영상을 다른 처리부에 넘겼다면 그쪽 사용이 끝난 뒤에만 `QBUF`로 다시 넣거나 해제하십시오.
 
-오류가 나면 실패한 호출과 오류 코드를 호환 계층 로그에서 함께 확인합니다. · [파일별 버퍼 제어 권한](#d22-buffer-ownership)
+오류가 나면 실패한 호출과 오류 코드를 호환 계층 로그에서 함께 확인합니다. · [파일별 버퍼 제어 권한](#d23-buffer-ownership)
 
 정지 후 재시작과 해상도 변경은 앱의 실제 호출 순서로 각각 시험합니다. 재시작 중 `STREAMON`이 실패하면 반복하지 말고 `STREAMOFF`, 모든 매핑의 `munmap`, count 0의 `REQBUFS` 순으로 반환값을 확인하며 정리합니다. 성공했다면 첫 `DQBUF`의 완료 기록이 이번 회차이고 영상도 B인지 확인합니다. 이전 회차 기록이나 영상 A가 나오면 실패이며, 기록의 출처를 추적할 수 없으면 판정을 보류합니다. 아래 시험에서는 중지 전후를 A와 B로 표시합니다.
 
@@ -3097,7 +3120,7 @@ flowchart TB
 | 버퍼 해제, count 0 | `STREAMOFF`와 모든 munmap 뒤에 요청 | 매핑이나 실행 상태가 남으면 `EBUSY` |
 | 해상도 변경과 재설정 | `STREAMOFF`, 모든 munmap, count 0의 `REQBUFS`, `S_FMT`, 새 `REQBUFS` 순으로 호출 | `S_FMT`과 count가 0보다 큰 `REQBUFS`는 매핑과 실행 상태를 대신 막아 주지 않음 |
 
-[앱 지원 기능과 연결 경로](#d1-key-features) · [파일별 제어 권한과 공유 풀](#doc-22)
+[앱 지원 기능과 연결 경로](#d1-key-features) · [파일별 제어 권한과 공유 풀](#doc-23)
 
 <a id="doc-11"></a>
 
@@ -3567,6 +3590,8 @@ Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 | 회귀 시험 | 시험할 때는 빈 목록에서 `cam -c 1`을 실행하면 `Camera 1 not found`가 나오는지 확인합니다. 획득이 거절되는 조건에서는 실패 메시지에 반환값이 함께 나오는지도 확인합니다. |
 
 [카메라 객체 선택과 사용권 획득 실패](#d11-selection-acquire-fork)
+
+[cam 호출과 파일 저장](#doc-20)
 
 <a id="doc-12"></a>
 
@@ -4057,7 +4082,7 @@ flowchart TB
 
 [카메라 등록과 중복 ID](#d12-duplicate-camera-id)
 
-[IPA 선택과 격리](#doc-23)
+[IPA 선택과 격리](#doc-24)
 
 <a id="doc-13"></a>
 
@@ -5063,6 +5088,8 @@ flowchart TB
 
 [RkISP1의 Main Path와 Self Path 배정](#d14-dev-rkisp1-paths)
 
+[cam 호출과 파일 저장](#doc-20)
+
 <a id="doc-15"></a>
 
 For Developers
@@ -5521,9 +5548,9 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 
 [SensorConfiguration의 센서 적용 동작](#d15-developer-sensor-apply-configuration)
 
-[제어 적용 지연](#doc-24)
+[제어 적용 지연](#doc-25)
 
-[자동 노출 값 결정](#doc-26)
+[자동 노출 값 결정](#doc-27)
 
 <a id="doc-16"></a>
 
@@ -5815,7 +5842,7 @@ RGB는 빨강, 초록, 파랑으로 색을 나타내는 방식입니다. libcame
 
 ### 포맷 불일치 오류의 Camera 전달 경로
 
-이전 목록이 남아 있어도 이미 켠 링크는 그대로일 수 있습니다. · [활성 스트림과 이전 Request 검사](#d21-configure-failures)
+이전 목록이 남아 있어도 이미 켠 링크는 그대로일 수 있습니다. · [활성 스트림과 이전 Request 검사](#d22-configure-failures)
 
 ```mermaid
 flowchart TB
@@ -6368,7 +6395,9 @@ flowchart TB
 
 [가져오기 실패와 memoryType\_](#d17-dev-import-failure)
 
-[IPA 선택과 격리](#doc-23)
+[IPA 선택과 격리](#doc-24)
+
+[cam 호출과 파일 저장](#doc-20)
 
 <a id="doc-18"></a>
 
@@ -6609,7 +6638,7 @@ flowchart TB
 
 ## <a id="d18-dev-ownership-results"></a>결과별 Fence 소유자
 
-Request가 취소되면 버퍼마다 마지막으로 끝난 단계를 확인합니다. 신호가 온 버퍼에서는 라이브러리가 Fence를 닫지만, 신호를 기다리다 만료된 버퍼에서는 앱이 회수해야 합니다. · [재제출 전 버퍼 연결 방식 선택](#d20-reuse-fence)
+Request가 취소되면 버퍼마다 마지막으로 끝난 단계를 확인합니다. 신호가 온 버퍼에서는 라이브러리가 Fence를 닫지만, 신호를 기다리다 만료된 버퍼에서는 앱이 회수해야 합니다. · [재제출 전 버퍼 연결 방식 선택](#d21-reuse-fence)
 
 | 결과 | 코드 지점 | 소유자 | 닫기·회수 책임 |
 | --- | --- | --- | --- |
@@ -6710,7 +6739,7 @@ A의 상태도 확정되면 `completeRequest`는 큐 선두부터 A와 B의 신�
 
 ### <a id="d19-fig-developers-order"></a>B가 먼저 끝난 경우의 신호 발신
 
-두 Request 모두 Fence 없이 장치에 제출된 경우입니다. B가 먼저 끝나 `completeRequest`가 B부터 호출돼도 큐 선두의 A가 끝나야 A와 B의 신호를 차례로 보냅니다. · [RkISP1에서 한 건이 완료되는 조건](#d25-why-request-remains)
+두 Request 모두 Fence 없이 장치에 제출된 경우입니다. B가 먼저 끝나 `completeRequest`가 B부터 호출돼도 큐 선두의 A가 끝나야 A와 B의 신호를 차례로 보냅니다. · [RkISP1에서 한 건이 완료되는 조건](#d26-why-request-remains)
 
 ```mermaid
 flowchart TB
@@ -6803,11 +6832,100 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 
 [버퍼 처리](#doc-17) · [Fence 소유권과 회수](#doc-18)
 
-[제어 적용 지연](#doc-24)
+[제어 적용 지연](#doc-25)
 
-[ISP 완료 조건](#doc-25)
+[ISP 완료 조건](#doc-26)
+
+[cam 호출과 파일 저장](#doc-20)
 
 <a id="doc-20"></a>
+
+For Developers
+
+# cam의 촬영 완료와 파일 저장
+
+검토용 문서
+
+cam으로 한 장을 찍고 완료 줄까지 봤는데 저장하려던 폴더가 비어 있을 수 있습니다. 완료 줄은 Request 처리를 알릴 뿐이며 파일 저장의 성공까지 알려 주지는 않으므로, 오류 출력과 실제 파일을 따로 확인해야 합니다.
+
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [cam 세션의 준비와 정상 종료 순서](#d20-fig-developers-app-call-order)
+
+## 앱의 호출 순서
+
+처음 열 코드는 CameraSession입니다. 생성자가 카메라를 고른 뒤 acquire, generateConfiguration, validate를 수행하고, `CameraSession::start`가 설정 적용부터 Request 등록까지 이어 갑니다. `Camera::start`가 실패하면 싱크를 멈추고, 최초 `queueRequest`가 실패하면 카메라와 싱크를 모두 멈춥니다.
+
+정상 촬영에서는 완료된 Request를 이벤트 루프의 processRequest가 처리합니다. 취소된 Request는 requestComplete가 무시합니다. 촬영 한도에 도달하면 다시 등록하지 않고 captureDone을 보냅니다. 정상 종료에서는 `Camera::stop`과 자원 정리를 마친 뒤 run이 반환하면서 세션 소멸자가 `Camera::release`를 호출해 카메라를 해제하고, 그다음에 `CameraManager::stop`을 호출합니다. 다만 여러 카메라 중 뒤의 세션이 시작에 실패하면 바로 반환하므로, 아래 종료 순서가 모든 실패 경로에 적용되지는 않습니다.
+
+카메라 하나가 정상적으로 시작하고 종료하는 경우입니다.
+
+### <a id="d20-fig-developers-app-call-order"></a>cam 세션의 준비와 정상 종료 순서
+
+```mermaid
+flowchart TB
+  v1["구성 · 카메라 선택과 설정 검증 · CameraManager::start 뒤에 세션을 만들고 카메라를 점유합니다."]
+  v2["준비 · 설정 적용과 자원 생성 · configure 뒤에 싱크를 설정하고 버퍼를 할당해 Request에 연결합니다."]
+  v1 --> v2
+  v3["시작 · 싱크와 카메라의 시작 · 싱크 start, Camera::start, queueRequest 순으로 호출합니다."]
+  v2 --> v3
+  v4["종료 · 촬영 정지와 자원 정리 · Camera::stop 뒤에 싱크, Request, 할당기를 차례로 정리합니다."]
+  v3 --> v4
+  v5["마감 · 카메라 관리자의 정지 · 세션 소멸자가 Camera::release를 호출한 뒤 마지막으로 CameraManager::stop을 호출합니다."]
+  v4 --> v5
+```
+
+## 싱크의 버퍼 보유와 반환
+
+싱크는 완료된 프레임을 화면이나 파일로 소비하는 객체입니다. processRequest가 `true`를 반환하면 cam은 한도가 남은 경우 곧바로 reuse의 `ReuseBuffers` 옵션으로 Request를 되살려 다시 등록합니다. `false`를 반환하면 싱크가 requestProcessed를 보낼 때까지 Request와 그 버퍼를 보유하며, 신호를 받은 sinkRelease가 다시 등록합니다.
+
+FileSink는 쓰기를 마친 뒤 항상 `true`를 반환합니다. KMSSink는 다음 화면 완료 때 이전에 표시하던 Request를 돌려주며, 이미 대기 중인 화면이 있으면 새 Request를 보유하지 않고 `true`를 반환합니다. `KMSSink::stop`은 보유 객체를 정리하지만 requestProcessed를 보내지는 않습니다.
+
+KMSSink가 화면 표시를 위해 Request를 받아들인 경우입니다.
+
+### 화면 싱크의 Request 보유와 반환
+
+```mermaid
+flowchart TB
+  v1["접수 · 화면 표시 요청 · processRequest가 false를 반환해 싱크가 Request를 보유합니다."]
+  v2["표시 · 화면 적용 완료 · 해당 Request는 현재 화면의 버퍼로 남습니다."]
+  v1 --> v2
+  v3["교체 · 다음 화면의 완료 · 싱크가 이전 Request에 대해 requestProcessed를 보냅니다."]
+  v2 --> v3
+  v4["반환 · Request의 재등록 · 한도가 남아 있으면 sinkRelease를 거쳐 카메라에 다시 등록됩니다."]
+  v3 --> v4
+```
+
+## 파일 출력의 준비 실패
+
+setFilePattern이 오류를 반환하는 경우는 TIFF 지원 없이 빌드한 cam에 DNG 출력을 지정한 때입니다. 이때는 `CameraSession::start`가 중단되고 cam이 실패로 종료합니다.
+
+이 단계는 폴더의 존재와 쓰기 권한을 검사하지 않습니다. 따라서 없는 폴더를 지정해도 촬영은 시작되고, 파일을 열 때 비로소 실패합니다. 버퍼를 읽기 위한 mapBuffer에는 반환값이 없으며 매핑 결과는 assert로 확인합니다.
+
+## Request 완료 뒤의 쓰기 실패
+
+FileSink의 writeBuffer는 반환값이 없는 함수입니다. 열기나 쓰기가 실패하면 표준 오류에 메시지를 남기지만, processRequest는 여전히 `true`를 반환합니다. 완료 줄, 촬영 횟수, 재등록, 종료 코드에는 이 실패가 반영되지 않으므로 종료 코드가 0이어도 파일이 없을 수 있습니다.
+
+바이너리 출력에서 쓰기 오류나 부분 쓰기가 생기면 남은 플레인을 쓰지 않으며, 이미 만든 부분 파일도 지우지 않습니다. close의 결과는 확인하지 않습니다. bytesused가 매핑 크기보다 크면 경고를 내고 매핑 크기까지만 씁니다.
+
+| 확인한 현상 | 먼저 볼 지점 |
+| --- | --- |
+| 파일이 없음 | `--file` 지정 여부, 실행 위치, failed to open file 메시지 |
+| 파일이 작음 | write error 또는 payload size 메시지 |
+| DNG나 PPM이 없음 | failed to write로 시작하는 메시지 |
+
+## # 이름 규칙과 파일 열기
+
+`--file`에 이름을 주지 않으면 frame-#.bin을 쓰고, 이름이 /로 끝나면 이 기본 이름을 덧붙입니다. 첫 번째 # 하나는 카메라와 스트림 이름, 6자리 이상의 순번으로 바뀝니다. 예를 들어 첫 카메라의 첫 스트림에서 순번이 0이면 frame-cam0-stream0-000000.bin이 됩니다.
+
+도움말은 파일 이름의 #를 설명하지만 코드는 경로 전체에서 첫 #를 찾습니다. 폴더 이름에 #가 있으면 그곳이 바뀌어 의도한 폴더를 열지 못할 수 있습니다.
+
+| 바이너리 출력 이름 | 파일을 여는 방식 |
+| --- | --- |
+| # 있음 | 같은 이름의 기존 내용을 비우고 다시 씀 |
+| # 없음 | 기존 파일 뒤에 이어 씀 |
+
+[통합 언어·버전과 저장 시험](#d3-vendor-save-test) · [카메라 발견](#doc-11) · [스트림 후보와 경로](#doc-14) · [버퍼 할당과 등록](#doc-17) · [Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-21)
+
+<a id="doc-21"></a>
 
 For Developers
 
@@ -6823,7 +6941,7 @@ Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합�
 
 `ReuseBuffers`로 버퍼를 유지해도 Fence는 남을 수 있습니다. Request 완료 뒤 버퍼별로 회수와 사용 종료를 확인하고 카메라가 다시 실행 중일 때 제출하십시오.
 
-[UVC의 한 프레임 Request와 완료 · Request](#d1-fig-frame) · [공통 중지 함수의 정리 순서](#d20-fig-developers-stop)
+[UVC의 한 프레임 Request와 완료 · Request](#d1-fig-frame) · [공통 중지 함수의 정리 순서](#d21-fig-developers-stop)
 
 [Request 처리와 복구](#doc-8)
 
@@ -6840,13 +6958,13 @@ start 함수는 설정을 완료한 상태에서만 진행합니다. 파이프�
 | 실행 중인 카메라의 중지 성공 | CameraConfigured | 접근 오류 |
 | 시작 성공 | CameraRunning | 접수 검사 재개 |
 
-## <a id="d20-stop"></a>장치 Request와 대기 Request의 취소 책임
+## <a id="d21-stop"></a>장치 Request와 대기 Request의 취소 책임
 
 `PipelineHandler` 클래스의 stop 함수는 `waitingRequests_`를 지역 큐와 맞바꾼 뒤 `stopDevice`를 호출합니다. 장치에 넘긴 Request는 `stopDevice`가 완료해야 하고, 지역 큐의 Request는 공통 코드가 cancel과 doQueueRequest를 차례로 호출해 정리합니다.
 
 대기 중인 Request도 doQueueRequest에서 순번을 받아 `queuedRequests_`에 잠시 들어갑니다. 취소 표시가 있으므로 queueRequestDevice를 호출하지 않고 `completeRequest`에서 완료 처리합니다.
 
-### <a id="d20-fig-developers-stop"></a>공통 중지 함수의 정리 순서
+### <a id="d21-fig-developers-stop"></a>공통 중지 함수의 정리 순서
 
 완료 처리 중에 대기 Request를 장치에 다시 넣지 않도록 막고, 앞서 장치에 넣은 Request부터 끝내기 위해서입니다. 이 순서는 `stopDevice` 함수가 장치 쪽 Request를 모두 완료한다는 조건에서 유지됩니다.
 
@@ -6871,7 +6989,7 @@ UVC에서는 `stopDevice`가 호출한 `streamOff`가 성공하면 취소된 버
 
 `streamOff`가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다. 완료가 확인되지 않은 요청과 버퍼는 재사용하지 않습니다. 장치가 멈췄고 해당 버퍼를 더 이상 사용하지 않는지 확인한 뒤에만 복구를 진행합니다.
 
-## <a id="d20-reuse-fence"></a>두 재사용 방식과 남은 Fence
+## <a id="d21-reuse-fence"></a>두 재사용 방식과 남은 Fence
 
 Request가 완료된 뒤 reuse 함수를 호출하면 Request 상태가 `Pending`으로 돌아가고 controls와 메타데이터가 비워집니다. 결과 값을 먼저 옮기고 필요한 설정은 다시 넣어야 합니다. 처리 중인 Request를 reuse 함수가 거절해 줄 것이라고 기대하면 안 됩니다.
 
@@ -6892,7 +7010,7 @@ flowchart TB
   v1 --> v3
 ```
 
-## <a id="d20-resubmit-failure"></a>즉시 거절과 접수 후 취소의 재제출 실패
+## <a id="d21-resubmit-failure"></a>즉시 거절과 접수 후 취소의 재제출 실패
 
 Camera 클래스의 `queueRequest`는 상태, Request의 카메라, `Pending` 여부, controls, 버퍼와 스트림을 검사합니다. 이 검사에서 거절되면 해당 호출에 대한 완료 통지를 기다리지 말고 반환값을 처리해야 합니다.
 
@@ -6919,11 +7037,13 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 
 [큐 검사 순서와 인덱스 반환](#d17-dev-queue-index) · [Fence 회수와 Request 재사용](#d18-dev-release-reuse) · [UVC 버퍼 등록과 오류 전파](#d19-uvc) · [중지 직후의 회수 누락 판정](#d8-stop)
 
-[파일별 제어 권한과 공유 풀](#doc-22)
+[파일별 제어 권한과 공유 풀](#doc-23)
 
-[ISP 완료 조건](#doc-25)
+[ISP 완료 조건](#doc-26)
 
-<a id="doc-21"></a>
+[cam 호출과 파일 저장](#doc-20)
+
+<a id="doc-22"></a>
 
 For Developers
 
@@ -6943,7 +7063,7 @@ Request는 각 출력 경로(Stream)에 촬영용 버퍼를 연결합니다. 직
 
 안전하게 재개하려면 사용할 설정의 `configure()`가 0을 반환한 뒤 그 설정의 스트림으로 버퍼와 Request를 새로 준비하십시오. `start()`까지 성공한 다음에 제출하십시오.
 
-[설정과 Request 객체의 참조와 수명 · Camera](#d1-fig-objects) · [A의 Request가 만나는 검사 지점](#d21-fig-developers-validity)
+[설정과 Request 객체의 참조와 수명 · Camera](#d1-fig-objects) · [A의 Request가 만나는 검사 지점](#d22-fig-developers-validity)
 
 [Request 처리와 복구](#doc-8)
 
@@ -6959,7 +7079,7 @@ Camera의 `stop()`이 끝난 뒤 B의 `configure()`가 파이프라인 핸들러
 
 모든 선행 검사를 통과해 0을 반환하더라도 핸들러 스레드에 Request를 전달했다는 뜻입니다. 이후 장치 제출에 실패하면 Request는 취소될 수 있습니다.
 
-### <a id="d21-fig-developers-validity"></a>A의 Request가 만나는 검사 지점
+### <a id="d22-fig-developers-validity"></a>A의 Request가 만나는 검사 지점
 
 A를 중지한 뒤 `start()` 없이 Request를 제출하면 연결된 Camera는 상태 검사에서 `-EACCES`를 반환합니다. `start()`가 성공했더라도 완료되거나 취소된 Request를 `reuse()` 없이 제출하면 `Pending` 검사에서 `-EINVAL`을 반환합니다.
 
@@ -6978,7 +7098,7 @@ flowchart TB
   v4 --> v5
 ```
 
-## <a id="d21-configure-failures"></a>실패 지점에 따른 상태 변화
+## <a id="d22-configure-failures"></a>실패 지점에 따른 상태 변화
 
 `configure()`는 상태 검사를 통과한 뒤 입력 설정의 스트림 포인터를 비우고 설정을 다시 검증합니다. 재검증 결과가 `Adjusted`여도 설정은 거절됩니다. 입력값이 조정되었을 수 있으므로 실패한 객체를 A의 정상 설정으로 간주하지 않습니다.
 
@@ -7021,7 +7141,7 @@ A와 B가 다른 스트림 객체라고 가정해도 B의 핸들러가 실패하
 | 같은 객체의 B 설정 성공 | 통과 가능 | 크기와 포맷 비교 없음 |
 | 같은 객체의 B 핸들러 실패 | 통과 가능 | 실제 장치 설정의 불확실성 |
 
-## <a id="d21-error-conversion"></a>호환 계층의 상태와 오류 변환
+## <a id="d22-error-conversion"></a>호환 계층의 상태와 오류 변환
 
 `S_FMT` 호출에 실패하면 새 설정이 성공하고 버퍼를 다시 할당하기 전까지 `QBUF`를 호출하지 마세요. 이 반례는 시험 대역에서만 확인합니다.
 
@@ -7049,11 +7169,11 @@ libcamera API를 직접 호출할 때 `addBuffer()`가 `nullptr` 스트림을 �
 
 수정한 코드는 새 `configure()`가 성공한 뒤 그 설정의 `stream()`으로 버퍼와 Request를 구성하는지 확인합니다.
 
-[직접 추가한 설정의 검증과 configure 재검증](#d14-dev-configure-revalidation) · [구성 실패 후의 잔존 설정](#d16-dev-state-after-configure-failure) · [선두 Request의 준비와 제출 큐](#d19-queue) · [즉시 거절과 접수 후 취소의 재제출 실패](#d20-resubmit-failure) · [Request 재개를 허용하는 시점](#d8-validity)
+[직접 추가한 설정의 검증과 configure 재검증](#d14-dev-configure-revalidation) · [구성 실패 후의 잔존 설정](#d16-dev-state-after-configure-failure) · [선두 Request의 준비와 제출 큐](#d19-queue) · [즉시 거절과 접수 후 취소의 재제출 실패](#d21-resubmit-failure) · [Request 재개를 허용하는 시점](#d8-validity)
 
-[파일별 제어 권한과 공유 풀](#doc-22)
+[파일별 제어 권한과 공유 풀](#doc-23)
 
-<a id="doc-22"></a>
+<a id="doc-23"></a>
 
 For Developers
 
@@ -7063,7 +7183,7 @@ For Developers
 
 파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. `dup`은 같은 객체를 가리키는 번호를 하나 더 만들고, 별도로 열면 새 객체가 생깁니다. 한 프로세스에서 카메라를 열어 A를 얻고, A를 dup한 뒤, 같은 장치를 다시 열어 B를 얻는다고 가정하겠습니다. fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다. 파일별로 갈리는 것은 그 풀을 다룰 권한입니다.
 
-[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [파일 객체와 참조 수의 변화](#d22-fig-developers-files-and-proxy)
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [파일 객체와 참조 수의 변화](#d23-fig-developers-files-and-proxy)
 
 ## 세 fd와 공유 프록시
 
@@ -7079,7 +7199,7 @@ V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 �
 
 완료를 통지할 때는 파일 객체에 저장한 처음의 eventfd 번호를 씁니다. 원본 파일 디스크립터를 닫고 복제본만 남기면 닫힌 번호로 읽고 쓰게 됩니다. 번호가 재사용되면 다른 파일에 접근할 위험도 있습니다. 이는 코드를 읽고 내린 판단이며 실행으로 재현하지는 않았습니다.
 
-### <a id="d22-fig-developers-files-and-proxy"></a>파일 객체와 참조 수의 변화
+### <a id="d23-fig-developers-files-and-proxy"></a>파일 객체와 참조 수의 변화
 
 ```mermaid
 flowchart TB
@@ -7090,7 +7210,7 @@ flowchart TB
   v2 --> v3
 ```
 
-## <a id="d22-buffer-ownership"></a>파일 소유권의 획득과 해제
+## <a id="d23-buffer-ownership"></a>파일 소유권의 획득과 해제
 
 프록시가 `owner_`와 비교하는 값은 파일 객체의 주소입니다. A가 소유자라면 A를 복제한 fd도 통과합니다. 별도로 연 B에서 `QBUF`를 호출하면 색인 검사를 통과한 뒤 `EBUSY`가 반환됩니다. · [앱의 해제 순서와 오류 대응](#d10-release-and-errors)
 
@@ -7210,9 +7330,9 @@ close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 
 | 정지 | 두 `STREAMOFF` 분기, 대기 목록, 완료 목록, `bufferAvailableCount_`, eventfd | stop 실패, `STREAMON` 전 정지 뒤 재접수, 회수하지 않은 완료가 있는 정지와 재할당 뒤 시작 |
 | 해제 | 매핑 참조, 대기 목록, `isRunning_`, 프록시 상태 | dup과 매핑이 남은 close, 실행 중 마지막 close 뒤 다시 열기 |
 
-[가져오기 실패와 memoryType\_](#d17-dev-import-failure) · [버퍼 완료와 순서대로 발신되는 Request 완료](#d19-order) · [장치 Request와 대기 Request의 취소 책임](#d20-stop) · [호환 계층의 상태와 오류 변환](#d21-error-conversion) · [V4L2 앱 연결](#doc-10)
+[가져오기 실패와 memoryType\_](#d17-dev-import-failure) · [버퍼 완료와 순서대로 발신되는 Request 완료](#d19-order) · [장치 Request와 대기 Request의 취소 책임](#d21-stop) · [호환 계층의 상태와 오류 변환](#d22-error-conversion) · [V4L2 앱 연결](#doc-10)
 
-<a id="doc-23"></a>
+<a id="doc-24"></a>
 
 For Developers
 
@@ -7222,7 +7342,7 @@ For Developers
 
 RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 초기화는 실패할 수 있습니다. IPA는 `Image Processing Algorithm`의 줄임말로, 영상 통계로 화질 설정값을 계산하는 모듈입니다. 핵심은 모듈 선택, 프록시 생성, 초기화 성공을 서로 다른 판정으로 읽는 것입니다.
 
-[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [RkISP1 프록시의 선택 분기](#d23-fig-developers-proxy-decision)
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [RkISP1 프록시의 선택 분기](#d24-fig-developers-proxy-decision)
 
 ## 핸들러에서 IPA까지의 객체 관계와 호출 경계
 
@@ -7245,7 +7365,7 @@ RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 
 
 RkISP1은 프록시의 `T::name()`과 버전 범위 1\~1로 조회합니다. 관리자는 조건에 맞는 첫 모듈을 고릅니다. 뒤의 후보와 버전을 비교하지 않고, 고른 모듈의 프록시가 실패해도 다음 후보를 시도하지 않습니다.
 
-## <a id="d23-proxy-decision"></a>서명 확인 결과에 따른 스레드·격리 프록시 결정
+## <a id="d24-proxy-decision"></a>서명 확인 결과에 따른 스레드·격리 프록시 결정
 
 격리 여부를 한곳에서 정하므로 핸들러가 서명 조건별 호출 방식을 따로 구현하지 않아도 됩니다. 검증 지원이 없는 빌드, 강제 격리, 파일 읽기 실패, 검증 실패는 모두 Isolated 경로입니다.
 
@@ -7253,7 +7373,7 @@ Threaded 생성자는 load와 createInterface가 모두 성공해야 유효 상�
 
 이름과 버전이 맞는 모듈을 찾은 경우입니다.
 
-### <a id="d23-fig-developers-proxy-decision"></a>RkISP1 프록시의 선택 분기
+### <a id="d24-fig-developers-proxy-decision"></a>RkISP1 프록시의 선택 분기
 
 ```mermaid
 flowchart TB
@@ -7289,7 +7409,7 @@ flowchart TB
   v3 --> v4
 ```
 
-### <a id="d23-ipa-diagnostics"></a>로드와 격리 로그의 해석
+### <a id="d24-ipa-diagnostics"></a>로드와 격리 로그의 해석
 
 Debug 로그에서 실제로 선택된 파일과 실행 방식을 확인합니다. `is signed`는 서명 파일을 열었다는 기록입니다. 검증 결과, IPA 초기화 결과, 카메라 등록 여부를 따로 확인하십시오. · [공급사 IPA 탑재 조건](#d4-vendor-ipa)
 
@@ -7304,13 +7424,13 @@ Debug 로그에서 실제로 선택된 파일과 실행 방식을 확인합니�
 
 [객체 수명과 지연 삭제](#d12-object-lifetime) · [가져오기 실패와 memoryType\_](#d17-dev-import-failure) · [공급사 IPA의 구현과 탑재](#d4-vendor-ipa)
 
-[제어 적용 지연](#doc-24)
+[제어 적용 지연](#doc-25)
 
-[ISP 완료 조건](#doc-25)
+[ISP 완료 조건](#doc-26)
 
-[자동 노출 값 결정](#doc-26)
+[자동 노출 값 결정](#doc-27)
 
-<a id="doc-24"></a>
+<a id="doc-25"></a>
 
 For Developers
 
@@ -7320,7 +7440,7 @@ For Developers
 
 밝기를 높이려고 노출을 바꿨는데, 값을 보낸 무렵의 영상은 그대로일 수 있습니다. 센서는 새 값을 몇 프레임 뒤부터 반영하기 때문입니다. RkISP1은 DelayedControls에 보낸 값을 쌓아 두고, 프레임이 시작될 때 센서에 쓰며, 나중에 장치 순번으로 그 프레임의 값을 되찾습니다. 여기서는 노출값 2000 하나를 따라가겠습니다.
 
-[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [노출 2000과 게인 200의 쓰기 및 반영 순서](#d24-fig-developers-frame-start-write)
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [노출 2000과 게인 200의 쓰기 및 반영 순서](#d25-fig-developers-frame-start-write)
 
 ## 파이프라인 제어 번호, 장치 순번, 이력 색인의 구분
 
@@ -7356,7 +7476,7 @@ imx219의 노출 지연 2, 게인 지연 1을 예로 들겠습니다. 값은 가
 
 imx219 지연값과 연속된 순번을 가정한 코드 계산이며 장치 관찰 결과가 아닙니다.
 
-### <a id="d24-fig-developers-frame-start-write"></a>노출 2000과 게인 200의 쓰기 및 반영 순서
+### <a id="d25-fig-developers-frame-start-write"></a>노출 2000과 게인 200의 쓰기 및 반영 순서
 
 ```mermaid
 flowchart TB
@@ -7369,7 +7489,7 @@ flowchart TB
   v3 --> v4
 ```
 
-## <a id="d24-history-read"></a>장치 순번으로 지난 값을 읽는 방법
+## <a id="d25-history-read"></a>장치 순번으로 지난 값을 읽는 방법
 
 `get()`은 센서를 다시 읽지 않고 이력에서 값을 찾습니다. 장치 순번 `sequence`에서 `maxDelay_`를 뺀 값을 색인으로 쓰되 음수이면 0을 씁니다. 이 예에서 `get(2)`는 초기값 1000과 100, `get(3)`은 A의 2000과 200, `get(4)`는 B의 3000과 300을 반환합니다.
 
@@ -7413,13 +7533,13 @@ RPi는 ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMo
 
 RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push는 현재 항목을 갱신하고 start에서 reset을 호출하므로, 앞에서 설명한 누적과 재시작 동작을 RPi에 그대로 적용하면 안 됩니다. RPi에 한해서는 Request 메타데이터의 `rpi::ControlListSequence`로 방금 적용된 것으로 처리한 제어 목록의 Request 번호를 확인할 수 있습니다. 이 번호는 `Request::sequence` 기준이며, 파이프라인이 지연 이력을 바탕으로 기록한 값이지 센서를 다시 읽은 결과가 아닙니다.
 
-[센서 제어의 반영 지연 확인과 제품 시험](#d5-vendor-control-delay) · [센서 모드](#doc-15) · [Request 제출과 완료](#doc-19) · [IPA 선택과 격리](#doc-23)
+[센서 제어의 반영 지연 확인과 제품 시험](#d5-vendor-control-delay) · [센서 모드](#doc-15) · [Request 제출과 완료](#doc-19) · [IPA 선택과 격리](#doc-24)
 
-[ISP 완료 조건](#doc-25)
+[ISP 완료 조건](#doc-26)
 
-[자동 노출 값 결정](#doc-26)
+[자동 노출 값 결정](#doc-27)
 
-<a id="doc-25"></a>
+<a id="doc-26"></a>
 
 For Developers
 
@@ -7429,9 +7549,9 @@ For Developers
 
 화면에 쓸 영상은 이미 도착했는데, 앱은 그 Request의 완료를 아직 기다립니다. RkISP1의 비RAW Request는 영상 버퍼가 끝나는 것만으로 완료되지 않고, 매개변수 버퍼의 반환과 통계에서 이어지는 IPA 메타데이터 처리까지 모여야 합니다. 어느 조건이 마지막에 채워지는지는 콜백의 도착 순서에 따라 달라집니다.
 
-[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [비RAW Request 한 건의 처리 경로](#d25-fig-developers-parameter-to-metadata)
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [비RAW Request 한 건의 처리 경로](#d26-fig-developers-parameter-to-metadata)
 
-## <a id="d25-why-request-remains"></a>영상 버퍼가 끝나도 Request가 남는 이유
+## <a id="d26-why-request-remains"></a>영상 버퍼가 끝나도 Request가 남는 이유
 
 처음 열 코드는 `PipelineHandlerRkISP1::tryCompleteRequest`입니다. 비RAW에서는 아래 세 조건을 모두 채워야 하며, 하나라도 남으면 그대로 반환하고 다음 콜백 때 다시 검사합니다.
 
@@ -7451,7 +7571,7 @@ paramsComputed가 돌아오면 매개변수 버퍼, 통계 버퍼, 영상 버퍼
 
 정상 반환을 가정하며 장치 콜백 사이의 도착 순서는 고정되어 있지 않습니다.
 
-### <a id="d25-fig-developers-parameter-to-metadata"></a>비RAW Request 한 건의 처리 경로
+### <a id="d26-fig-developers-parameter-to-metadata"></a>비RAW Request 한 건의 처리 경로
 
 ```mermaid
 flowchart TB
@@ -7545,11 +7665,11 @@ flowchart TB
 | paramDequeued | paramBufferReady | 매개변수 버퍼의 반환 여부 |
 | metadataProcessed | statBufferReady, processStats, metadataReady | 통계 도착, IPA 요청, 결과 반환 중 끊긴 곳 |
 
-[공급사 IPA의 결과 반환 의무와 완료 확인](#d4-vendor-ipa-results) · [Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-20) · [IPA 선택과 격리](#doc-23) · [제어 적용 지연](#doc-24)
+[공급사 IPA의 결과 반환 의무와 완료 확인](#d4-vendor-ipa-results) · [Request 제출과 완료](#doc-19) · [Request 취소와 재사용](#doc-21) · [IPA 선택과 격리](#doc-24) · [제어 적용 지연](#doc-25)
 
-[자동 노출 값 결정](#doc-26)
+[자동 노출 값 결정](#doc-27)
 
-<a id="doc-26"></a>
+<a id="doc-27"></a>
 
 For Developers
 
@@ -7563,7 +7683,7 @@ For Developers
 
 `ExposureTimeMode`만 `Manual`로 바꾸고 `AnalogueGainMode`를 `Auto`로 두면 AGC가 계속 게인을 조절합니다. 한 Request를 따라가며 앱이 지정한 값과 AGC가 계산한 값이 각각 언제 쓰이는지 살펴보겠습니다. 수동 노출 시간은 라인 수로 바꾼 뒤 프레임 시간 범위로 제한됩니다. 자동 계산은 AGC가 켜진 비RAW 촬영에서 유효한 통계가 들어왔을 때의 동작입니다. AE나 히스토그램 통계가 빠지면 이전 값을 유지하고, 통계 버퍼가 취소되면 `processStats` 호출 자체가 없습니다.
 
-[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [노출값의 생성과 사용 시점](#d26-fig-developers-request-value-path)
+[설정과 Request 객체의 참조와 수명](#d1-fig-objects) · [노출값의 생성과 사용 시점](#d27-fig-developers-request-value-path)
 
 ## 한 Request의 값 경로
 
@@ -7573,7 +7693,7 @@ processStats가 새로 계산한 자동 값은 activeState에 저장됩니다. �
 
 AGC가 활성인 비RAW 구성에서 유효한 통계가 도착한 경우입니다.
 
-### <a id="d26-fig-developers-request-value-path"></a>노출값의 생성과 사용 시점
+### <a id="d27-fig-developers-request-value-path"></a>노출값의 생성과 사용 시점
 
 ```mermaid
 flowchart TB
@@ -7685,4 +7805,4 @@ RAW 세션은 자동 제어를 허용하지 않고 두 모드에 Manual만 광�
 
 취소되지 않은 영상 버퍼가 도착하면 통계 없이 processStats를 호출해 프레임 시간, 메타데이터, 센서 제어를 처리합니다. 영상 버퍼가 취소되면 이 호출도 없습니다. 비RAW 세션의 자동 동작 시험 결과를 RAW 세션에 옮기지 않습니다.
 
-[ISP 지원 범위와 노출·게인 전환 시험](#d5-vendor-exposure-tests) · [센서 모드](#doc-15) · [IPA 선택과 격리](#doc-23) · [제어 적용 지연](#doc-24) · [ISP 완료 조건](#doc-25)
+[ISP 지원 범위와 노출·게인 전환 시험](#d5-vendor-exposure-tests) · [센서 모드](#doc-15) · [IPA 선택과 격리](#doc-24) · [제어 적용 지연](#doc-25) · [ISP 완료 조건](#doc-26)

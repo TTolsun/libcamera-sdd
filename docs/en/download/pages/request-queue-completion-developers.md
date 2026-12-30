@@ -187,3 +187,5 @@ If only displayed logs were compared without observing the emission point, or re
 [Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
 
 [ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
+
+[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)

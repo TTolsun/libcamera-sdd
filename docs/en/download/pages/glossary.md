@@ -8,8 +8,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
+Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
 
+- <a id="d1-term-abi"></a>**ABI**: Application Binary Interface: the binary-level contract for function calls, data layout and symbol names between compiled programs and libraries.
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - <a id="d1-term-active-route"></a>**Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
 - <a id="d1-term-activeformat"></a>**ActiveFormat**: This option makes a V4L2 Subdevice Format query or update target the active state. It reads or changes the active Format instead of the trial state selected by TryFormat.  
@@ -96,6 +97,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
   Related · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   Code · `FrameBuffer::Plane`
+- <a id="d1-term-dng"></a>**DNG**: Digital Negative: a TIFF-based raw image file format published by Adobe that stores raw sensor data and the metadata needed to interpret it.
 - <a id="d1-term-dqbuf"></a>**DQBUF**: DQBUF is the call an app uses to get back information about a finished video buffer.
 - <a id="d1-term-driver"></a>**Driver**: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with drivers to exchange data with video devices.
 - <a id="d1-term-dup"></a>**dup**: dup is a call that creates a new fd referring to the same already open item.
@@ -274,6 +276,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-plane"></a>**Plane**: One memory region that holds part of the data of a single image frame. A Format that stores brightness and color in separate regions has more than one plane.
 - <a id="d1-term-플랫폼"></a>**Platform**: A term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - <a id="d1-term-pointer"></a>**Pointer**: A value that points to an object in memory. A null Stream pointer, for example, points to no object.
+- <a id="d1-term-ppm"></a>**PPM**: Portable Pixmap: a simple color image file format that stores RGB pixel values after a short text header.
 - <a id="d1-term-preferred-pipeline-list"></a>**Preferred Pipeline List**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - <a id="d1-term-present"></a>**PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - <a id="d1-term-프로세스"></a>**Process**: A single running program. If you run the same program twice, there are also two processes.
@@ -367,6 +370,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
   Related · [Device Node](#d1-term-device-node) · [V4L2](#d1-term-v4l2)  
   Code · `CameraManager`
 - <a id="d1-term-스레드"></a>**Thread**: A flow of execution within a process that runs tasks in order. One process can have several of them.
+- <a id="d1-term-tiff"></a>**TIFF**: Tag Image File Format: a file format that stores image data and its properties in a tagged structure and serves as the basis for DNG.
 - <a id="d1-term-timeout"></a>**Timeout**: The situation in which a set waiting time passes and expires.
 - <a id="d1-term-transform"></a>**Transform**: A transform to apply to the image orientation, such as rotation or flipping.
 - <a id="d1-term-tryformat"></a>**TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.  

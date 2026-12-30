@@ -709,3 +709,5 @@ However, in a program where several users share the same `Camera` object, it is 
 | Regression tests | As a proposed test, verify that running `cam -c 1` with an empty list produces `Camera 1 not found`, and that when acquisition is rejected, the failure message includes the return value. |
 
 [Camera object selection and access acquisition failure](#d1-selection-acquire-fork)
+
+[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)

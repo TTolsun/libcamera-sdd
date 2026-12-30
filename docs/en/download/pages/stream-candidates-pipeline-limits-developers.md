@@ -789,3 +789,5 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
 [Main and self path assignment in rkisp1](#d1-dev-rkisp1-paths)
+
+[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
