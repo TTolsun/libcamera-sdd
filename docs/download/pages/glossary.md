@@ -6,8 +6,9 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
+바로가기: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
 
+- <a id="d1-term-abi"></a>**ABI**: Application Binary Interface의 약자로, 컴파일된 프로그램과 Library가 Function 호출 방식, 데이터 배치, 심볼 이름을 맞추는 이진 수준의 Interface 규약입니다.
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용할 수 있도록 사용권을 얻는 단계입니다. 목록에 카메라가 보여도 아직 사용권을 얻은 것은 아닙니다.
 - <a id="d1-term-active-route"></a>**Active Route**: 한 subdev 내부에서 Sink 쪽 Stream과 Source 쪽 Stream이 현재 이어지도록 설정된 Route입니다.
 - <a id="d1-term-activeformat"></a>**ActiveFormat**: V4L2 Subdevice에서 실제로 적용된 Format을 조회하거나 설정할 때 쓰는 선택값입니다. 이를 사용하면 시험용 상태인 TryFormat 대신 활성 Format을 확인하거나 변경합니다.  
@@ -94,6 +95,7 @@
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.  
   관련 용어 · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   코드 · `FrameBuffer::Plane`
+- <a id="d1-term-dng"></a>**DNG**: Digital Negative의 약자로, Adobe가 공개한 TIFF 기반의 원시 영상 파일 형식이며 Sensor의 원시 데이터와 해석에 필요한 Metadata를 담습니다.
 - <a id="d1-term-dqbuf"></a>**DQBUF**: DQBUF는 처리가 끝난 영상 Buffer의 정보를 Application이 돌려받는 호출입니다.
 - <a id="d1-term-driver"></a>**Driver**: 운영체제에서 Hardware 장치를 제어하는 Software입니다. libcamera는 Driver에 Buffer를 요청하거나 등록해 영상 장치와 데이터를 주고받습니다.
 - <a id="d1-term-dup"></a>**dup**: dup은 이미 열린 대상을 함께 가리키는 새 fd를 만드는 호출입니다.
@@ -272,6 +274,7 @@
 - <a id="d1-term-plane"></a>**Plane**: 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
 - <a id="d1-term-플랫폼"></a>**Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - <a id="d1-term-pointer"></a>**Pointer**: Memory에 있는 Object를 가리키는 값입니다. 예를 들어 Stream Pointer가 null이면 아무 Object도 가리키지 않습니다.
+- <a id="d1-term-ppm"></a>**PPM**: Portable Pixmap의 약자로, 짧은 텍스트 헤더 뒤에 RGB Pixel 값을 저장하는 단순한 컬러 영상 파일 형식입니다.
 - <a id="d1-term-preferred-pipeline-list"></a>**Preferred Pipeline List**: 시도할 Handler의 이름과 순서를 정하는 설정입니다. 값이 있으면 목록 밖의 Handler는 시도하지 않습니다.
 - <a id="d1-term-present"></a>**PRESENT**: Android Adapter가 카메라가 존재한다고 Framework에 알리는 상태 값입니다. 열기 성공을 보장하지는 않습니다.
 - <a id="d1-term-프로세스"></a>**Process**: 실행 중인 프로그램 하나입니다. 같은 프로그램을 두 번 실행하면 Process도 두 개가 됩니다.
@@ -365,6 +368,7 @@
   관련 용어 · [Device Node](#d1-term-device-node) · [V4L2](#d1-term-v4l2)  
   코드 · `CameraManager`
 - <a id="d1-term-스레드"></a>**Thread**: Process 안에서 작업을 순서대로 실행하는 흐름입니다. 한 Process에 여러 개가 있을 수 있습니다.
+- <a id="d1-term-tiff"></a>**TIFF**: Tag Image File Format의 약자로, 영상 데이터와 그 속성을 태그 구조로 저장하는 파일 형식이며 DNG의 바탕이 됩니다.
 - <a id="d1-term-timeout"></a>**Timeout**: 정해 둔 대기 시간이 지나 만료되는 상황입니다.
 - <a id="d1-term-transform"></a>**Transform**: 회전이나 뒤집기처럼 영상의 방향에 적용할 변환입니다.
 - <a id="d1-term-tryformat"></a>**TryFormat**: 활성 상태를 바꾸지 않고 subdev가 어떤 Format을 받아들이는지 시험하는 설정 방식입니다.  

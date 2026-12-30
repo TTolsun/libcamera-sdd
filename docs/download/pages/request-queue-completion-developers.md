@@ -135,3 +135,5 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 [제어 적용 지연](https://ttolsun.github.io/libcamera-sdd/frame-control-history-developers.html)
 
 [ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
+
+[cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)

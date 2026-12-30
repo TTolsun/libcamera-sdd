@@ -396,6 +396,7 @@ cam -l
 - [버퍼 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
 - [Fence 대기와 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
 - [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
+- [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html) — cam의 호출 순서와 버퍼 반환을 따라가며 파일 저장 실패가 드러나는 위치를 찾습니다.
 - [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
 - [재설정 실패](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
 - [파일별 제어 권한과 공유 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.

@@ -478,3 +478,5 @@ flowchart TB
 [가져오기 실패와 memoryType\_](#d1-dev-import-failure)
 
 [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
+
+[cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)

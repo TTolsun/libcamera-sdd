@@ -108,3 +108,5 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)
 
 [ISP 완료 조건](isp-completion-conditions-developers.md)
+
+[cam 호출과 파일 저장](native-app-cam-output-developers.md)

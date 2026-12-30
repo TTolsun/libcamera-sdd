@@ -28,6 +28,7 @@
 - [Buffer 할당과 등록](https://ttolsun.github.io/libcamera-sdd/buffer-planes-import-developers.html)
 - [Fence 대기와 회수](https://ttolsun.github.io/libcamera-sdd/fence-ownership-developers.html)
 - [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html)
+- [cam의 촬영 완료와 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)
 - [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html)
 - [재설정 실패 후의 Request 유효성](https://ttolsun.github.io/libcamera-sdd/reconfigure-request-validation-developers.html)
 - [호환 계층의 파일별 Buffer 제어 권한과 공유 Request 풀](https://ttolsun.github.io/libcamera-sdd/v4l2-buffer-request-pool-developers.html)

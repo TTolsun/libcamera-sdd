@@ -461,3 +461,5 @@ Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 | 회귀 시험 | 시험할 때는 빈 목록에서 `cam -c 1`을 실행하면 `Camera 1 not found`가 나오는지 확인합니다. 획득이 거절되는 조건에서는 실패 메시지에 반환값이 함께 나오는지도 확인합니다. |
 
 [카메라 객체 선택과 사용권 획득 실패](#selection-acquire-fork)
+
+[cam 호출과 파일 저장](native-app-cam-output-developers.md)

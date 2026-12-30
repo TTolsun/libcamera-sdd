@@ -262,3 +262,20 @@ When you ask about support, send the following materials with your inquiry.
 - Handlers included in the build
 
 The order of checks above is a suggestion for narrowing down the cause. It is not a table for determining the cause.
+
+## Integration language, version, and save test
+
+When choosing the integration language, also pin the libcamera version to be used. The declared version of the examined source is 0.8.0, and ABI and API compatibility between releases is not guaranteed.
+
+Run each save test in a new folder whose name does not collide with an earlier one. The command below does not run the capture if the folder cannot be created. Choose the camera number and folder name to suit the target environment.
+
+mkdir cam-save-test-01 && cam -c 1 `--capture=1` `--file=cam-save-test-01/frame-`#.bin
+
+Do not judge a pass from the completion line and exit code alone. Check that the error output has no messages about opening, writing or size, that a file was created for each stream, and that its size matches the sum of the bytesused values of its planes. Finally, interpret the file with the configured resolution and pixel format and check the content. If any item does not match, record it as a save failure and investigate the cause.
+
+| Integration method | Confirmed facts | Decision to make |
+| --- | --- | --- |
+| C++ | libcamera is built with C++20 | Version pinning, plus rebuild and revalidation on upgrade |
+| Python | Bindings are a work in progress and the API may change; completed Requests are received through eventfd and get_ready_requests | Version pinning, plus completion handling and save verification |
+
+[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
