@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 When you try to add a completed Buffer again, `addBuffer()` may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
 
-`Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order.
+Even successful buffer registration transfers no Fence if none was supplied or its file descriptor is invalid. `Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order. A timeout can cancel buffers before the final Request status is set.
 
 If `Request::addBuffer()` returns `-EEXIST`, the caller’s pointer is unchanged. A Request that times out waiting for a Fence is cancelled without being sent to the device.
 
@@ -290,7 +290,7 @@ After cancellation, check the last step reached by each buffer. The library clos
 
 | Result | Code location | Owner | Responsibility for closing and reclaiming |
 | --- | --- | --- | --- |
-| Addition succeeds | `setFence()` in `addBuffer()` | Buffer | Processing moves on to the library's wait handling. |
+| Addition succeeds with a valid Fence | `setFence()` in `addBuffer()` | Buffer | Processing moves on to the library's wait handling. |
 | Addition fails | Early return from `addBuffer()` | Object passed as an argument | The caller cleans up. A temporary object is destroyed automatically. |
 | Signal | `notifierActivated()` | None | The library takes it out with `releaseFence()` and closes it. |
 | Expiry | `timeout()` | Buffer | The application reclaims it. |

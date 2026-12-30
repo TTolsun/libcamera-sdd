@@ -4,11 +4,11 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Receiving a PRESENT notification after plugging an external camera into an Android device does not mean that the subsequent open has also succeeded. On removal too, the time at which the camera disappears from the list may differ from the time at which the camera Object disappears.
+Android may receive `PRESENT`, a notification that an external camera is available, yet fail to open it. The adapter temporarily acquires the camera to prepare registration information and releases it afterwards. Opening requires another acquisition, held until close. On removal, an object can outlive its list entry.
 
 In the Android adapter, `CameraHalManager::cameraAdded()` classifies the camera, creates a `CameraDevice` and adds it to the list if `initialize()` succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
 
-The actual open goes through `CameraHalManager::open()` and is handled by `CameraDevice::open()`. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening.
+The actual open goes through `CameraHalManager::open()` and is handled by `CameraDevice::open()`. Distinguish the temporary acquisition made while preparing information from the acquisition made for opening. On failure the adapter leaves `*device` untouched. It neither retracts the previous notification nor retries automatically.
 
 `cameraRemoved()` deletes the `CameraDevice` from the list without checking whether the camera is currently open or capturing. The Camera object may remain if the application holds a reference to it, but the `CameraDevice` has a separate lifetime. Therefore, unplugging a camera while it is in use cannot be guaranteed to be safe.
 
@@ -153,10 +153,10 @@ A candidate number is stored as a new mapping only if initialization succeeds.
 > From 0  
 > CameraHalManager · External  
 > number candidate  
-> External location, no config  
+> External, facing unset  
 > CameraHalManager · Internal  
 > number candidate  
-> Otherwise, or config specified  
+> Other or facing set  
 > v1 · CameraHalManager · Look up ID string  
 > v1 → v2 · Seen before  
 > v1 → v3 · First seen  

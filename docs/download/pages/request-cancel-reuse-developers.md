@@ -2,9 +2,9 @@
 
 검토용 문서
 
-카메라를 중지할 때 어떤 Request는 이미 장치에 있고 어떤 Request는 아직 차례를 기다립니다. 완료 통지를 받았다고 곧바로 다시 제출하면 카메라 상태나 남은 Fence 때문에 실패할 수 있습니다.
+중지할 때 이미 장치로 넘어간 Request와 차례를 기다리는 Request가 섞여 있을 수 있습니다. 버퍼의 이전 사용이 끝났는지 알려 주는 신호가 Fence입니다. 요청이 취소돼도 신호가 오지 않은 Fence는 버퍼에 남을 수 있으므로 완료 통지만 보고 다시 제출하면 실패할 수 있습니다.
 
-`PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다.
+`PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다. 이는 중지 코드가 지켜야 할 순서입니다. UVC에서 `streamOff`가 실패하면 장치의 취소 통지가 오지 않을 수 있습니다. 그때는 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 해당 요청과 버퍼를 재사용하지 않습니다.
 
 Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합니다. 이때 설정과 결과는 비워집니다.
 
@@ -52,11 +52,11 @@ flowchart TB
 
 `completeRequest` 함수는 선두 Request가 끝났을 때만 `queuedRequests_`에서 꺼내 통지합니다. 중지 중 같은 실행 흐름에서 직접 호출된 콜백이 Request를 초기화해 `queueRequest`를 부르면, 카메라 상태가 실행 중이 아니어서 `-EACCES`를 받습니다.
 
-다른 스레드의 슬롯이나 앱 작업 큐는 `stop()`이 반환한 뒤에도 실행될 수 있습니다. 재시작 직후의 재제출을 조사할 때는 작업을 예약한 촬영 회차와 실행한 회차를 대조하십시오. · [촬영 회차를 대조하는 시험](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#repeat-verdict)
+다른 스레드의 슬롯이나 앱 작업 큐는 `stop()`이 반환한 뒤에도 실행될 수 있습니다. 재시작 직후의 재제출을 조사할 때는 작업을 예약한 촬영 회차와 실행한 회차를 대조하십시오. 두 회차가 다르면 이전 작업을 버리고 그 Request를 재제출하지 않습니다. · [촬영 회차를 대조하는 시험](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html#repeat-verdict)
 
 UVC에서는 `stopDevice`가 호출한 `streamOff`가 성공하면 취소된 버퍼가 `imageBufferReady`를 거쳐 처리되고 Request가 완료됩니다.
 
-`streamOff`가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다.
+`streamOff`가 실패하면 이 취소 통지가 발생하지 않는데도 반환값을 확인하지 않고 releaseBuffers를 호출하며, 남은 Request는 빈 큐 검사에 걸릴 수 있습니다. 완료가 확인되지 않은 요청과 버퍼는 재사용하지 않습니다. 장치가 멈췄고 해당 버퍼를 더 이상 사용하지 않는지 확인한 뒤에만 복구를 진행합니다.
 
 ## 두 재사용 방식과 남은 Fence
 

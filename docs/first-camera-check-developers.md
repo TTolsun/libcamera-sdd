@@ -8,11 +8,15 @@
 
 앱은 `cameras()`로 현재 목록의 복사본을 받은 뒤 `acquire()`로 카메라 사용권을 획득합니다.
 
-획득한 뒤에는 설정 후보를 만들어 `configure()`로 적용하고 버퍼를 준비해 Request에 담습니다. 이어서 완료 신호인 `requestCompleted`를 연결하고 `start()`를 호출한 다음 `queueRequest()`로 Request를 제출합니다.
+획득한 앱은 출력 설정 후보를 만들고 원하는 값을 반영한 뒤 `validate()`로 검증합니다. `Invalid`면 중단하고 `Adjusted`면 바뀐 출력이 요구에 맞는지 확인합니다. `cam`의 `--strict-formats`는 조정도 거절합니다. `configure()`가 성공해야 장치에 설정이 적용됩니다.
+
+설정된 스트림에 맞춰 영상 메모리인 버퍼를 준비합니다. 촬영 한 건을 나타내는 `Request`를 `createRequest()`로 만들고 `addBuffer()`로 스트림과 버퍼를 연결합니다. 완료 신호 `requestCompleted`를 연결하고 카메라의 `start()`가 성공하면 `queueRequest()`로 제출합니다. 설정 적용이나 시작에 실패하면 제출하지 않습니다. 제출 자체가 거절되면 그 요청의 완료를 기다리지 않습니다.
 
 첫 완료 통지가 오면 Request 상태를 봅니다. `RequestCancelled`이면 촬영 성공으로 세지 않습니다. `RequestComplete`이면 사용할 영상 버퍼의 `FrameMetadata::status`를 확인합니다. `FrameSuccess`일 때 그 영상을 정상 프레임으로 셉니다.
 
-`FrameStartup`은 화질이 안정되기 전의 영상이고 `FrameError`는 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임으로 쓰지 않습니다. 촬영을 마치면 `stop()`으로 중지하고 `release()`로 사용권을 돌려줍니다.
+`FrameStartup`은 화질이 안정되기 전의 영상이고 `FrameError`는 데이터에 문제가 있는 영상입니다. 둘 다 정상 프레임에서 제외합니다. 계속 촬영하려면 접수된 다른 요청이 있는지 확인합니다. 없다면 카메라가 실행 중이고 버퍼를 다시 쓸 수 있는지 확인한 뒤 다음 요청을 준비해 제출합니다. 접수에 성공해야 다음 완료를 기다릴 수 있습니다. 중지로 취소된 요청은 재시작 전에 제출하지 않습니다.
+
+촬영을 마치면 `stop()`이 0을 반환했는지 확인한 뒤 `release()`를 호출합니다. 중지에 실패하면 반환 단계로 넘어가지 않습니다. `release()`도 0을 반환해야 사용권을 돌려준 것입니다.
 
 처음에는 `CameraManager::start()`부터 읽어 보십시오. 목록이 비어 있다면 조회 함수보다 앞선 매칭과 등록 단계를 살펴보면 됩니다.
 
@@ -292,7 +296,7 @@ flowchart TB
 
 핸들러는 첫 사용자일 때 미디어 장치를 잠근 뒤 핸들러 종류별 준비 작업을 진행합니다. 성공하면 사용 횟수(`useCount_`)를 늘리고 `true`를 반환합니다.
 
-첫 획득이 중간에 실패하면 잠금을 되돌립니다. 핸들러가 `true`를 반환하면 카메라 상태는 `Acquired`(획득됨)가 되고, `CameraSession`은 출력 설정의 생성·적용·검증을 진행합니다.
+첫 획득이 중간에 실패하면 잠금을 되돌립니다. 핸들러가 `true`를 반환하면 카메라는 `Acquired` 상태가 됩니다. `CameraSession`은 설정 후보를 만들고 명령행 옵션을 반영한 뒤 검증합니다. 이 단계에서는 아직 장치를 설정하지 않습니다. 이후 세션을 시작할 때 `configure()`를 호출합니다.
 
 세션 생성이 실패하면 `CamApp`은 `Failed to create camera session`을 출력하고 `-EINVAL`을 반환합니다. `-EINVAL`은 값이나 요청이 올바르지 않음을 알리는 오류 값입니다. 성공하면 첫 번째 카메라를 `cam0`이라는 이름으로 출력합니다.
 
@@ -338,7 +342,7 @@ flowchart TB
   v2["08 PipelineHandler · ++useCount#95;·true 반환"]
   v3["09 CameraSession · 획득 실패 출력·반환"]
   v4["10 Camera · Acquired 전환·0 반환"]
-  v5["11 CameraSession · 설정 생성·적용·검증"]
+  v5["11 CameraSession · 설정 생성·수정·검증"]
   v6["13 CamApp · 오류 출력·-EINVAL 반환"]
   v1 -->|"false 반환"| v3
   v2 -->|"true 반환"| v4
@@ -348,7 +352,7 @@ flowchart TB
 
 ~~~mermaid
 flowchart TB
-  v1["11 CameraSession · 설정 생성·적용·검증"]
+  v1["11 CameraSession · 설정 생성·수정·검증"]
   v2["12 CameraSession · 설정 실패 출력·반환"]
   v3["13 CamApp · 오류 출력·-EINVAL 반환"]
   v4["14 CamApp · cam0 출력·다음 처리"]

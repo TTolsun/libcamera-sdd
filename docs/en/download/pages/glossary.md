@@ -153,7 +153,7 @@ Shortcuts: [A](#d1-term-acquisition-acquire) · [B](#d1-term-bayer-pattern) · [
 - <a id="d1-term-frame-completion"></a>**Frame Completion**: The state in which one requested image has finished processing and has been returned to the program.
 - <a id="d1-term-frame-length"></a>**Frame Length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
 - <a id="d1-term-frame-rate"></a>**Frame Rate**: The number of frames captured or delivered per second.
-- <a id="d1-term-framebuffer"></a>**FrameBuffer**: A FrameBuffer is an Object that holds the Memory layout of the Planes for a Frame together with completion Metadata. Check the storage layout and capture result separately: they describe different things.  
+- <a id="d1-term-framebuffer"></a>**FrameBuffer**: A FrameBuffer records the layout of the memory regions (Planes) for one image and the results of capture (Metadata). Check the storage layout and capture result separately: they describe different things.  
   Related · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [FrameMetadata](#d1-term-framemetadata) · [Fence](#d1-term-fence)  
   Code · `FrameBuffer::planes`
 - <a id="d1-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset, and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets and Lengths must not overlap.  

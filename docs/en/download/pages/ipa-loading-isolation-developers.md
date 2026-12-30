@@ -10,7 +10,7 @@ An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initi
 
 ## Objects and call boundary from the handler to the IPA
 
-`RkISP1CameraData::loadIPA` requests an IPA and receives a proxy. The handler makes its calls through the proxy, so the proxy handles the difference between in-process and isolated execution.
+`RkISP1CameraData::loadIPA` requests an IPA and receives a proxy. The handler makes its calls through the proxy, so the proxy handles the difference between in-process and isolated execution. The in-process Threaded proxy requires both module loading and interface creation to succeed. For the separate-process Isolated proxy, validity does not prove that the worker loaded the module. Check initialization separately in both cases.
 
 Open the code at `IPAManager::createIPA` first. Then check `IPAManager::module` and `IPAModule::match`, `IPAManager::isSignatureValid` and the isValid check on the proxy. This list is a reading order, not a guide to extension points.
 
@@ -60,7 +60,9 @@ Applies when a module with a matching name and version has been found.
 
 ## Return paths for a missing module and failed proxy creation
 
-If there is no matching module, createIPA returns `nullptr` without a separate log. RkISP1's loadIPA returns a proxy creation failure as `-ENOENT`, and the camera for that sensor is not registered. If no camera is registered successfully, match is `false`.
+For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. With no cameras registered, `match` returns `false`.
+
+After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`. `loadIPA()` propagates that error and registration for the sensor stops before the camera is added. Even after the initialization check, loading the tuning file can fail. Confirm that `loadIPA()` returns zero, then check actual camera registration.
 
 The isValid result of Isolated does not guarantee that the worker loaded the module successfully. The parent checks only that clone3 succeeded. The worker's initialization failure value is positive while main checks only for negative values, so the successfully initialized log is not sufficient evidence of success either. This was established by static inspection of the template.
 

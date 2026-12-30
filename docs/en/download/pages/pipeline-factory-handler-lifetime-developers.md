@@ -8,7 +8,7 @@ Seeing the manager create another Handler even after `match()` has succeeded onc
 
 An object that creates Pipeline Handlers is called a Factory. When the `create()` function of a Factory registered with `REGISTER_PIPELINE_HANDLER` creates a new Handler, the manager calls `match()`.
 
-If `match()` claims devices, attempts camera registration and returns `true`, the manager tries again with a new handler. A return of `false` ends the loop for that factory. Claiming marks a device as being in use by a handler. The app obtains its own right of access through `Camera::acquire()`.
+If `match()` claims devices, attempts camera registration and returns `true`, the manager tries again with a new handler. A return of `false` ends the loop for that factory. Claiming marks a device as being in use by a handler. The app obtains its own right of access through `Camera::acquire()`. When searching for a device, the next handler skips devices for which `busy()` is true.
 
 A registered Camera keeps holding its Handler. However, if every registration is rejected because of a duplicate ID and no other strong reference exists, the devices may be released again, so check whether the same devices are being tried repeatedly.
 
@@ -478,7 +478,7 @@ Neither branch reports the result to the handler.
 
 ### Rejected duplicate cameras and apparent success
 
-If the ID is a duplicate, `addCamera()` only logs an error and returns.
+If the ID is a duplicate, `addCamera()` only logs an error and returns. Registration rejection and device release are distinct events. Trace the last reference to the handler and its eventual destruction to find when the device becomes available.
 
 > Rejected duplicate cameras and apparent success  
 > UML / Sequence  

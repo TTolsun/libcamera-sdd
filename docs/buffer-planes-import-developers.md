@@ -1,12 +1,12 @@
 # 버퍼 할당과 등록
 
-UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 차례로 내보내고, 가져오고, 장치 큐에 등록합니다. 버퍼를 만들었다고 해서 장치가 그 버퍼를 채울 준비까지 마친 것은 아닙니다.
+UVC 카메라에서 영상 한 장을 받는 동안 같은 메모리를 여러 단계에서 씁니다. 먼저 다른 장치와 공유할 수 있는 메모리(DMA-BUF)를 내보내 앱에 전달합니다. 할당에 쓴 장치 슬롯은 비웁니다. 촬영할 때는 외부 메모리를 받을 슬롯을 다시 준비하고(가져오기), 실제 버퍼를 장치 큐에 넣습니다.
 
-`FrameBufferAllocator::allocate()`는 영상 한 장을 담을 `FrameBuffer`를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
+카메라 설정을 마치고 촬영이 멈춘 상태에서 할당합니다. `allocate()`가 이 상태를 직접 검사하지 않으므로 호출자가 순서를 지켜야 합니다. `FrameBufferAllocator::allocate()`는 영상 한 장을 담을 `FrameBuffer`를 준비합니다. UVC에서는 장치가 만든 메모리를 함께 쓸 수 있도록 DMA-BUF로 내보냅니다.
 
 촬영을 시작하면 PipelineHandlerUVC가 `importBuffers()`로 가져오기를 준비합니다. 이어서 `queueRequestDevice()`가 `queueBuffer()`를 호출해 버퍼를 장치 큐에 등록합니다.
 
-영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 연결되어 사용 중인 DMA-BUF를 기록합니다.
+영상 장치 객체의 캐시는 장치의 버퍼 번호인 인덱스별로 연결되어 사용 중인 DMA-BUF를 기록합니다. 플레인 배치가 맞지 않아 나중에 `queueBuffer()`가 실패해도 이미 0을 반환한 `Camera::queueRequest()`에는 그 오류가 나타나지 않습니다. 버퍼의 취소 상태와 `requestCompleted`에서 `RequestCancelled`를 확인합니다. 앞선 요청 때문에 통지가 늦어질 수 있습니다.
 
 완료된 버퍼를 `dequeueBuffer()`로 꺼내고 `imageBufferReady()`를 거쳐 Request를 완료합니다. 정지할 때는 `streamOff()` 다음에 `releaseBuffers()`를 호출합니다.
 
@@ -59,7 +59,7 @@ flowchart TB
 
 ### 큐 등록 실패에 따른 Request 취소 {#dev-uvc-one-frame-part-2}
 
-프로그램은 `Camera::queueRequest`로 Request를 비동기 방식으로 넘깁니다. 실제 처리를 기다리지 않고 곧 0을 반환하므로, 4단계의 실패는 이 반환값으로 알 수 없습니다.
+`Camera::queueRequest()`가 음수를 반환하면 제출 자체가 거절된 것입니다. 이 요청의 완료 통지는 기다리지 않습니다. 0을 반환하면 요청을 접수한 것이고, 프로그램은 장치 처리가 끝나기 전에 호출에서 돌아올 수 있습니다. 이때 4단계의 실패는 앞서 받은 0이 아니라 이후의 취소 상태와 완료 통지로 확인합니다.
 
 4단계에서 Request에 맞는 버퍼가 없으면 `-ENOENT`가 반환됩니다. `ENOENT`는 필요한 항목이 없다는 오류 코드입니다.
 
@@ -306,7 +306,7 @@ UVC의 `start`는 가져오기에 실패하면 `releaseBuffers` 없이 바로 �
 
 ### 캐시 인덱스의 반환과 장치 큐 등록 {#fig-dev-queue-index}
 
-인덱스를 얻은 뒤에 실패하면 범위 종료 가드가 인덱스를 반환합니다.
+인덱스를 얻은 뒤에 실패하면 가드가 사용 중 표시를 해제합니다. 이미 바뀐 플레인 연결과 사용 순서는 이전 상태로 돌아가지 않습니다.
 
 ~~~mermaid
 flowchart TB

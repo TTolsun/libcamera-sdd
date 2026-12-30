@@ -10,7 +10,7 @@ Suppose you want to connect a V4L2 capture application that already works well t
 
 ## Call Sites to Check First in the Application
 
-The compatibility layer intercepts the open and openat families of C library calls. A connection is made only if the device number of the opened node is listed in the SystemDevices property of a camera.
+Running the app with `libcamerify` lets the compatibility layer intercept the C library’s open and openat calls and their variants. `SystemDevices` lists the system device numbers associated with a camera. The opened node’s device number must be on that list to reach the camera.
 
 If no camera matches, the real device is opened as is, and the libcamerify -d log shows a No camera found for message with the path. Code that duplicates an fd with dup2 or fcntl is not intercepted and should be avoided.
 
@@ -26,9 +26,9 @@ The compatibility layer is built when the meson v4l2 option is not disabled. The
 
 After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging.
 
-A successful launch alone does not confirm the connection. Check that the driver value from QUERYCAP is libcamera.
+A `QUERYCAP` driver of libcamera identifies the compatibility layer. Neither this result nor a successful `open` proves that the camera was acquired.
 
-A successful open or QUERYCAP does not guarantee that the camera was acquired, and the application cannot detect the failure from these return values alone.
+Cleanup depends on how far capture progressed. If you stopped after `QBUF` but before `STREAMON`, `STREAMOFF` alone leaves pending entries. Unmap the buffers and free them with a zero-count `REQBUFS` before configuring again.
 
 Test the case where another process is using the camera only in a separate test process that can safely be terminated.
 
@@ -91,7 +91,7 @@ Even if `REQBUFS` requests four buffers, size arrays and loops from the returned
 
 Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html#buffer-ownership)
 
-Test restart after stopping and resolution changes separately, using the app’s actual call sequence.
+Test restart after stopping and resolution changes separately, using the app’s actual call sequence. If `STREAMON` fails on restart, do not retry it in a loop. Check each return value as you issue `STREAMOFF`, unmap every mapping with `munmap` and issue `REQBUFS` with count zero. For a successful restart, label the old image A and the new one B. The first `DQBUF` must use a current-run completion record and show B. An old record or A means failure. Withhold judgment if the record cannot be traced.
 
 If the app stops before consuming all completions, the first `DQBUF` after reallocation may reflect a previous run. A smaller new `count` also risks an out-of-bounds access in an internal array.
 

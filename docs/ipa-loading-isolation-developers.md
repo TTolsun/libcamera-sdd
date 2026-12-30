@@ -7,7 +7,7 @@ RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 
 
 ## 핸들러에서 IPA까지의 객체 관계와 호출 경계 {#call-boundary}
 
-`RkISP1CameraData::loadIPA`는 IPA를 요청하고 프록시를 받습니다. 핸들러가 프록시를 통해 호출하므로 같은 프로세스 실행과 격리 실행의 차이를 프록시가 맡습니다.
+`RkISP1CameraData::loadIPA`는 IPA를 요청하고 프록시를 받습니다. 핸들러가 프록시를 통해 호출하므로 같은 프로세스 실행과 격리 실행의 차이를 프록시가 맡습니다. 같은 프로세스에서 실행하는 Threaded는 모듈 로드와 인터페이스 생성이 모두 성공해야 유효합니다. 별도 프로세스를 쓰는 Isolated는 프록시가 유효해도 워커의 로드까지 보장하지 않습니다. 두 경로 모두 초기화 결과를 따로 봅니다.
 
 코드는 `IPAManager::createIPA`부터 여십시오. 이어서 `IPAManager::module`과 `IPAModule::match`, `IPAManager::isSignatureValid`, 프록시의 isValid 판정을 확인합니다. 이 목록은 읽는 순서이며 확장 지점 안내가 아닙니다.
 
@@ -47,7 +47,9 @@ flowchart TB
 
 ## 모듈 부재와 프록시 생성 실패의 반환 흐름 {#failure-returns}
 
-맞는 모듈이 없으면 createIPA는 별도 로그 없이 `nullptr`를 반환합니다. RkISP1의 loadIPA는 프록시 생성 실패를 `-ENOENT`로 돌려주고 해당 센서의 카메라는 등록되지 않습니다. 등록에 성공한 카메라가 하나도 없으면 match는 `false`입니다.
+RkISP1에서 실패 지점을 구분하려면 프록시를 받았는지부터 확인합니다. 일치하는 모듈이 없으면 `createIPA`가 별도 로그 없이 `nullptr`를 반환합니다. 모듈을 골랐어도 프록시를 만들지 못하면 결과는 같습니다. 두 경우 모두 `loadIPA()`가 `-ENOENT`를 반환해 해당 센서의 카메라가 등록되지 않습니다. 등록한 카메라가 하나도 없으면 `match`는 `false`입니다.
+
+프록시를 얻은 뒤 `ipa_->init()`이 음수를 반환하면 `IPA initialization failure`를 기록하고 `loadIPA()`가 그 오류를 그대로 반환합니다. 이 경우도 해당 센서의 등록 전에 멈춥니다. 초기화 검사를 통과해도 튜닝 파일을 읽다 실패할 수 있습니다. `loadIPA()`의 0 반환을 확인한 뒤 실제 카메라 등록 결과를 확인하십시오.
 
 Isolated의 isValid는 워커의 모듈 로드 성공까지 보장하지 않습니다. 부모는 clone3 성공까지만 확인합니다. 워커의 초기화 실패 값은 양수인데 main은 음수만 검사하므로, successfully initialized 로그도 성공 근거로 충분하지 않습니다. 이는 템플릿을 정적으로 확인한 결과입니다.
 
