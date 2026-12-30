@@ -157,17 +157,15 @@ The tests below are items to perform at acceptance, not a record that they have 
 
 ## Attempt scope set by the preference list
 
-What you need to determine here is whether the vendor handler is tried under the current configuration. The preference list is not a setting that only determines priority. If the list exists, **the scope of attempts itself narrows to the list.**
+Even if the build includes your handler, the manager skips it if the preference list excludes it. Check which list applies to your application.
 
 The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST` or the `pipelines_match_list` item in the configuration file. If the Environment variable has a value, it takes priority over the list in the configuration file.
 
-In the normal case, either no list is used, or the list contains the registered name of the vendor handler.
+If a list is in effect, check that it contains the registered name of your handler. The manager tries registered names in list order and skips unknown names. Without a list, it considers all registered factories.
 
 ### <a id="d1-fig-preferred-list"></a>Factory iteration by list presence and return value
 
-If there is a list, only the names in the list are tried. On either path, `match()` must return `false` to move on to the next target.
-
-If a list exists, only its names are tried and unknown names are skipped. The search moves to the next target only when `match()` returns `false`.
+In either case, when `match()` returns `true`, the manager tries again with a new handler from the same factory. It moves on to the next candidate when `match()` returns `false`.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
