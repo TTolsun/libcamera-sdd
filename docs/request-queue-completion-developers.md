@@ -138,3 +138,5 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
 
 [GStreamer 재협상](gstreamer-negotiation-developers.md)
+
+[Android 요청과 결과](android-hal-request-lifetime-developers.md)

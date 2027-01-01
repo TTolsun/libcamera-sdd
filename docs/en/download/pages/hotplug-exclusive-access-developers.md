@@ -480,3 +480,5 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 | Regression tests | Add a test that connects and then removes an external camera before callback registration and then registers the callback, with the expected result being no invalid memory access and no `PRESENT` for that camera. |
 
 [Camera removal notification conditions and deletion risks](#d1-dev-removal-branches)
+
+[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)

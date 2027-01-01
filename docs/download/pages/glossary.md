@@ -6,7 +6,7 @@
 
 본문에서 밑줄이 그어진 용어를 누르면 그 자리에서 뜻을 볼 수 있습니다. 문서 찾기에서 용어 이름으로 검색할 수도 있습니다.
 
-바로가기: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
+바로가기: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [J](#d1-term-jea) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-abi"></a>**ABI**: Application Binary Interface의 약자로, 컴파일된 프로그램과 Library가 Function 호출 방식, 데이터 배치, 심볼 이름을 맞추는 이진 수준의 Interface 규약입니다.
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: 목록에서 고른 카메라를 사용할 수 있도록 사용권을 얻는 단계입니다. 목록에 카메라가 보여도 아직 사용권을 얻은 것은 아닙니다.
@@ -211,6 +211,8 @@
 - <a id="d1-term-isi"></a>**ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing Interface입니다.
 - <a id="d1-term-isi-채널"></a>**ISI Channel**: ISI 안에서 영상 입력을 처리하는 Hardware 단위입니다. i.MX8MP의 ISI에는 2개가 있습니다.
 - <a id="d1-term-isp"></a>**ISP**: 이미지 Sensor가 내보낸 원시 데이터를 색 보정과 잡음 제거 등을 거쳐 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
+- <a id="d1-term-jea"></a>**JEA**: ChromeOS 빌드에서 EncoderJea가 JPEG 인코딩에 사용하는 CrOS 경로입니다. EncoderJea는 cros::JpegCompressor를 호출합니다.
+- <a id="d1-term-jpeg"></a>**JPEG**: 이미지를 압축해 저장하는 Format입니다. 이 장에서는 Capture한 원본을 후처리로 인코딩해 Android 목적지 Buffer에 쓰는 사진 출력을 가리킵니다.
 - <a id="d1-term-커널"></a>**Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - <a id="d1-term-lc-compliance"></a>**lc-compliance**: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
 - <a id="d1-term-libcamera"></a>**libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
@@ -256,6 +258,7 @@
 - <a id="d1-term-nxp"></a>**NXP**: 자동차와 산업 기기 등에 쓰이는 프로세서와 반도체를 만드는 회사의 이름입니다.
 - <a id="d1-term-object"></a>**Object**: 데이터와 그 데이터를 다루는 동작을 함께 가진 프로그램의 구성 요소입니다. 예를 들어 video 장치 Object는 V4L2 영상 장치 하나를 다룹니다.
 - <a id="d1-term-offset"></a>**Offset**: 기준 위치에서 특정 위치까지의 거리입니다. Buffer에서는 보통 Byte 단위로 나타냅니다.
+- <a id="d1-term-ok"></a>**OK**: Android 결과의 Buffer 상태 CAMERA3_BUFFER_STATUS_OK입니다. Adapter가 해당 Buffer를 성공으로 기록했다는 뜻이며, 데이터가 온전하다는 보장은 아닙니다.
 - <a id="d1-term-open-source"></a>**Open Source**: 소스 코드를 공개하고 정해진 license에 따라 사용과 수정을 허용하는 방식입니다.
 - <a id="d1-term-packing"></a>**Packing**: Pixel 값을 Memory에 담는 방식입니다. 비트를 빈틈없이 이어 담는 방식, 압축해 담는 방식, 따로 묶지 않는 방식이 있습니다. Bit Depth가 같아도 이 방식이 다르면 데이터의 배치가 다릅니다.
 - <a id="d1-term-pad"></a>**Pad**: 장치에서 데이터가 들어오거나 나가는 연결 지점입니다. 들어오는 쪽이 Sink Pad이고 나가는 쪽이 Source Pad입니다.

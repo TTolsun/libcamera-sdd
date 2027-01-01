@@ -341,3 +341,5 @@ It does not check addition failure, temporary objects, the case where only some 
 | Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
 
 [Coverage of the fence test code](#d1-dev-fence-test)
+
+[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)

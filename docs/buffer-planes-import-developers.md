@@ -481,3 +481,5 @@ flowchart TB
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
 
 [GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md)
+
+[Android 요청과 결과](android-hal-request-lifetime-developers.md)
