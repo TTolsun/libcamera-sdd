@@ -8,7 +8,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
-Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
+Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cache) · [D](#d1-term-d-phy) · [E](#d1-term-eacces) · [F](#d1-term-facing) · [G](#d1-term-범용-handler) · [H](#d1-term-hal) · [I](#d1-term-id) · [J](#d1-term-jea) · [K](#d1-term-커널) · [L](#d1-term-lc-compliance) · [M](#d1-term-매크로) · [N](#d1-term-ndebug) · [O](#d1-term-object) · [P](#d1-term-packing) · [Q](#d1-term-qbuf) · [R](#d1-term-raw) · [S](#d1-term-s_fmt) · [T](#d1-term-스레드) · [U](#d1-term-udev) · [V](#d1-term-v4l2) · [W](#d1-term-weak-reference) · [X](#d1-term-xdg_config_home) · [Y](#d1-term-yuv)
 
 - <a id="d1-term-abi"></a>**ABI**: Application Binary Interface: the binary-level contract for function calls, data layout and symbol names between compiled programs and libraries.
 - <a id="d1-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
@@ -213,6 +213,8 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-isi"></a>**ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
 - <a id="d1-term-isi-채널"></a>**ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI on i.MX8MP has two of them.
 - <a id="d1-term-isp"></a>**ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
+- <a id="d1-term-jea"></a>**JEA**: The CrOS path that EncoderJea uses for JPEG encoding in ChromeOS builds. EncoderJea calls cros::JpegCompressor.
+- <a id="d1-term-jpeg"></a>**JPEG**: A compressed image format. In this chapter, it is the still-image output that post-processing encodes from a captured source into the Android destination buffer.
 - <a id="d1-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - <a id="d1-term-lc-compliance"></a>**lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 - <a id="d1-term-libcamera"></a>**libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
@@ -258,6 +260,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-nxp"></a>**NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d1-term-object"></a>**Object**: A program component that combines data with operations on that data. For example, a video device object represents a V4L2 video device.
 - <a id="d1-term-offset"></a>**Offset**: The distance from a reference position to a particular position, usually expressed in bytes for a buffer.
+- <a id="d1-term-ok"></a>**OK**: The Android result buffer status CAMERA3_BUFFER_STATUS_OK. It means the adapter recorded the buffer as successful, not that its data is guaranteed to be intact.
 - <a id="d1-term-open-source"></a>**Open Source**: An approach that makes source code available for use and modification under a license.
 - <a id="d1-term-packing"></a>**Packing**: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method that stores them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout differs if this method differs.
 - <a id="d1-term-pad"></a>**Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.

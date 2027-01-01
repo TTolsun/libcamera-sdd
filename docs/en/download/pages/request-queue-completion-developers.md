@@ -191,3 +191,5 @@ If only displayed logs were compared without observing the emission point, or re
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
 
 [GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
+
+[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)

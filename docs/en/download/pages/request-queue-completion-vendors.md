@@ -323,3 +323,24 @@ Also check a device apply failure during the first configuration and a reconfigu
 > v3 v2 → v3 · Failure · Induced B switch failure · Stop A, apply one selected failure point, and check the return value. · v2\>v3  
 > v4 v3 → v4 · Recovery · New configuration apply · Prepare new objects only when `configure()` returns 0, and submit the new Request after `start()` returns 0. · v3\>v4  
 > v5 v4 → v5 · Verify · New capture verdict · Compare the completion status of the new Request and the video size and format. · v4\>v5
+
+## Acceptance tests for required Android outputs and JPEG error results
+
+The Android adapter in public libcamera provides stream configuration, JPEG and NV12 post-processing, and result and error notification. Vendors must decide the output combinations and sizes required by the target product and verify them down to the actual data. The pass criteria here are proposals for acceptance testing and have not yet been verified on a real device.
+
+Check the output configuration in `CameraDevice::configureStreams`. The JPEG implementation starts at the encoder selection in `PostProcessorJpeg::configure`, where ChromeOS builds use EncoderJea and other builds use EncoderLibJpeg. For the maximum JPEG size, check both `CameraDevice::maxJpegBufferSize` and jpegBufferSize of the target buffer backend.
+
+For JPEG, verify the size information and the actual decoding result even when the buffer status is OK. In particular, do not assume that insufficient space in libjpeg is reported as a buffer error. The pass criteria for the flush test follow the camera3.h contract for device API 3.3, which this adapter declares. Under that contract, `flush()` must return only when no requests or buffers remain outstanding, and must return within 1000 ms. This is a requirement to verify by testing, not behavior that the current implementation guarantees.
+
+| Test | Observed result | Pass criterion |
+| --- | --- | --- |
+| Output combinations required by the product | Configuration return value and buffer status per output | Every combination configures and the data of each output is correct. |
+| Complex scene at maximum size and quality, including thumbnail | JPEG size, buffer capacity, decoding result | The data and the trailing size information fit within the buffer and the image decodes. |
+| Induced JPEG space shortage | Buffer status, error notification, actual data | Corrupted or empty output is not delivered as OK. |
+| Post-processing destination fence exceeding 300 ms | Buffer error, release_fence, result order | The error and fence of the affected buffer are delivered and acceptance order is preserved. |
+| libcamera request failure | Request error, shutter, status of all buffers | A request error and errors for all buffers are delivered, with no shutter. |
+| flush with concurrent request submission during post-processing | `flush()` return timing, per-request errors, buffer status and return count, release_fence | `flush()` returns within 1000 ms with no requests or buffers outstanding, and every output buffer has been returned exactly once, with none missing or duplicated. Requests in process at the time of the call either complete normally or end with errors matching the scope of the failure. Requests newly submitted after `flush()` starts and before it returns get a request error, with all output buffers returned in error. The release_fence of an error buffer is the received acquire fence if it was not waited on, or -1 if the wait has completed. |
+| close and reconfiguration during post-processing | Crashes, memory access errors, shutdown time | No errors or hangs occur in repeated tests. |
+| Repeated request failures and flush | Internal buffer count and memory usage | Neither keeps growing with the number of repetitions. |
+
+[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)

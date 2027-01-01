@@ -27,5 +27,6 @@
   "auto-exposure-isp-features-developers.html",
   "native-app-cam-output-developers.html",
   "gstreamer-negotiation-developers.html",
-  "gstreamer-memory-lifetime-developers.html"
+  "gstreamer-memory-lifetime-developers.html",
+  "android-hal-request-lifetime-developers.html"
 ]

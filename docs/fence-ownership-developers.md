@@ -287,3 +287,5 @@ Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 
 | 회귀 시험 | 두 버퍼 중 하나의 Fence만 신호하는 시험을 추가해, 요청이 `RequestCancelled`가 되고 완료 뒤 `releaseFence()`가 신호된 버퍼에서는 null, 다른 버퍼에서는 남은 Fence를 반환하는지 확인하기를 제안합니다. |
 
 [Fence 시험 코드의 검사 범위](#dev-fence-test)
+
+[Android 요청과 결과](android-hal-request-lifetime-developers.md)

@@ -398,6 +398,7 @@ cam -l
 - [Request 취소와 재사용](request-cancel-reuse-developers.md) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
 - [재설정 실패](reconfigure-request-validation-developers.md) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
 - [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
+- [Android 요청과 결과](android-hal-request-lifetime-developers.md) — libcamera Request가 완료된 뒤 Android 결과가 전달되기까지 버퍼와 Fence를 누가 책임지는지 따라갑니다.
 - [IPA 선택과 격리](ipa-loading-isolation-developers.md) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
 - [제어 적용 지연](frame-control-history-developers.md) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
 - [ISP 완료 조건](isp-completion-conditions-developers.md) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.

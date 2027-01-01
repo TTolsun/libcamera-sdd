@@ -612,3 +612,5 @@ flowchart TB
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
 
 [GStreamer 재협상](gstreamer-negotiation-developers.md)
+
+[Android 요청과 결과](android-hal-request-lifetime-developers.md)
