@@ -12,7 +12,7 @@ processCaptureRequest는 Android 요청을 받으면 기술자를 만듭니다. 
 
 기술자가 가리키는 모든 메모리를 소유하는 것은 아닙니다. Android 버퍼 핸들은 전달받은 것을 가리키고, 내부 버퍼는 CameraStream의 풀에서 빌립니다.
 
-정상 흐름에서는 기술자를 descriptors\_ 큐에 넣습니다. sendCaptureResults가 큐에서 꺼내 process_capture_result를 호출한 뒤에 해제합니다. 뒤에서 설명할 stop은 결과 콜백 없이 큐를 비우는 별도 경로입니다.
+정상 흐름에서는 processCaptureRequest가 기술자를 `descriptors_` 큐에 넣고 `Camera::queueRequest`의 반환값을 확인하지 않은 채 0을 반환합니다. 요청이 즉시 거부되면 완료를 기다리는 해당 기술자와 순서대로 보내야 할 후속 결과가 대기할 수 있습니다. 완료된 기술자는 sendCaptureResults가 큐에서 꺼내 `process_capture_result`를 호출한 뒤 해제합니다. 뒤에서 설명할 stop은 결과 콜백 없이 큐를 비우는 별도 경로입니다.
 
 요청이 정상으로 접수되고 후처리가 필요한 경우입니다.
 

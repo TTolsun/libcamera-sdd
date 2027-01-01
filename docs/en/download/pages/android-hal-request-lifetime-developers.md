@@ -14,7 +14,7 @@ When processCaptureRequest receives an Android request, it creates a descriptor.
 
 The descriptor does not own all the memory it points to. It points to the Android buffer handles it was given, and it borrows internal buffers from the CameraStream pool.
 
-In the normal flow, the descriptor is placed in the descriptors\_ queue. sendCaptureResults takes it out of the queue, calls process_capture_result and only then releases it. The stop function, described later, is a separate path that empties the queue without result callbacks.
+In the normal flow, processCaptureRequest places the descriptor in the `descriptors_` queue and returns 0 without checking the return value of `Camera::queueRequest`. If the request is rejected immediately, that descriptor may remain waiting for completion, along with subsequent results that must be sent in order. sendCaptureResults takes a completed descriptor out of the queue, calls `process_capture_result`, and then releases it. The stop function, described later, is a separate path that empties the queue without result callbacks.
 
 The case where a request is accepted normally and needs post-processing.
 

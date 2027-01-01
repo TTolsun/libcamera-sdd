@@ -296,7 +296,7 @@ The left column of the table is the command to run, and the right column is the 
 
 For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
 
-If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
+In a test expected to succeed, if the `matched` log never appears, interpret this as meaning that no `match()` succeeded, and do not judge it as a pass even if the exit code is 0. In a negative control using only invalid, no attempt is expected. Defer the verdict if log collection and filters cannot be verified.
 
 ### Configuration file state in test records
 

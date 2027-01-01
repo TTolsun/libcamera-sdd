@@ -12,7 +12,7 @@ If an external camera's `PRESENT` notification is missing, check the HAL initial
 
 Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.
 
-**A camera is new if registration has never succeeded.** This includes a camera reconnected after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`. Either setting makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. An internal camera cannot be registered without the required location setting.
+A camera is new if registration has never succeeded, including when it reconnects after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`, which makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. Registration of an internal camera requires a valid configuration file and a camera entry. A Front or Back Location property is used when present; if the Location property is absent, facing is required in the configuration. If the Rotation property is absent, rotation is required in the camera entry.
 
 **A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`.
 
@@ -26,7 +26,7 @@ If opening fails, record the error code and define retry and user guidance in yo
 
 ## Notification and opening structure for external cameras
 
-The product must define whether it supports external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document says only 'hotplug support', you must also define which behavior counts as a pass.
+The product must define whether it supports external cameras and the permitted concurrent use of the same or different cameras in the same or separate processes. Judge each combination by the open result, actual frames, whether existing capture continues, and the result of retrying after release. Hotplug means connecting or disconnecting a device while the product is running. If the requirements specify only hotplug support, define which behavior counts as a pass.
 
 ### Callback relationship between adapter and framework
 
@@ -156,7 +156,7 @@ If any one of these conditions is not met after the notification is received, th
 
 If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
 
-An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
+The diagram applies only if the external camera remains registered until `setCallbacks`. An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  

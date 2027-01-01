@@ -134,8 +134,9 @@ The completion event and the app observation time are different points.
 > 1  
 > Submit  
 > request_device_queue  
-> This point is immediately before device queue  
-> processing.  
+> This point is before the cancellation check. An  
+> already cancelled request completes without a device  
+> queue call.  
 > 2  
 > Device  
 > request_complete  
@@ -153,14 +154,14 @@ The completion event and the app observation time are different points.
 > Reuse  
 > The completion event and the app observation time are different points.  
 > v1 · Submit · request_queue · A readiness wait may begin.  
-> v2 v1 → v2 · Device · request_device_queue · This point is immediately before device queue processing. · v1\>v2  
+> v2 v1 → v2 · Device · request_device_queue · This point is before the cancellation check. An already cancelled request completes without a device queue call. · v1\>v2  
 > v3 v2 → v3 · Complete · request_complete · Recorded after the request status changes. · v2\>v3  
 > v4 v3 → v4 · Notify · `requestCompleted` emission · The app may be notified after waiting for submission order. · v3\>v4  
 > v5 v4 → v5 · Reuse · request_reuse · The request can be reset and submitted again. · v4\>v5
 
 ## Before-and-after comparison with identical input
 
-For example, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and compare runs after changing only software_isp.threads from 2 to 4. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
+For example, use DebayerCpu for both runs: set version: 1 at the YAML top level and, under its sibling configuration, nest mode: cpu and either threads: 2 or threads: 4 under software_isp. Remove interference from LIBCAMERA_SOFTISP_MODE, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and change only threads between runs. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
 
 First check the GlobalConfiguration selection result and the values Benchmark will read, then verify the actual SoftwareIsp processing path and repeatedly compare aggregates collected without failures from the same interval. Use separate instrumentation if individual frame comparisons are needed. A gpu setting is not evidence of actual GPU use. The SoftwareIsp implementation selects the CPU if it cannot find a display in a build with EGL support, and builds without EGL support also use the CPU path. If logs alone do not establish the path, observe the relevant object creation point.
 

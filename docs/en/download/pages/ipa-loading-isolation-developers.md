@@ -27,7 +27,7 @@ Module discovery checks the ELF format, bit width, byte order, `ipaModuleInfo` a
 
 Module discovery runs when IPAManager is constructed. The list is built in this order: the order written in `ipa.module_paths`, the build path for an uninstalled run, then IPA_MODULE_DIR. The paths found by each search call are sorted.
 
-RkISP1 looks up the module with the proxy's `T::name()` and the version range 1 to 1. The manager picks the first module that meets the conditions. It does not compare versions with later candidates, and it does not try the next candidate if the proxy for the picked module fails.
+RkISP1 looks up the module with the proxy's `T::name()` and the version range 1 to 1. The manager picks the first module that meets the conditions. It does not compare versions with later candidates, and it does not try the next candidate if the proxy for the picked module fails. RkISP1CameraData owns the proxy through a unique_ptr. When an isolated proxy is destroyed, it requests Exit asynchronously if IPC exists. The proxy owns the IPC pipe, and the pipe owns the Process. The Exit request does not confirm process termination.
 
 ## Threaded or isolated proxy decision from signature verification
 
@@ -60,7 +60,7 @@ Applies when a module with a matching name and version has been found.
 
 ## Return paths for a missing module and failed proxy creation
 
-For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. With no cameras registered, `match` returns `false`.
+For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. RkISP1 returns `false` from `match` if no createCamera() call returns 0. A call can return 0 even if registration is rejected for a duplicate ID after registerCamera is called, so this result may differ from the actual camera list.
 
 After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`. `loadIPA()` propagates that error and registration for the sensor stops before the camera is added. Even after the initialization check, loading the tuning file can fail. Confirm that `loadIPA()` returns zero, then check actual camera registration.
 

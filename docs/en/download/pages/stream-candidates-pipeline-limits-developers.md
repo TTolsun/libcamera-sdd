@@ -370,7 +370,7 @@ A media bus code represents the data Format exchanged between the Sensor and har
 
 | Item | First entry is Raw (`validateRaw`) | First entry is processed video (`validateYuv`) |
 | --- | --- | --- |
-| First entry check | `Adjusted` to a supported Raw format; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
+| First entry check | `Adjusted` to a supported Raw format only when changed; no format adjustment if unchanged; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
 | Format of other entries | All take the first entry's Raw format | Raw and unsupported formats become `YUYV`; supported processed formats are kept |
 | Size | The first entry's size is fitted to the limit, then all are set to the same size | Each entry is fitted to the limit separately |
 
@@ -380,7 +380,7 @@ If any value changes, the result is `Adjusted`. Streams are associated in entry 
 
 If there are two or more entries, the upper limit of the input width becomes 2048. The size limit applies to width and height separately. So if you request a large size, only the width may be reduced while the height stays the same. You therefore need to check the aspect ratio as well.
 
-The sensor size is chosen within the code that matches the format of the first entry. The first size encountered in the list that is at least the width and height of the largest request and within the width limit is selected.
+After validation, imx8-isi compares the entry sizes and selects one `maxSize`; it does not combine the maximum width and height from different entries. When aspect ratios differ, it compares area, then width if the areas are equal. The sensor size is chosen within the code matching the first entry's format. The first size in the list that is at least the selected size in both width and height and within the width limit is chosen.
 
 ### Format adjustment and sensor size checks by first entry
 
@@ -753,7 +753,7 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 > Test app · Request a two-role candidate  
 > Request Viewfinder and Raw on an acquired camera  
 > on the target board  
-> \[When a candidate is returned\]  
+> \[With or without a candidate\]  
 > Test app · Record the candidate  
 > Presence, entry count, formats and sizes  
 > \[After recording the candidate\]  
@@ -769,7 +769,7 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 > Check for a return of 0 and compare applied values  
 > with the request  
 > v1 · Test app · Request a two-role candidate  
-> v1 → v2 · When a candidate is returned  
+> v1 → v2 · With or without a candidate  
 > v2 · Test app · Record the candidate  
 > v2 → v3 · After recording the candidate  
 > v3 · Test app · Build the same combination directly  

@@ -14,7 +14,7 @@ The center of negotiation is gst_libcamera_src_negotiate. For each pad, it build
 
 For size, it picks the value close to the default configuration, but a candidate with fixed width and height, if present, is used before range candidates. Closeness is calculated as the product of the width difference and the height difference, so the difference is 0 even when only one dimension matches. If the desired size is clear, it is better to specify both width and height in the downstream caps.
 
-Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. If the caps have no frame rate, 30fps is used, and with multiple pads the value of the last processed pad remains.
+Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. The frame rate is read from the first structure in each pad's caps; if the fraction field is absent, 30fps is used. With multiple pads, the value of the last processed pad remains. If FrameDurationLimits is unsupported, a warning is issued and that control setting is skipped; if supported, it is limited to the time range.
 
 | caps field | Mapped setting |
 | --- | --- |
@@ -37,20 +37,22 @@ The case where the validate result is `Adjusted`.
 
 > Negotiation order for an adjusted configuration  
 > Candidate adjustment  
-> validate changes some of the requested values.  
+> validate changes some requested values.  
 > 1  
 > Validate  
 > Camera configuration  
 > `Camera::configure` applies the adjusted configuration.  
 > 2  
 > Apply  
-> Downstream acceptance  
-> Each pad is asked whether it can accept the adjusted  
-> caps.  
+> Pad acceptance  
+> Query each pad for acceptance. A later pad may reject  
+> after an earlier pad has received the event.  
 > 3  
 > Query  
 > caps event delivery  
-> New caps are sent to the accepted pads.  
+> Immediately after acceptance, send new caps to that  
+> pad, then repeat the query and delivery for the next  
+> pad.  
 > 4  
 > Send  
 > Buffer and pool setup  
@@ -58,10 +60,10 @@ The case where the validate result is `Adjusted`.
 > 5  
 > Allocate  
 > The case where the validate result is `Adjusted`.  
-> v1 · Validate · Candidate adjustment · validate changes some of the requested values.  
+> v1 · Validate · Candidate adjustment · validate changes some requested values.  
 > v2 v1 → v2 · Apply · Camera configuration · `Camera::configure` applies the adjusted configuration. · v1\>v2  
-> v3 v2 → v3 · Query · Downstream acceptance · Each pad is asked whether it can accept the adjusted caps. · v2\>v3  
-> v4 v3 → v4 · Send · caps event delivery · New caps are sent to the accepted pads. · v3\>v4  
+> v3 v2 → v3 · Query · Pad acceptance · Query each pad for acceptance. A later pad may reject after an earlier pad has received the event. · v2\>v3  
+> v4 v3 → v4 · Send · caps event delivery · Immediately after acceptance, send new caps to that pad, then repeat the query and delivery for the next pad. · v3\>v4  
 > v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
 
 ## Runtime renegotiation and failure reporting

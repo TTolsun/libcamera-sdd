@@ -156,33 +156,31 @@ Record the notification count per Request and the Fence retrieval result per buf
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
-> A and B are in the device, and C is waiting for its  
-> fence.  
+> Unfinished UVC requests A and B are in the device; C  
+> waits for an unsignalled fence.  
 > 1  
 > Pre-stop  
 > Cancellation reclaim of A and B  
-> Buffers in the device are processed as cancelled, and  
-> notifications for both requests are delivered.  
+> When UVC stop succeeds, device buffers A and B are  
+> cancelled and both requests are notified.  
 > 2  
 > Dev stop  
 > Cancellation reclaim of C  
-> C, never queued to the device, also gets a  
-> cancellation notification, but the fence on its buffer  
-> remains.  
+> C, never queued to the device, is also notified of  
+> cancellation, but its buffer fence remains.  
 > 3  
 > Cleanup  
-> Separate check of notification and fence  
-> After confirming the three notifications and  
-> reclaiming the fence of C, also confirm that earlier  
-> use of the buffer has ended before reusing it.  
+> Separate notification and fence checks  
+> Confirm all three notifications, reclaim C's fence,  
+> and confirm earlier buffer use has ended before reuse.  
 > 4  
 > Verdict  
 > Assumes that the UVC device stop succeeds, A and B have not finished  
 > before stop, and the fence of C has not been signalled.  
-> v1 · Pre-stop · Different waiting locations · A and B are in the device, and C is waiting for its fence.  
-> v2 v1 → v2 · Dev stop · Cancellation reclaim of A and B · Buffers in the device are processed as cancelled, and notifications for both requests are delivered. · v1\>v2  
-> v3 v2 → v3 · Cleanup · Cancellation reclaim of C · C, never queued to the device, also gets a cancellation notification, but the fence on its buffer remains. · v2\>v3  
-> v4 v3 → v4 · Verdict · Separate check of notification and fence · After confirming the three notifications and reclaiming the fence of C, also confirm that earlier use of the buffer has ended before reusing it. · v3\>v4
+> v1 · Pre-stop · Different waiting locations · Unfinished UVC requests A and B are in the device; C waits for an unsignalled fence.  
+> v2 v1 → v2 · Dev stop · Cancellation reclaim of A and B · When UVC stop succeeds, device buffers A and B are cancelled and both requests are notified. · v1\>v2  
+> v3 v2 → v3 · Cleanup · Cancellation reclaim of C · C, never queued to the device, is also notified of cancellation, but its buffer fence remains. · v2\>v3  
+> v4 v3 → v4 · Verdict · Separate notification and fence checks · Confirm all three notifications, reclaim C's fence, and confirm earlier buffer use has ended before reuse. · v3\>v4
 
 ## Repeated restart mixed with late follow-up work
 
@@ -295,8 +293,8 @@ Also check a device apply failure during the first configuration and a reconfigu
 > 1  
 > Prepare  
 > Normal A capture  
-> Record the Request completion and video format of A  
-> as baseline values.  
+> Record A's Request completion and video format as  
+> baseline values.  
 > 2  
 > Baseline  
 > Induced B switch failure  
@@ -304,25 +302,31 @@ Also check a device apply failure during the first configuration and a reconfigu
 > the return value.  
 > 3  
 > Failure  
-> New configuration apply  
-> Prepare new objects only when `configure()` returns 0,  
-> and submit the new Request after `start()` returns 0.  
+> Apply new configuration  
+> Prepare new objects only when `configure()` returns 0;  
+> submit the new Request after `start()` returns 0.  
 > 4  
 > Recovery  
-> New capture verdict  
-> Compare the completion status of the new Request and  
-> the video size and format.  
+> Verify · New capture verdict  
+> If `configure()` and `start()`  
+> succeed, compare the new  
+> Request completion status and  
+> video size and format.  
+> Verify · Stop on failure  
+> If `configure()` or `start()`  
+> fails, stop submission and  
+> capture.  
 > 5  
-> Verify  
 > Applies only to revalidation rejection and device apply failure on a  
 > Camera that remains connected. Assumes an approved test environment  
 > capable of injecting device failures, with no submission of old objects  
 > to a real device.  
 > v1 · Prepare · Stop condition setup · Define device protection conditions and record items before starting the test.  
-> v2 v1 → v2 · Baseline · Normal A capture · Record the Request completion and video format of A as baseline values. · v1\>v2  
+> v2 v1 → v2 · Baseline · Normal A capture · Record A's Request completion and video format as baseline values. · v1\>v2  
 > v3 v2 → v3 · Failure · Induced B switch failure · Stop A, apply one selected failure point, and check the return value. · v2\>v3  
-> v4 v3 → v4 · Recovery · New configuration apply · Prepare new objects only when `configure()` returns 0, and submit the new Request after `start()` returns 0. · v3\>v4  
-> v5 v4 → v5 · Verify · New capture verdict · Compare the completion status of the new Request and the video size and format. · v4\>v5
+> v4 v3 → v4 · Recovery · Apply new configuration · Prepare new objects only when `configure()` returns 0; submit the new Request after `start()` returns 0. · v3\>v4  
+> v5 v4 → v5 · Verify · New capture verdict · If `configure()` and `start()` succeed, compare the new Request completion status and video size and format. · v4\>v5  
+> v6 v4 → v6 · Verify · Stop on failure · If `configure()` or `start()` fails, stop submission and capture. · v4\>v6
 
 ## Acceptance tests for required Android outputs and JPEG error results
 

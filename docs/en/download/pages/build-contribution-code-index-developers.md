@@ -38,7 +38,7 @@ For a configuration change, the application obtains a configuration with `Camera
 
 The handler implementation applies the validated configuration to the device and associates a Stream with each configuration. First distinguish whether to change the application's acceptance decision, a common check, or a specific handler's application of the configuration. If adding an API that borrows a single-owner object for an extended period, document in detail in the API how long the owner guarantees validity and how the borrower may use it.
 
-Continue examining each behavior in Discovery, Registration, Access Rights, and Initial Checks; Factory and Handler Selection and Lifetime; Image Path; Frame Lifetime; Recovery; Compatibility Layer; Algorithms; GStreamer; and Configuration Priority, Tracing, and Latency Comparison.
+Continue examining each behavior in Discovery, Registration, Access Rights, and Initial Checks; Factory and Handler Selection and Lifetime; Image Path; Frame Lifetime; Recovery; Compatibility Layer; Algorithms; GStreamer; and Configuration Priority, Tracing, and Latency Comparison. For a compatibility application's device open issue, start with V4L2CompatManager::openat; for a frame processing issue, start with CameraStream::process. For delayed RkISP1 request completion, examine PipelineHandlerRkISP1::tryCompleteRequest; for a GStreamer format negotiation failure, examine gst_libcamera_src_negotiate.
 
 This example assumes the application has acquired the camera and is preparing a configuration.
 

@@ -173,9 +173,9 @@ The facing and orientation are determined by the following conditions. Here, ori
 | --- | --- |
 | `Location` is Front or Back | The property takes precedence. If it differs from the configuration, only a warning is logged. |
 | `Location` is External | The facing in the configuration is used; if there is none, it is `EXTERNAL`. |
-| No `Location` | The configured value is used. |
+| No `Location` | If a configuration entry exists, facing is required; if it is missing, -EINVAL is returned. If the entry itself is absent, initialize uses the external default internally, but an entry is required to register an internal camera. |
 | `Rotation` present | Uses `(360 - 값) % 360`. |
-| No `Rotation` | The configured value is used; 0 if there is no configuration. |
+| No `Rotation` | If a configuration entry exists, rotation is required; if unspecified, -EINVAL is returned. Only when the entry itself is absent is 0 used. |
 
 The reason for subtracting the `Rotation` value from 360 is that the reference for the rotation direction differs. The libcamera property is counterclockwise, and the value that Android requires is clockwise.
 
@@ -380,10 +380,10 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > Delete without notification  
 > ID below 1000  
 > Callback exists  
-> NOT_PRESENT, then delete  
+> External NOT_PRESENT then delete  
 > External, callbacks set  
 > No callback  
-> Null dereference  
+> External null deref  
 > External, no callbacks  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
@@ -391,9 +391,9 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > v1 → v3 · Internal  
 > v3 · CameraHalManager · Delete without notification  
 > v1 → v4 · Callback exists  
-> v4 · CameraHalManager · NOT_PRESENT, then delete  
+> v4 · CameraHalManager · External NOT_PRESENT then delete  
 > v1 → v5 · No callback  
-> v5 · CameraHalManager · Null dereference
+> v5 · CameraHalManager · External null deref
 
 The exceptions and cautions are as follows.
 

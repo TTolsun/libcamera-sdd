@@ -166,7 +166,7 @@ If you request 3 from RkISP1, configuration validation does not accept this as v
 
 ### UVC requested count and driver allocation
 
-The UVC path uses the `bufferCount` of the stream configuration as it is. The results of requesting buffer slots from the device are as follows.
+In the UVC path, stream configuration validation resets `bufferCount` to 4. Stream start and frame buffer export use the validated and applied stream configuration value. This value must be distinguished from the number of buffers actually allocated by the driver. The results of requesting buffer slots from the device are as follows.
 
 - If the driver allocates fewer than requested, it fails with `-ENOMEM` (an error meaning that buffers or memory could not be allocated).
 - It passes if the driver allocates more than requested.
@@ -364,10 +364,10 @@ The caller cannot obtain that fence again.
 
 ### Fence fate by result and passing form
 
-Who is responsible for the fence depends on the return value and on how the fence was passed.
+This diagram shows an example of passing a valid fence. Responsibility for the fence depends on the return value and on how the fence was passed. Even if `Request::addBuffer()` returns 0, ownership of the fence is not transferred to the buffer if the fence is null or invalid.
 
 > Fence fate by result and passing form  
-> Application · Request fence registration  
+> Application · Request valid Fence registration  
 > Buffer and fence ready  
 > Registration succeeds  
 > Fails, held by name  
@@ -385,7 +385,7 @@ Who is responsible for the fence depends on the return value and on how the fenc
 > closed  
 > Negative return,  
 > temporary fence  
-> v1 · Application · Request fence registration  
+> v1 · Application · Request valid Fence registration  
 > v1 → v2 · Registration succeeds  
 > v1 → v3 · Fails, held by name  
 > v1 → v4 · Fails, passed as temporary  

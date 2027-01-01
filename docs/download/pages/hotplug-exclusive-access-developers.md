@@ -136,9 +136,9 @@ Facing과 방향은 다음 조건으로 정합니다. 여기에서 방향은 화
 | --- | --- |
 | `Location`이 Front 또는 Back | 속성을 우선합니다. 설정과 다르면 경고만 남깁니다. |
 | `Location`이 External | 설정의 Facing을 쓰고, 없으면 `EXTERNAL`입니다. |
-| `Location` 없음 | 설정 값을 씁니다. |
+| `Location` 없음 | 설정 항목이 있으면 facing이 필수이며 누락 시 -EINVAL을 반환합니다. 항목 자체가 없으면 initialize 내부에서 외장 기본값을 사용하지만, 내장 카메라 등록에는 항목이 필수입니다. |
 | `Rotation` 있음 | `(360 - 값) % 360`을 씁니다. |
-| `Rotation` 없음 | 설정 값을 쓰고, 설정이 없으면 0입니다. |
+| `Rotation` 없음 | 설정 항목이 있으면 rotation이 필수이며 미지정 시 -EINVAL을 반환합니다. 항목 자체가 없을 때만 0을 사용합니다. |
 
 `Rotation` 값을 360에서 빼는 이유는 회전 방향의 기준이 다르기 때문입니다. libcamera의 속성은 반시계 방향이고, Android가 요구하는 값은 시계 방향입니다.
 
@@ -300,8 +300,8 @@ flowchart TB
   v1["CameraHalManager · 목록에서 검색"]
   v2["CameraHalManager · 바로 반환"]
   v3["CameraHalManager · 알림 없이 삭제"]
-  v4["CameraHalManager · NOT#95;PRESENT 후 삭제"]
-  v5["CameraHalManager · null 역참조"]
+  v4["CameraHalManager · 외장 NOT#95;PRESENT 후 삭제"]
+  v5["CameraHalManager · 외장 null 역참조"]
   v1 -->|"미등록"| v2
   v1 -->|"내장"| v3
   v1 -->|"콜백 있음"| v4
