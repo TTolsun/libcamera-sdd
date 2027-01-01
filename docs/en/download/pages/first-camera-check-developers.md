@@ -713,3 +713,5 @@ However, in a program where several users share the same `Camera` object, it is 
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
 
 [Settings and latency measurement](https://ttolsun.github.io/libcamera-sdd/en/runtime-diagnostics-developers.html)
+
+[Build, contribution, and code index](https://ttolsun.github.io/libcamera-sdd/en/build-contribution-code-index-developers.html)

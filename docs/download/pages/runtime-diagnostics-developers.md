@@ -132,3 +132,5 @@ flowchart TB
 ```
 
 [설정 고정과 지연 수용 시험](https://ttolsun.github.io/libcamera-sdd/first-camera-check-vendors.html#vendor-latency-test) · [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) · [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) · [Request 취소와 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html) · [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html) · [새 보드·핸들러·IPA](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html)
+
+[빌드와 기여·코드 색인](https://ttolsun.github.io/libcamera-sdd/build-contribution-code-index-developers.html)

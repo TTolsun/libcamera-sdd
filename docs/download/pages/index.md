@@ -391,6 +391,7 @@ cam -l
 - [핸들러 선택](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html) — `match()`의 반환값에 따라 핸들러 생성이 반복되거나 끝나는 이유를 이해합니다.
 - [연결 알림과 사용권](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
 - [설정과 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html) — 공개 libcamera에서 적용 후보와 실제 사용처를 확인하고 같은 입력과 구간으로 지연을 비교합니다.
+- [빌드와 기여·코드 색인](https://ttolsun.github.io/libcamera-sdd/build-contribution-code-index-developers.html) — 설정 변경 한 건을 따라 빌드 선택, 코드 책임, 회귀 시험과 사람의 검토를 연결합니다.
 - [스트림 후보와 경로](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
 - [센서 모드](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
 - [미디어 링크와 포맷](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.

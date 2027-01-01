@@ -198,3 +198,5 @@ Keep test conditions fixed except for the one item being changed.
 > v4 v3 → v4 · Review · Successful sample comparison · Separate failures and cancellations and compare repeated results. · v3\>v4
 
 [Fixed settings and latency acceptance tests](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-vendors.html#vendor-latency-test) · [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) · [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) · [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) · [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html) · [New boards, handlers, and IPA](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html)
+
+[Build, contribution, and code index](https://ttolsun.github.io/libcamera-sdd/en/build-contribution-code-index-developers.html)

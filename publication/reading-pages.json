@@ -29,5 +29,6 @@
   "gstreamer-negotiation-developers.html",
   "gstreamer-memory-lifetime-developers.html",
   "android-hal-request-lifetime-developers.html",
-  "runtime-diagnostics-developers.html"
+  "runtime-diagnostics-developers.html",
+  "build-contribution-code-index-developers.html"
 ]

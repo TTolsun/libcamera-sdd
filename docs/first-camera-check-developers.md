@@ -465,3 +465,5 @@ Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 [cam 호출과 파일 저장](native-app-cam-output-developers.md)
 
 [설정과 지연 측정](runtime-diagnostics-developers.md)
+
+[빌드와 기여·코드 색인](build-contribution-code-index-developers.md)
