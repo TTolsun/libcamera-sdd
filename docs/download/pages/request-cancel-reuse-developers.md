@@ -117,3 +117,5 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 [GStreamer 샘플 수명](https://ttolsun.github.io/libcamera-sdd/gstreamer-memory-lifetime-developers.html)
 
 [Android 요청과 결과](https://ttolsun.github.io/libcamera-sdd/android-hal-request-lifetime-developers.html)
+
+[설정과 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html)

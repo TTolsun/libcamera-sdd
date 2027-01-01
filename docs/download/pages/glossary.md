@@ -93,6 +93,7 @@
 - <a id="d1-term-devicematch"></a>**DeviceMatch**: Driver 이름과 entity 조건으로 원하는 Media Device를 설명하는 검색 조건입니다.
 - <a id="d1-term-dewarper"></a>**Dewarper**: 렌즈 Distortion Correction 등을 위해 ISP 출력 뒤에서 영상을 다시 처리하는 장치입니다.
 - <a id="d1-term-digital-crop"></a>**Digital Crop**: 영상 데이터에서 필요한 일부 영역을 잘라 내는 것입니다.
+- <a id="d1-term-dma"></a>**DMA**: 직접 Memory 접근(Direct Memory Access). 장치가 CPU의 개입을 최소화하며 Memory의 데이터를 주고받는 방식입니다. 이 문서의 CPU Debayer 측정에는 DMA 동기화 구간이 포함됩니다.
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: 장치와 Process가 File Descriptor를 통해 같은 Memory를 공유할 수 있게 하는 Linux Buffer Object입니다. 장치가 만든 Buffer를 내보내는 경우와 이미 있는 DMA-BUF를 가져오는 경우를 구분해 확인하세요.  
   관련 용어 · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   코드 · `FrameBuffer::Plane`
@@ -107,6 +108,7 @@
 - <a id="d1-term-eagain"></a>**EAGAIN**: EAGAIN은 논블로킹으로 연 장치에서 DQBUF로 가져올 영상이 아직 없을 때 받을 수 있는 오류입니다.
 - <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY는 현재 상태에서 Request를 처리할 수 없을 때 전달되는 오류입니다. Android 카메라 열기 경로에서는 카메라가 Available 상태가 아니거나 PipelineHandler가 카메라 획득에 실패했을 때 아래 계층에서 전달됩니다. V4L2 호환 계층에서는 예를 들어 Buffer 제어 권한이 없는 파일이 QBUF를 호출하거나, 더 높은 우선순위의 파일이 있는 상태에서 S_FMT을 호출하거나, Mapping이나 실행 상태가 남은 채 count 0의 REQBUFS를 호출할 때 받을 수 있습니다.
 - <a id="d1-term-eexist"></a>**EEXIST**: 이미 존재하는 항목 때문에 작업을 거절할 때 쓰는 오류 코드입니다.
+- <a id="d1-term-egl"></a>**EGL**: 그래픽 처리와 디스플레이 환경을 연결하는 Interface입니다. 이 문서에서는 GPU를 이용하는 Debayer 처리 경로와 관련되며, EGL 지원이 있어도 실제 경로를 확인해야 합니다.
 - <a id="d1-term-einval"></a>**EINVAL**: Function에 전달한 값이나 요청 내용이 올바르지 않을 때 이를 알리는 오류 이름이며, 반환값에는 음수 부호를 붙여 나타내기도 합니다.
 - <a id="d1-term-elf"></a>**ELF**: Executable and Linkable Format의 줄임말로, Linux에서 실행 파일과 공유 Object에 쓰는 파일 형식입니다. libcamera는 IPA를 실행하기 전에 이 Format에서 ipaModuleInfo 심벌을 읽어 식별 정보를 확인합니다.
 - <a id="d1-term-encoded"></a>**ENCODED**: GstVideoFormat 값의 하나로, Pixel 배치를 직접 기술하지 않는 압축 영상 Format을 나타냅니다. 이 장에서는 Format이 ENCODED이면 Stride가 달라도 복사용 video pool을 만들지 않습니다.
@@ -187,18 +189,21 @@
 - <a id="d1-term-globalconfiguration"></a>**GlobalConfiguration**: libcamera의 전역 설정을 읽고 관리하는 구성 요소입니다. 사용자 위치부터 설정 파일을 찾으며, 처음 찾은 파일만 사용하고 다른 파일과 병합하지 않습니다. 해당 설정에 비어 있지 않은 Environment Variable이 지정되어 있으면 파일의 값을 덮어쓸 수 있습니다.  
   관련 용어 · [Environment Variable](#d1-term-환경-변수) · [Preferred Pipeline List](#d1-term-preferred-pipeline-list)  
   코드 · `GlobalConfiguration`
+- <a id="d1-term-gpu"></a>**GPU**: 그래픽 처리 장치(Graphics Processing Unit). 이미지처럼 많은 데이터를 병렬로 처리하는 장치입니다. 이 문서에서는 Debayer 처리에 사용될 수 있지만, gpu 설정만으로 실제 사용을 증명할 수는 없습니다.
 - <a id="d1-term-graph"></a>**Graph**: 요소와 그 사이의 연결 관계를 나타낸 구조입니다.
 - <a id="d1-term-hal"></a>**HAL**: Android Framework와 카메라 구현 사이를 잇는 Hardware 추상화 계층입니다.
 - <a id="d1-term-handler"></a>**Handler**: 특정 장치나 작업의 처리를 맡는 Object입니다. 예를 들어 Pipeline Handler는 카메라 장치별 동작을 처리합니다.
 - <a id="d1-term-hardware"></a>**Hardware**: 컴퓨터나 카메라를 이루는 물리적인 장치입니다.
 - <a id="d1-term-하드웨어-리비전"></a>**Hardware Revision**: Hardware의 버전을 나타내는 값입니다. Media Device에서 읽으며, 값의 형식은 Driver마다 다릅니다.
 - <a id="d1-term-hblank"></a>**HBLANK**: 한 줄에서 보이는 Pixel 뒤에 더해지는 수평 여백입니다.
+- <a id="d1-term-home"></a>**HOME**: 사용자의 홈 디렉터리 경로를 나타내는 Environment Variable입니다. 이 문서에서는 XDG_CONFIG_HOME이 정의되지 않았을 때 HOME/.config가 사용자 설정 탐색에 사용됩니다.
 - <a id="d1-term-hotplug"></a>**Hotplug**: 시스템이 동작하는 중에 장치를 연결하거나 분리하는 것입니다.
 - <a id="d1-term-id"></a>**ID**: 여러 대상 가운데 특정한 하나를 구별하기 위해 붙이는 이름이나 번호입니다.
 - <a id="d1-term-immutable-link"></a>**Immutable Link**: 사용자 공간에서 활성화 상태를 바꿀 수 없는 Media Link입니다.  
   관련 용어 · [MEDIA_LNK_FL_ENABLED](#d1-term-media_lnk_fl_enabled)
 - <a id="d1-term-import"></a>**Import**: 이미 있는 DMA-BUF를 장치가 받아 쓸 수 있도록 Buffer 관리를 준비하는 작업입니다.
 - <a id="d1-term-index"></a>**Index**: 여러 항목 가운데 특정 항목을 구별하기 위해 붙이는 번호입니다. Buffer Cache에서는 장치의 Buffer 번호를 Index로 사용해 연결된 DMA-BUF와 사용 여부를 관리합니다.
+- <a id="d1-term-info"></a>**INFO**: 일반적인 실행 정보를 나타내는 로그 수준입니다. 이 문서의 Benchmark:INFO는 Benchmark 범주에 INFO 수준을 지정하는 예이며, 디렉터리 경로를 나타내는 Environment Variable인 HOME과 다릅니다.
 - <a id="d1-term-상속"></a>**Inheritance**: 이미 있는 Class의 기능을 물려받아 새 Class를 만드는 C++의 방법입니다.
 - <a id="d1-term-inode"></a>**inode**: 파일 Object를 식별하는 번호이며, 서로 다른 fd가 같은 Object를 가리키는지 비교할 때 사용합니다.
 - <a id="d1-term-instance"></a>**Instance**: 어떤 프로그램이나 Object가 실제로 만들어져 동작하는 개별 단위입니다. 여러 libcamera Instance가 같은 장치에 접근하려 할 수 있어 장치 사용권을 확인합니다.

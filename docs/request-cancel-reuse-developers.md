@@ -116,3 +116,5 @@ UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 �
 [GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md)
 
 [Android 요청과 결과](android-hal-request-lifetime-developers.md)
+
+[설정과 지연 측정](runtime-diagnostics-developers.md)
