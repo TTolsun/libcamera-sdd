@@ -23,6 +23,7 @@
 - [Handler 선택과 장치 점유](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-developers.html)
 - [연결 알림과 카메라 사용권](https://ttolsun.github.io/libcamera-sdd/hotplug-exclusive-access-developers.html)
 - [설정 우선순위와 재현 가능한 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html)
+- [빌드 선택과 변경 책임의 코드 색인](https://ttolsun.github.io/libcamera-sdd/build-contribution-code-index-developers.html)
 - [Stream 후보와 경로 배정](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-developers.html)
 - [Sensor Mode의 선택과 적용](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html)
 - [Media Link와 Format 전파](https://ttolsun.github.io/libcamera-sdd/media-links-format-negotiation-developers.html)

@@ -466,3 +466,5 @@ Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)
 
 [설정과 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html)
+
+[빌드와 기여·코드 색인](https://ttolsun.github.io/libcamera-sdd/build-contribution-code-index-developers.html)

@@ -131,3 +131,5 @@ flowchart TB
 ~~~
 
 [설정 고정과 지연 수용 시험](first-camera-check-vendors.md#vendor-latency-test) · [카메라 발견](first-camera-check-developers.md) · [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [IPA 선택과 격리](ipa-loading-isolation-developers.md) · [새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md)
+
+[빌드와 기여·코드 색인](build-contribution-code-index-developers.md)

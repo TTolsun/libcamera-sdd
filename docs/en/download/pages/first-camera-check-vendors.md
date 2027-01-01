@@ -296,3 +296,17 @@ Verify the target product's configuration and actual processing path, then repea
 | Repetition and assessment | Measure the predetermined number of times, retain individual and summary values, and compare them with the product acceptance criteria set by the customer. |
 
 [Settings and latency measurement](https://ttolsun.github.io/libcamera-sdd/en/runtime-diagnostics-developers.html)
+
+## Product Version and Build Choices and Change Impact
+
+First, pin the libcamera version, full commit, product patches, and Meson options for the product whose first frame you will check. Record the handlers and IPAs actually included according to the configuration summary and compare them with the contents of the product image. The customer should define product-specific acceptance criteria in advance and compare actual test results against them. If a required check fails or remains unverified, hold adoption, resolve the cause, and retest. This is the customer's product adoption decision, not libcamera policy.
+
+To check whether a product change is reflected in the public project, check commit ancestry on the target public branch and compare patch equivalence when commits differ, as with cherry-picks. To check whether a public change is applied to the product, separately examine the product baseline commit's ancestry and product patches. In both directions, inspect later changes and reverts, and record the result as unverified if the evidence is inconclusive.
+
+| Change | Product action |
+| --- | --- |
+| API change | Modify and rebuild affected application source, then run tests for the first frame and changed behavior. |
+| ABI change | Rebuild affected binaries against the new library, then test linking and execution. |
+| Behavior change with API and ABI preserved | Determine whether rebuilding is necessary for the product configuration, then run tests for the first frame and changed behavior. |
+
+[Build, contribution, and code index](https://ttolsun.github.io/libcamera-sdd/en/build-contribution-code-index-developers.html)
