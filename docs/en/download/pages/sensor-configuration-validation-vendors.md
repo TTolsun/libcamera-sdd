@@ -18,7 +18,7 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in `CameraSensorRaw` does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report both the default and current crop rectangles and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate and orientation. Also confirm that exposure is expressed in image lines.
+For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area), and CROP (current area), and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate, and orientation. Also confirm that exposure is expressed in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 
@@ -47,16 +47,16 @@ RAW is Sensor data before it passes through an image processing unit. The implem
 | `V4L2_CID_PIXEL_RATE` | Pixel rate |
 | `V4L2_CID_CAMERA_ORIENTATION` | Camera placement information |
 
-If everything is normal, `CameraSensorRaw` reads the default crop area and the current crop area. Then, after checking all six controls, it proceeds with the next initialization.
+If everything is normal, `CameraSensorRaw` reads the pixel array crop bounds, default area, and current area. Then, after checking all six controls, it proceeds with the next initialization.
 
-If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also fails if either of the two crop regions cannot be read.
+If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also stops if any of the three area queries fails.
 
 ### RAW sensor crop query and control checks
 
 If the area query or mandatory control check fails, sensor initialization does not proceed.
 
 > RAW sensor crop query and control checks  
-> `CameraSensorRaw` · Query crop areas  
+> `CameraSensorRaw` · Query crop bounds, default, and current  
 > Initializing  
 > Query OK  
 > Query failed  
@@ -73,7 +73,7 @@ If the area query or mandatory control check fails, sensor initialization does n
 > `CameraSensorRaw` · Return  
 > error  
 > Control missing  
-> v1 · `CameraSensorRaw` · Query crop areas  
+> v1 · `CameraSensorRaw` · Query crop bounds, default, and current  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
 > v2 · `CameraSensorRaw` · Check mandatory controls  
@@ -97,7 +97,7 @@ The arrangement of color pixels on a RAW Sensor is called the Bayer pattern. If 
 
 There is a difference between the documentation and the implementation. The driver requirements document classifies `V4L2_CID_CAMERA_ORIENTATION` and the Selection API as optional requirements. The Selection API is an interface for querying or setting rectangular areas such as the crop. However, `CameraSensorRaw` checks more strictly than the document, as described above.
 
-There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no placement information, this implementation logs a warning and sets an error value. If it cannot read the areas, it substitutes default values.
+There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no orientation control, this implementation logs a warning and records an error in an internal variable, but does not return failure for that reason alone and does not set the Location property. If it cannot read the areas, it substitutes default values.
 
 ## Sensor-specific gain conversion and platform-specific tuning
 

@@ -174,7 +174,7 @@ To confirm whether a device is supported, you need to check the following condit
 3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
 4. Check that the account running the program can access the device.
 
-Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
+Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product.
 
 ## Empty list versus unsupported device
 

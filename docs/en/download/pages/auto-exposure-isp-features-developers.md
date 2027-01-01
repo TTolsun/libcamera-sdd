@@ -117,26 +117,26 @@ The case where a non-RAW session that was capturing in manual specifies Auto.
 ### State Dependency on Return to Auto
 
 > State Dependency on Return to Auto  
-> Statistics processing  
-> The manual limits are reflected in the auto state only  
-> if statistics have been processed.  
+> Check statistics  
+> `Valid` statistics processed under manual limits update  
+> auto values; otherwise, previous values remain.  
 > 1  
 > Manual  
-> Auto mode recording  
-> `queueRequest` does not move the manual values into the  
-> auto state.  
+> Record auto mode  
+> `queueRequest` does not move manual values into the auto  
+> state.  
 > 2  
 > Intake  
-> Stored value use  
+> Use stored values  
 > prepare uses the auto values as updated up to that  
 > point.  
 > 3  
 > Prepare  
 > The case where a non-RAW session that was capturing in manual specifies  
 > Auto.  
-> v1 · Manual · Statistics processing · The manual limits are reflected in the auto state only if statistics have been processed.  
-> v2 v1 → v2 · Intake · Auto mode recording · `queueRequest` does not move the manual values into the auto state. · v1\>v2  
-> v3 v2 → v3 · Prepare · Stored value use · prepare uses the auto values as updated up to that point. · v2\>v3
+> v1 · Manual · Check statistics · `Valid` statistics processed under manual limits update auto values; otherwise, previous values remain.  
+> v2 v1 → v2 · Intake · Record auto mode · `queueRequest` does not move manual values into the auto state. · v1\>v2  
+> v3 v2 → v3 · Prepare · Use stored values · prepare uses the auto values as updated up to that point. · v2\>v3
 
 ## Gaps between Control Contract and Implementation
 

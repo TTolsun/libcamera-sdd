@@ -49,7 +49,7 @@ SensorConfiguration이 있으면: Sensor Object의 applyConfiguration 호출
 
 센서 모드를 정하는 주체는 상황에 따라 다릅니다.
 
-- 앱이 `SensorConfiguration`을 채우면 비트 깊이와 출력 크기를 직접 지정합니다. 플랫폼 코드는 맞는 모드가 있는지 확인합니다.
+- 앱이 `SensorConfiguration`을 채우면 비트 깊이와 출력 크기를 직접 지정합니다. 앱이 SensorConfiguration을 채운 경우, 이를 처리하는 핸들러는 일치하는 모드가 있는지 확인합니다. imx8-isi는 이 필드를 읽지 않고 스트림을 기준으로 결정합니다.
 - 이 묶음을 채우지 않으면 파이프라인 핸들러가 요청한 스트림을 보고 센서 포맷을 고릅니다.
 - 어느 경우든 실제 포맷은 마지막에 커널 드라이버가 받아서 정합니다. 커널 드라이버는 운영체제의 중심 부분에서 하드웨어를 움직이는 프로그램입니다.
 
@@ -411,7 +411,7 @@ RkISP1은 센서 반환값이 음수일 때 중단하고, Raspberry Pi는 0이 �
 구현의 조건은 더 엄격할 수 있습니다.
 
 - `CameraSensorRaw`는 `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, `VBLANK` 제어 중 하나라도 없으면 `-EINVAL`로 실패합니다. 픽셀 배열의 크롭 정보를 읽지 못해도 실패합니다.
-- `CameraSensorLegacy`는 rotation 제어가 없으면 DEBUG 로그를 남깁니다. orientation 제어가 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
+- `CameraSensorLegacy`는 rotation 제어가 없으면 DEBUG 로그를 남깁니다. Bayer 센서에서 ANALOGUE_GAIN, EXPOSURE, HBLANK, PIXEL_RATE, VBLANK 중 하나라도 없으면 -EINVAL로 실패하지만, orientation 누락만으로 실패한다고 단정할 수는 없습니다. orientation 제어가 없으면 경고를 남기고 오류 값을 `-EINVAL`로 둡니다.
 
 ### 드라이버·속성·튜닝 파일·영상 조건 점검
 

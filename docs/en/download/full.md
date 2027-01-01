@@ -343,7 +343,7 @@ The caller owns the Request returned by `Camera::createRequest`. `Request::addBu
 
 `FrameBufferAllocator` is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed.
 
-A Camera's supported Controls and Properties remain constant for its lifetime. A request's Controls and Metadata contain values specific to that request. A `FrameBuffer`'s `FrameMetadata` is valid from buffer completion until the buffer is reused or deleted.
+A Camera's Controls and Properties describe what the camera supports, while a Request's Controls and metadata contain values specific to that request. ScalerCropMaximum is valid only after a successful configuration and may change when the configuration changes, so it must be checked again. A `FrameBuffer`'s `FrameMetadata` is valid from buffer completion until the buffer is reused or deleted.
 
 Return cameras before stopping `CameraManager`. After it stops, do not assume its resources remain valid.
 
@@ -1281,7 +1281,7 @@ To confirm whether a device is supported, you need to check the following condit
 3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
 4. Check that the account running the program can access the device.
 
-Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported.
+Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product.
 
 ## Empty list versus unsupported device
 
@@ -1720,7 +1720,7 @@ The left column of the table is the command to run, and the right column is the 
 
 For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
 
-If the `matched` log never appears, interpret this as meaning that no `match()` succeeded. In this case, do not judge it as a pass even if the Exit code is 0.
+In a test expected to succeed, if the `matched` log never appears, interpret this as meaning that no `match()` succeeded, and do not judge it as a pass even if the exit code is 0. In a negative control using only invalid, no attempt is expected. Defer the verdict if log collection and filters cannot be verified.
 
 ### Configuration file state in test records
 
@@ -1922,7 +1922,7 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in `CameraSensorRaw` does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report both the default and current crop rectangles and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate and orientation. Also confirm that exposure is expressed in image lines.
+For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area), and CROP (current area), and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate, and orientation. Also confirm that exposure is expressed in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [From request records to frame interval measurement](#d5-fig-vendor-device-comparison)
 
@@ -1951,16 +1951,16 @@ RAW is Sensor data before it passes through an image processing unit. The implem
 | `V4L2_CID_PIXEL_RATE` | Pixel rate |
 | `V4L2_CID_CAMERA_ORIENTATION` | Camera placement information |
 
-If everything is normal, `CameraSensorRaw` reads the default crop area and the current crop area. Then, after checking all six controls, it proceeds with the next initialization.
+If everything is normal, `CameraSensorRaw` reads the pixel array crop bounds, default area, and current area. Then, after checking all six controls, it proceeds with the next initialization.
 
-If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also fails if either of the two crop regions cannot be read.
+If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also stops if any of the three area queries fails.
 
 ### RAW sensor crop query and control checks
 
 If the area query or mandatory control check fails, sensor initialization does not proceed.
 
 > RAW sensor crop query and control checks  
-> `CameraSensorRaw` · Query crop areas  
+> `CameraSensorRaw` · Query crop bounds, default, and current  
 > Initializing  
 > Query OK  
 > Query failed  
@@ -1977,7 +1977,7 @@ If the area query or mandatory control check fails, sensor initialization does n
 > `CameraSensorRaw` · Return  
 > error  
 > Control missing  
-> v1 · `CameraSensorRaw` · Query crop areas  
+> v1 · `CameraSensorRaw` · Query crop bounds, default, and current  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
 > v2 · `CameraSensorRaw` · Check mandatory controls  
@@ -2001,7 +2001,7 @@ The arrangement of color pixels on a RAW Sensor is called the Bayer pattern. If 
 
 There is a difference between the documentation and the implementation. The driver requirements document classifies `V4L2_CID_CAMERA_ORIENTATION` and the Selection API as optional requirements. The Selection API is an interface for querying or setting rectangular areas such as the crop. However, `CameraSensorRaw` checks more strictly than the document, as described above.
 
-There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no placement information, this implementation logs a warning and sets an error value. If it cannot read the areas, it substitutes default values.
+There is also another kind of Sensor implementation, called `CameraSensorLegacy`. If the driver has no orientation control, this implementation logs a warning and records an error in an internal variable, but does not return failure for that reason alone and does not set the Location property. If it cannot read the areas, it substitutes default values.
 
 ## <a id="d5-vendor-helper-tuning"></a>Sensor-specific gain conversion and platform-specific tuning
 
@@ -2413,7 +2413,7 @@ On the board, first test the role combination. Run the direct-addition test only
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If the role combination request returns `nullptr`, check the candidate for each role.
 
-The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request.
+The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request. Even when the candidate for the two roles meets the requirements, check the return value of `configure()` and both outputs. Run a separate direct addition test with an independent configuration after safely stopping and reclaiming resources.
 
 Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
@@ -2437,7 +2437,7 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > Go to B  
 > `nullptr`  
 > Go to C  
-> B / Validate combined candidate and compare with request  
+> B / Check candidate, meet original, then configure()  
 > Candidate received  
 > After comparison recorded  
 > C / Add directly only if both single-role candidates exist  
@@ -2457,7 +2457,7 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
 > v1 → v3 · `nullptr`  
-> v2 · Tester · Validate combined candidate and compare with request  
+> v2 · Tester · Check candidate, meet original, then configure()  
 > v2 → v3 · After comparison recorded  
 > v3 · Tester · Add directly only if both single-role candidates exist  
 > v3 → v4 · Each of the two orders  
@@ -2811,7 +2811,7 @@ If you request 3 from RkISP1, configuration validation does not accept this as v
 
 ### UVC requested count and driver allocation
 
-The UVC path uses the `bufferCount` of the stream configuration as it is. The results of requesting buffer slots from the device are as follows.
+In the UVC path, stream configuration validation resets `bufferCount` to 4. Stream start and frame buffer export use the validated and applied stream configuration value. This value must be distinguished from the number of buffers actually allocated by the driver. The results of requesting buffer slots from the device are as follows.
 
 - If the driver allocates fewer than requested, it fails with `-ENOMEM` (an error meaning that buffers or memory could not be allocated).
 - It passes if the driver allocates more than requested.
@@ -3009,10 +3009,10 @@ The caller cannot obtain that fence again.
 
 ### Fence fate by result and passing form
 
-Who is responsible for the fence depends on the return value and on how the fence was passed.
+This diagram shows an example of passing a valid fence. Responsibility for the fence depends on the return value and on how the fence was passed. Even if `Request::addBuffer()` returns 0, ownership of the fence is not transferred to the buffer if the fence is null or invalid.
 
 > Fence fate by result and passing form  
-> Application · Request fence registration  
+> Application · Request valid Fence registration  
 > Buffer and fence ready  
 > Registration succeeds  
 > Fails, held by name  
@@ -3030,7 +3030,7 @@ Who is responsible for the fence depends on the return value and on how the fenc
 > closed  
 > Negative return,  
 > temporary fence  
-> v1 · Application · Request fence registration  
+> v1 · Application · Request valid Fence registration  
 > v1 → v2 · Registration succeeds  
 > v1 → v3 · Fails, held by name  
 > v1 → v4 · Fails, passed as temporary  
@@ -3386,33 +3386,31 @@ Record the notification count per Request and the Fence retrieval result per buf
 
 > Differences in reclaim results for three requests  
 > Different waiting locations  
-> A and B are in the device, and C is waiting for its  
-> fence.  
+> Unfinished UVC requests A and B are in the device; C  
+> waits for an unsignalled fence.  
 > 1  
 > Pre-stop  
 > Cancellation reclaim of A and B  
-> Buffers in the device are processed as cancelled, and  
-> notifications for both requests are delivered.  
+> When UVC stop succeeds, device buffers A and B are  
+> cancelled and both requests are notified.  
 > 2  
 > Dev stop  
 > Cancellation reclaim of C  
-> C, never queued to the device, also gets a  
-> cancellation notification, but the fence on its buffer  
-> remains.  
+> C, never queued to the device, is also notified of  
+> cancellation, but its buffer fence remains.  
 > 3  
 > Cleanup  
-> Separate check of notification and fence  
-> After confirming the three notifications and  
-> reclaiming the fence of C, also confirm that earlier  
-> use of the buffer has ended before reusing it.  
+> Separate notification and fence checks  
+> Confirm all three notifications, reclaim C's fence,  
+> and confirm earlier buffer use has ended before reuse.  
 > 4  
 > Verdict  
 > Assumes that the UVC device stop succeeds, A and B have not finished  
 > before stop, and the fence of C has not been signalled.  
-> v1 · Pre-stop · Different waiting locations · A and B are in the device, and C is waiting for its fence.  
-> v2 v1 → v2 · Dev stop · Cancellation reclaim of A and B · Buffers in the device are processed as cancelled, and notifications for both requests are delivered. · v1\>v2  
-> v3 v2 → v3 · Cleanup · Cancellation reclaim of C · C, never queued to the device, also gets a cancellation notification, but the fence on its buffer remains. · v2\>v3  
-> v4 v3 → v4 · Verdict · Separate check of notification and fence · After confirming the three notifications and reclaiming the fence of C, also confirm that earlier use of the buffer has ended before reusing it. · v3\>v4
+> v1 · Pre-stop · Different waiting locations · Unfinished UVC requests A and B are in the device; C waits for an unsignalled fence.  
+> v2 v1 → v2 · Dev stop · Cancellation reclaim of A and B · When UVC stop succeeds, device buffers A and B are cancelled and both requests are notified. · v1\>v2  
+> v3 v2 → v3 · Cleanup · Cancellation reclaim of C · C, never queued to the device, is also notified of cancellation, but its buffer fence remains. · v2\>v3  
+> v4 v3 → v4 · Verdict · Separate notification and fence checks · Confirm all three notifications, reclaim C's fence, and confirm earlier buffer use has ended before reuse. · v3\>v4
 
 ## <a id="d8-repeat-verdict"></a>Repeated restart mixed with late follow-up work
 
@@ -3525,8 +3523,8 @@ Also check a device apply failure during the first configuration and a reconfigu
 > 1  
 > Prepare  
 > Normal A capture  
-> Record the Request completion and video format of A  
-> as baseline values.  
+> Record A's Request completion and video format as  
+> baseline values.  
 > 2  
 > Baseline  
 > Induced B switch failure  
@@ -3534,25 +3532,31 @@ Also check a device apply failure during the first configuration and a reconfigu
 > the return value.  
 > 3  
 > Failure  
-> New configuration apply  
-> Prepare new objects only when `configure()` returns 0,  
-> and submit the new Request after `start()` returns 0.  
+> Apply new configuration  
+> Prepare new objects only when `configure()` returns 0;  
+> submit the new Request after `start()` returns 0.  
 > 4  
 > Recovery  
-> New capture verdict  
-> Compare the completion status of the new Request and  
-> the video size and format.  
+> Verify · New capture verdict  
+> If `configure()` and `start()`  
+> succeed, compare the new  
+> Request completion status and  
+> video size and format.  
+> Verify · Stop on failure  
+> If `configure()` or `start()`  
+> fails, stop submission and  
+> capture.  
 > 5  
-> Verify  
 > Applies only to revalidation rejection and device apply failure on a  
 > Camera that remains connected. Assumes an approved test environment  
 > capable of injecting device failures, with no submission of old objects  
 > to a real device.  
 > v1 · Prepare · Stop condition setup · Define device protection conditions and record items before starting the test.  
-> v2 v1 → v2 · Baseline · Normal A capture · Record the Request completion and video format of A as baseline values. · v1\>v2  
+> v2 v1 → v2 · Baseline · Normal A capture · Record A's Request completion and video format as baseline values. · v1\>v2  
 > v3 v2 → v3 · Failure · Induced B switch failure · Stop A, apply one selected failure point, and check the return value. · v2\>v3  
-> v4 v3 → v4 · Recovery · New configuration apply · Prepare new objects only when `configure()` returns 0, and submit the new Request after `start()` returns 0. · v3\>v4  
-> v5 v4 → v5 · Verify · New capture verdict · Compare the completion status of the new Request and the video size and format. · v4\>v5
+> v4 v3 → v4 · Recovery · Apply new configuration · Prepare new objects only when `configure()` returns 0; submit the new Request after `start()` returns 0. · v3\>v4  
+> v5 v4 → v5 · Verify · New capture verdict · If `configure()` and `start()` succeed, compare the new Request completion status and video size and format. · v4\>v5  
+> v6 v4 → v6 · Verify · Stop on failure · If `configure()` or `start()` fails, stop submission and capture. · v4\>v6
 
 ## <a id="d8-vendor-android-results"></a>Acceptance tests for required Android outputs and JPEG error results
 
@@ -3593,7 +3597,7 @@ If an external camera's `PRESENT` notification is missing, check the HAL initial
 
 Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.
 
-**A camera is new if registration has never succeeded.** This includes a camera reconnected after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`. Either setting makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. An internal camera cannot be registered without the required location setting.
+A camera is new if registration has never succeeded, including when it reconnects after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`, which makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. Registration of an internal camera requires a valid configuration file and a camera entry. A Front or Back Location property is used when present; if the Location property is absent, facing is required in the configuration. If the Rotation property is absent, rotation is required in the camera entry.
 
 **A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`.
 
@@ -3607,7 +3611,7 @@ If opening fails, record the error code and define retry and user guidance in yo
 
 ## Notification and opening structure for external cameras
 
-The product must define whether it supports external cameras and the scope of concurrent use. Hotplug means connecting or disconnecting a device while the product is running. If the requirements document says only 'hotplug support', you must also define which behavior counts as a pass.
+The product must define whether it supports external cameras and the permitted concurrent use of the same or different cameras in the same or separate processes. Judge each combination by the open result, actual frames, whether existing capture continues, and the result of retrying after release. Hotplug means connecting or disconnecting a device while the product is running. If the requirements specify only hotplug support, define which behavior counts as a pass.
 
 ### Callback relationship between adapter and framework
 
@@ -3737,7 +3741,7 @@ If any one of these conditions is not met after the notification is received, th
 
 If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
 
-An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent.
+The diagram applies only if the external camera remains registered until `setCallbacks`. An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  
@@ -5488,9 +5492,9 @@ The facing and orientation are determined by the following conditions. Here, ori
 | --- | --- |
 | `Location` is Front or Back | The property takes precedence. If it differs from the configuration, only a warning is logged. |
 | `Location` is External | The facing in the configuration is used; if there is none, it is `EXTERNAL`. |
-| No `Location` | The configured value is used. |
+| No `Location` | If a configuration entry exists, facing is required; if it is missing, -EINVAL is returned. If the entry itself is absent, initialize uses the external default internally, but an entry is required to register an internal camera. |
 | `Rotation` present | Uses `(360 - 값) % 360`. |
-| No `Rotation` | The configured value is used; 0 if there is no configuration. |
+| No `Rotation` | If a configuration entry exists, rotation is required; if unspecified, -EINVAL is returned. Only when the entry itself is absent is 0 used. |
 
 The reason for subtracting the `Rotation` value from 360 is that the reference for the rotation direction differs. The libcamera property is counterclockwise, and the value that Android requires is clockwise.
 
@@ -5695,10 +5699,10 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > Delete without notification  
 > ID below 1000  
 > Callback exists  
-> NOT_PRESENT, then delete  
+> External NOT_PRESENT then delete  
 > External, callbacks set  
 > No callback  
-> Null dereference  
+> External null deref  
 > External, no callbacks  
 > v1 · CameraHalManager · Search list  
 > v1 → v2 · Not registered  
@@ -5706,9 +5710,9 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > v1 → v3 · Internal  
 > v3 · CameraHalManager · Delete without notification  
 > v1 → v4 · Callback exists  
-> v4 · CameraHalManager · NOT_PRESENT, then delete  
+> v4 · CameraHalManager · External NOT_PRESENT then delete  
 > v1 → v5 · No callback  
-> v5 · CameraHalManager · Null dereference
+> v5 · CameraHalManager · External null deref
 
 The exceptions and cautions are as follows.
 
@@ -5938,8 +5942,9 @@ The completion event and the app observation time are different points.
 > 1  
 > Submit  
 > request_device_queue  
-> This point is immediately before device queue  
-> processing.  
+> This point is before the cancellation check. An  
+> already cancelled request completes without a device  
+> queue call.  
 > 2  
 > Device  
 > request_complete  
@@ -5957,14 +5962,14 @@ The completion event and the app observation time are different points.
 > Reuse  
 > The completion event and the app observation time are different points.  
 > v1 · Submit · request_queue · A readiness wait may begin.  
-> v2 v1 → v2 · Device · request_device_queue · This point is immediately before device queue processing. · v1\>v2  
+> v2 v1 → v2 · Device · request_device_queue · This point is before the cancellation check. An already cancelled request completes without a device queue call. · v1\>v2  
 > v3 v2 → v3 · Complete · request_complete · Recorded after the request status changes. · v2\>v3  
 > v4 v3 → v4 · Notify · `requestCompleted` emission · The app may be notified after waiting for submission order. · v3\>v4  
 > v5 v4 → v5 · Reuse · request_reuse · The request can be reset and submitted again. · v4\>v5
 
 ## Before-and-after comparison with identical input
 
-For example, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and compare runs after changing only software_isp.threads from 2 to 4. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
+For example, use DebayerCpu for both runs: set version: 1 at the YAML top level and, under its sibling configuration, nest mode: cpu and either threads: 2 or threads: 4 under software_isp. Remove interference from LIBCAMERA_SOFTISP_MODE, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and change only threads between runs. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
 
 First check the GlobalConfiguration selection result and the values Benchmark will read, then verify the actual SoftwareIsp processing path and repeatedly compare aggregates collected without failures from the same interval. Use separate instrumentation if individual frame comparisons are needed. A gpu setting is not evidence of actual GPU use. The SoftwareIsp implementation selects the CPU if it cannot find a display in a build with EGL support, and builds without EGL support also use the CPU path. If logs alone do not establish the path, observe the relevant object creation point.
 
@@ -6049,7 +6054,7 @@ For a configuration change, the application obtains a configuration with `Camera
 
 The handler implementation applies the validated configuration to the device and associates a Stream with each configuration. First distinguish whether to change the application's acceptance decision, a common check, or a specific handler's application of the configuration. If adding an API that borrows a single-owner object for an extended period, document in detail in the API how long the owner guarantees validity and how the borrower may use it.
 
-Continue examining each behavior in Discovery, Registration, Access Rights, and Initial Checks; Factory and Handler Selection and Lifetime; Image Path; Frame Lifetime; Recovery; Compatibility Layer; Algorithms; GStreamer; and Configuration Priority, Tracing, and Latency Comparison.
+Continue examining each behavior in Discovery, Registration, Access Rights, and Initial Checks; Factory and Handler Selection and Lifetime; Image Path; Frame Lifetime; Recovery; Compatibility Layer; Algorithms; GStreamer; and Configuration Priority, Tracing, and Latency Comparison. For a compatibility application's device open issue, start with V4L2CompatManager::openat; for a frame processing issue, start with CameraStream::process. For delayed RkISP1 request completion, examine PipelineHandlerRkISP1::tryCompleteRequest; for a GStreamer format negotiation failure, examine gst_libcamera_src_negotiate.
 
 This example assumes the application has acquired the camera and is preparing a configuration.
 
@@ -6495,7 +6500,7 @@ A media bus code represents the data Format exchanged between the Sensor and har
 
 | Item | First entry is Raw (`validateRaw`) | First entry is processed video (`validateYuv`) |
 | --- | --- | --- |
-| First entry check | `Adjusted` to a supported Raw format; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
+| First entry check | `Adjusted` to a supported Raw format only when changed; no format adjustment if unchanged; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
 | Format of other entries | All take the first entry's Raw format | Raw and unsupported formats become `YUYV`; supported processed formats are kept |
 | Size | The first entry's size is fitted to the limit, then all are set to the same size | Each entry is fitted to the limit separately |
 
@@ -6505,7 +6510,7 @@ If any value changes, the result is `Adjusted`. Streams are associated in entry 
 
 If there are two or more entries, the upper limit of the input width becomes 2048. The size limit applies to width and height separately. So if you request a large size, only the width may be reduced while the height stays the same. You therefore need to check the aspect ratio as well.
 
-The sensor size is chosen within the code that matches the format of the first entry. The first size encountered in the list that is at least the width and height of the largest request and within the width limit is selected.
+After validation, imx8-isi compares the entry sizes and selects one `maxSize`; it does not combine the maximum width and height from different entries. When aspect ratios differ, it compares area, then width if the areas are equal. The sensor size is chosen within the code matching the first entry's format. The first size in the list that is at least the selected size in both width and height and within the width limit is chosen.
 
 ### Format adjustment and sensor size checks by first entry
 
@@ -6878,7 +6883,7 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 > Test app · Request a two-role candidate  
 > Request Viewfinder and Raw on an acquired camera  
 > on the target board  
-> \[When a candidate is returned\]  
+> \[With or without a candidate\]  
 > Test app · Record the candidate  
 > Presence, entry count, formats and sizes  
 > \[After recording the candidate\]  
@@ -6894,7 +6899,7 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 > Check for a return of 0 and compare applied values  
 > with the request  
 > v1 · Test app · Request a two-role candidate  
-> v1 → v2 · When a candidate is returned  
+> v1 → v2 · With or without a candidate  
 > v2 · Test app · Record the candidate  
 > v2 → v3 · After recording the candidate  
 > v3 · Test app · Build the same combination directly  
@@ -6978,7 +6983,7 @@ The stream size is the size of the final image that the application wants to rec
 
 Who decides the sensor mode depends on the situation.
 
-- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
+- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. When the application populates SensorConfiguration, handlers that process it check whether a matching mode exists. imx8-isi does not read this field and instead decides based on the streams.
 - If this group is not filled in, the pipeline handler looks at the requested streams and chooses the sensor format.
 - In either case, the Kernel driver finally receives and determines the actual format. A Kernel driver is a program in the core part of the operating system that operates the hardware.
 
@@ -7427,7 +7432,7 @@ The official documentation describes driver requirements with the aim of providi
 The conditions in the implementation can be stricter.
 
 - `CameraSensorRaw` fails with `-EINVAL` if any one of the `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, and `VBLANK` controls is missing. It also fails if it cannot read the crop information of the pixel array.
-- `CameraSensorLegacy` logs a Debug message if there is no rotation control. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
+- `CameraSensorLegacy` logs a Debug message if there is no rotation control. For a Bayer sensor, it fails with -EINVAL if any of ANALOGUE_GAIN, EXPOSURE, HBLANK, PIXEL_RATE, or VBLANK is missing; a missing orientation alone does not necessarily cause failure. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
 
 ### Driver, properties, tuning file, and video condition checks
 
@@ -9788,7 +9793,7 @@ When processCaptureRequest receives an Android request, it creates a descriptor.
 
 The descriptor does not own all the memory it points to. It points to the Android buffer handles it was given, and it borrows internal buffers from the CameraStream pool.
 
-In the normal flow, the descriptor is placed in the descriptors\_ queue. sendCaptureResults takes it out of the queue, calls process_capture_result and only then releases it. The stop function, described later, is a separate path that empties the queue without result callbacks.
+In the normal flow, processCaptureRequest places the descriptor in the `descriptors_` queue and returns 0 without checking the return value of `Camera::queueRequest`. If the request is rejected immediately, that descriptor may remain waiting for completion, along with subsequent results that must be sent in order. sendCaptureResults takes a completed descriptor out of the queue, calls `process_capture_result`, and then releases it. The stop function, described later, is a separate path that empties the queue without result callbacks.
 
 The case where a request is accepted normally and needs post-processing.
 
@@ -9986,7 +9991,7 @@ Module discovery checks the ELF format, bit width, byte order, `ipaModuleInfo` a
 
 Module discovery runs when IPAManager is constructed. The list is built in this order: the order written in `ipa.module_paths`, the build path for an uninstalled run, then IPA_MODULE_DIR. The paths found by each search call are sorted.
 
-RkISP1 looks up the module with the proxy's `T::name()` and the version range 1 to 1. The manager picks the first module that meets the conditions. It does not compare versions with later candidates, and it does not try the next candidate if the proxy for the picked module fails.
+RkISP1 looks up the module with the proxy's `T::name()` and the version range 1 to 1. The manager picks the first module that meets the conditions. It does not compare versions with later candidates, and it does not try the next candidate if the proxy for the picked module fails. RkISP1CameraData owns the proxy through a unique_ptr. When an isolated proxy is destroyed, it requests Exit asynchronously if IPC exists. The proxy owns the IPC pipe, and the pipe owns the Process. The Exit request does not confirm process termination.
 
 ## <a id="d27-proxy-decision"></a>Threaded or isolated proxy decision from signature verification
 
@@ -10019,7 +10024,7 @@ Applies when a module with a matching name and version has been found.
 
 ## Return paths for a missing module and failed proxy creation
 
-For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. With no cameras registered, `match` returns `false`.
+For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. RkISP1 returns `false` from `match` if no createCamera() call returns 0. A call can return 0 even if registration is rejected for a duplicate ID after registerCamera is called, so this result may differ from the actual camera list.
 
 After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`. `loadIPA()` propagates that error and registration for the sensor stops before the camera is added. Even after the initialization check, loading the tuning file can fail. Confirm that `loadIPA()` returns zero, then check actual camera registration.
 
@@ -10519,26 +10524,26 @@ The case where a non-RAW session that was capturing in manual specifies Auto.
 ### State Dependency on Return to Auto
 
 > State Dependency on Return to Auto  
-> Statistics processing  
-> The manual limits are reflected in the auto state only  
-> if statistics have been processed.  
+> Check statistics  
+> `Valid` statistics processed under manual limits update  
+> auto values; otherwise, previous values remain.  
 > 1  
 > Manual  
-> Auto mode recording  
-> `queueRequest` does not move the manual values into the  
-> auto state.  
+> Record auto mode  
+> `queueRequest` does not move manual values into the auto  
+> state.  
 > 2  
 > Intake  
-> Stored value use  
+> Use stored values  
 > prepare uses the auto values as updated up to that  
 > point.  
 > 3  
 > Prepare  
 > The case where a non-RAW session that was capturing in manual specifies  
 > Auto.  
-> v1 · Manual · Statistics processing · The manual limits are reflected in the auto state only if statistics have been processed.  
-> v2 v1 → v2 · Intake · Auto mode recording · `queueRequest` does not move the manual values into the auto state. · v1\>v2  
-> v3 v2 → v3 · Prepare · Stored value use · prepare uses the auto values as updated up to that point. · v2\>v3
+> v1 · Manual · Check statistics · `Valid` statistics processed under manual limits update auto values; otherwise, previous values remain.  
+> v2 v1 → v2 · Intake · Record auto mode · `queueRequest` does not move manual values into the auto state. · v1\>v2  
+> v3 v2 → v3 · Prepare · Use stored values · prepare uses the auto values as updated up to that point. · v2\>v3
 
 ## Gaps between Control Contract and Implementation
 
@@ -10598,7 +10603,7 @@ The center of negotiation is gst_libcamera_src_negotiate. For each pad, it build
 
 For size, it picks the value close to the default configuration, but a candidate with fixed width and height, if present, is used before range candidates. Closeness is calculated as the product of the width difference and the height difference, so the difference is 0 even when only one dimension matches. If the desired size is clear, it is better to specify both width and height in the downstream caps.
 
-Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. If the caps have no frame rate, 30fps is used, and with multiple pads the value of the last processed pad remains.
+Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. The frame rate is read from the first structure in each pad's caps; if the fraction field is absent, 30fps is used. With multiple pads, the value of the last processed pad remains. If FrameDurationLimits is unsupported, a warning is issued and that control setting is skipped; if supported, it is limited to the time range.
 
 | caps field | Mapped setting |
 | --- | --- |
@@ -10621,20 +10626,22 @@ The case where the validate result is `Adjusted`.
 
 > Negotiation order for an adjusted configuration  
 > Candidate adjustment  
-> validate changes some of the requested values.  
+> validate changes some requested values.  
 > 1  
 > Validate  
 > Camera configuration  
 > `Camera::configure` applies the adjusted configuration.  
 > 2  
 > Apply  
-> Downstream acceptance  
-> Each pad is asked whether it can accept the adjusted  
-> caps.  
+> Pad acceptance  
+> Query each pad for acceptance. A later pad may reject  
+> after an earlier pad has received the event.  
 > 3  
 > Query  
 > caps event delivery  
-> New caps are sent to the accepted pads.  
+> Immediately after acceptance, send new caps to that  
+> pad, then repeat the query and delivery for the next  
+> pad.  
 > 4  
 > Send  
 > Buffer and pool setup  
@@ -10642,10 +10649,10 @@ The case where the validate result is `Adjusted`.
 > 5  
 > Allocate  
 > The case where the validate result is `Adjusted`.  
-> v1 · Validate · Candidate adjustment · validate changes some of the requested values.  
+> v1 · Validate · Candidate adjustment · validate changes some requested values.  
 > v2 v1 → v2 · Apply · Camera configuration · `Camera::configure` applies the adjusted configuration. · v1\>v2  
-> v3 v2 → v3 · Query · Downstream acceptance · Each pad is asked whether it can accept the adjusted caps. · v2\>v3  
-> v4 v3 → v4 · Send · caps event delivery · New caps are sent to the accepted pads. · v3\>v4  
+> v3 v2 → v3 · Query · Pad acceptance · Query each pad for acceptance. A later pad may reject after an earlier pad has received the event. · v2\>v3  
+> v4 v3 → v4 · Send · caps event delivery · Immediately after acceptance, send new caps to that pad, then repeat the query and delivery for the next pad. · v3\>v4  
 > v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
 
 ## Runtime renegotiation and failure reporting

@@ -51,7 +51,7 @@ The stream size is the size of the final image that the application wants to rec
 
 Who decides the sensor mode depends on the situation.
 
-- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. The platform code checks whether a matching mode exists.
+- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. When the application populates SensorConfiguration, handlers that process it check whether a matching mode exists. imx8-isi does not read this field and instead decides based on the streams.
 - If this group is not filled in, the pipeline handler looks at the requested streams and chooses the sensor format.
 - In either case, the Kernel driver finally receives and determines the actual format. A Kernel driver is a program in the core part of the operating system that operates the hardware.
 
@@ -500,7 +500,7 @@ The official documentation describes driver requirements with the aim of providi
 The conditions in the implementation can be stricter.
 
 - `CameraSensorRaw` fails with `-EINVAL` if any one of the `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, and `VBLANK` controls is missing. It also fails if it cannot read the crop information of the pixel array.
-- `CameraSensorLegacy` logs a Debug message if there is no rotation control. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
+- `CameraSensorLegacy` logs a Debug message if there is no rotation control. For a Bayer sensor, it fails with -EINVAL if any of ANALOGUE_GAIN, EXPOSURE, HBLANK, PIXEL_RATE, or VBLANK is missing; a missing orientation alone does not necessarily cause failure. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
 
 ### Driver, properties, tuning file, and video condition checks
 

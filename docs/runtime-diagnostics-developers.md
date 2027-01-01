@@ -97,7 +97,7 @@ Benchmark는 기본적으로 30 프레임을 건너뛰고 다음 30 프레임을
 ~~~mermaid
 flowchart TB
   v1["제출 · request_queue · 준비 대기가 시작될 수 있습니다."]
-  v2["장치 · request_device_queue · 장치 큐 처리 직전 지점입니다."]
+  v2["장치 · request_device_queue · 취소 확인 전 지점입니다. 이미 취소된 Request는 장치 큐 호출 없이 완료됩니다."]
   v1 --> v2
   v3["완료 · request_complete · Request 상태를 변경한 뒤 기록합니다."]
   v2 --> v3
@@ -109,7 +109,7 @@ flowchart TB
 
 ## 같은 입력의 변경 전후 비교 {#controlled-comparison}
 
-예를 들어 같은 카메라와 해상도, 픽셀 포맷, 프레임 속도, 노출 조건, 버퍼 수와 앱을 고정하고 software_isp.threads만 2에서 4로 바꾸어 비교하십시오. 각 실행에서 선택된 파일과 환경 변수, 빌드, 측정 시작과 끝, skip과 number, CPU 부하 및 전원과 주파수 조건을 기록합니다. 값은 예시이며 성능 향상을 보장하지 않습니다.
+예를 들어 두 실행 모두 DebayerCpu를 사용하도록 YAML 최상위에 version: 1을 두고, 그 형제인 configuration 아래 software_isp에 mode: cpu와 threads: 2 또는 threads: 4를 중첩합니다. LIBCAMERA_SOFTISP_MODE 환경 변수의 간섭을 제거하고, 같은 카메라와 해상도, 픽셀 포맷, 프레임 속도, 노출 조건, 버퍼 수와 앱을 고정한 채 threads만 바꾸어 비교하십시오. 각 실행에서 선택된 파일과 환경 변수, 빌드, 측정 시작과 끝, skip과 number, CPU 부하 및 전원과 주파수 조건을 기록합니다. 값은 예시이며 성능 향상을 보장하지 않습니다.
 
 먼저 GlobalConfiguration의 선택 결과와 Benchmark가 읽을 값을 확인하고, 실제 SoftwareIsp 처리 경로를 확인한 다음 동일한 구간에서 실패 없이 수집한 집계값을 반복 비교하십시오. 프레임별 비교가 필요하면 별도로 계측하십시오. gpu 설정은 실제 GPU 사용의 증거가 아닙니다. SoftwareIsp 구현은 EGL 지원 빌드에서 디스플레이를 찾지 못하면 CPU를 선택하며, EGL 지원이 없는 빌드도 CPU 경로를 사용합니다. 로그만으로 경로가 확정되지 않으면 해당 객체 생성 지점을 관찰하십시오.
 

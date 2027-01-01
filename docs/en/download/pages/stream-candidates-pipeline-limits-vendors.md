@@ -96,7 +96,7 @@ On the board, first test the role combination. Run the direct-addition test only
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If the role combination request returns `nullptr`, check the candidate for each role.
 
-The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request.
+The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request. Even when the candidate for the two roles meets the requirements, check the return value of `configure()` and both outputs. Run a separate direct addition test with an independent configuration after safely stopping and reclaiming resources.
 
 Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
@@ -120,7 +120,7 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > Go to B  
 > `nullptr`  
 > Go to C  
-> B / Validate combined candidate and compare with request  
+> B / Check candidate, meet original, then configure()  
 > Candidate received  
 > After comparison recorded  
 > C / Add directly only if both single-role candidates exist  
@@ -140,7 +140,7 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
 > v1 → v3 · `nullptr`  
-> v2 · Tester · Validate combined candidate and compare with request  
+> v2 · Tester · Check candidate, meet original, then configure()  
 > v2 → v3 · After comparison recorded  
 > v3 · Tester · Add directly only if both single-role candidates exist  
 > v3 → v4 · Each of the two orders  

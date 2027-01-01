@@ -290,7 +290,7 @@ The caller owns the Request returned by `Camera::createRequest`. `Request::addBu
 
 `FrameBufferAllocator` is optional, and its allocated buffers become invalid when the corresponding stream is freed or the allocator is destroyed.
 
-A Camera's supported Controls and Properties remain constant for its lifetime. A request's Controls and Metadata contain values specific to that request. A `FrameBuffer`'s `FrameMetadata` is valid from buffer completion until the buffer is reused or deleted.
+A Camera's Controls and Properties describe what the camera supports, while a Request's Controls and metadata contain values specific to that request. ScalerCropMaximum is valid only after a successful configuration and may change when the configuration changes, so it must be checked again. A `FrameBuffer`'s `FrameMetadata` is valid from buffer completion until the buffer is reused or deleted.
 
 Return cameras before stopping `CameraManager`. After it stops, do not assume its resources remain valid.
 

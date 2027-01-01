@@ -176,7 +176,7 @@ flowchart TB
 
 `FrameBufferAllocator`는 선택 사항입니다. 이 할당자가 할당한 버퍼는 해당 스트림을 free하거나 할당자를 파괴하면 무효가 됩니다.
 
-Camera가 지원하는 Controls와 Properties는 카메라 수명 동안 일정합니다. Request의 Controls와 메타데이터는 Request마다 다릅니다. `FrameBuffer`의 `FrameMetadata`는 버퍼가 완료된 때부터 재사용하거나 삭제하기 전까지 유효합니다.
+Camera의 Controls와 Properties는 카메라가 지원하는 항목을 나타내며, Request의 Controls와 메타데이터는 Request별 값을 담습니다. ScalerCropMaximum은 설정에 성공한 뒤에만 유효하며, 설정이 바뀌면 달라질 수 있으므로 다시 확인해야 합니다. `FrameBuffer`의 `FrameMetadata`는 버퍼가 완료된 때부터 재사용하거나 삭제하기 전까지 유효합니다.
 
 `CameraManager`를 중지하기 전에는 카메라를 반환해야 하며 중지 후에는 관리자 자원을 유효하다고 간주할 수 없습니다.
 
