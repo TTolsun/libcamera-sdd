@@ -279,3 +279,20 @@ Do not judge a pass from the completion line and exit code alone. Check that the
 | Python | Bindings are a work in progress and the API may change; completed Requests are received through eventfd and get_ready_requests | Version pinning, plus completion handling and save verification |
 
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
+
+## Fixed settings and latency acceptance tests
+
+For the first-frame test, the customer should define the measurement start and end, number of repetitions, and product acceptance criteria before testing. For example, the interval can run from the app's capture start request to the app's observation of the first successful frame. Record both timestamps in the app using the same clock, and do not count cancelled or error frames as the first successful frame.
+
+Verify the target product's configuration and actual processing path, then repeat under the same conditions. Do not treat public libcamera results alone as a substitute for internal HAL validation or interpret libcamera as setting product acceptance values. For details on configuration selection and measurement boundaries, refer to the developer document Configuration Precedence and Reproducible Latency Measurement.
+
+| Test item | Record and assessment |
+| --- | --- |
+| Fixed conditions | Record the product and build, camera, resolution, format, frame rate, input scene, exposure, buffer count, power, and temperature conditions. |
+| Configuration check | Record the selected configuration file, relevant environment variables, and evidence used to verify application. |
+| Actual path | Verify the requested processing method and actual CPU or EGL path separately. If either cannot be verified, record it as unverified. |
+| Measurement interval | Define the app start point and first successful frame observation point, and record the clock and measurement method. |
+| Failure separation | Record the counts and causes of configuration errors, cancellations, frame errors, and processing failures separately from successful measurements. |
+| Repetition and assessment | Measure the predetermined number of times, retain individual and summary values, and compare them with the product acceptance criteria set by the customer. |
+
+[Settings and latency measurement](https://ttolsun.github.io/libcamera-sdd/en/runtime-diagnostics-developers.html)

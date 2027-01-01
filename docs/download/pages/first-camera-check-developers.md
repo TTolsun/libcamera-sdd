@@ -464,3 +464,5 @@ Request는 캡처에 쓸 메모리와 설정값을 담아 카메라에 넣는 �
 [카메라 객체 선택과 사용권 획득 실패](#d1-selection-acquire-fork)
 
 [cam 호출과 파일 저장](https://ttolsun.github.io/libcamera-sdd/native-app-cam-output-developers.html)
+
+[설정과 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html)

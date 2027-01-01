@@ -388,6 +388,7 @@ cam -l
 - [카메라 발견](first-camera-check-developers.md) — 카메라 관리자가 시작되고 카메라가 등록되는 과정을 따라가며 목록을 조회하는 방법을 알아봅니다.
 - [핸들러 선택](pipeline-factory-handler-lifetime-developers.md) — `match()`의 반환값에 따라 핸들러 생성이 반복되거나 끝나는 이유를 이해합니다.
 - [연결 알림과 사용권](hotplug-exclusive-access-developers.md) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
+- [설정과 지연 측정](runtime-diagnostics-developers.md) — 공개 libcamera에서 적용 후보와 실제 사용처를 확인하고 같은 입력과 구간으로 지연을 비교합니다.
 - [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
 - [센서 모드](sensor-configuration-validation-developers.md) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
 - [미디어 링크와 포맷](media-links-format-negotiation-developers.md) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.

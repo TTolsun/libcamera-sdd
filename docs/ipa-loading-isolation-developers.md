@@ -90,3 +90,5 @@ Debug 로그에서 실제로 선택된 파일과 실행 방식을 확인합니�
 [ISP 완료 조건](isp-completion-conditions-developers.md)
 
 [자동 노출 값 결정](auto-exposure-isp-features-developers.md)
+
+[설정과 지연 측정](runtime-diagnostics-developers.md)

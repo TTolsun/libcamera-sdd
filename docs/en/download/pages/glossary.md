@@ -95,6 +95,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-devicematch"></a>**DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - <a id="d1-term-dewarper"></a>**Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - <a id="d1-term-digital-crop"></a>**Digital Crop**: Digital Crop selects a portion of image data.
+- <a id="d1-term-dma"></a>**DMA**: Direct Memory Access: a way for devices to transfer data to or from memory with minimal CPU involvement. The CPU debayer measurement includes DMA synchronization.
 - <a id="d1-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
   Related · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [File Descriptor](#d1-term-파일-디스크립터)  
   Code · `FrameBuffer::Plane`
@@ -109,6 +110,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-eagain"></a>**EAGAIN**: EAGAIN is an error that DQBUF can return on a nonblocking device when no frame is ready yet.
 - <a id="d1-term-ebusy"></a>**EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - <a id="d1-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
+- <a id="d1-term-egl"></a>**EGL**: An interface connecting graphics processing with the display environment. Here it relates to the GPU debayer path; actual use must be verified even when EGL is supported.
 - <a id="d1-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - <a id="d1-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
 - <a id="d1-term-encoded"></a>**ENCODED**: A GstVideoFormat value for compressed video whose pixel layout is not directly described. In this chapter, no video pool for copying is created for an ENCODED format, even if the strides differ.
@@ -189,18 +191,21 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-globalconfiguration"></a>**GlobalConfiguration**: This component reads and manages global libcamera settings, looking for a configuration file in the user location first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting can override the file's value.  
   Related · [Environment Variable](#d1-term-환경-변수) · [Preferred Pipeline List](#d1-term-preferred-pipeline-list)  
   Code · `GlobalConfiguration`
+- <a id="d1-term-gpu"></a>**GPU**: Graphics Processing Unit: a device that processes many pieces of data in parallel, such as image data. It can perform debayering here, but a gpu setting alone does not prove it was used.
 - <a id="d1-term-graph"></a>**Graph**: A structure representing elements and the connections between them.
 - <a id="d1-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - <a id="d1-term-handler"></a>**Handler**: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific camera operations.
 - <a id="d1-term-hardware"></a>**Hardware**: The physical devices that make up a computer or camera.
 - <a id="d1-term-하드웨어-리비전"></a>**Hardware Revision**: A value that indicates the hardware version. It is read from the media device, and the format of the value differs from driver to driver.
 - <a id="d1-term-hblank"></a>**HBLANK**: The horizontal blanking added after the visible pixels in one line.
+- <a id="d1-term-home"></a>**HOME**: An environment variable containing the user's home directory path. Here, HOME/.config is used to look for user configuration when XDG_CONFIG_HOME is undefined.
 - <a id="d1-term-hotplug"></a>**Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d1-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
 - <a id="d1-term-immutable-link"></a>**Immutable Link**: A link whose enabled state cannot be changed from user space.  
   Related · [MEDIA_LNK_FL_ENABLED](#d1-term-media_lnk_fl_enabled)
 - <a id="d1-term-import"></a>**Import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
 - <a id="d1-term-index"></a>**Index**: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated dmabufs and usage status.
+- <a id="d1-term-info"></a>**INFO**: A log level for general operational information. Here, Benchmark:INFO specifies the INFO level for the Benchmark category; unlike HOME, it is not an environment variable containing a directory path.
 - <a id="d1-term-상속"></a>**Inheritance**: A C++ method of creating a new class that inherits the functionality of an existing class.
 - <a id="d1-term-inode"></a>**inode**: A number that identifies a file object. It is used when comparing whether different fds refer to the same object.
 - <a id="d1-term-instance"></a>**Instance**: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access the same device, so device access rights are checked.

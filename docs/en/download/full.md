@@ -1,6 +1,6 @@
 # Camera HAL SDD · Whole document
 
-30 pages
+31 pages
 
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
@@ -27,23 +27,24 @@ This copy reflects the documentation at export time. Automated checks do not imp
    1. [Camera Discovery and the First Frame](#doc-11)
    2. [Handler Selection and Device Claiming](#doc-12)
    3. [Connection Notifications and the Right to Use a Camera](#doc-13)
-   4. [Stream Candidates and Path Assignment](#doc-14)
-   5. [Sensor Mode Selection and Application](#doc-15)
-   6. [Media Links and Format Propagation](#doc-16)
-   7. [Buffer allocation and registration](#doc-17)
-   8. [Fence waiting and reclamation](#doc-18)
-   9. [Request submission and completion](#doc-19)
-   10. [Capture Completion and File Output in cam](#doc-20)
-   11. [Request cancellation and reuse](#doc-21)
-   12. [Request Validity after Reconfiguration Failure](#doc-22)
-   13. [Per-File Buffer Control and the Shared Request Pool in the Compatibility Layer](#doc-23)
-   14. [Android Request Descriptors and Per-Stream Result Lifetimes](#doc-24)
-   15. [IPA Module Loading and the Isolation Boundary](#doc-25)
-   16. [Sensor Control Delays and Frame History](#doc-26)
-   17. [Joining ISP Statistics and Parameters with Request Completion](#doc-27)
-   18. [Auto Exposure Value Decisions and Transitions](#doc-28)
-   19. [GStreamer Caps and Stream Renegotiation](#doc-29)
-   20. [Lifetime of Memory Held by GStreamer Samples](#doc-30)
+   4. [Configuration Precedence and Reproducible Latency Measurement](#doc-14)
+   5. [Stream Candidates and Path Assignment](#doc-15)
+   6. [Sensor Mode Selection and Application](#doc-16)
+   7. [Media Links and Format Propagation](#doc-17)
+   8. [Buffer allocation and registration](#doc-18)
+   9. [Fence waiting and reclamation](#doc-19)
+   10. [Request submission and completion](#doc-20)
+   11. [Capture Completion and File Output in cam](#doc-21)
+   12. [Request cancellation and reuse](#doc-22)
+   13. [Request Validity after Reconfiguration Failure](#doc-23)
+   14. [Per-File Buffer Control and the Shared Request Pool in the Compatibility Layer](#doc-24)
+   15. [Android Request Descriptors and Per-Stream Result Lifetimes](#doc-25)
+   16. [IPA Module Loading and the Isolation Boundary](#doc-26)
+   17. [Sensor Control Delays and Frame History](#doc-27)
+   18. [Joining ISP Statistics and Parameters with Request Completion](#doc-28)
+   19. [Auto Exposure Value Decisions and Transitions](#doc-29)
+   20. [GStreamer Caps and Stream Renegotiation](#doc-30)
+   21. [Lifetime of Memory Held by GStreamer Samples](#doc-31)
 
 <a id="doc-1"></a>
 
@@ -579,16 +580,16 @@ Use the table below to find chapters for your area.
 | --- | --- | --- |
 | `CameraManager` | [First support check](#doc-3) | [Camera listing and acquisition](#doc-11) |
 | Pipeline Handler | [Vendor handler adoption](#doc-4) | [Handler matching and acquisition](#doc-12) |
-| IPA | [Vendor IPA implementation and deployment](#d4-vendor-ipa) | [Threaded or isolated proxy decision from signature verification](#d25-proxy-decision) |
+| IPA | [Vendor IPA implementation and deployment](#d4-vendor-ipa) | [Threaded or isolated proxy decision from signature verification](#d26-proxy-decision) |
 | `CameraManager` | [External camera notification and opening](#doc-9) | [Camera notification and opening](#doc-13) |
-| Camera | [Concurrent stream combinations](#doc-6) | [Stream candidate validation](#doc-14) |
-| Camera hardware | [New sensor conditions](#doc-5) | [Sensor format selection and application](#doc-15) |
-| V4L2 driver | [Path setup and retries](#d4-vendor-path-overview) | [Link activation and format propagation](#doc-16) |
-| `FrameBuffer` | [dmabuf supply and reclamation](#doc-7) | [Buffer handling](#doc-17) |
-| `FrameBuffer` | [Dividing fence responsibilities](#d7-vendor-fence-responsibility) | [Fence ownership and reclamation](#doc-18) |
-| Request | [Request capacity and ordering](#doc-8) | [Request queue completion flow](#doc-19) |
-| Request | [Restart reclaim verdict](#d8-restart-case) | [Cancel and reuse tracing](#doc-21) |
-| Camera | [Switch failure recovery criteria](#d8-preview-switch) | [Reconfiguration failure trace](#doc-22) |
+| Camera | [Concurrent stream combinations](#doc-6) | [Stream candidate validation](#doc-15) |
+| Camera hardware | [New sensor conditions](#doc-5) | [Sensor format selection and application](#doc-16) |
+| V4L2 driver | [Path setup and retries](#d4-vendor-path-overview) | [Link activation and format propagation](#doc-17) |
+| `FrameBuffer` | [dmabuf supply and reclamation](#doc-7) | [Buffer handling](#doc-18) |
+| `FrameBuffer` | [Dividing fence responsibilities](#d7-vendor-fence-responsibility) | [Fence ownership and reclamation](#doc-19) |
+| Request | [Request capacity and ordering](#doc-8) | [Request queue completion flow](#doc-20) |
+| Request | [Restart reclaim verdict](#d8-restart-case) | [Cancel and reuse tracing](#doc-22) |
+| Camera | [Switch failure recovery criteria](#d8-preview-switch) | [Reconfiguration failure trace](#doc-23) |
 
 ## Installation and first-frame verification
 
@@ -649,28 +650,29 @@ If you are new to the project, we recommend following a single Frame. Start with
 
 Read the remaining chapters when you have questions about a point in this flow or need to deal with stopping and errors.
 
-[Camera discovery](#doc-11) → [Stream candidates and paths](#doc-14) → [Buffer allocation and registration](#doc-17) → [Request submission and completion](#doc-19)
+[Camera discovery](#doc-11) → [Stream candidates and paths](#doc-15) → [Buffer allocation and registration](#doc-18) → [Request submission and completion](#doc-20)
 
 - [Camera discovery](#doc-11) — Follow how the camera manager starts and cameras are registered, then learn how to retrieve the list.
 - [Handler selection](#doc-12) — Understand why Handler creation repeats or ends depending on the return value of `match()`.
 - [Connection notification and acquisition](#doc-13) — Understand why adding, opening, and removing a camera are separate stages on Android.
-- [Stream candidates and paths](#doc-14) — Find the branches where configuration candidates are validated and applied, and where they are rejected.
-- [Sensor modes](#doc-15) — Learn who chooses the Sensor Format and where to check what was actually applied.
-- [Media Links and Formats](#doc-16) — Trace the state left on the device when configuration fails partway.
-- [Buffer allocation and registration](#doc-17) — Follow how a Buffer holding one image moves from allocation to return.
-- [Fence waiting and reclamation](#doc-18) — Determine who owns and must clean up a Fence depending on the outcome.
-- [Request submission and completion](#doc-19) — Distinguish Request acceptance from completion and understand the order of completion notifications.
-- [cam calls and file output](#doc-20) — Follow the call order and buffer return in cam to find where file save failures become visible.
-- [Request cancellation and reuse](#doc-21) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
-- [Reconfiguration failure](#doc-22) — Distinguish passing internal checks from Object validity after applying a configuration fails.
-- [Per-file control and shared pool](#doc-23) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
-- [Android requests and results](#doc-24) — Follow who is responsible for buffers and fences from completion of the libcamera request until delivery of the Android result.
-- [IPA module selection and isolation](#doc-25) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
-- [Control delays](#doc-26) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
-- [ISP completion conditions](#doc-27) — Trace, callback by callback, the completion conditions that remain after the image is finished.
-- [Auto Exposure Value Decisions](#doc-28) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
-- [GStreamer renegotiation](#doc-29) — Explains the flow and failure points as libcamerasrc converts caps into stream configurations and continues through renegotiation and request submission.
-- [GStreamer sample lifetime](#doc-30) — Follow the references from a sample to the allocator and distinguish frame reuse from memory release.
+- [Settings and latency measurement](#doc-14) — In public libcamera, check the configuration candidates and actual consumers, then compare latency using the same input and measurement interval.
+- [Stream candidates and paths](#doc-15) — Find the branches where configuration candidates are validated and applied, and where they are rejected.
+- [Sensor modes](#doc-16) — Learn who chooses the Sensor Format and where to check what was actually applied.
+- [Media Links and Formats](#doc-17) — Trace the state left on the device when configuration fails partway.
+- [Buffer allocation and registration](#doc-18) — Follow how a Buffer holding one image moves from allocation to return.
+- [Fence waiting and reclamation](#doc-19) — Determine who owns and must clean up a Fence depending on the outcome.
+- [Request submission and completion](#doc-20) — Distinguish Request acceptance from completion and understand the order of completion notifications.
+- [cam calls and file output](#doc-21) — Follow the call order and buffer return in cam to find where file save failures become visible.
+- [Request cancellation and reuse](#doc-22) — Check who is responsible for cancellation on stop and the conditions for reusing a Request.
+- [Reconfiguration failure](#doc-23) — Distinguish passing internal checks from Object validity after applying a configuration fails.
+- [Per-file control and shared pool](#doc-24) — Follows file objects, ownership, and pool creation and release to explain the state left behind after partial failures.
+- [Android requests and results](#doc-25) — Follow who is responsible for buffers and fences from completion of the libcamera request until delivery of the Android result.
+- [IPA module selection and isolation](#doc-26) — Follows RkISP1 to trace IPA module selection, the proxy decision and failure returns.
+- [Control delays](#doc-27) — Explains how sensor control values are queued, written and read back per frame, and the limits of that process.
+- [ISP completion conditions](#doc-28) — Trace, callback by callback, the completion conditions that remain after the image is finished.
+- [Auto Exposure Value Decisions](#doc-29) — Follow one RkISP1 Request to trace the sources of exposure and gain and the conditions for auto and manual transitions.
+- [GStreamer renegotiation](#doc-30) — Explains the flow and failure points as libcamerasrc converts caps into stream configurations and continues through renegotiation and request submission.
+- [GStreamer sample lifetime](#doc-31) — Follow the references from a sample to the allocator and distinguish frame reuse from memory release.
 
 ## Source version and verification limits
 
@@ -777,6 +779,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-devicematch"></a>**DeviceMatch**: A search condition that describes the wanted media device by driver name and entity conditions.
 - <a id="d2-term-dewarper"></a>**Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - <a id="d2-term-digital-crop"></a>**Digital Crop**: Digital Crop selects a portion of image data.
+- <a id="d2-term-dma"></a>**DMA**: Direct Memory Access: a way for devices to transfer data to or from memory with minimal CPU involvement. The CPU debayer measurement includes DMA synchronization.
 - <a id="d2-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
   Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [File Descriptor](#d2-term-파일-디스크립터)  
   Code · `FrameBuffer::Plane`
@@ -791,6 +794,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-eagain"></a>**EAGAIN**: EAGAIN is an error that DQBUF can return on a nonblocking device when no frame is ready yet.
 - <a id="d2-term-ebusy"></a>**EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - <a id="d2-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
+- <a id="d2-term-egl"></a>**EGL**: An interface connecting graphics processing with the display environment. Here it relates to the GPU debayer path; actual use must be verified even when EGL is supported.
 - <a id="d2-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
 - <a id="d2-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
 - <a id="d2-term-encoded"></a>**ENCODED**: A GstVideoFormat value for compressed video whose pixel layout is not directly described. In this chapter, no video pool for copying is created for an ENCODED format, even if the strides differ.
@@ -871,18 +875,21 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-globalconfiguration"></a>**GlobalConfiguration**: This component reads and manages global libcamera settings, looking for a configuration file in the user location first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting can override the file's value.  
   Related · [Environment Variable](#d2-term-환경-변수) · [Preferred Pipeline List](#d2-term-preferred-pipeline-list)  
   Code · `GlobalConfiguration`
+- <a id="d2-term-gpu"></a>**GPU**: Graphics Processing Unit: a device that processes many pieces of data in parallel, such as image data. It can perform debayering here, but a gpu setting alone does not prove it was used.
 - <a id="d2-term-graph"></a>**Graph**: A structure representing elements and the connections between them.
 - <a id="d2-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - <a id="d2-term-handler"></a>**Handler**: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific camera operations.
 - <a id="d2-term-hardware"></a>**Hardware**: The physical devices that make up a computer or camera.
 - <a id="d2-term-하드웨어-리비전"></a>**Hardware Revision**: A value that indicates the hardware version. It is read from the media device, and the format of the value differs from driver to driver.
 - <a id="d2-term-hblank"></a>**HBLANK**: The horizontal blanking added after the visible pixels in one line.
+- <a id="d2-term-home"></a>**HOME**: An environment variable containing the user's home directory path. Here, HOME/.config is used to look for user configuration when XDG_CONFIG_HOME is undefined.
 - <a id="d2-term-hotplug"></a>**Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
 - <a id="d2-term-immutable-link"></a>**Immutable Link**: A link whose enabled state cannot be changed from user space.  
   Related · [MEDIA_LNK_FL_ENABLED](#d2-term-media_lnk_fl_enabled)
 - <a id="d2-term-import"></a>**Import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
 - <a id="d2-term-index"></a>**Index**: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated dmabufs and usage status.
+- <a id="d2-term-info"></a>**INFO**: A log level for general operational information. Here, Benchmark:INFO specifies the INFO level for the Benchmark category; unlike HOME, it is not an environment variable containing a directory path.
 - <a id="d2-term-상속"></a>**Inheritance**: A C++ method of creating a new class that inherits the functionality of an existing class.
 - <a id="d2-term-inode"></a>**inode**: A number that identifies a file object. It is used when comparing whether different fds refer to the same object.
 - <a id="d2-term-instance"></a>**Instance**: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access the same device, so device access rights are checked.
@@ -1376,7 +1383,24 @@ Do not judge a pass from the completion line and exit code alone. Check that the
 | C++ | libcamera is built with C++20 | Version pinning, plus rebuild and revalidation on upgrade |
 | Python | Bindings are a work in progress and the API may change; completed Requests are received through eventfd and get_ready_requests | Version pinning, plus completion handling and save verification |
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
+
+## <a id="d3-vendor-latency-test"></a>Fixed settings and latency acceptance tests
+
+For the first-frame test, the customer should define the measurement start and end, number of repetitions, and product acceptance criteria before testing. For example, the interval can run from the app's capture start request to the app's observation of the first successful frame. Record both timestamps in the app using the same clock, and do not count cancelled or error frames as the first successful frame.
+
+Verify the target product's configuration and actual processing path, then repeat under the same conditions. Do not treat public libcamera results alone as a substitute for internal HAL validation or interpret libcamera as setting product acceptance values. For details on configuration selection and measurement boundaries, refer to the developer document Configuration Precedence and Reproducible Latency Measurement.
+
+| Test item | Record and assessment |
+| --- | --- |
+| Fixed conditions | Record the product and build, camera, resolution, format, frame rate, input scene, exposure, buffer count, power, and temperature conditions. |
+| Configuration check | Record the selected configuration file, relevant environment variables, and evidence used to verify application. |
+| Actual path | Verify the requested processing method and actual CPU or EGL path separately. If either cannot be verified, record it as unverified. |
+| Measurement interval | Define the app start point and first successful frame observation point, and record the clock and measurement method. |
+| Failure separation | Record the counts and causes of configuration errors, cancellations, frame errors, and processing failures separately from successful measurements. |
+| Repetition and assessment | Measure the predetermined number of times, retain individual and summary values, and compare them with the product acceptance criteria set by the customer. |
+
+[Settings and latency measurement](#doc-14)
 
 <a id="doc-4"></a>
 
@@ -1402,7 +1426,7 @@ Even if the target handler logs `matched`, look for the expected camera ID in th
 
 [From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [Factory iteration by list presence and return value](#d4-fig-preferred-list)
 
-[Handler selection](#doc-12) · [Media Links and Formats](#doc-16)
+[Handler selection](#doc-12) · [Media Links and Formats](#doc-17)
 
 ## Vendor handler registration and return conditions
 
@@ -1520,7 +1544,7 @@ Record the selected module and execution mode on the target device, then verify 
 | Isolated worker requirements | Deploy an executable worker and confirm that the target allows new user and network namespaces. A LIBCAMERA_LOG_FILE other than syslog is unset for the worker, so capture its standard error. |
 | Initialization versus registration | Do not accept on proxy creation or the worker successfully initialized log alone. Confirm that IPA init succeeded, and separately that the expected camera ID is registered. |
 
-[Threaded or isolated proxy decision from signature verification](#d25-proxy-decision) · [Load and isolation log signals](#d25-ipa-diagnostics)
+[Threaded or isolated proxy decision from signature verification](#d26-proxy-decision) · [Load and isolation log signals](#d26-ipa-diagnostics)
 
 ## <a id="d4-vendor-ipa-results"></a>Result obligations of a vendor IPA and completion checks
 
@@ -1537,7 +1561,7 @@ The tests below are items to perform at acceptance, not a record that they have 
 | Injected missing result signal | Failure case with no normal return | Observe persistent `Pending` and stalled later notifications, and do not expect automatic recovery. Stopping while a Request remains can fail an assertion in a build with assertions enabled (inferred from the code, not observed on hardware), so run this in an isolated test environment where a process abort is acceptable. |
 | Repeated capture | Record whether each request's frame is returned exactly once | Check for omissions and duplicates, but do not assume the handler detects every duplicate |
 
-[ISP completion conditions](#doc-27)
+[ISP completion conditions](#doc-28)
 
 ## Attempt scope set by the preference list
 
@@ -1692,7 +1716,7 @@ To judge the result as correct, the required links must be enabled. The format r
 
 If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
-[Connection elements and processing order from sensor to ISI](#d16-parts-and-connections)
+[Connection elements and processing order from sensor to ISI](#d17-parts-and-connections)
 
 ## Candidate paths checked against actual device state
 
@@ -1702,7 +1726,7 @@ What you need to decide here is whether the result that a path was found also ma
 
 A successful path search alone does not show that the routes are set correctly. If the sink pad reached by the search has no active route, every source pad becomes a candidate, even when another sink pad has an active route.
 
-[Sensor path search and active routes](#d16-dev-route-candidates-and-call-order)
+[Sensor path search and active routes](#d17-dev-route-candidates-and-call-order)
 
 ### Board link and format test
 
@@ -1777,7 +1801,7 @@ If there is a required color space, you must read and compare the format on each
 
 If the color space is empty, or a warning shows that libcamera assumed RGB encoding for an unknown code, do not treat the required color space as confirmed; check the driver's support and the actual output.
 
-[Code, size, and color space handling during format propagation](#d16-dev-format-propagation-and-color-space)
+[Code, size, and color space handling during format propagation](#d17-dev-format-propagation-and-color-space)
 
 ## Retry conditions and test coverage after setup failure
 
@@ -1787,7 +1811,7 @@ What you need to decide here is whether it is acceptable to retry the same setti
 
 Links enabled and formats applied before failure can persist. Before retrying the same settings, compare the kernel’s report with the handler’s cached state.
 
-[Settings left after configuration failure](#d16-dev-state-after-configure-failure)
+[Settings left after configuration failure](#d17-dev-state-after-configure-failure)
 
 libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
 
@@ -1886,7 +1910,7 @@ For boards using `CameraSensorRaw`, ask the driver supplier whether the driver c
 
 [From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [From request records to frame interval measurement](#d5-fig-vendor-device-comparison)
 
-[Sensor modes](#doc-15)
+[Sensor modes](#doc-16)
 
 ## Missing driver information and sensor initialization failure
 
@@ -2240,7 +2264,7 @@ If the delay precedes the write attempt, trace statistics processing and control
 
 On RkISP1, a value can be written only after `processStats` sends it for Request N. Use exposure and gain metadata only to check requested and calculated values. A timing difference between metadata and the image alone does not establish failure. On RPi, `rpi::ControlListSequence` identifies the Request treated as applied. It is not a sensor measurement.
 
-Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedControls` DEBUG log. Use the nearest preceding `frame N started` entry for the device sequence of the write attempt. The `at` value is a history index. `Setting` records an attempt, not a successful write or a measurement. · [Mapping device sequences to control history](#d26-history-read)
+Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedControls` DEBUG log. Use the nearest preceding `frame N started` entry for the device sequence of the write attempt. The `at` value is a history index. `Setting` records an attempt, not a successful write or a measurement. · [Mapping device sequences to control history](#d27-history-read)
 
 | Test condition | Pass criterion | Observation limit |
 | --- | --- | --- |
@@ -2250,7 +2274,7 @@ Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedCont
 | Restart after stop | From the first frame, compare brightness per image sequence with the request time and the Setting log | RkISP1 does not initialize the history again on restart |
 | Mode reconfiguration | Repeat the delay judgment in the new mode | The previous history may remain |
 
-[Control delays](#doc-26)
+[Control delays](#doc-27)
 
 ## <a id="d5-vendor-exposure-tests"></a>ISP Support Scope and Exposure and Gain Transition Tests
 
@@ -2269,7 +2293,7 @@ Unless stated otherwise, run the tests below in a non-RAW configuration with Agc
 | Measured response | In a RAW session, fix the lighting and exposure time and change only the gain within an unsaturated range. | Measured brightness of later images must follow the direction of the gain change. Set the allowed delay and error before testing. Matching metadata alone does not pass sensor application. |
 | Absent metadata | A Request to be judged in the tests above has no AGC metadata. | Record the result as inconclusive and retest. Do not fill in values from an earlier Request or mark it as passed. |
 
-[Auto Exposure Value Decisions](#doc-28)
+[Auto Exposure Value Decisions](#doc-29)
 
 <a id="doc-6"></a>
 
@@ -2297,7 +2321,7 @@ Do not assume that changing validation alone is enough. Also check the device's 
 
 [From Camera Discovery to Capture Start · Config validation](#d1-fig-discovery) · [Test paths by candidate and check results](#d6-fig-vendor-raw-and-preview)
 
-[Stream candidates and paths](#doc-14)
+[Stream candidates and paths](#doc-15)
 
 ## Configuration stages and checks for stream combinations
 
@@ -2382,7 +2406,7 @@ Regardless of the role combination request result, generate a candidate for each
 3. Record the entry count, formats, and sizes before and after `validate()`, and the returned status.
 4. If the result meets the product requirements, call `configure()` and record the return value.
 
-Run `validate()` even on an unchanged candidate. After the camera state check, `configure()` revalidates it and rejects any result other than `Valid` with `-EINVAL`. · [Revalidation of manually added entries](#d14-dev-configure-revalidation)
+Run `validate()` even on an unchanged candidate. After the camera state check, `configure()` revalidates it and rejects any result other than `Valid` with `-EINVAL`. · [Revalidation of manually added entries](#d15-dev-configure-revalidation)
 
 ### <a id="d6-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
@@ -2597,7 +2621,7 @@ Before testing, decide the range of adjustment the product will allow. Judge by 
 | Runtime change | New conditions are applied to all pads and video resumes | Take down the pipeline and build it again with a verified combination |
 | Change to caps to be rejected | The product detects the error or video interruption and recovers | Recreate the pipeline if the set wait time is exceeded |
 
-[GStreamer renegotiation](#doc-29)
+[GStreamer renegotiation](#doc-30)
 
 <a id="doc-7"></a>
 
@@ -2619,7 +2643,7 @@ The 300 ms limit applies only to waiting for Fence signals. Capture and completi
 
 [From Camera Discovery to Capture Start · Start capture](#d1-fig-discovery) · [Buffers and stream start needed for queuing](#d7-fig-vendor-first-frame)
 
-[Buffer allocation and registration](#doc-17) · [Fence waiting and reclamation](#doc-18)
+[Buffer allocation and registration](#doc-18) · [Fence waiting and reclamation](#doc-19)
 
 ## Prerequisites and buffer responsibility for first-frame waiting
 
@@ -2745,7 +2769,7 @@ The next result depends on the number of V4L2 planes in the device format.
 - If the device Format has one plane, a two-plane Buffer with a gap is rejected by the queue check with `-EINVAL` (an error that reports an invalid value or request).
 - If the device Format has two planes, the counts are equal, so the contiguity check is not performed. However, the queuing code passes only `fd` to the device and does not pass `offset`.
 
-Even when the check passes, verify that the driver locates the second plane correctly. · [How the code checks plane contiguity](#d17-dev-offset-contiguity)
+Even when the check passes, verify that the driver locates the second plane correctly. · [How the code checks plane contiguity](#d18-dev-offset-contiguity)
 
 ### Vendor confirmation of plane values and offset support
 
@@ -3155,7 +3179,7 @@ Who owns the Fence? An unsignalled Fence stays on the buffer. After the Request 
 
 If prior access has ended, add the buffer without a Fence. Otherwise pass the reclaimed valid Fence with the buffer to `addBuffer()`. If this fails, a Fence passed from a named variable remains with the caller. Reuse it or close it.
 
-Retrieving or closing the Fence does not end the previous operation. Successful registration does not give the app immediate write access. Before writing to the memory, check that the previous operation has finished and the app has the buffer back. · [Fence ownership by outcome](#d18-dev-ownership-results)
+Retrieving or closing the Fence does not end the previous operation. Successful registration does not give the app immediate write access. Before writing to the memory, check that the previous operation has finished and the app has the buffer back. · [Fence ownership by outcome](#d19-dev-ownership-results)
 
 ### Re-registration conditions rejected with -EEXIST
 
@@ -3182,7 +3206,7 @@ Set the retention limit on the target device based on the number of buffers actu
 | Last reference | Release the references one at a time after the NULL transition. | The remaining holders must be explainable and there must be no error during release. |
 | Reclaiming | Confirm completion of the NULL transition, release of the pool and source allocator references, and release by all outstanding holders, including samples, buffers, and memory objects, then repeatedly compare usage at the pre-start baseline, during retention, and after release. | Usage measured after confirming these release conditions must be within the set baseline range and must not grow across repeated cycles. |
 
-[GStreamer sample lifetime](#doc-30)
+[GStreamer sample lifetime](#doc-31)
 
 <a id="doc-8"></a>
 
@@ -3206,7 +3230,7 @@ If a configuration switch fails, keep capture stopped and choose the configurati
 
 [UVC single-frame request and completion · Request](#d1-fig-frame) · [Conditions for a Fifth Registration](#d8-fig-vendors-capacity)
 
-[Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21) · [Reconfiguration failure](#doc-22)
+[Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22) · [Reconfiguration failure](#doc-23)
 
 ## Requests combining buffers and controls
 
@@ -3261,7 +3285,7 @@ For each Request ID on one camera, log the return value of `queueRequest()`, the
 
 One camera accepts A then B and submits both without Fences. Even if B’s buffer and Request status finish first, the signal log must show A → B. Defer judgement if you only have callback times from different threads.
 
-[Diagram of request completion signals when B finishes first](#d19-fig-developers-order)
+[Diagram of request completion signals when B finishes first](#d20-fig-developers-order)
 
 ## Buffer capacity and request limits
 
@@ -3425,7 +3449,7 @@ Here, a Stream is a video output flow, and a Request is an object that bundles B
 
 ## <a id="d8-validity"></a>Point at which request resumption is allowed
 
-After a failed switch, do not probe recovery by submitting the old Request. Acceptance cannot confirm that the size, format and device state agree. · [State retained at each failure point](#d22-configure-failures)
+After a failed switch, do not probe recovery by submitting the old Request. Acceptance cannot confirm that the size, format and device state agree. · [State retained at each failure point](#d23-configure-failures)
 
 ### Product recovery branches after a switch failure
 
@@ -3533,7 +3557,7 @@ For JPEG, verify the size information and the actual decoding result even when t
 | close and reconfiguration during post-processing | Crashes, memory access errors, shutdown time | No errors or hangs occur in repeated tests. |
 | Repeated request failures and flush | Internal buffer count and memory usage | Neither keeps growing with the number of repetitions. |
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
 <a id="doc-9"></a>
 
@@ -3879,7 +3903,7 @@ Pass buffers to `QBUF` in order starting from index 0. `DQBUF` does not pick out
 
 Even if `REQBUFS` requests four buffers, size arrays and loops from the returned `count`. Wait for downstream users to finish before requeuing with `QBUF` or releasing the buffer.
 
-Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](#d23-buffer-ownership)
+Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](#d24-buffer-ownership)
 
 Test restart after stopping and resolution changes separately, using the app’s actual call sequence. If `STREAMON` fails on restart, do not retry it in a loop. Check each return value as you issue `STREAMOFF`, unmap every mapping with `munmap` and issue `REQBUFS` with count zero. For a successful restart, label the old image A and the new one B. The first `DQBUF` must use a current-run completion record and show B. An old record or A means failure. Withhold judgment if the record cannot be traced.
 
@@ -3902,7 +3926,7 @@ In an instrumented compatibility layer, save the run ID at Request submission. I
 | Buffer release with count 0 | Request after `STREAMOFF` and every munmap | `EBUSY` while mappings or running state remain |
 | Resolution change and reconfiguration | Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, `S_FMT`, and a new `REQBUFS` in that order | `S_FMT` and `REQBUFS` with count above 0 do not guard against mappings or running state for you |
 
-[Application features and integration paths](#d1-key-features) · [Per-file control and shared pool](#doc-23)
+[Application features and integration paths](#d1-key-features) · [Per-file control and shared pool](#doc-24)
 
 <a id="doc-11"></a>
 
@@ -3936,7 +3960,7 @@ Start reading from `CameraManager::start()`. If the list is empty, examine the m
 
 [From Camera Discovery to Capture Start · Handler matching](#d1-fig-discovery) · [From UVC factory discovery to match success](#d11-view-registered-handler-paradox)
 
-[Stream candidates and paths](#doc-14) → [Buffer allocation and registration](#doc-17) → [Request submission and completion](#doc-19)
+[Stream candidates and paths](#doc-15) → [Buffer allocation and registration](#doc-18) → [Request submission and completion](#doc-20)
 
 [Product Structure and First Frame](#doc-3)
 
@@ -4620,7 +4644,9 @@ However, in a program where several users share the same `Camera` object, it is 
 
 [Camera object selection and access acquisition failure](#d11-selection-acquire-fork)
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
+
+[Settings and latency measurement](#doc-14)
 
 <a id="doc-12"></a>
 
@@ -5263,7 +5289,7 @@ Verifying with `HotplugTest` requires the uvcvideo driver and root privileges. r
 
 [Camera registration and duplicate IDs](#d12-duplicate-camera-id)
 
-[IPA module selection and isolation](#doc-25)
+[IPA module selection and isolation](#doc-26)
 
 <a id="doc-13"></a>
 
@@ -5752,9 +5778,214 @@ In in-house code, you must first check whether `cameraRemoved` checks if `callba
 
 [Camera removal notification conditions and deletion risks](#d13-dev-removal-branches)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
 <a id="doc-14"></a>
+
+For Developers
+
+# Configuration Precedence and Reproducible Latency Measurement
+
+Review copy
+
+English translation · human review pending. Review states below refer to the Korean source.
+
+If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.
+
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Configuration file selection path](#d14-fig-developers-configuration-lookup)
+
+## Configuration file lookup and effective values
+
+GlobalConfiguration reads global configuration associated with `CameraManager`. It looks for the user file first, then checks the system configuration and data directories if the file is absent. Files are not merged; only the first file found is used.
+
+HOME/.config is used only when `XDG_CONFIG_HOME` is undefined. If `XDG_CONFIG_HOME` is an empty string, the user path is skipped. An open error other than ENOENT, a parsing error, or a version other than 1 stops the search and leaves no file configuration applied. Environment variable processing continues afterward.
+
+The data path constant already includes the libcamera directory. This differs from the additional libcamera path shown in the documentation, so check the path specified for the build.
+
+Choose one of the three outcomes for each candidate.
+
+| Order | Configuration file candidate |
+| --- | --- |
+| User | XDG_CONFIG_HOME/libcamera/configuration.yaml |
+| System | LIBCAMERA_SYSCONF_DIR/configuration.yaml |
+| Data | LIBCAMERA_DATA_DIR/configuration.yaml |
+
+### <a id="d14-fig-developers-configuration-lookup"></a>Configuration file selection path
+
+> Configuration file selection path  
+> Check in order  
+> Check user, system, then data.  
+> 1  
+> Choose  
+> Missing ·  
+> ENOENT  
+> Try the next  
+> candidate, or stop  
+> without a file if  
+> none remain.  
+> `Valid` · Use file  
+> Use the selected  
+> file and stop  
+> searching.  
+> Error · Stop  
+> On another open  
+> error, parsing  
+> error, or version  
+> error, stop  
+> without a file.  
+> 2  
+> Choose one of the three outcomes for each candidate.  
+> v1 · Choose · Check in order · Check user, system, then data.  
+> v2 v1 → v2 · Missing · ENOENT · Try the next candidate, or stop without a file if none remain. · v1\>v2  
+> v3 v1 → v3 · `Valid` · Use file · Use the selected file and stop searching. · v1\>v3  
+> v4 v1 → v4 · Error · Stop · On another open error, parsing error, or version error, stop without a file. · v1\>v4
+
+## Scope of environment variable overrides
+
+GlobalConfiguration replaces the corresponding settings when any of the six environment variables below is nonempty. Lists replace existing lists rather than being appended to them. LIBCAMERA_IPA_FORCE_ISOLATION becomes `true` for every nonempty value, including 0.
+
+Environment variables are read through `utils::secure_getenv`. Blocking during secure execution depends on build support for secure_getenv or issetugid; if neither is available, getenv is used. Check at each consumer whether a configuration node value is actually used.
+
+IPAManager reads force_isolation inside the HAVE_IPA_PUBKEY condition. `IPAProxy::resolvePath` treats each proxy_paths entry as a directory and appends the worker file name. After the configured paths, it checks only the build path for an uninstalled run, or IPA_PROXY_DIR for an installed build. The implementation takes precedence over the wording in the function comment and documentation.
+
+For example, LIBCAMERA_RPI_TUNING_FILE is an IPA-specific exception. If its value is nonempty, the ipaConfigurationFile helper called by `IPAProxy::configurationFile` returns it before checking config_paths and without checking whether the file exists. Check separately whether the returned path was actually opened.
+
+| Environment variable | Target and consumer |
+| --- | --- |
+| LIBCAMERA_IPA_CONFIG_PATH | ipa.config_paths, IPAProxy configuration file lookup |
+| LIBCAMERA_IPA_FORCE_ISOLATION | ipa.force_isolation, IPAManager |
+| LIBCAMERA_IPA_MODULE_PATH | ipa.module_paths, IPAManager |
+| LIBCAMERA_IPA_PROXY_PATH | ipa.proxy_paths, `IPAProxy::resolvePath` |
+| `LIBCAMERA_PIPELINES_MATCH_LIST` | `pipelines_match_list`, pipeline preference list |
+| LIBCAMERA_SOFTISP_MODE | software_isp.mode, SoftwareIsp processing path selection |
+
+## Logs and LTTng trace points
+
+Default logs are written to standard error. LIBCAMERA_LOG_FILE specifies the output destination, and syslog can also be selected. Use `LIBCAMERA_LOG_LEVELS` to specify categories and levels, such as Configuration:DEBUG,Benchmark:INFO, and use LIBCAMERA_LOG_COLOR to adjust colors. Refer to the existing documents for the basic log inspection procedure and IPA lookup and isolation.
+
+LTTng records timestamps at specific points. Check that the Meson tracing setting and lttng-ust dependency are reflected in the installed build, then run the app in a session with userspace libcamera events enabled. Without tracing support, the general macro passes its arguments to an empty function, and the IPA begin and end macros generate no code.
+
+The actual IPA event names are ipa_call_begin and ipa_call_end. They differ from the start and finish names in the documentation, and the IPA trace analyzer also pairs begin and end. Check the actual call sites and collected matching pairs on the target pipeline. This script analyzes IPA call intervals, which do not represent total app latency.
+
+A build with tracing support and an LTTng userspace tracing environment are required.
+
+### Trace collection procedure
+
+> Trace collection procedure  
+> Support check  
+> Check tracing support in the libcamera build to be  
+> run.  
+> 1  
+> Prepare  
+> Session and event activation  
+> Select libcamera userspace events.  
+> 2  
+> Setup  
+> Session start and app execution  
+> Collect events with the specified input.  
+> 3  
+> Run  
+> Session stop and inspection  
+> Check the actual event names and pairs.  
+> 4  
+> Analyze  
+> A build with tracing support and an LTTng userspace tracing environment  
+> are required.  
+> v1 · Prepare · Support check · Check tracing support in the libcamera build to be run.  
+> v2 v1 → v2 · Setup · Session and event activation · Select libcamera userspace events. · v1\>v2  
+> v3 v2 → v3 · Run · Session start and app execution · Collect events with the specified input. · v2\>v3  
+> v4 v3 → v4 · Analyze · Session stop and inspection · Check the actual event names and pairs. · v3\>v4
+
+## Latency intervals and benchmark boundaries
+
+The interval between request_queue in `PipelineHandler::queueRequest` and request_device_queue in `PipelineHandler::doQueueRequest` may include waits for Fence readiness and the device queue limit. Do not call the difference between these events pure device processing time.
+
+The trace in `Request::Private::completeBuffer` occurs before the buffer is removed from the pending buffer set. `PipelineHandler::completeBuffer` emits `bufferCompleted` before that. `Request::Private::complete` records request_complete after changing the status, and `PipelineHandler::completeRequest` calls `Camera::requestComplete` in submission order. The request_complete timestamp can therefore differ from the time the app observes `requestCompleted`.
+
+`Request::reuse` records a reuse trace before resetting the status and controls. `ReuseBuffers` reconnects existing buffers but does not reuse the Fence. Do not use the `ReuseBuffers` flag if fences are used. At call sites, request_queue and request_device_queue take Request pointers, while request_complete and request_complete_buffer take `Request::Private` pointers. Do not assume their addresses are identical. Assign a distinct app cookie to each concurrent request, and pair it with the submission number and reuse boundary from the app log. Addresses and cookies can recur, and decoded fields may differ between builds. Compare available evidence, match only uniquely associated events, and exclude ambiguous intervals. Refer to the request completion and reuse document for the detailed completion procedure.
+
+Benchmark skips 30 frames and measures the next 30 frames by default. Change these values with software_isp.measure.skip and software_isp.measure.number. If number is 0, no measurement is performed. The finishFrame call that reaches the configured frame count logs aggregate total time and average time per frame, not individual frame values.
+
+`DebayerCpu::process` measures from startFrame before DMA synchronization to finishFrame after synchronization ends. It includes lookup table updates, mapping, and processing thread waits, and excludes capture, waiting before processing, and output signal emission. On a mapping failure, it returns without calling finishFrame, but the frame still counts toward the measured frame count. Its time is omitted from the total while it remains in the average's denominator, which can distort the average. If mapping fails on the final measured frame, no result is logged.
+
+`DebayerEGL::process` measures from startFrame through GPU processing, CPU statistics when needed, and output synchronization to finishFrame. It calls finishFrame even on a processing failure path, so failure time is included in the aggregate. Discard the built-in aggregate from a run with failures instead of using it as a successful result, and repeat without failures or use separate instrumentation to collect individual frame results. The separate `SwStatsCpu::processFrame` measurement covers only frames for which statistics are calculated; do not add it to Debayer results or compare them as the same interval.
+
+The completion event and the app observation time are different points.
+
+### Request completion and app observation
+
+> Request completion and app observation  
+> request_queue  
+> A readiness wait may begin.  
+> 1  
+> Submit  
+> request_device_queue  
+> This point is immediately before device queue  
+> processing.  
+> 2  
+> Device  
+> request_complete  
+> Recorded after the request status changes.  
+> 3  
+> Complete  
+> `requestCompleted` emission  
+> The app may be notified after waiting for submission  
+> order.  
+> 4  
+> Notify  
+> request_reuse  
+> The request can be reset and submitted again.  
+> 5  
+> Reuse  
+> The completion event and the app observation time are different points.  
+> v1 · Submit · request_queue · A readiness wait may begin.  
+> v2 v1 → v2 · Device · request_device_queue · This point is immediately before device queue processing. · v1\>v2  
+> v3 v2 → v3 · Complete · request_complete · Recorded after the request status changes. · v2\>v3  
+> v4 v3 → v4 · Notify · `requestCompleted` emission · The app may be notified after waiting for submission order. · v3\>v4  
+> v5 v4 → v5 · Reuse · request_reuse · The request can be reset and submitted again. · v4\>v5
+
+## Before-and-after comparison with identical input
+
+For example, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and compare runs after changing only software_isp.threads from 2 to 4. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
+
+First check the GlobalConfiguration selection result and the values Benchmark will read, then verify the actual SoftwareIsp processing path and repeatedly compare aggregates collected without failures from the same interval. Use separate instrumentation if individual frame comparisons are needed. A gpu setting is not evidence of actual GPU use. The SoftwareIsp implementation selects the CPU if it cannot find a display in a build with EGL support, and builds without EGL support also use the CPU path. If logs alone do not establish the path, observe the relevant object creation point.
+
+Record configuration errors, cancellations, buffer errors, CPU mapping failures, and EGL processing failures. Discard the built-in aggregate from a run with failures and repeat without failures, or use separate instrumentation to collect individual frame results. Events or logs that were not collected are not evidence of successful application. Continue with Fixed settings and latency acceptance tests in the first-frame document for product acceptance testing.
+
+Keep test conditions fixed except for the one item being changed.
+
+### Identical input comparison procedure
+
+> Identical input comparison procedure  
+> Baseline condition record  
+> Record configuration candidates, input, and  
+> measurement interval.  
+> 1  
+> Baseline  
+> Actual path check  
+> Verify the selected configuration and CPU or EGL  
+> use.  
+> 2  
+> Check  
+> Single value change  
+> Run again with the same input and measurement  
+> conditions.  
+> 3  
+> Change  
+> Successful sample comparison  
+> Separate failures and cancellations and compare  
+> repeated results.  
+> 4  
+> Review  
+> Keep test conditions fixed except for the one item being changed.  
+> v1 · Baseline · Baseline condition record · Record configuration candidates, input, and measurement interval.  
+> v2 v1 → v2 · Check · Actual path check · Verify the selected configuration and CPU or EGL use. · v1\>v2  
+> v3 v2 → v3 · Change · Single value change · Run again with the same input and measurement conditions. · v2\>v3  
+> v4 v3 → v4 · Review · Successful sample comparison · Separate failures and cancellations and compare repeated results. · v3\>v4
+
+[Fixed settings and latency acceptance tests](#d3-vendor-latency-test) · [Camera discovery](#doc-11) · [Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22) · [IPA module selection and isolation](#doc-26) · [New boards, handlers, and IPA](#doc-4)
+
+<a id="doc-15"></a>
 
 For Developers
 
@@ -5774,7 +6005,7 @@ Save the original request because the handler may already adjust the candidate d
 
 Camera handles state checks, while the device-specific Handler handles output combinations and path assignment. Look for the cause of a rejection in these two stages separately.
 
-[From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [Rejection paths and active stream updates in configure](#d14-fig-dev-configure-revalidation)
+[From Camera Discovery to Capture Start · Apply config](#d1-fig-discovery) · [Rejection paths and active stream updates in configure](#d15-fig-dev-configure-revalidation)
 
 [Output combinations and Streams](#doc-6)
 
@@ -5897,7 +6128,7 @@ For example, on `imx8-isi`, a Raw request can change into a candidate with a pro
 
 `cam` may also be built to support the display output option `--display`. With this option, it allows only one `Viewfinder` stream.
 
-## <a id="d14-dev-configure-revalidation"></a>Validation of added configurations and configure rechecks
+## <a id="d15-dev-configure-revalidation"></a>Validation of added configurations and configure rechecks
 
 `addConfiguration()` is a function that adds an entry directly to the configuration object. It appends to the end of the list without any check. So you can still build by hand a combination for which a role request gives no candidate. That combination is judged in `validate()`.
 
@@ -5923,7 +6154,7 @@ The libcamera handler writing guide explains that `validate()` must not trust it
 
 If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete. A handler failure returns its error. Unlike rejection during revalidation, this can leave the device partly configured.
 
-### <a id="d14-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
+### <a id="d15-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
 
 When `validate()` returns `Adjusted`, the app can inspect the changes. Revalidation inside `configure()` accepts only `Valid` and rejects both `Adjusted` and `Invalid`.
 
@@ -5994,7 +6225,7 @@ When there are two entries, the upper limit on width drops to 2048. If there is 
 
 Both `rkisp1` and `imx8-isi` judge an empty configuration as `Invalid`.
 
-## <a id="d14-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
+## <a id="d15-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
 
 The `validate()` of `rkisp1` assigns each entry to the main path or the self path. The two paths can differ in the formats and sizes they accept.
 
@@ -6430,7 +6661,7 @@ The crossbar routes for all cameras are applied together when the device is acqu
 
 ### Return timing of already delivered buffers
 
-Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe. · [Links and formats left after a configuration failure](#d16-dev-state-after-configure-failure)
+Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe. · [Links and formats left after a configuration failure](#d17-dev-state-after-configure-failure)
 
 According to the description of the common handler, a request that fails to be passed to the device is cancelled. To find out when the buffers already in the device are returned in this case, a fault injection test is needed that makes passing the second of the two streams fail.
 
@@ -6548,15 +6779,15 @@ In the success scenario, where the app directly requests Viewfinder and Raw and 
 | Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
 | Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
 
-[Main and self path assignment in rkisp1](#d14-dev-rkisp1-paths)
+[Main and self path assignment in rkisp1](#d15-dev-rkisp1-paths)
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
 
-[GStreamer renegotiation](#doc-29)
+[GStreamer renegotiation](#doc-30)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
-<a id="doc-15"></a>
+<a id="doc-16"></a>
 
 For Developers
 
@@ -6578,7 +6809,7 @@ The Handler is responsible for selection and `CameraSensor` for Sensor control, 
 
 Check `configure()` of the target Handler to see whether the specified values take effect. The device Driver in the Kernel ultimately determines the actual Format, so also check the return value and the Format handed back.
 
-[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Setup and error paths by format availability](#d15-fig-developer-sensor-apply-configuration)
+[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Setup and error paths by format availability](#d16-fig-developer-sensor-apply-configuration)
 
 [Sensor connection and tuning](#doc-5)
 
@@ -6673,7 +6904,7 @@ The conceptual model and the current implementation are not the same. `SensorCon
 
 Next, write down the bit depth and output size of the mode you want. Check that this combination is in the list of Formats that the Sensor reports.
 
-## <a id="d15-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
+## <a id="d16-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
 
 `applyConfiguration` is the function with which the Sensor object applies `SensorConfiguration` to the device. Storing values in a structure and applying them to the Sensor are different things.
 
@@ -6697,7 +6928,7 @@ There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSe
 
 If the three preceding steps do not yield a valid configuration or candidate, `-EINVAL` is returned. `EINVAL` is the name of the error meaning that a value or request is not valid.
 
-### <a id="d15-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
+### <a id="d16-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
 
 If flip is not supported, the format is set without setting flip. An isValid failure also yields `-EINVAL`.
 
@@ -6751,7 +6982,7 @@ When comparing codes, the effect of flip must be taken into account. On some Sen
 
 ## RkISP1 output path and sensor format selection
 
-RkISP1’s Main Path and Self Path may support different output formats and sizes. Distinguish the output constraints of each path from the sensor format that feeds them. · [How the two output paths are assigned](#d14-dev-rkisp1-paths)
+RkISP1’s Main Path and Self Path may support different output formats and sizes. Distinguish the output constraints of each path from the sensor format that feeds them. · [How the two output paths are assigned](#d15-dev-rkisp1-paths)
 
 ### Stream combination validation and path assignment
 
@@ -7101,13 +7332,13 @@ Next, turn each of the situations below into a separate test case, and check the
 | Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
 | Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
 
-[SensorConfiguration application to the sensor](#d15-developer-sensor-apply-configuration)
+[SensorConfiguration application to the sensor](#d16-developer-sensor-apply-configuration)
 
-[Control delays](#doc-26)
+[Control delays](#doc-27)
 
-[Auto Exposure Value Decisions](#doc-28)
+[Auto Exposure Value Decisions](#doc-29)
 
-<a id="doc-16"></a>
+<a id="doc-17"></a>
 
 For Developers
 
@@ -7125,11 +7356,11 @@ At acquisition, crossbar routing is applied only if this handler’s `useCount()
 
 If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.
 
-[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Continuation or -EINVAL return after format comparison](#d16-fig-dev-format-propagation-and-color-space)
+[Public API and Device Responsibilities · Pipeline Handler](#d1-fig-architecture) · [Continuation or -EINVAL return after format comparison](#d17-fig-dev-format-propagation-and-color-space)
 
 [New boards, handlers, and IPA](#doc-4)
 
-## <a id="d16-parts-and-connections"></a>Connection elements and processing order from sensor to ISI
+## <a id="d17-parts-and-connections"></a>Connection elements and processing order from sensor to ISI
 
 A sensor is a component that receives light and outputs video data. In the example configuration of this chapter, the sensor, the formatter, and the `crossbar` are connected in that order.
 
@@ -7179,7 +7410,7 @@ In `imx8-isi`, the operation proceeds in the following order.
 > v3 v2 → v3 · Switch · Connect paths in the crossbar · The crossbar connects the sensor input to an ISI processing path. · v2\>v3  
 > v4 v3 → v4 · Process · Process size and format in ISI · ISI receives the image input and processes its size and format. · v3\>v4
 
-## <a id="d16-dev-route-candidates-and-call-order"></a>Sensor path search and active routes
+## <a id="d17-dev-route-candidates-and-call-order"></a>Sensor path search and active routes
 
 Path search is the task of finding the connections from the Sensor to the target device. The data path found this way is stored in a `MediaPipeline` object.
 
@@ -7389,7 +7620,7 @@ The previous link configuration is not restored even if a later step fails. A fa
 
 `simple` changes links during initialization too. Therefore, the statement "the search does not change link state" must not be applied to the whole initialization of `simple`.
 
-## <a id="d16-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
+## <a id="d17-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
 
 Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.
 
@@ -7422,7 +7653,7 @@ A color space is information that defines how colors are interpreted and the ran
 - If only the color space differs, processing continues without an error. If there is a next link, the color space value is newly overwritten when the next source pad is read.
 - The color space returned from the last link is not overwritten and remains in the `format` variable. `imx8-isi` uses this value again as the requested value when configuring the first ISI sink pad.
 
-### <a id="d16-fig-dev-format-propagation-and-color-space"></a>Continuation or -EINVAL return after format comparison
+### <a id="d17-fig-dev-format-propagation-and-color-space"></a>Continuation or -EINVAL return after format comparison
 
 The first link uses the sensor setup result as the request. If there is no next link, the returned color space remains in format and is used in imx8-isi's ISI sink pad setup request.
 
@@ -7467,7 +7698,7 @@ Here, the same `format` variable is used for every pipe in turn. The adjusted re
 
 The device that receives video at the end of the path is called a video node. If the sink side is a video node classified as `MEDIA_ENT_F_IO_V4L`, the format setting and comparison used for components inside a device are skipped.
 
-## <a id="d16-dev-state-after-configure-failure"></a>Settings left after configuration failure
+## <a id="d17-dev-state-after-configure-failure"></a>Settings left after configuration failure
 
 If a failure occurs in the format stage, you need to check not only the segment where the error occurred but also the settings already changed before it. In the example, if the size was adjusted on the second link and this caused a failure, the following state may remain.
 
@@ -7484,7 +7715,7 @@ If the handler fails in `Camera::configure`, the active stream list (`activeStre
 
 ### Propagation of a format mismatch error to Camera
 
-An old stream list can coexist with newly enabled links. · [Checks on active streams and old Requests](#d22-configure-failures)
+An old stream list can coexist with newly enabled links. · [Checks on active streams and old Requests](#d23-configure-failures)
 
 > Propagation of a format mismatch error to Camera  
 > UML / Activity  
@@ -7561,9 +7792,9 @@ When you test a Format that differs only in color space, distinguish between the
 | Scope of impact | Changing the comparison condition in the common propagation may also affect `rkisp1`, and because `simple` performs its comparison separately in `setupFormats`, you need to check separately whether it requires the same policy. |
 | Regression tests | The proposed check uses an input for the second and last link with the same code and size but a different color space, and verifies that `-EINVAL` is returned, that there is no recovery handling for the enabled links and adjusted formats, and that the previous list in `enabledStreams_` is retained. Also verify that the operation continues to succeed when the color spaces match. |
 
-[Code, size, and color space handling during format propagation](#d16-dev-format-propagation-and-color-space)
+[Code, size, and color space handling during format propagation](#d17-dev-format-propagation-and-color-space)
 
-<a id="doc-17"></a>
+<a id="doc-18"></a>
 
 For Developers
 
@@ -7583,7 +7814,7 @@ The video device object's cache records the DMA-BUF associated with and in use f
 
 A completed buffer is dequeued with `dequeueBuffer()`, and the Request is completed through `imageBufferReady()`. When stopping, `releaseBuffers()` is called after `streamOff()`.
 
-[UVC single-frame request and completion · Pipeline Handler](#d1-fig-frame) · [State transitions through stop results and UVC release](#d17-fig-dev-streamoff-state)
+[UVC single-frame request and completion · Pipeline Handler](#d1-fig-frame) · [State transitions through stop results and UVC release](#d18-fig-dev-streamoff-state)
 
 [External Buffers and Fences](#doc-7)
 
@@ -7704,7 +7935,7 @@ The documentation requires allocation after the camera is configured and while i
 
 The return value of the zero-count request sent after a successful export is not checked.
 
-## <a id="d17-dev-offset-contiguity"></a>Plane offsets and contiguity detection
+## <a id="d18-dev-offset-contiguity"></a>Plane offsets and contiguity detection
 
 A plane is one memory region that holds part of the data of one image. Each plane is described by three values.
 
@@ -7874,7 +8105,7 @@ This is the case where the second start fails while both paths are active.
 
 The handling of import and start failures is similar to UVC. However, RkISP1 additionally has a `running_` check and cleans up several components in reverse order.
 
-## <a id="d17-dev-import-failure"></a>Import failures and memoryType\_
+## <a id="d18-dev-import-failure"></a>Import failures and memoryType\_
 
 `importBuffers` requests a number of buffers from the driver so the device can receive dmabufs, and creates an empty cache. It does not allocate memory.
 
@@ -7926,7 +8157,7 @@ If import fails, UVC's `start` returns immediately without `releaseBuffers`. If 
 - When a cache already exists, the remaining mode may be `MMAP` or it may be `DMABUF`.
 - The documentation comment says `-EBUSY`, but the implementation returns `-EINVAL`.
 
-## <a id="d17-dev-queue-index"></a>Queue check order and index return
+## <a id="d18-dev-queue-index"></a>Queue check order and index return
 
 `queueBuffer` is a function that registers one buffer in the device queue. To register it, one free index must be obtained from the cache. The function performs its checks in the following order.
 
@@ -7993,7 +8224,7 @@ The values that can be read differ depending on the state.
 
 ### From completed buffer cleanup to request completion
 
-For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error. · [Buffer completion and Request signal order](#d19-order)
+For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error. · [Buffer completion and Request signal order](#d20-order)
 
 > From completed buffer cleanup to request completion  
 > UML / Activity  
@@ -8039,7 +8270,7 @@ The order in which canceled buffers are processed is not defined.
 
 If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
 
-### <a id="d17-fig-dev-streamoff-state"></a>State transitions through stop results and UVC release
+### <a id="d18-fig-dev-streamoff-state"></a>State transitions through stop results and UVC release
 
 On the failure branch, it cannot be assumed that a normal stopped state has been reached.
 
@@ -8158,17 +8389,17 @@ When you change failure handling, check the main branches with the tests below. 
 | Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
 | Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
 
-[Import failures and memoryType\_](#d17-dev-import-failure)
+[Import failures and memoryType\_](#d18-dev-import-failure)
 
-[IPA module selection and isolation](#doc-25)
+[IPA module selection and isolation](#doc-26)
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
 
-[GStreamer sample lifetime](#doc-30)
+[GStreamer sample lifetime](#doc-31)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
-<a id="doc-18"></a>
+<a id="doc-19"></a>
 
 For Developers
 
@@ -8186,7 +8417,7 @@ If `Request::addBuffer()` returns `-EEXIST`, the caller’s pointer is unchanged
 
 Reclaim a Fence left in a buffer after expiry or cancellation with `releaseFence()`, and confirm that the earlier use of the buffer has finished.
 
-[Configuration and Request Lifetimes · Request](#d1-fig-objects) · [Completion paths for signal and expiry](#d18-fig-dev-signal-cancel)
+[Configuration and Request Lifetimes · Request](#d1-fig-objects) · [Completion paths for signal and expiry](#d19-fig-dev-signal-cancel)
 
 [External Buffers and Fences](#doc-7)
 
@@ -8217,7 +8448,7 @@ The order of normal operation is as follows.
 4. It sets the request on the Buffer and inserts the Buffer into `pending_`, the collection of buffers that have not completed.
 5. If the fence is not null and has a valid fd, the fence is moved with the Buffer's `setFence()` function. After that, `0` is returned.
 
-The leftover Fence check prevents another wait on an old Fence. Rejection leaves `bufferMap_`, `pending_` and the Fence unchanged. · [Separate checks at the device queue](#d17-dev-queue-index)
+The leftover Fence check prevents another wait on an old Fence. Rejection leaves `bufferMap_`, `pending_` and the Fence unchanged. · [Separate checks at the device queue](#d18-dev-queue-index)
 
 ```
 if stream is null, reject with EINVAL
@@ -8366,7 +8597,7 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
 
-### <a id="d18-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
+### <a id="d19-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
 
 Expiry handling and finalization of the request status can happen at different times.
 
@@ -8400,7 +8631,7 @@ The `stop()` function, which stops capture, also does not call `releaseFence()` 
 
 In contrast, a request canceled because submission to the device failed has already finished waiting on its fences. Do not judge from the canceled status alone whether a fence remains; check the return value of `releaseFence()`.
 
-## <a id="d18-dev-release-reuse"></a>Fence retrieval and request reuse
+## <a id="d19-dev-release-reuse"></a>Fence retrieval and request reuse
 
 Reclaiming means that the application takes out the fence remaining in the Buffer. The `releaseFence()` of `FrameBuffer` transfers the fence's `std::unique_ptr` to the caller. Calling it again returns null.
 
@@ -8458,9 +8689,9 @@ After `ReuseBuffers`, a Buffer for the same stream is already present. So even i
 
 Adding fence release to `reuse()` changes when the fd is closed and who is responsible for closing it.
 
-## <a id="d18-dev-ownership-results"></a>Fence owner by outcome
+## <a id="d19-dev-ownership-results"></a>Fence owner by outcome
 
-After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer. · [Choosing how to reattach buffers](#d21-reuse-fence)
+After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer. · [Choosing how to reattach buffers](#d22-reuse-fence)
 
 | Result | Code location | Owner | Responsibility for closing and reclaiming |
 | --- | --- | --- | --- |
@@ -8471,7 +8702,7 @@ After cancellation, check the last step reached by each buffer. The library clos
 
 When a fence is created, ownership of the file descriptor moves from UniqueFD to Fence and does not return to the original UniqueFD even if registration fails. If registration succeeds and the fence is valid, the `std::unique_ptr` that owns the fence moves to the buffer; the Fence object itself is neither copied nor moved.
 
-## <a id="d18-dev-fence-test"></a>Coverage of the fence test code
+## <a id="d19-dev-fence-test"></a>Coverage of the fence test code
 
 `FenceTest` is a test class that checks fence handling. It creates two `eventfd` instances as stand-ins for fences. An `eventfd` is a Linux fd that produces a read event when a value is written to it.
 
@@ -8514,11 +8745,11 @@ It does not check addition failure, temporary objects, the case where only some 
 | Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
 | Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
 
-[Coverage of the fence test code](#d18-dev-fence-test)
+[Coverage of the fence test code](#d19-dev-fence-test)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
-<a id="doc-19"></a>
+<a id="doc-20"></a>
 
 For Developers
 
@@ -8538,7 +8769,7 @@ A zero return from `Camera::queueRequest()` means acceptance. A Fence signals th
 
 Device processing and order management are separate, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
 
-[UVC single-frame request and completion · Request](#d1-fig-frame) · [Signal Emission When B Finishes First](#d19-fig-developers-order)
+[UVC single-frame request and completion · Request](#d1-fig-frame) · [Signal Emission When B Finishes First](#d20-fig-developers-order)
 
 [Request handling and recovery](#doc-8)
 
@@ -8553,7 +8784,7 @@ A Request groups per-stream buffers with capture settings, called controls, and 
 - Check the control list's `infoMap()`. The function returns `-EINVAL` if it differs from the address of this camera's `controls()`.
 - The function returns `-EINVAL` if there are no buffers or a buffer is associated with an inactive stream.
 
-## <a id="d19-order"></a>Buffer completion and ordered request signals
+## <a id="d20-order"></a>Buffer completion and ordered request signals
 
 Successful acceptance means `Camera::queueRequest` returned 0. It does not guarantee device registration or successful capture. In the figure below, submit means submission to the device, not acceptance.
 
@@ -8563,9 +8794,9 @@ A request does not complete automatically when its last buffer finishes. Even if
 
 Once A's state is also finalized, `completeRequest` emits signals for A and B from the head of the queue and retries submission of waiting requests. This is the order of signal emission and does not guarantee the order of callbacks running on different threads or messages displayed in logs.
 
-### <a id="d19-fig-developers-order"></a>Signal Emission When B Finishes First
+### <a id="d20-fig-developers-order"></a>Signal Emission When B Finishes First
 
-Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B. · [When one RkISP1 Request can complete](#d27-why-request-remains)
+Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B. · [When one RkISP1 Request can complete](#d28-why-request-remains)
 
 > Signal Emission When B Finishes First  
 > A  
@@ -8598,7 +8829,7 @@ Both Requests reached the device without Fences. Even if the handler calls `comp
 > v5 v4 → v5 · A · Completion signal emitted · Emit A's request completion signal. · v4\>v5  
 > v6 v5 → v6 · B · Completion signal emitted · Emit B's request completion signal. · v5\>v6
 
-## <a id="d19-queue"></a>Head request preparation and submission queues
+## <a id="d20-queue"></a>Head request preparation and submission queues
 
 The accepted request pointer is passed to `PipelineHandler::queueRequest` on the `CameraManager` thread. The app must manage the lifetime of the Request and associated buffers so they remain valid until it handles the completion notification.
 
@@ -8636,7 +8867,7 @@ Requests are added to `Camera::Private`'s `queuedRequests_` immediately before d
 > v3 v2 → v3 · Signal · Preparation Complete · The prepared signal wakes submission processing. · v2\>v3  
 > v4 v3 → v4 · Submit · Device Submission · doQueueRequests removes A from the head and attempts device registration. · v3\>v4
 
-## <a id="d19-uvc"></a>UVC buffer registration and error propagation
+## <a id="d20-uvc"></a>UVC buffer registration and error propagation
 
 The common pipeline's default device request limit is 32, and UVC uses this value too. UVC's default buffer count of 4 is a separate resource. At startup, it prepares V4L2 buffer importing using the configured count, so the limit does not mean the actual device can register 32 requests.
 
@@ -8706,19 +8937,21 @@ A regression test passes if A and B are controlled as assumed in the figure, B's
 
 If only displayed logs were compared without observing the emission point, or reverse-order completion could not be reproduced with UVC, defer confirmation on that device. For earlier context on buffers and fences, see chapters 7 and 8.
 
-[Buffer handling](#doc-17) · [Fence ownership and reclamation](#doc-18)
+[Buffer handling](#doc-18) · [Fence ownership and reclamation](#doc-19)
 
-[Control delays](#doc-26)
+[Control delays](#doc-27)
 
-[ISP completion conditions](#doc-27)
+[ISP completion conditions](#doc-28)
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
 
-[GStreamer renegotiation](#doc-29)
+[GStreamer renegotiation](#doc-30)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
-<a id="doc-20"></a>
+[Settings and latency measurement](#doc-14)
+
+<a id="doc-21"></a>
 
 For Developers
 
@@ -8730,7 +8963,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 You may capture one frame with cam, see the completion line, and still find the intended save folder empty. The completion line only reports that the request was processed, not that the file was saved successfully, so the error output and the actual files must be checked separately.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Preparation and normal shutdown order of a cam session](#d20-fig-developers-app-call-order)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Preparation and normal shutdown order of a cam session](#d21-fig-developers-app-call-order)
 
 ## Application call order
 
@@ -8740,7 +8973,7 @@ During normal capture, processRequest on the event loop handles each completed R
 
 This is the case where a single camera starts and stops normally.
 
-### <a id="d20-fig-developers-app-call-order"></a>Preparation and normal shutdown order of a cam session
+### <a id="d21-fig-developers-app-call-order"></a>Preparation and normal shutdown order of a cam session
 
 > Preparation and normal shutdown order of a cam session  
 > Camera selection and configuration validation  
@@ -8841,9 +9074,9 @@ The help text describes the # in the file name, but the code looks for the first
 | With # | Existing content under the same name is cleared and rewritten |
 | Without # | Data is appended to the end of the existing file |
 
-[Integration language, version, and save test](#d3-vendor-save-test) · [Camera discovery](#doc-11) · [Stream candidates and paths](#doc-14) · [Buffer allocation and registration](#doc-17) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21)
+[Integration language, version, and save test](#d3-vendor-save-test) · [Camera discovery](#doc-11) · [Stream candidates and paths](#doc-15) · [Buffer allocation and registration](#doc-18) · [Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22)
 
-<a id="doc-21"></a>
+<a id="doc-22"></a>
 
 For Developers
 
@@ -8861,7 +9094,7 @@ To use a Request again, reset its state with `Request::reuse()`. This clears its
 
 `ReuseBuffers` can leave a Fence attached. After completion, check reclamation and previous access for each buffer. Resubmit only when the camera is running again.
 
-[UVC single-frame request and completion · Request](#d1-fig-frame) · [Cleanup order of the common stop function](#d21-fig-developers-stop)
+[UVC single-frame request and completion · Request](#d1-fig-frame) · [Cleanup order of the common stop function](#d22-fig-developers-stop)
 
 [Request handling and recovery](#doc-8)
 
@@ -8878,13 +9111,13 @@ The start function proceeds only in the configured state and changes to CameraRu
 | `Running` camera stopped successfully | CameraConfigured | Access error |
 | Start success | CameraRunning | Acceptance checks resume |
 
-## <a id="d21-stop"></a>Cancellation responsibility for device and pending requests
+## <a id="d22-stop"></a>Cancellation responsibility for device and pending requests
 
 The stop function of the `PipelineHandler` class swaps `waitingRequests_` with a local queue and then calls `stopDevice`. Requests handed to the device must be completed by `stopDevice`, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
 
 `Pending` requests also receive a sequence number in doQueueRequest and briefly enter `queuedRequests_`. Because they are marked as cancelled, they move to `completeRequest` without a queueRequestDevice call.
 
-### <a id="d21-fig-developers-stop"></a>Cleanup order of the common stop function
+### <a id="d22-fig-developers-stop"></a>Cleanup order of the common stop function
 
 This prevents completion handling from queuing pending requests to the device again, and finishes the requests queued to the device earlier first. This order holds on the condition that `stopDevice` completes all requests on the device side.
 
@@ -8926,13 +9159,13 @@ In UVC, `stopDevice` calls `streamOff`, and on success, cancelled buffers go thr
 
 If `streamOff` fails, these cancellation notifications do not occur, yet releaseBuffers is called without checking the return value, and remaining requests can trip the empty queue check. Do not reuse requests or buffers whose completion is unconfirmed. Resume recovery only after verifying that the device has stopped and no longer uses those buffers.
 
-## <a id="d21-reuse-fence"></a>Two reuse modes and remaining fences
+## <a id="d22-reuse-fence"></a>Two reuse modes and remaining fences
 
 Calling the reuse function after request completion returns the request status to RequestPending and clears controls and metadata. Move result values out first and set the needed settings again, and do not expect this function to reject a request still in progress.
 
 Specifying `ReuseBuffers` reattaches the existing buffers, while the default mode clears the attachments and requires `addBuffer` again. Neither mode reclaims buffer fences, but the check that immediately rejects a remaining fence exists only in `addBuffer`.
 
-Stopping removes the watcher and timer but can leave a Fence attached. After Request completion, take charge of any remaining Fence on each buffer with `releaseFence()`. This transfers ownership only. Confirm that prior access has ended, for example from the signal, before resubmitting. · [Reclamation after registration, signalling or timeout](#d18-dev-ownership-results)
+Stopping removes the watcher and timer but can leave a Fence attached. After Request completion, take charge of any remaining Fence on each buffer with `releaseFence()`. This transfers ownership only. Confirm that prior access has ended, for example from the signal, before resubmitting. · [Reclamation after registration, signalling or timeout](#d19-dev-ownership-results)
 
 If the next capture also needs a new fence, use the default mode instead of `ReuseBuffers` and register the buffer and fence together with `addBuffer`.
 
@@ -8963,7 +9196,7 @@ If the next capture also needs a new fence, use the default mode instead of `Reu
 > v2 v1 → v2 · Retained · Waiting on the previous fence again · On resubmission, prepare waits for the remaining fence and times out if no signal arrives. · v1\>v2  
 > v3 v1 → v3 · Reclaim · Detachment of the previous fence · Detach it with releaseFence and submit after confirming that the buffer is ready for use. · v1\>v3
 
-## <a id="d21-resubmit-failure"></a>Resubmission failure by immediate rejection or cancellation after acceptance
+## <a id="d22-resubmit-failure"></a>Resubmission failure by immediate rejection or cancellation after acceptance
 
 The `queueRequest` function of the Camera class checks the state, the camera of the request, RequestPending status, controls, buffers, and streams. If these checks reject the request, handle the return value instead of waiting for a completion notification for that call.
 
@@ -9002,21 +9235,23 @@ When changing the stop function, check notification order and emptying of both q
 
 UVC stop failure is not covered by success path testing, so keep it as an error injection case. Also check state and buffer release after start failure, but do not assume that a successful restart means automatic reset or resubmission of previous requests.
 
-[Queue check order and index return](#d17-dev-queue-index) · [Fence retrieval and request reuse](#d18-dev-release-reuse) · [UVC buffer registration and error propagation](#d19-uvc) · [Judging missed reclaim right after stop](#d8-stop)
+[Queue check order and index return](#d18-dev-queue-index) · [Fence retrieval and request reuse](#d19-dev-release-reuse) · [UVC buffer registration and error propagation](#d20-uvc) · [Judging missed reclaim right after stop](#d8-stop)
 
-[Per-file control and shared pool](#doc-23)
+[Per-file control and shared pool](#doc-24)
 
-[ISP completion conditions](#doc-27)
+[ISP completion conditions](#doc-28)
 
-[cam calls and file output](#doc-20)
+[cam calls and file output](#doc-21)
 
-[GStreamer renegotiation](#doc-29)
+[GStreamer renegotiation](#doc-30)
 
-[GStreamer sample lifetime](#doc-30)
+[GStreamer sample lifetime](#doc-31)
 
-[Android requests and results](#doc-24)
+[Android requests and results](#doc-25)
 
-<a id="doc-22"></a>
+[Settings and latency measurement](#doc-14)
+
+<a id="doc-23"></a>
 
 For Developers
 
@@ -9038,7 +9273,7 @@ This check compares stream pointers. The same pointer can refer to a different s
 
 To resume safely, wait until `configure()` returns 0 for the configuration you will use, then prepare new Buffers and Requests with that configuration's Streams. Submit only after `start()` has also succeeded.
 
-[Configuration and Request Lifetimes · Camera](#d1-fig-objects) · [Check points met by a Request of A](#d22-fig-developers-validity)
+[Configuration and Request Lifetimes · Camera](#d1-fig-objects) · [Check points met by a Request of A](#d23-fig-developers-validity)
 
 [Request handling and recovery](#doc-8)
 
@@ -9054,7 +9289,7 @@ The `Configured` state only means that the state check of a `start()` call can b
 
 Even when all preceding checks pass and 0 is returned, this means that the request was handed to the handler thread. If device submission fails afterward, the Request may be cancelled.
 
-### <a id="d22-fig-developers-validity"></a>Check points met by a Request of A
+### <a id="d23-fig-developers-validity"></a>Check points met by a Request of A
 
 If a request is submitted without calling `start()` after A is stopped, a connected Camera returns `-EACCES` at the state check. Even if `start()` succeeded, submitting a completed or cancelled Request without `reuse()` returns `-EINVAL` at the `Pending` check.
 
@@ -9092,7 +9327,7 @@ If `reuse()` and Buffer setup are done and every other condition is met, the Req
 > v4 v3 → v4 · Buffer · Buffer presence check · A Request without any Buffer returns `-EINVAL`. · v3\>v4  
 > v5 v4 → v5 · Stream · Stream address lookup · A Stream pointer missing from `activeStreams_` returns `-EINVAL`. · v4\>v5
 
-## <a id="d22-configure-failures"></a>State changes by failure point
+## <a id="d23-configure-failures"></a>State changes by failure point
 
 After passing the state check, `configure()` clears the Stream pointers of the input configuration and revalidates it. An `Adjusted` revalidation result is also rejected, and because input values may have been adjusted, the failed object is not regarded as the valid configuration of A.
 
@@ -9155,7 +9390,7 @@ If the same Stream pointer is attached again in B, the ownership check cannot di
 | Successful B configuration with the same object | Pass possible | No size or format comparison |
 | Failed B handler with the same object | Pass possible | Uncertainty of actual device settings |
 
-## <a id="d22-error-conversion"></a>State and error conversion in the compatibility layer
+## <a id="d23-error-conversion"></a>State and error conversion in the compatibility layer
 
 If the `S_FMT` call fails, do not call `QBUF` until a new configuration succeeds and Buffers are allocated again. Check this counterexample only on a test double.
 
@@ -9183,13 +9418,13 @@ When the libcamera API is called directly, the `-EINVAL` from `addBuffer()` reje
 
 Check that the revised code builds buffers and Requests from the new configuration’s `stream()` only after `configure()` succeeds.
 
-[Validation of added configurations and configure rechecks](#d14-dev-configure-revalidation) · [Settings left after configuration failure](#d16-dev-state-after-configure-failure) · [Head request preparation and submission queues](#d19-queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](#d21-resubmit-failure) · [Point at which request resumption is allowed](#d8-validity)
+[Validation of added configurations and configure rechecks](#d15-dev-configure-revalidation) · [Settings left after configuration failure](#d17-dev-state-after-configure-failure) · [Head request preparation and submission queues](#d20-queue) · [Resubmission failure by immediate rejection or cancellation after acceptance](#d22-resubmit-failure) · [Point at which request resumption is allowed](#d8-validity)
 
-[Per-file control and shared pool](#doc-23)
+[Per-file control and shared pool](#doc-24)
 
-[GStreamer renegotiation](#doc-29)
+[GStreamer renegotiation](#doc-30)
 
-<a id="doc-23"></a>
+<a id="doc-24"></a>
 
 For Developers
 
@@ -9201,7 +9436,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 A file descriptor (fd) is a number referring to an open file object. `dup` supplies another number for the same object, whereas a separate open creates a new object. Suppose one process opens a camera to get A, dups A, and then opens the same device again to get B. There are three fds but two file objects, and one pool of Buffers and Requests. What differs per file is the permission to operate on that pool.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Changes in File Objects and Reference Count](#d23-fig-developers-files-and-proxy)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Changes in File Objects and Reference Count](#d24-fig-developers-files-and-proxy)
 
 ## Three fds and a Shared Proxy
 
@@ -9217,7 +9452,7 @@ The `requestPool_` of `V4L2Camera` owns the Request objects. The `pendingRequest
 
 Completion notification uses the original eventfd number stored in the file object. If the original fd is closed and only the duplicate fd remains, reads and writes go to a closed number. If the number is reused, there is also a risk of accessing a different file. This judgment comes from reading the code and has not been reproduced by execution.
 
-### <a id="d23-fig-developers-files-and-proxy"></a>Changes in File Objects and Reference Count
+### <a id="d24-fig-developers-files-and-proxy"></a>Changes in File Objects and Reference Count
 
 > Changes in File Objects and Reference Count  
 > First file object creation  
@@ -9241,7 +9476,7 @@ Completion notification uses the original eventfd number stored in the file obje
 > v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and `refcount_` remains 1. · v1\>v2  
 > v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the `refcount_` of the same Proxy becomes 2. · v2\>v3
 
-## <a id="d23-buffer-ownership"></a>Acquisition and Release of File Ownership
+## <a id="d24-buffer-ownership"></a>Acquisition and Release of File Ownership
 
 The proxy compares the file object’s address with `owner_`. If A owns the pool, its duplicate passes too. On a separately opened B, `QBUF` returns `EBUSY` after the index check succeeds. · [Release order and error handling in the app](#d10-release-and-errors)
 
@@ -9397,9 +9632,9 @@ The safety of concurrent access to the manager map and of unlocked reads of `isR
 | Stop | Both `STREAMOFF` branches, pending list, completion list, `bufferAvailableCount_`, and eventfd | stop failure, requeuing after a stop before `STREAMON`, and start after stop and reallocation with unreceived completions |
 | Release | Mapping references, pending list, `isRunning_`, and Proxy state | close with dup and mappings remaining, and reopen after the last close while running |
 
-[Import failures and memoryType\_](#d17-dev-import-failure) · [Buffer completion and ordered request signals](#d19-order) · [Cancellation responsibility for device and pending requests](#d21-stop) · [State and error conversion in the compatibility layer](#d22-error-conversion) · [V4L2 App Connection](#doc-10)
+[Import failures and memoryType\_](#d18-dev-import-failure) · [Buffer completion and ordered request signals](#d20-order) · [Cancellation responsibility for device and pending requests](#d22-stop) · [State and error conversion in the compatibility layer](#d23-error-conversion) · [V4L2 App Connection](#doc-10)
 
-<a id="doc-24"></a>
+<a id="doc-25"></a>
 
 For Developers
 
@@ -9411,7 +9646,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 You take a picture, the shutter notification arrives and the libcamera request completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers this result only once the required post-processing has finished and the results of earlier accepted requests can be sent. The request descriptor, Camera3RequestDescriptor, manages the buffers and state of a single request, while PostProcessorWorker, a worker thread attached to the output stream, handles post-processing such as JPEG conversion.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and release of a request descriptor](#d24-fig-developers-descriptor-ownership)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and release of a request descriptor](#d25-fig-developers-descriptor-ownership)
 
 ## Request descriptor ownership and release timing
 
@@ -9423,7 +9658,7 @@ In the normal flow, the descriptor is placed in the descriptors\_ queue. sendCap
 
 The case where a request is accepted normally and needs post-processing.
 
-### <a id="d24-fig-developers-descriptor-ownership"></a>Creation and release of a request descriptor
+### <a id="d25-fig-developers-descriptor-ownership"></a>Creation and release of a request descriptor
 
 > Creation and release of a request descriptor  
 > Descriptor creation  
@@ -9582,9 +9817,9 @@ Shows, in code order, the case where stop is called while post-processing work r
 > v3 v2 → v3 · 3 · Internal buffer release · The stream destructor first cleans up the internal buffers and allocator. · v2\>v3  
 > v4 v3 → v4 · 4 · Worker termination wait · It then waits for the worker thread to finish while releasing members. · v3\>v4
 
-[Acceptance tests for required Android outputs and JPEG error results](#d8-vendor-android-results) · [Connection notification and acquisition](#doc-13) · [Stream candidates and paths](#doc-14) · [Buffer allocation and registration](#doc-17) · [Fence waiting and reclamation](#doc-18) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21)
+[Acceptance tests for required Android outputs and JPEG error results](#d8-vendor-android-results) · [Connection notification and acquisition](#doc-13) · [Stream candidates and paths](#doc-15) · [Buffer allocation and registration](#doc-18) · [Fence waiting and reclamation](#doc-19) · [Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22)
 
-<a id="doc-25"></a>
+<a id="doc-26"></a>
 
 For Developers
 
@@ -9596,7 +9831,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Proxy selection branches for RkISP1](#d25-fig-developers-proxy-decision)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Proxy selection branches for RkISP1](#d26-fig-developers-proxy-decision)
 
 ## Objects and call boundary from the handler to the IPA
 
@@ -9619,7 +9854,7 @@ Module discovery runs when IPAManager is constructed. The list is built in this 
 
 RkISP1 looks up the module with the proxy's `T::name()` and the version range 1 to 1. The manager picks the first module that meets the conditions. It does not compare versions with later candidates, and it does not try the next candidate if the proxy for the picked module fails.
 
-## <a id="d25-proxy-decision"></a>Threaded or isolated proxy decision from signature verification
+## <a id="d26-proxy-decision"></a>Threaded or isolated proxy decision from signature verification
 
 Isolation is decided in one place, so the handler does not need to implement a separate calling method for each signature condition. A build without verification support, forced isolation, a file read failure and a verification failure all take the Isolated path.
 
@@ -9627,7 +9862,7 @@ The Threaded constructor reaches a valid state only if both load and createInter
 
 Applies when a module with a matching name and version has been found.
 
-### <a id="d25-fig-developers-proxy-decision"></a>Proxy selection branches for RkISP1
+### <a id="d26-fig-developers-proxy-decision"></a>Proxy selection branches for RkISP1
 
 > Proxy selection branches for RkISP1  
 > Check execution conditions  
@@ -9688,7 +9923,7 @@ Applies when the worker was created but no response arrives afterward.
 > v3 v2 → v3 · 2 s · Response timeout · When the response wait time elapses, an error is returned. · v2\>v3  
 > v4 v3 → v4 · Return · Handle initialization failure · RkISP1 records IPA initialization failure. · v3\>v4
 
-### <a id="d25-ipa-diagnostics"></a>Load and isolation log signals
+### <a id="d26-ipa-diagnostics"></a>Load and isolation log signals
 
 Use Debug logs to identify the selected file and execution mode. `is signed` records that the signature file was opened. Verify signature validation, IPA initialization and camera registration separately. · [Vendor IPA deployment requirements](#d4-vendor-ipa)
 
@@ -9701,15 +9936,17 @@ The isolated worker starts in new user and network namespaces, so also check tha
 | `Failed to get proxy worker path` | The worker to run was not found. | Check the install location and execute permission. |
 | IPA initialization failure | IPA initialization failed. | For isolated execution, first look at the `Call timeout!` and `Failed to call init` logs and the worker's standard error, and check that the worker runs and loads `ipaCreate`. Then check the hardware revision, sensor support and tuning file. |
 
-[Object lifetime and deferred deletion](#d12-object-lifetime) · [Import failures and memoryType\_](#d17-dev-import-failure) · [Vendor IPA implementation and deployment](#d4-vendor-ipa)
+[Object lifetime and deferred deletion](#d12-object-lifetime) · [Import failures and memoryType\_](#d18-dev-import-failure) · [Vendor IPA implementation and deployment](#d4-vendor-ipa)
 
-[Control delays](#doc-26)
+[Control delays](#doc-27)
 
-[ISP completion conditions](#doc-27)
+[ISP completion conditions](#doc-28)
 
-[Auto Exposure Value Decisions](#doc-28)
+[Auto Exposure Value Decisions](#doc-29)
 
-<a id="doc-26"></a>
+[Settings and latency measurement](#doc-14)
+
+<a id="doc-27"></a>
 
 For Developers
 
@@ -9721,7 +9958,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d26-fig-developers-frame-start-write)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d27-fig-developers-frame-start-write)
 
 ## Pipeline control number, device sequence and history index
 
@@ -9757,7 +9994,7 @@ After writing, writeCount\_ is set to one more than sequence, and if queueCount\
 
 A calculation from the code assuming imx219 delay values and consecutive sequences, not an observation on a device.
 
-### <a id="d26-fig-developers-frame-start-write"></a>Write and effect order of exposure 2000 and gain 200
+### <a id="d27-fig-developers-frame-start-write"></a>Write and effect order of exposure 2000 and gain 200
 
 > Write and effect order of exposure 2000 and gain 200  
 > A queued  
@@ -9783,7 +10020,7 @@ A calculation from the code assuming imx219 delay values and consecutive sequenc
 > v3 v2 → v3 · Seq 2 · Gain write · 200 is written, along with exposure 3000 of B. · v2\>v3  
 > v4 v3 → v4 · Seq 3 · A due to apply · Exposure 2000 and gain 200 line up on the same frame. · v3\>v4
 
-## <a id="d26-history-read"></a>Reading past values by device sequence
+## <a id="d27-history-read"></a>Reading past values by device sequence
 
 `get()` looks up stored values without reading the sensor again. The index is the device `sequence` minus `maxDelay_`, with negative results clamped to zero. Here `get(2)` returns the initial 1000 and 100, `get(3)` returns A’s 2000 and 200, and `get(4)` returns B’s 3000 and 300.
 
@@ -9844,13 +10081,13 @@ RPi puts ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTime
 
 DelayedControls of RPi is a separate implementation from the one RkISP1 uses. push updates the current entry and start calls reset, so the accumulation and restart behavior described above must not be applied to RPi as is. On RPi only, `rpi::ControlListSequence` in the Request metadata gives the request number of the control list that the pipeline treats as just applied. The number follows `Request::sequence`. It is a value the pipeline records from its delay history, not the result of reading the sensor again.
 
-[Verifying sensor control delays in product tests](#d5-vendor-control-delay) · [Sensor modes](#doc-15) · [Request submission and completion](#doc-19) · [IPA module selection and isolation](#doc-25)
+[Verifying sensor control delays in product tests](#d5-vendor-control-delay) · [Sensor modes](#doc-16) · [Request submission and completion](#doc-20) · [IPA module selection and isolation](#doc-26)
 
-[ISP completion conditions](#doc-27)
+[ISP completion conditions](#doc-28)
 
-[Auto Exposure Value Decisions](#doc-28)
+[Auto Exposure Value Decisions](#doc-29)
 
-<a id="doc-27"></a>
+<a id="doc-28"></a>
 
 For Developers
 
@@ -9862,9 +10099,9 @@ English translation · human review pending. Review states below refer to the Ko
 
 The image to be shown on screen has already arrived, but the application is still waiting for that Request to complete. A non-RAW RkISP1 Request does not complete just because its image buffers finish. The return of the parameter buffer and the IPA metadata processing that follows from the statistics must also come together. Which condition is satisfied last depends on the order in which the callbacks arrive.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Processing path of one non-RAW Request](#d27-fig-developers-parameter-to-metadata)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Processing path of one non-RAW Request](#d28-fig-developers-parameter-to-metadata)
 
-## <a id="d27-why-request-remains"></a>Pending Requests after image buffer completion
+## <a id="d28-why-request-remains"></a>Pending Requests after image buffer completion
 
 The first code to open is `PipelineHandlerRkISP1::tryCompleteRequest`. For non-RAW, all three conditions below must be met. If even one remains, the function returns as is and checks again at the next callback.
 
@@ -9884,7 +10121,7 @@ When paramsComputed returns, the parameter buffer, statistics buffer and image b
 
 Normal returns are assumed, and the arrival order between device callbacks is not fixed.
 
-### <a id="d27-fig-developers-parameter-to-metadata"></a>Processing path of one non-RAW Request
+### <a id="d28-fig-developers-parameter-to-metadata"></a>Processing path of one non-RAW Request
 
 > Processing path of one non-RAW Request  
 > Parameter computation requested  
@@ -9982,7 +10219,7 @@ If the statistics buffer is `FrameCancelled`, metadataProcessed is set to `true`
 
 The 300ms in `PipelineHandler::queueRequest` applies to the preparation stage before device submission, and a timer is created only when waiting on a Fence. The code examined has no timer that watches the image buffers, parameter buffer, statistics buffer or IPA results after submission.
 
-If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware. · [Why the head Request holds up notifications](#d19-order)
+If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware. · [Why the head Request holds up notifications](#d20-order)
 
 A situation is assumed in which the IPA metadata for the head Request never arrives.
 
@@ -10021,11 +10258,11 @@ If not even the image has arrived, also check the log for a queuing failure in p
 | paramDequeued | paramBufferReady | Whether the parameter buffer has returned |
 | metadataProcessed | statBufferReady, processStats, metadataReady | Where the break is among statistics arrival, IPA request and result return |
 
-[Result obligations of a vendor IPA and completion checks](#d4-vendor-ipa-results) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21) · [IPA module selection and isolation](#doc-25) · [Control delays](#doc-26)
+[Result obligations of a vendor IPA and completion checks](#d4-vendor-ipa-results) · [Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22) · [IPA module selection and isolation](#doc-26) · [Control delays](#doc-27)
 
-[Auto Exposure Value Decisions](#doc-28)
+[Auto Exposure Value Decisions](#doc-29)
 
-<a id="doc-28"></a>
+<a id="doc-29"></a>
 
 For Developers
 
@@ -10041,7 +10278,7 @@ The auto-exposure algorithm (AGC) keeps automatic values across requests in `act
 
 If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips `processStats` entirely.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and Use Points of Exposure Values](#d28-fig-developers-request-value-path)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and Use Points of Exposure Values](#d29-fig-developers-request-value-path)
 
 ## Value Path of One Request
 
@@ -10051,7 +10288,7 @@ The auto values newly computed by processStats are stored in activeState. The se
 
 The case where valid statistics arrive in a non-RAW configuration with Agc active.
 
-### <a id="d28-fig-developers-request-value-path"></a>Creation and Use Points of Exposure Values
+### <a id="d29-fig-developers-request-value-path"></a>Creation and Use Points of Exposure Values
 
 > Creation and Use Points of Exposure Values  
 > Control state recording  
@@ -10205,9 +10442,9 @@ A RAW session does not allow auto control and advertises only Manual for both mo
 
 When a video buffer that is not cancelled arrives, processStats is called without statistics to handle frame duration, metadata, and sensor controls. If the video buffer is cancelled, this call does not happen either. Do not carry over auto behavior test results from non-RAW sessions to RAW sessions.
 
-[ISP Support Scope and Exposure and Gain Transition Tests](#d5-vendor-exposure-tests) · [Sensor modes](#doc-15) · [IPA module selection and isolation](#doc-25) · [Control delays](#doc-26) · [ISP completion conditions](#doc-27)
+[ISP Support Scope and Exposure and Gain Transition Tests](#d5-vendor-exposure-tests) · [Sensor modes](#doc-16) · [IPA module selection and isolation](#doc-26) · [Control delays](#doc-27) · [ISP completion conditions](#doc-28)
 
-<a id="doc-29"></a>
+<a id="doc-30"></a>
 
 For Developers
 
@@ -10219,7 +10456,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Video may fail to appear on screen even after downstream has answered that it can accept the caps. The acceptance query is only one step that asks whether a format can be accepted, and caps delivery, buffer preparation, camera start, request submission and frame delivery still remain. Caps are a description of conditions such as video format and size. A pad is a connection point of a GStreamer element, and the peer pad is the opposite end connected to it. A pool is where buffers are prepared in advance, lent out and taken back. libcamerasrc assigns one stream to each source pad, queries the peer's caps, configures the camera and then submits the pool's buffers in a Request. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [Negotiation order for an adjusted configuration](#d29-fig-developers-adjusted-result-acceptance)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [Negotiation order for an adjusted configuration](#d30-fig-developers-adjusted-result-acceptance)
 
 ## Conversion between caps and stream configuration
 
@@ -10246,7 +10483,7 @@ Even after the query passes, gst_pad_push_event, allocator creation and preparat
 
 The case where the validate result is `Adjusted`.
 
-### <a id="d29-fig-developers-adjusted-result-acceptance"></a>Negotiation order for an adjusted configuration
+### <a id="d30-fig-developers-adjusted-result-acceptance"></a>Negotiation order for an adjusted configuration
 
 > Negotiation order for an adjusted configuration  
 > Candidate adjustment  
@@ -10365,11 +10602,11 @@ The case where buffers were obtained for some pads and then the next pad failed.
 > v4 v3 → v4 · Cleanup · Held resource release · The references of the added buffers and the Request are cleaned up. · v3\>v4  
 > v5 v4 → v5 · Wait · Next signal wait · A return or completion signal wakes the task again. · v4\>v5
 
-[GStreamer output combination and renegotiation tests](#d6-vendor-gst-test) · [Stream candidates and paths](#doc-14) · [Request submission and completion](#doc-19) · [Request cancellation and reuse](#doc-21) · [Reconfiguration failure](#doc-22)
+[GStreamer output combination and renegotiation tests](#d6-vendor-gst-test) · [Stream candidates and paths](#doc-15) · [Request submission and completion](#doc-20) · [Request cancellation and reuse](#doc-22) · [Reconfiguration failure](#doc-23)
 
-[GStreamer sample lifetime](#doc-30)
+[GStreamer sample lifetime](#doc-31)
 
-<a id="doc-30"></a>
+<a id="doc-31"></a>
 
 For Developers
 
@@ -10381,7 +10618,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Frame memory can remain after an app keeps one sample and brings libcamerasrc down to the NULL state. This is because the buffer allocation objects underneath are also kept alive while a GstMemory attached to the sample references the allocator. The NULL transition therefore cannot be treated as the point of memory reclamation, and whether the pixels can still be read after the transition must be checked separately.
 
-[Configuration and Request Lifetimes](#d1-fig-objects) · [GstBuffer pointer handoff across a Request](#d30-fig-developers-cookie-buffer-handoff)
+[Configuration and Request Lifetimes](#d1-fig-objects) · [GstBuffer pointer handoff across a Request](#d31-fig-developers-cookie-buffer-handoff)
 
 ## Source Memory Lifetime with Sample Retention and Copying
 
@@ -10406,7 +10643,7 @@ A cancelled request, or a request that could not be submitted because of a buffe
 
 The case in which a request is submitted and completes normally.
 
-### <a id="d30-fig-developers-cookie-buffer-handoff"></a>GstBuffer pointer handoff across a Request
+### <a id="d31-fig-developers-cookie-buffer-handoff"></a>GstBuffer pointer handoff across a Request
 
 > GstBuffer pointer handoff across a Request  
 > Buffer taken from the pool  
@@ -10504,4 +10741,4 @@ The case in which a sample holding original memory becomes the last user of the 
 > v3 v2 → v3 · Dispose · Allocator dispose · The FrameWraps in the queues are deleted. · v2\>v3  
 > v4 v3 → v4 · Finalize · Allocator finalize · The manager reference is deleted after the buffer allocator. · v3\>v4
 
-[GStreamer Sample Retention, Copy Choice, and Memory Reclamation Tests](#d7-vendor-sample-retention) · [Buffer allocation and registration](#doc-17) · [Request cancellation and reuse](#doc-21) · [GStreamer renegotiation](#doc-29)
+[GStreamer Sample Retention, Copy Choice, and Memory Reclamation Tests](#d7-vendor-sample-retention) · [Buffer allocation and registration](#doc-18) · [Request cancellation and reuse](#doc-22) · [GStreamer renegotiation](#doc-30)

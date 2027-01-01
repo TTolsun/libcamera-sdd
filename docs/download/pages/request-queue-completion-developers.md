@@ -141,3 +141,5 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 [GStreamer 재협상](https://ttolsun.github.io/libcamera-sdd/gstreamer-negotiation-developers.html)
 
 [Android 요청과 결과](https://ttolsun.github.io/libcamera-sdd/android-hal-request-lifetime-developers.html)
+
+[설정과 지연 측정](https://ttolsun.github.io/libcamera-sdd/runtime-diagnostics-developers.html)

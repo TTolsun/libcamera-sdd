@@ -711,3 +711,5 @@ However, in a program where several users share the same `Camera` object, it is 
 [Camera object selection and access acquisition failure](#d1-selection-acquire-fork)
 
 [cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
+
+[Settings and latency measurement](https://ttolsun.github.io/libcamera-sdd/en/runtime-diagnostics-developers.html)
