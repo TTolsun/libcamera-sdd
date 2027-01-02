@@ -54,7 +54,7 @@ flowchart TB
 
 ## 신호 도착과 만료 및 취소
 
-Fence에 신호가 오면 `notifierActivated()`가 해당 버퍼에서 `releaseFence()`로 Fence를 꺼내 닫고 감시자를 지웁니다. 마지막 감시자까지 없어지면 타이머를 지우고 준비 완료를 알립니다. Fence 신호만으로 버퍼가 완료되는 것은 아니며 `completeBuffer()`가 버퍼 완료를 따로 처리합니다.
+Fence에 신호가 오면 `notifierActivated()`가 해당 버퍼에서 `releaseFence()`로 Fence를 꺼내 닫고 감시자를 지웁니다. 마지막 감시자까지 없어지면 타이머를 지우고 준비 완료를 알립니다. Fence 신호만으로 버퍼가 완료되는 것은 아니며 `completeBuffer()`가 버퍼 완료를 따로 처리합니다. 준비된 Request가 장치에서 처리를 마치면 앱은 Request 완료 콜백으로 결과를 확인합니다.
 
 시간이 만료되면 `timeout()`은 감시자를 지우고 `cancel()`을 거쳐 준비 완료를 알립니다. 이때 pending\_에 남은 모든 버퍼가 취소되고 각각 `bufferCompleted` 신호가 발생하며, 이미 Fence 신호를 받은 버퍼와 Fence가 없는 버퍼도 포함됩니다.
 

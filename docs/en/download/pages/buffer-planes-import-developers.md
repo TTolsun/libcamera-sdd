@@ -118,7 +118,7 @@ Even if `Camera::queueRequest()` returns 0, later device queueing can fail. Unfi
 
 ## Completion and valid metadata
 
-After device processing, `dequeueBuffer()` retrieves the buffer, clears its cache index and queue record, and records the result status, sequence, timestamp, and bytes used per plane. UVC `imageBufferReady()` receives the completion signal and completes the request.
+After device processing, `dequeueBuffer()` retrieves the buffer, clears its cache index and queue record, and records the result status, sequence, timestamp, and bytes used per plane. UVC `imageBufferReady()` receives the completion signal and completes the request. The application learns that the Request is complete through the `requestCompleted` notification. Ownership of the Request created by `Camera::createRequest()` belongs to the caller, so the application can delete it in the completion handler or reset it with `Request::reuse()` and use it again.
 
 A completed Request still requires a separate buffer status check. All fields are valid for FrameSuccess, only status, sequence, and timestamp are valid for FrameError, and only status is valid for `FrameCancelled`. FrameStartup has all fields valid, but use of the image is discouraged.
 

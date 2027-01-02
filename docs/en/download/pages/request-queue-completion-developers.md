@@ -48,7 +48,7 @@ The doQueueRequests method passes ready requests from the head of the queue to q
 
 ## Buffer completion and request notification order
 
-When a UVC buffer returns through the normal path, `imageBufferReady` records its timestamp and calls completeBuffer followed by `completeRequest`. The completeBuffer method signals buffer completion, but even the last buffer does not automatically complete the request. RequestComplete means processing has finished; it does not guarantee a valid image, so check the Request status and each buffer's `FrameMetadata` status separately.
+When a UVC buffer returns through the normal path, `UVCCameraData::imageBufferReady` records its timestamp and calls completeBuffer followed by `completeRequest`. The completeBuffer method signals buffer completion, but even the last buffer does not automatically complete the request. RequestComplete means processing has finished, but it does not guarantee a valid image. Check the Request status and each buffer's `FrameMetadata` status separately.
 
 On the cancellation path, cancelRequest cancels each remaining buffer and signals its completion before completing the request. A device registration failure after acceptance takes this path, while a request rejected during initial acceptance does not.
 
@@ -88,6 +88,60 @@ If A and B are submitted in order without Fences, B may finish first, but its re
 > v6 v5 → v6 · B · Completion signal emitted · Emit B's request completion signal. · v5\>v6
 
 [Capture success and concurrent capacity](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#outcome)
+
+## cam completion and resubmission
+
+To find where cam receives completion, start with `CameraSession::start`. It connects the `Camera::requestCompleted` signal to `CameraSession::requestComplete`. The common pipeline calls `Camera::requestComplete` in submission order. That Camera method emits the signal, and cam receives the completed request in `CameraSession::requestComplete`.
+
+`CameraSession::requestComplete` returns immediately for a cancelled request. Otherwise, it uses `EventLoop::callLater` to defer `CameraSession::processRequest` to the event loop so that the `CameraManager` thread is not blocked by the subsequent processing. The event loop runs work submitted to it.
+
+`CameraSession::processRequest` examines the buffer information and passes the request to a sink if one exists. A sink is a component that delivers frames to a destination such as a file or display. If the sink returns `true`, or there is no sink, the request can be reused immediately. If the sink returns `false`, cam waits until it releases the request.
+
+During normal preview, the display device may still be showing an earlier buffer. Resubmitting that buffer to the camera at once could overwrite the image while it is being displayed. The display sink holds the request while the buffer is in use and returns it through the requestProcessed signal when it releases the buffer. `CameraSession::start` connects that signal to `CameraSession::sinkRelease`, allowing the session to reuse the returned request and its buffers.
+
+When the number of processed frames reaches the capture limit, processRequest emits captureDone and does not resubmit the request. If the limit has not been reached and the sink permits immediate reuse, it resets the request with `Request::ReuseBuffers` to retain the buffers and passes it to `CameraSession::queueRequest`. When a sink returns a request later, sinkRelease reuses it in the same way. If the number of submissions has reached the configured limit, `queueRequest` does not send it to the camera again. A limit of zero applies no such count limit.
+
+### cam request completion
+
+> cam request completion  
+> `requestCompleted`  
+> Camera signals the completed request to the session  
+> 1  
+> Signal  
+> requestComplete  
+> CameraSession receives the completed request  
+> 2  
+> Receive  
+> callLater  
+> The event loop takes over processing to avoid blocking  
+> the manager thread  
+> 3  
+> Defer  
+> processRequest  
+> CameraSession processes request information and passes  
+> the request to the sink  
+> 4  
+> Process  
+> processRequest  
+> If the sink returns the request immediately the  
+> session can reuse it  
+> 5  
+> Release  
+> `queueRequest`  
+> The session reuses the buffers and queues the request  
+> if the capture limit permits  
+> 6  
+> Requeue  
+> Cancelled requests are ignored and requests held by the sink are released  
+> later  
+> v1 · Signal · `requestCompleted` · Camera signals the completed request to the session  
+> v2 v1 → v2 · Receive · requestComplete · CameraSession receives the completed request · v1\>v2  
+> v3 v2 → v3 · Defer · callLater · The event loop takes over processing to avoid blocking the manager thread · v2\>v3  
+> v4 v3 → v4 · Process · processRequest · CameraSession processes request information and passes the request to the sink · v3\>v4  
+> v5 v4 → v5 · Release · processRequest · If the sink returns the request immediately the session can reuse it · v4\>v5  
+> v6 v5 → v6 · Requeue · `queueRequest` · The session reuses the buffers and queues the request if the capture limit permits · v5\>v6
+
+[Late completion notifications and buffer reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#reuse-fence)
 
 ## RkISP1 completion after the image
 
@@ -129,11 +183,9 @@ RAW does not wait for a parameter buffer and waits for metadataReady when the im
 
 ## File output and buffer return
 
-If cam reports capture completion but no file appears, check capture completion and file output separately. FileSink reports open or write failures to standard error but still returns `true` from processing, so the exit code can be zero even when no file exists.
+If cam reports capture completion but no file appears, check capture completion and file output separately. The file sink FileSink reports open or write failures to standard error but still returns `true` from processing, so the exit code can be zero even when no file exists.
 
-After FileSink finishes, cam reuses the Request with the `ReuseBuffers` option and queues it again if the capture limit has not been reached. Check the `--file` option, the working directory, and file open errors first. A partial write can also leave an incomplete file behind.
-
-When KMSSink, which displays frames, returns `false`, it retains the Request and its buffers. Once the next display completes, it emits requestProcessed for the previous Request, and sinkRelease queues it again if the capture limit has not been reached.
+First check the `--file` option, the working directory, and file open or write errors. A partial write can also leave an incomplete file behind. KMSSink displays frames through a separate output path and holds a request while the display device uses its buffer, returning it later.
 
 ### Request retention and return in the display sink
 

@@ -44,7 +44,7 @@ The current application function does not configure every stage in this model. S
 > v4 → v5 · Final region  
 > v5 · Sensor · Output frame
 
-[RAW sensor information and initialization failure](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-driver-requirements)
+[RAW sensor driver requirements](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-driver-requirements)
 
 ## Selecting and applying sensor configuration
 

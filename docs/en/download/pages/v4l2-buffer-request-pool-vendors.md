@@ -89,9 +89,9 @@ V4L2CameraProxy manages buffer control by file object, so a duplicate of A share
 
 ## Returned Buffer Count and Result Handoff
 
-Even if `REQBUFS` requests four buffers, size the application's arrays and loops using the returned count. Perform QUERYBUF and mmap for that count, and requeue or release a buffer only after any downstream consumer has finished using it.
+Even if `REQBUFS` requests four buffers, size the application's arrays and loops using the returned count. Perform QUERYBUF and mmap for that count, and requeue or release a buffer only after any downstream consumer has finished using it. `V4L2CameraProxy::vidioc_reqbufs` is the entry point for buffer setup.
 
-Before streaming starts, `QBUF` attaches a buffer to the Request for its index and places it in the pending list. During streaming, it submits the Request immediately. On completion, `V4L2Camera::requestComplete` records the result and notifies the application, but `DQBUF` returns indices in sequence rather than selecting the actual completed index.
+For `QBUF` before streaming starts, `V4L2Camera::qbuf` attaches a buffer to the Request for its index and places it in the pending list. During streaming, it submits the Request immediately. On completion, `V4L2Camera::requestComplete` records the result and notifies the application, but `DQBUF` returns indices in sequence rather than selecting the actual completed index.
 
 Requeue the same indices in the order received and test that each returned index matches its image. If `DQBUF` returns `EAGAIN` on a nonblocking file, wait again with poll. Do not use an image marked with the ERROR flag as a valid result.
 

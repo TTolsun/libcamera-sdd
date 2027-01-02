@@ -16,7 +16,7 @@
   코드 · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: 서로 다른 Interface나 구성 요소가 함께 동작하도록 연결하는 구성 요소입니다.
 - <a id="d1-term-af"></a>**AF**: AF는 Auto Focus의 약자로, 피사체가 선명하게 보이도록 초점을 자동으로 맞추는 기능입니다.
-- <a id="d1-term-agc"></a>**AGC**: 장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 Algorithm입니다.
+- <a id="d1-term-agc"></a>**AGC**: 장면 밝기에 맞춰 노출 시간과 Sensor 게인을 정하는 자동 노출 알고리즘입니다. 노출 시간은 빛을 받는 시간이며, 게인은 신호에 적용하는 배율입니다.
 - <a id="d1-term-ai"></a>**AI**: 학습, 추론, 판단처럼 사람의 지능이 필요한 작업을 컴퓨터가 수행하도록 만드는 기술입니다.
 - <a id="d1-term-algorithm"></a>**Algorithm**: 문제를 해결하거나 결과를 계산하는 절차입니다. libcamera의 영상 Algorithm은 예를 들어 촬영 상태에 맞는 화질 설정값을 계산합니다.
 - <a id="d1-term-analog-crop"></a>**Analog Crop**: Pixel Array의 활성 영역 가운데 Sensor가 읽어 내는 부분을 고르는 것입니다.
@@ -26,14 +26,14 @@
 - <a id="d1-term-argument"></a>**Argument**: Function을 호출할 때 전달하는 값입니다.
 - <a id="d1-term-assert"></a>**ASSERT**: 조건이 거짓이면 Fatal 로그를 남기고 Process를 중단하는 디버그 검사 Macro이며, NDEBUG를 정의한 빌드에서는 조건을 평가하지 않습니다.  
   관련 용어 · [NDEBUG](#d1-term-ndebug) · [LOG](#d1-term-log)
-- <a id="d1-term-awb"></a>**AWB**: AWB는 Auto White Balance의 약자로, 조명의 색에 맞춰 화이트 밸런스를 자동으로 조정하는 기능입니다.
+- <a id="d1-term-awb"></a>**AWB**: Auto White Balance의 약자로, 조명의 색에 맞춰 영상의 색 균형을 자동으로 조정하는 기능입니다.
 - <a id="d1-term-bayer-pattern"></a>**Bayer Pattern**: RAW Sensor에서 빨강, 초록, 파랑 Pixel이 배열되는 순서입니다.
 - <a id="d1-term-bgr888"></a>**BGR888**: libcamera의 Pixel Format 이름으로, Pixel 하나를 파랑·초록·빨강 각 8비트로 나타냅니다. 이름의 순서는 Memory의 Byte 순서와 반대이므로 GStreamer의 RGB Format에 대응합니다.
 - <a id="d1-term-bind"></a>**bind**: 장치를 Kernel Driver에 연결하는 일입니다. Hotplug 시험은 카메라를 실제로 다시 꽂는 대신 이 동작을 사용합니다.
 - <a id="d1-term-binning"></a>**Binning**: 같은 색의 인접 Pixel 값을 평균하거나 합해 영상 크기를 줄이는 방식입니다.
 - <a id="d1-term-bit-depth"></a>**Bit Depth**: Pixel 값 하나를 나타내는 데 쓰는 비트 수입니다.
 - <a id="d1-term-bridge"></a>**Bridge**: Sensor와 영상 수신부 사이에 놓여 영상 데이터를 이어 주는 중간 장치입니다. Raspberry Pi의 구성에서는 여러 개가 이어져 있을 수 있습니다.
-- <a id="d1-term-버퍼"></a>**Buffer**: 데이터를 담아 두는 Memory 영역입니다. 영상 전체가 항상 하나의 Buffer에 담긴다고 가정하지 말고, 용도와 Format에 따라 어떤 부분을 저장하고 전달하는지 확인하세요.  
+- <a id="d1-term-버퍼"></a>**Buffer**: 데이터를 담아 두는 메모리 영역입니다. 촬영에서는 영상 데이터를 담을 공간으로 사용합니다. 영상 전체가 항상 Buffer 하나에 담긴다고 가정하지 않고, 용도와 영상 형식에 따라 어떤 부분을 저장하고 전달하는지 확인합니다.  
   관련 용어 · [FrameBuffer](#d1-term-framebuffer) · [Fence](#d1-term-fence)  
   코드 · `FrameBufferAllocator::allocate`
 - <a id="d1-term-buffer-cache"></a>**Buffer Cache**: V4L2 Buffer Index와 DMA-BUF의 연결 및 사용 여부를 기록하는 자료 구조입니다.
@@ -55,7 +55,7 @@
   관련 용어 · [Capture](#d1-term-capture) · [Request](#d1-term-request)  
   코드 · `Camera::start`
 - <a id="d1-term-camerasensorhelper"></a>**CameraSensorHelper**: Sensor별 gain code와 실제 게인 배율을 서로 변환하는 구성 요소입니다.
-- <a id="d1-term-camerasession"></a>**CameraSession**: CameraSession은 cam 프로그램에서 카메라 하나를 선택하고 사용권을 얻어 설정하는 Object입니다. 카메라를 선택하는 단계와 선택한 카메라의 사용권을 얻는 단계는 서로 다릅니다. 오류 Message를 보고 어느 단계에서 실패했는지 확인하세요.  
+- <a id="d1-term-camerasession"></a>**CameraSession**: cam 프로그램에서 카메라 하나를 선택하고 사용권을 얻어 설정하는 객체입니다. 목록에서 카메라를 고르는 것과 실제로 사용할 권한을 얻는 것은 별도 단계입니다. 실패하면 오류 메시지로 어느 단계에서 문제가 났는지 확인합니다.  
   관련 용어 · [CameraManager](#d1-term-cameramanager) · [Request](#d1-term-request)  
   코드 · `CameraSession::start`
 - <a id="d1-term-camerastopping"></a>**CameraStopping**: 실행 중이던 Camera가 중지 절차를 진행하는 내부 상태입니다. Pipeline의 stop이 끝나면 CameraConfigured로 바뀝니다.  
@@ -73,7 +73,7 @@
 - <a id="d1-term-controllist"></a>**ControlList**: Object가 제공하는 Control과 각 Control의 값을 함께 담는 목록입니다. Request에 사용할 때는 해당 Camera가 지원하는 Control을 넣어야 합니다. 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.  
   관련 용어 · [Control](#d1-term-control) · [Request](#d1-term-request)  
   코드 · `Request::controls`
-- <a id="d1-term-cpu"></a>**CPU**: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치입니다. 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 Platform에서만 IPA가 필요합니다.
+- <a id="d1-term-cpu"></a>**CPU**: 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치입니다.
 - <a id="d1-term-crop"></a>**CROP**: CROP은 Sensor의 전체 Pixel 배열에서 잘라 사용하는 현재 사각형 영역으로, RAW Sensor 초기화 때 Driver에서 조회합니다.
 - <a id="d1-term-crossbar"></a>**Crossbar**: 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다.
 - <a id="d1-term-csc"></a>**CSC**: Color Space 변환을 뜻합니다. 여기에서는 Source Pad에 Color Space 지정을 요청하는 Flag와 관련됩니다.
@@ -159,7 +159,7 @@
 - <a id="d1-term-frame-completion"></a>**Frame Completion**: Capture를 요청한 Frame 한 장의 처리가 끝나 프로그램에 결과가 돌아온 상태입니다.
 - <a id="d1-term-frame-length"></a>**Frame Length**: 한 Frame의 전체 길이를 line 단위로 나타낸 값이며, 출력 높이와 VBLANK의 합입니다.
 - <a id="d1-term-frame-rate"></a>**Frame Rate**: 초당 촬영하거나 전달하는 Frame의 수입니다.
-- <a id="d1-term-framebuffer"></a>**FrameBuffer**: FrameBuffer는 영상 한 장을 담는 메모리 구획(Plane)의 배치와 촬영이 끝난 뒤의 결과 정보(Metadata)를 함께 보관합니다. 저장 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인하세요.  
+- <a id="d1-term-framebuffer"></a>**FrameBuffer**: 영상 한 장을 위한 저장 영역의 배치와 촬영이 끝난 뒤의 결과 정보인 Metadata를 보관하는 객체입니다. 저장 영역은 FrameBuffer::Plane으로 나타냅니다. 영역의 배치와 촬영 결과는 서로 다른 정보이므로 각각 확인합니다.  
   관련 용어 · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [FrameMetadata](#d1-term-framemetadata) · [Fence](#d1-term-fence)  
   코드 · `FrameBuffer::planes`
 - <a id="d1-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane은 Frame의 한 Plane을 저장할 영역을 DMA-BUF File Descriptor, 시작 Offset, Length로 나타냅니다. 여러 Plane이 같은 DMA-BUF를 쓴다면 Offset이 서로 달라야 하고, Offset과 Length로 정한 영역도 겹치지 않아야 합니다.  
@@ -211,7 +211,7 @@
 - <a id="d1-term-interface"></a>**Interface**: 구성 요소들이 기능을 사용하거나 정보를 주고받는 방법을 정의한 경계입니다.
 - <a id="d1-term-내부-pipe"></a>**Internal Pipe**: RkISP1에서 영상 데이터가 Sensor부터 ISP까지 지나가는 장치와 Media Link의 묶음입니다. Pipeline Handler는 Sensor에 설정한 Format을 이 경로를 따라 ISP까지 전달합니다.
 - <a id="d1-term-ioctl"></a>**ioctl**: ioctl은 프로그램이 장치에 설정이나 제어 요청을 보낼 때 쓰는 호출입니다.
-- <a id="d1-term-ipa"></a>**IPA**: 카메라에서 얻은 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 Module입니다. 영상 처리 Algorithm이 이 계산을 수행합니다.
+- <a id="d1-term-ipa"></a>**IPA**: 카메라에서 얻은 영상 통계를 바탕으로 노출이나 색 같은 화질 설정값을 계산하는 소프트웨어 구성 요소입니다. 이 계산은 영상 처리 Algorithm이 수행합니다. 원시 영상 데이터를 색 보정과 잡음 제거 등을 거쳐 영상으로 바꾸는 ISP와 역할을 구분합니다.
 - <a id="d1-term-ipu3"></a>**IPU3**: Intel의 일부 프로세서 Platform에서 카메라 영상 신호를 처리하는 Hardware의 3세대 제품입니다.
 - <a id="d1-term-ipu6"></a>**IPU6**: Intel의 일부 프로세서 Platform에서 카메라 영상 신호를 처리하는 Hardware의 6세대 제품입니다.
 - <a id="d1-term-isi"></a>**ISI**: i.MX8 계열에서 영상 입력을 받아 크기와 Format을 처리하는 Image Sensing Interface입니다.
@@ -221,7 +221,7 @@
 - <a id="d1-term-jpeg"></a>**JPEG**: 이미지를 압축해 저장하는 Format입니다. 이 장에서는 Capture한 원본을 후처리로 인코딩해 Android 목적지 Buffer에 쓰는 사진 출력을 가리킵니다.
 - <a id="d1-term-커널"></a>**Kernel**: 운영체제의 중심 부분입니다. 프로그램의 요청을 받아 Driver를 통해 Hardware를 움직입니다.
 - <a id="d1-term-lc-compliance"></a>**lc-compliance**: 카메라가 libcamera에서 기대하는 대로 동작하는지 시험하는 libcamera의 명령행 프로그램입니다.
-- <a id="d1-term-libcamera"></a>**libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 Open Source Library입니다.
+- <a id="d1-term-libcamera"></a>**libcamera**: Linux, Android, ChromeOS에서 구조가 복잡한 카메라를 다루기 위한 공개 소프트웨어 라이브러리입니다. 프로그램이 카메라를 찾고 촬영을 요청할 수 있게 하며, 장치에 따라 다른 영상 처리 경로는 해당 Pipeline Handler가 관리합니다.
 - <a id="d1-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: libcamera의 로그 수준을 범주별로 지정하는 Environment Variable입니다. 범주와 수준을 지정하면 문제 조사에 필요한 상세 로그를 선택해 볼 수 있습니다.  
   관련 용어 · [Environment Variable](#d1-term-환경-변수) · [DEBUG](#d1-term-debug)
 - <a id="d1-term-libcamerify"></a>**libcamerify**: libcamerify는 V4L2 호환 계층을 미리 불러온 상태로 Application을 실행하는 스크립트입니다.
@@ -273,7 +273,7 @@
 - <a id="d1-term-params-block"></a>**Params Block**: RkISP1의 ISP에 전달하는 처리 설정값을 기능별로 나눈 묶음입니다. Driver가 지원하는 묶음의 종류는 다를 수 있습니다.
 - <a id="d1-term-pipe"></a>**Pipe**: 데이터를 한 곳에서 다른 곳으로 전달하는 통로입니다.
 - <a id="d1-term-pipeline"></a>**Pipeline**: Sensor에서 나온 영상 데이터가 여러 장치를 거쳐 처리되고 전달되는 흐름입니다. libcamera에서는 장치별로 다른 이 흐름을 Pipeline Handler가 관리합니다.
-- <a id="d1-term-pipeline-handler"></a>**Pipeline Handler**: Pipeline Handler는 장치 종류에 맞게 Pipeline을 처리하는 Object입니다. 예를 들어 UVC 카메라는 PipelineHandlerUVC가 처리합니다. 동작을 조사할 때는 해당 장치를 맡는 Handler부터 확인하세요.  
+- <a id="d1-term-pipeline-handler"></a>**Pipeline Handler**: 장치 종류에 맞게 영상 처리 경로인 Pipeline을 관리하는 객체입니다. 장치를 찾아 카메라를 구성하고 해당 장치의 동작을 처리합니다. 장치별 차이를 담당하므로 동작을 살펴볼 때는 해당 장치를 맡는 Handler부터 확인합니다. 예를 들어 UVC 카메라는 PipelineHandlerUVC가 처리합니다.  
   관련 용어 · [Factory Registration](#d1-term-factory-registration) · [REGISTER_PIPELINE_HANDLER](#d1-term-register_pipeline_handler)  
   코드 · `PipelineHandler::match`
 - <a id="d1-term-pisp"></a>**PiSP**: Raspberry Pi 5에 쓰이는 영상 처리 Hardware의 이름입니다. libcamera는 VC4 계열과 별도의 Pipeline Handler로 다룹니다.
@@ -283,7 +283,7 @@
   관련 용어 · [YUYV](#d1-term-yuyv) · [NV12](#d1-term-nv12)  
   코드 · `StreamConfiguration`
 - <a id="d1-term-pixel-rate"></a>**Pixel Rate**: Sensor 출력의 타이밍 계산에 쓰는 초당 Pixel 수입니다.
-- <a id="d1-term-plane"></a>**Plane**: 영상 한 장의 데이터를 나누어 담는 Memory 영역 하나입니다. 밝기와 색을 서로 다른 영역에 담는 Format은 Plane이 여러 개입니다.
+- <a id="d1-term-plane"></a>**Plane**: 영상 데이터를 나누어 표현하거나 저장할 때 구분하는 부분입니다. 예를 들어 영상 형식에 따라 밝기와 색 성분을 서로 다른 논리 Plane으로 나눌 수 있습니다. 실제 Buffer의 저장 영역이 어떻게 배치되는지는 별도로 확인합니다.
 - <a id="d1-term-플랫폼"></a>**Platform**: 카메라를 사용할 칩과 보드, 그 위에서 동작하는 Driver를 묶어 가리키는 말입니다.
 - <a id="d1-term-pointer"></a>**Pointer**: Memory에 있는 Object를 가리키는 값입니다. 예를 들어 Stream Pointer가 null이면 아무 Object도 가리키지 않습니다.
 - <a id="d1-term-ppm"></a>**PPM**: Portable Pixmap의 약자로, 짧은 텍스트 헤더 뒤에 RGB Pixel 값을 저장하는 단순한 컬러 영상 파일 형식입니다.
@@ -308,7 +308,7 @@
 - <a id="d1-term-정규식"></a>**Regular Expression**: 찾으려는 문자열의 모양을 기호로 나타내는 표기입니다.
 - <a id="d1-term-release-release"></a>**Release (release)**: 획득한 사용권을 돌려주는 단계입니다.
 - <a id="d1-term-reqbufs"></a>**REQBUFS**: REQBUFS는 영상 Buffer를 요청하는 호출이며, 개수를 0으로 지정하면 해제를 요청합니다.
-- <a id="d1-term-request"></a>**Request**: Request는 촬영에 쓸 Buffer와 Control 값을 담아 카메라 Queue에 제출하는 작업 단위입니다. Camera::queueRequest가 0을 반환해도 촬영 처리가 끝난 것은 아닙니다. 완료 결과는 따로 확인하세요.  
+- <a id="d1-term-request"></a>**Request**: 촬영에 사용할 Buffer와 촬영 설정인 Control 값을 담아 카메라에 제출하는 작업 단위입니다. Buffer는 결과 영상 데이터를 담을 공간입니다. Camera::queueRequest가 0을 반환하면 제출이 성공한 것이며 촬영이 끝났다는 뜻은 아닙니다. 완료된 Request와 각 Frame의 상태를 따로 확인합니다.  
   관련 용어 · [Stream](#d1-term-stream) · [FrameBuffer](#d1-term-framebuffer) · [RequestComplete](#d1-term-requestcomplete) · [RequestCancelled](#d1-term-requestcancelled)  
   코드 · `Camera::queueRequest`
 - <a id="d1-term-requestcancelled"></a>**RequestCancelled**: 촬영 중단으로 Request가 취소되어 완료되었음을 나타내는 상태입니다. 연결된 Buffer 중 취소된 것이 있으면 완료 상태가 RequestComplete 대신 이 값으로 설정됩니다.  
@@ -359,7 +359,7 @@
 - <a id="d1-term-stats"></a>**stats**: RkISP1의 ISP가 만든 영상 통계를 받는 Device Node입니다. IPA는 이 통계를 보고 다음 설정값을 계산합니다.
 - <a id="d1-term-std-move"></a>**std::move**: Object를 이동할 수 있는 대상으로 바꾸는 형변환이며, 그 자체로는 이동을 수행하지 않습니다.
 - <a id="d1-term-std-unique_ptr"></a>**std::unique_ptr**: Object 하나를 단독으로 소유하는 C++ 스마트 Pointer입니다.
-- <a id="d1-term-stream"></a>**Stream**: Stream은 카메라가 영상을 내보내는 출력 하나를 나타내는 Object입니다. Request는 이 출력에 사용할 Buffer와 Control 값을 담는 별도의 작업 단위입니다. 둘의 역할을 구분해 보세요.  
+- <a id="d1-term-stream"></a>**Stream**: 카메라가 영상을 내보내는 출력 하나를 나타내는 객체입니다. 예를 들어 미리보기와 녹화는 서로 다른 출력 용도입니다. Request는 촬영 설정과 출력에 사용할 Buffer를 담아 제출하는 별도의 작업 단위입니다. subdev의 Pad를 지나는 흐름을 구별하는 Subdev Stream과도 구분합니다.  
   관련 용어 · [StreamConfiguration](#d1-term-streamconfiguration) · [Request](#d1-term-request)  
   코드 · `Camera::generateConfiguration`
 - <a id="d1-term-streamconfiguration"></a>**StreamConfiguration**: 하나의 영상 Stream에 적용할 설정을 담는 구조입니다. Pixel Format과 크기, Stride, frameSize, bufferCount를 확인해 적용된 설정과 필요한 Buffer 구성을 파악할 수 있습니다.  

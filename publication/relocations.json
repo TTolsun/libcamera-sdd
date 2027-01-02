@@ -384,5 +384,25 @@
       "fig-vendors-signature-and-isolation": "fig-vendors-signature-and-isolation",
       "target-checks": "vendor-ipa"
     }
+  },
+  "sensor-configuration-validation-vendors.html": {
+    "page": "pipeline-factory-handler-lifetime-vendors.html",
+    "default": "vendor-driver-requirements",
+    "fragments": {
+      "vendor-driver-requirements": "vendor-driver-requirements",
+      "fig-vendor-driver-requirements": "fig-vendor-driver-requirements",
+      "vendor-helper-tuning": "vendor-helper-tuning",
+      "vendor-sensor-mode-request": "vendor-sensor-mode-request",
+      "fig-vendor-sensor-mode-request": "fig-vendor-sensor-mode-request",
+      "vendor-control-delay": "vendor-control-delay",
+      "fig-vendor-device-comparison": "fig-vendor-device-comparison",
+      "vendor-try-versus-apply": "vendor-sensor-mode-request",
+      "fig-vendor-try-versus-apply": "vendor-sensor-mode-request",
+      "vendor-frame-time-estimate": "vendor-control-delay",
+      "fig-vendor-frame-time-estimate": "vendor-control-delay",
+      "vendor-device-comparison": "vendor-control-delay",
+      "vendor-supported-sensor-list": "vendor-driver-requirements",
+      "vendor-exposure-tests": "vendor-control-delay"
+    }
   }
 }

@@ -28,7 +28,7 @@ flowchart TB
   v4 -->|"최종 영역"| v5
 ~~~
 
-[RAW 센서 정보와 초기화 실패](sensor-configuration-validation-vendors.md#vendor-driver-requirements)
+[RAW 센서 드라이버 요구사항](pipeline-factory-handler-lifetime-vendors.md#vendor-driver-requirements)
 
 ## 센서 설정의 결정과 적용 {#developer-sensor-mode-model}
 

@@ -10,6 +10,10 @@ You start a preview expecting to choose a camera, but the program can start succ
 
 ## Successful startup and an empty list
 
+`CameraManager::start()` starts the manager that discovers cameras and prepares the list. `Camera::start()` starts capture on an individual camera that the app has selected and acquired. These are separate steps, so a started manager does not by itself mean a camera was found, acquired, or started for capture.
+
+To receive the first frame, the app acquires a camera, then validates and applies an output configuration. It prepares buffers to hold images, creates a Request representing one capture operation, and attaches buffers to it. Once `Camera::start()` succeeds, the app submits the request and receives the result through a completion signal. Inspect `CameraSession::start()` and `CameraSession::startCapture()` for the preparation sequence.
+
 `CameraManager::start()` waits for the result from a dedicated manager thread that discovers devices and initializes the system. Failure to create the enumerator, which collects devices, or to enumerate devices returns an error, but finding no cameras during matching does not by itself make startup fail.
 
 A pipeline handler handles a particular kind of device. When it finds a device it can use, it creates a Camera for the application and registers it with the manager. If the list is empty, start at `CameraManager::start()`, then inspect the handler's `match()` and registration. The empty list alone cannot distinguish a missing device, one still being prepared, or a failed match.
@@ -42,6 +46,8 @@ A factory creates handlers, but a registered factory does not mean a device has 
 
 For each attempt, `pipelineFactoryMatch()` creates a new handler and calls `match()`. It retries on `true` and ends that factory's loop on `false`. A device marked as claimed by a handler is skipped by the next search, but if initialization of a UVC candidate returns `false`, later candidates are not tried in that loop.
 
+Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
+
 ### Retry or exit based on the match() result
 
 > Retry or exit based on the `match()` result  
@@ -69,7 +75,7 @@ For each attempt, `pipelineFactoryMatch()` creates a new handler and calls `matc
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
 
-[Handler registration and return values](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-registration)
+[PipelineHandler registration and implementation](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-registration)
 
 ## Registration timing and duplicate IDs
 

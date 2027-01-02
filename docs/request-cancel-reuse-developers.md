@@ -9,7 +9,7 @@
 
 한 프레임의 Request는 이미 장치에 넘어갔을 수도 있고 차례를 기다릴 수도 있습니다. 장치별 설정과 촬영을 맡는 파이프라인 핸들러의 `PipelineHandler::stop()`부터 열어 두 경우의 책임이 갈리는 지점을 살펴봅니다.
 
-공통 코드는 `waitingRequests_`를 지역 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 장치별 구현이 이미 넘긴 Request를 완료하면 공통 코드가 대기 Request에 cancel과 doQueueRequest를 순서대로 호출합니다.
+공통 코드는 `waitingRequests_`를 지역 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 큐를 먼저 분리하면 `stopDevice()`에서 완료를 처리하는 동안 대기 Request가 다시 장치에 제출되는 일을 막을 수 있습니다. 장치별 구현이 이미 넘긴 Request를 완료하면 공통 코드가 대기 Request에 cancel과 doQueueRequest를 순서대로 호출합니다.
 
 취소된 대기 Request는 순번을 받아 `queuedRequests_`에 들어가지만 장치에 다시 제출되지 않고 `completeRequest`에서 완료됩니다. 앞선 장치 Request부터 정리되는 순서는 `stopDevice`가 장치 쪽 Request를 모두 완료해야 유지됩니다.
 

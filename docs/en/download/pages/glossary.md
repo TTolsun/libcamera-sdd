@@ -18,7 +18,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
   Code · `V4L2Subdevice::setFormat`
 - <a id="d1-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
 - <a id="d1-term-af"></a>**AF**: AF, short for Auto Focus, is the function that automatically adjusts focus so that the subject appears sharp.
-- <a id="d1-term-agc"></a>**AGC**: An automatic exposure algorithm that sets the exposure time and sensor gain to match the scene brightness.
+- <a id="d1-term-agc"></a>**AGC**: An automatic exposure algorithm that sets exposure time and sensor gain to match the scene brightness. Exposure time is the time spent receiving light, and gain is a multiplier applied to the signal.
 - <a id="d1-term-ai"></a>**AI**: Technology that enables computers to perform tasks that call for human intelligence, such as learning, reasoning, and making judgments.
 - <a id="d1-term-algorithm"></a>**Algorithm**: A procedure for solving a problem or calculating a result. A libcamera image algorithm may calculate image quality settings suited to capture conditions.
 - <a id="d1-term-analog-crop"></a>**Analog Crop**: Selecting the portion of the pixel array's active area that the sensor reads out.
@@ -28,14 +28,14 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-argument"></a>**Argument**: A value passed to a function when it is called.
 - <a id="d1-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.  
   Related · [NDEBUG](#d1-term-ndebug) · [LOG](#d1-term-log)
-- <a id="d1-term-awb"></a>**AWB**: AWB, short for Auto White Balance, is the function that automatically adjusts the white balance to suit the color of the lighting.
+- <a id="d1-term-awb"></a>**AWB**: Short for Auto White Balance, a function that automatically adjusts an image's color balance to suit the color of the lighting.
 - <a id="d1-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
 - <a id="d1-term-bgr888"></a>**BGR888**: A libcamera pixel format name that represents each pixel with 8 bits each of blue, green and red. The order in the name is the reverse of the byte order in memory, so it corresponds to the RGB format in GStreamer.
 - <a id="d1-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d1-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - <a id="d1-term-bit-depth"></a>**Bit Depth**: The number of bits used to represent one pixel value.
 - <a id="d1-term-bridge"></a>**Bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained.
-- <a id="d1-term-버퍼"></a>**Buffer**: A Buffer is a region of Memory used to hold data. Do not assume that one Buffer always contains a whole image; check what it stores and transfers for the chosen use and Format.  
+- <a id="d1-term-버퍼"></a>**Buffer**: A region of memory used to hold data. In capture, it provides space for image data. Do not assume that one Buffer always contains a whole image. Check what it stores and transfers for the chosen use and image format.  
   Related · [FrameBuffer](#d1-term-framebuffer) · [Fence](#d1-term-fence)  
   Code · `FrameBufferAllocator::allocate`
 - <a id="d1-term-buffer-cache"></a>**Buffer Cache**: A data structure that records the association between a V4L2 buffer index and a dmabuf, and whether it is in use.
@@ -57,7 +57,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
   Related · [Capture](#d1-term-capture) · [Request](#d1-term-request)  
   Code · `Camera::start`
 - <a id="d1-term-camerasensorhelper"></a>**CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- <a id="d1-term-camerasession"></a>**CameraSession**: CameraSession is the Object in the cam program that selects, acquires, and configures one camera. Selection and acquisition can fail at different stages, so check the error Message to see which step failed.  
+- <a id="d1-term-camerasession"></a>**CameraSession**: An object in the cam program that selects, acquires, and configures one camera. Choosing a camera from the list and obtaining the right to use it are separate steps. If an operation fails, check the error message to identify the step.  
   Related · [CameraManager](#d1-term-cameramanager) · [Request](#d1-term-request)  
   Code · `CameraSession::start`
 - <a id="d1-term-camerastopping"></a>**CameraStopping**: This internal state indicates that a running Camera is being stopped. Once the Pipeline's stop operation finishes, the state changes to CameraConfigured.  
@@ -75,7 +75,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-controllist"></a>**ControlList**: This list associates Controls exposed by an object with their values. For a Request, use Controls supported by its Camera; adding unsupported entries results in undefined behavior.  
   Related · [Control](#d1-term-control) · [Request](#d1-term-request)  
   Code · `Request::controls`
-- <a id="d1-term-cpu"></a>**CPU**: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context IPA is needed only on platforms where the host CPU controls the image signal processor (ISP).
+- <a id="d1-term-cpu"></a>**CPU**: The central processing unit that executes a computer program's instructions.
 - <a id="d1-term-crop"></a>**CROP**: CROP is the current rectangular area selected from a sensor’s full pixel array, which is queried from the driver during RAW sensor initialization.
 - <a id="d1-term-crossbar"></a>**Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - <a id="d1-term-csc"></a>**CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
@@ -161,7 +161,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-frame-completion"></a>**Frame Completion**: The state in which one requested image has finished processing and has been returned to the program.
 - <a id="d1-term-frame-length"></a>**Frame Length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
 - <a id="d1-term-frame-rate"></a>**Frame Rate**: The number of frames captured or delivered per second.
-- <a id="d1-term-framebuffer"></a>**FrameBuffer**: A FrameBuffer records the layout of the memory regions (Planes) for one image and the results of capture (Metadata). Check the storage layout and capture result separately: they describe different things.  
+- <a id="d1-term-framebuffer"></a>**FrameBuffer**: An object that records the layout of storage regions for one image and the capture result information called Metadata. The storage regions are described by FrameBuffer::Plane. Check the storage layout and capture result separately because they describe different things.  
   Related · [FrameBuffer::Plane](#d1-term-framebuffer-plane) · [FrameMetadata](#d1-term-framemetadata) · [Fence](#d1-term-fence)  
   Code · `FrameBuffer::planes`
 - <a id="d1-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset, and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets and Lengths must not overlap.  
@@ -213,7 +213,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-interface"></a>**Interface**: A defined boundary through which components use functions or exchange information.
 - <a id="d1-term-내부-pipe"></a>**Internal Pipe**: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates the Format set on the Sensor along this path to the ISP.
 - <a id="d1-term-ioctl"></a>**ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
-- <a id="d1-term-ipa"></a>**IPA**: An image processing algorithm module that uses statistics from the camera to calculate image quality settings such as exposure and color.
+- <a id="d1-term-ipa"></a>**IPA**: A software component that uses image statistics from the camera to calculate image quality settings such as exposure and color. Image processing algorithms perform these calculations. Distinguish its role from the ISP, which turns raw image data into images through processing such as color correction and noise reduction.
 - <a id="d1-term-ipu3"></a>**IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d1-term-ipu6"></a>**IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d1-term-isi"></a>**ISI**: The Image Sensing Interface of the i.MX8 family, which receives video input and handles size and format.
@@ -223,7 +223,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-jpeg"></a>**JPEG**: A compressed image format. In this chapter, it is the still-image output that post-processing encodes from a captured source into the Android destination buffer.
 - <a id="d1-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - <a id="d1-term-lc-compliance"></a>**lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
-- <a id="d1-term-libcamera"></a>**libcamera**: An open source library for handling cameras with complex structures on Linux, Android, and ChromeOS.
+- <a id="d1-term-libcamera"></a>**libcamera**: An open source software library for handling cameras with complex structures on Linux, Android, and ChromeOS. It lets a program find cameras and request capture, while the appropriate Pipeline Handler manages the image processing path for the device.
 - <a id="d1-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select detailed Logs for troubleshooting.  
   Related · [Environment Variable](#d1-term-환경-변수) · [DEBUG](#d1-term-debug)
 - <a id="d1-term-libcamerify"></a>**libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
@@ -275,7 +275,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-params-block"></a>**Params Block**: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver supports can differ.
 - <a id="d1-term-pipe"></a>**Pipe**: A channel that carries data from one place to another.
 - <a id="d1-term-pipeline"></a>**Pipeline**: The flow of image data from a sensor through devices that process and deliver it. In libcamera, a Pipeline Handler manages this flow for a particular device.
-- <a id="d1-term-pipeline-handler"></a>**Pipeline Handler**: A Pipeline Handler is an Object responsible for device-specific processing. For example, PipelineHandlerUVC handles UVC cameras, so start with the Handler for the device you are investigating.  
+- <a id="d1-term-pipeline-handler"></a>**Pipeline Handler**: An object that manages the image processing path, or Pipeline, for a device type. It finds devices, builds a camera from them, and handles device-specific operations. To investigate behavior, start with the Handler responsible for the device. For example, PipelineHandlerUVC handles UVC cameras.  
   Related · [Factory Registration](#d1-term-factory-registration) · [REGISTER_PIPELINE_HANDLER](#d1-term-register_pipeline_handler)  
   Code · `PipelineHandler::match`
 - <a id="d1-term-pisp"></a>**PiSP**: The name of the image processing hardware used in Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
@@ -285,7 +285,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
   Related · [YUYV](#d1-term-yuyv) · [NV12](#d1-term-nv12)  
   Code · `StreamConfiguration`
 - <a id="d1-term-pixel-rate"></a>**Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
-- <a id="d1-term-plane"></a>**Plane**: One memory region that holds part of the data of a single image frame. A Format that stores brightness and color in separate regions has more than one plane.
+- <a id="d1-term-plane"></a>**Plane**: A part distinguished when image data is divided for representation or storage. Depending on the image format, brightness and color components may be divided into separate logical Planes. Check the layout of the storage regions in the actual Buffer separately.
 - <a id="d1-term-플랫폼"></a>**Platform**: A term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - <a id="d1-term-pointer"></a>**Pointer**: A value that points to an object in memory. A null Stream pointer, for example, points to no object.
 - <a id="d1-term-ppm"></a>**PPM**: Portable Pixmap: a simple color image file format that stores RGB pixel values after a short text header.
@@ -310,7 +310,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-정규식"></a>**Regular Expression**: A notation that uses symbols to describe the shape of the strings you want to find.
 - <a id="d1-term-release-release"></a>**Release (release)**: The stage in which the acquired right of use is handed back.
 - <a id="d1-term-reqbufs"></a>**REQBUFS**: REQBUFS is a call that requests video buffers, or asks to release them when the count is zero.
-- <a id="d1-term-request"></a>**Request**: A Request is a unit of work containing the Buffers and control values for capture, which is queued to the camera. A return value of 0 from Camera::queueRequest does not mean processing has finished, so check the completion result separately.  
+- <a id="d1-term-request"></a>**Request**: A unit of work submitted to a camera containing Buffers for capture and Control values for capture settings. The Buffers provide space for the resulting image data. A return value of 0 from Camera::queueRequest means submission succeeded, not that capture has finished. Check the completed Request and the status of each Frame separately.  
   Related · [Stream](#d1-term-stream) · [FrameBuffer](#d1-term-framebuffer) · [RequestComplete](#d1-term-requestcomplete) · [RequestCancelled](#d1-term-requestcancelled)  
   Code · `Camera::queueRequest`
 - <a id="d1-term-requestcancelled"></a>**RequestCancelled**: This status indicates that a Request completed after being cancelled because capture stopped. If any associated Buffer was cancelled, the completed Request receives this status instead of RequestComplete.  
@@ -361,7 +361,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
 - <a id="d1-term-stats"></a>**stats**: A device node that receives the image statistics produced by the ISP of RkISP1. The IPA looks at these statistics and calculates the next setting values.
 - <a id="d1-term-std-move"></a>**std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
 - <a id="d1-term-std-unique_ptr"></a>**std::unique_ptr**: A C++ smart pointer that solely owns one object.
-- <a id="d1-term-stream"></a>**Stream**: A Stream is an Object representing one camera output. A Request is a separate unit of work that holds the Buffer and control values for that output, so distinguish the two.  
+- <a id="d1-term-stream"></a>**Stream**: An object representing one camera output. Preview and recording, for example, are different output uses. A Request is a separate unit of work submitted with capture settings and Buffers for outputs. Distinguish it also from a Subdev Stream, which identifies a flow through a subdev pad.  
   Related · [StreamConfiguration](#d1-term-streamconfiguration) · [Request](#d1-term-request)  
   Code · `Camera::generateConfiguration`
 - <a id="d1-term-streamconfiguration"></a>**StreamConfiguration**: This structure holds configuration parameters for one video Stream. Its Pixel Format, size, stride, frameSize, and bufferCount help identify the applied settings and required Buffer configuration.  

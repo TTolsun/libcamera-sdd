@@ -14,6 +14,8 @@ A preview frame starts at the sensor, which turns light into image data. In this
 
 Behind the crossbar, the ISI processes the size and format of the incoming image. A pad is a point where data enters or leaves a device, and a media link connects one device's output pad to the next device's input pad.
 
+The ISI cannot convert raw Bayer data, which represents the sensor's arrangement of red, green, and blue pixels, into a processed image. When a processed image is requested, configuration therefore fails if the sensor cannot output a compatible YUV or RGB format. YUV and RGB are ways of representing color. Check this condition in `ISICameraData::getYuvMediaBusFormat` and `ISICameraConfiguration::validateYuv`.
+
 ### <a id="d1-map-parts-and-connections"></a>Image Data Path
 
 > Image Data Path  

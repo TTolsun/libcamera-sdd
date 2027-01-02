@@ -79,7 +79,7 @@ flowchart TB
 
 ## 완료와 메타데이터의 유효 범위
 
-장치 처리가 끝나면 `dequeueBuffer()`가 버퍼를 꺼내 캐시 인덱스와 큐 기록을 정리하고, 결과 상태와 촬영 순번, 시각, 플레인별 사용 바이트를 기록합니다. UVC의 `imageBufferReady()`는 완료 신호를 받아 Request를 완료합니다.
+장치 처리가 끝나면 `dequeueBuffer()`가 버퍼를 꺼내 캐시 인덱스와 큐 기록을 정리하고, 결과 상태와 촬영 순번, 시각, 플레인별 사용 바이트를 기록합니다. UVC의 `imageBufferReady()`는 완료 신호를 받아 Request를 완료합니다. 앱은 `requestCompleted` 알림으로 Request의 완료를 확인합니다. `Camera::createRequest()`가 만든 Request의 소유권은 호출자에게 있으므로, 앱은 완료 처리에서 이를 삭제하거나 `Request::reuse()`로 상태를 초기화해 다시 사용할 수 있습니다.
 
 Request가 완료됐더라도 버퍼 status를 따로 확인해야 합니다. FrameSuccess에서는 모든 필드가 유효하지만 FrameError에서는 status와 sequence, timestamp만, `FrameCancelled`에서는 status만 유효하며 FrameStartup은 모든 필드가 유효해도 영상 사용을 권장하지 않습니다.
 

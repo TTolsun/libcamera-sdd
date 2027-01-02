@@ -4,17 +4,17 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A preview on screen does not guarantee that the requested raw output is also available or that memory used by the display is ready for capture. The libcamera library configures outputs and handles buffers for each device, while the product must define and check acceptable results and external memory recovery conditions.
+Before reusing a buffer held by the display for the next preview capture, the product must establish whether the display has finished using it. The product defines its required outputs and external memory conditions, checks capture results and buffer recovery, and then decides whether to reuse the buffer or restart.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
 ## Accepting preview and RAW outputs
 
-Receiving preview alongside RAW, the unprocessed sensor data, requires both outputs. If libcamera returns `nullptr` because it cannot create a configuration candidate for the combination, stop using that combination. The direct-addition test shown in the diagram can proceed only after candidates for every required individual role have been obtained; skip it if any candidate is unavailable.
+If the product requires preview and RAW, the unprocessed sensor data, it needs both outputs. If `Camera::generateConfiguration()` returns `nullptr` for the combination, stop using that combination. Run the direct addition test shown in the figure only if candidates are available for every required individual role, and skip it if any candidate is unavailable.
 
-Compare the stream count, formats and sizes before and after `CameraConfiguration` `validate()` against the original request. Stop if the result is `Invalid` or a required output is missing. For `Adjusted`, check the changed values against product requirements and then confirm that `Camera::configure()` returns 0.
+Keep the original request and compare the number of outputs, formats and sizes before and after `CameraConfiguration` `validate()`. Stop if the result is `Invalid` or a required output is missing. If it is `Adjusted`, decide whether the changed values meet product requirements. Compare a `Valid` result with the original request as well because values may already have changed during candidate creation. Obtain camera access with `acquire()`, revalidate the accepted configuration to confirm it is `Valid`, and then check that `Camera::configure()` returns 0.
 
-The current RkISP1 and imx8-isi configurations do not provide processed video and RAW simultaneously. If the combination is mandatory, inspect device path support and the relevant implementation in `PipelineHandlerRkISP1::configure()` or `PipelineHandlerISI::configure()`.
+The current RkISP1 and imx8-isi configurations do not provide processed video and RAW simultaneously. If the product requires this combination, check device path support and `PipelineHandlerRkISP1::configure()` or `PipelineHandlerISI::configure()`. On the target board, test the requested and final output counts, formats and sizes, the `configure()` return value and each buffer's frame status.
 
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
@@ -62,9 +62,9 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 
 Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides and deletes buffers. Specify in the supply contract who takes external buffers back and when. Recovering a Fence is separate from returning the memory. Before returning memory to the supplier, confirm that the camera and all other users are done with the buffer and that the contractual return conditions are met. If either is unclear, defer the return.
 
-Compare each plane, a region of image memory, with the device format using its fd, starting offset and length. If the buffer has two planes and the device requires one, the first offset must be 0, the second must equal the first length, and both fd values must refer to the same memory.
+Compare the fd, starting offset and length of each plane, a region holding part of the image memory, with the device format. If the buffer has two planes and the device requires one, the first offset must be 0, the second offset must equal the first length, and both fd values must refer to the same memory.
 
-If the device also requires two planes, the contiguity check is skipped, but offsets are not passed when the buffer is queued. Ask the supplier for the actual plane values, the device plane count and support for nonzero offsets.
+If the device also requires two planes, the contiguity check is skipped, but offsets are not passed when the buffer is queued to the device. Ask the supplier for the actual plane values, the device plane count and support for nonzero offsets.
 
 ### Memory positions of planes and a gap within one fd
 
@@ -88,11 +88,13 @@ If the device also requires two planes, the contiguity check is skipped, but off
 
 ## Recovering fences after a partial signal
 
-Pass the fence, which signals the end of the previous buffer use, to `Request::addBuffer()` in a named variable. The buffer takes responsibility only when the call returns 0 and the fence is valid. If the call is rejected, the caller retains the fence and must reuse or close it.
+Pass a Fence, a signal indicating that display use has ended, to `Request::addBuffer()` in a named variable. The buffer takes responsibility for the Fence only when the return value is 0 and the Fence is valid. If the call is rejected, the caller must reuse or close the remaining Fence. Even on success, an invalid Fence is not transferred to the buffer.
 
-If only one of the two buffers signals within 300 ms after the Request begins waiting for its fences, the entire Request is cancelled. The 300 ms limit applies to fence waiting, not to delivery of the completion notification. The library closes the signalled fence, and the application calls `releaseFence()` on each buffer after Request completion to recover any unsignalled fence.
+Run the following test with a configuration that permits a buffer to be registered for each of two outputs. Do not assume that the preview and RAW combination above meets that condition. If only one of the two buffers signals within 300 ms after the Request begins waiting for its Fences, the entire Request is cancelled. The 300 ms limit applies to Fence waiting, not to delivery of the completion notification.
 
-Clear the Request with the default `reuse()` or create a new Request before registering the buffer again. If the previous use is still active, pass the recovered valid fence with it. Before writing to the memory directly, confirm that the buffer has returned and its previous use has ended.
+The library closes the Fence that signalled. After Request completion, the application calls `FrameBuffer::releaseFence()` on each buffer to recover any unsignalled Fence. Do not recover it while it is being monitored, and do not treat recovery alone as proof that display use has ended. Clear the buffer list with the default `Request::reuse()` or create a new Request before registering the buffers again. If the previous use is still active, pass the recovered valid Fence with the buffer.
+
+In the product test, signal only one Fence and leave the other unsignalled for 300 ms, then check Request cancellation and completion, recovery of the remaining Fence and registration for reuse. Before the application writes directly to the memory, also confirm that the buffer has returned and its previous use has ended.
 
 ### Differing fence states of two buffers
 
@@ -123,11 +125,11 @@ Clear the Request with the default `reuse()` or create a new Request before regi
 
 ## Capture success and concurrent capacity
 
-A return value of 0 from `Camera::queueRequest()` means the capture Request was accepted. Count a usable image only after the completion notification shows both RequestComplete and FrameSuccess for the buffer being used.
+A return value of 0 from `Camera::queueRequest()` means the capture Request, which contains buffers and capture controls, was accepted. If the call immediately returns a negative error, handle the return value without waiting for a completion notification for that call. If accepted, the application keeps the Request and registered buffers valid until the completion callback.
 
-Device registration can fail after acceptance, causing the Request to be cancelled. Do not use metadata other than the status of a `FrameCancelled` buffer, and do not treat a FrameError image as valid.
+The application counts a usable image only after the `requestCompleted` notification shows both RequestComplete and FrameSuccess for the buffer being used. Device registration can fail after acceptance and cancel the Request. Do not use metadata other than the status of a `FrameCancelled` buffer, and do not treat a FrameError image as valid.
 
-Measure concurrent capacity using the number of Requests registered with the device at the same time and their valid frame results, not the number accepted. The UVC default of four buffers and the common pipeline limit of 32 Requests are different resources and do not establish that a device accepts 32.
+In product tests, check the number of Requests registered with the device at the same time and their valid frame results as well as the number accepted. The UVC default of four buffers and the common pipeline limit of 32 Requests are different resources and do not establish that a device accepts 32.
 
 ### Two Outcomes After Acceptance
 
@@ -164,11 +166,13 @@ Measure concurrent capacity using the number of Requests registered with the dev
 
 ## Restart after stopping or changing configuration
 
-Before restarting preview, check the `stop()` result and device error logs, then confirm completion and recover any remaining fences for each accepted Request. If stopping or recovery is uncertain, hold off on reuse. Prepare the Requests again and submit them only after `start()` returns 0.
+Before restarting preview, check the `stop()` return value and device error logs, then confirm completion and recover any remaining Fences from each buffer for every accepted Request. If stopping or recovery is uncertain, hold off on reusing the Requests and buffers. Also confirm that the previous display use has ended, prepare the Requests again and submit them only after `start()` returns 0. The caller must keep start and stop from overlapping.
 
-Store the capture run identifier with work placed on the product's queue at submission time. Immediately before resubmission, discard work whose identifier differs from the current run so that delayed work from an earlier capture cannot enter the new preview.
+Store the capture run identifier with work placed on the product's queue at submission time. Immediately before resubmission, discard work whose identifier differs from the current run so that delayed work from an earlier capture cannot enter the new preview. In a product test, run work from the previous capture late and confirm that it is not resubmitted.
 
-A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera; find the reconnected camera and obtain access with `acquire()`. Choose and revalidate a recovery configuration and check its required outputs. Once `configure()` returns 0, prepare new streams, buffers and Requests, then confirm that `start()` succeeds.
+A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera. Find the reconnected camera and obtain access with `acquire()`.
+
+Choose and revalidate a recovery configuration and check its required outputs. Once `configure()` returns 0, prepare new streams, buffers and Requests, confirm that `start()` succeeds and then submit them. In product tests, check this sequence after configuration application failure and disconnection.
 
 In the product recovery test after a failed switch, withhold Request submission if either `configure()` or `start()` fails. Check that each required output is produced and compare its actual size and pixel format with its own applied configuration. Treat recovery as unsuccessful if any required output is missing or its size or pixel format does not match, even if the Request completes.
 
