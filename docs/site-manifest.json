@@ -56,7 +56,7 @@
     "publication_reports.py": "783c2eff2c47cb285d1672d6c6a276dc0adbf718f70596ffdaa0d8a1c35af6f9",
     "reader_edition.py": "67603dbacd7a8ba1136838a23046b497a515c38bdca5ce3252f3977c0edb3d83",
     "reader_profiles.py": "ad9005d08295212371f59e8934ace86786c0683f7a4c416301ee0e0cadc8b797",
-    "reader_scope.py": "1b9c26b10b74ae8cf034f5863cbac2114e1d844e5d8332eb1f10562a18371782",
+    "reader_scope.py": "65a4e383a3a1b59a585f17ef5aafb32b233560343b6aed6a4884dd9a9bf8cb75",
     "reading_cleanup.py": "41c498b9403c7cd69b42b2c5340ad7d23663a04db4568d992a6198d099fe066c",
     "render_profiles.py": "3f204e2428bbc7ec860666591fd9ce27fe99bde42622aca6d330127bb1d149a0",
     "scenario_document.py": "e501dc24be7f16b3216f3d8206bc3832d0192458049659ee00140e70e89a1213",
@@ -83,7 +83,7 @@
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840"
   },
   "inputs": {
-    "configuration": "6b59775562e94c01418c0334be16e7b33722f1d8f0ccc124cc7381ca4aa6247e",
+    "configuration": "57b4c275f686ea53d37efb134a72b00f0438e030e62fc08b6a844a03726057a7",
     "editorial/style/default/README.md": "0901dc69782e0f342af44c307d106ba7c4d56a3d32c7fed93fbd832d83158e58",
     "editorial/style/default/fluent-korean.md": "ce5aa71e58371e3fc02ff8cb165e07c9234f5166f6541423a91cc4cb40878975",
     "editorial/style/default/i-have-adhd.md": "3170b16ace00aecb0dd7feb54c0b5aa642e7502acda06ecd24fd89a11c7127e9",
@@ -121,38 +121,38 @@
     "markdown/v4l2-buffer-request-pool-vendors.md": "74e76ebb2de6ed636958d19b83364fb8834e064f32f4903cc5c1605acc63767b",
     "sections": "3933f415780a749b6f469b6e152081746ef453192b9dde8d354f43b5151d92ce",
     "terminology": {
-      "parent": "112db55d7fb79c8740d9a17af2d7fb2221a8a317bb68631b866b960a393b4a7c",
+      "parent": "be67a61dbe67a82f716465af83f466de27890198c5120b310577923089baadfd",
       "common": "3da488a6d2272e078cb08f3a1ba53237b1e8f638e95200cd007ab4e3c7334449",
       "project": "25885ad672f9d4876bec6c54cb59806471ecf1328dcdd49493da62f2b8b6eb60",
       "reviewed_prose": "64bf64ed08f5d9c3d88791d992304f0756a183e3c7ef19238e114668cd320fdc"
     },
     "reading_flow": {
-      "parent": "3657c49ff510408e991a8b9016afb4d53e77d077218502df544894ad93a99981",
+      "parent": "d9aca920aa92818dcf9dad32ca05ff90f4259f92dd5b9af7f554a3cef4700586",
       "layout": "aaba79284d5f1133a71bc7b3ea71e46c0c5f85711de932917bded3b478fb6497",
       "edition": "34104074e1b440413835cdfe6acbe67f8eb38d3ce39db89faef14174fc1c60cc"
     },
     "chapter_summary": {
-      "parent": "2e18acf9eddd4a7cc73ad625a3861e1cf3d49af52d5d1710c3f3bf9b6f85c89c",
+      "parent": "f81e3fb0ee497673eaaaea94d4995d55849782084bbc8a741f12573b8115da77",
       "edits": "a696fca5b097f0c49c3009ef977151149bcec90088c6230daa9920dc7606ac97",
       "compiler": "710e6a1285917fc3802f858b2ff5add35c703cc7d51ccba74363e1d174972a60"
     },
     "reader-seven": {
-      "parent": "b423b2c92d70dfefb6edeff09c31c7cdf48239f293ee97a22a046058a53b8a36",
+      "parent": "2f5d0c6fd2d989827537728f616bd66bdef1090699acee089969836f7918648f",
       "edits": "9fba00f2ef8c207d6899089d46f5d82adcc79a27c3f081798d0e61a155e5c24e",
       "compiler": "710e6a1285917fc3802f858b2ff5add35c703cc7d51ccba74363e1d174972a60"
     },
     "first-read": {
-      "parent": "db9034041f69154e459705f54e11decd2a5a57f50976f1f7a1afa630431182a0",
+      "parent": "b1a39c93e13eecd2cef6e52202395652981a24565f2a4114da160d0650bffae4",
       "edits": "4c55ca497d99091e576a777f6a05ad65aca279c9770848f73983b804b1429b08",
       "compiler": "710e6a1285917fc3802f858b2ff5add35c703cc7d51ccba74363e1d174972a60"
     },
     "whole-book": {
-      "parent": "d2395dcbd9eb25e160d0b182e250fb02493be6fbff004a3f71e65ea34c5a0a30",
+      "parent": "eed1068f402811075a72a674724b8ea81842a32481ac45e79ac9faf0075231cb",
       "edits": "7a4483926a57e02dc61be2215b7ce4dc23848e6b8e5474782ad6c55a99131d91",
       "compiler": "710e6a1285917fc3802f858b2ff5add35c703cc7d51ccba74363e1d174972a60"
     },
     "reader-goals": {
-      "parent": "764689180bf6a1f88d8ccf51bdceed77cb65dd13638af4ecb94d4890d21ccf5b",
+      "parent": "efb82d352fb1a368b165590209b39cbf5fb0afa101eba87881ca2d94550b1199",
       "edits": "89c5e1bc0d247601800745b2bb1fbd67fd90fc7cad75ff10f55107292bd0c200",
       "compiler": "710e6a1285917fc3802f858b2ff5add35c703cc7d51ccba74363e1d174972a60"
     }
@@ -479,5 +479,5 @@
     "v4l2-buffer-request-pool-vendors.md": "73b729b745a6259677e017f3fe1b0fdbe77f7a7db1499bdf82d3dd3dfe72a277"
   },
   "schema": 1,
-  "build_id": "d60928009f6996f9d05ee0bc2b4d65873f07a01f90f342189c3d5aac78d3a62b"
+  "build_id": "9557b24d978781a0c370b558e3353e7fbcaa836c04de1b20755196a2c44d3f39"
 }
