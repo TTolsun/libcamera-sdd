@@ -18,8 +18,6 @@ The descriptor does not own all the memory it points to. It points to the Androi
 
 In the normal flow, processCaptureRequest places the descriptor in the `descriptors_` queue and returns 0 without checking the return value of `Camera::queueRequest`. If the request is rejected immediately, that descriptor may remain waiting for completion, along with subsequent results that must be sent in order. sendCaptureResults takes a completed descriptor out of the queue, calls `process_capture_result`, and then releases it. The stop function, described later, is a separate path that empties the queue without result callbacks.
 
-The case where a request is accepted normally and needs post-processing.
-
 ### <a id="d1-fig-developers-descriptor-ownership"></a>Creation and release of a request descriptor
 
 > Creation and release of a request descriptor  
@@ -53,7 +51,7 @@ The case where a request is accepted normally and needs post-processing.
 
 Not every Android output maps one-to-one to a libcamera stream. Direct uses the Android buffer directly for capture, while Internal and Mapped read a captured source and write the result into the Android destination buffer. JPEG becomes Mapped if a non-JPEG configuration of the same size exists, and otherwise becomes Internal with an added NV12 configuration.
 
-If the Direct output that is the source of a Mapped stream is absent from the current request, an internal buffer is borrowed and added to the source libcamera stream. A fence is a signal that indicates when a buffer may be used. The acquire fence of a Direct stream is passed to the Request, and if it remains in the `FrameBuffer` after completion, it is recovered and returned as release_fence.
+If the Direct output supplying a Mapped stream is absent from the current request, an internal buffer is borrowed for the source libcamera stream. A fence signals when a buffer may be used. The Direct stream’s acquire fence is passed to the Request; if it remains in the `FrameBuffer` after completion, it is recovered and returned as release_fence.
 
 For the destination fence of Internal and Mapped streams, `CameraStream::process` waits with poll, based on a limit of 300 ms, before queuing the job to the worker. On success it closes the fence, and on failure it returns the remaining fence as release_fence.
 
@@ -67,11 +65,9 @@ For the destination fence of Internal and Mapped streams, `CameraStream::process
 
 When the Request completes normally, the adapter notifies the shutter, builds the result metadata and then starts post-processing. If encoding succeeds, PostProcessorJpeg records the JPEG size information in the destination buffer and adds ANDROID_JPEG_SIZE.
 
-If a failure is detected in finding the source, waiting on the fence, preparing the destination or encoding, the buffer is marked as an error and CAMERA3_MSG_ERROR_BUFFER is notified. A borrowed internal buffer is returned to the pool when fence waiting or destination preparation fails, and when post-processing completion is reported, whether it succeeded or failed. The branch where the source is not found, however, has no call that returns the internal buffer to the pool.
+If source lookup, fence waiting, destination preparation or encoding is found to fail, the buffer is marked as an error and CAMERA3_MSG_ERROR_BUFFER is notified. A borrowed internal buffer returns to the pool on fence-wait or destination-preparation failure and on post-processing completion, whether successful or not. The source-not-found branch, however, has no call to return it to the pool.
 
 A success status does not guarantee that the JPEG data is intact. On the libjpeg path, jpeg_mem_dest can reallocate different memory when space runs short, so the output is not written into the original buffer. No check that turns this situation into a failure is visible in the current code. The JEA encoder in ChromeOS builds takes a different path and must be checked separately.
-
-Assumes a request whose libcamera Request completed normally.
 
 ### Post-processing flow for JPEG output
 
@@ -147,8 +143,6 @@ flush changes the state of a running camera to Flushing and calls stop on camera
 Therefore, if post-processing is running, it may access descriptor information or internal buffers that have already been freed. This is a judgment from reading the code, not a defect reproduced by execution. When changing the shutdown path, check the order of blocking new jobs, finishing running jobs, handling results and releasing descriptors and buffers.
 
 A request newly accepted during Flushing is completed with a request error. No call is visible here that recovers the fence of a Direct buffer from the Request or returns a borrowed internal buffer to the pool, so test these together. The ordinary Request failure path is also a target for checking internal buffer return.
-
-Shows, in code order, the case where stop is called while post-processing work remains.
 
 ### Resource release order in stop
 

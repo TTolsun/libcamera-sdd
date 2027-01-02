@@ -16,15 +16,13 @@ If the first stream is RAW, `RkISP1CameraConfiguration::validate()` keeps only t
 
 If this combination is essential, you need to examine the platform's internal code. The code that applies the configuration to the device is in `PipelineHandlerRkISP1::configure()` and `PipelineHandlerISI::configure()`. An application does not call these functions directly. They are the code you open when modifying the platform.
 
-Do not assume that changing validation alone is enough. Also check the device's path support and the code that applies the configuration. Nor should you conclude that the desired combination is supported merely because the candidate has two entries or is within the stream limit.
+Do not assume changing validation alone is enough; check device path support and the code that applies the configuration. A candidate with two entries or within the stream limit does not by itself establish support for the desired combination.
 
 [From Camera Discovery to Capture Start · Config validation](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
 [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html)
 
 ## Configuration stages and checks for stream combinations
-
-What is being determined is whether the desired video combination carries through to an actual camera configuration.
 
 The raw data from the sensor goes through the ISP. The ISP is a processing unit that turns this data into a usable image through steps such as color correction. The image converted this way is the processed image, and the preview is received as a processed image.
 
@@ -48,18 +46,12 @@ Check the candidate with `validate()`. It adjusts the settings as needed and rep
 
 Finally, `configure()` applies the configuration to the camera. A return value of 0 indicates success; a negative value indicates failure.
 
-If all is normal, every required stream remains. The Format and size are within the product's allowed range, and `configure()` returns 0.
-
-Check in the following order.
-
 1. Write down the original request.
 2. Receive the candidate.
 3. Compare the configuration before and after calling `validate()`.
 4. Record the return value of `configure()`.
 
 ## Simultaneous Raw and preview restrictions on rkisp1 and imx8-isi
-
-Here we determine whether Raw and preview can be received at once from the same camera. The conclusion is that neither `rkisp1` nor `imx8-isi` can configure this combination.
 
 `imx8-isi` can return a candidate with two entries. However, it either makes both entries Raw or changes the Raw entry to a processed image format. So you must not conclude from the number of entries alone that simultaneous reception works.
 
@@ -96,7 +88,7 @@ On the board, first test the role combination. Run the direct-addition test only
 2. If you received a candidate, compare the number of entries, Format, and size with the original request, entry by entry.
 3. If the role combination request returns `nullptr`, check the candidate for each role.
 
-The handler may already have adjusted the candidate. Even if the next validation returns `Valid`, compare both outputs with the original request. Even when the candidate for the two roles meets the requirements, check the return value of `configure()` and both outputs. Run a separate direct addition test with an independent configuration after safely stopping and reclaiming resources.
+The handler may already have adjusted the candidate, so compare both outputs with the original request even if revalidation returns `Valid`. Even if the candidate for both roles meets the requirements, check the `configure()` return value and both outputs. Run the separate direct addition test with an independent configuration after safely stopping and reclaiming resources.
 
 Regardless of the role combination request result, generate a candidate for each required individual role. If any candidate is `nullptr`, skip the direct-addition test. If all candidates are available, test in the following order.
 
@@ -110,8 +102,6 @@ Run `validate()` even on an unchanged candidate. After the camera state check, `
 ### <a id="d1-fig-vendor-raw-and-preview"></a>Test paths by candidate and check results
 
 Even if the role combination request fails, candidates for each role can be tested in both orders by directly adding an entry from one candidate to the other. The diagram below explains this process.
-
-If `validate()` returns `Invalid` or the result does not meet the requirements, stop testing that configuration.
 
 > Test paths by candidate and check results  
 > Tester · A / Request role combinations in both orders  
@@ -153,8 +143,6 @@ If `validate()` returns `Invalid` or the result does not meet the requirements, 
 
 ### Responses based on the need for simultaneous capture
 
-If simultaneous reception is mandatory, these two setups cannot meet the requirement.
-
 If it is not mandatory, you can consider alternating between setting the preview configuration and the Raw configuration. In that case, the switching time and the extent of the interruption on screen must be measured on the board.
 
 ### Stream limit and sensor output exceptions on imx8-isi
@@ -169,8 +157,6 @@ You must also check the following cases.
 - If no suitable sensor size is found within the restricted width, the result is also `Invalid`.
 
 ## Per-camera stream limits by board configuration
-
-Check the maximum number of streams that one camera on the target board can receive.
 
 The upper limit is not determined by the platform name alone, so you must check the board's setup first. Platform refers collectively to the chip, board, and drivers that use the camera. A driver is software that controls hardware.
 
@@ -198,8 +184,6 @@ In the table, matching is the step where a handler finds the devices it will tak
 
 ### Scope of count checks and multi-camera retesting
 
-Check whether the board has a self path, the number of pipes and the number of cameras, and apply them to the rule above.
-
 If the number of streams needed is greater than the limit, that combination does not pass the count condition. A result within the limit only means that it passed the count condition. The configuration can still be rejected because of size and Format.
 
 In `imx8-isi`, adding a camera can lower the upper limit of an existing camera. Therefore, a combination that passed a test with one camera must be checked again on a product fitted with two cameras.
@@ -208,13 +192,9 @@ These limits are rules of the two handlers, not limits of libcamera as a whole.
 
 ## Raw and processed stream mixing on Raspberry Pi
 
-Check the result of directly adding a Raw entry and a processed image entry together on Raspberry Pi.
-
 Raspberry Pi camera platforms are divided into the VC4 family and PiSP, depending on the image processing hardware. VC4 is a family of Broadcom image processing hardware found in some models. PiSP is the image processing hardware used in the Raspberry Pi 5.
 
 The Raspberry Pi handler does not remove an entry just because you mixed one directly added Raw entry with one processed image entry. `rkisp1` removes one of the two for the same input. So the number of remaining streams differs when you change the platform.
-
-In the table below, the left column is the situation to check, and the other two columns are the handling on each platform. `Adjusted` and `Invalid` are states reported by `validate()`.
 
 | Check | `rkisp1` | Raspberry Pi (VC4, PiSP) |
 | --- | --- | --- |
@@ -236,11 +216,7 @@ A customer requirements document may specify the Raw bit depth and packing. Bit 
 
 ## Count meanings and adoption stop decisions
 
-Decide whether to accept the result or stop applying it.
-
 ### Role, stream configuration, buffer, and Request counts
-
-The meaning of "two" or "four" depends on what is being counted.
 
 A `Request` is a unit of work that holds buffers and control values and is put into the camera's queue.
 
@@ -259,8 +235,6 @@ If `validate()` returns `Adjusted`, compare the changed entries with the origina
 
 ### Configuration adjustment and Adjusted result on recheck
 
-When the first check returns `Adjusted`, the adjustment can be accepted. `Adjusted` from that first check is not itself a permanent failure.
-
 Even if the app accepts the first adjustment, a second `Adjusted` during validation inside `configure()` makes that call return `-EINVAL`. The rejected item is the stream configuration. The app has not yet reached capture Request submission. `Valid` allows configuration to proceed, but you still need to check the return value to confirm that it succeeded.
 
 If `configure()` fails, compare the return value with the Camera log for that call. The camera checks the connection and its state before it revalidates the stream configuration.
@@ -271,9 +245,9 @@ If `-EACCES` accompanies `state trying configure() requiring state between`, che
 
 The error code `-EINVAL` alone does not identify the failing stage. In the Camera log for that call, `Can't configure camera with invalid configuration` indicates rejection during revalidation. If you see `configuring streams:`, validation passed. Check the handler logs that follow.
 
-Rejection during revalidation occurs before device setup. Compare the adjusted values with the requested outputs again. If the handler failed during setup, do not assume the previous state was restored. For example, imx8-isi enables the connections along the image path (media links) before setting the sensor format. The links can remain enabled if setting the format fails.
+Revalidation rejection occurs before device setup, so compare the adjusted values with the requested outputs again. If the handler fails during setup, do not assume the previous state was restored. For example, imx8-isi enables media links, the connections along the image path, before setting the sensor format, so they may remain enabled if that setting fails.
 
-Keep capture stopped. Locate the failing call in the log and read back the links and formats changed by earlier calls from the device. If they differ from the intended path, identify and correct the discrepancy before validating the configuration again. Prepare for capture only when `configure()` returns zero and all required outputs are still present.
+With capture stopped, find the failing call in the log and read back from the device the links and formats changed by earlier calls. If they differ from the intended path, identify and correct the discrepancy, then revalidate. Prepare for capture with that configuration only when `configure()` returns zero and all required outputs remain.
 
 > Configuration adjustment and `Adjusted` result on recheck  
 > UML / Sequence  
@@ -299,8 +273,6 @@ For a product, we recommend stopping if any of the following applies.
 
 Some adjustments can be acceptable, such as when only the number of buffers increases. So do not judge by a single status value. Compare the original request and the result item by item.
 
-Next, check the upper limit of the board, and fill in the five conditions above with the sizes and Formats that the product allows.
-
 ### Limits of the --strict-formats check
 
 `cam` is a libcamera verification tool. The `--strict-formats` option of this tool stops it from proceeding if `validate()` adjusts the configuration.
@@ -311,7 +283,7 @@ However, it may fail to catch values that had already changed at the candidate c
 
 Specify the camera with camera-name, the purpose with stream-role on each source pad, and the output conditions with a caps filter after the pad. Use src\_%u request pads for additional outputs. Write format, width, height, colorimetry and framerate for each pad, and specify the same frame rate value for all pads.
 
-Before testing, decide the range of adjustment the product will allow. Judge by the actual caps of each pad and the arrival of consecutive frames, not by the acceptance query or whether a call was made. In change tests, also confirm that the change method in use actually triggers renegotiation.
+Before testing, set the adjustment range the product will allow. Judge by each pad's actual caps and consecutive frame arrivals, not by the acceptance query or whether a call occurred. In change tests, also confirm that the chosen method actually triggers renegotiation.
 
 | Test | Pass criterion | Action on failure |
 | --- | --- | --- |

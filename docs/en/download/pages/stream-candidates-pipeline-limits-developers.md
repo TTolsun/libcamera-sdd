@@ -63,8 +63,6 @@ Use `acquire()` to acquire the right to use the camera. A camera appearing in th
 
 ## Generation and selection of role-based configurations
 
-`generateConfiguration()` is a function that takes a list of roles and creates candidate configurations. The returned object is not a finalized configuration but a candidate to start from. Creating a candidate, editing the settings directly, and validating and applying them are separate steps.
-
 ### Camera prechecks and handler candidate generation
 
 Camera's `generateConfiguration()` checks the camera state and then returns `nullptr` if the number of roles exceeds the size of `streams()`. The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.
@@ -82,8 +80,6 @@ Camera's `generateConfiguration()` checks the camera state and then returns `nul
 5. If the result is `Invalid`, it stops. If it is `Adjusted`, it stops only when the `--strict-formats` option is present.
 
 ### Branches from role-list trials to configuration storage
-
-With stream options there is one role list, and Raw is not retried.
 
 > Branches from role-list trials to configuration storage  
 > cam · A / Decide role lists  
@@ -133,7 +129,7 @@ Specifying only a size still counts as having a stream option. In this case, `Ra
 
 Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if `--strict-formats` passes, compare each entry's pixel format (`pixelFormat`) and size (`size`) with the original request.
 
-For example, on `imx8-isi`, a Raw request can change into a candidate with a processed format called `YUYV`. This format uses the YUV method, which represents color as a brightness component and color-difference components. A candidate changed in this way can also be accepted if it has the same number of entries. The same is `true` for a candidate with Raw in a processed video role.
+For example, on `imx8-isi`, a Raw request can become a candidate with the processed format `YUYV`, which uses YUV to represent color as brightness and color-difference components. Such a candidate can be accepted if its entry count stays the same. The same is `true` for a candidate with Raw in a processed video role.
 
 `cam` may also be built to support the display output option `--display`. With this option, it allows only one `Viewfinder` stream.
 
@@ -153,7 +149,7 @@ When building a configuration directly, we recommend the following order.
 
 ### State checks and Valid-only revalidation
 
-`configure()` is the function that applies a validated configuration to the device. It first checks the camera state. If the camera is disconnected, it returns a `-ENODEV` error. If the state does not allow configuration, such as before acquisition, the error is `-EACCES`.
+`configure()` applies a validated configuration to the device, first checking the camera state. It returns `-ENODEV` if the camera is disconnected and `-EACCES` if configuration is not allowed, such as before acquisition.
 
 It then removes the `Stream` link from all entries and calls `validate()` again.
 
@@ -164,8 +160,6 @@ The libcamera handler writing guide explains that `validate()` must not trust it
 If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete. A handler failure returns its error. Unlike rejection during revalidation, this can leave the device partly configured.
 
 ### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
-
-When `validate()` returns `Adjusted`, the app can inspect the changes. Revalidation inside `configure()` accepts only `Valid` and rejects both `Adjusted` and `Invalid`.
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
@@ -271,13 +265,11 @@ If there is no self path, test only the main path in the following order; otherw
 3. Tests the main path with adjustment allowed.
 4. Tests the self path with adjustment allowed.
 
-If all remaining paths reject it, the result is `Invalid`. No code undoes the earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This assignment order is specific to RkISP1.
+If all remaining paths reject it, the result is `Invalid`; no code reverses earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This order applies to RkISP1.
 
 An entry with a buffer count below 4 does not pass an attempt without adjustment. In an attempt with adjustment, the buffer count is raised to 4 and the result is `Adjusted`.
 
 ### Path acceptance, adjustment, and rejection branches
-
-If there are two entries and the first fits both paths, the second entry is evaluated first.
 
 > Path acceptance, adjustment, and rejection branches  
 > validate · A / Count and Raw cleanup  
@@ -330,7 +322,7 @@ When the dewarper is used, a changed value in the path's check does not cause fa
 
 An attempt in which the path judges an entry as `Invalid` fails even if the dewarper is used.
 
-One failed attempt does not immediately make the configuration `Invalid`. It moves on to the next attempt in the order above. In attempts 3 and 4, which allow adjustment, an attempt does not fail because the dewarper output was adjusted.
+A failed attempt does not immediately make the configuration `Invalid`; the next attempt follows the order above. Attempts 3 and 4 allow adjustment and do not fail because the dewarper output was adjusted.
 
 ### Role request rejection by count and Raw mixing
 
@@ -383,8 +375,6 @@ If there are two or more entries, the upper limit of the input width becomes 204
 After validation, imx8-isi compares the entry sizes and selects one `maxSize`; it does not combine the maximum width and height from different entries. When aspect ratios differ, it compares area, then width if the areas are equal. The sensor size is chosen within the code matching the first entry's format. The first size in the list that is at least the selected size in both width and height and within the width limit is chosen.
 
 ### Format adjustment and sensor size checks by first entry
-
-The order of entries determines whether the Raw path or the processed-image path is taken.
 
 > Format adjustment and sensor size checks by first entry  
 > validate · A / Count and width limits  
@@ -454,11 +444,7 @@ The judgment uses `validate()`, which is common to both Platforms. Inside this f
 4. It performs the count check and Raw adjustment that suit the platform.
 5. The Raw and processed video formats are tried on the device, and changed values are applied to the configuration.
 
-Because of number 3, adding a Raw entry can change how the Sensor Format is selected.
-
 ### Per-check accept/reject for mixed configs
-
-A mix of Raw and processed streams can pass the count check and still be rejected by a later check.
 
 > Per-check accept/reject for mixed configs  
 > validate · Basic checks  
@@ -531,8 +517,6 @@ If delivery fails, it cancels that request
 
 ### Wait-queue to device dispatch conditions
 
-The number of queued requests can differ from the number of requests being processed by the device.
-
 > Wait-queue to device dispatch conditions  
 > Application · A / Request queueing  
 > App decides the count  
@@ -561,7 +545,7 @@ The number of queued requests can differ from the number of requests being proce
 
 The number of buffers used for one stream is given by a setting value called `bufferCount`.
 
-`rkisp1` sets the limit on requests sent to the device to 4. The minimum buffer count of this handler is also 4, but the two constants have different roles. `rkisp1` sets the candidate's `bufferCount` to 4, and raises any smaller value to 4 during validation.
+`rkisp1` sets both the request limit for the device and the minimum buffer count to 4, but the constants have different roles. It sets the candidate's `bufferCount` to 4 and raises smaller values to 4 during validation.
 
 `imx8-isi` does not set a separate request limit in its constructor. It sets the candidate's `bufferCount` to 4, but the processed image validation has no minimum value check. When Buffers are exported and imported, each stream's `bufferCount` is used as it is.
 
@@ -591,8 +575,6 @@ A sink is an object that receives completed requests from `cam` and processes th
 In `cam`, you can set a limit on the number of captures. The signal sent when this limit is reached is `captureDone`.
 
 The sink can hold a request passed to it for a while. When it releases the request, this leads to the `sinkRelease()` function of `cam`.
-
-A completed request is judged in the order of the table.
 
 | Order | Condition | Behavior |
 | --- | --- | --- |
@@ -706,8 +688,6 @@ Even when an error is returned, previously accepted buffers can remain in the de
 
 ## Existing test coverage and additional board tests
 
-Each test written in libcamera checks a different scope. When you judge a test result, you must also check that scope.
-
 ### Limits of configuration tests on vimc
 
 | Test | Checks written | Not covered |
@@ -739,14 +719,12 @@ For a role combination that received no candidate, capture behavior is not verif
 
 ### Viewfinder–Raw and concurrent camera verification
 
-Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture from both cameras in the app. When the app receives a `requestCompleted` notification from either camera, check that the corresponding request status is `Request::RequestComplete`. For each camera, check that every buffer has a frame status of `FrameMetadata::FrameSuccess`.
+Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture in the app. When the app receives `requestCompleted` from either camera, check that the corresponding request is `Request::RequestComplete` and every buffer for each camera has frame status `FrameMetadata::FrameSuccess`.
 
 1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
 2. Build the same combination by hand and compare the results of `validate()` and `configure()`.
 
 ### From candidate request to manual comparison
-
-In the success scenario, where the app directly requests Viewfinder and Raw and receives a candidate, compare the requested values with the actual result. If there is no candidate, run a separate test that builds the configuration by hand.
 
 > From candidate request to manual comparison  
 > UML / Activity  

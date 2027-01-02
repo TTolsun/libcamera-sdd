@@ -10,7 +10,7 @@ A media link connects one device’s output to the next device’s input. In imx
 
 At acquisition, crossbar routing is applied only if this handler’s `useCount()` is zero. Another camera already held on that handler prevents reapplication. During configuration, `initLinks()` activates the Links. `CameraSensor` then sets the Sensor Format, and `MediaPipeline::configure()` passes it to the downstream devices.
 
-If activation of the second link fails, the first link may remain enabled. If a size adjustment is detected during format propagation, the formats already applied may remain. Because recording the path and applying it to the devices are separate steps, decide which state to query again according to which call failed.
+If the second media link fails to activate, the first may remain enabled. If a size adjustment is detected during format propagation, already applied formats may remain. Path recording and device application are separate steps, so choose which state to query again based on the failed call.
 
 [Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Continuation or -EINVAL return after format comparison](#d1-fig-dev-format-propagation-and-color-space)
 
@@ -74,8 +74,6 @@ Path search is the task of finding the connections from the Sensor to the target
 
 The match operation in imx8-isi calls `MediaPipeline::init` for each sensor to record the path to the crossbar. During acquisition, acquireDevice applies the routing when the use count is zero and does not reapply it when the device is already in use.
 
-`PipelineHandlerISI::configure` then enables the links through initLinks, sets the sensor format through `CameraSensor`, and propagates it to the downstream devices.
-
 ```
 match: find and record a path for each Sensor
 acquireDevice: apply the crossbar routes
@@ -123,7 +121,7 @@ The search is breadth-first: it examines devices in order, starting with the nea
 
 The starting sensor has no sink pad through which the search entered, so all its source pads are examined. From the next device onward, `routedSourcePads` checks the active routes of the sink pad through which the search entered.
 
-The search does not look at the `ENABLED` flag, which indicates that a link is on, and it does not change the link state either. So links that are off also remain as candidates. Being a candidate does not mean that a link is on. This description applies to `MediaPipeline::init`, which `imx8-isi` uses.
+In `MediaPipeline::init`, which `imx8-isi` uses, the search neither checks the `ENABLED` flag indicating that a media link is on nor changes link state. An off link can therefore remain a candidate; being a candidate does not mean it is on.
 
 Each end of a route is specified by a pad number and a stream number. This stream number is associated with a route inside the device and is distinct from a stream that represents a camera video output.
 
@@ -278,7 +276,7 @@ The previous link configuration is not restored even if a later step fails. A fa
 
 ## <a id="d1-dev-format-propagation-and-color-space"></a>Code, size, and color space handling during format propagation
 
-Format propagation means setting the format output by the sensor on the downstream devices in order, starting from the first link. Success of a format setting function does not mean that the requested values were applied as they are. For example, even if the sensor can output the requested size, the formatter may adjust it to a different size.
+Format propagation sets the sensor's output format on downstream devices in order, starting at the first media link. A successful format setting call does not guarantee the requested values were applied. For example, even if the sensor can output the requested size, the formatter may change it.
 
 ### Link-by-link propagation and checking of the sensor format
 
@@ -403,7 +401,7 @@ Therefore, if a failure occurs in the steps from link activation through ISI sin
 
 In this case, the camera property reporting the largest rectangular area to which the image can be cropped (`ScalerCropMaximum`) is not updated. The internal value (`scalerCrop_`) is not updated either.
 
-`setupFormats` configures the Sensor first. Therefore, if a failure occurs during `ActiveFormat` propagation, the Sensor setting and the Formats of earlier segments may remain. If the failure is in the code and size comparison, the adjusted sink Format also remains. No recovery handling is visible in this code.
+`setupFormats` configures the Sensor first, so failure during `ActiveFormat` propagation may leave the Sensor setting and earlier segment Formats in place. Failure in the code and size comparison also leaves the adjusted sink Format. No recovery handling is visible in this code.
 
 ### Raw and dewarper flags retained in rkisp1
 

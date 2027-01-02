@@ -8,8 +8,6 @@ When you try to add a completed Buffer again, `addBuffer()` may reject it becaus
 
 Even successful buffer registration transfers no Fence if none was supplied or its file descriptor is invalid. `Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order. A timeout can cancel buffers before the final Request status is set.
 
-If `Request::addBuffer()` returns `-EEXIST`, the caller’s pointer is unchanged. A Request that times out waiting for a Fence is cancelled without being sent to the device.
-
 Reclaim a Fence left in a buffer after expiry or cancellation with `releaseFence()`, and confirm that the earlier use of the buffer has finished.
 
 [Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
@@ -56,7 +54,7 @@ return 0
 
 ### Conditions for ownership transfer
 
-`std::unique_ptr` is a C++ smart pointer that solely owns one object. The type of the fence argument of `addBuffer()` is `std::unique_ptr<Fence> &&`. The `std::move()` used when passing a value here is only a cast that permits a move, and does not move anything by itself.
+`std::unique_ptr` is a C++ smart pointer that solely owns one object. The Fence argument of `addBuffer()` has type `std::unique_ptr<Fence> &&`. The `std::move()` used to pass a value is only a cast permitting a move; it does not itself move anything.
 
 The move occurs when `setFence(std::move(fence))` is called. If the function returns `-EEXIST`, the caller's `fence` is unchanged. It still owns the fence if it did before and stays empty if it was empty.
 
@@ -114,7 +112,7 @@ If `setFence()` is moved ahead of the checks, the caller loses ownership even on
 
 ## Fence monitoring and the request timer
 
-`PipelineHandler` is the base class of pipeline handlers. `queueRequest()` of this class puts the request into the waiting queue `waitingRequests_` and calls `prepare(300ms)`. `prepare()` is a function that sets up the fence wait so that the request becomes ready to be handed to the device.
+In `PipelineHandler`, the base class for pipeline handlers, `queueRequest()` puts the Request in `waitingRequests_` and calls `prepare(300ms)`. `prepare()` sets up the Fence wait to prepare the Request for handoff to the device.
 
 ### Notifier and timer creation
 
@@ -186,15 +184,13 @@ A fence signal does not reduce the number of Buffers in `pending_`. The `complet
 
 ### Timing of final request status
 
-`cancel()` immediately performs the Buffer cancellation described earlier and emits the `bufferCompleted` signal. It then leaves the cancellation mark `cancelled_` on the request and clears `pending_`, the notifiers, and the timer. However, this function does not finalize the completion state of the request. The completion state is finalized in the following order.
+`cancel()` immediately performs the buffer cancellation described earlier and emits `bufferCompleted`. It then marks the Request as canceled with `cancelled_` and clears `pending_`, the notifiers, and the timer. It does not finalize the Request's completion state; that happens in the following order.
 
 1. `doQueueRequests()` takes requests out in queue order.
 2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
 3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
 
 ### <a id="d1-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
-
-Expiry handling and finalization of the request status can happen at different times.
 
 On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and `RequestCancelled` is finalized. These can occur at different times.
 
@@ -314,7 +310,7 @@ The signal scenario does not go through the intended path. The cause lies in the
 
 The test stores the buffer count in `nbuffers_`. The completion number at which expiry is checked (`expiredRequestId_`) equals `nbuffers_`, and the completion number at which the signal is checked (`signalledRequestId_`) is twice that value.
 
-The code that attaches the fence is inside the `requestRequeue()` function, which queues a request again. This code attaches the fence when the completion number is `signalledRequestId_ - nbuffers_`. Evaluating this value gives `nbuffers_`, so it is equal to `expiredRequestId_`.
+The fence is attached in `requestRequeue()`, which queues a request again, when the completion number is `signalledRequestId_ - nbuffers_`. This evaluates to `nbuffers_`, which equals `expiredRequestId_`.
 
 However, the test's request completion callback performs the expiry check and returns from the function immediately if the completion number is `expiredRequestId_`. `requestRequeue()` is not called for this number. Therefore, at the moment when the condition for attaching a fence holds, the code that checks that condition does not run.
 

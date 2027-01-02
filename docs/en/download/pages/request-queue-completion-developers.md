@@ -10,7 +10,7 @@ A Request groups per-stream buffers and capture settings. `PipelineHandler::queu
 
 A zero return from `Camera::queueRequest()` means acceptance. A Fence signals that previous access to a buffer has finished. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.
 
-`completeBuffer()` reports each finished buffer. Even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in order from the head of the queue. B’s buffer can be reported first, but its request completion still follows A’s.
+`completeBuffer()` reports each finished buffer, but even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in queue order. B’s buffer may be reported first, but its request completion follows A’s.
 
 Device processing and order management are separate, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
 
@@ -19,8 +19,6 @@ Device processing and order management are separate, so the application can rely
 [Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html)
 
 ## Request buffers and acceptance conditions
-
-Consider two Requests with one buffer each, accepted by the same camera in the order A, then B.
 
 A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
 
@@ -34,8 +32,6 @@ A Request groups per-stream buffers with capture settings, called controls, and 
 Successful acceptance means `Camera::queueRequest` returned 0. It does not guarantee device registration or successful capture. In the figure below, submit means submission to the device, not acceptance.
 
 In the normal completion path, `PipelineHandler::completeBuffer` emits `bufferCompleted` before removing the buffer from the pending set. A callback invoked immediately on the same thread can observe that the buffer is still in the set and the request is still `Pending`. `PipelineHandler::cancelRequest` does not call completeBuffer. It cancels each remaining buffer and emits `bufferCompleted`, then clears the pending set and calls `completeRequest`.
-
-A request does not complete automatically when its last buffer finishes. Even if `PipelineHandler::completeRequest` finalizes B's state first, emission of B's `requestCompleted` signal is deferred while the earlier request A is `Pending`.
 
 Once A's state is also finalized, `completeRequest` emits signals for A and B from the head of the queue and retries submission of waiting requests. This is the order of signal emission and does not guarantee the order of callbacks running on different threads or messages displayed in logs.
 
@@ -79,8 +75,6 @@ Both Requests reached the device without Fences. Even if the handler calls `comp
 The accepted request pointer is passed to `PipelineHandler::queueRequest` on the `CameraManager` thread. The app must manage the lifetime of the Request and associated buffers so they remain valid until it handles the completion notification.
 
 `waitingRequests_` tracks requests that are not yet ready or are waiting because of the device request limit. The prepared signal is connected to `PipelineHandler::doQueueRequests`, and A and B are prepared immediately because they have no fences.
-
-Submission stops if an earlier request is not ready or the device request limit has been reached. Even if a later request is ready, it cannot overtake the head of the same camera's queue.
 
 Requests are added to `Camera::Private`'s `queuedRequests_` immediately before device submission is attempted. Even after a request's status is finalized, it remains in the list and counts toward the device request limit while it waits for an earlier `Pending` request's completion signal to be emitted. Requests that fail preparation or registration may also enter this list for completion handling.
 
@@ -164,8 +158,6 @@ RequestComplete means request processing has finished. It does not guarantee val
 
 FrameStartup means capture succeeded but image quality is not suitable for use. UVC's `imageBufferReady` copies the timestamp without branching on status, so do not treat a `FrameCancelled` timestamp as a valid `SensorTimestamp`.
 
-On registration failure, the common cancellation path cancels remaining buffers, emits `bufferCompleted` directly, and then completes the request.
-
 By contrast, UVC's `stopDevice` calls `streamOff`. If VIDIOC_STREAMOFF succeeds in `streamOff`, it cancels buffers still queued to the device. It then emits `bufferReady`, delivering the buffers to `imageBufferReady`. completeBuffer records the buffer cancellation in the request.
 
 ## Signal emission logs and regression criteria
@@ -173,8 +165,6 @@ By contrast, UVC's `stopDevice` calls `streamOff`. If VIDIOC_STREAMOFF succeeds 
 `Request::sequence` is a request tracking number assigned by common code immediately before device submission is attempted. The cookie is an identifier chosen by the app, and `FrameMetadata::sequence` is a stream frame number. Do not assume these numbers are the same.
 
 Completion signals are emitted on the `CameraManager` thread. The default connection for an Object slot is synchronous on the same thread and asynchronous through the receiving object's event loop on a different thread. Check the actual connection type for direct connections and ordinary function connections as well.
-
-When adding diagnostics, record the event type, cookie, request sequence number, thread, and observation time at both the emission and callback points.
 
 Pointers used for asynchronous delivery must remain valid until receipt. Callbacks on the `CameraManager` thread must not block for long. After `completeRequest` returns, the pipeline must not access the request.
 

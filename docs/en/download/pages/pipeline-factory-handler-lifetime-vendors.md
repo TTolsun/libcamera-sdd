@@ -24,13 +24,9 @@ Even if the target handler logs `matched`, look for the expected camera ID in th
 
 ## Vendor handler registration and return conditions
 
-Here, you determine whether the vendor handler can be a candidate for an attempt and whether `match()` returns correctly.
-
 A vendor handler must inherit from `PipelineHandler` and be registered with a name using `REGISTER_PIPELINE_HANDLER` to be considered for matching. Registration adds a factory that creates the handler to the list.
 
 ### Build inclusion, registration name and camera ID checks
-
-Check the table below in order from the top. The middle column is what to check. The last column is the symptom you see, or the related behavior, when that item has a problem.
 
 | Check order | What to check | Related views and behavior |
 | --- | --- | --- |
@@ -89,7 +85,7 @@ If your product sets `ipa.module_paths`, those paths come before the install loc
 
 ### Signing and worker setup
 
-If signature verification succeeds, the IPA runs in the same process using a separate thread. If the signature is missing or verification fails, it is isolated in a separate process. It is also isolated when `ipa.force_isolation` is `true`, and a build without signature verification support always isolates it regardless of this setting.
+A verified IPA runs in a separate thread in the same process. A missing signature or failed verification isolates it in a separate process, as does `ipa.force_isolation` set to `true`. A build without signature verification support always isolates it, regardless of that setting.
 
 The libcamera library embeds the public key that corresponds to the private key of its build, so a module passes verification only when signed with that same private key. Place the signature file next to the installed module, as in `ipa_rkisp1.so.sign`. Automatic re-signing after installation applies only to modules built as part of that libcamera build. A module built separately outside the tree is not signed automatically, and it is isolated if it has no matching signature.
 
@@ -159,15 +155,11 @@ The tests below are items to perform at acceptance, not a record that they have 
 
 ## Attempt scope set by the preference list
 
-Even if the build includes your handler, the manager skips it if the preference list excludes it. Check which list applies to your application.
-
 The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST` or the `pipelines_match_list` item in the configuration file. If the Environment variable has a value, it takes priority over the list in the configuration file.
 
 If a list is in effect, check that it contains the registered name of your handler. The manager tries registered names in list order and skips unknown names. Without a list, it considers all registered factories.
 
 ### <a id="d1-fig-preferred-list"></a>Factory iteration by list presence and return value
-
-In either case, when `match()` returns `true`, the manager tries again with a new handler from the same factory. It moves on to the next candidate when `match()` returns `false`.
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
@@ -250,8 +242,6 @@ configuration:
 
 ### Factory attempts for each list state
 
-In the table below, find and read the row that matches the current state. 'Action' is what the manager does, and 'Caution' is what is easy to miss when judging.
-
 | Configuration state | Behavior | Caution |
 | --- | --- | --- |
 | No list value | All registered factories are tried. | Do not assume the registration order is part of the specification. |
@@ -260,11 +250,7 @@ In the table below, find and read the row that matches the current state. 'Actio
 | Same name repeated | Tried again as many times as it is listed. | Duplicates are not removed. |
 | Environment variable is an empty string | Does not override. | If the configuration file has a list, that list remains in effect. |
 
-If the vendor handler is not within the range of attempts, check the spelling of the names in the list and the value of the Environment variable.
-
 ### Exceptions for typos, empty lists and secure execution
-
-Even if every name has a typo, it does not fall back to trying all of them.
 
 On the other hand, if the list in the configuration file is `[]`, with not even one name, and the Environment variable has no value, all registered factories are tried. Even in this case, if the Environment variable has a value, that value is followed.
 
@@ -306,15 +292,11 @@ The range of attempts also varies with the list in the configuration file. So yo
 
 ## Active path verification
 
-To judge the result as correct, the required links must be enabled. The format read back from each pad must also match the requirements. These values are determined at different times, so you must read each at the appropriate time.
-
 If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
 
 [Connection elements and processing order from sensor to ISI](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#parts-and-connections)
 
 ## Candidate paths checked against actual device state
-
-What you need to decide here is whether the result that a path was found also matches the actual device state.
 
 ### Candidate paths versus link activation
 
@@ -377,15 +359,11 @@ The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled; the `MEDIA_L
 
 A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.
 
-The first column of the table below is the value to check, and the second column is what to look for in that value.
-
 | Values to check | What to look at |
 | --- | --- |
 | Route state | Sink pad and source pad that are actively connected inside a device |
 | Link state | Two flags of a link between devices |
 | Actual Format | Code, size, and color space read back from each pad |
-
-The required path must be connected and the formats must match the requirements. If the result differs, do not judge it as correct, even if the path search succeeded.
 
 ### Color space omitted from format propagation checks
 
@@ -398,8 +376,6 @@ If the color space is empty, or a warning shows that libcamera assumed RGB encod
 [Code, size, and color space handling during format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)
 
 ## Retry conditions and test coverage after setup failure
-
-What you need to decide here is whether it is acceptable to retry the same settings as they are.
 
 ### Partially applied settings and cached link state
 
@@ -462,9 +438,9 @@ However, `disableLinks` applies to the entire media device. A media device is a 
 
 ### Test-specific coverage and unexecuted checks
 
-Each test checks a different scope, so trust a test result only within that scope. For example, the `color-space` test checks only the conversion between color space values and strings. This test does not check the process of matching formats between pads.
+Trust each test result only within its scope. For example, the `color-space` test checks only conversion between color space values and strings, not the process of matching formats between pads.
 
-If the required conditions are not met, a test may be unable to perform its check. Such a result must not be treated as a pass. For example, if `media_device_link_test`, which checks link flag changes, cannot perform its check, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment.
+If required conditions prevent a test from performing its check, do not treat the result as a pass. For example, if `media_device_link_test` cannot check media link flag changes, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment.
 
 On your own company's board, you should make each of the following three a separate test item.
 

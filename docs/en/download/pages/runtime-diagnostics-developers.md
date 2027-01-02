@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.
 
-The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data. It can use a CPU path or an EGL path that uses the GPU. Check the actual path and the measurement start and end points before comparing results.
+The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data using either a CPU path or a GPU path through EGL. Check the actual path and measurement start and end points before comparing.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Configuration file selection path](#d1-fig-developers-configuration-lookup)
 
@@ -17,8 +17,6 @@ GlobalConfiguration reads global configuration associated with `CameraManager`. 
 HOME/.config is used only when `XDG_CONFIG_HOME` is undefined. If `XDG_CONFIG_HOME` is an empty string, the user path is skipped. An open error other than ENOENT, a parsing error, or a version other than 1 stops the search and leaves no file configuration applied. Environment variable processing continues afterward.
 
 The data path constant already includes the libcamera directory. This differs from the additional libcamera path shown in the documentation, so check the path specified for the build.
-
-Choose one of the three outcomes for each candidate.
 
 | Order | Configuration file candidate |
 | --- | --- |
@@ -79,11 +77,9 @@ For example, LIBCAMERA_RPI_TUNING_FILE is an IPA-specific exception. If its valu
 
 Default logs are written to standard error. LIBCAMERA_LOG_FILE specifies the output destination, and syslog can also be selected. Use `LIBCAMERA_LOG_LEVELS` to specify categories and levels, such as Configuration:DEBUG,Benchmark:INFO, and use LIBCAMERA_LOG_COLOR to adjust colors. Refer to the existing documents for the basic log inspection procedure and IPA lookup and isolation.
 
-LTTng records timestamps at specific points. Check that the Meson tracing setting and lttng-ust dependency are reflected in the installed build, then run the app in a session with userspace libcamera events enabled. Without tracing support, the general macro passes its arguments to an empty function, and the IPA begin and end macros generate no code.
+LTTng records timestamps at specific points. Check that the installed build reflects the Meson tracing setting and lttng-ust dependency, then run the app in a session with userspace libcamera events enabled. Without tracing support, the general macro passes arguments to an empty function; the IPA begin and end macros generate no code.
 
 The actual IPA event names are ipa_call_begin and ipa_call_end. They differ from the start and finish names in the documentation, and the IPA trace analyzer also pairs begin and end. Check the actual call sites and collected matching pairs on the target pipeline. This script analyzes IPA call intervals, which do not represent total app latency.
-
-A build with tracing support and an LTTng userspace tracing environment are required.
 
 ### Trace collection procedure
 
@@ -118,15 +114,13 @@ The interval between request_queue in `PipelineHandler::queueRequest` and reques
 
 The trace in `Request::Private::completeBuffer` occurs before the buffer is removed from the pending buffer set. `PipelineHandler::completeBuffer` emits `bufferCompleted` before that. `Request::Private::complete` records request_complete after changing the status, and `PipelineHandler::completeRequest` calls `Camera::requestComplete` in submission order. The request_complete timestamp can therefore differ from the time the app observes `requestCompleted`.
 
-`Request::reuse` records a reuse trace before resetting the status and controls. `ReuseBuffers` reconnects existing buffers but does not reuse the Fence. Do not use the `ReuseBuffers` flag if fences are used. At call sites, request_queue and request_device_queue take Request pointers, while request_complete and request_complete_buffer take `Request::Private` pointers. Do not assume their addresses are identical. Assign a distinct app cookie to each concurrent request, and pair it with the submission number and reuse boundary from the app log. Addresses and cookies can recur, and decoded fields may differ between builds. Compare available evidence, match only uniquely associated events, and exclude ambiguous intervals. Refer to the request completion and reuse document for the detailed completion procedure.
+`Request::reuse` records a reuse trace, then resets status and controls. `ReuseBuffers` reconnects existing buffers but does not reuse the Fence, so do not use this flag with fences. request_queue and request_device_queue take Request pointers, while request_complete and request_complete_buffer take `Request::Private` pointers; do not assume their addresses match. Assign a distinct app cookie to each concurrent request and record it with the submission number and reuse boundary from the app log. Addresses and cookies can recur, and decoded fields can differ between builds. Compare available evidence, match only uniquely associated events, and exclude ambiguous intervals. See the request completion and reuse document for the detailed completion procedure.
 
 Benchmark skips 30 frames and measures the next 30 frames by default. Change these values with software_isp.measure.skip and software_isp.measure.number. If number is 0, no measurement is performed. The finishFrame call that reaches the configured frame count logs aggregate total time and average time per frame, not individual frame values.
 
 `DebayerCpu::process` measures from startFrame before DMA synchronization to finishFrame after synchronization ends. It includes lookup table updates, mapping, and processing thread waits, and excludes capture, waiting before processing, and output signal emission. On a mapping failure, it returns without calling finishFrame, but the frame still counts toward the measured frame count. Its time is omitted from the total while it remains in the average's denominator, which can distort the average. If mapping fails on the final measured frame, no result is logged.
 
 `DebayerEGL::process` measures from startFrame through GPU processing, CPU statistics when needed, and output synchronization to finishFrame. It calls finishFrame even on a processing failure path, so failure time is included in the aggregate. Discard the built-in aggregate from a run with failures instead of using it as a successful result, and repeat without failures or use separate instrumentation to collect individual frame results. The separate `SwStatsCpu::processFrame` measurement covers only frames for which statistics are calculated; do not add it to Debayer results or compare them as the same interval.
-
-The completion event and the app observation time are different points.
 
 ### Request completion and app observation
 
@@ -165,11 +159,9 @@ The completion event and the app observation time are different points.
 
 For example, use DebayerCpu for both runs: set version: 1 at the YAML top level and, under its sibling configuration, nest mode: cpu and either threads: 2 or threads: 4 under software_isp. Remove interference from LIBCAMERA_SOFTISP_MODE, hold the camera, resolution, pixel format, frame rate, exposure conditions, buffer count, and app constant, and change only threads between runs. For each run, record the selected file and environment variables, build, measurement start and end, skip and number, CPU load, and power and frequency conditions. The values are examples and do not guarantee a performance improvement.
 
-First check the GlobalConfiguration selection result and the values Benchmark will read, then verify the actual SoftwareIsp processing path and repeatedly compare aggregates collected without failures from the same interval. Use separate instrumentation if individual frame comparisons are needed. A gpu setting is not evidence of actual GPU use. The SoftwareIsp implementation selects the CPU if it cannot find a display in a build with EGL support, and builds without EGL support also use the CPU path. If logs alone do not establish the path, observe the relevant object creation point.
+First check the GlobalConfiguration selection result, the values Benchmark will read, and the actual SoftwareIsp processing path. Then repeatedly compare aggregates collected without failures from the same interval; use separate instrumentation for individual frame comparisons. A gpu setting does not prove GPU use. SoftwareIsp uses the CPU if an EGL-enabled build cannot find a display or if the build lacks EGL support. If logs alone do not establish the path, observe the relevant object creation point.
 
-Record configuration errors, cancellations, buffer errors, CPU mapping failures, and EGL processing failures. Discard the built-in aggregate from a run with failures and repeat without failures, or use separate instrumentation to collect individual frame results. Events or logs that were not collected are not evidence of successful application. Continue with Fixed settings and latency acceptance tests in the first-frame document for product acceptance testing.
-
-Keep test conditions fixed except for the one item being changed.
+Record configuration errors, cancellations, buffer errors, CPU mapping failures, and EGL processing failures. Discard built-in aggregates from failed runs and measure again without failures, or collect individual frame results with separate instrumentation. Uncollected events or logs do not prove successful application. For product acceptance testing, continue with Fixed settings and latency acceptance tests in the first-frame document.
 
 ### Identical input comparison procedure
 

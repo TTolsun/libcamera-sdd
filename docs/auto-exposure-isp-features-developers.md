@@ -4,14 +4,14 @@
 
 RkISP1의 자동 노출 제어 알고리즘인 AGC는 여러 요청에 걸친 자동 계산값을 `activeState`에 보관하고, `prepare`는 이번 촬영에 쓸 값을 요청별 기록인 `frameContext`에 정합니다. 이후 `processStats`가 영상 통계로 다음 자동 값을 계산해도 이미 준비된 요청의 값은 바뀌지 않으며, 새 값은 이후에 실행되는 `prepare`에서 사용할 수 있습니다. 다만 요청별 기록에 값이 정해졌다는 사실만으로 그 값이 센서에 적용된 프레임까지 확인할 수는 없습니다.
 
-`ExposureTimeMode`만 `Manual`로 바꾸고 `AnalogueGainMode`를 `Auto`로 두면 AGC가 계속 게인을 조절합니다. 한 Request를 따라가며 앱이 지정한 값과 AGC가 계산한 값이 각각 언제 쓰이는지 살펴보겠습니다. 수동 노출 시간은 라인 수로 바꾼 뒤 프레임 시간 범위로 제한됩니다. 자동 계산은 AGC가 켜진 비RAW 촬영에서 유효한 통계가 들어왔을 때의 동작입니다. AE나 히스토그램 통계가 빠지면 이전 값을 유지하고, 통계 버퍼가 취소되면 `processStats` 호출 자체가 없습니다.
+`ExposureTimeMode`만 `Manual`로 바꾸고 `AnalogueGainMode`를 `Auto`로 두면 AGC가 계속 게인을 조절합니다. 한 Request에서 앱의 값과 AGC 계산값이 각각 언제 쓰이는지 살펴봅니다. 수동 노출 시간은 라인 수로 바꾼 뒤 프레임 시간 범위로 제한합니다. 자동 계산은 AGC가 켜진 비RAW 촬영에서 유효한 통계가 들어와야 수행합니다. AE나 히스토그램 통계가 빠지면 이전 값을 유지하고, 통계 버퍼가 취소되면 `processStats`를 호출하지 않습니다.
 
 [설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [노출값의 생성과 사용 시점](#fig-developers-request-value-path)
 {: .chapter-route}
 
 ## 한 Request의 값 경로 {#request-value-path}
 
-AGC는 AE 평균과 히스토그램, DelayedControls에서 얻은 센서 노출·게인, Request의 제어를 입력으로 받습니다. 비RAW 처리에서 queueRequestDevice는 한 Request에 대해 `queueRequest`와 computeParams를 차례로 호출합니다. 따라서 이번 프레임의 노출·게인은 통계가 도착하기 전에 prepare에서 정해집니다.
+AGC는 AE 평균과 히스토그램, DelayedControls에서 얻은 센서 노출·게인, Request 제어를 입력받습니다. 비RAW 처리에서 queueRequestDevice는 한 Request에 대해 `queueRequest`와 computeParams를 차례로 호출합니다. 따라서 이번 프레임의 노출·게인은 통계가 도착하기 전 prepare에서 정해집니다.
 
 processStats가 새로 계산한 자동 값은 activeState에 저장됩니다. 같은 호출의 setControls는 새 값이 아니라 해당 frameContext에 이미 정해 둔 값을 보냅니다. Request를 여러 개 미리 넣었다면 먼저 준비된 Request에는 새 계산이 반영되지 않습니다.
 
@@ -94,8 +94,6 @@ flowchart TB
 ~~~
 
 ## 제어 계약과 구현의 차이 {#control-contract-gaps}
-
-제어 정의는 앱이 기대할 의미를 설명하고, RkISP1의 실제 동작은 AGC 코드가 정합니다. 두 설명이 갈리는 지점은 제품 시험에서 따로 확인해야 합니다.
 
 AgcAlgorithm은 수동 게인을 범위 제한하거나 센서 코드 단위로 맞추지 않은 채 frameContext에 둡니다. 센서에는 helper가 변환한 코드가 전달되므로 요청한 배율과 센서 배율이 다를 수 있습니다.
 

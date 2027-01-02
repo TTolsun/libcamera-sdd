@@ -68,8 +68,6 @@ The columns of the table below are, in order, the step, the command to run, and 
 | 2. Acquisition | `cam -c 1` | Successful acquisition |
 | 3. Frame | `cam -c 1 --capture=1` | Completion line for 1 frame |
 
-If the list is empty, do not proceed to the capture stage.
-
 ### Messages separating acquisition from configuration failure
 
 `cam -c 1` selects a camera and then attempts acquisition and default configuration. When you use the API directly in a program, success means that the acquisition function `acquire()` returns 0. `cam` has no message that reports only a successful acquisition, so use the following messages to tell them apart.
@@ -155,17 +153,13 @@ Here we determine **whether there is a handler to take on the target device**. l
 
 A Dedicated handler is a handler made separately for a specific hardware platform. A platform refers collectively to the chip and board that will use the camera, and the drivers that run on them. A Generic handler takes charge of multiple devices that can be handled in the same way.
 
-Find the name of your target device in the table below. The first column is the category, the second column is the targets listed in the official documentation, and the third column is the judgment.
-
-The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 are hardware that processes camera image signals on some Intel platforms. USB Video Class is a standard that defines how video devices such as webcams communicate with a computer over a USB connection. `uvcvideo` and `simple` in parentheses are the names of the processing that is responsible for the corresponding target.
+The English names in the second column refer to companies, chips, boards, image processing hardware, and so on. For example, IPU3 and IPU6 process camera image signals on some Intel platforms. USB Video Class defines how video devices such as webcams communicate with a computer over USB. `uvcvideo` and `simple` in parentheses name the processing responsible for each target.
 
 | Category | Targets listed in the official documentation | Judgment |
 | --- | --- | --- |
 | Dedicated handler | Arm Mali-C55, Intel IPU3, NXP i.MX8MP, Raspberry Pi 3·4·Zero, Rockchip RK3399 | Verify on the actual device. |
 | Generic handler | USB Video Class cameras (`uvcvideo`), i.MX7, IPU6 and Allwinner Sun6i (`simple`) | Verify on the actual device. |
 | Not listed | Targets not named above | **Further verification** is required. |
-
-Even if the name of a candidate device for adoption does not appear in the table, do not rule it out right away. Classify such a device as one that needs further checking.
 
 To confirm whether a device is supported, you need to check the following conditions together. A build is the process of turning source code into executables and libraries, or the result of that process.
 
@@ -174,7 +168,7 @@ To confirm whether a device is supported, you need to check the following condit
 3. Check whether there is a setting (`pipelines_match_list`) that restricts which handlers are tried. If this setting has a value, handlers outside the list are not tried.
 4. Check that the account running the program can access the device.
 
-Being listed in the documentation does not guarantee that a particular device works. `vimc` is a virtual driver used for testing without a real camera, so keep it separate from product support targets. Success with `vimc` does not prove that real hardware is supported. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product.
+A documentation listing does not guarantee that a device works. `vimc` is a virtual driver for testing without a real camera, so distinguish it from product support targets. Success with `vimc` does not prove real hardware support. Success through libcamerify applies to that compatibility path; separately verify native direct acquisition and the first frame in the product.
 
 ## Empty list versus unsupported device
 
@@ -229,8 +223,6 @@ Check the device connection, then compare the handlers included in the build wit
 
 ## Follow-up actions by observed output
 
-Here, you decide what to do next according to the output you observed.
-
 First, check the list again while recording detailed logs. `LIBCAMERA_LOG_LEVELS` in the command below is a value that sets the log level of libcamera. `DEBUG` is a level that records even internal behavior in detail so that you can find the cause.
 
 ```
@@ -282,9 +274,9 @@ Do not judge a pass from the completion line and exit code alone. Check that the
 
 ## Fixed settings and latency acceptance tests
 
-For the first-frame test, the customer should define the measurement start and end, number of repetitions, and product acceptance criteria before testing. For example, the interval can run from the app's capture start request to the app's observation of the first successful frame. Record both timestamps in the app using the same clock, and do not count cancelled or error frames as the first successful frame.
+Before the first-frame test, the customer defines the measurement start and end, repetition count, and product acceptance criteria. For example, measure from the app’s capture start request to its observation of the first successful frame. Record both timestamps in the app using the same clock; do not count cancelled or error frames as the first successful frame.
 
-Verify the target product's configuration and actual processing path, then repeat under the same conditions. Do not treat public libcamera results alone as a substitute for internal HAL validation or interpret libcamera as setting product acceptance values. For details on configuration selection and measurement boundaries, refer to the developer document Configuration Precedence and Reproducible Latency Measurement.
+Verify the target product’s configuration and actual processing path, then repeat under the same conditions. Public libcamera results alone do not replace internal HAL validation, and libcamera does not set product acceptance values. For configuration selection and measurement boundaries, see the developer document Configuration Precedence and Reproducible Latency Measurement.
 
 | Test item | Record and assessment |
 | --- | --- |
@@ -299,9 +291,9 @@ Verify the target product's configuration and actual processing path, then repea
 
 ## Product Version and Build Choices and Change Impact
 
-First, pin the libcamera version, full commit, product patches, and Meson options for the product whose first frame you will check. Record the handlers and IPAs actually included according to the configuration summary and compare them with the contents of the product image. The customer should define product-specific acceptance criteria in advance and compare actual test results against them. If a required check fails or remains unverified, hold adoption, resolve the cause, and retest. This is the customer's product adoption decision, not libcamera policy.
+Pin the libcamera version, full commit, product patches, and Meson options for the product’s first-frame check. Record the handlers and IPAs included in the configuration summary and compare them with the product image. The customer defines product-specific acceptance criteria in advance and compares them with actual results. If a required check fails or is unverified, hold adoption, resolve the cause, and retest. This is the customer’s adoption decision, not libcamera policy.
 
-To check whether a product change is reflected in the public project, check commit ancestry on the target public branch and compare patch equivalence when commits differ, as with cherry-picks. To check whether a public change is applied to the product, separately examine the product baseline commit's ancestry and product patches. In both directions, inspect later changes and reverts, and record the result as unverified if the evidence is inconclusive.
+To check whether a product change reached the public project, examine commit ancestry on the target branch and compare patch equivalence when commits differ, as with cherry-picks. To check whether a public change reached the product, separately examine the product baseline’s ancestry and product patches. In both directions, inspect later changes and reverts; record the result as unverified if evidence is inconclusive.
 
 | Change | Product action |
 | --- | --- |

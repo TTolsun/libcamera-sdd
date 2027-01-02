@@ -38,8 +38,6 @@ documentation은 기본적으로 auto입니다. Doxygen과 dot이 있으면 공�
 
 발견·등록·사용권과 첫 확인, 팩토리·핸들러 선택과 수명, 영상 경로, 프레임 수명, 복구, 호환 계층, 알고리즘, GStreamer, 설정 우선순위·추적·지연 비교에서 각 동작을 이어서 살펴보세요. 호환 앱의 장치 열기 문제는 V4L2CompatManager::openat, 프레임 처리 문제는 CameraStream::process에서 확인합니다. RkISP1 요청 완료 지연은 PipelineHandlerRkISP1::tryCompleteRequest, GStreamer 형식 협상 실패는 gst_libcamera_src_negotiate에서 살펴봅니다.
 
-앱이 카메라를 획득하고 설정을 준비하는 사례입니다.
-
 | 클래스와 함수 | 찾아갈 동작 | 시험과 한계 |
 | --- | --- | --- |
 | `CameraManager::start()` | [카메라 발견](https://ttolsun.github.io/libcamera-sdd/first-camera-check-developers.html) | configuration_set은 지정된 가상 카메라가 없으면 건너뜁니다. |

@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Before the camera writes to image memory (a buffer) still in use by a display, it must wait for a signal (a Fence) that the previous operation has finished. A Request groups the buffers for one capture. If only one of two Fences signals before timeout, the Request is cancelled, but the buffers differ in which Fence remains to reclaim.
 
-The app can supply external buffers or use `FrameBufferAllocator`. Compare each memory region (plane) with the device format using its file descriptor (fd), starting offset and length. Plane counts alone cannot establish compatibility. Compare the count accepted by the handler with the actual allocation too. UVC fails with `-ENOMEM` if the driver allocates fewer buffers than requested.
+The app can supply external buffers or use `FrameBufferAllocator`. Compare the file descriptor (fd), starting offset, and length of each memory region, or plane, with the device format. Plane counts alone cannot establish compatibility. Also compare the handler-adjusted count with the actual allocation. UVC fails with `-ENOMEM` if the driver allocates fewer buffers than requested.
 
 Responsibility for a Fence moves to the buffer only when `Request::addBuffer()` returns 0 and the Fence is valid. Pass the Fence in a named variable and check both the return value and the state of the variable.
 
@@ -44,8 +44,6 @@ To wait for the first frame, the following three steps must succeed in order.
 
 ### <a id="d1-fig-vendor-first-frame"></a>Buffers and stream start needed for queuing
 
-You can wait for the first frame only after buffer allocation and stream start are both in place, and queueing has also succeeded.
-
 Buffers must be allocated, import slots prepared and the stream started successfully. Passing the fd and queuing must then succeed before the first frame can be awaited.
 
 > Buffers and stream start needed for queuing  
@@ -82,8 +80,6 @@ Buffers must be allocated, import slots prepared and the stream started successf
 
 A request is a unit of work containing the buffers and control values used for capture. The application submits a request with `Camera::queueRequest`. The call passes the request to the handler and returns immediately, so a return value of 0 does not mean that queueing to the device succeeded.
 
-Ask the supplier for the return values and error logs of allocation, import, start, and queueing. Each step must succeed before you can wait for the first frame. If there is a record of a failure, identify at which step it failed.
-
 ### Owners of buffer supply, deletion and reclamation
 
 First settle the following three things with the supplier.
@@ -94,7 +90,7 @@ First settle the following three things with the supplier.
 
 ## Plane layouts acceptable to the device
 
-For an external buffer, compare the supplier’s plane layout with the plane count required by the device format. For example, if the buffer has two planes and the device expects one, the first offset must be zero and the second must equal the first length. Both fds must refer to the same memory object. If the device also expects two planes, the queue passes fds without offsets. Verify how the second plane is located.
+For an external buffer, compare the supplier's plane layout with the count required by the device format. For example, if the buffer has two planes and the device expects one, the first offset must be zero, the second must equal the first length, and both fds must refer to the same memory object. If the device also expects two planes, the queue passes fds without offsets, so verify how the second plane is located.
 
 ### Contiguity by first offset, lengths and shared memory
 
@@ -150,11 +146,7 @@ Ask the supplier to confirm the following three things.
 2. Plane count of the device Format
 3. Whether a nonzero `offset` is supported
 
-If the device Format has one plane and the Buffer has a gap, queuing is rejected. If there are two planes, decide only after also checking whether a nonzero `offset` is supported.
-
 ## Requested buffer count handling by handler
-
-This section explains the criteria for deciding whether the requested number of buffers is used as is. The result depends on the handler responsible for the camera.
 
 ### RkISP1 minimum of four buffers
 
@@ -179,8 +171,6 @@ Ask the supplier to confirm the supported minimum and maximum counts and the num
 
 ## Usability conditions for completed image data and metadata
 
-This section explains the criteria for deciding whether the image and additional information of a completed buffer may be used. Receiving a completion notification does not mean that both can be used.
-
 ### Valid fields and image handling by status
 
 A Buffer has the image and also metadata, which is the completion information. `status` is the completion status, `sequence` is the frame sequence number, and `timestamp` is the capture time. `bytesused` is the number of bytes that the data occupies in a plane.
@@ -196,8 +186,6 @@ Check `status` first. In the table below, depending on the state in the first co
 
 ### Request completion versus buffer success
 
-A Buffer with a normal image has `status` equal to `FrameSuccess`. For any other status, follow the handling method in the table.
-
 Confirm with the supplier and the application owner that Buffer success is not judged only from the notification that the request has completed.
 
 ### Timestamp validity, metadata lifetime and bytesused scope
@@ -210,13 +198,11 @@ Buffer metadata is valid from the time the Buffer completes. It is no longer val
 
 ## Residual state and buffer reclamation after failures
 
-This section explains what remains at each failure point, and who must reclaim the buffers and when. The remaining state differs from point to point, so responsibility is also assigned per point.
-
 ### Cache, queue record and notification duties by failure point
 
 The cache records the link between the device's Buffer numbers (indexes) and memory, and whether each is in use. `memoryType_` is the memory type value that the device object remembers. The queue record is the list of buffers that have entered the device queue.
 
-`VIDIOC_QBUF` asks the driver to queue a buffer, and `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` is the request completion notification, and `FrameCancelled` is the status of a canceled buffer.
+`VIDIOC_QBUF` asks the driver to queue a buffer; `queueBuffer` registers one buffer through that call. `streamOff` stops the device stream. `requestCompleted` notifies request completion, and `FrameCancelled` indicates a canceled buffer.
 
 | Failure point | State that remains in UVC | Responsibilities to check |
 | --- | --- | --- |
@@ -276,11 +262,7 @@ UVC does not check or record the result of `streamOff`. Therefore, even if `Came
 
 In addition, `Camera::stop` checks that no requests remain before it returns. If requests remain, it may not be able to return normally.
 
-Reopening the device is not a recovery method with a guaranteed effect. Therefore, the acceptance procedure does not assume that reopening alone achieves recovery.
-
 ## Real-device records required for acceptance
-
-This section explains the records to obtain from the supplier in order to make the acceptance decision. Knowing how the code behaves must be kept distinct from confirming the result on an actual device.
 
 Request the following values as records from a real device.
 
@@ -289,13 +271,9 @@ Request the following values as records from a real device.
 3. Return values and error logs for allocation, import, start, queue registration, and stop
 4. `status`, `sequence`, `timestamp`, and `bytesused` of the completed Buffer
 
-If a failure is recorded, identify where it occurred and apply the previously assigned responsibility for reclaiming resources. If queue registration fails, reclaim the buffer after receiving `requestCompleted`.
-
 If a test result is marked skipped (SKIP), it is neither a pass nor a failure. Do not use a skipped test as verification evidence for any behavior.
 
 ## Fence meaning and responsibility by outcome
-
-Responsibility for cleaning up the fence is determined by the registration result and the signal result.
 
 ### Ownership relations of buffers, fences, and fds
 
@@ -303,11 +281,7 @@ A buffer is memory that holds image data, and a fence is a signal that indicates
 
 ### Requests and buffer registration
 
-A request is a unit of work that holds the buffers and control values used for capture and is queued to the camera. libcamera processes the request.
-
 The application attaches a buffer to a request through a registration call and can pass a fence with it.
-
-The registration function reports the result through its return value. `0` means success, and a negative number means failure.
 
 ### Fence handling on successful registration and signal arrival
 
@@ -334,11 +308,7 @@ If all Fences signal, `releaseFence()` returns null for every buffer after compl
 
 `std::move()` is a C++ expression that permits a move, but it does not move anything by itself. If you pass a named fence variable, the caller still owns that fence after registration fails. Even if registration succeeds, an invalid fence is not moved, so check both the return value and the fence's validity.
 
-Even if the return value is `0`, a fence that is null or invalid is not moved to the buffer.
-
 ## Ownership contract based on registration return values
-
-This explains the condition under which a registration call transfers ownership of the fence, that is, the responsibility for cleaning up the fence.
 
 The buffer takes ownership of the fence only when `Request::addBuffer()` succeeds and the fence is valid. If registration fails, the caller can reuse or clean up the retained fence.
 
@@ -401,8 +371,6 @@ Therefore, the side that creates the fence must guarantee that it passes an fd t
 
 ## Scope of signal waiting and timeout
 
-Explains the intervals where the `300ms` time limit applies and where it does not apply.
-
 When a request is queued to the camera, the library waits for the Buffer's fence signal before submitting the request to the device. Submitting to the device means handing the request to the camera device so that it is used for capture.
 
 A pipeline handler is the part of the library responsible for the processing that differs for each kind of device. The pipeline handler applies `300ms` to this wait.
@@ -448,13 +416,9 @@ The side that produces the signal must take responsibility for making the signal
 
 ## Observed outcomes of partial signaling and expiry
 
-This explains the state in which the request and Buffer end up when only some of the signals have arrived.
-
 Take as an example a request in which a fence is attached to each of buffers A and B of two streams. In this case, the signal for A arrives within `300ms` and the signal for B does not arrive.
 
 In this case, the whole request completes with `RequestCancelled`, which indicates a cancelled status. Even though A received its signal, it has not yet been submitted to the device, so it is cancelled as well. The same applies if the request has additional Buffers without a fence.
-
-In the table below, the left column is the item to observe, and the other two columns are the results for each Buffer.
 
 | Observed item | Buffer A | Buffer B |
 | --- | --- | --- |
@@ -463,10 +427,6 @@ In the table below, the left column is the item to observe, and the other two co
 | `releaseFence()` after completion | Null | Remaining fence |
 
 ### Differing fence states of two buffers
-
-The two Buffers are cancelled together, but their remaining fences differ.
-
-Consider A and B belonging to the same request, each with a valid fence. If A's signal is processed as a notification and its fence is released, but the 300 ms readiness timer expires while B is still waiting, both buffers are cancelled together.
 
 If only A signals before timeout, reclamation after Request completion returns null for A and a Fence for B. The two buffers belong to the same Request but have different outcomes.
 
@@ -496,8 +456,6 @@ If only A signals before timeout, reclamation after Request completion returns n
 A fence signal is not Buffer completion. The signal satisfies one of the readiness conditions for submission to the device.
 
 The library sends a buffer completion notification when it finishes processing one buffer. When this notification arrives first, the request may still be in `RequestPending`, the state in which it is still being processed.
-
-Therefore, the rule is that the fence is retrieved after the request completion callback.
 
 ### Unsignaled fences retained after camera stop cancellation
 
@@ -557,8 +515,6 @@ Retrieving or closing the Fence does not end the previous operation. Successful 
 If re-registering a buffer fails with `-EEXIST`, check whether a previous fence remains on the buffer. Even after reclaiming the fence, the same error is returned if the request already has a buffer registered for the same stream.
 
 ### Reuse conditions for requests with fences
-
-`reuse()` is a function that resets a request so that it can be used again without creating a new one. A request that uses fences either uses the default `reuse()`, which empties the Buffers, or is newly created.
 
 `ReuseBuffers` is an option value that lets a request be used again while keeping the previously added Buffer. This approach does not go through the fence check, so the contract is that it is not used.
 

@@ -64,9 +64,9 @@ Applies when a module with a matching name and version has been found.
 
 For RkISP1, first check whether proxy creation succeeded. With no matching module, `createIPA` returns `nullptr` without a separate log. Selecting a module but failing to create its proxy has the same outcome. In either case `loadIPA()` returns `-ENOENT` and the camera for that sensor is not registered. RkISP1 returns `false` from `match` if no createCamera() call returns 0. A call can return 0 even if registration is rejected for a duplicate ID after registerCamera is called, so this result may differ from the actual camera list.
 
-After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`. `loadIPA()` propagates that error and registration for the sensor stops before the camera is added. Even after the initialization check, loading the tuning file can fail. Confirm that `loadIPA()` returns zero, then check actual camera registration.
+After proxy creation, a negative return from `ipa_->init()` logs `IPA initialization failure`, and `loadIPA()` returns that error before the sensor's camera is registered. Loading the tuning file can still fail after the initialization check. After confirming that `loadIPA()` returns zero, check actual camera registration.
 
-The isValid result of Isolated does not guarantee that the worker loaded the module successfully. The parent checks only that clone3 succeeded. The worker's initialization failure value is positive while main checks only for negative values, so the successfully initialized log is not sufficient evidence of success either. This was established by static inspection of the template.
+Isolated's isValid does not guarantee successful module loading by the worker; the parent checks only that clone3 succeeded. The worker's initialization failure value is positive, but main checks only for negative values, so the successfully initialized log is not sufficient evidence of success either. This is based on static inspection of the template.
 
 There are no shared buffers yet at the IPA creation stage, so a failure here does not lead into a buffer release procedure.
 
@@ -104,7 +104,7 @@ Applies when the worker was created but no response arrives afterward.
 
 Use Debug logs to identify the selected file and execution mode. `is signed` records that the signature file was opened. Verify signature validation, IPA initialization and camera registration separately. · [Vendor IPA deployment requirements](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
-The isolated worker starts in new user and network namespaces, so also check that the target environment allows this. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless its value is syslog, so collect standard error in addition to the parent's log file.
+The isolated worker starts in new user and network namespaces, so check that the target environment allows them. This alone does not guarantee a complete sandbox. The worker unsets LIBCAMERA_LOG_FILE unless it is syslog, so collect standard error alongside the parent's log file.
 
 | Sign to check | Meaning | Next checks |
 | --- | --- | --- |

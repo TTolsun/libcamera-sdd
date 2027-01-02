@@ -8,7 +8,7 @@ Each Request represents one capture. At shutdown, some Requests may already have
 
 A Fence signals the end of a buffer's previous use. An unsignalled Fence may remain attached to the buffer after cancellation. Resubmitting based only on the completion notification can therefore fail.
 
-`PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first. This is the required shutdown order. If UVC `streamOff` fails, device cancellation notifications may never arrive. Withhold reuse of the affected requests and buffers until device shutdown and the end of buffer access are confirmed.
+`PipelineHandler::stop()` moves unsubmitted Requests to a separate queue and calls `stopDevice()`. Device-specific code must complete Requests handed to the device before common code cancels waiting Requests in order, so earlier device Requests can be cleared first. If UVC `streamOff` fails, cancellation notifications may not arrive. Withhold reuse of affected requests and buffers until device shutdown and the end of buffer access are confirmed.
 
 To use a Request again, reset its state with `Request::reuse()`. This clears its settings and results.
 
@@ -33,7 +33,7 @@ The start function proceeds only in the configured state and changes to CameraRu
 
 ## Cancellation responsibility for device and pending requests
 
-The stop function of the `PipelineHandler` class swaps `waitingRequests_` with a local queue and then calls `stopDevice`. Requests handed to the device must be completed by `stopDevice`, and common code clears requests in the local queue by calling cancel and doQueueRequest in turn.
+`PipelineHandler`’s stop function swaps `waitingRequests_` with a local queue and calls `stopDevice`. `stopDevice` must complete Requests handed to the device; common code clears the local queue’s Requests by calling cancel and then doQueueRequest.
 
 `Pending` requests also receive a sequence number in doQueueRequest and briefly enter `queuedRequests_`. Because they are marked as cancelled, they move to `completeRequest` without a queueRequestDevice call.
 
@@ -150,8 +150,6 @@ The message arrival order when `queueRequest` and stop are called concurrently f
 > v3 v1 → v3 · Accepted · Device queuing cancellation · If device queuing fails after a 0 return, it leads to request completion with cancelled status. · v1\>v3
 
 ## Regression checks for stop path changes
-
-When changing the stop function, check notification order and emptying of both queues with both device requests and pending requests outstanding. Immediate resubmission from the completion callback, late resubmission, and both reuse modes with a remaining fence also need separate test cases.
 
 UVC stop failure is not covered by success path testing, so keep it as an error injection case. Also check state and buffer release after start failure, but do not assume that a successful restart means automatic reset or resubmission of previous requests.
 

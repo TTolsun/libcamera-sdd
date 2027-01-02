@@ -26,8 +26,6 @@ qdata는 방향과 역할이 다릅니다. cookie는 `FrameBuffer`에서 GstBuff
 
 취소된 Request나 버퍼 부족으로 제출하지 못한 요청은 `detachBuffer()`까지 가지 않습니다. 이때는 RequestWrap 소멸자가 cookie에 남은 GstBuffer의 참조를 해제합니다.
 
-요청이 제출되고 정상 완료되는 경우입니다.
-
 ### Request 사이의 GstBuffer 포인터 인계 {#fig-developers-cookie-buffer-handoff}
 
 ~~~mermaid
@@ -49,8 +47,6 @@ GstMemory의 마지막 참조가 해제되면 `gst_libcamera_allocator_release()
 
 GstLibcameraPool의 큐에는 GstBuffer라는 껍데기 객체가 따로 있습니다. 버퍼가 풀에 반환될 때 reset_buffer는 메모리를 모두 떼어 냅니다. 껍데기가 돌아와도 다른 참조가 GstMemory를 붙잡고 있으면 프레임은 다시 쓸 수 없습니다. FrameWrap의 큐 복귀도 재사용 준비일 뿐 실제 메모리 해제는 아닙니다.
 
-원본 프레임의 플레인이 두 개이고 마지막 참조가 차례로 해제되는 경우입니다.
-
 ### 두 플레인 프레임의 반환 {#fig-developers-pool-plane-return}
 
 ~~~mermaid
@@ -69,8 +65,6 @@ flowchart TB
 할당자의 마지막 참조가 끝나면 dispose에서 큐의 FrameWrap을 삭제합니다. 이어지는 finalize에서 `FrameBufferAllocator`를 삭제하고 마지막으로 `CameraManager` 참조를 삭제합니다.
 
 gstreamer_memory_lifetime_test는 샘플을 보유한 채 NULL로 전환한 뒤 `cleanup()`에서 해제할 때 충돌이 없는지 봅니다. 전환 뒤 map이나 픽셀 읽기를 하지 않고 회수량도 재지 않습니다. 시험 도우미의 ASan 기본 옵션은 누수 검출도 끕니다. 읽기 안전성, 픽셀 보존, 메모리 회수는 이 시험만으로 확인되지 않습니다.
-
-원본 메모리를 가진 샘플이 마지막 할당자 사용자가 되는 경우입니다.
 
 ### 보관 샘플이 남은 종료 순서 {#fig-developers-null-retention-limits}
 

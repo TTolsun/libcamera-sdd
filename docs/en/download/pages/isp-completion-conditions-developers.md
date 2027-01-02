@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 The image to be shown on screen has already arrived, but the application is still waiting for the Request representing that capture to complete. On RkISP1's normal non-RAW path, the Request does not complete just because its image buffers finish.
 
-The parameter buffer for the Image Signal Processor, or ISP, must also return. The Image Processing Algorithm module, or IPA, must finish the metadata processing that follows from the statistics. Checking all three conditions for the same Request lets the application distinguish image buffer completion from completion of the whole capture. Which condition is satisfied last depends on the order in which the callbacks arrive.
+The Image Signal Processor (ISP) parameter buffer must also return, and the Image Processing Algorithm module (IPA) must finish metadata processing following the statistics. Checking all three conditions for one Request lets the application distinguish image buffer completion from whole-capture completion. The last condition satisfied depends on callback arrival order.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Processing path of one non-RAW Request](#d1-fig-developers-parameter-to-metadata)
 
@@ -14,7 +14,7 @@ The parameter buffer for the Image Signal Processor, or ISP, must also return. T
 
 The first code to open is `PipelineHandlerRkISP1::tryCompleteRequest`. For non-RAW, all three conditions below must be met. If even one remains, the function returns as is and checks again at the next callback.
 
-The arrival of the statistics buffer is not in itself a completion condition. The parameter buffer and the statistics buffer are internal buffers of the handler, not buffers carried by the Request, so the list of remaining buffers alone does not reveal their state. `paramDequeued` tracks return of the parameter buffer and `metadataProcessed` tracks metadata processing. RAW skips the parameter buffer wait. Normal RAW image completion still needs `metadataReady`, whereas cancellation sets `metadataProcessed` immediately.
+Statistics buffer arrival is not itself a completion condition. The parameter and statistics buffers are internal to the handler, not carried by the Request, so the remaining-buffer list alone does not reveal their state. `paramDequeued` tracks parameter buffer return; `metadataProcessed` tracks metadata processing. RAW does not wait for the parameter buffer. Normal RAW image completion requires `metadataReady`, but cancellation immediately sets `metadataProcessed`.
 
 | Completion condition | Where the condition is satisfied | Notes |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Normal returns are assumed, and the arrival order between device callbacks is no
 
 ## Completion conditions and the RAW and dewarper branches
 
-RAW uses neither the parameter buffer nor the statistics buffer. For a normal image, `imageBufferReady` requests processStats with bufferId 0, so metadataReady is still required after the image buffer has been completed. If the image is cancelled, metadataProcessed is set to `true` immediately.
+RAW uses neither parameter nor statistics buffers. For a normal image, `imageBufferReady` requests processStats with bufferId 0, so metadataReady is required even after image buffer completion. Cancellation immediately sets metadataProcessed to `true`.
 
 With a dewarper, the ISP output is an internal buffer, and the application buffer is completed in dewarpBufferReady. If the input image was cancelled or queuing to the dewarper fails, cancelDewarpRequest completes the main stream buffer as cancelled, but the remaining conditions are still required.
 
@@ -130,8 +130,6 @@ The 300ms in `PipelineHandler::queueRequest` applies to the preparation stage be
 
 If all three conditions are met but the app has no notification, check the head Request on the same camera. Ordered emission can hold later notifications behind it. At RkISP1’s four-Request device limit, further submissions also stop. Delay from a silent IPA is inferred from code and has not been reproduced on hardware. · [Why the head Request holds up notifications](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#order)
 
-A situation is assumed in which the IPA metadata for the head Request never arrives.
-
 ### Delay propagation from the head Request
 
 > Delay propagation from the head Request  
@@ -156,8 +154,6 @@ A situation is assumed in which the IPA metadata for the head Request never arri
 > v3 v2 → v3 · Limit · Device submission stalls · When the remaining entries reach 4, no more waiting Requests are submitted. · v2\>v3
 
 ## Code reading to narrow down a stuck Request
-
-First check whether the Request in question is the head Request. Then find which of the tryCompleteRequest conditions remains, and trace back to the callback that satisfies it.
 
 If not even the image has arrived, also check the log for a queuing failure in paramsComputed. It has not been verified whether there are regression tests for missing statistics or an unresponsive IPA.
 

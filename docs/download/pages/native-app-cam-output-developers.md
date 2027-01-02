@@ -35,8 +35,6 @@ flowchart TB
 
 FileSink는 쓰기를 마친 뒤 항상 `true`를 반환합니다. KMSSink는 다음 화면 완료 때 이전에 표시하던 Request를 돌려주며, 이미 대기 중인 화면이 있으면 새 Request를 보유하지 않고 `true`를 반환합니다. `KMSSink::stop`은 보유 객체를 정리하지만 requestProcessed를 보내지는 않습니다.
 
-KMSSink가 화면 표시를 위해 Request를 받아들인 경우입니다.
-
 ### 화면 싱크의 Request 보유와 반환
 
 ```mermaid
