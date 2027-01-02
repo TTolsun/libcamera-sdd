@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You take a picture, the shutter notification arrives and the libcamera request completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers this result only once the required post-processing has finished and the results of earlier accepted requests can be sent. The request descriptor, Camera3RequestDescriptor, manages the buffers and state of a single request, while PostProcessorWorker, a worker thread attached to the output stream, handles post-processing such as JPEG conversion.
+You take a picture, the shutter notification arrives, and the libcamera Request representing that capture completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers the result only after the required post-processing has finished and the results of earlier accepted Requests can be sent.
+
+The request descriptor `Camera3RequestDescriptor` records the output buffer information and state for one Request, so it can track which outputs are still pending. `PostProcessorWorker`, a worker thread attached to an output stream, handles post-processing such as JPEG conversion, and the descriptor becomes ready to send only when all pending outputs have finished.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Creation and release of a request descriptor](#d1-fig-developers-descriptor-ownership)
 

@@ -4,6 +4,8 @@
 
 설정을 바꿨는데 지연 값이 그대로라면 먼저 실행 중인 libcamera가 어느 설정을 선택했고 실제로 어떤 처리 경로를 사용했는지 확인합니다. 설정 파일의 존재와 측정값의 변화만으로는 적용 여부나 비교 구간의 일치를 증명할 수 없습니다.
 
+추적 도구 LTTng는 특정 지점의 시각을 기록합니다. 영상 알고리즘 모듈 IPA의 호출 구간은 앱 전체 지연과 다릅니다. Debayer는 Bayer 원본에서 색 영상을 만듭니다. CPU로 처리하는 경로와 EGL을 통해 GPU로 처리하는 경로가 있습니다. 실제 경로와 측정 시작·종료 지점을 확인해 비교합니다.
+
 [설정과 Request 객체의 참조와 수명](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [설정 파일 선택 경로](#d1-fig-developers-configuration-lookup)
 
 ## 설정 파일 탐색과 적용 값

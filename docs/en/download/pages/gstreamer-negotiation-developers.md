@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Video may fail to appear on screen even after downstream has answered that it can accept the caps. The acceptance query is only one step that asks whether a format can be accepted, and caps delivery, buffer preparation, camera start, request submission and frame delivery still remain. Caps are a description of conditions such as video format and size. A pad is a connection point of a GStreamer element, and the peer pad is the opposite end connected to it. A pool is where buffers are prepared in advance, lent out and taken back. libcamerasrc assigns one stream to each source pad, queries the peer's caps, configures the camera and then submits the pool's buffers in a Request. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
+Downstream means the elements later in the pipeline that receive video. Caps describe conditions such as video format and size. Video may still fail to appear even after downstream says it can accept the caps. The acceptance query is only one step. Caps delivery, buffer preparation, camera start, submission of a Request representing one capture, and frame delivery still follow.
+
+A pad is a connection point of a GStreamer element. A peer pad is the pad connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream to each source pad and queries the peer's caps. After configuring the camera, it submits the pool's buffers in a Request. Stride, the byte distance between the start of one image row and the next, is another value to examine. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Negotiation order for an adjusted configuration](#d1-fig-developers-adjusted-result-acceptance)
 

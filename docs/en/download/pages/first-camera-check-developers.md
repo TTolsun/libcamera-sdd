@@ -8,7 +8,7 @@ A program may start `CameraManager` successfully and still find the camera list 
 
 `CameraManager::start()` waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in `match()`, then creates and registers a Camera.
 
-`CameraManager` manages the list, while each Handler manages the configuration of its devices.
+`CameraManager` manages the camera list while handlers configure their respective devices, giving the app a common entry point for finding and using a camera. A capture request then passes through the camera and handler for processing, and a completion signal returns to the app. · [Architecture and the path of a single frame](https://ttolsun.github.io/libcamera-sdd/en/index.html#architecture)
 
 The application gets a copy of the current list with `cameras()`, then acquires the right to use a camera with `acquire()`.
 

@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-To see whether libcamera tried the handler you built, run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together. Before changing any settings, record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST`.
+A pipeline handler manages device-specific control. An image processing algorithm module, or `IPA`, performs image quality calculations. For example, the RkISP1 IPA uses image statistics to calculate exposure. If an existing handler can manage the new board's device, try that handler. If none can, implement and register a class derived from `PipelineHandler`.
+
+To see whether libcamera tried the handler included in the build, first run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together, and record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST` before changing any settings.
 
 `Found listed` identifies a candidate from the preferred list and `Found registered` one from the full registry. Neither proves camera registration. If the name is missing, check the build and preferred list. If present, check device matching and camera registration next. If names collide, check which implementation the first matching factory creates.
 

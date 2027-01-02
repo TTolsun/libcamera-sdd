@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.
+Device control and image quality calculations based on image statistics are handled by separate modules. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. A proxy is an object that connects calls between the handler and the IPA. The proxy handles differences between execution modes, so the handler does not need to implement a separate calling method for each mode.
+
+An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. Check module selection, proxy creation, and successful initialization separately.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Proxy selection branches for RkISP1](#d1-fig-developers-proxy-decision)
 

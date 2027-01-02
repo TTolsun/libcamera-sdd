@@ -57,7 +57,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way.
+Even when camera hardware differs, an app can request a photo through the consistent interface provided by libcamera. Using libcamera's public examples, this document follows camera discovery and configuration through the return of a processed frame to the app, explaining what to check along the way.
 
 Customer developers can start from the feature they want to implement to find what the product provides by default and what they need to handle. New developers can follow the flow of a single Frame to learn why responsibilities are divided as they are.
 
@@ -99,7 +99,7 @@ There are also paths that connect without calling libcamera directly.
 
 The above is the intent and scope stated by the project. You must check the possible stream combinations and settings for each device.
 
-## Camera management, device handling and image algorithms
+## <a id="d1-architecture"></a>Camera management, device handling and image algorithms
 
 libcamera divides the responsibilities for camera management, device-specific processing, and image algorithms. This structure is intended to separate the parts that differ between devices from the common parts.
 
@@ -1428,7 +1428,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-To see whether libcamera tried the handler you built, run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together. Before changing any settings, record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST`.
+A pipeline handler manages device-specific control. An image processing algorithm module, or `IPA`, performs image quality calculations. For example, the RkISP1 IPA uses image statistics to calculate exposure. If an existing handler can manage the new board's device, try that handler. If none can, implement and register a class derived from `PipelineHandler`.
+
+To see whether libcamera tried the handler included in the build, first run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together, and record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST` before changing any settings.
 
 `Found listed` identifies a candidate from the preferred list and `Found registered` one from the full registry. Neither proves camera registration. If the name is missing, check the build and preferred list. If present, check device matching and camera registration next. If names collide, check which implementation the first matching factory creates.
 
@@ -1908,7 +1910,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
+A sensor that produced images in another program may stop at initialization in libcamera. libcamera handles device-specific processing, so the app has less need to deal directly with driver differences, but libcamera reads exposure, gain, timing and region information from the driver as well as the image format. The customer must check that the driver provides the information required by the sensor implementation in use.
 
 The checks depend on which implementation libcamera selects for the sensor. First distinguish `CameraSensorRaw` for RAW sensors from the legacy implementation, `CameraSensorLegacy`.
 
@@ -3962,7 +3964,7 @@ A program may start `CameraManager` successfully and still find the camera list 
 
 `CameraManager::start()` waits until the dedicated manager thread reports that it has enumerated the devices and finished initialization. In the meantime, each Pipeline Handler, which handles a kind of device, finds the devices it handles in `match()`, then creates and registers a Camera.
 
-`CameraManager` manages the list, while each Handler manages the configuration of its devices.
+`CameraManager` manages the camera list while handlers configure their respective devices, giving the app a common entry point for finding and using a camera. A capture request then passes through the camera and handler for processing, and a completion signal returns to the app. · [Architecture and the path of a single frame](#d1-architecture)
 
 The application gets a copy of the current list with `cameras()`, then acquires the right to use a camera with `acquire()`.
 
@@ -5814,6 +5816,8 @@ English translation · human review pending. Review states below refer to the Ko
 
 If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.
 
+The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data. It can use a CPU path or an EGL path that uses the GPU. Check the actual path and the measurement start and end points before comparing results.
+
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Configuration file selection path](#d14-fig-developers-configuration-lookup)
 
 ## Configuration file lookup and effective values
@@ -6936,7 +6940,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
+Even when an app requests a 1920×1080 image, the sensor may output a larger image, so a sensor mode must be selected to determine the sensor output size and format. In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
 
 The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by `setFormat()` with the values requested for that device. On failure, identify the failing call. Earlier changes to flips or RkISP1 links can persist. Raspberry Pi releases buffers before sensor configuration, so check the reallocation path as well. The app should review any adjustments from `validate()` first. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`.
 
@@ -9225,7 +9229,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-At shutdown some Requests have reached the device while others are still waiting. A Fence signals the end of previous use of a buffer. An unsignalled Fence may remain attached after cancellation, so resubmitting immediately on completion can fail.
+Each Request represents one capture. At shutdown, some Requests may already have reached the device while others are still waiting. In the pipeline handler, which handles device-specific processing, device-specific code must complete Requests passed to the device. Common code then cancels the waiting Requests.
+
+A Fence signals the end of a buffer's previous use. An unsignalled Fence may remain attached to the buffer after cancellation. Resubmitting based only on the completion notification can therefore fail.
 
 `PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first. This is the required shutdown order. If UVC `streamOff` fails, device cancellation notifications may never arrive. Withhold reuse of the affected requests and buffers until device shutdown and the end of buffer access are confirmed.
 
@@ -9573,7 +9579,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A file descriptor (fd) is a number referring to an open file object. `dup` supplies another number for the same object, whereas a separate open creates a new object. Suppose one process opens a camera to get A, dups A, and then opens the same device again to get B. There are three fds but two file objects, and one pool of Buffers and Requests. What differs per file is the permission to operate on that pool.
+The compatibility layer lets an existing V4L2 application capture using libcamera. Each Request represents one capture. Opens of the same camera in the same process share a buffer and Request pool. Permission to operate on the pool differs by file object.
+
+A file descriptor (fd) is a number referring to an open file object. `dup` supplies another number for the same object. A separate open creates a new object. Suppose one process opens a camera to get A, uses `dup` on A, and then opens the same device again to get B. There are three fds but two file objects and one pool of buffers and Requests.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Changes in File Objects and Reference Count](#d25-fig-developers-files-and-proxy)
 
@@ -9783,7 +9791,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You take a picture, the shutter notification arrives and the libcamera request completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers this result only once the required post-processing has finished and the results of earlier accepted requests can be sent. The request descriptor, Camera3RequestDescriptor, manages the buffers and state of a single request, while PostProcessorWorker, a worker thread attached to the output stream, handles post-processing such as JPEG conversion.
+You take a picture, the shutter notification arrives, and the libcamera Request representing that capture completes, yet the JPEG result may still be waiting. The Android adapter in public libcamera delivers the result only after the required post-processing has finished and the results of earlier accepted Requests can be sent.
+
+The request descriptor `Camera3RequestDescriptor` records the output buffer information and state for one Request, so it can track which outputs are still pending. `PostProcessorWorker`, a worker thread attached to an output stream, handles post-processing such as JPEG conversion, and the descriptor becomes ready to send only when all pending outputs have finished.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Creation and release of a request descriptor](#d26-fig-developers-descriptor-ownership)
 
@@ -9968,7 +9978,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. The key is to read module selection, proxy creation and successful initialization as separate decisions.
+Device control and image quality calculations based on image statistics are handled by separate modules. IPA stands for `Image Processing Algorithm`, a module that calculates image quality settings from image statistics. A proxy is an object that connects calls between the handler and the IPA. The proxy handles differences between execution modes, so the handler does not need to implement a separate calling method for each mode.
+
+An RkISP1 log may seem to show that an isolated proxy was created, yet IPA initialization can still fail. Check module selection, proxy creation, and successful initialization separately.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Proxy selection branches for RkISP1](#d27-fig-developers-proxy-decision)
 
@@ -10095,7 +10107,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.
+You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. The number of frames before a new value takes effect can vary by control and sensor. RkISP1 queues controls sent by the Image Processing Algorithm module, or IPA, in `DelayedControls`. These include exposure and VBLANK, the number of vertical blanking lines. At each frame start, it selects the values due to be written according to each control's delay and writes them to the sensor.
+
+On the RAW (original sensor image) path, RkISP1 uses the image buffer's device sequence to look up the frame's history if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's `processStats`; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow a single exposure value of 2000.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d28-fig-developers-frame-start-write)
 
@@ -10236,7 +10250,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-The image to be shown on screen has already arrived, but the application is still waiting for that Request to complete. A non-RAW RkISP1 Request does not complete just because its image buffers finish. The return of the parameter buffer and the IPA metadata processing that follows from the statistics must also come together. Which condition is satisfied last depends on the order in which the callbacks arrive.
+The image to be shown on screen has already arrived, but the application is still waiting for the Request representing that capture to complete. On RkISP1's normal non-RAW path, the Request does not complete just because its image buffers finish.
+
+The parameter buffer for the Image Signal Processor, or ISP, must also return. The Image Processing Algorithm module, or IPA, must finish the metadata processing that follows from the statistics. Checking all three conditions for the same Request lets the application distinguish image buffer completion from completion of the whole capture. Which condition is satisfied last depends on the order in which the callbacks arrive.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Processing path of one non-RAW Request](#d29-fig-developers-parameter-to-metadata)
 
@@ -10413,7 +10429,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Brightness can still change after you lock exposure time during automatic capture. In RkISP1, AGC uses image statistics to calculate whichever controls remain automatic. Exposure time is how long the sensor collects light. Analogue gain is the factor by which the sensor signal is amplified.
 
-The auto-exposure algorithm (AGC) keeps automatic values across requests in `activeState`. First `prepare` selects values for this capture in its per-request record, `frameContext`. Later `processStats` uses image statistics to calculate new automatic values.
+In RkISP1, the auto-exposure algorithm, AGC, keeps automatic values across requests in `activeState`, while `prepare` selects values for the current capture in the per-request `frameContext`. When `processStats` later calculates new automatic values from image statistics, values in already prepared requests do not change, and a subsequent `prepare` can use the new values. However, the per-request record alone does not establish which frame received those values at the sensor.
 
 If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips `processStats` entirely.
 
@@ -10593,7 +10609,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Video may fail to appear on screen even after downstream has answered that it can accept the caps. The acceptance query is only one step that asks whether a format can be accepted, and caps delivery, buffer preparation, camera start, request submission and frame delivery still remain. Caps are a description of conditions such as video format and size. A pad is a connection point of a GStreamer element, and the peer pad is the opposite end connected to it. A pool is where buffers are prepared in advance, lent out and taken back. libcamerasrc assigns one stream to each source pad, queries the peer's caps, configures the camera and then submits the pool's buffers in a Request. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
+Downstream means the elements later in the pipeline that receive video. Caps describe conditions such as video format and size. Video may still fail to appear even after downstream says it can accept the caps. The acceptance query is only one step. Caps delivery, buffer preparation, camera start, submission of a Request representing one capture, and frame delivery still follow.
+
+A pad is a connection point of a GStreamer element. A peer pad is the pad connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream to each source pad and queries the peer's caps. After configuring the camera, it submits the pool's buffers in a Request. Stride, the byte distance between the start of one image row and the next, is another value to examine. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Negotiation order for an adjusted configuration](#d31-fig-developers-adjusted-result-acceptance)
 

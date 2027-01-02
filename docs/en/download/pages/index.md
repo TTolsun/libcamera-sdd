@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Using libcamera's public examples, this document explains how a camera is discovered, configured, and returns a Frame, along with the points to check along the way.
+Even when camera hardware differs, an app can request a photo through the consistent interface provided by libcamera. Using libcamera's public examples, this document follows camera discovery and configuration through the return of a processed frame to the app, explaining what to check along the way.
 
 Customer developers can start from the feature they want to implement to find what the product provides by default and what they need to handle. New developers can follow the flow of a single Frame to learn why responsibilities are divided as they are.
 

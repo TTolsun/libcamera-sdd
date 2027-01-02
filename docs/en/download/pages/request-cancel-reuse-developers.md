@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-At shutdown some Requests have reached the device while others are still waiting. A Fence signals the end of previous use of a buffer. An unsignalled Fence may remain attached after cancellation, so resubmitting immediately on completion can fail.
+Each Request represents one capture. At shutdown, some Requests may already have reached the device while others are still waiting. In the pipeline handler, which handles device-specific processing, device-specific code must complete Requests passed to the device. Common code then cancels the waiting Requests.
+
+A Fence signals the end of a buffer's previous use. An unsignalled Fence may remain attached to the buffer after cancellation. Resubmitting based only on the completion notification can therefore fail.
 
 `PipelineHandler::stop()` moves Requests that have not yet been submitted to a separate queue, then calls `stopDevice()`. Device-specific code must complete Requests already handed to the device. The common code then cancels waiting Requests in order, allowing the earlier device Requests to be cleared first. This is the required shutdown order. If UVC `streamOff` fails, device cancellation notifications may never arrive. Withhold reuse of the affected requests and buffers until device shutdown and the end of buffer access are confirmed.
 
