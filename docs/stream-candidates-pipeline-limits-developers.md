@@ -59,6 +59,8 @@ flowchart TB
   v4 -->|"실패"| v6
 ~~~
 
+[재설정 실패 뒤 남은 스트림](request-cancel-reuse-developers.md#configure-failures)
+
 [미리보기와 RAW의 허용 조건](stream-candidates-pipeline-limits-vendors.md#vendor-basics)
 
 ## RkISP1의 출력 경로 배정 {#dev-rkisp1-paths}

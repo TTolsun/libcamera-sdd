@@ -60,6 +60,8 @@ flowchart TB
   v4 -->|"실패"| v6
 ```
 
+[재설정 실패 뒤 남은 스트림](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#configure-failures)
+
 [미리보기와 RAW의 허용 조건](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#vendor-basics)
 
 ## RkISP1의 출력 경로 배정

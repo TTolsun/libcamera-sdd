@@ -2307,6 +2307,8 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > v5 · Camera · Update active streams  
 > v6 · Camera · Return error
 
+[Streams retained after reconfiguration failure](#d12-configure-failures)
+
 [Accepting preview and RAW outputs](#d4-vendor-basics)
 
 ## <a id="d9-dev-rkisp1-paths"></a>RkISP1 output path assignment

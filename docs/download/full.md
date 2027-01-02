@@ -1570,6 +1570,8 @@ flowchart TB
   v4 -->|"실패"| v6
 ```
 
+[재설정 실패 뒤 남은 스트림](#d12-configure-failures)
+
 [미리보기와 RAW의 허용 조건](#d4-vendor-basics)
 
 ## <a id="d9-dev-rkisp1-paths"></a>RkISP1의 출력 경로 배정

@@ -108,6 +108,8 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > v5 · Camera · Update active streams  
 > v6 · Camera · Return error
 
+[Streams retained after reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#configure-failures)
+
 [Accepting preview and RAW outputs](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-basics)
 
 ## RkISP1 output path assignment
