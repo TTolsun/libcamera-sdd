@@ -1,48 +1,62 @@
-# 센서 제어의 적용 지연과 프레임 이력
+# 노출 계산과 센서 반영 시점
 
 검토용 문서
 
-밝기를 높이려고 노출을 바꿨는데, 값을 보낸 무렵의 영상은 그대로일 수 있습니다. 센서가 새 값을 반영하기까지 걸리는 프레임 수는 제어값과 센서에 따라 다를 수 있습니다. RkISP1은 영상 알고리즘 모듈 IPA가 보낸 노출과 세로 공백 줄 수 VBLANK 같은 제어값을 `DelayedControls`에 쌓습니다. 프레임이 시작될 때 각 제어값의 지연에 맞춰 그때 쓸 값을 선택해 센서에 씁니다.
+미리보기를 보며 사진을 밝게 하려고 노출을 바꿔도 바로 다음 화면은 그대로일 수 있습니다. 밝기를 계산하는 일과 센서에 값을 쓰는 일이 서로 다른 시점에 일어나고, 센서도 새 값을 반영하기까지 시간이 필요하기 때문입니다.
 
-RAW(센서 원본 영상) 경로에서는 원본 영상 버퍼가 취소되지 않으면 장치 순번으로 해당 프레임의 이력을 조회합니다. 비RAW 경로에서는 통계 버퍼가 취소되지 않으면 그 장치 순번으로 이력을 조회합니다. 조회한 값은 IPA의 `processStats`에 전달하며, 해당 버퍼가 취소되면 조회와 전달을 건너뜁니다. 여기서는 노출값 2000을 따라갑니다.
+[RkISP1 비RAW 영상의 제어 되먹임](https://ttolsun.github.io/libcamera-sdd/index.html#fig-feedback) · [노출값의 생성과 사용 시점](#d1-fig-developers-request-value-path)
 
-[설정과 Request 객체의 참조와 수명](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [노출 2000과 게인 200의 쓰기 및 반영 순서](#d1-fig-developers-frame-start-write)
+## 이번 요청과 다음 자동 계산값
 
-## 파이프라인 제어 번호, 장치 순번, 이력 색인의 구분
+RkISP1의 자동 노출 제어인 AGC는 영상의 밝기 통계를 이용해 노출 시간과 아날로그 게인을 계산합니다. 노출 시간은 센서가 빛을 모으는 시간이고, 아날로그 게인은 센서 신호를 증폭하는 배율입니다.
 
-세 번호는 모두 0 근처에서 시작하지만 세는 대상이 다릅니다. RkISP1 파이프라인은 요청을 접수할 때 제어 번호 frame_을 늘려 IPA 호출과 프레임 처리 정보를 연결합니다. 이는 Request가 카메라에 큐에 들어간 순서인 `Request::sequence`와 별개입니다. 장치 순번 sequence는 프레임 시작 이벤트와 버퍼에 붙어 오고, 이력 색인은 DelayedControls에서 값이 놓인 자리입니다. 예를 들어 제어 번호 5인 요청의 영상에 장치 순번 8이 붙었다면 적용 이력은 8로 조회합니다. 5에 지연을 더해 이력 색인을 만들지 않습니다.
+AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.
 
-frame\_은 순수한 요청 누계가 아닙니다. RAW가 아닌 경로에서는 통계의 sequence가 frame\_ 이상이면 frame\_을 sequence보다 1 큰 값으로 건너뛰며, RAW 경로에는 이 보정이 없습니다. 이력 색인에도 초기값 자리와 빈 항목이 포함되므로 제어 번호나 장치 순번으로 읽으면 안 됩니다.
+이후 processStats가 유효한 통계로 다음 자동값을 계산해도 이미 준비된 Request는 바뀌지 않습니다. 같은 호출에서 센서 제어로 보내는 값도 새 계산값이 아니라 이번 frameContext에 이미 정한 값입니다. 통계 항목이 빠지면 이전 자동값을 유지하고, 통계 버퍼가 취소되면 processStats 자체를 호출하지 않습니다.
 
-처음 열 코드는 `PipelineHandlerRkISP1::createCamera`입니다. 센서 모델의 지연값으로 게인, 노출, VBLANK를 등록하고 isp\_의 frameStart를 `DelayedControls::applyControls`에 연결합니다. HBLANK는 등록하지 않으며, 장치가 노출하지 않는 제어는 Error 로그를 남기고 제외합니다.
+### <a id="d1-fig-developers-request-value-path"></a>노출값의 생성과 사용 시점
 
-| 번호 | 답하는 질문 |
-| --- | --- |
-| frame\_ | 어느 Request의 처리인가 |
-| sequence | 장치의 몇 번째 프레임인가 |
-| 이력 색인 | 값이 이력의 어느 자리에 있는가 |
+```mermaid
+flowchart TB
+  v1["접수 · 제어 상태 기록 · queueRequest가 모드와 수동 값을 반영합니다."]
+  v2["준비 · 이번 값 확정 · prepare가 자동 항목을 activeState의 자동 값으로 채웁니다."]
+  v1 --> v2
+  v3["통계 · 자동 상태 갱신 · processStats가 다음 값을 계산하고 이번 값을 메타데이터와 센서 제어로 보냅니다."]
+  v2 --> v3
+  v4["이후 · 갱신 값 사용 · 뒤에 실행되는 prepare가 새 자동 값을 읽습니다."]
+  v3 --> v4
+```
 
-## IPA가 보낸 값이 이력에 쌓이는 순서
+[장치 제어와 화질 계산의 경계](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html#call-boundary)
 
-IPA는 통계를 처리하는 `IPARkISP1::processStats` 안에서 setSensorControls 신호를 냅니다. 이를 받은 `RkISP1CameraData::setSensorControls`는 프레임 인자를 쓰지 않고 목록만 `DelayedControls::push`에 넘깁니다. 따라서 값에는 어느 요청의 것인지 표시가 남지 않습니다.
+## 자동과 수동의 선택
 
-push는 직전 항목을 복사하고, 새로 받은 값에 아직 써야 한다는 updated 표시를 한 뒤 queueCount\_를 늘립니다. 알 수 없거나 등록하지 않은 제어가 있으면 `false`를 반환하고 queueCount\_를 늘리지 않는데, 호출한 쪽은 이 결과를 확인하지 않습니다.
+노출 시간과 게인의 모드는 따로 정합니다. ExposureTimeMode만 Manual로 바꾸면 노출은 고정되지만 AnalogueGainMode가 Auto인 동안 AGC는 게인을 계속 조절하므로 화면 밝기는 달라질 수 있습니다.
 
-시작 상태는 reset이 만듭니다. 장치에서 읽은 값을 색인 0에 두고 queueCount\_를 1, writeCount\_를 0으로 맞춥니다. 이 초기값은 센서에 다시 쓰지 않습니다.
+`Camera::patchControlList`는 AeEnable을 광고된 모드로 바꾸되 같은 요청에 직접 지정한 모드는 유지합니다. 수동 값은 해당 모드가 Manual일 때만 받아들이며, 자동 상태에서 보낸 값은 나중을 위해 보관하지 않습니다.
 
-## 프레임 시작 이벤트와 센서 쓰기 시점
+값 없이 Auto에서 Manual로 전환하면 prepare가 그때의 자동값을 복사합니다. 새로 구성한 뒤 첫 요청에서 전환하고 아직 통계를 처리하지 않았다면 초기값이 복사됩니다. 반대로 Manual에서 Auto로 돌아갈 때는 마지막 수동값을 복사하지 않고 저장된 자동 상태를 사용하므로, 마지막 수동값에서 시작한다는 제어 계약이 성립하지 않을 수 있습니다. RAW 세션은 두 모드에 Manual만 광고하고 자동 계산을 하지 않습니다.
 
-applyControls는 지연이 긴 제어를 먼저, 짧은 제어를 나중에 씁니다. 제어마다 writeCount\_에서 maxDelay\_와 자기 지연의 차이를 뺀 색인을 고르며, 음수면 0을 씁니다. 그 항목이 updated일 때만 씁니다.
+### 값 없는 수동 전환의 값 복사
 
-imx219의 노출 지연 2, 게인 지연 1을 예로 들겠습니다. 값은 가정한 V4L2 코드이고 VBLANK는 바꾸지 않습니다. 초기 노출과 게인은 1000과 100입니다. 순번 0 시작 뒤 A(2000, 200)를, 순번 1 시작 뒤 B(3000, 300)를 push합니다.
+```mermaid
+flowchart TB
+  v1["접수 · 전환 플래그 기록 · queueRequest가 값이 없는 전환임을 frameContext에 남깁니다."]
+  v2["준비 · 자동 값 복사 · prepare가 현재 자동 값을 수동 상태와 이번 프레임에 씁니다."]
+  v1 --> v2
+  v3["후속 · 수동 값 유지 · 다음 Request는 새 값을 주기 전까지 복사된 값을 씁니다."]
+  v2 --> v3
+```
 
-노출 2000은 순번 1에 쓰고 게인 200은 순번 2에 씁니다. 위에서 가정한 노출 지연 2프레임과 게인 지연 1프레임을 각각 더하면 노출은 `1 + 2 = 3`, 게인은 `2 + 1 = 3`입니다. 두 값 모두 순번 3에 반영된다는 계산은 이 지연값이 실제 센서와 맞을 때만 성립합니다.
+## 프레임 시작과 센서 쓰기
 
-쓰기 뒤에는 writeCount\_를 sequence보다 1 큰 값으로 바꾸고, queueCount\_가 모자라면 빈 push로 채웁니다. VBLANK는 노출 범위에 영향을 줄 수 있어 다른 값보다 먼저 따로 씁니다. 반대로 push가 프레임보다 많이 쌓이면 반영은 더 늦어집니다.
+RkISP1에서는 영상 알고리즘 모듈인 IPA가 보낸 센서 제어를 DelayedControls에 쌓습니다. `PipelineHandlerRkISP1::createCamera`에서 센서별 지연을 등록하고 프레임 시작 신호를 `DelayedControls::applyControls`에 연결하는 코드를 먼저 볼 수 있습니다.
 
-imx219 지연값과 연속된 순번을 가정한 코드 계산이며 장치 관찰 결과가 아닙니다.
+예를 들어 imx219의 노출 지연을 2 프레임, 게인 지연을 1 프레임으로 두고 순번 0 시작 뒤 노출 2000과 게인 200을 넣습니다. applyControls는 노출을 순번 1에, 게인을 순번 2에 쓰므로 두 값은 순번 3에 반영되는 것으로 계산됩니다.
 
-### <a id="d1-fig-developers-frame-start-write"></a>노출 2000과 게인 200의 쓰기 및 반영 순서
+이 계산은 연속된 순번과 실제 센서에 맞는 지연값을 전제로 하며 장치 관찰 결과는 아닙니다. 제어가 프레임보다 많이 쌓이면 반영이 더 늦어질 수 있고, VBLANK는 노출 범위에 영향을 줄 수 있어 다른 값보다 먼저 따로 씁니다.
+
+### 노출 2000과 게인 200의 쓰기 및 반영 순서
 
 ```mermaid
 flowchart TB
@@ -55,28 +69,15 @@ flowchart TB
   v3 --> v4
 ```
 
-## 장치 순번으로 지난 값을 읽는 방법
+[프레임 시간과 제어 반영 확인](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-control-delay)
 
-`get()`은 센서를 다시 읽지 않고 이력에서 값을 찾습니다. 장치 순번 `sequence`에서 `maxDelay_`를 뺀 값을 색인으로 쓰되 음수이면 0을 씁니다. 이 예에서 `get(2)`는 초기값 1000과 100, `get(3)`은 A의 2000과 200, `get(4)`는 B의 3000과 300을 반환합니다.
+## 번호와 이력의 한계
 
-비RAW 경로의 statBufferReady는 통계 버퍼의 sequence로 get한 값과 info의 프레임 필드에 담긴 제어 번호를 processStats에 넘깁니다. RAW 경로의 `imageBufferReady`는 영상 버퍼의 sequence를 쓰고 bufferId에 0을 넣습니다. 해당 버퍼가 취소되면 get과 processStats를 건너뛰고 metadataProcessed만 설정합니다.
+frame\_은 Request 처리와 IPA 호출을 연결하는 제어 번호이고 `Request::sequence`는 요청이 카메라에 들어간 순서입니다. 장치 순번은 프레임 이벤트와 버퍼에 붙으며, DelayedControls의 이력 색인은 값이 저장된 자리이므로 세 번호를 서로 바꿔 쓸 수 없습니다.
 
-다음 확인 지점은 processStats입니다. get이 돌려준 값은 V4L2 단위이므로 노출은 라인 수이고 게인은 센서 게인 코드입니다. libipa의 `agc::extractControls`는 노출 라인 수를 그대로 두고, 게인 코드는 `CameraSensorHelper`를 통해 배율로 바꿔 frameContext.sensor에 담습니다. 이 값은 AGC 계산의 입력이며, frameContext의 compress가 켜져 있으면 게인에 quantizationGain을 곱해 넘깁니다. 하지만 Request의 메타데이터에 실리는 노출과 게인은 frameContext.sensor가 아니라 frameContext.agc에서 옵니다. `AgcAlgorithm::fillMetadata`는 ExposureTime에 frameContext.agc의 노출 라인 수와 라인 시간을 곱한 마이크로초 값을 기록하고, AnalogueGain에는 frameContext.agc의 게인 배율을 quantizationGain을 곱하지 않은 채 기록합니다. 이 메타데이터는 metadataReady를 거쳐 Request에 병합됩니다. 이 값은 그 영상에서 측정한 값이 아닙니다. 제어가 안정되면 실제 적용값과 같을 수도 있지만, RkISP1의 노출·게인 메타데이터로는 반영 프레임을 판정할 수 없습니다. 요청 N의 값은 N의 processStats가 setSensorControls로 보낸 뒤에야 이력에 쌓여 센서 쓰기 대상이 됩니다. 그러므로 값이 바뀌는 구간에서 영상의 밝기와 메타데이터가 어긋나도 정상 동작일 수 있습니다.
+다음으로 statBufferReady와 `imageBufferReady`를 보면 비RAW에서는 취소되지 않은 통계 버퍼의 장치 순번으로, RAW에서는 취소되지 않은 영상 버퍼의 장치 순번으로 이력을 조회합니다. 해당 버퍼가 취소되면 조회와 processStats 호출을 건너뜁니다. get은 센서를 다시 읽지 않으며, 얻은 값은 processStats의 계산 입력이지 노출과 게인 메타데이터의 출처가 아닙니다.
 
-## 순번 건너뜀과 이력의 보장 한계
-
-get이 돌려주는 값은 센서를 다시 읽은 결과가 아닙니다. 순번 0 뒤에 A와 B를 연달아 push하고 다음 이벤트가 순번 3이라고 해 보겠습니다. 이때 노출 2000만 쓰고, 순번 4에는 새로 쓸 값이 없습니다. 그런데 get(5)는 B의 3000과 300을 돌려줍니다. 센서에 마지막으로 요청한 노출 2000, 초기 게인 100과 이력이 어긋납니다.
-
-이는 코드를 추적한 결과이며 장치에서 재현하지 않았습니다. 건너뛴다고 모든 값이 빠지는 것은 아니고, 대기 중인 updated 항목을 지나칠 때 문제가 됩니다. 같은 제어를 다시 push하면 다시 쓰기 대상이 됩니다.
-
-재시작에도 주의해야 합니다. 현재 RkISP1에서는 객체를 만들 때만 reset하며 start와 configure는 다시 부르지 않습니다. 장치 순번이 새로 시작한다면 남은 색인과 어긋날 수 있다는 것이 소스에서 추론한 위험입니다.
-
-| 조건 | 보장하지 않는 것 |
-| --- | --- |
-| 너무 오래되었거나 아직 채우지 않은 순번 | 16칸 순환 이력의 유효한 값 |
-| setControls 실패 | 이력과 센서 값의 일치 |
-| 순번 건너뜀 | 대기하던 값의 센서 쓰기 |
-| 정지 후 재시작 | 새 순번과 이력 색인의 대응 |
+순번을 건너뛰면 대기 중인 쓰기를 놓쳐 이력과 센서에 마지막으로 요청한 값이 달라질 수 있습니다. 같은 제어를 다시 push하면 쓰기 대상이 되지만, setControls가 실패해도 이력과 센서 값은 일치하지 않을 수 있습니다. 이력은 16칸 순환 버퍼이므로 너무 오래되었거나 아직 채우지 않은 순번의 값도 보장하지 않습니다. 이력 조회나 메타데이터만으로 실제 반영 프레임을 확정할 수는 없습니다.
 
 ### 순번 건너뜀에 따른 이력과 센서 Request의 분리
 
@@ -91,14 +92,4 @@ flowchart TB
   v3 --> v4
 ```
 
-## RPi 파이프라인과의 차이
-
-RPi는 ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode, AnalogueGainMode를 IPA 인자에 바로 넣고 나머지는 요청 sequence와 함께 보류합니다. 바로 넣어도 센서에 즉시 반영되는 것은 아닙니다. 보류 항목은 번호가 delayContext 이하가 되면 순서대로 병합하며, 같은 제어는 뒤의 값이 덮어씁니다.
-
-RPi의 DelayedControls는 RkISP1이 쓰는 것과 별도 구현입니다. push는 현재 항목을 갱신하고 start에서 reset을 호출하므로, 앞에서 설명한 누적과 재시작 동작을 RPi에 그대로 적용하면 안 됩니다. RPi에 한해서는 Request 메타데이터의 `rpi::ControlListSequence`로 방금 적용된 것으로 처리한 제어 목록의 Request 번호를 확인할 수 있습니다. 이 번호는 `Request::sequence` 기준이며, 파이프라인이 지연 이력을 바탕으로 기록한 값이지 센서를 다시 읽은 결과가 아닙니다.
-
-[센서 제어의 반영 지연 확인과 제품 시험](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-vendors.html#vendor-control-delay) · [센서 모드](https://ttolsun.github.io/libcamera-sdd/sensor-configuration-validation-developers.html) · [Request 제출과 완료](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html) · [IPA 선택과 격리](https://ttolsun.github.io/libcamera-sdd/ipa-loading-isolation-developers.html)
-
-[ISP 완료 조건](https://ttolsun.github.io/libcamera-sdd/isp-completion-conditions-developers.html)
-
-[자동 노출 값 결정](https://ttolsun.github.io/libcamera-sdd/auto-exposure-isp-features-developers.html)
+[RkISP1 영상 뒤의 완료 조건](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-developers.html#why-request-remains)

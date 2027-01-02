@@ -117,7 +117,7 @@ def check():
         pages = {p.name: Page(p, lang) for p in base.glob("*.html") if p.name not in REDIRECTS}
         for old, spec in REDIRECTS.items():
             if (old in EXPECTED or Path(old).name != old or not old.endswith(".html")
-                    or spec["page"] not in pages or not spec["fragments"]
+                    or spec["page"] not in pages or not isinstance(spec["fragments"], dict)
                     or spec["default"] not in pages[spec["page"]].anchors
                     or not set(spec["fragments"].values()) <= pages[spec["page"]].anchors):
                 raise ValueError(f"Invalid relocated section in {old}")
@@ -125,6 +125,7 @@ def check():
             if (f'lang="{lang}"' not in text
                     or f'href="{spec["page"]}#{spec["default"]}"' not in text
                     or json.dumps(list(spec["fragments"].items())) not in text
+                    or f'location.hash.slice(1))||"{spec["default"]}"' not in text
                     or f'location.replace("{spec["page"]}#"' not in text):
                 raise ValueError(f"Invalid bookmark forwarding in {old}")
         check_section_links(pages)

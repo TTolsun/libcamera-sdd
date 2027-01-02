@@ -1,39 +1,22 @@
-# GStreamer Caps and Stream Renegotiation
+# GStreamer output and sample lifetime
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Downstream means the elements later in the pipeline that receive video. Caps describe conditions such as video format and size. Video may still fail to appear even after downstream says it can accept the caps. The acceptance query is only one step. Caps delivery, buffer preparation, camera start, submission of a Request representing one capture, and frame delivery still follow.
+A preview can remain blank even after the next element accepts the proposed video format. The camera must still start, capture requests must be submitted, and frames must reach the application. If the application retains a frame, its original memory can remain allocated after the preview is shut down.
 
-A pad is a GStreamer element's connection point; its peer pad is connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream per source pad and queries the peer's caps. After configuring the camera, it submits pool buffers in a Request. Also examine stride, the byte distance between the starts of consecutive image rows. Runtime renegotiation uses the same negotiation function, but follows a different path after failure than initial negotiation.
+[Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Negotiation order for an adjusted configuration](#d1-fig-developers-adjusted-result-acceptance)
 
-[Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Negotiation order for an adjusted configuration](#d1-fig-developers-adjusted-result-acceptance)
+## Adjusted output conditions and acceptance
 
-## Conversion between caps and stream configuration
+Set caps, which describe conditions such as video format and size, after each pad, the connection point on an element. Select the camera with camera-name and the use of each pad with stream-role, and use a src\_%u request pad for each additional output. Set the same framerate on every pad.
 
-The center of negotiation is gst_libcamera_src_negotiate. For each pad, it builds supported candidates with gst_libcamera_stream_formats_to_caps and calls gst_pad_peer_query_caps with them as the filter. If the result is empty, negotiation fails. If there are candidates, gst_libcamera_configure_stream_from_caps picks one and transfers it into a `StreamConfiguration`.
+The negotiation entry point, gst_libcamera_src_negotiate, queries each connected peer for supported conditions and converts a candidate into a stream configuration. A candidate with both width and height fixed takes priority over a range, so specify both when the required size is known. Format names can differ, and GStreamer RGB maps to libcamera BGR888.
 
-For size, it picks the value close to the default configuration, but a candidate with fixed width and height, if present, is used before range candidates. Closeness is calculated as the product of the width difference and the height difference, so the difference is 0 even when only one dimension matches. If the desired size is clear, it is better to specify both width and height in the downstream caps.
+When validation returns `Adjusted`, the element applies the adjusted camera configuration before checking whether each peer accepts it. A later pad can reject the conditions after an earlier pad has received them, and rejection does not guarantee that the camera returns to its previous configuration. Buffer preparation and capture still follow acceptance, so check that frames with acceptable conditions keep arriving on every pad.
 
-Format names must not be copied over as they are either. For example, RGB in GStreamer corresponds to BGR888 in libcamera. The frame rate is read from the first structure in each pad's caps; if the fraction field is absent, 30fps is used. With multiple pads, the value of the last processed pad remains. If FrameDurationLimits is unsupported, a warning is issued and that control setting is skipped; if supported, it is limited to the time range.
-
-| caps field | Mapped setting |
-| --- | --- |
-| format | `pixelFormat` |
-| width and height | size |
-| colorimetry | colorSpace |
-| framerate | FrameDurationLimits control |
-
-## Applying adjusted results and caps acceptance
-
-Even if downstream requests 1280x720, validate may change the size. If it changes only the size to 1280x960, for example, and keeps the stream configuration count, the status is `Adjusted`. The element then logs an info message and calls `Camera::configure` with the adjusted configuration. Negotiation ends if the status is `Invalid` or configure fails. However, validate may also remove stream configurations in an `Adjusted` result. The element asserts that the configuration and pad counts match only after the initial generateConfiguration. After configure succeeds, it accesses one configuration per pad without checking the count again. Fewer configurations than pads cause out-of-range access and undefined behaviour, so normal error reporting, such as a negotiation failure return or bus error, is not guaranteed. Support only combinations that preserve the product's required output count after validate, and verify on the product that video with allowed caps keeps arriving on every pad.
-
-gst_pad_peer_query_accept_caps is called only when the status is `Adjusted`. At this point the camera configuration has already been applied, so a rejection by downstream cannot be taken to mean that the camera returns to the previous configuration. With multiple pads, a later pad may also fail after new caps have been delivered to an earlier pad.
-
-Even after the query passes, gst_pad_push_event, allocator creation and preparation of any required copy pool remain. If any one of them fails, the negotiation function returns `false`.
-
-The case where the validate result is `Adjusted`.
+If validation removes output configurations and leaves fewer than the number of pads, later access has undefined behavior and normal error reporting is not guaranteed. Support only combinations that retain the required number of outputs after validation, and verify them on the target device.
 
 ### <a id="d1-fig-developers-adjusted-result-acceptance"></a>Negotiation order for an adjusted configuration
 
@@ -68,21 +51,15 @@ The case where the validate result is `Adjusted`.
 > v4 v3 → v4 · Send · caps event delivery · Immediately after acceptance, send new caps to that pad, then repeat the query and delivery for the next pad. · v3\>v4  
 > v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
 
-## Runtime renegotiation and failure reporting
+[Accepting preview and RAW outputs](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-basics)
 
-The streaming task checks for a pad's renegotiation request with gst_pad_check_reconfigure. Even when there is a request, it does not stop the camera right away. It queries the peer with the current caps as the filter, and only when the result is empty or its first structure differs from the current one does it perform `Camera::stop`, clearRequests and renegotiation in turn.
+## Renegotiation failure and capture requests
 
-If the initial negotiation fails, it empties initControls\_, reports an error, stops the task and returns. A runtime failure also calls GST_ELEMENT_FLOW_ERROR and gst_task_stop, but there is no return. gst_task_stop does not end the function that is currently running, so the same iteration goes on to `Camera::start`, request submission and completed request processing.
+A request to change conditions during streaming does not immediately stop the camera. The source queries the peer using the current conditions and stops the camera, clears pending requests, and renegotiates only if the result is empty or its first structure differs from the current one.
 
-The return value of `Camera::start` is not checked here. The fact that it was called therefore must not be taken to mean that the camera has restarted. An application that receives the error must decide whether to take down the pipeline or change the conditions and build it again.
+If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop, but the same iteration continues to `Camera::start` and submission of a Request, which represents one capture. The start return value is not checked, so the call alone does not establish that the camera restarted.
 
-There is a separate path for when the result of pushing a buffer downstream is NOT_NEGOTIATED. If at least one pad has the renegotiation mark, the condition above is checked again in a later iteration. If none has the mark, the task stops, and this branch itself does not post an element error message.
-
-| Behavior after failure | Initial negotiation | Runtime renegotiation |
-| --- | --- | --- |
-| Error report and task stop calls | Performed | Performed |
-| Immediate function return | Return | Does not return |
-| Camera start in the same flow | Not called | Called |
+`GstLibcameraSrcState::queueRequest` obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. If Request creation fails, it reports a resource error and stops. The return value of `Camera::queueRequest` is not checked, so inspect both submission rejection logs and completion signals when frames are missing, and rebuild the pipeline with verified conditions after an error.
 
 ### Same iteration after renegotiation failure
 
@@ -110,48 +87,77 @@ There is a separate path for when the result of pushing a buffer downstream is N
 > v3 v2 → v3 · Start · Camera start call · The return value is not checked. · v2\>v3  
 > v4 v3 → v4 · Submit · Request creation and submission · The task function keeps running. · v3\>v4
 
-## Buffer pools and request submission
+[Adjustment and revalidation before application](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation)
 
-`GstLibcameraSrcState::queueRequest` creates a Request with createRequest and hands it to a RequestWrap. It then obtains a buffer from the pool of every pad and adds it. If even one cannot be obtained, it returns `-ENOBUFS`, and as the RequestWrap is destroyed, it releases the references of the buffers already added and cleans up the Request as well. The task may wait until a buffer return signal or the completion of another request wakes it again.
+## Retained samples and original buffer handoff
 
-If Request creation fails, the `-ENOMEM` branch reports a resource error, stops the task and returns immediately. createRequest is also allowed in the `Configured` state, but `Camera::queueRequest` requires the `Running` state. Successful creation therefore does not mean successful submission.
+A sample received by the application refers to a GstBuffer, which holds one or more GstMemory objects containing image data. On the original path, that memory wraps the camera frame planes. Retaining samples for too long can reduce the frames available for reuse and leave new requests waiting.
 
-The element also does not check the return value of `Camera::queueRequest`, puts the RequestWrap into the queue and returns 0. If submission is rejected, there is no basis for expecting a completion signal for that Request, and the buffers it holds may stay tied up in the queue. When there is no video, check both submission rejections and completion signals in the libcamera log.
+When preparing a request, RequestWrap uses `attachBuffer()` to add the frame buffer to the Request and stores the GstBuffer pointer in its cookie for later retrieval. After completion, `processRequest()` retrieves the pointer with `detachBuffer()` and clears the cookie. For a cancelled request or one not submitted because a buffer was unavailable, RequestWrap releases the remaining buffer references.
 
-When a normally submitted request completes, processRequest sends the buffers downstream. If downstream does not support video meta and the `stride` differs, they are first copied into buffers from a separate pool.
+The source copies into a separate pool when the camera and GStreamer row strides differ, downstream video metadata support has not been confirmed, and the format is not ENCODED. It releases the original buffer reference after copying, so retaining the copy does not hold the original frame. For long retention, copy pixels into application-owned memory and release the original sample. Verify that the chosen copy API actually creates separate memory.
 
-### Request cleanup on buffer shortage
+### GstBuffer pointer handoff across a Request
 
-> Request cleanup on buffer shortage  
-> Request creation  
-> RequestWrap owns the Request.  
+> GstBuffer pointer handoff across a Request  
+> Buffer taken from the pool  
+> The memory of all planes of the frame is attached to  
+> the GstBuffer.  
 > 1  
-> Create  
-> Per-pad buffer acquisition  
-> Obtained buffers are added to the Request in turn.  
-> 2  
 > Acquire  
-> Pool acquisition abort  
-> It returns `-ENOBUFS` and does not submit.  
+> attachBuffer call  
+> The cookie holds the GstBuffer pointer.  
+> 2  
+> Prequeue  
+> `requestCompleted` handling  
+> The RequestWrap moves to the completed queue.  
 > 3  
-> Failure  
-> Held resource release  
-> The references of the added buffers and the Request  
-> are cleaned up.  
+> Complete  
+> detachBuffer call  
+> The pointer is taken over and the cookie is changed to  
+> 0.  
 > 4  
-> Cleanup  
-> Next signal wait  
-> A return or completion signal wakes the task again.  
-> 5  
-> Wait  
-> The case where buffers were obtained for some pads and then the next pad  
-> failed.  
-> v1 · Create · Request creation · RequestWrap owns the Request.  
-> v2 v1 → v2 · Acquire · Per-pad buffer acquisition · Obtained buffers are added to the Request in turn. · v1\>v2  
-> v3 v2 → v3 · Failure · Pool acquisition abort · It returns `-ENOBUFS` and does not submit. · v2\>v3  
-> v4 v3 → v4 · Cleanup · Held resource release · The references of the added buffers and the Request are cleaned up. · v3\>v4  
-> v5 v4 → v5 · Wait · Next signal wait · A return or completion signal wakes the task again. · v4\>v5
+> Process  
+> The case in which a request is submitted and completes normally.  
+> v1 · Acquire · Buffer taken from the pool · The memory of all planes of the frame is attached to the GstBuffer.  
+> v2 v1 → v2 · Prequeue · attachBuffer call · The cookie holds the GstBuffer pointer. · v1\>v2  
+> v3 v2 → v3 · Complete · `requestCompleted` handling · The RequestWrap moves to the completed queue. · v2\>v3  
+> v4 v3 → v4 · Process · detachBuffer call · The pointer is taken over and the cookie is changed to 0. · v3\>v4
 
-[GStreamer output combination and renegotiation tests](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-gst-test) · [Stream candidates and paths](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html) · [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) · [Request cancellation and reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html) · [Reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/reconfigure-request-validation-developers.html)
+## Reference release and read limits after shutdown
 
-[GStreamer sample lifetime](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-memory-lifetime-developers.html)
+When the source element transitions to NULL, it stops the camera and releases the allocator references held by the pools and source. Memory held by a retained sample can still reference the allocator, so the NULL transition alone does not establish that the original memory has been freed.
+
+All memory planes of a frame must be returned before that frame can be reused. A buffer shell returning to its pool or the last plane being returned can make the frame reusable, but neither alone establishes that the memory has been freed. Check whether other samples or buffers still hold the same memory.
+
+The existing test checks for a crash when a retained sample is released after the transition to NULL. It does not read pixels after the transition or measure reclaimed memory. Test any required post-shutdown reading and pixel preservation separately on the product. To assess reclamation, confirm that all holders have released their references, then compare usage repeatedly with a metric validated on the target device.
+
+### Shutdown order with a retained sample
+
+> Shutdown order with a retained sample  
+> Source element cleanup  
+> The memory of the sample continues to reference the  
+> allocator.  
+> 1  
+> NULL  
+> End of the last sample reference  
+> The memory is returned if there is no other holder.  
+> 2  
+> Unref  
+> Allocator dispose  
+> The FrameWraps in the queues are deleted.  
+> 3  
+> Dispose  
+> Allocator finalize  
+> The manager reference is deleted after the buffer  
+> allocator.  
+> 4  
+> Finalize  
+> The case in which a sample holding original memory becomes the last user  
+> of the allocator.  
+> v1 · NULL · Source element cleanup · The memory of the sample continues to reference the allocator.  
+> v2 v1 → v2 · Unref · End of the last sample reference · The memory is returned if there is no other holder. · v1\>v2  
+> v3 v2 → v3 · Dispose · Allocator dispose · The FrameWraps in the queues are deleted. · v2\>v3  
+> v4 v3 → v4 · Finalize · Allocator finalize · The manager reference is deleted after the buffer allocator. · v3\>v4
+
+[Recovering fences after a partial signal](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-partial-signal)
