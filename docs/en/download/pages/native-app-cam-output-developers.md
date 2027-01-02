@@ -57,8 +57,6 @@ A sink is an object that consumes a completed frame by sending it to a display o
 
 FileSink always returns `true` after it finishes writing. KMSSink returns the previously displayed Request when the next display update completes, and if a display update is already pending, it returns `true` without retaining the new Request. `KMSSink::stop` cleans up the retained objects but does not send requestProcessed.
 
-This is the case where KMSSink has accepted a Request for display.
-
 ### Request retention and return in the display sink
 
 > Request retention and return in the display sink  

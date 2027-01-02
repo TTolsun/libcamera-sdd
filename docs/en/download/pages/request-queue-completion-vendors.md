@@ -83,8 +83,6 @@ For example, if four requests using one buffer each are registered and all four 
 
 ### <a id="d1-fig-vendors-capacity"></a>Conditions for a Fifth Registration
 
-If all four slots are still in use when registration of the fifth buffer is attempted, registration may fail because no slot is available. The common pipeline limit of 32 device requests does not mean that the actual device and driver will accept registration of 32 requests. The result depends on the configuration, the driver, and whether earlier requests have completed by then.
-
 > Conditions for a Fifth Registration  
 > Buffer Slot Preparation  
 > Prepare device slots for the configured number of  
@@ -114,8 +112,6 @@ If all four slots are still in use when registration of the fifth buffer is atte
 > v4 v3 → v4 · Result · Failed Request Completion · The common pipeline cancels the request and handles its completion notification. · v3\>v4
 
 ## Acceptance criteria for capacity and notification order
-
-Define concurrent request capacity as the number of requests actually registered with and processed by the device under the required conditions. Define completion order separately as the order in which `requestCompleted` is emitted for the same camera. Do not confuse it with callback execution time.
 
 Completion signals are emitted from the `CameraManager` thread. With the default connection, a slot connected to an Object runs immediately if it is in the same thread, or in the receiving object's event loop if it is in another thread. Ensure that pointers and references used for asynchronous delivery remain valid.
 
@@ -150,7 +146,7 @@ A request for which `queueRequest` returned an error directly was not accepted, 
 
 Resetting C does not remove an unsignalled Fence from its buffer. Resubmitting with that buffer still attached can cause another timeout and cancellation.
 
-To restart with the same configuration, check both the `stop()` result and device error logs. Account for each accepted request’s completion, reclaim remaining Fences and discard resubmission jobs from the previous run. Defer reuse if shutdown or recovery is uncertain. Prepare the requests again and resubmit only after `start()` returns zero.
+To restart with the same configuration, check the `stop()` result and device error logs. Account for completion and reclaim remaining Fences for each accepted request; discard resubmission jobs from the previous run. Defer reuse if shutdown or recovery is uncertain. Prepare requests again and resubmit only after `start()` returns zero.
 
 Record the notification count per Request and the Fence retrieval result per buffer separately. When C completes, call `releaseFence()` on each of its buffers. `null` means no Fence remains on that buffer. If a Fence is returned, the app takes responsibility for it. Retrieval alone does not end prior use. In this test, confirm that prior use has ended before resubmitting the buffer. · [Test with only one of two Fences signalled](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html#vendor-partial-signal)
 
@@ -237,7 +233,7 @@ After a failed switch, do not probe recovery by submitting the old Request. Acce
 
 ### Product recovery branches after a switch failure
 
-The product must first choose whether to recover by returning to A or retrying B. Assuming the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new `configure()` to return 0 and prepare Stream, Buffer, and Request objects again from its result before starting. Submit requests only after `start()` also returns 0.
+The product must first choose whether to return to A or retry B. If the Camera is connected and A has finished stopping, the recommendation in either case is to wait for a new `configure()` to return 0, then prepare Stream, Buffer, and Request objects from its result before starting. Submit requests only after `start()` also returns 0.
 
 Compare the output video with the size and format of the chosen configuration. This is a proposed product policy, not behavior that the library enforces in full.
 
@@ -330,11 +326,11 @@ Also check a device apply failure during the first configuration and a reconfigu
 
 ## Acceptance tests for required Android outputs and JPEG error results
 
-The Android adapter in public libcamera provides stream configuration, JPEG and NV12 post-processing, and result and error notification. Vendors must decide the output combinations and sizes required by the target product and verify them down to the actual data. The pass criteria here are proposals for acceptance testing and have not yet been verified on a real device.
+The public libcamera Android adapter provides stream configuration, JPEG and NV12 post-processing, and result and error notification. Vendors must choose the product’s required output combinations and sizes and verify the actual data. These proposed acceptance criteria have not yet been verified on a real device.
 
 Check the output configuration in `CameraDevice::configureStreams`. The JPEG implementation starts at the encoder selection in `PostProcessorJpeg::configure`, where ChromeOS builds use EncoderJea and other builds use EncoderLibJpeg. For the maximum JPEG size, check both `CameraDevice::maxJpegBufferSize` and jpegBufferSize of the target buffer backend.
 
-For JPEG, verify the size information and the actual decoding result even when the buffer status is OK. In particular, do not assume that insufficient space in libjpeg is reported as a buffer error. The pass criteria for the flush test follow the camera3.h contract for device API 3.3, which this adapter declares. Under that contract, `flush()` must return only when no requests or buffers remain outstanding, and must return within 1000 ms. This is a requirement to verify by testing, not behavior that the current implementation guarantees.
+For JPEG, verify size information and actual decoding even when buffer status is OK; do not assume libjpeg reports insufficient space as a buffer error. The flush test uses the camera3.h contract for device API 3.3, which this adapter declares: `flush()` must return within 1000 ms, with no requests or buffers outstanding. This is a test requirement, not a guarantee of the current implementation.
 
 | Test | Observed result | Pass criterion |
 | --- | --- | --- |

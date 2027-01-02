@@ -8,13 +8,13 @@ Brightness can still change after you lock exposure time during automatic captur
 
 In RkISP1, the auto-exposure algorithm, AGC, keeps automatic values across requests in `activeState`, while `prepare` selects values for the current capture in the per-request `frameContext`. When `processStats` later calculates new automatic values from image statistics, values in already prepared requests do not change, and a subsequent `prepare` can use the new values. However, the per-request record alone does not establish which frame received those values at the sensor.
 
-If you set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, AGC keeps adjusting gain. Follow one Request to see when the app’s settings and the values calculated by AGC are used. Manual exposure time is converted to lines and constrained by the frame duration limits. Automatic updates require a non-RAW capture with AGC enabled and valid statistics. Missing AE or histogram data leaves the previous automatic value in place. Cancellation of the statistics buffer skips `processStats` entirely.
+Set only `ExposureTimeMode` to `Manual` and leave `AnalogueGainMode` on `Auto`, and AGC keeps adjusting gain. Follow one Request to see when the app's values and AGC's calculated values are used. Manual exposure time is converted to lines and constrained by frame duration limits. Automatic updates require valid statistics from a non-RAW capture with AGC enabled. Missing AE or histogram statistics leave the previous value in place; a cancelled statistics buffer skips `processStats` entirely.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Creation and Use Points of Exposure Values](#d1-fig-developers-request-value-path)
 
 ## Value Path of One Request
 
-AGC takes as inputs the AE means and histogram, the sensor exposure and gain obtained from DelayedControls, and the controls of the Request. In non-RAW processing, queueRequestDevice calls `queueRequest` and then computeParams for one Request. The exposure and gain of the current frame are therefore decided in prepare before the statistics arrive.
+AGC takes AE means and histogram, sensor exposure and gain from DelayedControls, and Request controls as inputs. In non-RAW processing, queueRequestDevice calls `queueRequest` and then computeParams for one Request. The current frame's exposure and gain are therefore decided in prepare before statistics arrive.
 
 The auto values newly computed by processStats are stored in activeState. The setControls in the same call sends the values already decided in the corresponding frameContext, not the new ones. If several Requests were queued in advance, the new calculation is not reflected in the Requests prepared earlier.
 
@@ -139,8 +139,6 @@ The case where a non-RAW session that was capturing in manual specifies Auto.
 > v3 v2 → v3 · Prepare · Use stored values · prepare uses the auto values as updated up to that point. · v2\>v3
 
 ## Gaps between Control Contract and Implementation
-
-The control definitions describe the meaning an application can expect, while the AGC code determines the actual behavior of RkISP1. Points where the two descriptions diverge must be checked separately in product testing.
 
 AgcAlgorithm places the manual gain in frameContext without range limiting it or aligning it to sensor code units. Because the sensor receives the code converted by the helper, the requested multiplier and the sensor multiplier can differ.
 

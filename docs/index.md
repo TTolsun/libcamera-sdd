@@ -8,8 +8,6 @@
 
 구조가 복잡한 카메라는 여러 하드웨어를 함께 제어해야 영상을 얻을 수 있습니다. 예를 들어 센서는 빛을 받아 영상 데이터를 내보내고, 수신부는 센서가 보낸 신호를 해석합니다. `ISP`는 센서의 원본 데이터를 사용할 수 있는 영상으로 바꾸는 처리 장치입니다.
 
-하드웨어 구성은 장치마다 달라 장치에 맞춘 처리가 필요한 경우가 많습니다. libcamera는 이런 차이를 감추고 카메라를 사용하는 앱에 일관된 사용 방법을 제공합니다.
-
 예를 들어 영상 한 장을 받으려는 앱은 다음 순서를 따릅니다.
 
 1. libcamera에서 카메라 목록을 가져옵니다.
@@ -228,8 +226,6 @@ Request 제출 시에는 `Camera::queueRequest`가 생성 카메라, 대기 상�
 
 UVC(USB Video Class)는 USB 카메라 같은 영상 장치를 위한 표준 규격입니다. 실행 중인 UVC 카메라의 단일 스트림에 앱이 Fence 없는 버퍼 한 개를 담은 Request를 보내는 정상 사례를 따라갑니다.
 
-첫 프레임이 오지 않을 때는 Request 접수, 장치 제출, 버퍼 회수, Request 완료를 서로 다른 확인 지점으로 보아야 합니다.
-
 ~~~mermaid
 flowchart TB
   v1["앱"]
@@ -307,8 +303,6 @@ Request가 완료되려면 모든 Request 버퍼와 메타데이터 처리, 비R
 
 지원 기능 표에는 RK3399와 RK3288이 자동 이득 제어 통계와 자동 화이트밸런스를 지원한다고 나와 있습니다. 하지만 이 표만으로 특정 카메라의 자동 노출 동작이나 모든 자동 제어 기능을 보장할 수는 없습니다.
 
-아래 표에서 살펴볼 구성 요소에 맞는 장을 찾을 수 있습니다.
-
 | 구성 요소 | For Vendors | For Developers |
 | --- | --- | --- |
 | `CameraManager` | [지원 첫 점검](first-camera-check-vendors.md) | [카메라 목록과 획득](first-camera-check-developers.md) |
@@ -354,7 +348,7 @@ cam -l
 
 `Available cameras:`만 나오고 항목이 없을 수 있습니다. 이 출력만으로는 원인이나 미지원 여부를 확정할 수 없습니다.
 
-첫 시험에서는 `cam -l`로 대상 카메라가 몇 번인지 확인합니다. 1번이라면 `cam -c 1`에서 `Using camera … as cam0`가 나오는지 봅니다. 여기까지는 획득과 세션 구성에 성공한 것입니다. `cam -c 1 --capture=1`에서 `seq:`와 `bytesused:`가 있는 완료 줄을 확인하십시오. 캡처 시작 안내만으로는 프레임 완료를 판단할 수 없습니다. 다음 세 결과를 따로 기록합니다.
+첫 시험에서 `cam -l`로 대상 카메라 번호를 확인합니다. 1번이면 `cam -c 1`에서 `Using camera … as cam0`가 나오는지 확인합니다. 이는 획득과 세션 구성이 성공했다는 뜻입니다. `cam -c 1 --capture=1`에서는 `seq:`와 `bytesused:`가 있는 완료 줄을 확인합니다. 캡처 시작 안내만으로는 프레임 완료를 판단할 수 없습니다. 세 결과는 따로 기록합니다.
 
 1. `cam -l`의 출력에 카메라 항목이 보입니다.
 2. 그 카메라의 획득이 성공합니다.
@@ -366,47 +360,24 @@ cam -l
 
 고객사 개발자께서는 먼저 제품 구조와 첫 프레임에서 기본 제공 동작과 보드 확장의 경계를 확인해 주십시오. 그다음에는 필요한 기능을 고르시면 됩니다.
 
-장치를 연결하려면 파이프라인 핸들러와 센서 항목을 읽어 주십시오. 영상 출력과 메모리를 맞추려면 스트림 설정과 외부 버퍼 항목을 읽어 주십시오. 제품 플랫폼에 붙이려면 Request 처리와 Android 카메라 항목을 읽어 주십시오. 모든 장을 차례대로 읽지 않으셔도 됩니다.
-
-- [제품 구조와 첫 프레임](first-camera-check-vendors.md) — libcamera의 기본 제공 범위를 파악하고 새 보드에서 첫 프레임의 성공 기준을 확인합니다.
-- [새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md) — 새 보드에서 핸들러가 시도되고 카메라를 등록하는 조건과, 공급사 IPA를 구현하고 탑재할 때 확인할 사항을 안내합니다.
-- [센서 연결과 튜닝](sensor-configuration-validation-vendors.md) — 센서 드라이버가 갖춰야 할 정보와 게인 변환을 구현할 위치를 찾습니다.
-- [출력 조합과 스트림](stream-candidates-pipeline-limits-vendors.md) — 제품에 필요한 출력 조합이 검증과 적용을 통과하는지 판단합니다.
-- [외부 버퍼와 Fence](buffer-planes-import-vendors.md) — 외부 버퍼를 연결하고 Fence의 책임과 만료 뒤 회수 방법을 정합니다.
-- [Request 처리와 복구](request-queue-completion-vendors.md) — 접수와 완료를 구분하고 중지나 설정 실패 뒤의 재개 조건을 정합니다.
-- [Android 알림과 열기](hotplug-exclusive-access-vendors.md) — Android에서 연결 알림과 열기 성공을 나누어 시험하고 실패 대응을 정합니다.
-- [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md) — 기존 V4L2 앱을 libcamerify로 연결할 때 먼저 확인할 호출 지점, 정상 순서, 해제와 오류 점검을 안내합니다.
+- **제품 파악과 새 보드 연결** — [제품 구조와 첫 프레임](first-camera-check-vendors.md) · [새 보드·핸들러·IPA](pipeline-factory-handler-lifetime-vendors.md)
+- **센서와 출력 설정** — [센서 연결과 튜닝](sensor-configuration-validation-vendors.md) · [출력 조합과 스트림](stream-candidates-pipeline-limits-vendors.md)
+- **버퍼 연결과 요청 복구** — [외부 버퍼와 Fence](buffer-planes-import-vendors.md) · [Request 처리와 복구](request-queue-completion-vendors.md)
+- **Android와 V4L2 앱 연결** — [Android 알림과 열기](hotplug-exclusive-access-vendors.md) · [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md)
 
 ## 한 프레임의 흐름을 따라가는 경로 {#developer-path}
 
-처음 합류하셨다면 한 프레임을 따라가 보시기를 권합니다. 카메라 발견과 첫 프레임에서 출발해 스트림 후보와 경로 배정을 살피고, 버퍼 할당과 등록을 거쳐 Request 제출과 완료까지 이어서 읽으시면 전체 흐름이 잡힙니다.
-
-나머지 장은 이 흐름에서 궁금한 지점이 생기거나 중지와 오류를 다루게 될 때 찾아 읽으시면 됩니다.
-
 [카메라 발견](first-camera-check-developers.md) → [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) → [버퍼 할당과 등록](buffer-planes-import-developers.md) → [Request 제출과 완료](request-queue-completion-developers.md)
 
-- [카메라 발견](first-camera-check-developers.md) — 카메라 관리자가 시작되고 카메라가 등록되는 과정을 따라가며 목록을 조회하는 방법을 알아봅니다.
-- [핸들러 선택](pipeline-factory-handler-lifetime-developers.md) — `match()`의 반환값에 따라 핸들러 생성이 반복되거나 끝나는 이유를 이해합니다.
-- [연결 알림과 사용권](hotplug-exclusive-access-developers.md) — Android에서 카메라 추가와 열기, 제거가 서로 다른 단계인 이유를 이해합니다.
-- [설정과 지연 측정](runtime-diagnostics-developers.md) — 공개 libcamera에서 적용 후보와 실제 사용처를 확인하고 같은 입력과 구간으로 지연을 비교합니다.
-- [빌드와 기여·코드 색인](build-contribution-code-index-developers.md) — 설정 변경 한 건을 따라 빌드 선택, 코드 책임, 회귀 시험과 사람의 검토를 연결합니다.
-- [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) — 설정 후보가 검증을 거쳐 적용되는 분기와 거절 지점을 찾습니다.
-- [센서 모드](sensor-configuration-validation-developers.md) — 센서 포맷을 누가 고르고 실제 적용 결과를 어디서 확인하는지 익힙니다.
-- [미디어 링크와 포맷](media-links-format-negotiation-developers.md) — 구성이 중간에 실패했을 때 장치에 남는 상태를 추적합니다.
-- [버퍼 할당과 등록](buffer-planes-import-developers.md) — 영상 한 장을 담는 버퍼가 할당에서 반환까지 이동하는 과정을 따라갑니다.
-- [Fence 대기와 회수](fence-ownership-developers.md) — 결과에 따라 Fence를 누가 소유하고 정리해야 하는지 판단합니다.
-- [Request 제출과 완료](request-queue-completion-developers.md) — Request의 접수와 완료를 구분하고 완료 통지의 순서를 이해합니다.
-- [cam 호출과 파일 저장](native-app-cam-output-developers.md) — cam의 호출 순서와 버퍼 반환을 따라가며 파일 저장 실패가 드러나는 위치를 찾습니다.
-- [Request 취소와 재사용](request-cancel-reuse-developers.md) — 중지할 때의 취소 책임과 Request를 다시 사용할 조건을 확인합니다.
-- [재설정 실패](reconfigure-request-validation-developers.md) — 설정 적용이 실패한 뒤 내부 검사 통과와 객체 유효성을 구분합니다.
-- [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md) — 파일 객체, 소유권, 풀의 생성과 해제를 따라가며 부분 실패 뒤에 남는 상태를 설명합니다.
-- [Android 요청과 결과](android-hal-request-lifetime-developers.md) — libcamera Request가 완료된 뒤 Android 결과가 전달되기까지 버퍼와 Fence를 누가 책임지는지 따라갑니다.
-- [IPA 선택과 격리](ipa-loading-isolation-developers.md) — RkISP1을 따라 IPA 선택, 프록시 결정, 실패 반환을 추적합니다.
-- [제어 적용 지연](frame-control-history-developers.md) — 센서 제어 값이 쌓이고, 쓰이고, 프레임별로 다시 읽히는 과정과 그 한계를 설명합니다.
-- [ISP 완료 조건](isp-completion-conditions-developers.md) — 영상이 끝난 뒤에도 남는 완료 조건을 콜백별로 추적합니다.
-- [자동 노출 값 결정](auto-exposure-isp-features-developers.md) — RkISP1의 한 Request를 따라 노출과 게인의 출처, 자동·수동 전환의 조건을 추적합니다.
-- [GStreamer 재협상](gstreamer-negotiation-developers.md) — libcamerasrc가 caps를 스트림 설정으로 바꾸고 재협상과 Request 제출을 이어 가는 흐름과 실패 지점을 설명합니다.
-- [GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md) — 샘플에서 할당자까지의 참조를 따라가며 프레임 재사용과 메모리 해제를 구분합니다.
+- **카메라 발견과 핸들러 선택** — [카메라 발견](first-camera-check-developers.md) · [핸들러 선택](pipeline-factory-handler-lifetime-developers.md)
+- **출력 경로 설정과 실패 추적** — [스트림 후보와 경로](stream-candidates-pipeline-limits-developers.md) · [센서 모드](sensor-configuration-validation-developers.md) · [미디어 링크와 포맷](media-links-format-negotiation-developers.md) · [재설정 실패](reconfigure-request-validation-developers.md)
+- **버퍼와 Fence의 수명** — [버퍼 할당과 등록](buffer-planes-import-developers.md) · [Fence 대기와 회수](fence-ownership-developers.md)
+- **요청 완료·취소와 영상 후 ISP 완료 조건** — [Request 제출과 완료](request-queue-completion-developers.md) · [Request 취소와 재사용](request-cancel-reuse-developers.md) · [ISP 완료 조건](isp-completion-conditions-developers.md)
+- **IPA와 센서 제어** — [IPA 선택과 격리](ipa-loading-isolation-developers.md) · [제어 적용 지연](frame-control-history-developers.md) · [자동 노출 값 결정](auto-exposure-isp-features-developers.md)
+- **cam과 V4L2 앱의 호출·자원** — [cam 호출과 파일 저장](native-app-cam-output-developers.md) · [파일별 제어 권한과 공유 풀](v4l2-buffer-request-pool-developers.md)
+- **Android 카메라 열기와 결과 전달** — [연결 알림과 사용권](hotplug-exclusive-access-developers.md) · [Android 요청과 결과](android-hal-request-lifetime-developers.md)
+- **GStreamer 설정과 메모리 수명** — [GStreamer 재협상](gstreamer-negotiation-developers.md) · [GStreamer 샘플 수명](gstreamer-memory-lifetime-developers.md)
+- **설정·지연 비교와 빌드·기여 검토** — [설정과 지연 측정](runtime-diagnostics-developers.md) · [빌드와 기여·코드 색인](build-contribution-code-index-developers.md)
 
 ## 기준 버전과 확인 한계 {#document-basis}
 

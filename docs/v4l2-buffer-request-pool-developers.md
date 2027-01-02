@@ -2,7 +2,7 @@
 
 호환 계층을 이용하면 기존 V4L2 앱이 libcamera로 촬영할 수 있습니다. Request 하나는 촬영 한 건을 나타냅니다. 같은 프로세스에서 같은 카메라를 열면 버퍼와 Request 풀을 공유합니다. 풀을 다룰 권한은 파일 객체별로 다릅니다.
 
-파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. `dup`은 같은 객체를 가리키는 번호를 하나 더 만듭니다. 별도로 열면 새 객체가 생깁니다. 한 프로세스에서 카메라를 열어 A를 얻고 A를 `dup`한 뒤 같은 장치를 다시 열어 B를 얻는다고 가정합니다. 이때 fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다.
+파일 디스크립터(fd)는 열린 파일 객체를 가리키는 번호입니다. `dup`은 같은 객체를 가리키는 번호를 하나 더 만들고, 별도로 열면 새 객체가 생깁니다. 한 프로세스가 카메라를 열어 A를 얻고 A를 `dup`한 뒤 같은 장치를 다시 열어 B를 얻으면, fd는 셋이지만 파일 객체는 둘이고 버퍼와 Request 풀은 하나입니다.
 
 [설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [파일 객체와 참조 수의 변화](#fig-developers-files-and-proxy)
 {: .chapter-route}
@@ -12,8 +12,6 @@
 처음 열 함수는 `V4L2CompatManager::openat`입니다. 이 함수는 실제 장치를 열어 카메라 노드인지 확인합니다. 일치하면 실제 fd를 닫고 eventfd의 번호를 V4L2CameraFile에 연결한 뒤 eventfd를 반환합니다.
 
 `V4L2CompatManager::dup`은 새 번호를 기존 파일 객체에 연결합니다. 같은 장치를 다시 `open`하면 별도 파일 객체가 생깁니다. 이 차이가 풀을 제어할 권한을 결정합니다.
-
-책임은 네 클래스에 나뉩니다.
 
 V4L2CompatManager는 fd를 파일 객체에 대응시키고, V4L2CameraFile은 우선순위와 `nonBlocking`처럼 열기마다 다른 값을 가집니다. V4L2CameraProxy, 줄여서 프록시는 V4L2 상태와 버퍼를 다룰 권한인 `owner_`를 관리합니다. `V4L2Camera`는 Camera와 Request 풀을 다룹니다.
 
@@ -93,13 +91,13 @@ flowchart TB
 
 ## 부분 제출 실패와 정지 {#submit-failure-stop}
 
-**두 번째 제출만 실패한 경우**를 살펴봅니다. `pendingRequests_`는 제출을 기다리는 Request의 포인터 목록입니다. `V4L2Camera::streamOn`은 모든 제출이 성공한 뒤에야 이 목록을 비웁니다. 두 번째 제출에서 오류로 반환하면 이미 제출한 첫 Request의 포인터도 목록에 남습니다. Camera는 시작됐고 `isRunning_`은 참입니다.
+**두 번째 제출만 실패한 경우**입니다. `pendingRequests_`는 제출을 기다리는 Request의 포인터 목록이며, `V4L2Camera::streamOn`은 모든 제출이 성공해야 이를 비웁니다. 두 번째 제출에서 오류로 반환하면 이미 제출한 첫 Request의 포인터도 목록에 남습니다. Camera는 시작됐고 `isRunning_`은 참입니다.
 
 그래서 `STREAMON`을 다시 불러 0을 받아도 남은 Request가 제출되거나 복구된 것은 아닙니다.
 
 **실행 중 정지**
 
-Request의 reuse는 Request를 다시 제출 대기 상태로 돌리며, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 `STREAMOFF`는 대기 목록을 비우고 stop을 호출하지만, 취소 콜백은 통지와 reuse 없이 끝납니다. 따라서 취소된 Request에는 버퍼가 남아 같은 색인의 다음 `QBUF`가 ENOMEM으로 실패할 수 있습니다.
+Request의 reuse는 Request를 다시 제출 대기 상태로 돌리고, 기본 설정에서는 붙은 버퍼도 떼어 냅니다. 실행 중 `STREAMOFF`는 대기 목록을 비우고 stop을 호출하지만 취소 콜백은 통지와 reuse 없이 끝납니다. 취소된 Request에는 버퍼가 남아 같은 색인의 다음 `QBUF`가 ENOMEM으로 실패할 수 있습니다.
 
 **시작 전 정지**
 
@@ -139,8 +137,6 @@ close는 다릅니다. dup이나 매핑의 참조가 남으면 파일 객체가 
 실행 중에 닫았다가 다시 열면 `STREAMON`이 시작 없이 0을 반환하고 count 0의 `REQBUFS`가 `EBUSY`가 될 수 있습니다. 실행 중의 release가 성공한다고 가정할 수도 없습니다. 대기 항목이 해제된 Request를 가리킬 수 있으므로 정상 종료를 close에만 맡기면 안 됩니다.
 
 처음 열기의 획득 실패도 살펴야 합니다. 파일 생성자가 프록시 open의 반환값을 버려 앱의 open은 성공할 수 있습니다. 이 파일을 닫으면 부호 없는 정수인 `refcount_`가 0에서 줄어 최댓값이 되고, 바로 다음 open은 카메라 획득을 건너뜁니다.
-
-이 닫기와 다시 열기의 오류 경로는 실기기 대신 시험 대역에 실패를 주입해 확인해 주세요.
 
 관리자 map의 동시 접근과 `isRunning_`의 잠금 없는 읽기에 대한 안전성도 보장된 것으로 보지 않습니다.
 

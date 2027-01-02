@@ -29,8 +29,6 @@ qdata differs in direction and role. The cookie finds the GstBuffer from a `Fram
 
 A cancelled request, or a request that could not be submitted because of a buffer shortage, does not reach `detachBuffer()`. In this case, the RequestWrap destructor releases the reference to the GstBuffer remaining in the cookie.
 
-The case in which a request is submitted and completes normally.
-
 ### <a id="d1-fig-developers-cookie-buffer-handoff"></a>GstBuffer pointer handoff across a Request
 
 > GstBuffer pointer handoff across a Request  
@@ -66,8 +64,6 @@ When the last reference to a GstMemory is released, `gst_libcamera_allocator_rel
 
 The queue of GstLibcameraPool separately holds the shell objects called GstBuffer. When a buffer is returned to the pool, reset_buffer detaches all memory. Even if the shell comes back, the frame cannot be reused while another reference holds on to a GstMemory. The return of a FrameWrap to its queue is also only readiness for reuse, not actual release of memory.
 
-The case in which the original frame has two planes and their last references are released one after the other.
-
 ### Return of a two-plane frame
 
 > Return of a two-plane frame  
@@ -98,8 +94,6 @@ The case in which the original frame has two planes and their last references ar
 When the last reference to the allocator ends, dispose deletes the FrameWraps in the queues. The following finalize deletes `FrameBufferAllocator` and lastly deletes the `CameraManager` reference.
 
 gstreamer_memory_lifetime_test transitions to NULL while holding a sample and then checks that there is no crash when it is released in `cleanup()`. It does not map or read pixels after the transition and does not measure the amount reclaimed. The default ASan options of the test helper also turn off leak detection. Read safety, pixel preservation, and memory reclamation are not confirmed by this test alone.
-
-The case in which a sample holding original memory becomes the last user of the allocator.
 
 ### Shutdown order with a retained sample
 

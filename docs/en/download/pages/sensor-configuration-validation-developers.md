@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Even when an app requests a 1920×1080 image, the sensor may output a larger image, so a sensor mode must be selected to determine the sensor output size and format. In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
 
-The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by `setFormat()` with the values requested for that device. On failure, identify the failing call. Earlier changes to flips or RkISP1 links can persist. Raspberry Pi releases buffers before sensor configuration, so check the reallocation path as well. The app should review any adjustments from `validate()` first. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`.
+The test leaves the current configuration unchanged. During configuration, compare the size and format returned by each device's `setFormat()` with what was requested for that video node or sensor. On failure, first identify the failing call. Earlier changes to flips or RkISP1 links may persist. Raspberry Pi releases buffers before sensor configuration, so also check the reallocation path. The app should first review adjustments from `validate()`. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`.
 
 The sensor mode describes the size and format produced by the sensor. The app’s output stream may have a different size. An app can request sensor settings through `SensorConfiguration`. The device-specific handler determines how they take effect. RkISP1 and Raspberry Pi use `applyConfiguration()` for explicit settings. imx8-isi passes the sensor format computed during validation to `setFormat()`.
 
@@ -46,8 +46,6 @@ Remaining device setup: the order differs by platform
 ## Sensor mode decision ownership
 
 A Sensor mode is the conditions of the frames that the Sensor outputs. A frame is a single image.
-
-The stream size is the size of the final image that the application wants to receive. The Sensor mode size and the stream size are different things, so the Sensor may operate in a larger mode even if a 1920×1080 image is requested.
 
 Who decides the sensor mode depends on the situation.
 
@@ -139,8 +137,6 @@ If the three preceding steps do not yield a valid configuration or candidate, `-
 
 If flip is not supported, the format is set without setting flip. An isValid failure also yields `-EINVAL`.
 
-For a valid configuration, the function returns `-EINVAL` if there is no candidate with a code matching the requested bit depth and the exact output size. If flip is unsupported, it sets the format without setting flip.
-
 Even if `setFormat` succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If `sensorFormat` was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
 
 > Setup and error paths by format availability  
@@ -185,7 +181,7 @@ Validation uses a selection function, either `getFormat` or `findBestFormat`. Be
 
 Therefore, you must not conclude from a return value of 0 alone that the requested mode was applied as is. Next, read the code and size from `sensorFormat` after application and compare them with the request.
 
-When comparing codes, the effect of flip must be taken into account. On some Sensors, applying a flip changes the Bayer order, and the code may change as well. A source comment in `CameraSensorRaw` states that returning the actually applied Format is meaningful when an orientation transform has changed the Bayer order. Therefore, a difference in code alone is not enough to decide whether it is an error.
+Consider flip when comparing codes: on some sensors, a flip can change the Bayer order and code. A `CameraSensorRaw` source comment says returning the applied format is meaningful when an orientation transform changes the Bayer order. A code difference alone therefore cannot establish an error.
 
 ## RkISP1 output path and sensor format selection
 
@@ -269,8 +265,6 @@ The dewarper is a device after the ISP output that does things such as lens dist
 
 The upper size limit is the maximum resolution of the main path. If the queried size is empty, only the size is filled with the sensor resolution. The code is not filled in.
 
-With a Sensor configuration, `configure` does not use the Format chosen here as the applied code. `applyConfiguration` overwrites it with the value it chooses again, so do not assume the two codes are the same.
-
 ### Edge cases in size lists, format lists, and Raw candidates
 
 `RkISP1Path::filterSensorResolution` is a function that filters out Sensor sizes that exceed the ISP limit of the path. It then returns the last item of the remaining list.
@@ -340,8 +334,6 @@ With a Sensor configuration, the bit depth and size of the chosen Format must ex
 
 Without a configuration, `configure` passes the Format chosen by score to the Sensor's `setFormat`.
 
-With a configuration, the code chosen by score does not determine the applied code. This is because `configure` overwrites it with the value that `applyConfiguration` chooses again. The two selection rules differ, so do not assume the codes are the same.
-
 ### Score ties and omission of frame rate
 
 If scores are equal, the candidate evaluated later remains. The score in this function has no frame rate term. The frame rate is the number of frames produced per second.
@@ -390,8 +382,6 @@ The application order is as follows.
 4. Configure the path for each stream. A main path that uses the dewarper configures the dewarper first.
 
 ### Sensor success and failure flows after link setup
-
-By the time the sensor step fails, the link setup stage has already passed.
 
 > Sensor success and failure flows after link setup  
 > pipeline · initLinks  
@@ -444,8 +434,6 @@ At the same point, it also clears the `External` stream flag. The order after th
 
 ### Flow from buffer cleanup to bridge setup
 
-Buffer cleanup comes before applying the sensor settings, and bridge configuration is last. If a sensor configuration is present, applyConfiguration is called; otherwise, `setFormat` is called.
-
 > Flow from buffer cleanup to bridge setup  
 > pipeline · Clean up buffers/flags  
 > Enter configure  
@@ -480,8 +468,6 @@ Buffer cleanup comes before applying the sensor settings, and bridge configurati
 ### Buffer and bridge state by failure stage
 
 Whichever step fails, no code is seen that restores the released Buffers or the cleared flags. Therefore, you must not assume that the previous Buffers can still be used after a failure.
-
-The bridge setup is the last step. If a failure occurs at the Sensor or IPA step, the bridge setup has not yet run.
 
 In contrast, if setting the pad Format on the bridge fails, the Sensor, platform, and IPA settings and some link changes may remain. This part does not check the return value of `setEnabled`, which enables and disables links.
 

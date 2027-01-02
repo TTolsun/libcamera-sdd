@@ -30,8 +30,6 @@ The list contains media devices. `MediaDevice` represents one kernel media devic
 
 A media device consists of components called entities. Some entities have a device node. A device node is an access point that the operating system provides so that an entity can be opened and used.
 
-The pipeline handler, called the handler below, is the object responsible for device-specific processing. A factory creates new handlers.
-
 When the handler finds a device to take on, it creates a `Camera` object. The application uses the camera through this object.
 
 ### Normal flow of registration, use and release
@@ -58,8 +56,6 @@ Who can create handlers is decided first, so registration comes before the step 
 The type of the declared object is `PipelineHandlerFactory`.
 
 When a handler is needed later, the factory's `create()` function is called. The factory creates a new handler with its internal `createInstance()`, attaches the factory name, and returns it as a shared pointer.
-
-`match()`, which finds devices, is not called during `create()`.
 
 The factory list is a static variable inside a function, so it is initialized on first use. According to the source comment, this is so that it is initialized without depending on link order.
 
@@ -101,13 +97,11 @@ If there is a priority list, factories are looked up by the names in the list. I
 
 ## Factory selection order
 
-Factory selection means that the manager decides which factories to try and in what order.
-
 The manager's initialization function, `CameraManager::Private::init()`, first creates an `IPAManager` object. An IPA is an image processing algorithm module that calculates image quality settings.
 
 Next, it creates an enumerator and enumerates the devices. If creating the enumerator or enumerating fails, it returns the error value `-ENODEV`.
 
-On success, it calls the `createPipelineHandlers()` function, which selects factories. After that, it connects the enumerator's signal to the same function. A signal is a notification that runs the functions connected to it, and the one connected here is `devicesAdded`. Therefore, when this signal is emitted, the process is performed again starting from factory selection.
+On success, it calls `createPipelineHandlers()` to select factories, then connects the enumerator's `devicesAdded` signal to the same function. A signal is a notification that runs connected functions, so emitting this signal restarts the process from factory selection.
 
 The selection method depends on whether there is a priority list. The setting value that corresponds to the priority list is `pipelines_match_list`.
 
@@ -116,13 +110,7 @@ The selection method depends on whether there is a priority list. The setting va
 
 GlobalConfiguration searches for the user configuration file and global candidates in order, then overrides the list with a nonempty environment variable. If a file is absent, it moves to the next candidate, but it stops searching on an open or parse error or a version mismatch.
 
-After one factory is selected, the manager attempts matching. Matching is the step in which a handler finds the devices it will be responsible for and tries to set up cameras.
-
-Repeated matching means repeatedly creating a new handler from the same factory and matching with it. When a match fails once, the repetition ends, and processing moves to the next name or the next factory.
-
 ### Attempt paths with or without a preference list
-
-When repeated matching ends, the next name or next factory is tried. The path with a list does not fall back to the all-factories path.
 
 > Attempt paths with or without a preference list  
 > Manager · Check list value  
@@ -193,8 +181,6 @@ The typical flow is as follows.
 According to the source comment, the loop repeats so that it can create one handler per device when there are several devices for the same pipeline.
 
 ### <a id="d1-fig-match-loop"></a>Retry or exit based on the match() result
-
-The loop in the diagram creates a fresh handler to look for another device.
 
 > Retry or exit based on the `match()` result  
 > Factory · A / Create new handler  
@@ -305,7 +291,7 @@ The function in charge of locking is `MediaDevice::lock()`. This function places
 
 The lock is intended to prevent other libcamera processes from using the camera while it is in use. It is effective among participants that follow the same scheme.
 
-When the application calls `Camera::acquire()`, it in turn calls `PipelineHandler::acquire()`. The handler records its use count (`useCount_`) and, after locking, calls `acquireDevice()` to prepare the individual camera.
+When the application calls `Camera::acquire()`, it calls `PipelineHandler::acquire()`. The handler records its use count (`useCount_`) and, after locking, calls `acquireDevice()` to prepare the individual camera.
 
 ```
 If useCount_ is 0, lock all of the handler's devices
@@ -313,8 +299,6 @@ If useCount_ is 0, lock all of the handler's devices
 Do the camera-specific preparation with acquireDevice()
     On success, increment useCount_
 ```
-
-If `acquireDevice()` fails, `useCount_` is not incremented.
 
 ### Locking and camera preparation by use count
 
@@ -391,11 +375,9 @@ The Hardware revision in step 2 is a value that indicates the version of the har
 | 4 | A self path exists but its initialization fails. | `false` |
 | 5 | `createCamera()` is called for each sensor entity. | `true` if any one returns 0 |
 
-The last function in the table, `createCamera()`, creates the camera for one sensor. If it succeeds to the end, it creates a `Camera` that has the sensor's ID. An ID is a name or number that distinguishes a target. It then calls the `registerCamera()` function, which registers the camera, and returns 0.
+The last function in the table, `createCamera()`, creates a camera for one sensor. If it succeeds to the end, it creates a `Camera` with the sensor's ID, a name or number that distinguishes a target. It then calls `registerCamera()` to register the camera and returns 0.
 
 ### Common initialization and per-sensor creation outcomes
-
-Common initialization includes checking the revision, opening nodes, and initializing paths.
 
 > Common initialization and per-sensor creation outcomes  
 > RkISP1 · Device reservation  
@@ -563,7 +545,7 @@ The `cleanup()` function, which cleans up the manager, works in the following or
 3. The pending deferred deletions are processed.
 4. The enumerator is released.
 
-According to a source comment, this order is intended to ensure that all cameras are deleted before the enumerator deletes the media devices. The Event loop is not running at this point, so deferred deletion must be processed directly. An Event loop is a repeated task in which a thread takes arriving events and messages one by one and processes them.
+A source comment says this order ensures that all cameras are deleted before the enumerator deletes the media devices. The event loop is not running at this point, so deferred deletion must be processed directly. An event loop repeatedly takes arriving events and messages one by one for a thread to process.
 
 > From manager stop to device return  
 > UML / Activity  
@@ -602,8 +584,6 @@ A camera that still has external references is not deleted even by this procedur
 When a device is disconnected, the handler's `disconnect()` notifies its registered cameras of the disconnection.
 
 ## Coverage of duplicate ID, device initialization and hotplug tests
-
-Having a test is different from having verified a risk. The table below distinguishes what each test checks.
 
 vimc, which appears in the table, is a virtual media driver used for testing without a real camera. Hotplug means connecting or disconnecting a device while the system is running.
 

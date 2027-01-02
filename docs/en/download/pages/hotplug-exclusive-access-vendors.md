@@ -12,7 +12,7 @@ If an external camera's `PRESENT` notification is missing, check the HAL initial
 
 Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.
 
-A camera is new if registration has never succeeded, including when it reconnects after a failed first attempt. If libcamera reports an external camera, the manager treats it as external unless the HAL configuration sets `location` to `front` or `back`, which makes it internal. The manager also treats a camera as internal if libcamera reports no location or a location other than external. Registration of an internal camera requires a valid configuration file and a camera entry. A Front or Back Location property is used when present; if the Location property is absent, facing is required in the configuration. If the Rotation property is absent, rotation is required in the camera entry.
+A camera is new if registration has never succeeded, including after a failed first attempt and reconnection. The manager treats a camera reported as external by libcamera as internal if the HAL configuration sets `location` to `front` or `back`. It also treats a camera as internal if libcamera reports no location or a location other than external. Internal registration requires a valid configuration file and camera entry. A Front or Back Location property is used when present; if absent, the configuration requires facing. If the Rotation property is absent, the camera entry requires rotation.
 
 **A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`.
 
@@ -43,8 +43,6 @@ A connected camera is then used in the following order.
 3. The framework asks the adapter to use a camera. This request is the open.
 4. The adapter checks the conditions at that moment again and obtains the right to use the camera alone. This right is exclusive access, and obtaining it is called acquisition.
 
-In a normal connection of an external camera, both receipt of `PRESENT` and a successful open occur. Opening is a separate step from the notification, so it can fail even if the notification was received. Therefore, you must connect a camera on the target product and check each of the two results.
-
 Cameras connected before the callbacks are registered are handled differently depending on whether they are external or internal. If an external camera remains in the list, the adapter reports `PRESENT` when the callbacks are registered. No notification is sent for internal cameras at this time. This is because internal cameras are considered to already exist when the Android framework loads the adapter.
 
 ## Internal and external classification by location and configuration
@@ -56,8 +54,6 @@ UVC is a standard that defines how video devices such as webcams communicate ove
 ### New camera registration by location and configuration
 
 A new camera is one that has not yet been successfully registered in the current process. An internal candidate is a camera being considered for registration as an internal camera; this includes a new camera with no location information at all.
-
-A camera that has been registered successfully before is not classified again; registration is retried with the previous ID and classification.
 
 In the table below, the 'Situation' column is the state of the device's report and of the configuration, and the 'Result' column is how the adapter handles it. Classification based on the configuration applies to new cameras. `init` in the table is the function called when the HAL module is initialized.
 
@@ -130,8 +126,6 @@ A camera classified as built-in does not increase the number of cameras reported
 
 ## PRESENT notification versus successful opening
 
-`PRESENT` reports that the camera has been registered. Whether it can be opened depends on conditions at the time of the open request.
-
 ### Registration conditions for PRESENT delivery
 
 Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.
@@ -150,13 +144,9 @@ When the adapter receives an open request, it checks the following conditions ag
 2. The camera with the requested ID must still be in the list.
 3. Exclusive use of the camera must be newly obtained at that time.
 
-If any one of these conditions is not met after the notification is received, the adapter returns an error.
-
 ### <a id="d1-fig-vendor-present-not-open"></a>Notification timing and open outcomes
 
-If acquisition or initialization fails during registration, there is no notification, and opening can still fail after a notification is received.
-
-The diagram applies only if the external camera remains registered until `setCallbacks`. An open error is returned if the camera ID is no longer in the list or exclusive access cannot be acquired. If acquisition or initialization fails during registration, no notification is sent. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check.
+The diagram applies only if the external camera stays registered until `setCallbacks`. Opening fails if the camera ID is no longer listed or exclusive access cannot be acquired. Acquisition or initialization failure during registration sends no notification. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  
@@ -202,8 +192,6 @@ If no notification arrives, check registration logs. If opening fails after noti
 The product behavior must include the case where opening fails after the notification is received. The product must decide whether to retry and how to inform the user.
 
 ## Notification and opening failure diagnosis and release risks
-
-This section explains what information to gather first when there is no notification or opening fails, and what risks to review before release.
 
 ### Registration logs for missing notifications
 

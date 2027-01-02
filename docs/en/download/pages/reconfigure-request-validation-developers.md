@@ -4,11 +4,11 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A Request associates capture buffers with each output stream (Stream). Let A be the previous configuration and B the one being attempted. After capturing with configuration A and then failing while applying configuration B, a Request for A may still pass the checks. Do not conclude from acceptance alone that the settings and Objects of A can still be used safely.
+A Request associates capture buffers with each output stream (Stream). After capture with configuration A, a Request for A may pass the checks even if applying the new configuration B fails. Acceptance alone does not establish that A’s settings and Objects remain safe to use.
 
 `Camera::configure()` replaces the active Stream list after the Handler successfully applies the configuration. `queueRequest()` checks the camera state, ownership, Request status and settings list, and Buffers, then checks whether each Buffer's Stream Pointer is in the active list.
 
-The example isolates the checks made by Camera. Imagine a test handler in place of the one that talks to the device. It reports an error when applying B and success on the subsequent start. This example shows only that a Request from A can pass the checks. **Do not test this by resubmitting an old Request on real hardware.**
+This example isolates Camera’s checks using a test handler in place of the device handler: it returns an error for configuration B and success for the subsequent start. It shows only that a Request from A can pass the checks. **Do not test this by resubmitting an old Request on real hardware.**
 
 If configuration fails at the Handler stage, A's Streams may remain in the list. Therefore, even if `configure()` for B fails after `stop()`, a Request for A may pass the checks if `start()` succeeds again and the Request is prepared again and submitted.
 
@@ -157,7 +157,7 @@ In `streamOn()`, the running flag remains set even if submission of pending Requ
 
 First confirm the `configure()` return value and failure point, then identify which check in `queueRequest()` fails first.
 
-When the libcamera API is called directly, the `-EINVAL` from `addBuffer()` rejecting a `nullptr` Stream is not a result of reaching the Stream lookup in `queueRequest()`. `QBUF` on the V4L2 compatibility path may access an empty Buffer list before reaching that rejection, so do not interpret it the same way.
+With direct libcamera API calls, `-EINVAL` from `addBuffer()` rejecting a `nullptr` Stream does not come from the Stream lookup in `queueRequest()`. On the V4L2 compatibility path, `QBUF` may access an empty Buffer list before that rejection, so do not interpret it the same way.
 
 Check that the revised code builds buffers and Requests from the new configuration’s `stream()` only after `configure()` succeeds.
 

@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 The compatibility layer lets an existing V4L2 application capture using libcamera. Each Request represents one capture. Opens of the same camera in the same process share a buffer and Request pool. Permission to operate on the pool differs by file object.
 
-A file descriptor (fd) is a number referring to an open file object. `dup` supplies another number for the same object. A separate open creates a new object. Suppose one process opens a camera to get A, uses `dup` on A, and then opens the same device again to get B. There are three fds but two file objects and one pool of buffers and Requests.
+A file descriptor (fd) is a number referring to an open file object. `dup` creates another number for the same object; a separate open creates a new object. If one process opens a camera as A, duplicates A with `dup`, then opens the same device as B, it has three fds, two file objects and one pool of buffers and Requests.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Changes in File Objects and Reference Count](#d1-fig-developers-files-and-proxy)
 
@@ -15,8 +15,6 @@ A file descriptor (fd) is a number referring to an open file object. `dup` suppl
 The first function to open is `V4L2CompatManager::openat`. It opens the real device and checks whether it is a camera node. If it matches, the function closes the real fd, associates the eventfd number with a V4L2CameraFile, and then returns the eventfd.
 
 `V4L2CompatManager::dup` associates a new number with the existing file object. Opening the same device again creates a separate object. That distinction determines who can control the pool.
-
-Responsibilities are divided among four classes.
 
 V4L2CompatManager maps fds to file objects, and V4L2CameraFile holds values that differ for each open, such as priority and `nonBlocking`. V4L2CameraProxy, called Proxy for short, manages V4L2 state and `owner_`, the permission to operate on Buffers. `V4L2Camera` handles the Camera and the Request pool.
 
@@ -126,13 +124,13 @@ A blocking `DQBUF` unlocks `proxyMutex_` before waiting, because holding the loc
 
 ## Partial Submission Failure and Stop
 
-**Failure on the second submission.** `pendingRequests_` holds pointers to Requests awaiting submission. `V4L2Camera::streamOn` clears the list only after every submission succeeds. When the second submission fails, the list still contains the pointer to the first Request even though it has already been submitted. Camera has started and `isRunning_` is true.
+**Only the second submission fails.** `pendingRequests_` holds pointers to Requests awaiting submission. `V4L2Camera::streamOn` clears it only after all submissions succeed, so failure on the second leaves the already submitted first Request’s pointer in the list. Camera has started and `isRunning_` is true.
 
 So calling `STREAMON` again and receiving 0 does not submit the remaining Request or recover anything.
 
 **Stopping while running**
 
-Calling reuse on a Request returns it to the pending-submission status, and by default it also detaches the attached Buffers. `STREAMOFF` while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. A cancelled Request therefore keeps its Buffer, and the next `QBUF` of the same index can fail with ENOMEM.
+Request reuse returns it to pending-submission status and, by default, detaches its Buffers. `STREAMOFF` while running clears the pending list and calls stop, but the cancellation callback ends without notification or reuse. The cancelled Request keeps its Buffer, so the next `QBUF` of the same index can fail with ENOMEM.
 
 **Stopping before streaming starts**
 
@@ -191,8 +189,6 @@ Cleanup of the last file does not call stop, but deletes the request pool and al
 If you close while running and open again, `STREAMON` can return 0 without starting and `REQBUFS` with count 0 can return `EBUSY`. Nor can you assume that release succeeds while running. Because pending entries can point to freed Requests, normal shutdown must not be left to close alone.
 
 Acquisition failure on the first open also needs examination. The file constructor discards the return value of the Proxy open, so the open call of the application can succeed. Closing this file decrements `refcount_`, an unsigned integer, from 0 to its maximum value, and the very next open skips camera acquisition.
-
-Check this close and reopen error path by injecting the failure into a test double rather than on real hardware.
 
 The safety of concurrent access to the manager map and of unlocked reads of `isRunning_` is also not considered guaranteed.
 

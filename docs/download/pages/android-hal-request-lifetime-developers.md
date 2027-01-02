@@ -16,8 +16,6 @@ processCaptureRequest는 Android 요청을 받으면 기술자를 만듭니다. 
 
 정상 흐름에서는 processCaptureRequest가 기술자를 `descriptors_` 큐에 넣고 `Camera::queueRequest`의 반환값을 확인하지 않은 채 0을 반환합니다. 요청이 즉시 거부되면 완료를 기다리는 해당 기술자와 순서대로 보내야 할 후속 결과가 대기할 수 있습니다. 완료된 기술자는 sendCaptureResults가 큐에서 꺼내 `process_capture_result`를 호출한 뒤 해제합니다. 뒤에서 설명할 stop은 결과 콜백 없이 큐를 비우는 별도 경로입니다.
 
-요청이 정상으로 접수되고 후처리가 필요한 경우입니다.
-
 ### <a id="d1-fig-developers-descriptor-ownership"></a>요청 기술자의 생성과 해제 과정
 
 ```mermaid
@@ -35,7 +33,7 @@ flowchart TB
 
 Android 출력이 모두 libcamera 스트림과 일대일로 대응하지는 않습니다. Direct는 Android 버퍼를 캡처에 바로 쓰고, Internal과 Mapped는 캡처한 원본을 읽어 Android 목적지 버퍼에 결과를 씁니다. JPEG는 같은 크기의 비JPEG 구성이 있으면 Mapped가 되고, 없으면 NV12 구성을 추가한 Internal이 됩니다.
 
-Mapped의 원본인 Direct 출력이 이번 요청에 없으면 내부 버퍼를 빌려 원본 libcamera 스트림에 넣습니다. Fence는 버퍼를 사용해도 되는 시점을 알리는 신호입니다. Direct의 acquire Fence는 Request에 넘기고, 완료 뒤 `FrameBuffer`에 남아 있으면 회수해 release_fence로 돌려줍니다.
+Mapped의 원본인 Direct 출력이 이번 요청에 없으면 내부 버퍼를 빌려 원본 libcamera 스트림에 넣습니다. 버퍼를 사용해도 되는 시점을 알리는 신호인 Fence 중 Direct의 acquire Fence는 Request에 넘깁니다. 완료 뒤 `FrameBuffer`에 남아 있으면 회수해 release_fence로 돌려줍니다.
 
 Internal과 Mapped의 목적지 Fence는 `CameraStream::process`가 worker에 작업을 넣기 전에 최대 300 ms를 기준으로 poll하여 기다립니다. 성공하면 닫고, 실패하면 남은 Fence를 release_fence로 반환합니다.
 
@@ -49,11 +47,9 @@ Internal과 Mapped의 목적지 Fence는 `CameraStream::process`가 worker에 �
 
 Request가 정상 완료되면 어댑터는 셔터를 알리고 결과 메타데이터를 만든 뒤 후처리를 시작합니다. PostProcessorJpeg는 인코딩에 성공하면 목적지 버퍼에 JPEG 크기 정보를 기록하고 ANDROID_JPEG_SIZE를 추가합니다.
 
-원본을 찾지 못하거나 Fence 대기, 목적지 준비, 인코딩에서 실패가 확인되면 해당 버퍼를 오류로 표시하고 CAMERA3_MSG_ERROR_BUFFER를 알립니다. 빌린 내부 버퍼는 Fence 대기나 목적지 준비가 실패한 때와 후처리 완료 통지를 받은 때에 성공과 실패를 가리지 않고 풀에 반환합니다. 반면 원본을 찾지 못한 분기에는 내부 버퍼를 풀에 반환하는 호출이 없습니다.
+원본을 찾지 못하거나 Fence 대기, 목적지 준비, 인코딩에서 실패가 확인되면 해당 버퍼를 오류로 표시하고 CAMERA3_MSG_ERROR_BUFFER를 알립니다. 빌린 내부 버퍼는 Fence 대기나 목적지 준비에 실패했을 때와 후처리 완료 통지를 받았을 때 성공 여부와 관계없이 풀에 반환합니다. 다만 원본을 찾지 못한 분기에는 내부 버퍼를 풀에 반환하는 호출이 없습니다.
 
 성공 상태가 JPEG 데이터의 온전함까지 보장하지는 않습니다. libjpeg 경로의 jpeg_mem_dest는 공간이 부족하면 다른 메모리를 다시 할당할 수 있어 출력이 원래 버퍼에 쓰이지 않습니다. 현재 코드에서는 이 상황을 실패로 바꾸는 검사가 보이지 않습니다. ChromeOS 빌드의 JEA 인코더는 경로가 다르므로 따로 확인해야 합니다.
-
-libcamera Request가 정상 완료된 Request를 전제로 합니다.
 
 ### JPEG 출력의 후처리 흐름
 
@@ -100,8 +96,6 @@ flush는 실행 중인 카메라의 상태를 Flushing으로 바꾸고 camera\_�
 따라서 후처리가 실행 중이면 이미 해제된 기술자 정보나 내부 버퍼에 접근할 가능성이 있습니다. 코드 읽기에 따른 판단이며 실행으로 재현한 결함은 아닙니다. 종료 경로를 바꿀 때는 작업 접수 차단, 실행 중인 작업의 종료, 결과 처리, 기술자와 버퍼 해제의 순서를 확인해야 합니다.
 
 Flushing 중 새로 접수한 Request는 요청 오류로 완료합니다. 이때 Direct 버퍼의 Fence를 Request에서 회수하거나 빌린 내부 버퍼를 풀에 반환하는 호출은 보이지 않으므로 함께 시험해야 합니다. 일반 Request 실패 경로도 내부 버퍼 반환을 확인할 대상입니다.
-
-후처리 작업이 남은 상태에서 stop을 호출한 경우를 코드 순서로 나타냅니다.
 
 ### stop의 자원 해제 순서
 

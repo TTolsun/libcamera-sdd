@@ -6,7 +6,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 Downstream means the elements later in the pipeline that receive video. Caps describe conditions such as video format and size. Video may still fail to appear even after downstream says it can accept the caps. The acceptance query is only one step. Caps delivery, buffer preparation, camera start, submission of a Request representing one capture, and frame delivery still follow.
 
-A pad is a connection point of a GStreamer element. A peer pad is the pad connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream to each source pad and queries the peer's caps. After configuring the camera, it submits the pool's buffers in a Request. Stride, the byte distance between the start of one image row and the next, is another value to examine. Runtime renegotiation uses the same negotiation function, but the path after a failure differs from that of the initial negotiation.
+A pad is a GStreamer element's connection point; its peer pad is connected at the opposite end. A pool prepares buffers in advance, lends them out, and takes them back. `libcamerasrc` assigns one stream per source pad and queries the peer's caps. After configuring the camera, it submits pool buffers in a Request. Also examine stride, the byte distance between the starts of consecutive image rows. Runtime renegotiation uses the same negotiation function, but follows a different path after failure than initial negotiation.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Negotiation order for an adjusted configuration](#d1-fig-developers-adjusted-result-acceptance)
 
@@ -27,7 +27,7 @@ Format names must not be copied over as they are either. For example, RGB in GSt
 
 ## Applying adjusted results and caps acceptance
 
-Even if downstream requests 1280x720, validate may adjust it to a different size. If only the size changes, to 1280x960 for instance, and the number of stream configurations stays the same, the status is `Adjusted`, and the element leaves an info message and then calls `Camera::configure` with the adjusted configuration. If the status is `Invalid` or the configure call fails, negotiation ends there. The exception is that an `Adjusted` result may also come from validate removing stream configurations, which reduces their number. The element compares the configuration count with the pad count by an assert right after the initial generateConfiguration, and after configure succeeds it does not check the count again but accesses one configuration per pad. If there are fewer configurations than pads, this is an out-of-range access with undefined behaviour, so normal error reporting such as a negotiation failure return or a bus error cannot be guaranteed. Therefore support only combinations in which the number of outputs the product requires is preserved after validate, and confirm on the product that video with allowed caps keeps arriving on all pads.
+Even if downstream requests 1280x720, validate may change the size. If it changes only the size to 1280x960, for example, and keeps the stream configuration count, the status is `Adjusted`. The element then logs an info message and calls `Camera::configure` with the adjusted configuration. Negotiation ends if the status is `Invalid` or configure fails. However, validate may also remove stream configurations in an `Adjusted` result. The element asserts that the configuration and pad counts match only after the initial generateConfiguration. After configure succeeds, it accesses one configuration per pad without checking the count again. Fewer configurations than pads cause out-of-range access and undefined behaviour, so normal error reporting, such as a negotiation failure return or bus error, is not guaranteed. Support only combinations that preserve the product's required output count after validate, and verify on the product that video with allowed caps keeps arriving on every pad.
 
 gst_pad_peer_query_accept_caps is called only when the status is `Adjusted`. At this point the camera configuration has already been applied, so a rejection by downstream cannot be taken to mean that the camera returns to the previous configuration. With multiple pads, a later pad may also fail after new caps have been delivered to an earlier pad.
 
@@ -78,8 +78,6 @@ The return value of `Camera::start` is not checked here. The fact that it was ca
 
 There is a separate path for when the result of pushing a buffer downstream is NOT_NEGOTIATED. If at least one pad has the renegotiation mark, the condition above is checked again in a later iteration. If none has the mark, the task stops, and this branch itself does not post an element error message.
 
-The case where the negotiation function returns `false` at runtime.
-
 | Behavior after failure | Initial negotiation | Runtime renegotiation |
 | --- | --- | --- |
 | Error report and task stop calls | Performed | Performed |
@@ -121,8 +119,6 @@ If Request creation fails, the `-ENOMEM` branch reports a resource error, stops 
 The element also does not check the return value of `Camera::queueRequest`, puts the RequestWrap into the queue and returns 0. If submission is rejected, there is no basis for expecting a completion signal for that Request, and the buffers it holds may stay tied up in the queue. When there is no video, check both submission rejections and completion signals in the libcamera log.
 
 When a normally submitted request completes, processRequest sends the buffers downstream. If downstream does not support video meta and the `stride` differs, they are first copied into buffers from a separate pool.
-
-The case where buffers were obtained for some pads and then the next pad failed.
 
 ### Request cleanup on buffer shortage
 

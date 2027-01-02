@@ -10,7 +10,7 @@ Allocate after configuring the camera and while capture is stopped. The caller m
 
 When capture starts, PipelineHandlerUVC prepares to import buffers using `importBuffers()`. Then `queueRequestDevice()` calls `queueBuffer()` to add the buffer to the device queue.
 
-The video device object's cache records the DMA-BUF associated with and in use for each Index, the device's buffer number. If an incompatible plane layout later makes `queueBuffer()` fail, the earlier zero return from `Camera::queueRequest()` cannot report that error. Check buffer cancellation and look for `RequestCancelled` at `requestCompleted`. Earlier requests can delay notification.
+The video device object's cache records the DMA-BUF in use for each index, the device's buffer number. If an incompatible plane layout later makes `queueBuffer()` fail, the zero already returned by `Camera::queueRequest()` cannot report the error. Check buffer cancellation and `RequestCancelled` at `requestCompleted`. Earlier requests can delay notification.
 
 A completed buffer is dequeued with `dequeueBuffer()`, and the Request is completed through `imageBufferReady()`. When stopping, `releaseBuffers()` is called after `streamOff()`.
 
@@ -26,7 +26,7 @@ UVC is a standard that defines how video devices, such as webcams, communicate w
 
 A pipeline handler is an object that takes care of the processing that differs by device type, and `PipelineHandlerUVC` takes care of UVC cameras. This object exchanges Buffers through a video device object. The video device object handles one V4L2 video device. V4L2 is the Kernel interface in Linux through which programs control video devices.
 
-Buffer handling involves two kinds of preparation. Exporting means taking a Buffer created by the device out as a dmabuf that can also be used elsewhere. A dmabuf is a Linux buffer object that lets a device and a Process use the same memory together. Importing means preparing the device to receive and use an existing dmabuf.
+Buffer preparation has two forms. Exporting takes a device-created buffer out as a dmabuf for use elsewhere. A dmabuf is a Linux buffer object that lets a device and a process share memory. Importing prepares the device to receive and use an existing dmabuf.
 
 The video device object remembers two values. `memoryType_` is the buffer memory type: `MMAP` uses driver-allocated buffers, while `DMABUF` receives dmabufs. The buffer cache `cache_` records which dmabuf is attached to each device buffer index and whether it is in use.
 
@@ -78,7 +78,7 @@ This shows only the normal path of one frame, laid out serially.
 
 ### Request cancellation after queueing failure
 
-A negative return from `Camera::queueRequest()` means submission was rejected. Do not wait for a completion notification for that attempt. Zero means the request was accepted. The call can return before device processing finishes. A subsequent failure in step 4 is visible through cancellation and completion notification, not through that earlier return value.
+A negative return from `Camera::queueRequest()` means submission was rejected, so do not wait for completion notification for that attempt. Zero means the request was accepted, and the call can return before device processing finishes. A subsequent failure in step 4 appears through cancellation and completion notification, not the earlier return value.
 
 If step 4 has no Buffer matching the request, `-ENOENT` is returned. `ENOENT` is the error code meaning that a required entry does not exist.
 
@@ -145,7 +145,7 @@ A plane is one memory region that holds part of the data of one image. Each plan
 
 The `FrameBuffer` constructor checks each plane in turn. Both conditions below must hold for a contiguous layout.
 
-1. Each `offset` must start at 0 and equal the cumulative sum of the preceding `length` values.
+1. For a contiguous layout, the first plane’s `offset` must be 0, and each later plane’s `offset` must equal the sum of the preceding planes’ `length` values.
 2. Every `fd` must be equal to the `fd` of the first plane or point to the same inode.
 
 An inode is a number that identifies a file object. Even a `fd` with a different number can point to the same dmabuf, so the comparison uses the inode.
@@ -207,7 +207,7 @@ This loop does not check any planes after the first mismatch.
 
 ## Two device open methods and initial state
 
-The video device object must open the device before it handles buffers. Right after the object is created, the buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, that is, video capture using multiple planes. At this point, `memoryType_` is `MMAP`, and the operating state `state_` is `Stopped`, which means stopped.
+The video device object must open the device before handling buffers. Immediately after creation, its buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, meaning video capture using multiple planes. `memoryType_` is `MMAP`, and operating state `state_` is `Stopped`, meaning stopped.
 
 When the device is opened, `bufferType_` is set again to match the device capabilities or the argument passed in the call. The open function `open` has two forms. One opens the device without an argument, and the other takes an already open file descriptor.
 
@@ -471,8 +471,6 @@ The order in which canceled buffers are processed is not defined.
 If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
 
 ### <a id="d1-fig-dev-streamoff-state"></a>State transitions through stop results and UVC release
-
-On the failure branch, it cannot be assumed that a normal stopped state has been reached.
 
 If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fails, calling releaseBuffers while the stop failure state persists removes the cache but does not clear those queue records. In this case, the queue cannot be considered to have reached a normal stopped state. The remaining queue records shown in the diagram below correspond to this condition.
 

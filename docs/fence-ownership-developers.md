@@ -4,8 +4,6 @@
 
 버퍼 등록에 성공해도 Fence가 없거나 파일 디스크립터가 유효하지 않으면 소유권은 이동하지 않습니다. `Request::addBuffer()`는 검사를 통과하고 Fence가 유효하면 Fence의 소유권을 `FrameBuffer`로 옮깁니다. `PipelineHandler::queueRequest()`는 Request를 큐에 넣고 `prepare()`를 호출해 Fence를 감시합니다. 신호가 오면 라이브러리가 Fence를 닫고 준비된 Request를 순서대로 장치에 제출합니다. 시간 초과로 버퍼를 취소한 시점과 Request의 최종 상태를 확정하는 시점도 구분해야 합니다.
 
-`Request::addBuffer()`가 `-EEXIST`를 반환하면 호출자가 넘긴 포인터의 상태는 바뀌지 않습니다. Fence 대기가 만료된 Request는 장치에 보내지 않고 취소합니다.
-
 만료나 취소 뒤 버퍼에 남은 Fence는 `releaseFence()`로 회수하고, 앞선 버퍼 사용이 끝났는지 확인해야 합니다.
 
 [설정과 Request 객체의 참조와 수명 · Request](index.md#fig-objects) · [신호와 만료의 완료 경로](#fig-dev-signal-cancel)
@@ -53,7 +51,7 @@ Fence가 유효하면 Buffer로 이동
 
 ### 소유권이 옮겨지는 조건 {#dev-add-buffer-move}
 
-`std::unique_ptr`는 객체 하나를 단독으로 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 여기에 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐이며, 그 자체로는 이동하지 않습니다.
+`std::unique_ptr`는 객체 하나를 단독 소유하는 C++ 스마트 포인터입니다. `addBuffer()`의 Fence 인자 타입은 `std::unique_ptr<Fence> &&`입니다. 값을 넘길 때 쓰는 `std::move()`는 이동을 허용하는 형변환일 뿐, 그 자체로 이동하지는 않습니다.
 
 실제 이동은 `setFence(std::move(fence))`를 호출할 때 일어납니다. `-EEXIST`를 반환하면 호출자의 `fence`는 호출 전 상태 그대로입니다. Fence를 갖고 있었다면 계속 소유하고, 비어 있었다면 그대로 비어 있습니다.
 
@@ -90,7 +88,7 @@ Request는 버퍼의 포인터만 저장합니다. 따라서 호출자는 Reques
 
 ## Fence 감시와 Request 타이머 {#dev-prepare-timeout}
 
-`PipelineHandler`는 파이프라인 핸들러의 기반 클래스입니다. 이 클래스의 `queueRequest()`는 Request를 큐 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다.
+파이프라인 핸들러의 기반 클래스인 `PipelineHandler`의 `queueRequest()`는 Request를 큐 `waitingRequests_`에 넣고 `prepare(300ms)`를 호출합니다. `prepare()`는 Request를 장치에 넘길 준비를 위해 Fence 대기를 설정합니다.
 
 ### 감시자와 타이머의 생성 {#dev-prepare-steps}
 
@@ -154,15 +152,13 @@ Fence 신호는 `pending_`의 버퍼 수를 줄이지 않습니다. 버퍼 완�
 
 ### Request 상태가 확정되는 시점 {#dev-cancel-status}
 
-`cancel()`은 앞에서 설명한 버퍼 취소와 `bufferCompleted` 신호 발생을 바로 수행합니다. 그리고 Request에 취소 표시 `cancelled_`를 남긴 뒤 `pending_`, 감시자, 타이머를 비웁니다. 다만 Request의 완료 상태는 이 함수에서 확정하지 않습니다. 완료 상태는 다음 순서로 확정됩니다.
+`cancel()`은 앞에서 설명한 버퍼 취소와 `bufferCompleted` 신호 발생을 바로 수행합니다. 이어 Request에 취소 표시 `cancelled_`를 남기고 `pending_`, 감시자, 타이머를 비웁니다. 이 함수는 Request의 완료 상태를 확정하지 않으며, 완료 상태는 다음 순서로 확정됩니다.
 
 1. `doQueueRequests()`가 큐 순서에 따라 Request를 꺼냅니다.
 2. Request 하나를 넘겨받는 `doQueueRequest()`는 취소 표시가 있으면 장치 제출 없이 `completeRequest()`를 호출합니다.
 3. 이 과정에서 `Private::complete()` 함수가 Request 상태를 취소됨을 뜻하는 `RequestCancelled`로 설정합니다.
 
 ### 신호와 만료의 완료 경로 {#fig-dev-signal-cancel}
-
-만료 처리와 Request 상태 확정은 서로 다른 시점일 수 있습니다.
 
 만료 시 버퍼를 취소하고 prepared를 내보냅니다. 이후 취소된 Request의 큐 차례가 오면 장치 제출을 생략하고 `RequestCancelled`를 확정하므로 두 시점은 다를 수 있습니다.
 
@@ -260,7 +256,7 @@ Fence를 만들 때 파일 디스크립터의 소유권은 UniqueFD에서 Fence�
 
 시험은 버퍼 수를 `nbuffers_`에 담습니다. 만료를 검사할 완료 번호(`expiredRequestId_`)는 `nbuffers_`와 같고, 신호를 검사할 완료 번호(`signalledRequestId_`)는 그 두 배입니다.
 
-Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 함수 안에 있습니다. 이 코드는 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 Fence를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다.
+Fence를 붙이는 코드는 Request를 다시 큐에 넣는 `requestRequeue()` 안에 있습니다. 완료 번호가 `signalledRequestId_ - nbuffers_`일 때 Fence를 붙입니다. 이 값을 계산하면 `nbuffers_`이므로 `expiredRequestId_`와 같습니다.
 
 그런데 시험의 Request 완료 콜백은 완료 번호가 `expiredRequestId_`이면 만료 검사를 하고 바로 함수를 끝냅니다. 이 번호에서는 `requestRequeue()`가 호출되지 않습니다. 따라서 Fence를 붙이는 조건이 맞는 순간에 그 조건을 확인하는 코드가 실행되지 않습니다.
 

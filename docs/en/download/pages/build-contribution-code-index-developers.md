@@ -40,8 +40,6 @@ The handler implementation applies the validated configuration to the device and
 
 Continue examining each behavior in Discovery, Registration, Access Rights, and Initial Checks; Factory and Handler Selection and Lifetime; Image Path; Frame Lifetime; Recovery; Compatibility Layer; Algorithms; GStreamer; and Configuration Priority, Tracing, and Latency Comparison. For a compatibility application's device open issue, start with V4L2CompatManager::openat; for a frame processing issue, start with CameraStream::process. For delayed RkISP1 request completion, examine PipelineHandlerRkISP1::tryCompleteRequest; for a GStreamer format negotiation failure, examine gst_libcamera_src_negotiate.
 
-This example assumes the application has acquired the camera and is preparing a configuration.
-
 | Class and function | Related behavior | Tests and limitations |
 | --- | --- | --- |
 | `CameraManager::start()` | [Camera discovery](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html) | configuration_set is skipped if the specified virtual camera is unavailable. |

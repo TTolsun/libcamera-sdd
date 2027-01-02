@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Android may receive `PRESENT`, a notification that an external camera is available, yet fail to open it. The adapter temporarily acquires the camera to prepare registration information and releases it afterwards. Opening requires another acquisition, held until close. On removal, an object can outlive its list entry.
+Android may receive `PRESENT`, an external camera availability notification, yet fail to open it. The adapter temporarily acquires the camera to prepare registration information, then releases it. Opening requires another acquisition, held until close. On removal, an object can outlive its list entry.
 
 In the Android adapter, `CameraHalManager::cameraAdded()` classifies the camera, creates a `CameraDevice` and adds it to the list if `initialize()` succeeds. If a callback is registered, it reports PRESENT, which signifies that the camera exists.
 
@@ -12,17 +12,11 @@ The actual open goes through `CameraHalManager::open()` and is handled by `Camer
 
 `cameraRemoved()` deletes the `CameraDevice` from the list without checking whether the camera is currently open or capturing. The Camera object may remain if the application holds a reference to it, but the `CameraDevice` has a separate lifetime. Therefore, unplugging a camera while it is in use cannot be guaranteed to be safe.
 
-The PRESENT and NOT_PRESENT notifications are specific to Android.
-
-Start reading from `CameraHalManager::cameraAdded()`, then examine `CameraDevice::open()` and `cameraRemoved()`, which handle opening and removal.
-
 [Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Removal by registration, class and callback](#d1-fig-dev-removal-branches)
 
 [Android notification and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html)
 
 ## Object responsibilities between libcamera and Android
-
-First, let’s see which objects manage the list and notifications in the adapter between the Android framework and libcamera.
 
 In libcamera, `CameraManager` manages the camera list on a dedicated thread.
 
@@ -112,8 +106,6 @@ The notification at addition time has no condition that the ID be 1000 or higher
 > v5 · CameraHalManager · Call PRESENT  
 > v6 · CameraHalManager · Keep registration only
 
-The exceptions and cautions are as follows.
-
 - The notification at this point has no condition on the ID number. Therefore, a built-in camera added after callback registration also receives `PRESENT`.
 - Without a callback, the camera stays in the list and only the notification is not sent.
 - If initialization fails, there is neither list registration nor notification.
@@ -179,8 +171,6 @@ The facing and orientation are determined by the following conditions. Here, ori
 
 The reason for subtracting the `Rotation` value from 360 is that the reference for the rotation direction differs. The libcamera property is counterclockwise, and the value that Android requires is clockwise.
 
-The exceptions and cautions are as follows.
-
 - The configuration accepts only front and back as location values, and rotation must be at least 0 and less than 360. If any one of these is violated, the whole file is invalid.
 - Even if the configuration file exists, it is treated like a missing file if it cannot be opened.
 - An error log saying that it is "not described in the configuration" is also left for an external camera that has no configuration entry. This log alone is not enough to conclude that registration failed.
@@ -201,8 +191,6 @@ If the ID is 1000 or higher, resend PRESENT
 ```
 
 The reason for reporting again only for external cameras is written in the code's explanation. The Android framework assumes that built-in cameras already exist when it loads the module (adapter). External cameras, in contrast, can be discovered before the callback is registered, so they are reported explicitly.
-
-For example, if you plug in an external camera first and register the callback later, you receive the notification within the registration call.
 
 ### Callback storage, traversal, resend targets
 
@@ -234,8 +222,6 @@ Callbacks are stored before the lock is taken.
 > v3 → v5 · Internal  
 > v4 · CameraHalManager · Resend PRESENT  
 > v5 · CameraHalManager · Skip resend
-
-The exceptions and cautions are as follows.
 
 - The `callbacks_` assignment happens **before** `mutex_` is locked. If it overlaps with an addition, removal, or open on another Thread, it becomes an unsynchronized access.
 - If it overlaps with the add processing, `PRESENT` for the same camera may be sent twice. Therefore, you cannot assume that the notification arrives exactly once.
@@ -293,15 +279,11 @@ Another process can acquire the camera between registration and opening, so an o
 > v5 · `CameraDevice` · Keep acquisition  
 > v6 · `CameraDevice` · Return error
 
-The exceptions and cautions are as follows.
-
 - If another process has the device locked at registration time, the temporary acquisition fails. In this case, the camera is not registered, and there is no `PRESENT` either.
 - Even if the temporary acquisition succeeded, a later open may fail to obtain the right to use the camera.
 - `close` calls `stop` and then calls `release`. The case where the object is deleted first falls under the risk described in [Camera removal](#d1-dev-removal-branches).
 
 ## Open-failure errors across layers
-
-If the open fails, the error value is passed from the lower layer to the upper layer. In this process, the original causes are merged or discarded.
 
 Android's open request passes through the adapter's `CameraHalManager::open` to `CameraDevice::open` and `Camera::acquire`. `Camera::acquire` then delegates acquisition to the pipeline handler.
 
@@ -339,8 +321,6 @@ A case where Manager returns `-EBUSY` to HAL. HAL passes it to its caller as `-E
 
 Another libcamera process following the same locking scheme may be unable to acquire the shared device. Within the same process, the acquisition count (`useCount_`) is shared, and the lock is released on the final release.
 
-The exceptions and cautions are as follows.
-
 - Even if the log says that another process is using it, the actual cause may be a `acquireDevice` failure. This function is where the handler prepares the resources needed for acquisition.
 - If the open fails, no value is written to `*device`, which would return the result, and there is no notification withdrawal or retry.
 - The initialization function `hal_init` discards the initialization return value and always returns 0. Configuration errors and startup failures must be checked in the logs.
@@ -368,8 +348,6 @@ Delete CameraDevice
 
 It does not check whether the camera is open or running before deletion.
 
-If the external camera is registered in the CameraHalManager list, a null pointer is dereferenced when no callback is set. If it is not in the list, the function returns immediately.
-
 > Removal by registration, class and callback  
 > CameraHalManager · Search list  
 > cameraRemoved received  
@@ -394,8 +372,6 @@ If the external camera is registered in the CameraHalManager list, a null pointe
 > v4 · CameraHalManager · External NOT_PRESENT then delete  
 > v1 → v5 · No callback  
 > v5 · CameraHalManager · External null deref
-
-The exceptions and cautions are as follows.
 
 - If the ID is below 1000, it is deleted without calling the callback.
 - The order in which an external camera is removed before the callback is registered cannot be considered safe.

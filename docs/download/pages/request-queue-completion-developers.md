@@ -8,7 +8,7 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 
 `Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. Fence는 버퍼의 이전 사용이 끝났음을 알리는 신호입니다. `doQueueRequests()`는 이 신호 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.
 
-`completeBuffer()`는 버퍼가 끝날 때마다 알립니다. 마지막 버퍼가 끝나도 요청이 자동으로 완료되지는 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. 따라서 B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음에 알립니다.
+`completeBuffer()`는 버퍼가 끝날 때마다 알리지만 마지막 버퍼가 끝나도 요청은 자동 완료되지 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음입니다.
 
 장치 처리와 순서 관리를 나누었으므로 핸들러마다 완료 시점이 달라도 앱은 일정한 신호 발신 순서를 따를 수 있습니다. 다만 서로 다른 스레드의 콜백 실행 순서까지 보장되지는 않습니다.
 
@@ -17,8 +17,6 @@ Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다
 [Request 처리와 복구](https://ttolsun.github.io/libcamera-sdd/request-queue-completion-vendors.html)
 
 ## Request에 담긴 버퍼와 접수 조건
-
-같은 카메라에서 버퍼 하나씩을 담은 A와 B를 순서대로 접수한 경우를 따라가겠습니다.
 
 Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
 
@@ -32,8 +30,6 @@ Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정�
 접수 성공은 `Camera::queueRequest`가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
 
 일반적인 완료 경로에서 `PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 같은 스레드에서 즉시 실행되는 콜백은 이때 버퍼가 아직 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다. 반면 `PipelineHandler::cancelRequest`는 completeBuffer를 거치지 않습니다. 남은 버퍼를 하나씩 취소하면서 `bufferCompleted`를 보내고, 미완료 집합을 비운 뒤 `completeRequest`를 호출합니다.
-
-마지막 버퍼가 끝나도 Request는 자동으로 완료되지 않습니다. `PipelineHandler::completeRequest`가 B의 상태를 먼저 확정해도 앞의 A가 `Pending`이면 B의 `requestCompleted`를 보내지 않고 기다립니다.
 
 A의 상태도 확정되면 `completeRequest`는 큐 선두부터 A와 B의 신호를 보내고 기다리는 Request의 제출을 다시 시도합니다. 이는 신호를 보내는 순서이며, 서로 다른 스레드에서 실행되는 콜백의 순서나 화면 로그의 표시 순서를 보장하지 않습니다.
 
@@ -61,8 +57,6 @@ flowchart TB
 접수된 Request 포인터는 `CameraManager` 스레드의 `PipelineHandler::queueRequest`로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.
 
 `waitingRequests_`는 준비가 덜 되었거나 장치 Request 한도 때문에 기다리는 Request를 추적합니다. prepared 신호는 `PipelineHandler::doQueueRequests`에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
-
-앞 Request의 준비가 끝나지 않았거나 장치 Request 한도에 도달하면 제출이 멈춥니다. 뒤 Request가 준비되어도 같은 카메라의 큐 선두를 추월하지 못합니다.
 
 장치에 Request를 제출하려고 시도하기 직전에 `Camera::Private`의 `queuedRequests_`에 Request가 추가됩니다. Request 상태가 확정되어도 앞선 Request가 `Pending`이면 완료 신호를 보낼 때까지 목록에 남아 장치 Request 한도에도 포함됩니다. 준비나 등록에 실패한 Request도 완료 처리를 위해 이 목록에 들어갈 수 있습니다.
 
@@ -112,8 +106,6 @@ RequestComplete는 Request 처리가 끝났다는 상태이며 이미지 데이�
 
 FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 `imageBufferReady`는 상태를 분기하지 않고 timestamp를 복사하므로 `FrameCancelled`의 timestamp를 유효한 `SensorTimestamp`로 취급하면 안 됩니다.
 
-등록 실패 시 공통 취소 경로는 남은 버퍼를 취소하고 `bufferCompleted`를 직접 발신한 뒤 Request를 완료합니다.
-
 이와 달리 UVC의 `stopDevice`가 호출한 `streamOff`에서 VIDIOC_STREAMOFF가 성공하면, `streamOff`는 아직 장치에 등록된 버퍼를 취소합니다. 그리고 `bufferReady`를 발신해 버퍼를 `imageBufferReady`로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
 
 ## 발신 지점 로그와 회귀 시험 기준
@@ -121,8 +113,6 @@ FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하�
 `Request::sequence`는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 Request 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 `FrameMetadata::sequence`는 스트림의 프레임 번호이므로 서로 같은 번호로 가정하지 마세요.
 
 완료 신호는 `CameraManager` 스레드에서 보냅니다. 객체 슬롯의 기본 연결은 같은 스레드에서는 동기식이고 다른 스레드에서는 수신 객체의 이벤트 루프에서 비동기식입니다. 직접 연결이나 일반 함수 연결도 실제 연결 방식을 확인해야 합니다.
-
-진단을 추가한다면 발신 지점과 콜백 지점에서 각각 사건 종류, cookie, Request 순번, 스레드와 관찰 시각을 기록하세요.
 
 비동기 전달에 쓰이는 포인터는 수신할 때까지 유효해야 합니다. `CameraManager` 스레드의 콜백은 오래 막지 않아야 합니다. `completeRequest`가 반환된 뒤에는 파이프라인이 해당 Request에 접근하면 안 됩니다.
 

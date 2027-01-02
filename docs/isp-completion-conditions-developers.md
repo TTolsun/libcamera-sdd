@@ -2,7 +2,7 @@
 
 화면에 쓸 영상은 이미 도착했는데, 앱은 촬영 한 건을 나타내는 Request의 완료를 아직 기다립니다. RkISP1의 정상 비RAW 경로에서는 영상 버퍼가 끝나는 것만으로 Request가 완료되지 않습니다.
 
-영상 처리 장치 ISP의 매개변수 버퍼도 돌아와야 합니다. 통계에 이어 영상 알고리즘 모듈 IPA의 메타데이터 처리도 끝나야 합니다. 이 세 조건을 한 Request에서 확인하면 앱은 영상 버퍼의 완료와 촬영 전체의 완료를 구분할 수 있습니다. 어느 조건이 마지막에 채워지는지는 콜백의 도착 순서에 따라 달라집니다.
+영상 처리 장치 ISP의 매개변수 버퍼도 돌아와야 하고, 영상 알고리즘 모듈 IPA의 통계에 이은 메타데이터 처리도 끝나야 합니다. 한 Request에서 세 조건을 확인하면 앱은 영상 버퍼 완료와 촬영 전체 완료를 구분할 수 있습니다. 마지막으로 채워지는 조건은 콜백 도착 순서에 따라 달라집니다.
 
 [설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [비RAW Request 한 건의 처리 경로](#fig-developers-parameter-to-metadata)
 {: .chapter-route}
@@ -11,7 +11,7 @@
 
 처음 열 코드는 `PipelineHandlerRkISP1::tryCompleteRequest`입니다. 비RAW에서는 아래 세 조건을 모두 채워야 하며, 하나라도 남으면 그대로 반환하고 다음 콜백 때 다시 검사합니다.
 
-통계 버퍼의 도착 자체는 완료 조건이 아닙니다. 매개변수 버퍼와 통계 버퍼는 Request에 담긴 버퍼가 아니라 핸들러의 내부 버퍼이므로, 남은 버퍼 목록만 보아서는 상태를 알 수 없습니다. `paramDequeued`는 매개변수 버퍼가 돌아왔는지, `metadataProcessed`는 메타데이터 처리가 끝났는지를 나타냅니다. RAW에서는 매개변수 버퍼를 기다리지 않습니다. 영상이 정상 완료되면 `metadataReady`가 필요하지만 취소되면 `metadataProcessed`가 바로 참이 됩니다.
+통계 버퍼의 도착 자체는 완료 조건이 아닙니다. 매개변수와 통계 버퍼는 Request가 아닌 핸들러의 내부 버퍼이므로 남은 버퍼 목록만으로 상태를 알 수 없습니다. `paramDequeued`는 매개변수 버퍼의 반환을, `metadataProcessed`는 메타데이터 처리 완료를 나타냅니다. RAW는 매개변수 버퍼를 기다리지 않습니다. 영상이 정상 완료되면 `metadataReady`가 필요하지만 취소되면 `metadataProcessed`가 바로 참이 됩니다.
 
 | 완료 조건 | 조건을 채우는 곳 | 비고 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ flowchart TB
 
 ## 완료 조건과 RAW·Dewarper 분기 {#raw-dewarper-branches}
 
-RAW는 매개변수 버퍼와 통계 버퍼를 쓰지 않습니다. 정상 영상이면 `imageBufferReady`가 bufferId 0으로 processStats를 요청하므로, 영상 버퍼를 완료한 뒤에도 metadataReady는 필요합니다. 영상이 취소되면 metadataProcessed를 바로 참으로 바꿉니다.
+RAW는 매개변수와 통계 버퍼를 쓰지 않습니다. 정상 영상에서는 `imageBufferReady`가 bufferId 0으로 processStats를 요청하므로 영상 버퍼 완료 후에도 metadataReady가 필요합니다. 영상이 취소되면 metadataProcessed를 바로 참으로 바꿉니다.
 
 Dewarper를 쓰면 ISP 출력은 내부 버퍼이고, 앱의 버퍼는 dewarpBufferReady에서 완료됩니다. 입력 영상이 취소되었거나 Dewarper 등록이 실패하면 cancelDewarpRequest가 main 스트림 버퍼를 취소 완료하지만, 나머지 조건은 그대로 필요합니다.
 
@@ -96,8 +96,6 @@ flowchart TB
 
 세 조건이 모두 모였는데도 앱에 통지가 없다면 같은 카메라의 선두 Request를 확인합니다. 완료 신호는 순서대로 나가므로 앞선 한 건이 뒤의 통지를 막을 수 있습니다. RkISP1의 장치 제출 한도 4개가 차면 추가 제출도 멈춥니다. IPA 무응답에 따른 지연은 코드에서 추론한 가능성이며 실장치 재현 결과는 아닙니다. · [선두 Request가 통지를 막는 이유](request-queue-completion-developers.md#order)
 
-선두 Request의 IPA 메타데이터가 오지 않는 상황을 가정합니다.
-
 ### 선두 Request의 지연 파급 {#fig-developers-timeout-scope}
 
 ~~~mermaid
@@ -110,8 +108,6 @@ flowchart TB
 ~~~
 
 ## 멈춘 Request를 좁히는 코드 읽기 {#read-stuck-request}
-
-먼저 대상이 선두 Request인지 확인합니다. 그다음 tryCompleteRequest의 조건 중 남은 것을 찾고, 그 조건을 채우는 콜백으로 거슬러 올라갑니다.
 
 영상조차 오지 않았다면 paramsComputed의 등록 실패 로그도 확인합니다. 통계 누락이나 IPA 무응답에 대한 회귀 시험이 있는지는 확인하지 못했습니다.
 

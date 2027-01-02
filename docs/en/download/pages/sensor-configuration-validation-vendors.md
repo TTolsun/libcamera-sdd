@@ -4,13 +4,13 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A sensor that produced images in another program may stop at initialization in libcamera. libcamera handles device-specific processing, so the app has less need to deal directly with driver differences, but libcamera reads exposure, gain, timing and region information from the driver as well as the image format. The customer must check that the driver provides the information required by the sensor implementation in use.
+A sensor that produced images in another program may stop during libcamera initialization. libcamera handles device-specific processing, reducing the app's need to handle driver differences, but it reads exposure, gain, timing and region information as well as image format from the driver. The customer must check that the driver provides the information required by the sensor implementation in use.
 
 The checks depend on which implementation libcamera selects for the sensor. First distinguish `CameraSensorRaw` for RAW sensors from the legacy implementation, `CameraSensorLegacy`.
 
 Run `LIBCAMERA_LOG_LEVELS=CameraSensor:DEBUG cam -l`. Find the line for your sensor and read the implementation name after `matched by`. If it says `matched by CameraSensorRaw`, use the RAW sensor checks below.
 
-Initialization can fail before this success message appears. If you see `Failed to create sensor`, look for earlier errors for the same sensor. `CameraSensorRaw::match()` checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, `init()` can still fail.
+Initialization may fail before this success message appears. If you see `Failed to create sensor`, check earlier errors for the same sensor. `CameraSensorRaw::match()` checks that a V4L2 subdevice registered as a camera sensor has one or two internal sink pads and one source pad. Even if these checks pass, `init()` can fail.
 
 `CameraSensorHelper` handles conversion between each sensor's gain code and the actual gain, so additional implementation is needed if the libcamera version you use does not include that model.
 
@@ -18,15 +18,13 @@ Image quality tuning is separate from gain conversion and is prepared with a tun
 
 The current format selection in `CameraSensorRaw` does not reflect analog crop or downscaling factor requests. After initialization succeeds, measure the requested size, actual field of view, and frame interval on the board.
 
-For boards using `CameraSensorRaw`, ask the driver supplier whether the driver can report CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area), and CROP (current area), and supports six controls. These cover analogue gain, exposure, horizontal and vertical blanking, pixel rate, and orientation. Also confirm that exposure is expressed in image lines.
+For boards using `CameraSensorRaw`, ask the driver supplier whether the driver reports CROP_BOUNDS (pixel array crop bounds), CROP_DEFAULT (default area) and CROP (current area), and supports six controls: analogue gain, exposure, horizontal and vertical blanking, pixel rate and orientation. Also confirm that exposure is expressed in image lines.
 
 [From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [From request records to frame interval measurement](#d1-fig-vendor-device-comparison)
 
 [Sensor modes](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html)
 
 ## Missing driver information and sensor initialization failure
-
-Check whether the driver provides the information libcamera needs to initialize the Sensor. Even if a driver has produced images with another program, it may not provide everything libcamera needs, because libcamera must read information beyond the Format.
 
 The required information includes exposure, a setting for how long the sensor receives light, and gain, a setting for the factor by which the sensor signal is amplified.
 
@@ -47,13 +45,9 @@ RAW is Sensor data before it passes through an image processing unit. The implem
 | `V4L2_CID_PIXEL_RATE` | Pixel rate |
 | `V4L2_CID_CAMERA_ORIENTATION` | Camera placement information |
 
-If everything is normal, `CameraSensorRaw` reads the pixel array crop bounds, default area, and current area. Then, after checking all six controls, it proceeds with the next initialization.
-
 If even one control is missing, an error is returned and the log reports that the kernel driver needs to be fixed. Initialization also stops if any of the three area queries fails.
 
 ### RAW sensor crop query and control checks
-
-If the area query or mandatory control check fails, sensor initialization does not proceed.
 
 > RAW sensor crop query and control checks  
 > `CameraSensorRaw` · Query crop bounds, default, and current  
@@ -101,8 +95,6 @@ There is also another kind of Sensor implementation, called `CameraSensorLegacy`
 
 ## Sensor-specific gain conversion and platform-specific tuning
 
-Brightness and image quality require preparation beyond the mandatory controls. Providing a control, interpreting its value correctly, and tuning image quality are separate tasks.
-
 The control value for analogue gain is called the gain code, and its unit differs from Sensor to Sensor. For example, a code of 100 does not mean that the gain is 100 times.
 
 `CameraSensorHelper` converts between a sensor’s gain code and its physical gain multiplier in both directions.
@@ -120,8 +112,6 @@ Check for the helper and the tuning file by Sensor model name in the libcamera v
 [Vendor IPA implementation and deployment](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-ipa)
 
 ## Effective scope of sensor mode requests
-
-This section explains whether you can assume that the requested sensor mode is selected as is.
 
 An application can write conditions for the Sensor mode in a group of settings called `SensorConfiguration`. This is a method for applications that know the Sensor well. The items that can be written are as follows.
 
@@ -187,8 +177,6 @@ In libcamera, the pipeline handler of the same name is in charge of this ISP. Th
 
 ## Differences between validation success and applied results
 
-This section explains whether a result that passed configuration validation can be regarded as successfully applied.
-
 `Camera` is the object that handles a camera in libcamera. Configuration handling has a `validate` step that validates the configuration. The step that applies the validated configuration is `configure`.
 
 `configure` of `Camera` checks the access state and calls `validate`. The validation results include `Valid`, meaning valid as is, and `Adjusted`, meaning values were adjusted. If the result is not `Valid`, it returns `-EINVAL`, even in the case of `Adjusted`.
@@ -228,15 +216,11 @@ A successful return also does not mean that the request and the result are the s
 
 If it fails, use the log to determine at which stage it failed: `validate`, flip setting, or format setting. Even if it succeeds, compare the returned size and format with the requested values.
 
-On some Platforms, side effects may remain after applying fails.
-
 The RkISP1 pipeline handler configures the links before the Sensor. A link is a connection between one device and another. No code that reverts the links is visible in `configure`, so the changed links may remain if the Sensor step fails. If a failure occurs in the step that configures a video output path, the Sensor and ISP have already been configured.
 
 Raspberry Pi releases the Buffers before it configures the Sensor. A Buffer is memory that holds the data of one image. It also clears the `External` mark that was attached to the video outputs. No code that restores these after a failure is visible, so the released and cleared state may remain.
 
 ## Frame time from blanking and pixel rate
-
-This section explains whether modes with the same output size can be assumed to have the same frame rate.
 
 A frame is a single image, and the frame time is the time it takes to output one image. The frame time is determined by the total length, which is the visible pixels plus the blanking, and by the pixel rate. The pixel rate is the one explained earlier.
 
@@ -305,10 +289,6 @@ This section explains what to check, and in what order, when the calculated fram
 
 ### <a id="d1-fig-vendor-device-comparison"></a>From request records to frame interval measurement
 
-This is the order of comparison to perform during adoption.
-
-Check the requested values and the applied format and regions, then recalculate using the current timing values. Measure the frame interval during video output and compare it with the calculation.
-
 > From request records to frame interval measurement  
 > UML / Activity  
 > Reviewer · Record requested values  
@@ -340,11 +320,7 @@ The `camera-sensor` test in libcamera cannot be used as evidence to confirm that
 
 ## Scope of the supported sensor list
 
-This section explains what you can conclude when a sensor name is in the support list.
-
 The support list records the Sensors that libcamera supports, by manufacturer and model. It is not a list of integration results on a particular board.
-
-In the table below, find the manufacturer in the left column, and find the model name of the sensor you want to adopt in the right column.
 
 | Manufacturer | Models in the list |
 | --- | --- |
@@ -368,7 +344,7 @@ The guidance says that Sensors not on the list can also be added if the Linux Ke
 
 ## Verifying sensor control delays in product tests
 
-Sensor delay values are provided as sensorDelays in the entry for each sensor model in CameraSensorProperties. A value of N means that it takes effect from N frames after the frame in which it is written. If there is no entry or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are not verified values, and if only some are 0, the table values are used as they are. Of these, RkISP1 does not register HBLANK for delayed control.
+Sensor delays are provided in sensorDelays for each model in CameraSensorProperties. N means the value takes effect from N frames after the frame in which it is written. If the entry is missing or all four values are 0, exposure 2, gain 1, VBLANK 2 and HBLANK 2 are used and a warning is logged. These defaults are unverified. If only some values are 0, the table values are used as-is. RkISP1 does not register HBLANK for delayed control.
 
 Set the product’s delay limit. Keep lighting and other automatic controls fixed and change exposure or gain one at a time. Use the image buffer’s `sequence` to locate the brightness change. Measure the delay from the request and from the attempted sensor write separately.
 
@@ -392,7 +368,7 @@ Follow `frame N started`, `Queuing`, `Setting` and `Reading` in the `DelayedCont
 
 In the feature table, RK3399·RK3288 has Auto Gain Control Stats and AWB marked Supported, but AF marked Needs Development. Raspberry Pi 4 has AF marked Supported as well. These are platform-level marks and do not guarantee the behavior of a particular camera or product.
 
-A product that uses the RkISP1 AGC path tests the target camera on the basis of the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file actually read. Before testing, save from the Camera controls the options of both modes and the ranges of ExposureTime, AnalogueGain, and FrameDurationLimits.
+For a product using the RkISP1 AGC path, test the target camera using the helper and tuning prepared earlier. If the camera has no tuning file, uncalibrated.yaml may be selected, so record the file read. Before testing, save the two mode options and the ranges of ExposureTime, AnalogueGain and FrameDurationLimits from the Camera controls.
 
 Unless stated otherwise, run the tests below in a non-RAW configuration with Agc active. Keep the scene, lighting, and FrameDurationLimits fixed, and choose manual values within the advertised ranges and the frame duration. Record metadata for each Request.
 

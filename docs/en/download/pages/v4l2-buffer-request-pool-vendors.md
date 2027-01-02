@@ -14,8 +14,6 @@ Running the app with `libcamerify` lets the compatibility layer intercept the C 
 
 If no camera matches, the real device is opened as is, and the libcamerify -d log shows a No camera found for message with the path. Code that duplicates an fd with dup2 or fcntl is not intercepted and should be avoided.
 
-First look at the code where the application opens the device. If it is not connected, check the message and path in the libcamerify -d log.
-
 The supported scope is single-planar VIDEO_CAPTURE, MMAP memory, and one Stream. An application that needs USERPTR, DMABUF input, multiplanar capture, or multiple Streams cannot be connected as is.
 
 An ioctl that is not on the supported list, including control calls such as QUERYCTRL, G_CTRL, and S_CTRL, fails with ENOTTY. If you must have such features, consider an implementation that uses the libcamera API directly.
@@ -48,7 +46,7 @@ Let us follow the sequence up to the point where the application receives one fr
 
 After `S_FMT`, read back the returned format and size, because the requested values may be adjusted.
 
-Pass buffers to `QBUF` in order starting from index 0. `DQBUF` does not pick out the buffer that actually completed but returns indexes in sequence. You must therefore queue the same indexes again in the order you received them. Changing the return order because some frame processing finishes later can make the returned index disagree with the image content, so also test that each index matches its image.
+Pass buffers to `QBUF` in order from index 0. `DQBUF` returns indexes in sequence rather than selecting the buffer that actually completed, so requeue the same indexes in the order received. Changing that order because some frame processing finishes later can make an index disagree with its image; test that they match.
 
 ### <a id="d1-fig-vendors-normal-capture-flow"></a>Capture Flow on One Original fd
 
@@ -97,7 +95,7 @@ If the app stops before consuming all completions, the first `DQBUF` after reall
 
 **Restart test.** Keep the buffer count unchanged. Capture marker A before stopping, switch to marker B while stopped and keep B in view after restarting. Log the run and buffer index in the app and check the first image. Seeing B alone does not establish that the completion record is new.
 
-In an instrumented compatibility layer, save the run ID at Request submission. In `requestComplete()`, tag the completion record with the saved ID, even if the callback runs after a restart. Trace which index each record updates in `updateBuffers()`. For the index returned by the first `DQBUF`, compare the run tag of the applied record with the current run. Pass if the runs match and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so leave the result inconclusive if you cannot trace the record.
+Instrument the compatibility layer to save the run ID at Request submission. In `requestComplete()`, tag the completion record with that ID, even if the callback runs after a restart, and trace its index in `updateBuffers()`. For the first index returned by `DQBUF`, pass if the applied record is from the current run and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so withhold judgment if the record cannot be traced.
 
 | Situation | Application action | Point to check |
 | --- | --- | --- |

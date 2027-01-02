@@ -6,7 +6,7 @@ Request 하나는 촬영 한 건을 나타냅니다. 중지할 때 일부 Reques
 
 Fence는 버퍼의 이전 사용이 끝났는지 알려 주는 신호입니다. 요청이 취소돼도 신호가 오지 않은 Fence는 버퍼에 남을 수 있습니다. 따라서 완료 통지만 보고 다시 제출하면 실패할 수 있습니다.
 
-`PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮긴 뒤 `stopDevice()`를 호출합니다. 장치에 넘긴 Request는 장치별 코드가 완료해야 합니다. 그다음 공통 코드가 대기 중인 Request를 순서대로 취소하므로 앞선 장치 Request부터 정리할 수 있습니다. 이는 중지 코드가 지켜야 할 순서입니다. UVC에서 `streamOff`가 실패하면 장치의 취소 통지가 오지 않을 수 있습니다. 그때는 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 해당 요청과 버퍼를 재사용하지 않습니다.
+`PipelineHandler::stop()`은 아직 제출하지 않은 Request를 별도 큐로 옮기고 `stopDevice()`를 호출합니다. 장치별 코드가 장치에 넘긴 Request를 완료한 뒤 공통 코드가 대기 중인 Request를 순서대로 취소해야 앞선 장치 Request부터 정리할 수 있습니다. UVC에서 `streamOff`가 실패하면 장치의 취소 통지가 오지 않을 수 있으므로, 장치가 멈추고 버퍼 사용이 끝났는지 확인할 때까지 해당 요청과 버퍼의 재사용을 보류합니다.
 
 Request를 다시 사용할 때는 `Request::reuse()`로 상태를 초기화합니다. 이때 설정과 결과는 비워집니다.
 
@@ -31,7 +31,7 @@ start 함수는 설정을 완료한 상태에서만 진행합니다. 파이프�
 
 ## 장치 Request와 대기 Request의 취소 책임
 
-`PipelineHandler` 클래스의 stop 함수는 `waitingRequests_`를 지역 큐와 맞바꾼 뒤 `stopDevice`를 호출합니다. 장치에 넘긴 Request는 `stopDevice`가 완료해야 하고, 지역 큐의 Request는 공통 코드가 cancel과 doQueueRequest를 차례로 호출해 정리합니다.
+`PipelineHandler`의 stop 함수는 `waitingRequests_`를 지역 큐와 맞바꾸고 `stopDevice`를 호출합니다. `stopDevice`는 장치에 넘긴 Request를 완료해야 합니다. 공통 코드는 지역 큐의 Request에 cancel과 doQueueRequest를 차례로 호출해 정리합니다.
 
 대기 중인 Request도 doQueueRequest에서 순번을 받아 `queuedRequests_`에 잠시 들어갑니다. 취소 표시가 있으므로 queueRequestDevice를 호출하지 않고 `completeRequest`에서 완료 처리합니다.
 
@@ -101,8 +101,6 @@ flowchart TB
 ```
 
 ## 중지 경로 변경의 회귀 점검
-
-stop 함수를 바꿀 때는 장치 Request와 대기 Request를 함께 남긴 상태에서 통지 순서와 두 큐의 비움을 확인해 보세요. 완료 콜백의 즉시 재제출, 늦은 재제출, Fence가 남은 두 재사용 방식도 별도 사례로 시험해야 합니다.
 
 UVC 정지 실패는 성공 경로 시험에 포함되지 않으므로 오류 주입 사례로 남겨 두세요. 시작에 실패한 뒤 상태와 버퍼 해제도 확인하세요. 다만 재시작에 성공했다고 해서 이전 Request가 자동으로 초기화되거나 다시 제출된다고 가정하지 마세요.
 

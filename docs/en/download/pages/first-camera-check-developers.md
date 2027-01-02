@@ -14,7 +14,7 @@ The application gets a copy of the current list with `cameras()`, then acquires 
 
 After acquisition, the app creates a candidate, sets the requested values and calls `validate()`. Stop on `Invalid`. For `Adjusted`, check whether the revised outputs meet the requirements. The `cam` option `--strict-formats` rejects adjustments too. Only a successful `configure()` establishes the device configuration.
 
-Prepare image buffers for the configured streams. Call `createRequest()` to create a Request for one capture and `addBuffer()` to associate each stream with its buffer. Connect `requestCompleted` and submit with `queueRequest()` only after the camera’s `start()` succeeds. Do not submit if configuration or startup fails. If submission itself is rejected, do not wait for that request to complete.
+Prepare image buffers for the configured streams. Create a Request for one capture with `createRequest()` and associate each stream with its buffer using `addBuffer()`. Connect `requestCompleted` and submit with `queueRequest()` after the camera’s `start()` succeeds. Do not submit if configuration or startup fails, or wait for completion if submission is rejected.
 
 At the first completion notification, check the Request status. Do not count `RequestCancelled` as a successful capture. For `RequestComplete`, inspect `FrameMetadata::status` on the image buffer you intend to use. Count that image as a good frame when its status is `FrameSuccess`.
 
@@ -128,8 +128,6 @@ Therefore, a program that must not miss added devices should also consider the `
 ## Conditions for an empty camera list
 
 `cameras()` copies the manager’s current list under lock. It does not start another device scan.
-
-`cam -l` prints this snapshot.
 
 ### Empty-list output after successful startup
 
@@ -461,8 +459,6 @@ The destructor of `CameraSession` calls `release()`, which gives back the right 
 
 ### Selection, acquisition, and configuration failure branches
 
-The acquisition branch is a code path.
-
 > Camera lookup and acquire call  
 > 01 CameraSession · Find by number or ID  
 > Try ID if number fails  
@@ -601,7 +597,7 @@ The acquisition branch is a code path.
 
 The message `Failed to create camera session` alone does not tell whether the failure occurred at the selection, acquisition, or configuration stage.
 
-For example, if the list is empty and there is also no camera whose ID is `1`, running `cam -c 1` ends at step 3 of the selection order. `acquire()` is not called, so do not use the accompanying `Failed to create camera session` as evidence that acquisition failed.
+For example, if the list is empty and no camera has ID `1`, `cam -c 1` ends at step 3 of the selection order. Since `acquire()` is not called, the accompanying `Failed to create camera session` is not evidence of acquisition failure.
 
 In execution order, the cause message comes first. However, if standard error output (`cerr`) and standard output (`cout`) are collected together, the order may appear changed.
 
@@ -618,8 +614,6 @@ The points where acquisition is refused are as follows. `Available` represents t
 The last message must not be taken literally. If the handler returns `false`, this message is left regardless of the reason.
 
 In UVC, this covers not only a failure to lock the device but also a failure to open the video device. The open process includes opening the device and querying its capabilities. It also includes the version check and the streaming support check of V4L2, the Linux video device interface.
-
-Therefore, `-EBUSY` alone cannot establish that another process has acquired the camera.
 
 A number in the list is not a fixed identifier. When devices are added or removed, the same number can refer to a different camera. Also, even if you have already obtained an object from the list, a later successful acquisition is not guaranteed.
 
@@ -678,11 +672,9 @@ In the normal flow of `cam`, `CameraSession::stop()` calls `Camera::stop()`, fol
 
 `CameraManager::stop()` asks the manager thread to exit and waits for it. That thread empties the list, processes the deferred object deletions, and then removes the enumerator. After calling this function, cameras must not be used through any remaining references.
 
-The exceptions and cautions are as follows.
-
 The caller must synchronize `Camera::stop()` and `release()` so that they do not overlap with other functions that affect the camera state.
 
-If `Camera::stop()` is called on a camera that is not running, it returns 0 before checking for disconnection and does nothing. Therefore, a return value of 0 alone does not let you conclude that this call stopped capture. The function comment also lists a `-EACCES` error for when the camera is not running, but the implementation in this code returns 0.
+Called on a camera that is not running, `Camera::stop()` returns 0 before checking for disconnection and does nothing. A return value of 0 alone therefore does not establish that the call stopped capture. The function comment also lists `-EACCES` for a camera that is not running, but this implementation returns 0.
 
 If an error is returned, do not treat the operation as successful. If `Camera::stop()` failed, do not consider the capture stop complete. If `release()` failed, do not consider the camera released.
 
