@@ -79,7 +79,9 @@ flowchart TB
 
 ## 즉시 거절과 접수 후 취소
 
-`Camera::queueRequest`는 카메라 상태와 Request의 소속 및 `Pending` 상태, 설정, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.
+`Camera::queueRequest`는 카메라 상태와 Request의 소속 및 `Pending` 상태, 카메라 제어 항목, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.
+
+[Request 재개를 허용하는 시점](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#stop)
 
 0은 파이프라인으로 비동기 전달했다는 뜻입니다. 이후 queueRequestDevice가 실패하면 cancelRequest가 취소와 `completeRequest`를 진행하며 앞선 Request가 끝나지 않았다면 완료 통지도 기다립니다.
 
