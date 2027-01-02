@@ -1,71 +1,22 @@
-# Sensor Mode Selection and Application
+# Sensor mode selection and application
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Even when an app requests a 1920×1080 image, the sensor may output a larger image, so a sensor mode must be selected to determine the sensor output size and format. In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
+A 1920×1080 preview request can still make the sensor output a larger image. Sensor mode selection determines the size and format of the image data used to produce each frame, independently of the final size requested by the application.
 
-The test leaves the current configuration unchanged. During configuration, compare the size and format returned by each device's `setFormat()` with what was requested for that video node or sensor. On failure, first identify the failing call. Earlier changes to flips or RkISP1 links may persist. Raspberry Pi releases buffers before sensor configuration, so also check the reallocation path. The app should first review adjustments from `validate()`. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`.
+[Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Image area changes from pixel array to frame output](#d1-fig-developer-sensor-mode-model)
 
-The sensor mode describes the size and format produced by the sensor. The app’s output stream may have a different size. An app can request sensor settings through `SensorConfiguration`. The device-specific handler determines how they take effect. RkISP1 and Raspberry Pi use `applyConfiguration()` for explicit settings. imx8-isi passes the sensor format computed during validation to `setFormat()`.
+## Output size and sensor mode
 
-When the app leaves sensor settings unspecified, the handler selects the sensor format. The app’s output size alone cannot identify the sensor mode.
+A stream is one camera output delivered to the application. A sensor mode describes the conditions, such as size and format, of each frame the sensor outputs. The image signal processor, or ISP, turns raw sensor data into a usable image, so the stream size alone does not establish the sensor mode.
 
-The Handler is responsible for selection and `CameraSensor` for Sensor control, so you can trace where a difference arose by separating selection from application.
+In the common reference model for sensor areas, the sensor can select a region of its pixel array, reduce it by combining neighboring pixels or skipping pixels, and crop the result again. For example, combining a 3840×2160 region in 2×2 groups produces 1920×1080. This is an illustrative example, not a measurement of a particular sensor.
 
-Check `configure()` of the target Handler to see whether the specified values take effect. The device Driver in the Kernel ultimately determines the actual Format, so also check the return value and the Format handed back.
+The current application function does not configure every stage in this model. SensorConfiguration has fields for analog crop, binning, and skipping, but `applyConfiguration()` does not set those values on the sensor.
 
-[Public API and Device Responsibilities · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-architecture) · [Setup and error paths by format availability](#d1-fig-developer-sensor-apply-configuration)
-
-[Sensor connection and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html)
-
-## Responsibilities from stream request to sensor setup
-
-An application stores the configuration of a stream, which represents one camera output, in `CameraConfiguration`. The pipeline handler handles device-specific operations; here we look at RkISP1 and Raspberry Pi. The ISP downstream of the sensor processes raw sensor data into a usable image.
-
-Normal operation proceeds in the following order.
-
-1. The application calls `validate` to validate the configuration. The result is one of `Valid`, valid as is; `Adjusted`, with adjusted values; or `Invalid`, which cannot be configured.
-2. The application checks the adjusted values.
-3. The application calls `Camera::configure` to apply the configuration.
-4. The pipeline handler configures the Sensor and the remaining devices.
-
-An application can also specify the Sensor bit depth and output size directly. The bit depth is the number of bits that represent one pixel value. The name of the set of values specified this way is `SensorConfiguration`.
-
-`CameraSensor` represents the sensor in libcamera. RkISP1 and Raspberry Pi use `applyConfiguration()` when a `SensorConfiguration` is present. Otherwise they pass the format chosen by the handler to `setFormat()`. The imx8-isi handler described earlier does not follow this branch.
-
-```
-validate: check the application's request and adjust it if needed
-Camera::configure: validate again and proceed only if Valid
-If SensorConfiguration is present: call applyConfiguration on the Sensor object
-Otherwise: call setFormat on the Sensor object with the chosen Format
-Remaining device setup: the order differs by platform
-```
-
-## Sensor mode decision ownership
-
-A Sensor mode is the conditions of the frames that the Sensor outputs. A frame is a single image.
-
-Who decides the sensor mode depends on the situation.
-
-- If the application fills in `SensorConfiguration`, it directly specifies the bit depth and output size. When the application populates SensorConfiguration, handlers that process it check whether a matching mode exists. imx8-isi does not read this field and instead decides based on the streams.
-- If this group is not filled in, the pipeline handler looks at the requested streams and chooses the sensor format.
-- In either case, the Kernel driver finally receives and determines the actual format. A Kernel driver is a program in the core part of the operating system that operates the hardware.
-
-### Reference model for pixel cropping and reduction
-
-The official documentation explains that it provides a common reference model so that applications can control the Sensor precisely. This model produces the image in the following order.
-
-1. The pixel array is the grid of all pixels laid out on the Sensor.
-2. The analog crop selects the portion of that active area to read out.
-3. Binning reduces the size by combining or averaging neighboring pixels of the same color. Skipping reduces the size by skipping some pixels.
-4. The digital crop cuts out a part of the downscaled data again.
-5. The sensor outputs the result.
-
-### Image area changes from pixel array to frame output
-
-This is the conceptual model from the official documentation. It does not mean that the current applyConfiguration sets every stage.
+### <a id="d1-fig-developer-sensor-mode-model"></a>Image area changes from pixel array to frame output
 
 > Image area changes from pixel array to frame output  
 > UML / Activity  
@@ -93,51 +44,17 @@ This is the conceptual model from the official documentation. It does not mean t
 > v4 → v5 · Final region  
 > v5 · Sensor · Output frame
 
-For illustration, assume these dimensions. Analog crop selects 3840×2160 from a 4000×3000 pixel array. Applying 2×2 binning gives 1920×1080. Without digital crop, this is the output size.
+[RAW sensor information and initialization failure](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-driver-requirements)
 
-### Frame time from blanking and pixel rate
+## Selecting and applying sensor configuration
 
-To calculate the frame time, multiply the line length, which is the output width plus the horizontal blanking HBLANK, by the frame length, which is the output height plus the vertical blanking VBLANK, then divide by the pixel rate, the number of pixels per second.
+The application can use SensorConfiguration to specify a bit depth, the number of bits used for a pixel value, and an output size. RkISP1 and Raspberry Pi call `applyConfiguration()` when that configuration is present. Otherwise, the pipeline handler, which manages device-specific processing, passes its chosen format to `setFormat()`. imx8-isi does not read that field and instead passes a sensor format calculated from the stream to `setFormat()`.
 
-For example, if HBLANK is 280, VBLANK is 45, and the pixel rate is 148,500,000 pixels per second, multiplying 2200 by 1125 and dividing by the pixel rate gives approximately 16.67ms.
+Start with `CameraSensorRaw::applyConfiguration`, then read `CameraSensorLegacy::applyConfiguration`, which follows the same sequence. Both check some fields with `isValid()`, then look for a Bayer format with the same bit depth and an exact output size. Bayer describes the sensor's arrangement of red, green, and blue pixels. An invalid configuration or a missing candidate produces `-EINVAL`. The flip setting shown below is applied only when supported; otherwise, the format is set without configuring the flip.
 
-### Scope differences between the conceptual model and implementation
+Separating the handler's selection from `CameraSensor`'s application helps narrow down whether a problem arose while choosing a candidate or configuring the device. The application function does not compare the size and format returned by `setFormat()` with the selected values, so inspect `sensorFormat` after success and account for a possible change in Bayer order caused by flipping.
 
-The numbers above are not measurements of a particular Sensor. The pixel rate formula in the official documentation applies only to D-PHY. D-PHY is a physical layer standard for exchanging video signals between a camera and a chip.
-
-The conceptual model and the current implementation are not the same. `SensorConfiguration` has the `analogCrop`, `binning`, and `skipping` fields. However, `applyConfiguration`, which applies the configuration to the Sensor, does not set these values on the Sensor.
-
-Next, write down the bit depth and output size of the mode you want. Check that this combination is in the list of Formats that the Sensor reports.
-
-## <a id="d1-developer-sensor-apply-configuration"></a>SensorConfiguration application to the sensor
-
-`applyConfiguration` is the function with which the Sensor object applies `SensorConfiguration` to the device. Storing values in a structure and applying them to the Sensor are different things.
-
-### Field checks performed by isValid
-
-The `SensorConfiguration::isValid` function checks whether the configuration has been filled in. It checks only the following.
-
-- That `bitDepth`, `binX`, `binY`, and the four odd/even increments are not 0.
-- That `outputSize` is not empty.
-
-It does not check `analogCrop`, whether the Sensor supports the configuration, or whether the calculations between the values are correct. The class comment records, as a todo, the direction that all fields should be required to be filled in. This must be distinguished from the current behavior of the function.
-
-### Format setup from bit depth and output size
-
-There are two classes that implement the Sensor: `CameraSensorRaw` and `CameraSensorLegacy`. The apply functions of the two classes work in the same order.
-
-1. Check `isValid`.
-2. Only the Bayer media bus codes with the same `bitDepth` are kept. A media bus code is a value that indicates the data Format between hardware blocks, and Bayer refers to the arrangement of red, green, and blue pixels on the Sensor.
-3. Among the remaining codes, look for a size whose width and height exactly equal `outputSize`.
-4. It sets the flip and the subdev Format with `setFormat`. A flip is an operation that mirrors the image horizontally or vertically. A subdev is a device that controls a component, such as a Sensor, separately.
-
-If the three preceding steps do not yield a valid configuration or candidate, `-EINVAL` is returned. `EINVAL` is the name of the error meaning that a value or request is not valid.
-
-### <a id="d1-fig-developer-sensor-apply-configuration"></a>Setup and error paths by format availability
-
-If flip is not supported, the format is set without setting flip. An isValid failure also yields `-EINVAL`.
-
-Even if `setFormat` succeeds, this function does not compare the code and size returned by the driver with the selected values, so the caller must check them. If `sensorFormat` was provided, the actual applied format is returned there on success. Flip may also change the Bayer order and code.
+### Setup and error paths by format availability
 
 > Setup and error paths by format availability  
 > `CameraSensor` · Check configuration  
@@ -165,139 +82,15 @@ Even if `setFormat` succeeds, this function does not compare the code and size r
 > v3 → v4 · Continue setup  
 > v4 · subdev · Set format
 
-The values that the apply function uses from the configuration are `bitDepth` and `outputSize`. The flip direction is received as a separate `transform` argument. A transform is a conversion applied to the orientation of the image, such as rotation or flipping.
+## Video node trial and sensor application
 
-### Format selection differences between validation and application
+The application should first call `validate()` and inspect any adjusted settings. `Camera::configure()` validates again and accepts only `Valid`, so it rejects `Adjusted` with `-EINVAL` as well. Passing validation does not establish that device configuration will succeed.
 
-With an explicit sensor configuration, both RkISP1 and Raspberry Pi pass a pointer to the format variable from `configure` to `applyConfiguration`. On success, `applyConfiguration` overwrites that variable with the format selected using the bit depth and exact output size.
+In RkISP1, the video node passed to `tryFormat()` is the device access point that receives images for delivery to the application. The trial leaves the current configuration unchanged, and validation does not compare the returned size or FourCC, the pixel format identifier. Later, application fails with `-EINVAL` if the video node's `setFormat()` returns a different size or FourCC from the request.
 
-Validation uses a selection function, either `getFormat` or `findBestFormat`. Because the selection rules differ, do not assume that the code chosen during validation is the same as the code that is applied.
-
-### Mismatch between successful return and applied format
-
-- The `break` in the size search ends only the inner loop. If several codes support the same size, the last code in the list remains.
-- `V4L2Subdevice::setFormat` can return 0 even when the driver returns a changed size or code. The apply function does not compare the returned values against the request again.
-- The output argument `sensorFormat` is written only on success.
-
-Therefore, you must not conclude from a return value of 0 alone that the requested mode was applied as is. Next, read the code and size from `sensorFormat` after application and compare them with the request.
-
-Consider flip when comparing codes: on some sensors, a flip can change the Bayer order and code. A `CameraSensorRaw` source comment says returning the applied format is meaningful when an orientation transform changes the Bayer order. A code difference alone therefore cannot establish an error.
-
-## RkISP1 output path and sensor format selection
-
-RkISP1’s Main Path and Self Path may support different output formats and sizes. Distinguish the output constraints of each path from the sensor format that feeds them. · [How the two output paths are assigned](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
-
-### Stream combination validation and path assignment
-
-The `RkISP1CameraConfiguration::validate` function validates the entire RkISP1 stream configuration. It works in the following order.
-
-1. With a Sensor configuration, an `isValid` check and a bit depth check are performed. If it fails `isValid` or the bit depth is not 8, 10, or 12, the result is `Invalid`.
-2. The number of streams is matched to the number of paths.
-3. If Raw and processed images are mixed, the configuration is adjusted to match the kind of the first stream. Raw is the Sensor's Bayer data before the ISP converts it into a processed image Format. The two kinds cannot be captured at the same time.
-4. A path is assigned to each stream.
-
-### Raw candidate selection and size checks in RkISP1Path
-
-The object that handles one output path is `RkISP1Path`. The `validate` function of this object checks the list of Formats supported by the path one by one from the front. While doing so, it both looks for the requested Format and collects Raw candidates. A Raw candidate is a Format that can be chosen instead when the requested Raw Format cannot be used.
-
-Only Raw formats that the sensor supports are candidates. If a sensor configuration exists, only the formats among them whose bit count equals the bit depth of the configuration are kept. If there is no sensor configuration, candidates are not filtered by bit count.
-
-Checking stops when the requested format passes the conditions above and matches an entry in the list. Raw formats later in the list are therefore not considered as candidates.
-
-If the requested Raw Format does not meet the conditions above, the search continues past it and checks the later Formats. A requested Format excluded this way is treated as unsupported.
-
-`NV12` in the table below is one of the processed image Formats. A video node is an access point to a video device provided by the operating system, and `tryFormat` is a call that tries out a Format on this device.
-
-| Situation | Outcome |
-| --- | --- |
-| There is a Sensor configuration, and there is no Raw candidate with a matching number of bits | `Invalid` |
-| The requested format is not supported, it is a Raw request, and there are Raw candidates | Changes it to the candidate Raw format with the largest bit count |
-| The requested format is unsupported, in other cases | Changed to `NV12` |
-| On the Raw path with a Sensor configuration, the size from the Sensor query differs from `outputSize` | `Invalid` |
-| On a processed video path with a sensor configuration, the size exceeds the path resolution or differs from the query result | `Invalid` |
-| There is no sensor configuration and the size does not fit | Adjusts the size |
-
-`NV12` is used instead because all versions of the ISP support this Format on both paths.
-
-A replacement for an unsupported Raw request is chosen from the Raw candidates. If there is a sensor configuration, these candidates are only the formats that match its bit depth. So if you give a 10-bit sensor configuration and request a 12-bit Raw stream, it may not fail immediately. The path may change it to a 10-bit Raw format and return `Adjusted`.
-
-### Raw candidate, size checks to format trial
-
-Only the case with a sensor configuration is shown. A failed tryFormat call also yields `Invalid`.
-
-> Raw candidate, size checks to format trial  
-> RkISP1Path · Select RAW candidate  
-> Sensor configuration present  
-> Absent  
-> Present  
-> RkISP1Path · No RAW  
-> candidate, return `Invalid`  
-> No RAW candidate  
-> RkISP1Path · Check against  
-> sensor size  
-> RAW candidate found  
-> Mismatch  
-> Pass  
-> RkISP1Path · Size mismatch,  
-> return `Invalid`  
-> Size condition not met  
-> video node · tryFormat  
-> Size condition met  
-> v1 · RkISP1Path · Select RAW candidate  
-> v1 → v2 · Absent  
-> v1 → v3 · Present  
-> v2 · RkISP1Path · No RAW candidate, return `Invalid`  
-> v3 · RkISP1Path · Check against sensor size  
-> v3 → v4 · Mismatch  
-> v3 → v5 · Pass  
-> v4 · RkISP1Path · Size mismatch, return `Invalid`  
-> v5 · video node · tryFormat
-
-The sensor lookup uses `getFormat` on the sensor object. If the sensor implementation is `CameraSensorRaw`, the lookup considers more than exact size matches: among sizes at or above the request, it picks one with a close aspect ratio and a small area difference. If a sensor configuration exists, the path then compares the lookup result with `outputSize` again.
-
-### Shared sensor format based on path sizes
-
-After path assignment is finished, the Sensor Format is chosen once for the whole configuration. If the first stream is Raw, the code of that Format is used. Otherwise, all Raw codes are taken as candidates.
-
-The size argument is a variable named `accumulatedSensorSize`. Each time stream validation succeeds, it is updated by comparing the existing value with the size of that path using `std::max`.
-
-The dewarper is a device after the ISP output that does things such as lens distortion correction. Even when the dewarper is used, this variable takes the path size from before it is restored to the final output size.
-
-The upper size limit is the maximum resolution of the main path. If the queried size is empty, only the size is filled with the sensor resolution. The code is not filled in.
-
-### Edge cases in size lists, format lists, and Raw candidates
-
-`RkISP1Path::filterSensorResolution` is a function that filters out Sensor sizes that exceed the ISP limit of the path. It then returns the last item of the remaining list.
-
-No code is visible that prevents the case where all Sensor sizes exceed the limit. In that case, `back()` may end up being called on an empty list.
-
-If the driver's Format enumeration is empty, the path falls back to a default Format list. The resolution limit keeps the value preset for the path.
-
-Even when a processed image Format is requested while a Sensor configuration is present, the check of the Format list ends at the requested Format. If the requested processed image Format comes earlier in the list than the Raw with the matching number of bits, that Raw is not checked, so the Raw candidate remains empty. In this case, even though a processed image was requested, it falls under the first situation in the table above and can become `Invalid`.
-
-Next, check which stream's size is reflected at the places where `accumulatedSensorSize` is updated.
-
-## Score-based sensor format validation on Raspberry Pi
-
-The `RPiCameraConfiguration::validate` function validates the Raspberry Pi stream configuration. It first determines the reference bit depth and size in the following order of priority.
-
-1. If there is a sensor configuration, use its values.
-2. If there is none, the bit depth and size of the largest Raw stream are used.
-3. If there is no Raw stream either, the default bit depth and the size of the largest output stream are used.
-
-Next, the `findBestFormat` function scores each candidate Sensor Format. This function belongs to the `CameraData` object. A lower score is better.
-
-The score reflects differences in width, height, and aspect ratio. A difference in bit count also adds a penalty. A candidate smaller than the request is at a disadvantage compared with a larger one.
-
-For example, assume that a width of 1920 is requested. The width score of candidate width 2028 is 27, and the width score of 1640 is 560.
-
-Next, it adjusts the Bayer order of the Raw stream to match the orientation transform. It then runs `platformValidate`, the Platform-specific validation function.
-
-Finally, it calls `tryFormat` on the video node. The returned result is reflected in the stream configuration.
+Raspberry Pi uses the sensor configuration as the reference for `findBestFormat()` when one is present. Otherwise it uses the largest RAW stream, or the largest output stream if there is no RAW stream. RAW is sensor data before conversion to a processed image. Platform validation and a video node `tryFormat()` follow, and a supplied sensor configuration must match the selected bit depth and size exactly.
 
 ### Flow from reference selection to video node trial
-
-This is the main order of the success path. RAW Bayer order adjustment takes place before platformValidate.
 
 > Flow from reference selection to video node trial  
 > UML / Activity  
@@ -328,58 +121,15 @@ This is the main order of the success path. RAW Bayer order adjustment takes pla
 > v4 → v5 · Stream trial  
 > v5 · video device · tryFormat and update
 
-### Matching rules and applied format with or without SensorConfiguration
+[RkISP1 output path assignment](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
 
-With a Sensor configuration, the bit depth and size of the chosen Format must exactly match the configuration. If they differ, the result is `Invalid`. Without a configuration, this comparison is not performed. So validation can pass even if the Sensor does not have the exact same size.
+## Device state after application failure
 
-Without a configuration, `configure` passes the Format chosen by score to the Sensor's `setFormat`.
+RkISP1's `PipelineHandlerRkISP1::configure` first sets up media links, the data connections between devices, and then configures the sensor. If the sensor step fails, the function shows no code that restores the links it already changed. Check the last successful log and the media link state together to locate the stopping point.
 
-### Score ties and omission of frame rate
+When supported, the sensor's `setFormat()` configures flipping before setting the format, so a later format failure can leave the flip changed. If RkISP1 reaches path configuration, the sensor and ISP have already been configured. A failure in the video node's final comparison can also leave the earlier resizer configuration in place.
 
-If scores are equal, the candidate evaluated later remains. The score in this function has no frame rate term. The frame rate is the number of frames produced per second.
-
-Raw streams and output streams are kept in separate lists. When you change the behavior that mixes the two kinds, please read through `platformValidate` as well.
-
-Next, look at `Format` and `Score` in the validation log to check which candidate was selected and why.
-
-## Differences between tryFormat trials and setFormat application
-
-`tryFormat()` tests a format and `setFormat()` applies it to the device. Even after a `Valid` result, `configure()` can fail. Check the format returned at application time.
-
-| Target | Test | Application |
-| --- | --- | --- |
-| Sensor subdev | Tries only the format with `TryFormat` | The flip controls are changed first, and then the Format is set |
-| RkISP1 video node | `Invalid` if the call fails; on success, copies `stride` and `frameSize` | `-EINVAL` if the resulting size or fourcc differs |
-| Raspberry Pi video node | Reflects the returned format in the stream configuration | Performed in the platform-specific configuration stage |
-
-`stride` is the number of bytes from the start of one image line to the start of the next line. A fourcc is a four-character code that identifies a pixel Format.
-
-### Valid-only precondition in Camera::configure
-
-`Camera::configure` clears each stream association and then calls `validate`. If the result is not `Valid`, it rejects even `Adjusted` with `-EINVAL`. Therefore, the application should first call `validate` directly and check the adjusted values.
-
-### Application errors not exposed by validation
-
-RkISP1 validation does not compare the size and fourcc proposed by `tryFormat`. Whether the result is `Adjusted` is also decided by comparing the configuration set before the trial with the original request.
-
-So even if the driver proposes a different value, validation may not reveal it. However, a different value in a test does not mean that applying it will always fail.
-
-Neither RkISP1 nor Raspberry Pi calls the sensor’s `tryFormat` or `applyConfiguration` during validation. Errors setting the flip controls or the subdevice format may first surface when the configuration is applied.
-
-Because flip is set first, if the subsequent Format setting fails, only the flip values may remain changed.
-
-Next, look at the logs first, and distinguish errors in the `validate` result from errors in the device setup inside `configure`.
-
-## RkISP1 link, sensor, and path setup with failure state
-
-The function that applies the validated configuration to the RkISP1 devices is `PipelineHandlerRkISP1::configure`. It sets up the links before the Sensor. A link is a connection that joins the data connection points of devices to each other.
-
-The application order is as follows.
-
-1. Set up the links with `initLinks`.
-2. Call `applyConfiguration` if there is a sensor configuration, otherwise `setFormat`.
-3. It sets up the Internal pipe and the ISP. The Internal pipe is the set of devices and links that image data passes through from the Sensor to the ISP.
-4. Configure the path for each stream. A main path that uses the dewarper configures the dewarper first.
+Raspberry Pi's `PipelineHandlerBase::configure` releases buffers, the memory holding image data, and clears the External flag before configuring the sensor. The code shows no restoration of those resources on failure, so do not assume the old buffers remain usable. Check the path that configures the pipeline and allocates buffers again. A later bridge configuration failure can also leave sensor and platform settings and some link changes in place.
 
 ### Sensor success and failure flows after link setup
 
@@ -410,123 +160,4 @@ The application order is as follows.
 > v4 → v5 · Format propagation  
 > v5 · RkISP1Path · Configure paths
 
-### Residual link and resizer settings by failure stage
-
-Even if the sensor step fails, the function contains no visible code that reverts the links changed earlier. You therefore cannot assume the device is as it was before the call.
-
-If a failure occurs at the path stage, the Sensor and ISP setup has already been completed.
-
-Within one path, the resizer is configured and then the video node is configured. The resizer is a device that crops or resizes the image sent by the ISP. Because of this order, the resizer configuration can remain if the final Format comparison fails.
-
-Next, find the last success log and check at which stage it stopped: Sensor, ISP, or path. Also check the link states in the media graph, which shows how devices and links are connected.
-
-## Raspberry Pi buffer, sensor, and bridge setup with failure state
-
-The function that applies the Raspberry Pi configuration to the devices is `PipelineHandlerBase::configure`. It releases the Buffers before it touches the Sensor. A Buffer is memory that holds the data of one image.
-
-At the same point, it also clears the `External` stream flag. The order after that is as follows.
-
-1. With a Sensor configuration, it calls `applyConfiguration`. Without one, it passes the Format chosen by `findBestFormat` during validation to `setFormat`. In either case, if the return value is not 0, it returns immediately.
-2. Runs `platformConfigure`, the platform-specific configuration function.
-3. It runs `configureIPA`. An IPA is a module that uses camera statistics to calculate image quality settings such as exposure and color.
-4. The properties and control information are updated. A control is an item that reads or changes a setting value of the driver.
-5. It sets up the links and pad Formats of the bridge device. The bridge is an intermediate device that carries image data between the Sensor and the image receiver. A pad is a connection point where data enters or leaves a device.
-
-### Flow from buffer cleanup to bridge setup
-
-> Flow from buffer cleanup to bridge setup  
-> pipeline · Clean up buffers/flags  
-> Enter configure  
-> Apply after cleanup  
-> `CameraSensor` · Apply config or `setFormat`  
-> Cleanup done  
-> Failure  
-> Success  
-> pipeline · Abort; no buffer  
-> restore seen  
-> ret != 0  
-> Platform · platformConfigure  
-> ret == 0  
-> IPA configure  
-> IPA · configureIPA  
-> Platform configure succeeded  
-> Final configuration  
-> bridge · Link/pad setup  
-> IPA succeeded  
-> v1 · pipeline · Clean up buffers/flags  
-> v1 → v2 · Apply after cleanup  
-> v2 · `CameraSensor` · Apply config or `setFormat`  
-> v2 → v3 · Failure  
-> v2 → v4 · Success  
-> v3 · pipeline · Abort; no buffer restore seen  
-> v4 · Platform · platformConfigure  
-> v4 → v5 · IPA configure  
-> v5 · IPA · configureIPA  
-> v5 → v6 · Final configuration  
-> v6 · bridge · Link/pad setup
-
-### Buffer and bridge state by failure stage
-
-Whichever step fails, no code is seen that restores the released Buffers or the cleared flags. Therefore, you must not assume that the previous Buffers can still be used after a failure.
-
-In contrast, if setting the pad Format on the bridge fails, the Sensor, platform, and IPA settings and some link changes may remain. This part does not check the return value of `setEnabled`, which enables and disables links.
-
-RkISP1 stops when the Sensor return value is negative, while Raspberry Pi stops if it is not 0. When you change this condition, please check the return convention of the lower-level function.
-
-Next, check that the code after a failure does not reuse previous Buffers. Also review the flow that performs configuration and Buffer allocation again.
-
-## Integration requirements and test coverage for new sensors
-
-When you integrate a new Sensor, you need to look separately at the driver requirements and at what the tests check. Even if a Sensor is in the supported list, that does not tell you its validation status on each Platform.
-
-### Selection API support and required control conditions
-
-The official documentation describes driver requirements with the aim of providing a consistent Sensor interface. It states that the Selection API, which queries or sets rectangle areas, is optional and is expected to become mandatory in the future.
-
-The conditions in the implementation can be stricter.
-
-- `CameraSensorRaw` fails with `-EINVAL` if any one of the `ANALOGUE_GAIN`, `CAMERA_ORIENTATION`, `EXPOSURE`, `HBLANK`, `PIXEL_RATE`, and `VBLANK` controls is missing. It also fails if it cannot read the crop information of the pixel array.
-- `CameraSensorLegacy` logs a Debug message if there is no rotation control. For a Bayer sensor, it fails with -EINVAL if any of ANALOGUE_GAIN, EXPOSURE, HBLANK, PIXEL_RATE, or VBLANK is missing; a missing orientation alone does not necessarily cause failure. If there is no orientation control, it logs a warning and sets the error value to `-EINVAL`.
-
-### Driver, properties, tuning file, and video condition checks
-
-For a new sensor, record each of the following items as **Confirmed**, **Unconfirmed**, or **Not applicable**.
-
-| Check item | What to check |
-| --- | --- |
-| Kernel driver | Whether it provides the mandatory controls and selection |
-| `CameraSensorHelper` and sensor properties | Whether the gain conversion and properties are registered |
-| tuning file | Whether there is a file for the platform to be used |
-| Video conditions | Whether the required resolution and frame rate are possible |
-
-`CameraSensorHelper` converts between sensor gain setting codes and actual gain factors, while a tuning file contains values that adjust image processing.
-
-### Coverage of camera-sensor and bayer-format tests
-
-- The `camera-sensor` test uses the Sensor of `vimc`, a virtual media driver. It compares the model name, codes, sizes, resolution, and the selection made by `getFormat`, and if there is a lens device, it also checks the focus setting.
-- The `bayer-format` test checks the handling of Bayer Formats and does not check application to the Sensor.
-
-### Additional tests for size, control, and application failures
-
-Next, turn each of the situations below into a separate test case, and check the return value and the state left behind.
-
-- Request an unsupported output size.
-- A required control is missing.
-- Applying fails after the test succeeds.
-- On RkISP1, all Sensor sizes exceed the path limits, so the size list becomes empty.
-
-## Impact and regression tests for applied-format checks
-
-| What to check | In this chapter |
-| --- | --- |
-| Effects of dividing responsibilities | Examining the pipeline handler's format selection separately from the sensor implementation's format application lets you isolate problems in the selection rules from problems in configuring the device. |
-| Code to open first | Open `CameraSensorRaw::applyConfiguration` first, then check `CameraSensorLegacy::applyConfiguration`, which operates in the same order. |
-| Example change | If a returned code or size that differs from the request must be treated as a failure, compare the results after `setFormat` in the two application functions, and also decide whether to allow changes in Bayer order caused by flip. |
-| Scope of impact | By the time the new error is returned, the flip and sensor format may already have changed, and the RkISP1 link changes or Raspberry Pi buffer release have also been executed earlier. |
-| Regression tests | Create a test case in which the driver returns a different size, verify that the new error is returned, and check the remaining device state. Also test that the case returning the same size as requested continues to succeed. |
-
-[SensorConfiguration application to the sensor](#d1-developer-sensor-apply-configuration)
-
-[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
-
-[Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html)
+[Format propagation and color space checks](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)

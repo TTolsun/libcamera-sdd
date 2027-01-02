@@ -74,6 +74,7 @@
   관련 용어 · [Control](#d1-term-control) · [Request](#d1-term-request)  
   코드 · `Request::controls`
 - <a id="d1-term-cpu"></a>**CPU**: CPU는 컴퓨터에서 프로그램의 명령을 실행하는 중앙 처리 장치입니다. 이 문맥에서는 호스트 CPU가 영상 처리 장치인 ISP를 제어하는 Platform에서만 IPA가 필요합니다.
+- <a id="d1-term-crop"></a>**CROP**: CROP은 Sensor의 전체 Pixel 배열에서 잘라 사용하는 현재 사각형 영역으로, RAW Sensor 초기화 때 Driver에서 조회합니다.
 - <a id="d1-term-crossbar"></a>**Crossbar**: 여러 Sensor 입력을 ISI Pipe에 연결하는 전환 장치입니다.
 - <a id="d1-term-csc"></a>**CSC**: Color Space 변환을 뜻합니다. 여기에서는 Source Pad에 Color Space 지정을 요청하는 Flag와 관련됩니다.
 - <a id="d1-term-csi"></a>**CSI**: CSI는 카메라 Sensor의 영상 신호를 수신 장치로 전달하는 카메라 직렬 Interface입니다.

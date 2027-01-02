@@ -4,40 +4,57 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-An application may submit A and then B, and the video for B may be ready first. Even so, the Request completion Signal is not emitted for B first by skipping over A.
+A later preview frame may be ready first, yet its completion notification can wait for an earlier capture. The camera pipeline separates device processing from the ordering of capture completion notifications.
 
-A Request groups per-stream buffers and capture settings. `PipelineHandler::queueRequest()` puts accepted requests on a waiting list. A ready request must wait if an earlier request is not ready or the device request limit has been reached.
+[UVC single-frame request and completion](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [From Acceptance to Submission](#d1-fig-developers-queue)
 
-A zero return from `Camera::queueRequest()` means acceptance. A Fence signals that previous access to a buffer has finished. `doQueueRequests()` forwards requests to `queueRequestDevice()` from the head of the queue as prerequisites such as Fences are satisfied.
+## UVC request acceptance and submission
 
-`completeBuffer()` reports each finished buffer, but even the last buffer does not automatically complete its request. When the handler calls `completeRequest()`, requests with final status are reported in queue order. B’s buffer may be reported first, but its request completion follows A’s.
+A Request groups stream buffers and capture controls for one capture and holds its result metadata. A zero return from the Camera `queueRequest` method means acceptance, not successful device registration or capture. The application must keep the Request and its associated buffers valid until it processes the completion notification.
 
-Device processing and order management are separate, so the application can rely on a consistent Signal emission order even when completion timing differs between Handlers. However, the execution order of Callbacks on different Threads is not guaranteed.
+The `PipelineHandler` `queueRequest` method then places the request in a waiting queue. If a Fence, the signal that a buffer's previous use has ended, has not signalled or the device request limit is reached, a later ready request waits behind the head request.
 
-[UVC single-frame request and completion · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Signal Emission When B Finishes First](#d1-fig-developers-order)
+The doQueueRequests method passes ready requests from the head of the queue to queueRequestDevice. For UVC, that method handles the stream buffer and controls before calling queueBuffer on `V4L2VideoDevice`. If registration fails, the common code cancels the request and processes its completion.
 
-[Request handling and recovery](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-vendors.html)
+### <a id="d1-fig-developers-queue"></a>From Acceptance to Submission
 
-## Request buffers and acceptance conditions
+> From Acceptance to Submission  
+> Processing Scheduled  
+> `Camera::queueRequest` validates the request and  
+> schedules processing.  
+> 1  
+> Accept  
+> Queue Entry  
+> `PipelineHandler::queueRequest` queues and prepares A.  
+> 2  
+> Prepare  
+> Preparation Complete  
+> The prepared signal wakes submission processing.  
+> 3  
+> Signal  
+> Device Submission  
+> doQueueRequests removes A from the head and attempts  
+> device registration.  
+> 4  
+> Submit  
+> The figure shows A's path when it has no fences and the device request  
+> limit has spare capacity.  
+> v1 · Accept · Processing Scheduled · `Camera::queueRequest` validates the request and schedules processing.  
+> v2 v1 → v2 · Prepare · Queue Entry · `PipelineHandler::queueRequest` queues and prepares A. · v1\>v2  
+> v3 v2 → v3 · Signal · Preparation Complete · The prepared signal wakes submission processing. · v2\>v3  
+> v4 v3 → v4 · Submit · Device Submission · doQueueRequests removes A from the head and attempts device registration. · v3\>v4
 
-A Request groups per-stream buffers with capture settings, called controls, and holds result information, called metadata. The ControlList of settings must contain only controls supported by the camera. Adding an unsupported control results in undefined behavior.
+[Fence monitoring and the request timer](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-prepare-timeout)
 
-- `Camera::queueRequest` performs these checks in order and returns at the first failure. It returns `-ENODEV` if the camera is disconnected or `-EACCES` if the camera is connected but not `Running`.
-- The function returns `-EXDEV` if another camera created the request, or `-EINVAL` if the request is not `Pending`.
-- Check the control list's `infoMap()`. The function returns `-EINVAL` if it differs from the address of this camera's `controls()`.
-- The function returns `-EINVAL` if there are no buffers or a buffer is associated with an inactive stream.
+## Buffer completion and request notification order
 
-## Buffer completion and ordered request signals
+When a UVC buffer returns through the normal path, `imageBufferReady` records its timestamp and calls completeBuffer followed by `completeRequest`. The completeBuffer method signals buffer completion, but even the last buffer does not automatically complete the request. RequestComplete means processing has finished; it does not guarantee a valid image, so check the Request status and each buffer's `FrameMetadata` status separately.
 
-Successful acceptance means `Camera::queueRequest` returned 0. It does not guarantee device registration or successful capture. In the figure below, submit means submission to the device, not acceptance.
+On the cancellation path, cancelRequest cancels each remaining buffer and signals its completion before completing the request. A device registration failure after acceptance takes this path, while a request rejected during initial acceptance does not.
 
-In the normal completion path, `PipelineHandler::completeBuffer` emits `bufferCompleted` before removing the buffer from the pending set. A callback invoked immediately on the same thread can observe that the buffer is still in the set and the request is still `Pending`. `PipelineHandler::cancelRequest` does not call completeBuffer. It cancels each remaining buffer and emits `bufferCompleted`, then clears the pending set and calls `completeRequest`.
+If A and B are submitted in order without Fences, B may finish first, but its request completion signal is emitted after A's. This guarantee covers signal emission, not the order of callbacks running on different threads or the order of displayed log lines.
 
-Once A's state is also finalized, `completeRequest` emits signals for A and B from the head of the queue and retries submission of waiting requests. This is the order of signal emission and does not guarantee the order of callbacks running on different threads or messages displayed in logs.
-
-### <a id="d1-fig-developers-order"></a>Signal Emission When B Finishes First
-
-Both Requests reached the device without Fences. Even if the handler calls `completeRequest` for B first, the queue waits for A at its head before emitting A then B. · [When one RkISP1 Request can complete](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html#why-request-remains)
+### Signal Emission When B Finishes First
 
 > Signal Emission When B Finishes First  
 > A  
@@ -70,118 +87,81 @@ Both Requests reached the device without Fences. Even if the handler calls `comp
 > v5 v4 → v5 · A · Completion signal emitted · Emit A's request completion signal. · v4\>v5  
 > v6 v5 → v6 · B · Completion signal emitted · Emit B's request completion signal. · v5\>v6
 
-## Head request preparation and submission queues
+[Capture success and concurrent capacity](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#outcome)
 
-The accepted request pointer is passed to `PipelineHandler::queueRequest` on the `CameraManager` thread. The app must manage the lifetime of the Request and associated buffers so they remain valid until it handles the completion notification.
+## RkISP1 completion after the image
 
-`waitingRequests_` tracks requests that are not yet ready or are waiting because of the device request limit. The prepared signal is connected to `PipelineHandler::doQueueRequests`, and A and B are prepared immediately because they have no fences.
+On the normal non-RAW RkISP1 path, a capture can remain pending after its image buffer returns. Start with tryCompleteRequest, which checks that no request buffers remain, the image processing parameter buffer has returned, and metadata processing has finished.
 
-Requests are added to `Camera::Private`'s `queuedRequests_` immediately before device submission is attempted. Even after a request's status is finalized, it remains in the list and counts toward the device request limit while it waits for an earlier `Pending` request's completion signal to be emitted. Requests that fail preparation or registration may also enter this list for completion handling.
+For example, a statistics buffer may arrive, trigger processing by the image processing algorithm module IPA, and produce metadata before the parameter buffer returns. The request waits until all conditions are met, then the handler removes the internal frame information and calls `completeRequest`.
 
-### From Acceptance to Submission
+RAW does not wait for a parameter buffer and waits for metadataReady when the image completes normally. On the non-RAW path, a cancelled statistics buffer can satisfy the metadata processing condition without passing through IPA, so RequestComplete alone does not establish valid metadata.
 
-> From Acceptance to Submission  
-> Processing Scheduled  
-> `Camera::queueRequest` validates the request and  
-> schedules processing.  
+### Join case where the parameter return is last
+
+> Join case where the parameter return is last  
+> Image buffer completes  
+> No buffers remain, but both states are `false`.  
+> 1  
+> First  
+> Statistics buffer arrives  
+> It only requests processStats, and the states are  
+> unchanged.  
+> 2  
+> Second  
+> IPA metadata arrives  
+> Only metadataProcessed becomes `true`, so the Request  
+> still remains.  
+> 3  
+> Third  
+> Parameter buffer returns  
+> paramDequeued becomes `true` and all conditions are  
+> satisfied.  
+> 4  
+> Fourth  
+> One possible order for non-RAW without the dewarper is assumed.  
+> v1 · First · Image buffer completes · No buffers remain, but both states are `false`.  
+> v2 v1 → v2 · Second · Statistics buffer arrives · It only requests processStats, and the states are unchanged. · v1\>v2  
+> v3 v2 → v3 · Third · IPA metadata arrives · Only metadataProcessed becomes `true`, so the Request still remains. · v2\>v3  
+> v4 v3 → v4 · Fourth · Parameter buffer returns · paramDequeued becomes `true` and all conditions are satisfied. · v3\>v4
+
+[Boundary between device control and image calculations](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#call-boundary)
+
+## File output and buffer return
+
+If cam reports capture completion but no file appears, check capture completion and file output separately. FileSink reports open or write failures to standard error but still returns `true` from processing, so the exit code can be zero even when no file exists.
+
+After FileSink finishes, cam reuses the Request with the `ReuseBuffers` option and queues it again if the capture limit has not been reached. Check the `--file` option, the working directory, and file open errors first. A partial write can also leave an incomplete file behind.
+
+When KMSSink, which displays frames, returns `false`, it retains the Request and its buffers. Once the next display completes, it emits requestProcessed for the previous Request, and sinkRelease queues it again if the capture limit has not been reached.
+
+### Request retention and return in the display sink
+
+> Request retention and return in the display sink  
+> Display request  
+> processRequest returns `false` and the sink retains the  
+> Request.  
 > 1  
 > Accept  
-> Queue Entry  
-> `PipelineHandler::queueRequest` queues and prepares A.  
+> Display update completion  
+> That Request remains as the buffer of the current  
+> screen.  
 > 2  
-> Prepare  
-> Preparation Complete  
-> The prepared signal wakes submission processing.  
+> Display  
+> Completion of the next display update  
+> The sink sends requestProcessed for the previous  
+> Request.  
 > 3  
-> Signal  
-> Device Submission  
-> doQueueRequests removes A from the head and attempts  
-> device registration.  
+> Replace  
+> Request requeue  
+> If the limit has not been reached, it is queued to the  
+> camera again through sinkRelease.  
 > 4  
-> Submit  
-> The figure shows A's path when it has no fences and the device request  
-> limit has spare capacity.  
-> v1 · Accept · Processing Scheduled · `Camera::queueRequest` validates the request and schedules processing.  
-> v2 v1 → v2 · Prepare · Queue Entry · `PipelineHandler::queueRequest` queues and prepares A. · v1\>v2  
-> v3 v2 → v3 · Signal · Preparation Complete · The prepared signal wakes submission processing. · v2\>v3  
-> v4 v3 → v4 · Submit · Device Submission · doQueueRequests removes A from the head and attempts device registration. · v3\>v4
+> Return  
+> This is the case where KMSSink has accepted a Request for display.  
+> v1 · Accept · Display request · processRequest returns `false` and the sink retains the Request.  
+> v2 v1 → v2 · Display · Display update completion · That Request remains as the buffer of the current screen. · v1\>v2  
+> v3 v2 → v3 · Replace · Completion of the next display update · The sink sends requestProcessed for the previous Request. · v2\>v3  
+> v4 v3 → v4 · Return · Request requeue · If the limit has not been reached, it is queued to the camera again through sinkRelease. · v3\>v4
 
-## UVC buffer registration and error propagation
-
-The common pipeline's default device request limit is 32, and UVC uses this value too. UVC's default buffer count of 4 is a separate resource. At startup, it prepares V4L2 buffer importing using the configured count, so the limit does not mean the actual device can register 32 requests.
-
-`PipelineHandlerUVC::queueRequestDevice` finds the stream buffer, handles controls, and calls `V4L2VideoDevice::queueBuffer`.
-
-If there is no empty V4L2 cache slot, control handling fails, or VIDIOC_QBUF fails, the error is returned through UVC to the common pipeline.
-
-If registration fails after the higher-level request has already been accepted, common code calls cancelRequest to cancel the remaining buffers and handle completion. This differs from a request rejected by `Camera::queueRequest` at the outset. If an earlier request is `Pending`, emission of the request completion signal waits.
-
-UVC connects the `video_` `bufferReady` signal to `UVCCameraData::imageBufferReady`. On the normal buffer-ready path, `V4L2VideoDevice::bufferAvailable` dequeues the buffer and emits this signal.
-
-`imageBufferReady` records the buffer timestamp in `SensorTimestamp` and calls completeBuffer and `completeRequest` in order.
-
-### Two Outcomes of UVC Device Registration
-
-> Two Outcomes of UVC Device Registration  
-> Buffer Registration Attempt  
-> UVC checks the buffer and controls, then attempts  
-> registration with queueBuffer.  
-> 1  
-> Attempt  
-> Success · Device  
-> Registration Succeeds  
-> When VIDIOC_QBUF succeeds,  
-> the device holds the buffer  
-> and UVC waits for completion.  
-> Failure · Error Propagation  
-> and Cancellation  
-> If slot acquisition or  
-> VIDIOC_QBUF fails, the  
-> error returns to the common  
-> pipeline. It cancels the  
-> remaining buffers and  
-> completes the request. Signal  
-> emission waits if an earlier  
-> request is `Pending`.  
-> 2  
-> The request has already been accepted and UVC is attempting to register  
-> it with the device.  
-> v1 · Attempt · Buffer Registration Attempt · UVC checks the buffer and controls, then attempts registration with queueBuffer.  
-> v2 v1 → v2 · Success · Device Registration Succeeds · When VIDIOC_QBUF succeeds, the device holds the buffer and UVC waits for completion. · v1\>v2  
-> v3 v1 → v3 · Failure · Error Propagation and Cancellation · If slot acquisition or VIDIOC_QBUF fails, the error returns to the common pipeline. It cancels the remaining buffers and completes the request. Signal emission waits if an earlier request is `Pending`. · v1\>v3
-
-## Request status and frame validity
-
-RequestComplete means request processing has finished. It does not guarantee valid image data. If any buffer is cancelled, the request becomes `RequestCancelled`, so check the request status and `FrameMetadata` status separately.
-
-`FrameMetadata::FrameSuccess` indicates a valid frame. With FrameError, data may be corrupted or invalid and only sequence and timestamp are valid. With `FrameCancelled`, fields other than status are invalid.
-
-FrameStartup means capture succeeded but image quality is not suitable for use. UVC's `imageBufferReady` copies the timestamp without branching on status, so do not treat a `FrameCancelled` timestamp as a valid `SensorTimestamp`.
-
-By contrast, UVC's `stopDevice` calls `streamOff`. If VIDIOC_STREAMOFF succeeds in `streamOff`, it cancels buffers still queued to the device. It then emits `bufferReady`, delivering the buffers to `imageBufferReady`. completeBuffer records the buffer cancellation in the request.
-
-## Signal emission logs and regression criteria
-
-`Request::sequence` is a request tracking number assigned by common code immediately before device submission is attempted. The cookie is an identifier chosen by the app, and `FrameMetadata::sequence` is a stream frame number. Do not assume these numbers are the same.
-
-Completion signals are emitted on the `CameraManager` thread. The default connection for an Object slot is synchronous on the same thread and asynchronous through the receiving object's event loop on a different thread. Check the actual connection type for direct connections and ordinary function connections as well.
-
-Pointers used for asynchronous delivery must remain valid until receipt. Callbacks on the `CameraManager` thread must not block for long. After `completeRequest` returns, the pipeline must not access the request.
-
-A regression test passes if A and B are controlled as assumed in the figure, B's buffer and state finish first, and `requestCompleted` is emitted for A and then B.
-
-If only displayed logs were compared without observing the emission point, or reverse-order completion could not be reproduced with UVC, defer confirmation on that device. For earlier context on buffers and fences, see chapters 7 and 8.
-
-[Buffer handling](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html) · [Fence ownership and reclamation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html)
-
-[Control delays](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html)
-
-[ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
-
-[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
-
-[GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
-
-[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)
-
-[Settings and latency measurement](https://ttolsun.github.io/libcamera-sdd/en/runtime-diagnostics-developers.html)
+[Capture completion and JPEG output](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html#jpeg-post-processing)

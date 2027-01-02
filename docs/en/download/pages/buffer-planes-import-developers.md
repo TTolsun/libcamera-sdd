@@ -1,106 +1,22 @@
-# Buffer allocation and registration
+# Buffer allocation and device queueing
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A UVC frame uses the same memory across several steps. Allocation exports shareable memory (DMA-BUF) to the application and frees the device slots used for allocation. At capture time, import prepares slots for external memory again. Queueing then supplies the actual buffer.
+A webcam preview may look as though each image goes straight to the screen, but receiving memory created by the device does not mean it is ready to capture. Different components have separate jobs as they hand that memory back to the device and receive the result.
 
-Allocate after configuring the camera and while capture is stopped. The caller must enforce this order because `allocate()` does not check that state itself. `FrameBufferAllocator::allocate()` prepares a `FrameBuffer` to hold one video frame. With UVC, memory created by the device is exported as DMA-BUF so that it can be shared.
+[UVC single-frame request and completion](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [Device buffer bookkeeping cleared after export](#d1-fig-dev-allocation)
 
-When capture starts, PipelineHandlerUVC prepares to import buffers using `importBuffers()`. Then `queueRequestDevice()` calls `queueBuffer()` to add the buffer to the device queue.
+## Memory and slots for a UVC frame
 
-The video device object's cache records the DMA-BUF in use for each index, the device's buffer number. If an incompatible plane layout later makes `queueBuffer()` fail, the zero already returned by `Camera::queueRequest()` cannot report the error. Check buffer cancellation and `RequestCancelled` at `requestCompleted`. Earlier requests can delay notification.
+For UVC, the USB video device standard used by webcams, `FrameBuffer` holds the memory layout and result for one frame. A stream is one video output, and a Request is a unit of work containing the buffer and controls for that output. `FrameBufferAllocator::allocate()` optionally prepares buffers. It must be called after configuration while the camera is stopped, but it does not check that state itself.
 
-A completed buffer is dequeued with `dequeueBuffer()`, and the Request is completed through `imageBufferReady()`. When stopping, `releaseBuffers()` is called after `streamOff()`.
+The video device exports its allocated memory as DMA-BUF, a Linux buffer that can be shared with other devices. `exportBuffers()` clears the device buffer slots while leaving the exported `FrameBuffer` available, so slots must be prepared again for capture.
 
-[UVC single-frame request and completion · Pipeline Handler](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-frame) · [State transitions through stop results and UVC release](#d1-fig-dev-streamoff-state)
+If the allocator already has a list for the same stream, `allocate()` returns `-EBUSY` and keeps it. After changing the configuration, remove the old list with `free()` before reusing the allocator, and note that `free()` does not check whether buffers are in use.
 
-[External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html)
-
-## Buffer movement for one UVC frame
-
-UVC is a standard that defines how video devices, such as webcams, communicate with a computer over USB. libcamera is an open-source library for handling cameras on Linux and other systems. A program receives one image, that is, one frame, through libcamera.
-
-`FrameBuffer` holds the memory layout and capture result for one frame, and `FrameBufferAllocator` can optionally create buffers. A stream is one image output, and a request is a unit of work containing the buffer and controls to use for that output.
-
-A pipeline handler is an object that takes care of the processing that differs by device type, and `PipelineHandlerUVC` takes care of UVC cameras. This object exchanges Buffers through a video device object. The video device object handles one V4L2 video device. V4L2 is the Kernel interface in Linux through which programs control video devices.
-
-Buffer preparation has two forms. Exporting takes a device-created buffer out as a dmabuf for use elsewhere. A dmabuf is a Linux buffer object that lets a device and a process share memory. Importing prepares the device to receive and use an existing dmabuf.
-
-The video device object remembers two values. `memoryType_` is the buffer memory type: `MMAP` uses driver-allocated buffers, while `DMABUF` receives dmabufs. The buffer cache `cache_` records which dmabuf is attached to each device buffer index and whether it is in use.
-
-### From buffer export to release after stop
-
-In the UVC example that uses an allocator, one frame is processed in the following order.
-
-1. The allocator's `allocate` function exports the Buffers. The call goes through `exportFrameBuffers` and reaches `exportBuffers`. After exporting, it empties the device's Buffer management.
-2. The `start` function of the UVC handler imports Buffers with `importBuffers`. On success, the memory type becomes `DMABUF` and an empty cache is created.
-3. If there are start controls, it applies them. It then turns on video transfer (streaming) with `streamOn`.
-4. The `queueRequestDevice` function of the handler finds the Buffer in the request and applies the control values. It then registers the Buffer in the device's waiting line (queue) with `queueBuffer`.
-5. When the device finishes processing, `dequeueBuffer` dequeues the completed buffer. `bufferReady`, the notification that the buffer is ready, is emitted. `imageBufferReady` receives this notification and completes the request.
-6. When stopping, `stopDevice` turns off streaming with `streamOff`. It then releases the device's buffer management with `releaseBuffers`.
-
-### Serial allocator, handler, video calls
-
-This shows only the normal path of one frame, laid out serially.
-
-> Serial allocator, handler, video calls  
-> UML / Activity  
-> Allocator · Export buffers  
-> Configuration complete  
-> \[Buffers obtained\]  
-> UVC handler · Import buffers  
-> Camera start  
-> \[Success\]  
-> Video device · Stream on  
-> Import succeeded  
-> \[Success\]  
-> Video device · Queue buffer  
-> Request arrives  
-> \[Device completion\]  
-> UVC handler · Complete buffer and request  
-> Completed buffer received  
-> \[Later stop\]  
-> UVC handler · Stop and release  
-> Camera stop called  
-> v1 · Allocator · Export buffers  
-> v1 → v2 · Buffers obtained  
-> v2 · UVC handler · Import buffers  
-> v2 → v3 · Success  
-> v3 · Video device · Stream on  
-> v3 → v4 · Success  
-> v4 · Video device · Queue buffer  
-> v4 → v5 · Device completion  
-> v5 · UVC handler · Complete buffer and request  
-> v5 → v6 · Later stop  
-> v6 · UVC handler · Stop and release
-
-### Request cancellation after queueing failure
-
-A negative return from `Camera::queueRequest()` means submission was rejected, so do not wait for completion notification for that attempt. Zero means the request was accepted, and the call can return before device processing finishes. A subsequent failure in step 4 appears through cancellation and completion notification, not the earlier return value.
-
-If step 4 has no Buffer matching the request, `-ENOENT` is returned. `ENOENT` is the error code meaning that a required entry does not exist.
-
-When `queueRequestDevice` returns an error, the common handling function `PipelineHandler::doQueueRequest` calls `cancelRequest`. The results are as follows.
-
-- Buffers that have not yet finished move to the cancelled state, and a completion notification `bufferCompleted` is emitted for each Buffer.
-- The request state changes from pending, `RequestPending`, to cancelled, `RequestCancelled`.
-- The request completion notification `requestCompleted` is delivered in the order in which the requests were submitted. If an earlier request is still pending, `completeRequest` delays delivery.
-
-This cancellation path is separate from the path in step 6, where `streamOff` directly cancels the Buffers in the device queue.
-
-## Separation of stream configuration and buffer allocation
-
-The stream configuration struct holds desired values such as Format, size, and Buffer count. Each Buffer holds its own memory ranges. The allocator keeps a Buffer list for each stream.
-
-`allocate` creates a new list, and `free` deletes the list. If a list for the same stream already exists, `allocate` returns `-EBUSY` and keeps the existing list. Therefore, to use the same allocator after reconfiguring with a different format or size, you must first `free` the previous list.
-
-The export function `exportBuffers` requests `MMAP` buffers from the driver and creates `FrameBuffer` objects. It then requests zero buffers to clear the device's buffer management, leaving the exported buffers intact. Whether the operation succeeds or fails, it creates no cache and does not change `memoryType_`.
-
-### Device buffer bookkeeping cleared after export
-
-The exported buffers remain, but the device's readiness to use its queue does not.
+### <a id="d1-fig-dev-allocation"></a>Device buffer bookkeeping cleared after export
 
 > Device buffer bookkeeping cleared after export  
 > UML / Activity  
@@ -119,44 +35,15 @@ The exported buffers remain, but the device's readiness to use its queue does no
 > v2 → v3 · Creation succeeded  
 > v3 · Video device · Clear device buffer management
 
-### Allocation and release checks and creation failures
+## Plane positions and memory contiguity
 
-- If export returns a negative value, the allocator erases the newly created list entry.
-- For a stream that the allocator does not know, `free` returns `-EINVAL`, which means an invalid request.
-- `free` does not check whether a buffer is in use.
+A plane is a region holding part of an image. Its fd is a descriptor referring to a DMA-BUF, while offset and length give its starting position and size in bytes.
 
-The documentation requires allocation after the camera is configured and while it is stopped. However, the body of `allocate` has no code that directly checks the state. The comment on `free` lists `-EACCES`, which means a disallowed state, but there is no such check.
+The `FrameBuffer` constructor checks that the first plane has an offset of 0 and that each later offset equals the sum of the preceding lengths. All descriptors must also match or refer to the same inode, which identifies a file object, so even a single plane is noncontiguous when its first offset is not 0.
 
-`createBuffers`, which creates buffers inside the device object, returns `-EINVAL` if a cache already exists. This differs from the `-EBUSY` stated in the comment, so you should go by the implementation. For failures after that point, the return value depends on when they occur.
-
-- If the `REQBUFS` call that requests a number of buffers from the driver fails, that error is returned.
-- If the number obtained is insufficient, it returns `-ENOMEM`. `ENOMEM` is an error code meaning that memory or Buffers could not be obtained.
-- If creating the Buffers fails after they were successfully obtained, it requests 0, empties the entire output list, and then returns `-EINVAL`.
-
-The return value of the zero-count request sent after a successful export is not checked.
-
-## Plane offsets and contiguity detection
-
-A plane is one memory region that holds part of the data of one image. Each plane is described by three values.
-
-- `fd` is a file descriptor, a number that refers to a dmabuf.
-- `offset` is the position of the plane in bytes from the start of that memory.
-- `length` is the length of the plane in bytes.
-
-The `FrameBuffer` constructor checks each plane in turn. Both conditions below must hold for a contiguous layout.
-
-1. For a contiguous layout, the first plane’s `offset` must be 0, and each later plane’s `offset` must equal the sum of the preceding planes’ `length` values.
-2. Every `fd` must be equal to the `fd` of the first plane or point to the same inode.
-
-An inode is a number that identifies a file object. Even a `fd` with a different number can point to the same dmabuf, so the comparison uses the inode.
-
-The result is stored in `isContiguous_`. Even a single plane is noncontiguous if its first offset is nonzero. The flag describes memory layout. Check device queue registration separately.
-
-The default value of `offset` is `kInvalidOffset`, which means it has not been initialized. For each plane it examines, the constructor uses `ASSERT` to check that the value is not this one. `ASSERT` is an assertion that confirms a condition is `true`. `length` has no default initial value, so you must fill it in.
+The constructor asserts that each offset it visits is initialized, but stops at the first mismatch and does not check for overlap or out of bounds regions. A contiguous classification alone does not guarantee successful device queueing.
 
 ### Plane contiguity: offset and memory checks
-
-This loop does not check any planes after the first mismatch.
 
 > Plane contiguity: offset and memory checks  
 > `FrameBuffer` · A / Assert offset is not invalid  
@@ -198,190 +85,19 @@ This loop does not check any planes after the first mismatch.
 > v5 · `FrameBuffer` · Mark non-contiguous and stop loop  
 > v6 · `FrameBuffer` · Add length, move to next plane
 
-### Early exit and validation gaps in plane checks
+[External buffer plane layout](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-plane-layout)
 
-- The check stops at the first non-contiguous plane. An invalid `offset` in a later plane is not checked here.
-- The documentation states that planes must not overlap, but the constructor has no code that checks for overlap or out-of-range values.
-- The function that reads the inode returns 0 if `fd` is invalid.
-- If the `fstat` call that reads the inode fails, a log is written at Fatal, the most severe level.
+## Import and device queueing
 
-## Two device open methods and initial state
+When capture starts, `PipelineHandlerUVC::start` calls `importBuffers()` to prepare device slots for existing DMA-BUFs. The function allocates no memory, and on success the memory type becomes DMABUF and an empty cache is created to track slot associations. It then applies any start controls and calls `streamOn()` to start streaming. If applying controls or starting streaming fails after a successful import, it releases the device buffer bookkeeping.
 
-The video device object must open the device before handling buffers. Immediately after creation, its buffer type `bufferType_` is in the `CAPTURE_MPLANE` family, meaning video capture using multiple planes. `memoryType_` is `MMAP`, and operating state `state_` is `Stopped`, meaning stopped.
+An existing cache causes `-EINVAL`, while too few available slots cause a request for zero slots followed by `-ENOMEM`. If the count request fails or supplies too few slots, `memoryType_` remains DMABUF without a cache, and UVC start returns immediately after the import failure.
 
-When the device is opened, `bufferType_` is set again to match the device capabilities or the argument passed in the call. The open function `open` has two forms. One opens the device without an argument, and the other takes an already open file descriptor.
+Next, `queueRequestDevice()` finds the buffer in the Request and registers it with the device through `queueBuffer()`. Separating import preparation from queueing helps narrow down which cache and queue records to inspect when a step fails. If plane validation or `QBUF` fails after an index is acquired, the index is marked free again, but its associations and usage order are not restored. DMABUF queueing does not pass the offset.
 
-| Item | `open` with no arguments | `open` that takes a descriptor |
-| --- | --- | --- |
-| File descriptor | Open the device node in non-blocking mode. | Duplicates what it receives. |
-| Kernel API version | Rejects versions below 5.0.0. | This check is absent. |
-| Streaming support | If it is absent, reject. | If it is absent, reject. |
-| Buffer type | Depending on the device capabilities, it sets video or metadata input or output. | Only the specified video capture or video output is accepted. |
-
-A device node is an access point that the operating system provides so that a device can be opened. Non-blocking is a mode that does not wait when there is nothing to process right away. Metadata is information that accompanies the video.
-
-Both methods create a notifier object that reports buffer completion and leave it disabled. Then `initFormats` initializes the device's Format list. The notification is turned on when the first Buffer is queued.
-
-### From file descriptor setup to format initialization
-
-The differences between the two ways of opening are summarized in the table in the body text.
-
-> From file descriptor setup to format initialization  
-> UML / Activity  
-> video device · Prepare file descriptor  
-> open call  
-> \[Success\]  
-> video device · Check device capabilities  
-> Descriptor ready  
-> \[Pass\]  
-> video device · Create disabled notifier  
-> Capability and type checks pass  
-> \[Next\]  
-> video device · Initialize format list  
-> After notifier creation  
-> v1 · video device · Prepare file descriptor  
-> v1 → v2 · Success  
-> v2 · video device · Check device capabilities  
-> v2 → v3 · Pass  
-> v3 · video device · Create disabled notifier  
-> v3 → v4 · Next  
-> v4 · video device · Initialize format list
-
-### File descriptor cleanup after open failure
-
-A failure partway through opening returns an error. Neither of the two `open` functions contains code that closes the opened File descriptor. The destructor, which runs when the object is destroyed, calls `close`. To check which resources remain immediately after a failure, you also need to look at the implementation of `close`.
-
-## RkISP1 buffer counts and path startup
-
-RkISP1 is the name of the ISP built into some Rockchip chips, and of its driver. An ISP is a processing unit that turns raw Sensor data into usable images. The RkISP1 pipeline handler starts several components in a different way from UVC.
-
-RkISP1 has two candidate output paths: main path starts when `isEnabled` is `true`, and self path starts when both `hasSelfPath_` and `isEnabled` are `true`.
-
-### Minimum buffer count and ISP internal buffers
-
-`bufferCount` is the number of buffers for one stream, and kRkISP1MinBufferCount is 4 during configuration validation. A setting below 4 is not accepted as valid and is raised to 4 when adjusted. For non-RAW images, four parameter buffers for passing configuration values and four buffers for receiving statistics are allocated.
-
-A dewarper is a device that performs tasks such as lens distortion correction after the ISP output. When this device is used, 4 internal Buffers of the ISP are exported from main path. However, the count passed when starting main path is the `bufferCount` of the main stream.
-
-### Buffer import and streaming in RkISP1Path::start
-
-Each path starts with `RkISP1Path::start`. This function imports buffers and turns on streaming. If both succeed, it sets `running_`, which records whether the path has started, to `true`.
-
-```
-reject if running_ is true
-import Buffers with importBuffers
-turn streaming on with streamOn
-if turning it on fails, call releaseBuffers
-on success, set running_ to true
-```
-
-### Duplicate start rejection and startup failure cleanup
-
-- If `running_` is already `true`, `-EBUSY` is returned to prevent a duplicate start.
-- If `importBuffers` fails, it returns without a separate release.
-- If `streamOn` fails, `releaseBuffers` is called.
-
-If self path fails to start, the rollback action registered earlier stops main path.
-
-### Main path stop after self path startup failure
-
-This is the case where the second start fails while both paths are active.
-
-> Main path stop after self path startup failure  
-> UML / Activity  
-> RkISP1 handler · Start main path  
-> main path active  
-> \[Success\]  
-> RkISP1 handler · Attempt self path start  
-> self path exists and is active  
-> \[Failure\]  
-> RkISP1 handler · Roll back main path  
-> self start fails  
-> v1 · RkISP1 handler · Start main path  
-> v1 → v2 · Success  
-> v2 · RkISP1 handler · Attempt self path start  
-> v2 → v3 · Failure  
-> v3 · RkISP1 handler · Roll back main path
-
-The handling of import and start failures is similar to UVC. However, RkISP1 additionally has a `running_` check and cleans up several components in reverse order.
-
-## <a id="d1-dev-import-failure"></a>Import failures and memoryType\_
-
-`importBuffers` requests a number of buffers from the driver so the device can receive dmabufs, and creates an empty cache. It does not allocate memory.
-
-```
-if a cache exists, return an error
-change memoryType_ to DMABUF
-request a buffer count from the driver
-if it fails or falls short, return an error
-create an empty cache of the requested size
-```
-
-It first checks whether a cache exists, and then changes `memoryType_`. This order is why the state after a failure differs.
-
-| Condition | Return value | `memoryType_` | `cache_` |
-| --- | --- | --- | --- |
-| Cache already exists | `-EINVAL` | No change | Existing cache |
-| `REQBUFS` call failure | The corresponding error | `DMABUF` | None |
-| Too few obtained | `-ENOMEM` | `DMABUF` | None |
-
-### Memory type and cache state by failure cause
-
-Even for the same import failure, the remaining `memoryType_` and cache differ.
-
-> Memory type and cache state by failure cause  
-> video device · Check for cache  
-> importBuffers call  
-> Conflict  
-> Request failure  
-> video device · Keep existing  
-> method and cache  
-> Cache exists  
-> video device · Only DMABUF  
-> method remains  
-> No cache and buffer request fails  
-> v1 · video device · Check for cache  
-> v1 → v2 · Conflict  
-> v1 → v3 · Request failure  
-> v2 · video device · Keep existing method and cache  
-> v3 · video device · Only DMABUF method remains
-
-If import fails, UVC's `start` returns immediately without `releaseBuffers`. If applying control values or `streamOn` fails after a successful import, it calls `releaseBuffers` and returns the original error.
-
-`releaseBuffers` deletes the cache and requests 0 buffers from the driver. It does not reset `memoryType_` to `MMAP`. UVC discards the error from this release request.
-
-### Boundary conditions for allocated count and existing cache
-
-- If fewer are obtained than requested, it makes another request, this time for 0, and then returns `-ENOMEM`.
-- It succeeds if more are obtained than requested. In this case, the size of the cache is the number requested by the caller, not the number obtained.
-- When a cache already exists, the remaining mode may be `MMAP` or it may be `DMABUF`.
-- The documentation comment says `-EBUSY`, but the implementation returns `-EINVAL`.
-
-## Queue check order and index return
-
-`queueBuffer` is a function that registers one buffer in the device queue. To register it, one free index must be obtained from the cache. The function performs its checks in the following order.
-
-1. If the device is stopping, it returns `-ESHUTDOWN`. This error means that an operation was requested on a target that is stopping.
-2. If there is no cache, a Fatal log is written, and the return value in the code is `-ENOENT`.
-3. If there is no free index, `-ENOENT` is returned.
-4. If the Buffer has fewer planes than the device Format requires, `-EINVAL` is returned.
-5. If the number of planes differs from that of the device Format and it is non-contiguous, it returns `-EINVAL`.
-
-If the check passes, it calls `QBUF`, which hands the Buffer to the Kernel. On success, it records the Buffer in the queue record `queuedBuffers_`. If the queue was empty, it also turns on completion notification.
-
-### Scope guard index return on failure
-
-A scope exit guard is an object that automatically runs a set action when execution leaves the function. If a failure occurs after an index is obtained, this guard calls `put` to give the index back. So the caller does not return the index directly. On success, the guard is released.
-
-The failures that the guard handles are as follows.
-
-- Plane check failed
-- When there are gaps between the data while merging the planes to be sent to the output device into one
-- `QBUF` failure
+Even if `Camera::queueRequest()` returns 0, later device queueing can fail. Unfinished buffers and the request are then cancelled, so check for `RequestCancelled` and `requestCompleted`, and allow for the completion notification to be delayed by an earlier pending request.
 
 ### Cache index return and device queueing
-
-On failure after index acquisition, the guard clears the in-use flag. It does not restore earlier plane associations or usage order.
 
 > Cache index return and device queueing  
 > Cache index · Occupied  
@@ -398,33 +114,17 @@ On failure after index acquisition, the guard clears the in-use flag. It does no
 > v2 · Cache index · Return to free  
 > v3 · Cache index · Queued to device
 
-### Limits of cache recovery and plane validation
+[Buffer registration and conditional ownership transfer](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-add-buffer)
 
-- If acquiring the index itself fails, the guard has not been created yet, so there is also no index to return.
-- `put` reverts only the in-use mark. It does not restore the updated plane attachments or the usage order.
-- When comparing buffers, the cache checks only `fd` and `length`, and does not check `offset`.
-- If the number of planes equals that of the device Format, contiguity is not checked. It passes the check above even if it is non-contiguous or `offset` is not 0.
+## Completion and valid metadata
 
-Registration with the `DMABUF` method passes only `fd` and does not pass `offset`. Therefore, **Passing the check does not mean that the `offset` layout can be considered applied to the device.**
+After device processing, `dequeueBuffer()` retrieves the buffer, clears its cache index and queue record, and records the result status, sequence, timestamp, and bytes used per plane. UVC `imageBufferReady()` receives the completion signal and completes the request.
 
-## Completion handling and metadata validity
+A completed Request still requires a separate buffer status check. All fields are valid for FrameSuccess, only status, sequence, and timestamp are valid for FrameError, and only status is valid for `FrameCancelled`. FrameStartup has all fields valid, but use of the image is discouraged.
 
-`dequeueBuffer` takes out a buffer that has finished processing, using a kernel call named `DQBUF`. If the index taken out is in the queue record, it returns the index to the cache and deletes the queue record.
-
-Next, it writes the buffer metadata: completion status `status`, sequence number `sequence`, time `timestamp`, and bytes used per plane `bytesused`. The status is `FrameError` if V4L2 has set the error flag, or `FrameSuccess` otherwise.
-
-The values that can be read differ depending on the state.
-
-| `status` | Readable range |
-| --- | --- |
-| `FrameSuccess` | All fields |
-| `FrameError` | `status`, `sequence`, `timestamp` |
-| `FrameCancelled` | `status` |
-| `FrameStartup` | All fields, and use for video is not recommended |
+Because `imageBufferReady()` copies timestamp into `SensorTimestamp` without checking status, it reads an invalid value for a buffer cancelled during stop. If `DQBUF` fails or returns an index absent from the queue record, `dequeueBuffer()` returns `nullptr` without emitting a completion signal.
 
 ### From completed buffer cleanup to request completion
-
-For UVC, use the individual buffer’s `status` to judge image usability. A completed Request can still contain a buffer with an error. · [Buffer completion and Request signal order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#order)
 
 > From completed buffer cleanup to request completion  
 > UML / Activity  
@@ -447,32 +147,17 @@ For UVC, use the individual buffer’s `status` to judge image usability. A comp
 > v3 → v4 · Completion signal  
 > v4 · UVC handler · Complete request
 
-### Dequeue failures and unchecked buffer status in UVC
+[UVC request acceptance and submission](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#request)
 
-If `DQBUF` fails or returns an index absent from the queue record, `dequeueBuffer` returns `nullptr` without emitting `bufferReady`. In both cases, it returns before `put` and deletion of the queue record, so `dequeueBuffer` leaves cache occupancy, `queuedBuffers_`, and `memoryType_` unchanged.
+## Stop failure and the remaining queue
 
-UVC's `imageBufferReady` puts timestamp into the request's `SensorTimestamp` and completes the request without checking status.
+When stopping succeeds, `streamOff()` cancels remaining buffers and clears their cache occupancy and queue records. If the stop request fails, it returns an error and leaves the previous state, queue records, cache occupancy, and completion notification unchanged without emitting cancellation signals.
 
-When `V4L2VideoDevice::streamOff` succeeds, it cancels each buffer remaining in the queue and emits the `bufferReady` signal. When UVC's `imageBufferReady` receives this signal, it reads an invalid `timestamp`. The app must therefore check the buffer's `status` separately from request completion.
+UVC `stopDevice()` calls `releaseBuffers()` without checking that result. If buffers remained queued when stopping failed, the cache can disappear while the queue records and previous state remain, so the device cannot be considered normally stopped.
 
-## Buffer and queue state by streamOff result
+In that state, a late completion or a later successful `streamOff()` cleanup can reach cache\_-\>put without checking whether the cache exists. Start with the `importBuffers()` call in `PipelineHandlerUVC::start`, then inspect `stopDevice()` and `dequeueBuffer()` to see where the cache and queue records can diverge.
 
-`streamOff` is a function that turns streaming off and cleans up the buffers left in the device queue. If the device is not streaming and the queue is also empty, it returns 0 immediately. Otherwise, it stops the watchdog timer and then asks the kernel to stop. The watchdog timer is a timer that checks whether buffer completion arrives within a set time.
-
-If the stop succeeds, processing follows this order.
-
-1. Changes the state to `Stopping`.
-2. It returns the cache occupancy of the remaining buffers, then cancels the buffers so that `bufferReady` is emitted.
-3. It clears the queue records and turns off completion notification.
-4. Changes the state to `Stopped`.
-
-The order in which canceled buffers are processed is not defined.
-
-If the stop fails, an error is returned. The state, queue records, cache occupancy, and completion notifications remain as they were before the call. No cancel signal is emitted either.
-
-### <a id="d1-fig-dev-streamoff-state"></a>State transitions through stop results and UVC release
-
-If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fails, calling releaseBuffers while the stop failure state persists removes the cache but does not clear those queue records. In this case, the queue cannot be considered to have reached a normal stopped state. The remaining queue records shown in the diagram below correspond to this condition.
+### State transitions through stop results and UVC release
 
 > State transitions through stop results and UVC release  
 > video device · Streaming with buffers queued  
@@ -495,104 +180,3 @@ If buffers remain recorded in the queue and a cache exists when `STREAMOFF` fail
 > v3 · video device · Stop-failure state persists  
 > v3 → v4 · UVC release  
 > v4 · video device · Queue records remain without cache
-
-### Post-stop handling in UVC and RkISP1
-
-`stopDevice` of UVC calls `releaseBuffers` without checking the result of `streamOff`. If the stop failed and Buffers remained in the queue, the cache is gone, and only the queue records and the previous state may remain.
-
-`RkISP1Path::stop` releases the buffers and sets `running_` to `false` even after logging a failure warning. If `running_` is already `false`, it does nothing.
-
-### Unsafe cache access for indices left after release
-
-If a remaining index completes when there is no cache, `dequeueBuffer` will call `cache_->put` without checking whether the cache exists. The same risk exists when a later `streamOff` succeeds and cleans up the remaining queue.
-
-## cam processing order and test coverage
-
-`cam` is a program that captures video with libcamera. The output handler is an object that receives and processes completed requests in `cam`.
-
-`cam` starts capture in the following order.
-
-1. It calls `allocate` for each stream.
-2. It creates as many requests as the smallest of the per-stream allocation counts.
-3. If there is an output handler, it starts it.
-4. It starts the camera.
-5. It queues the requests.
-
-### From buffer allocation to request queueing
-
-Shows the normal path where an output handler exists.
-
-> From buffer allocation to request queueing  
-> UML / Activity  
-> cam · Allocate buffers  
-> Configuration complete  
-> \[Success\]  
-> cam · Create requests  
-> All stream allocations succeeded  
-> \[Then\]  
-> cam · Start output processor  
-> Output processor exists  
-> \[Success\]  
-> cam · Start camera  
-> Output preparation succeeded  
-> \[Success\]  
-> cam · Queue requests  
-> Camera start succeeded  
-> v1 · cam · Allocate buffers  
-> v1 → v2 · Success  
-> v2 · cam · Create requests  
-> v2 → v3 · Then  
-> v3 · cam · Start output processor  
-> v3 → v4 · Success  
-> v4 · cam · Start camera  
-> v4 → v5 · Success  
-> v5 · cam · Queue requests
-
-On a normal stop, the camera is stopped, the output handler is released, and then the requests and the allocator are deleted in turn.
-
-### Error conversion and missing buffer status checks in cam
-
-- Whatever error `allocate` produces, `cam` changes it to `-ENOMEM` and returns that. Therefore, the original cause cannot be determined from this value alone.
-- If the call that queues a request fails, it stops the camera and the output handler.
-- In completion handling, the part that reads and prints `timestamp` and `bytesused` does not check the Buffer's `status`.
-
-### Coverage and exclusions of buffer-related tests
-
-| Test | Scope to check |
-| --- | --- |
-| `request_buffers` | Returned count when allocating 8 buffers |
-| `buffer_sharing` | Four exports and imports, 30-frame cycling, stop |
-| `capture`, `buffer_import` | Number of successful buffers and completed requests with the default configuration |
-| `buffer_cache` | Cache selection and return |
-| `mapped-buffer` | How a Buffer is mapped to memory addresses in the program, and how that object is moved |
-
-These tests do not check import failure, re-registration after a `QBUF` failure, stop failure, a non-zero `offset`, or metadata handling for each status.
-
-## Buffer failure boundary tests on target devices
-
-When you change failure handling, check the main branches with the tests below. In particular, check the following separately on the target device: the Kernel state after a failed stop, the driver's limit on the number of Buffers and its interpretation of `offset`, and resource cleanup after a failure partway through opening the device.
-
-1. Create each of these cases: a conflict with an existing cache, a failed count request, and an insufficient number of allocated buffers. Record the return value and `memoryType_`.
-2. While an earlier request is still pending, make the queueing step that follows index acquisition fail. Check the order of `bufferCompleted`, the request state, and `requestCompleted`. After receiving the request completion notification, queue the same Buffer again.
-3. Register a Buffer with a non-zero `offset` on the target device and check the image contents.
-4. Make the stop request fail, then trace the cache, the queue records, and late-arriving completions.
-
-## Review scope for buffer failure handling changes
-
-| What to check | In this chapter |
-| --- | --- |
-| Effects of dividing responsibilities | Import, start, queueing, and stop are handled separately. So the failed stage lets you narrow down which cache and queue records to inspect. |
-| Code to open first | First, open `importBuffers`, which `PipelineHandlerUVC::start` calls, and check the order of the cache check, the `memoryType_` change, and the check of the acquired count. |
-| Example change | If you fix the stop failure handling, decide the condition under which `stopDevice` calls `releaseBuffers` after checking the result of `streamOff`. Then check accesses to the remaining `queuedBuffers_` and the removed `cache_`. |
-| Scope of impact | If you change the code to keep the cache after a stop failure, the next `importBuffers` returns `-EINVAL` because of the existing cache. So you must also decide on the restart procedure. |
-| Regression tests | Try testing whether you get `-ENOMEM` and no cache when fewer are obtained than requested, and whether the same Buffer can be queued again after `requestCompleted` if you make `QBUF` fail after obtaining an index. |
-
-[Import failures and memoryType\_](#d1-dev-import-failure)
-
-[IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)
-
-[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
-
-[GStreamer sample lifetime](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-memory-lifetime-developers.html)
-
-[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)

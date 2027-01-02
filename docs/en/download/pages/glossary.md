@@ -76,6 +76,7 @@ Shortcuts: [A](#d1-term-abi) · [B](#d1-term-bayer-pattern) · [C](#d1-term-cach
   Related · [Control](#d1-term-control) · [Request](#d1-term-request)  
   Code · `Request::controls`
 - <a id="d1-term-cpu"></a>**CPU**: A CPU (central processing unit) is the processor that executes a computer program's instructions, and in this context IPA is needed only on platforms where the host CPU controls the image signal processor (ISP).
+- <a id="d1-term-crop"></a>**CROP**: CROP is the current rectangular area selected from a sensor’s full pixel array, which is queried from the driver during RAW sensor initialization.
 - <a id="d1-term-crossbar"></a>**Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - <a id="d1-term-csc"></a>**CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d1-term-csi"></a>**CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.

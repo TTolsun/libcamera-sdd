@@ -1,66 +1,22 @@
-# Fence waiting and reclamation
+# Fence waiting and ownership transfer
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-When you try to add a completed Buffer again, `addBuffer()` may reject it because a previous Fence remains. A Fence is a signal that an earlier operation has finished, so you need to know who owns it now in order to clean it up safely.
+A buffer handed back for the next preview frame may not reach the camera device immediately. An earlier operation may still be using it, so libcamera waits for a fence that signals the end of that operation before submitting the request.
 
-Even successful buffer registration transfers no Fence if none was supplied or its file descriptor is invalid. `Request::addBuffer()` moves ownership of the Fence to the `FrameBuffer` when its checks pass and the Fence is valid. `PipelineHandler::queueRequest()` puts the Request in a queue and calls `prepare()` to watch the Fence. When the signal arrives, the library closes the Fence and submits prepared Requests to the device in order. A timeout can cancel buffers before the final Request status is set.
+[Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [addBuffer rejection and acceptance paths](#d1-fig-dev-add-buffer)
 
-Reclaim a Fence left in a buffer after expiry or cancellation with `releaseFence()`, and confirm that the earlier use of the buffer has finished.
+## Buffer registration and conditional ownership transfer
 
-[Configuration and Request Lifetimes · Request](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Completion paths for signal and expiry](#d1-fig-dev-signal-cancel)
+A Request holds the buffers and controls for one capture. `Request::addBuffer()` associates a buffer with a stream, meaning one video output, and optionally accepts a fence. It returns `-EINVAL` if the stream is null and `-EEXIST` if the buffer still has a fence or the stream is already registered.
 
-[External Buffers and Fences](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-vendors.html)
+After the checks pass, the buffer is registered, but `setFence()` transfers ownership to the `FrameBuffer` only when a fence exists and its file descriptor is valid. A return value of 0 can therefore mean that processing will proceed without a fence. If registration is rejected, the caller retains ownership of the supplied fence.
 
-## Objects around a fence and the normal flow
+`std::move()` permits a move but does not itself transfer ownership. A temporary fence created in the call and not moved is destroyed at the end of the expression. The Request stores only a buffer pointer, so the caller must keep the buffer alive until the completion callback.
 
-In libcamera, `FrameBuffer` represents an image buffer, and Request represents a capture request containing buffers and control values for each stream. A stream is one image output, and an application can optionally attach a Fence when registering a buffer.
-
-The pipeline handler, which handles device-specific operations, submits a request to the device when fence preparation succeeds. If the wait expires and the request is cancelled, it completes the request without submitting it to the device.
-
-The order of normal operation is as follows.
-
-1. The application creates a fence from the fd.
-2. When a Buffer is registered with a request, the fence moves into the Buffer.
-3. The application places the request in the camera's queue.
-4. When the fence is signaled, the library closes the fence.
-5. When all fences are signaled, the request is submitted to the device according to queue order.
-6. When processing finishes, the application receives the request completion callback (a function registered in advance that is called when a state changes).
-
-## Buffer registration checks and conditional move
-
-`Request::addBuffer()` associates a buffer with a stream and accepts an optional Fence. Zero means registration succeeded and a negative value means rejection. Check Fence validity as well to establish whether ownership moved.
-
-### Order of checks and registration
-
-1. If the stream pointer `stream` is null (a value that points to no object), it returns the error `-EINVAL`, which means that a value is invalid.
-2. If a fence remains on the Buffer, it returns the error `-EEXIST`, which means rejection because an entry already exists.
-3. If the same stream already exists in `bufferMap_`, where a request holds the buffer for each stream, it returns `-EEXIST`.
-4. It sets the request on the Buffer and inserts the Buffer into `pending_`, the collection of buffers that have not completed.
-5. If the fence is not null and has a valid fd, the fence is moved with the Buffer's `setFence()` function. After that, `0` is returned.
-
-The leftover Fence check prevents another wait on an old Fence. Rejection leaves `bufferMap_`, `pending_` and the Fence unchanged. · [Separate checks at the device queue](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-queue-index)
-
-```
-if stream is null, reject with EINVAL
-if a fence remains on the Buffer, reject with EEXIST
-if the same stream is already registered, reject with EEXIST
-register the Buffer in the request
-if the fence is valid, move it into the Buffer
-return 0
-```
-
-### Conditions for ownership transfer
-
-`std::unique_ptr` is a C++ smart pointer that solely owns one object. The Fence argument of `addBuffer()` has type `std::unique_ptr<Fence> &&`. The `std::move()` used to pass a value is only a cast permitting a move; it does not itself move anything.
-
-The move occurs when `setFence(std::move(fence))` is called. If the function returns `-EEXIST`, the caller's `fence` is unchanged. It still owns the fence if it did before and stays empty if it was empty.
-
-### addBuffer rejection and acceptance paths
-
-Successfully adding a Buffer and moving the fence are separate conditions.
+### <a id="d1-fig-dev-add-buffer"></a>addBuffer rejection and acceptance paths
 
 > `addBuffer` rejection and acceptance paths  
 > Request · Check input  
@@ -98,41 +54,17 @@ Successfully adding a Buffer and moving the fence are separate conditions.
 > v5 · `FrameBuffer` · Own fence, return 0  
 > v6 · Request · Return 0 without move
 
-### Cases without a move and input limitations
-
-If a temporary object created with `std::make_unique<Fence>()` in the call argument position is not moved, it is destroyed when the full expression ends, and a valid fd is closed.
-
-`0` can be returned even when a null or invalid fence is passed. In that case, the Buffer is processed without fence watching.
-
-The comment describes `-EINVAL` as the case where the Buffer does not reference a valid stream, but the implementation filters out only the case where `stream` is null. There is no null check for the Buffer pointer `buffer`.
-
-A request stores only the pointer to a Buffer. Therefore, the caller must keep the Buffer alive until the request completion callback.
-
-If `setFence()` is moved ahead of the checks, the caller loses ownership even on a failed call. If the `isValid()` condition that checks the validity of the fence is changed, the owner after `0` is returned becomes different.
+[Recovering fences after a partial signal](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-partial-signal)
 
 ## Fence monitoring and the request timer
 
-In `PipelineHandler`, the base class for pipeline handlers, `queueRequest()` puts the Request in `waitingRequests_` and calls `prepare(300ms)`. `prepare()` sets up the Fence wait to prepare the Request for handoff to the device.
+When the application queues the request, `PipelineHandler::queueRequest()`, which handles device-specific processing, adds it to `waitingRequests_` and calls prepare(300ms). For each unfinished buffer with a fence, `prepare()` creates an EventNotifier to report a read event on its file descriptor.
 
-### Notifier and timer creation
+If there are no fences to monitor, preparation is reported complete immediately. Otherwise, one timer is started for the request and the call returns without blocking the calling thread. Signals from only some fences do not restart the timer, and the 300ms limit applies to fence waits rather than device processing.
 
-1. For each Buffer in `pending_` that has a fence, it creates an `EventNotifier`. This object is a notifier that reports when a read event occurs on the fd.
-2. If there are no watchers, it sets the ready state `prepared_` and immediately emits the `prepared` signal, which announces that preparation is complete. The time value is not used in this case.
-3. If there are watchers and the time value is not `0ms`, it starts a `Timer`, which gives notice when the set time has passed.
-
-`prepare()` returns without blocking the calling Thread (a flow that runs tasks in order) to wait for a signal. The timer is created in `prepare()`, not in the constructor, in order to bind it to the pipeline handler Thread.
-
-```
-add request to waiting queue
-create watcher for each buffer with fence
-if no watcher, notify ready immediately
-if watchers exist, start 300ms timer
-return without waiting for signal
-```
+If `prepare()` is called with 0ms, it waits for signals or cancellation without a timer. When notified that preparation is complete, `doQueueRequests()` processes requests in queue order and stops if the first request is not ready. A wait on an earlier request can therefore delay submission of later requests.
 
 ### Monitoring branches in prepare
-
-The timer starts only when there is a watcher.
 
 > Monitoring branches in prepare  
 > `PipelineHandler` · prepare call  
@@ -151,48 +83,15 @@ The timer starts only when there is a watcher.
 > v2 · Request · Emit prepared immediately  
 > v3 · Request · Wait for signals and Timer
 
-The `prepared` signal is connected to `doQueueRequests()`, which processes requests in queue order and stops if the request at the front is not ready.
+## Signal arrival, expiry and cancellation
 
-### Scope of the timeout
+When a fence signals, `notifierActivated()` takes it from the buffer with `releaseFence()`, closes it and removes its notifier. Once the last notifier is gone, it removes the timer and reports preparation complete. A fence signal alone does not complete the buffer, which is handled separately by `completeBuffer()`.
 
-There is one timer per request, and it does not restart even if only some fences are signaled. `300ms` applies only to the fence wait, not to device processing time.
+When time expires, `timeout()` removes the notifiers, calls `cancel()` and reports preparation complete. Every buffer still in pending\_ is cancelled and emits `bufferCompleted`, including buffers whose fences have already signalled and buffers without fences.
 
-If `0ms` is passed to `prepare()`, there is no timer. In this case, it waits until the fence is signaled or the request is cancelled.
+The request's final status is not set at that point. When its turn in the queue arrives, `doQueueRequest()` skips device submission and calls `completeRequest()`, after which `Private::complete()` sets `RequestCancelled`. A fence that has not signalled can also remain on a buffer when `stop()` cancels a waiting request.
 
-When moving the place where the timer is created, the executing Thread must be reviewed as well. Changing the time value also changes the contract with the side that produces the fence signal.
-
-## State changes on signal, expiry, and cancellation
-
-A watched request emits the `prepared` signal when the last fence is signaled or the timer expires.
-
-### Signaled fences
-
-`notifierActivated()` is a function that handles the one corresponding Buffer when a notifier signals.
-
-1. The Buffer's `releaseFence()` function takes out the fence. The return value is discarded, so the fence is destroyed and the fd is closed.
-2. The corresponding watcher is removed.
-3. If watchers remain, it returns while keeping the timer.
-4. If it is the last signal, it removes the timer and emits `prepared`.
-
-A fence signal does not reduce the number of Buffers in `pending_`. The `completeBuffer()` function handles Buffer completion separately.
-
-### Expired timeouts
-
-`timeout()` is a function that runs when the timer expires. It deletes the notifiers, goes through `cancel()`, which cancels the request, and emits `prepared`.
-
-`doCancelRequest()`, which `cancel()` calls, cancels every Buffer in `pending_` and emits the `bufferCompleted` signal for each Buffer. This includes Buffers whose fence has already signaled and Buffers without a fence.
-
-### Timing of final request status
-
-`cancel()` immediately performs the buffer cancellation described earlier and emits `bufferCompleted`. It then marks the Request as canceled with `cancelled_` and clears `pending_`, the notifiers, and the timer. It does not finalize the Request's completion state; that happens in the following order.
-
-1. `doQueueRequests()` takes requests out in queue order.
-2. `doQueueRequest()`, which takes over a single request, calls `completeRequest()` without device submission if the request is marked as cancelled.
-3. In this process, the `Private::complete()` function sets the request status to `RequestCancelled`, which means cancelled.
-
-### <a id="d1-fig-dev-signal-cancel"></a>Completion paths for signal and expiry
-
-On expiry, the buffers are cancelled and prepared is emitted. Later, when the cancelled request reaches its turn in the queue, device submission is skipped and `RequestCancelled` is finalized. These can occur at different times.
+### Completion paths for signal and expiry
 
 > Completion paths for signal and expiry  
 > Request · Watch fence  
@@ -216,41 +115,15 @@ On expiry, the buffers are cancelled and prepared is emitted. Later, when the ca
 > v3 → v4 · Skip device submission  
 > v4 · `PipelineHandler` · Finalize `RequestCancelled`
 
-### Remaining fences by cancellation cause
+## Recovering remaining fences and reusing buffers
 
-The `stop()` function, which stops capture, also does not call `releaseFence()` when it cancels pending requests. So a fence that was not signaled remains in the Buffer.
+After the request completes, `FrameBuffer::releaseFence()` transfers ownership of any remaining fence to the caller and returns null on a subsequent call. Recovery does not guarantee that the earlier use of the buffer has ended. Do not recover the fence while it is being monitored, as its file descriptor could be closed.
 
-In contrast, a request canceled because submission to the device failed has already finished waiting on its fences. Do not judge from the canceled status alone whether a fence remains; check the return value of `releaseFence()`.
+The default `reuse()` clears the buffer list, allowing the caller to recover any remaining fence and register the buffer again with `addBuffer()`. If another wait is needed, the recovered fence can be passed into the new registration. `ReuseBuffers` keeps the buffers attached and monitors a remaining fence in the next `prepare()`, but it bypasses the `addBuffer()` checks, so use the default `reuse()` when using fences.
 
-## Fence retrieval and request reuse
-
-Reclaiming means that the application takes out the fence remaining in the Buffer. The `releaseFence()` of `FrameBuffer` transfers the fence's `std::unique_ptr` to the caller. Calling it again returns null.
-
-### Ownership of return values and fds
-
-`UniqueFD` is an object that solely owns one fd and closes it when destroyed. A fence keeps its fd in this object. Responsibility for closing the fd differs as follows, depending on which function is used.
-
-| Code | Result |
-| --- | --- |
-| Return value of `releaseFence()` kept | The caller owns the fence. |
-| Return value of `releaseFence()` discarded | The fence is destroyed and the fd is closed. |
-| `Fence::release()` | It returns a `UniqueFD`, and the fd is closed when that object is destroyed. |
-| `UniqueFD::release()` | The integer fd is handed over without being closed, so the caller must close it. |
-| `fd().get()` | It is a borrowed number, so it must not be closed separately. |
-
-Reclaiming does not signal the fence. Nor is there any guarantee that earlier work has finished using the Buffer. To wait again, the reclaimed fence can be passed to a new registration.
-
-`releaseFence()` has no check that prevents taking back a fence from a Buffer that is still waiting. It must be called after the request has completed, so that an fd being watched is not closed.
-
-### Reuse modes
-
-Default `reuse()` clears the completed Request’s buffer list. Reclaim any remaining Fence before registering a saved buffer again with `addBuffer()`.
-
-`ReuseBuffers` reattaches existing buffers. The next `prepare()` watches any remaining Fence.
+Start with the order in which `notifierActivated()` closes the fence, then inspect the fence attachment condition in FenceTest. The supplied test does not reach the fence attachment branch in its signal scenario, so a passing result alone does not verify the signal handling path.
 
 ### Fence checks by reuse mode
-
-`ReuseBuffers` bypasses the `addBuffer()` check. Use default `reuse()` with Fences.
 
 > Fence checks by reuse mode  
 > Application · Select reuse  
@@ -274,68 +147,4 @@ Default `reuse()` clears the completed Request’s buffer list. Reclaim any rema
 > v3 → v4 · Fence remains  
 > v4 · Request · Rewatch leftover fence
 
-### Restrictions on using ReuseBuffers
-
-After `ReuseBuffers`, a Buffer for the same stream is already present. So even if `addBuffer()` is called after the fence is taken back, the caller receives `-EEXIST`. A code comment also advises against using this value when fences are used.
-
-Adding fence release to `reuse()` changes when the fd is closed and who is responsible for closing it.
-
-## Fence owner by outcome
-
-After cancellation, check the last step reached by each buffer. The library closes a signalled Fence. If the wait timed out before the signal, the app must reclaim the Fence from that buffer. · [Choosing how to reattach buffers](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#reuse-fence)
-
-| Result | Code location | Owner | Responsibility for closing and reclaiming |
-| --- | --- | --- | --- |
-| Addition succeeds with a valid Fence | `setFence()` in `addBuffer()` | Buffer | Processing moves on to the library's wait handling. |
-| Addition fails | Early return from `addBuffer()` | Object passed as an argument | The caller cleans up. A temporary object is destroyed automatically. |
-| Signal | `notifierActivated()` | None | The library takes it out with `releaseFence()` and closes it. |
-| Expiry | `timeout()` | Buffer | The application reclaims it. |
-
-When a fence is created, ownership of the file descriptor moves from UniqueFD to Fence and does not return to the original UniqueFD even if registration fails. If registration succeeds and the fence is valid, the `std::unique_ptr` that owns the fence moves to the buffer; the Fence object itself is neither copied nor moved.
-
-## <a id="d1-dev-fence-test"></a>Coverage of the fence test code
-
-`FenceTest` is a test class that checks fence handling. It creates two `eventfd` instances as stand-ins for fences. An `eventfd` is a Linux fd that produces a read event when a value is written to it.
-
-The expiry scenario is written to check the following items.
-
-- `addBuffer()` returns `0`.
-- The status of the expired request is `RequestCancelled`.
-- `releaseFence()` returns a valid fence.
-- The reclaimed fd number is the same as the original one.
-
-### Branch not reached by the signal scenario
-
-The signal scenario does not go through the intended path. The cause lies in the completion numbers used by the two scenarios. A completion number counts, starting from 1, the order in which a request completed.
-
-The test stores the buffer count in `nbuffers_`. The completion number at which expiry is checked (`expiredRequestId_`) equals `nbuffers_`, and the completion number at which the signal is checked (`signalledRequestId_`) is twice that value.
-
-The fence is attached in `requestRequeue()`, which queues a request again, when the completion number is `signalledRequestId_ - nbuffers_`. This evaluates to `nbuffers_`, which equals `expiredRequestId_`.
-
-However, the test's request completion callback performs the expiry check and returns from the function immediately if the completion number is `expiredRequestId_`. `requestRequeue()` is not called for this number. Therefore, at the moment when the condition for attaching a fence holds, the code that checks that condition does not run.
-
-As a result, the second fd, `eventFd2_`, is not moved into a fence, and the test's timer only writes a value to that fd. So even if this test passes after the signal handling is fixed, it is hard to consider the modified path verified.
-
-When modifying signal handling, first strengthen the test so that it reaches the branch that attaches the fence, and strengthen the assertions (code that checks whether an expected condition holds) that check the completion count.
-
-### Other test limitations
-
-`requestRequeue()` does not check the return values of `addBuffer()` and `queueRequest()`.
-
-The test's loop does not check the completion count, even when it ends because of the time limit. Therefore, a passing result alone does not show that the expiry check was performed.
-
-It does not check addition failure, temporary objects, the case where only some fences are signaled, cancellation due to stopping, re-adding, or `ReuseBuffers`.
-
-## Fence handling change impact and regression tests
-
-| What to check | In this chapter |
-| --- | --- |
-| Effects of dividing responsibilities | The library closes a fence whose signal has arrived, and a fence that receives no signal before expiry remains on the Buffer. Therefore, close errors and missed reclamation can be checked separately for each path. |
-| Code to open first | First check the order in which `notifierActivated()` closes the fence and deletes the notifier, and then look at the fence attachment condition in `FenceTest`. |
-| Example change | Before changing signal handling, fix the condition so that the test reaches the fence attachment branch, and add assertions that check the return values of `addBuffer()` and `queueRequest()` and the completion count. |
-| Scope of impact | Changing how the last signal is determined would change when the timer is released and when the `prepared` signal is emitted, which can also affect the processing of requests later in the queue. |
-| Regression tests | We suggest adding a test that signals the fence of only one of two Buffers, and checking that the request becomes `RequestCancelled` and that, after completion, `releaseFence()` returns null for the signaled Buffer and the remaining fence for the other Buffer. |
-
-[Coverage of the fence test code](#d1-dev-fence-test)
-
-[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)
+[Late completion notifications and buffer reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#reuse-fence)

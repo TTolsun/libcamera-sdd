@@ -1,40 +1,42 @@
 # Request 제출과 완료
 
-앱이 A와 B를 차례로 제출했는데 B의 영상이 먼저 준비될 수 있습니다. 그래도 Request 완료 신호는 A를 건너뛰어 B부터 발신되지 않습니다.
+미리보기에서 다음 영상이 먼저 준비되어도 앱이 보낸 촬영 작업의 완료 알림은 앞선 작업을 기다릴 수 있습니다. 카메라 파이프라인은 장치에 영상을 맡기는 일과 촬영 작업의 완료 순서를 관리하는 일을 나눕니다.
 
-Request는 스트림별 버퍼와 촬영 설정을 묶은 작업 단위입니다. `PipelineHandler::queueRequest()`가 접수한 요청을 대기열에 넣습니다. 앞선 요청이 아직 준비되지 않았거나 장치에 넘긴 요청 수가 한도에 이르면 다음 요청이 준비돼도 기다립니다.
-
-`Camera::queueRequest()`가 0을 반환하면 접수된 것입니다. Fence는 버퍼의 이전 사용이 끝났음을 알리는 신호입니다. `doQueueRequests()`는 이 신호 등 준비 조건을 만족한 선두 요청부터 `queueRequestDevice()`로 전달합니다.
-
-`completeBuffer()`는 버퍼가 끝날 때마다 알리지만 마지막 버퍼가 끝나도 요청은 자동 완료되지 않습니다. 핸들러가 `completeRequest()`를 호출하면 큐 앞에서부터 상태가 확정된 요청을 순서대로 알립니다. B의 버퍼 완료를 먼저 알려도 요청 완료는 A 다음입니다.
-
-장치 처리와 순서 관리를 나누었으므로 핸들러마다 완료 시점이 달라도 앱은 일정한 신호 발신 순서를 따를 수 있습니다. 다만 서로 다른 스레드의 콜백 실행 순서까지 보장되지는 않습니다.
-
-[UVC의 한 프레임 Request와 완료 · Request](index.md#fig-frame) · [B가 먼저 끝난 경우의 신호 발신](#fig-developers-order)
+[UVC의 한 프레임 Request와 완료](index.md#fig-frame) · [접수된 Request가 제출에 이르는 길](#fig-developers-queue)
 {: .chapter-route}
 
-[Request 처리와 복구](request-queue-completion-vendors.md)
+## UVC 요청의 접수와 제출 {#request}
 
-## Request에 담긴 버퍼와 접수 조건 {#request}
+사진 한 장을 위한 Request는 스트림별 버퍼와 촬영 설정을 묶고 결과 정보를 담는 작업 단위입니다. Camera의 `queueRequest`가 0을 반환하면 접수된 것이지만 아직 장치 등록이나 촬영 성공을 뜻하지는 않습니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.
 
-Request는 스트림별 버퍼와 촬영 설정인 제어를 묶고 결과 정보인 메타데이터를 보유합니다. 설정 목록인 ControlList에는 카메라가 지원하는 제어만 넣어야 하며 지원하지 않는 항목을 추가하면 동작이 정의되지 않습니다.
+다음으로 `PipelineHandler`의 `queueRequest`가 Request를 큐에 넣습니다. 버퍼의 이전 사용이 끝났음을 알리는 Fence가 아직 신호를 보내지 않았거나 장치 Request 한도에 이르면, 준비된 뒤 Request도 선두 Request를 기다립니다.
 
-- `Camera::queueRequest`는 아래 순서로 검사하며, 하나라도 실패하면 즉시 오류를 반환합니다. 카메라 연결이 끊겼으면 `-ENODEV`를, 연결되어 있지만 `Running` 상태가 아니면 `-EACCES`를 반환합니다.
-- 요청을 다른 카메라가 만들었다면 `-EXDEV`를, `Pending` 상태가 아니라면 `-EINVAL`을 반환합니다.
-- 제어 목록의 `infoMap()`을 확인합니다. 이 카메라의 `controls()` 주소와 다르면 `-EINVAL`을 반환합니다.
-- 버퍼가 없거나 비활성 스트림에 연결된 버퍼가 있으면 `-EINVAL`을 반환합니다.
+doQueueRequests는 준비된 선두 Request부터 queueRequestDevice로 넘깁니다. UVC에서는 스트림 버퍼와 제어를 처리한 뒤 `V4L2VideoDevice`의 queueBuffer로 등록하며, 등록이 실패하면 공통 코드가 Request를 취소해 완료 처리합니다.
 
-## 버퍼 완료와 순서대로 발신되는 Request 완료 {#order}
+### 접수된 Request가 제출에 이르는 길 {#fig-developers-queue}
 
-접수 성공은 `Camera::queueRequest`가 0을 반환했다는 뜻이며 장치 등록이나 촬영 성공을 보장하지 않습니다. 아래 그림의 submit은 이 접수가 아니라 장치 제출을 뜻합니다.
+~~~mermaid
+flowchart TB
+  v1["접수 · 접수 예약 · Camera::queueRequest가 검사 후 처리 호출을 예약합니다."]
+  v2["준비 · 큐 진입 · PipelineHandler::queueRequest가 A를 큐에 넣고 준비합니다."]
+  v1 --> v2
+  v3["신호 · 준비 완료 · prepared 신호가 제출 처리를 깨웁니다."]
+  v2 --> v3
+  v4["제출 · 장치 전달 · doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다."]
+  v3 --> v4
+~~~
 
-일반적인 완료 경로에서 `PipelineHandler::completeBuffer`는 `bufferCompleted`를 보낸 뒤 버퍼를 미완료 집합에서 제거합니다. 같은 스레드에서 즉시 실행되는 콜백은 이때 버퍼가 아직 집합에 있고 Request도 `Pending`인 상태를 볼 수 있습니다. 반면 `PipelineHandler::cancelRequest`는 completeBuffer를 거치지 않습니다. 남은 버퍼를 하나씩 취소하면서 `bufferCompleted`를 보내고, 미완료 집합을 비운 뒤 `completeRequest`를 호출합니다.
+[Fence 감시와 Request 타이머](fence-ownership-developers.md#dev-prepare-timeout)
 
-A의 상태도 확정되면 `completeRequest`는 큐 선두부터 A와 B의 신호를 보내고 기다리는 Request의 제출을 다시 시도합니다. 이는 신호를 보내는 순서이며, 서로 다른 스레드에서 실행되는 콜백의 순서나 화면 로그의 표시 순서를 보장하지 않습니다.
+## 버퍼 완료와 요청 알림 순서 {#order}
+
+UVC에서 정상적으로 버퍼가 돌아오면 `imageBufferReady`가 시각을 기록하고 completeBuffer와 `completeRequest`를 차례로 호출합니다. completeBuffer는 버퍼 완료를 알리지만 마지막 버퍼가 끝나더라도 요청을 자동으로 완료하지는 않습니다. RequestComplete는 처리가 끝났다는 뜻이지 영상이 유효하다는 보장은 아니므로 Request 상태와 각 버퍼의 `FrameMetadata` 상태를 따로 확인해야 합니다.
+
+취소 경로의 cancelRequest는 남은 버퍼를 각각 취소하고 완료를 알린 뒤 Request를 완료 처리합니다. 접수 후 장치 등록이 실패한 경우에도 이 경로를 타지만, 처음 접수에서 거절된 요청은 다릅니다.
+
+Fence 없이 A와 B를 차례로 제출했을 때 B가 먼저 끝나도 Request 완료 신호는 A 다음에 B로 발신됩니다. 이 보장은 발신 순서에 관한 것이므로 서로 다른 스레드에서 실행되는 콜백이나 화면 로그의 순서까지 뜻하지는 않습니다.
 
 ### B가 먼저 끝난 경우의 신호 발신 {#fig-developers-order}
-
-두 Request 모두 Fence 없이 장치에 제출된 경우입니다. B가 먼저 끝나 `completeRequest`가 B부터 호출돼도 큐 선두의 A가 끝나야 A와 B의 신호를 차례로 보냅니다. · [RkISP1에서 한 건이 완료되는 조건](isp-completion-conditions-developers.md#why-request-remains)
 
 ~~~mermaid
 flowchart TB
@@ -51,84 +53,50 @@ flowchart TB
   v5 --> v6
 ~~~
 
-## 선두 Request의 준비와 제출 큐 {#queue}
+[촬영 성공과 동시 처리량](stream-candidates-pipeline-limits-vendors.md#outcome)
 
-접수된 Request 포인터는 `CameraManager` 스레드의 `PipelineHandler::queueRequest`로 전달됩니다. 앱은 완료 통지를 처리할 때까지 Request와 관련 버퍼가 유효하도록 수명을 관리해야 합니다.
+## RkISP1 영상 뒤의 완료 조건 {#why-request-remains}
 
-`waitingRequests_`는 준비가 덜 되었거나 장치 Request 한도 때문에 기다리는 Request를 추적합니다. prepared 신호는 `PipelineHandler::doQueueRequests`에 연결되며 Fence가 없는 A와 B는 준비가 즉시 끝납니다.
+RkISP1의 일반 비RAW 경로에서는 영상 버퍼가 돌아와도 촬영 작업이 남을 수 있습니다. 처음 열 함수인 tryCompleteRequest는 요청에 남은 버퍼가 없는지와 영상 처리용 매개변수 버퍼의 반환 및 결과 정보 처리가 끝났는지를 함께 확인합니다.
 
-장치에 Request를 제출하려고 시도하기 직전에 `Camera::Private`의 `queuedRequests_`에 Request가 추가됩니다. Request 상태가 확정되어도 앞선 Request가 `Pending`이면 완료 신호를 보낼 때까지 목록에 남아 장치 Request 한도에도 포함됩니다. 준비나 등록에 실패한 Request도 완료 처리를 위해 이 목록에 들어갈 수 있습니다.
+예를 들어 통계 버퍼가 도착해 영상 알고리즘 모듈 IPA에 처리를 요청하고 메타데이터가 먼저 돌아와도 매개변수 버퍼가 남으면 기다립니다. 조건이 모두 채워지면 내부 프레임 정보를 지우고 `completeRequest`를 호출합니다.
 
-### 접수된 Request가 제출에 이르는 길 {#fig-developers-queue}
+RAW는 매개변수 버퍼를 기다리지 않고 정상 영상에서는 metadataReady를 기다립니다. 비RAW에서 통계 버퍼가 취소되면 IPA를 거치지 않고 메타데이터 처리 조건이 채워질 수 있으므로, RequestComplete만으로 메타데이터의 유효성을 판단하면 안 됩니다.
+
+### 매개변수 반환이 마지막인 합류 사례 {#fig-developers-arrival-order}
 
 ~~~mermaid
 flowchart TB
-  v1["접수 · 접수 예약 · Camera::queueRequest가 검사 후 처리 호출을 예약합니다."]
-  v2["준비 · 큐 진입 · PipelineHandler::queueRequest가 A를 큐에 넣고 준비합니다."]
+  v1["첫째 · 영상 버퍼 완료 · 남은 버퍼는 없지만 두 상태는 거짓입니다."]
+  v2["둘째 · 통계 버퍼 도착 · processStats를 요청할 뿐 상태는 그대로입니다."]
   v1 --> v2
-  v3["신호 · 준비 완료 · prepared 신호가 제출 처리를 깨웁니다."]
+  v3["셋째 · IPA 메타데이터 도착 · metadataProcessed만 참이 되어 Request는 계속 남습니다."]
   v2 --> v3
-  v4["제출 · 장치 전달 · doQueueRequests가 선두 A를 꺼내 장치 등록을 시도합니다."]
+  v4["넷째 · 매개변수 버퍼 반환 · paramDequeued가 참이 되어 모든 조건이 채워집니다."]
   v3 --> v4
 ~~~
 
-## UVC 버퍼 등록과 오류 전파 {#uvc}
+[장치 제어와 화질 계산의 경계](ipa-loading-isolation-developers.md#call-boundary)
 
-공통 파이프라인의 기본 장치 Request 한도는 32이고 UVC도 이 값을 사용합니다. UVC의 기본 버퍼 수 4는 별도 자원입니다. 시작할 때 설정된 버퍼 수를 기준으로 V4L2 버퍼를 가져올 준비를 하므로, 이 한도가 실제 장치에 Request 32개를 등록할 수 있다는 뜻은 아닙니다.
+## 파일 저장과 버퍼 반환 {#write-failure}
 
-`PipelineHandlerUVC::queueRequestDevice`는 스트림 버퍼를 찾고 제어를 처리한 뒤 `V4L2VideoDevice::queueBuffer`를 호출합니다.
+cam에서 촬영 완료를 봤는데 파일이 없다면 완료 알림과 저장 결과를 따로 살펴봐야 합니다. 파일을 소비하는 FileSink는 열기나 쓰기에 실패하면 오류 출력에 메시지를 남기지만 처리 결과로는 여전히 `true`를 반환하므로 종료 코드가 0이어도 파일이 없을 수 있습니다.
 
-빈 V4L2 캐시 슬롯이 없거나 제어 처리 또는 VIDIOC_QBUF가 실패하면 오류가 UVC를 거쳐 공통 파이프라인으로 반환됩니다.
+FileSink가 처리를 마치면 촬영 한도가 남은 경우 cam은 버퍼를 유지하는 `ReuseBuffers` 옵션으로 Request를 다시 등록합니다. 먼저 `--file` 지정과 실행 위치, 파일 열기 오류를 확인하고 부분 쓰기 뒤에는 불완전한 파일이 남을 수 있다는 점도 살펴봅니다.
 
-이미 상위 접수가 성공한 뒤 등록에 실패하면 공통 코드가 cancelRequest를 호출해 남은 버퍼를 취소하고 완료를 처리합니다. 처음부터 `Camera::queueRequest`가 거절한 Request와 다르며 앞 Request가 `Pending`이면 Request 완료 신호 발신은 기다립니다.
+화면에 프레임을 표시하는 KMSSink가 `false`를 반환한 경우에는 싱크가 Request와 버퍼를 보유합니다. 다음 화면이 완료되면 이전 Request에 대한 requestProcessed가 발신되고, 한도가 남아 있으면 sinkRelease가 다시 등록합니다.
 
-UVC는 `video_`의 `bufferReady` 신호를 `UVCCameraData::imageBufferReady`에 연결합니다. 정상 버퍼 준비 경로에서는 `V4L2VideoDevice::bufferAvailable`이 버퍼를 꺼내 이 신호를 발신합니다.
-
-`imageBufferReady`는 버퍼의 timestamp를 `SensorTimestamp`에 기록하고 completeBuffer와 `completeRequest`를 순서대로 호출합니다.
-
-### UVC 장치 등록의 두 결과 {#fig-developers-uvc}
+### 화면 싱크의 Request 보유와 반환 {#fig-developers-sink-buffer-retention}
 
 ~~~mermaid
 flowchart TB
-  v1["시도 · 버퍼 등록 시도 · UVC가 버퍼와 제어를 확인하고 queueBuffer로 등록을 시도합니다."]
-  v2["성공 · 장치 등록 성공 · VIDIOC_QBUF가 성공하면 장치가 버퍼를 보유하고 완료를 기다립니다."]
+  v1["접수 · 화면 표시 요청 · processRequest가 false를 반환해 싱크가 Request를 보유합니다."]
+  v2["표시 · 화면 적용 완료 · 해당 Request는 현재 화면의 버퍼로 남습니다."]
   v1 --> v2
-  v3["실패 · 오류 전파와 취소 · 슬롯 확보나 VIDIOC_QBUF가 실패하면 오류가 공통 파이프라인에 반환됩니다. 남은 버퍼를 취소하고 Request를 완료 처리합니다. 앞선 Request가 Pending이면 완료 신호 발신은 기다립니다."]
-  v1 --> v3
+  v3["교체 · 다음 화면의 완료 · 싱크가 이전 Request에 대해 requestProcessed를 보냅니다."]
+  v2 --> v3
+  v4["반환 · Request의 재등록 · 한도가 남아 있으면 sinkRelease를 거쳐 카메라에 다시 등록됩니다."]
+  v3 --> v4
 ~~~
 
-## Request 상태와 프레임 유효성의 구분 {#status}
-
-RequestComplete는 Request 처리가 끝났다는 상태이며 이미지 데이터가 유효하다는 보장은 아닙니다. 취소된 버퍼가 있으면 Request는 `RequestCancelled`가 되므로 Request 상태와 `FrameMetadata`의 상태를 각각 확인해야 합니다.
-
-`FrameMetadata::FrameSuccess`는 유효한 프레임을 뜻합니다. FrameError에서는 데이터가 손상되거나 유효하지 않을 수 있고 sequence와 timestamp만 유효하며, `FrameCancelled`에서는 status를 제외한 필드가 유효하지 않습니다.
-
-FrameStartup은 캡처에 성공했지만 영상 품질이 사용에 적합하지 않은 상태입니다. UVC의 `imageBufferReady`는 상태를 분기하지 않고 timestamp를 복사하므로 `FrameCancelled`의 timestamp를 유효한 `SensorTimestamp`로 취급하면 안 됩니다.
-
-이와 달리 UVC의 `stopDevice`가 호출한 `streamOff`에서 VIDIOC_STREAMOFF가 성공하면, `streamOff`는 아직 장치에 등록된 버퍼를 취소합니다. 그리고 `bufferReady`를 발신해 버퍼를 `imageBufferReady`로 전달합니다. 이때 completeBuffer는 취소된 버퍼를 Request에 반영합니다.
-
-## 발신 지점 로그와 회귀 시험 기준 {#reader-guide}
-
-`Request::sequence`는 공통 코드가 장치 제출을 시도하기 직전에 부여하는 Request 추적 번호입니다. cookie는 앱이 정하는 식별 값이고 `FrameMetadata::sequence`는 스트림의 프레임 번호이므로 서로 같은 번호로 가정하지 마세요.
-
-완료 신호는 `CameraManager` 스레드에서 보냅니다. 객체 슬롯의 기본 연결은 같은 스레드에서는 동기식이고 다른 스레드에서는 수신 객체의 이벤트 루프에서 비동기식입니다. 직접 연결이나 일반 함수 연결도 실제 연결 방식을 확인해야 합니다.
-
-비동기 전달에 쓰이는 포인터는 수신할 때까지 유효해야 합니다. `CameraManager` 스레드의 콜백은 오래 막지 않아야 합니다. `completeRequest`가 반환된 뒤에는 파이프라인이 해당 Request에 접근하면 안 됩니다.
-
-회귀 시험에서 A와 B를 그림의 가정대로 제어해 B의 버퍼와 상태가 먼저 끝나고 `requestCompleted`가 A 다음 B로 발신되면 통과입니다.
-
-발신 지점을 관찰하지 않고 화면 로그만 비교했거나 UVC에서 역순 완료를 재현하지 못했다면 해당 실장치 확인은 보류합니다. 버퍼와 Fence의 앞선 맥락은 7장과 8장을 확인하세요.
-
-[버퍼 처리](buffer-planes-import-developers.md) · [Fence 소유권과 회수](fence-ownership-developers.md)
-
-[제어 적용 지연](frame-control-history-developers.md)
-
-[ISP 완료 조건](isp-completion-conditions-developers.md)
-
-[cam 호출과 파일 저장](native-app-cam-output-developers.md)
-
-[GStreamer 재협상](gstreamer-negotiation-developers.md)
-
-[Android 요청과 결과](android-hal-request-lifetime-developers.md)
-
-[설정과 지연 측정](runtime-diagnostics-developers.md)
+[촬영 완료와 JPEG 출력](hotplug-exclusive-access-vendors.md#jpeg-post-processing)

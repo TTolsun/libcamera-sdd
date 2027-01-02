@@ -1,50 +1,93 @@
-# Sensor Control Delays and Frame History
+# Exposure calculation and sensor control timing
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. The number of frames before a new value takes effect can vary by control and sensor. RkISP1 queues controls sent by the Image Processing Algorithm module, or IPA, in `DelayedControls`. These include exposure and VBLANK, the number of vertical blanking lines. At each frame start, it selects the values due to be written according to each control's delay and writes them to the sensor.
+When you increase exposure while watching a preview, the very next image may still look unchanged. Brightness is calculated and written to the sensor at different times, and the sensor itself needs time to apply the new values.
 
-On the RAW (original sensor image) path, RkISP1 looks up the frame's history using the image buffer's device sequence if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's `processStats`; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow exposure value 2000.
+[RKISP1 Non-RAW Control Feedback](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-feedback) · [Creation and Use Points of Exposure Values](#d1-fig-developers-request-value-path)
 
-[Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d1-fig-developers-frame-start-write)
+## The current request and the next automatic value
 
-## Pipeline control number, device sequence and history index
+In RkISP1, automatic exposure control, or AGC, uses image brightness statistics to calculate exposure time and analogue gain. Exposure time is how long the sensor gathers light, while analogue gain is the multiplier applied to the sensor signal.
 
-The three numbers start near 0 but count different things. The RkISP1 pipeline increments the control number frame_ when accepting a request and uses it to connect IPA calls with frame processing information. It is separate from `Request::sequence`, the order in which requests are queued to the camera. The device sequence arrives with frame-start events and buffers; the history index is a value's position in DelayedControls. For example, if the image for control number 5 has device sequence 8, look up the applied history using 8. Do not add the delay to 5 to form a history index.
+In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request.
 
-frame\_ is not a pure running count of requests. On the non-RAW path, if the sequence of the statistics is greater than or equal to frame\_, frame\_ jumps to one more than sequence. The RAW path has no such correction. The history index also covers the initial-value slot and empty entries, so do not read it as a control number or a device sequence.
+When processStats later calculates the next automatic values from valid statistics, requests already prepared do not change. In the same call, the values sent as sensor controls are the values already set in this request's frameContext, not the newly calculated values. Missing statistics leave the previous automatic values in place, while a cancelled statistics buffer skips processStats entirely.
 
-The first code to open is `PipelineHandlerRkISP1::createCamera`. It registers gain, exposure and VBLANK with the delay values of the sensor model and connects frameStart of isp\_ to `DelayedControls::applyControls`. HBLANK is not registered, and a control that the device does not expose is left out after an Error log.
+### <a id="d1-fig-developers-request-value-path"></a>Creation and Use Points of Exposure Values
 
-| Number | Question it answers |
-| --- | --- |
-| frame\_ | Which request is this processing for |
-| sequence | Which frame of the device is this |
-| History index | Which slot of the history holds the value |
+> Creation and Use Points of Exposure Values  
+> Control state recording  
+> `queueRequest` applies the modes and manual values.  
+> 1  
+> Intake  
+> Current value finalization  
+> prepare fills the auto items with the auto values in  
+> activeState.  
+> 2  
+> Prepare  
+> Auto state update  
+> processStats computes the next values and sends the  
+> current values to metadata and sensor controls.  
+> 3  
+> Stats  
+> Updated value use  
+> A prepare that runs afterward reads the new auto  
+> values.  
+> 4  
+> Later  
+> The case where valid statistics arrive in a non-RAW configuration with  
+> Agc active.  
+> v1 · Intake · Control state recording · `queueRequest` applies the modes and manual values.  
+> v2 v1 → v2 · Prepare · Current value finalization · prepare fills the auto items with the auto values in activeState. · v1\>v2  
+> v3 v2 → v3 · Stats · Auto state update · processStats computes the next values and sends the current values to metadata and sensor controls. · v2\>v3  
+> v4 v3 → v4 · Later · Updated value use · A prepare that runs afterward reads the new auto values. · v3\>v4
 
-## The order in which IPA values enter the history
+[Boundary between device control and image calculations](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#call-boundary)
 
-The IPA emits the setSensorControls signal inside `IPARkISP1::processStats`, which processes the statistics. `RkISP1CameraData::setSensorControls` receives it, does not use the frame argument, and passes only the list to `DelayedControls::push`. The values therefore carry no mark of which request they belong to.
+## Choosing automatic and manual control
 
-push copies the previous entry, marks each newly received value as updated, meaning it still has to be written, and then increments queueCount\_. If there is an unknown or unregistered control, it returns `false` and does not increment queueCount\_, but the caller does not check this result.
+Exposure time and gain have separate modes. Setting only ExposureTimeMode to Manual fixes exposure, but AGC continues to adjust gain while AnalogueGainMode is Auto, so image brightness can still change.
 
-reset creates the starting state. It places the values read from the device at index 0 and sets queueCount\_ to 1 and writeCount\_ to 0. These initial values are not written to the sensor again.
+`Camera::patchControlList` translates AeEnable into advertised modes while preserving modes explicitly set in the same request. A manual value is accepted only when its corresponding mode is Manual, and a value sent in Auto is not saved for later.
 
-## Frame-start events and sensor write timing
+When a request switches from Auto to Manual without a value, prepare copies the automatic value available at that point. If the switch occurs on the first request after a fresh configuration and no statistics have been processed, it copies the initial value. When switching from Manual back to Auto, it uses the stored automatic state instead of copying the last manual value, so the control contract to start from the last manual value may not hold. A RAW session advertises only Manual for both modes and does not perform automatic calculation.
 
-applyControls writes controls with longer delays first and those with shorter delays afterwards. For each control it picks the index obtained by subtracting from writeCount\_ the difference between maxDelay\_ and the delay of that control, and uses 0 if the result is negative. It writes the entry only if it is marked updated.
+### Value Copy in a Manual Transition without Values
 
-Take the imx219 exposure delay of 2 and gain delay of 1 as an example. The values are assumed V4L2 codes, and VBLANK is not changed. The initial exposure and gain are 1000 and 100. After the start of sequence 0, push A, which is 2000 and 200. After the start of sequence 1, push B, which is 3000 and 300.
+> Value Copy in a Manual Transition without Values  
+> Transition flag recording  
+> `queueRequest` records in frameContext that this is a  
+> transition without values.  
+> 1  
+> Intake  
+> Auto value copy  
+> prepare writes the current auto values to the manual  
+> state and the current frame.  
+> 2  
+> Prepare  
+> Manual value retention  
+> Following Requests use the copied values until new  
+> values are given.  
+> 3  
+> Next  
+> A non-RAW Request that changes only the mode from the auto state  
+> without supplying manual values.  
+> v1 · Intake · Transition flag recording · `queueRequest` records in frameContext that this is a transition without values.  
+> v2 v1 → v2 · Prepare · Auto value copy · prepare writes the current auto values to the manual state and the current frame. · v1\>v2  
+> v3 v2 → v3 · Next · Manual value retention · Following Requests use the copied values until new values are given. · v2\>v3
 
-Exposure 2000 is written at sequence 1 and gain 200 at sequence 2. Apply the assumed delays of two frames for exposure and one for gain. Exposure gives `1 + 2 = 3` and gain gives `2 + 1 = 3`. Both are expected to take effect at sequence 3 only if these delays match the sensor.
+## Frame start and sensor writes
 
-After writing, writeCount\_ is set to one more than sequence, and if queueCount\_ falls short it is filled with empty pushes. VBLANK can affect the exposure range, so it is written separately before the other values. Conversely, if pushes accumulate faster than frames arrive, values take effect even later.
+In RkISP1, DelayedControls queues sensor controls sent by the image processing algorithm module, or IPA. Start with `PipelineHandlerRkISP1::createCamera`, which registers sensor-specific delays and connects the frame start signal to `DelayedControls::applyControls`.
 
-A calculation from the code assuming imx219 delay values and consecutive sequences, not an observation on a device.
+For example, assume an imx219 exposure delay of two frames and a gain delay of one frame, and queue exposure 2000 and gain 200 after sequence 0 starts. The applyControls function writes exposure at sequence 1 and gain at sequence 2, so both are calculated to take effect at sequence 3.
 
-### <a id="d1-fig-developers-frame-start-write"></a>Write and effect order of exposure 2000 and gain 200
+This calculation assumes consecutive sequences and delays that match the actual sensor. It is not a device observation. Controls queued faster than frames can be applied later, and VBLANK is written separately before other values because it can affect the exposure range.
+
+### Write and effect order of exposure 2000 and gain 200
 
 > Write and effect order of exposure 2000 and gain 200  
 > A queued  
@@ -70,28 +113,15 @@ A calculation from the code assuming imx219 delay values and consecutive sequenc
 > v3 v2 → v3 · Seq 2 · Gain write · 200 is written, along with exposure 3000 of B. · v2\>v3  
 > v4 v3 → v4 · Seq 3 · A due to apply · Exposure 2000 and gain 200 line up on the same frame. · v3\>v4
 
-## Reading past values by device sequence
+[Frame timing and control response](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-control-delay)
 
-`get()` looks up stored values without reading the sensor again. The index is the device `sequence` minus `maxDelay_`, with negative results clamped to zero. Here `get(2)` returns the initial 1000 and 100, `get(3)` returns A’s 2000 and 200, and `get(4)` returns B’s 3000 and 300.
+## Sequence numbers and history limits
 
-On the non-RAW path, statBufferReady passes processStats the values obtained by get using the statistics buffer's sequence, along with the control number in info's frame member. On the RAW path, `imageBufferReady` uses the image buffer's sequence and sets bufferId to 0. If that buffer is cancelled, it skips get and processStats and only sets metadataProcessed.
+The control number frame\_ connects request processing with IPA calls, while `Request::sequence` records the order in which requests enter the camera queue. A device sequence comes with frame events and buffers, and a DelayedControls history index identifies a stored entry, so these numbers are not interchangeable.
 
-The next place to check is processStats. The values returned by get are in V4L2 units, so exposure is a number of lines and gain is a sensor gain code. `agc::extractControls` of libipa keeps the exposure line count as it is, converts the gain code to a multiplier through `CameraSensorHelper`, and stores both in frameContext.sensor. These are inputs to the AGC calculation, and for a frameContext with compress enabled the gain is multiplied by quantizationGain before being passed in. The exposure and gain carried in the metadata of the Request, however, come from frameContext.agc, not from frameContext.sensor. `AgcAlgorithm::fillMetadata` records as ExposureTime the exposure line count of frameContext.agc multiplied by the line duration, in microseconds, and records as AnalogueGain the gain multiplier of frameContext.agc without applying quantizationGain. This metadata is merged into the Request through metadataReady. These are not measurements from that image. They may match the applied values when controls are stable, but RkISP1 exposure and gain metadata alone cannot establish which frame first reflected a change. The values of request N enter the history, and become due for a sensor write, only after processStats for N sends them through setSensorControls. A mismatch between image brightness and metadata while values are changing can therefore be normal behavior.
+Next, inspect statBufferReady and `imageBufferReady`. In the non-RAW path, history is looked up using the device sequence of an uncancelled statistics buffer; in the RAW path, it is looked up using the device sequence of an uncancelled image buffer. If the relevant buffer is cancelled, both the lookup and the processStats call are skipped. The get function does not read the sensor again, and the returned values are inputs to processStats rather than the source of exposure and gain metadata.
 
-## Skipped sequences and the limits of what the history guarantees
-
-The values returned by get are not read back from the sensor. Suppose A and B are pushed back to back after sequence 0, and the next event is sequence 3. Only exposure 2000 is written, and there is no new value to write at sequence 4. Yet get(5) returns B's 3000 and 300, differing from the last values requested from the sensor: exposure 2000 and initial gain 100.
-
-This is the result of tracing the code and was not reproduced on a device. A skip does not lose every value. The problem arises when it passes over a waiting entry marked updated. Pushing the same control again makes it due for writing again.
-
-Restart also needs care. The current RkISP1 calls reset only when the object is created and does not call it again in start or configure. If the device sequence starts over, it may disagree with the remaining indices. This is a risk inferred from the source.
-
-| Condition | What is not guaranteed |
-| --- | --- |
-| A sequence that is too old or not yet filled | A valid value from the 16-entry circular history |
-| setControls failure | Agreement between the history and the sensor values |
-| Skipped sequence | The sensor write of waiting values |
-| Restart after stop | Correspondence between new sequences and history indices |
+If a sequence is skipped, a pending write can be missed and history can differ from the last values requested from the sensor. Pushing the same control again makes it eligible for writing, but history and sensor values can also differ if setControls fails. History is a 16-entry ring buffer, so values are not guaranteed for sequences that are too old or have not yet been filled. Neither history nor metadata alone confirms the frame where the sensor actually applied it.
 
 ### History and sensor requests diverging after skipped sequences
 
@@ -123,14 +153,4 @@ Restart also needs care. The current RkISP1 calls reset only when the object is 
 > v3 v2 → v3 · Seq 4 · Nothing to write · The values of B and the gain of A are not requested from the sensor. · v2\>v3  
 > v4 v3 → v4 · Seq 5 · History read · get returns 3000 and 300 of B. · v3\>v4
 
-## Differences from the RPi pipeline
-
-RPi puts ExposureTime, AnalogueGain, FrameDurationLimits, AeEnable, ExposureTimeMode and AnalogueGainMode directly into the IPA arguments, and holds the rest with the request sequence. Direct insertion does not mean immediate effect on the sensor. Held entries are merged in order when their number is at or below delayContext; a later value overwrites an earlier value for the same control.
-
-DelayedControls of RPi is a separate implementation from the one RkISP1 uses. push updates the current entry and start calls reset, so the accumulation and restart behavior described above must not be applied to RPi as is. On RPi only, `rpi::ControlListSequence` in the Request metadata gives the request number of the control list that the pipeline treats as just applied. The number follows `Request::sequence`. It is a value the pipeline records from its delay history, not the result of reading the sensor again.
-
-[Verifying sensor control delays in product tests](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-control-delay) · [Sensor modes](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html) · [Request submission and completion](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html) · [IPA module selection and isolation](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html)
-
-[ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
-
-[Auto Exposure Value Decisions](https://ttolsun.github.io/libcamera-sdd/en/auto-exposure-isp-features-developers.html)
+[RkISP1 completion after the image](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#why-request-remains)

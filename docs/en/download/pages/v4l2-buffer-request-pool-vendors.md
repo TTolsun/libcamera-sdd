@@ -1,52 +1,22 @@
-# Connecting Existing V4L2 Applications to libcamera
+# Existing V4L2 app integration
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-Suppose you want to connect a V4L2 capture application that already works well to a libcamera camera. `Running` it through libcamerify lets you try the application code as is. However, the way the application makes its calls must fall within what the compatibility layer supports.
+An application that already shows a preview may not produce the same image as soon as it is connected to another camera. A compatibility layer connects the application's device calls to libcamera, but the capture method and call sequence must fall within its supported range.
 
 [Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Capture Flow on One Original fd](#d1-fig-vendors-normal-capture-flow)
 
-## Call Sites to Check First in the Application
+## Supported Applications and Capture Sequence
 
-Running the app with `libcamerify` lets the compatibility layer intercept the C library’s open and openat calls and their variants. `SystemDevices` lists the system device numbers associated with a camera. The opened node’s device number must be on that list to reach the camera.
+The compatibility layer supports single-plane VIDEO_CAPTURE, MMAP memory, and one stream. Applications requiring USERPTR, DMABUF input, multi-plane capture, or multiple streams cannot use it unchanged. With the VIDIOC\_ prefix omitted, the supported ioctls are QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT, G_PRIORITY, S_PRIORITY, ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, `S_FMT`, `REQBUFS`, QUERYBUF, PREPARE_BUF, `QBUF`, `DQBUF`, EXPBUF, `STREAMON`, `STREAMOFF`, G_PARM, and S_PARM. Ioctls outside this list, including QUERYCTRL, G_CTRL, and S_CTRL, fail with ENOTTY.
 
-If no camera matches, the real device is opened as is, and the libcamerify -d log shows a No camera found for message with the path. Code that duplicates an fd with dup2 or fcntl is not intercepted and should be avoided.
+The meson v4l2 option defaults to auto and can be explicitly enabled with -Dv4l2=enabled. After installation, place the application command after libcamerify -d to enable logging. Inspect `V4L2CompatManager::openat` for the compatibility layer's device connection. If the opened node's device number does not match the SystemDevices list associated with a camera, the real device is opened unchanged and the log reports No camera found for followed by the path.
 
-The supported scope is single-planar VIDEO_CAPTURE, MMAP memory, and one Stream. An application that needs USERPTR, DMABUF input, multiplanar capture, or multiple Streams cannot be connected as is.
+After checking that the QUERYCAP driver is libcamera, use one original file descriptor to configure the format and prepare buffers. `S_FMT` may adjust the requested format and size, so check what it returns. After QUERYBUF and mmap, queue buffers with `QBUF` from index 0 and then call `STREAMON`.
 
-An ioctl that is not on the supported list, including control calls such as QUERYCTRL, G_CTRL, and S_CTRL, fails with ENOTTY. If you must have such features, consider an implementation that uses the libcamera API directly.
-
-Compare the ioctl calls your application uses with the supported list below.
-
-The compatibility layer is built when the meson v4l2 option is not disabled. The default is auto; to enable it explicitly, specify -Dv4l2=enabled.
-
-After installation, run the application by placing its launch command after libcamerify -d. The -d option turns on compatibility layer logging.
-
-A `QUERYCAP` driver of libcamera identifies the compatibility layer. Neither this result nor a successful `open` proves that the camera was acquired.
-
-Cleanup depends on how far capture progressed. If you stopped after `QBUF` but before `STREAMON`, `STREAMOFF` alone leaves pending entries. Unmap the buffers and free them with a zero-count `REQBUFS` before configuring again.
-
-Test the case where another process is using the camera only in a separate test process that can safely be terminated.
-
-If the log shows Failed to acquire camera, make no further configuration calls, terminate the process, and start it again. Closing and reopening in the same process is not a way to recover, because the internal reference count goes wrong.
-
-| Purpose | Supported ioctls, VIDIOC\_ prefix omitted |
-| --- | --- |
-| Device and input queries | QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT |
-| Priority | G_PRIORITY, S_PRIORITY |
-| Format | ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, `S_FMT` |
-| Buffer | `REQBUFS`, QUERYBUF, PREPARE_BUF, `QBUF`, `DQBUF`, EXPBUF |
-| Stream and frame interval | `STREAMON`, `STREAMOFF`, G_PARM, S_PARM |
-
-## Call Sequence for Normal Capture
-
-Let us follow the sequence up to the point where the application receives one frame. It is safest to handle buffer setup, waiting, and release through the single original fd that was opened first.
-
-After `S_FMT`, read back the returned format and size, because the requested values may be adjusted.
-
-Pass buffers to `QBUF` in order from index 0. `DQBUF` returns indexes in sequence rather than selecting the buffer that actually completed, so requeue the same indexes in the order received. Changing that order because some frame processing finishes later can make an index disagree with its image; test that they match.
+A successful open and the QUERYCAP result do not establish that the camera was acquired. If the log reports Failed to acquire camera, stop configuring the device, exit the process, and start it again.
 
 ### <a id="d1-fig-vendors-normal-capture-flow"></a>Capture Flow on One Original fd
 
@@ -83,31 +53,120 @@ Pass buffers to `QBUF` in order from index 0. `DQBUF` returns indexes in sequenc
 > v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, `DQBUF`, frame processing, and `QBUF` of the same index. · v3\>v4  
 > v5 v4 → v5 · Teardown · Stop and resource release · Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, and close in that order. · v4\>v5
 
-## Returned count and Release Conditions
+## Per-File Control and the Shared Pool
 
-Even if `REQBUFS` requests four buffers, size arrays and loops from the returned `count`. Wait for downstream users to finish before requeuing with `QBUF` or releasing the buffer.
+A file descriptor is a number referring to an open file object. If a process opens A, duplicates it with dup, and separately opens the same camera as B, it has three descriptors and two file objects sharing one pool of buffers and Requests, each Request representing one capture.
 
-Match the failing call and its error code with the compatibility layer log. · [Buffer control by file object](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html#buffer-ownership)
+V4L2CameraProxy manages buffer control by file object, so a duplicate of A shares A's control when A is the owner. `QBUF` on B can return `EBUSY` even after passing the index check, and another file with higher priority can cause the owner to receive `EBUSY` on calls such as `S_FMT` or `STREAMON`.
 
-Test restart after stopping and resolution changes separately, using the app’s actual call sequence. If `STREAMON` fails on restart, do not retry it in a loop. Check each return value as you issue `STREAMOFF`, unmap every mapping with `munmap` and issue `REQBUFS` with count zero. For a successful restart, label the old image A and the new one B. The first `DQBUF` must use a current-run completion record and show B. An old record or A means failure. Withhold judgment if the record cannot be traced.
+`S_FMT` acquires control before validating the format, so control can remain held even if configuration fails. Completion notification uses the original descriptor stored in the file object, so avoid closing it while retaining only a duplicate. Duplication through dup2 or fcntl is not intercepted and should also be avoided.
 
-If the app stops before consuming all completions, the first `DQBUF` after reallocation may reflect a previous run. A smaller new `count` also risks an out-of-bounds access in an internal array.
+### Changes in File Objects and Reference Count
 
-**Restart test.** Keep the buffer count unchanged. Capture marker A before stopping, switch to marker B while stopped and keep B in view after restarting. Log the run and buffer index in the app and check the first image. Seeing B alone does not establish that the completion record is new.
+> Changes in File Objects and Reference Count  
+> First file object creation  
+> The `refcount_` of Proxy becomes 1, and at this point  
+> the open of `V4L2Camera` acquires the camera.  
+> 1  
+> Open A  
+> Sharing of the same object  
+> The duplicate fd points to the file object of A, and  
+> `refcount_` remains 1.  
+> 2  
+> Dup A  
+> Separate object creation  
+> B has a new file object and eventfd, and the `refcount_`  
+> of the same Proxy becomes 2.  
+> 3  
+> Open B  
+> This is the case where camera acquisition succeeds, and A and B are  
+> names used to aid understanding.  
+> v1 · Open A · First file object creation · The `refcount_` of Proxy becomes 1, and at this point the open of `V4L2Camera` acquires the camera.  
+> v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and `refcount_` remains 1. · v1\>v2  
+> v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the `refcount_` of the same Proxy becomes 2. · v2\>v3
 
-Instrument the compatibility layer to save the run ID at Request submission. In `requestComplete()`, tag the completion record with that ID, even if the callback runs after a restart, and trace its index in `updateBuffers()`. For the first index returned by `DQBUF`, pass if the applied record is from the current run and the image shows B. Fail if the record is stale or the image shows A. Indices can be reused, so withhold judgment if the record cannot be traced.
+[Memory and slots for a UVC frame](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-allocation)
 
-| Situation | Application action | Point to check |
-| --- | --- | --- |
-| `REQBUFS` success | QUERYBUF and mmap for the returned count | No reuse of the requested number as is |
-| Failure of a `REQBUFS` that allocates buffers | Stop buffer ioctls and mmap on every fd opened for that camera and restart the process | No assumption that closing and reopening recovers |
-| `EAGAIN` from `DQBUF` | Wait again with poll for a nonblocking fd | Blocking mode determined by the setting at open |
-| ERROR flag | No use of that frame as a normal result | Distinction between `DQBUF` success and frame validity |
-| EXPBUF fd handoff | Close the fd separately after the receiver finishes using it | Check of the fd value even when the return value is 0 |
-| `STREAMON` failure | `STREAMOFF`, munmap, and `REQBUFS` with count 0 instead of repeating `STREAMON` | Return values of the release calls as well |
-| Stop after `QBUF` only, before `STREAMON` | Release with `REQBUFS` count 0 and configure again before any new `QBUF` | `STREAMOFF` alone does not empty the pending list |
-| Restart after stopping during capture | Set up again in this order: `STREAMOFF`, every munmap, `REQBUFS` with count 0, `S_FMT`, a new `REQBUFS`, QUERYBUF and mmap, `QBUF`, and `STREAMON` | `QBUF` right after the stop can fail with ENOMEM for cancelled buffers, and old completion records can remain even after setting up again, so test restart separately |
-| Buffer release with count 0 | Request after `STREAMOFF` and every munmap | `EBUSY` while mappings or running state remain |
-| Resolution change and reconfiguration | Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, `S_FMT`, and a new `REQBUFS` in that order | `S_FMT` and `REQBUFS` with count above 0 do not guard against mappings or running state for you |
+## Returned Buffer Count and Result Handoff
 
-[Application features and integration paths](https://ttolsun.github.io/libcamera-sdd/en/index.html#key-features) · [Per-file control and shared pool](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-developers.html)
+Even if `REQBUFS` requests four buffers, size the application's arrays and loops using the returned count. Perform QUERYBUF and mmap for that count, and requeue or release a buffer only after any downstream consumer has finished using it.
+
+Before streaming starts, `QBUF` attaches a buffer to the Request for its index and places it in the pending list. During streaming, it submits the Request immediately. On completion, `V4L2Camera::requestComplete` records the result and notifies the application, but `DQBUF` returns indices in sequence rather than selecting the actual completed index.
+
+Requeue the same indices in the order received and test that each returned index matches its image. If `DQBUF` returns `EAGAIN` on a nonblocking file, wait again with poll. Do not use an image marked with the ERROR flag as a valid result.
+
+### Path of a Request Result to the Application
+
+> Path of a Request Result to the Application  
+> Holding in the pending list  
+> `QBUF` attaches the Buffer to the Request for the  
+> index and puts it in `pendingRequests_`.  
+> 1  
+> Queue  
+> Submission to Camera  
+> streamOn starts the Camera and then calls  
+> `queueRequest`.  
+> 2  
+> Start  
+> Result storage and notification  
+> requestComplete stores the result, writes to the  
+> eventfd, calls reuse, and wakes waiters in turn.  
+> 3  
+> Done  
+> Return of the cycling index  
+> `DQBUF` applies the result to the state array and  
+> returns the entry at `currentBuf_`.  
+> 4  
+> Reclaim  
+> This is the flow of one Buffer queued before `STREAMON` and completed  
+> normally.  
+> v1 · Queue · Holding in the pending list · `QBUF` attaches the Buffer to the Request for the index and puts it in `pendingRequests_`.  
+> v2 v1 → v2 · Start · Submission to Camera · streamOn starts the Camera and then calls `queueRequest`. · v1\>v2  
+> v3 v2 → v3 · Done · Result storage and notification · requestComplete stores the result, writes to the eventfd, calls reuse, and wakes waiters in turn. · v2\>v3  
+> v4 v3 → v4 · Reclaim · Return of the cycling index · `DQBUF` applies the result to the state array and returns the entry at `currentBuf_`. · v3\>v4
+
+## Partial Failure and Two Release Paths
+
+If the second Request submission fails during `STREAMON`, the camera can remain running and the first Request can remain in the pending list. A later `STREAMON` returning 0 does not mean the remaining requests were recovered, so check the results of `STREAMOFF` and the release calls.
+
+For reconfiguration, call `STREAMOFF`, munmap every mapping, and issue `REQBUFS` with count 0 before `S_FMT` and preparation of new buffers. `REQBUFS` with count 0 returns `EBUSY` while mappings or streaming remain, and `STREAMOFF` alone does not clear the pending list if buffers were queued before `STREAMON`.
+
+Close does not replace that release sequence. A duplicate or mapping can keep the file object alive, and closing the last file while streaming does not guarantee a stop, so clean up explicitly first.
+
+If a buffer-allocation `REQBUFS` fails, stop buffer ioctls and MMAP on every descriptor for that camera and restart the process. Old completion records can survive a stop and reallocation, and a smaller new count creates a risk of accessing beyond the internal array. In a restart test, keep the buffer count unchanged and use different visual markers before and after the stop. In a test build of the compatibility layer, record the run identifier when each Request is submitted, attach it to the completion record in requestComplete, and trace the index updated by updateBuffers. The test passes only if the record for the index returned by the first `DQBUF` belongs to the current run and the image shows the new marker. An old record or old marker is a failure; if the record's origin cannot be established, leave the result undetermined.
+
+### Residual State After a Second Submission Failure
+
+> Residual State After a Second Submission Failure  
+> Successful Camera start  
+> `isRunning_` becomes `true`.  
+> 1  
+> Start  
+> Successful first submission  
+> The first Request is delivered to the Camera.  
+> 2  
+> 1st  
+> Submission error return  
+> The running state and the two entries in the pending  
+> list remain as they were.  
+> 3  
+> 2nd  
+> Response that looks like success  
+> `STREAMON` returns 0 but does not submit the  
+> remaining Request.  
+> 4  
+> Retry  
+> `Running` state cleanup  
+> `STREAMOFF` clears the pending list and calls stop,  
+> and the result must be checked.  
+> 5  
+> Stop  
+> This is a hypothetical case traced by reading the code, not an execution  
+> result.  
+> v1 · Start · Successful Camera start · `isRunning_` becomes `true`.  
+> v2 v1 → v2 · 1st · Successful first submission · The first Request is delivered to the Camera. · v1\>v2  
+> v3 v2 → v3 · 2nd · Submission error return · The running state and the two entries in the pending list remain as they were. · v2\>v3  
+> v4 v3 → v4 · Retry · Response that looks like success · `STREAMON` returns 0 but does not submit the remaining Request. · v3\>v4  
+> v5 v4 → v5 · Stop · `Running` state cleanup · `STREAMOFF` clears the pending list and calls stop, and the result must be checked. · v4\>v5
+
+[Cancelling device and waiting requests](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#stop)

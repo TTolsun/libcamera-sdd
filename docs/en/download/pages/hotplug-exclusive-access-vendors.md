@@ -1,152 +1,22 @@
-# Android Camera Notification and Opening
+# Android camera opening and result delivery
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A `PRESENT` notification reports that an external camera is available. Opening it can still fail. After the adapter invokes the notification function (callback) registered by the framework, the device may be removed or another process may acquire it.
+You connect an external camera to take a picture, but opening it can fail even after the connection notification arrives. The adapter between Android and libcamera releases the access it briefly acquired for registration and must acquire it again when the camera is opened. After capture, the picture may still have to wait for conversion and delivery of earlier results.
 
-The Android HAL adapter reports PRESENT when camera registration succeeds and a callback exists. External cameras that were connected before callback registration and are still present are reported when the callback is registered. The adapter rechecks the callback, camera list and exclusive ownership at open time, so test notification reception and successful opening separately.
+[Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
 
-If an external camera's `PRESENT` notification is missing, check the HAL initialization log first. If the configuration file exists but is invalid, the HAL camera manager logs `HAL configuration file is not valid` and fails to initialize.
+## External classification and connection notification
 
-Once the HAL camera manager has initialized, check whether it has successfully registered the same libcamera ID in the current HAL process. How the manager classifies a reconnected camera depends on whether registration succeeded before.
+The adapter classifies a camera as new if registration has never succeeded for it in the current process. Even a camera reported as external is classified as internal when its HAL configuration location is front or back, while a missing or internal location makes it an internal candidate. Internal registration requires a valid configuration file and a matching camera entry.
 
-A camera is new if registration has never succeeded, including after a failed first attempt and reconnection. The manager treats a camera reported as external by libcamera as internal if the HAL configuration sets `location` to `front` or `back`. It also treats a camera as internal if libcamera reports no location or a location other than external. Internal registration requires a valid configuration file and camera entry. A Front or Back Location property is used when present; if absent, the configuration requires facing. If the Rotation property is absent, the camera entry requires rotation.
+When the same libcamera ID reconnects after successful registration, the adapter reuses its previous classification and Android number. If the framework has registered a callback, a function invoked for status changes, the adapter sends PRESENT immediately after successful registration. An external camera registered earlier is reported by setCallbacks if it remains in the list, but the notification can be duplicated if registration overlaps or the callback is registered again.
 
-**A previously registered camera keeps its classification.** The adapter reuses the Android camera number stored for that libcamera ID. For example, if a camera registered as external reconnects with the same ID, the adapter tries to register it as external again without rechecking its classification against `location`.
-
-If registration fails, look for `HAL configuration file is mandatory for internal cameras`, `HAL configuration entry for internal camera` or `Failed to initialize camera` in the log.
-
-If opening fails, record the error code and define retry and user guidance in your product.
-
-[Connection Paths from Apps to Cameras · Android HAL](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [Notification timing and open outcomes](#d1-fig-vendor-present-not-open)
-
-[Connection notification and acquisition](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html)
-
-## Notification and opening structure for external cameras
-
-The product must define whether it supports external cameras and the permitted concurrent use of the same or different cameras in the same or separate processes. Judge each combination by the open result, actual frames, whether existing capture continues, and the result of retrying after release. Hotplug means connecting or disconnecting a device while the product is running. If the requirements specify only hotplug support, define which behavior counts as a pass.
-
-### Callback relationship between adapter and framework
-
-In the HAL that connects the Android framework to the camera implementation, an adapter connects libcamera. When a callback is registered, it reports PRESENT for an added camera and NOT_PRESENT for a removed external camera. External cameras added before callback registration are reported as PRESENT when the callback is registered.
-
-### From camera registration to exclusive acquisition
-
-A camera identifier is the name libcamera uses to distinguish cameras. A HAL ID is the number the adapter assigns to a camera. Internal camera numbers start at 0, and external camera numbers start at 1000.
-
-A connected camera is then used in the following order.
-
-1. The adapter checks the camera and adds it to its own camera list. This is called registration.
-2. The adapter sends the `PRESENT` notification.
-3. The framework asks the adapter to use a camera. This request is the open.
-4. The adapter checks the conditions at that moment again and obtains the right to use the camera alone. This right is exclusive access, and obtaining it is called acquisition.
-
-Cameras connected before the callbacks are registered are handled differently depending on whether they are external or internal. If an external camera remains in the list, the adapter reports `PRESENT` when the callbacks are registered. No notification is sent for internal cameras at this time. This is because internal cameras are considered to already exist when the Android framework loads the adapter.
-
-## Internal and external classification by location and configuration
-
-A camera is handled as external or internal depending on the conditions, with some exceptions. USB is a standard for connecting a computer and peripheral devices. A camera connected over USB is not always handled as external.
-
-UVC is a standard that defines how video devices such as webcams communicate over USB. Some cameras are reported as external even though they are fixed to the device, such as a UVC camera built into a laptop. The code description states that the intent is to specify the location in the configuration file to correct such cases.
-
-### New camera registration by location and configuration
-
-A new camera is one that has not yet been successfully registered in the current process. An internal candidate is a camera being considered for registration as an internal camera; this includes a new camera with no location information at all.
-
-In the table below, the 'Situation' column is the state of the device's report and of the configuration, and the 'Result' column is how the adapter handles it. Classification based on the configuration applies to new cameras. `init` in the table is the function called when the HAL module is initialized.
-
-| Situation | Result |
-| --- | --- |
-| Reported as external and there is no configuration entry. | Registration is attempted as external. |
-| Reported as external, but the configuration specifies front or back. | Classified as internal and registration is attempted. |
-| Internal candidate, but there is no configuration file or matching entry. | Not registered, and there is no notification. |
-| The configuration file content is invalid. | Internal initialization stops, so neither built-in nor external cameras are registered. |
-
-Even if the configuration file is invalid, the module `init` returns success (0). The error code does not reveal this, so you must check for the `HAL configuration file is not valid` log.
-
-### Registration paths by ID history, location
-
-A previously seen camera is not reclassified, and even when registration is attempted, there is no notification if initialization fails.
-
-> Registration paths by ID history, location  
-> Adapter · Check camera identifier  
-> Config file not invalid  
-> Seen identifier  
-> New identifier  
-> Adapter · Retry with previous  
-> ID and class  
-> Seen camera  
-> Adapter · Check location and  
-> config  
-> New camera  
-> Keep external  
-> Classify as internal  
-> No entry  
-> Adapter · Try  
-> external  
-> registration  
-> External location, no  
-> configured location  
-> Adapter · Try  
-> internal  
-> registration  
-> `Configured` location  
-> entry exists  
-> Adapter · Do not  
-> register  
-> Internal candidate,  
-> no config entry  
-> v1 · Adapter · Check camera identifier  
-> v1 → v2 · Seen identifier  
-> v1 → v3 · New identifier  
-> v2 · Adapter · Retry with previous ID and class  
-> v3 · Adapter · Check location and config  
-> v3 → v4 · Keep external  
-> v3 → v5 · Classify as internal  
-> v3 → v6 · No entry  
-> v4 · Adapter · Try external registration  
-> v5 · Adapter · Try internal registration  
-> v6 · Adapter · Do not register
-
-### Location configuration and registration checks for internal cameras
-
-If a camera is to be treated as built-in, check the location entry in the configuration file with the development team. Registration is normal if it matches the results in the table. If it differs or there is no notification, look for the cause in the configuration entry and the log.
-
-### Precedence between reported and configured locations
-
-If the device reports front or back and the configured value differs, the adapter uses the value reported by the device. The warning log left in this case is `Camera location does not match configuration file`. The configured value takes precedence when the device reports external.
-
-### IDs, classification, and notifications on reconnection
-
-If a camera reconnects with the same camera identifier within the same process, it keeps its previous ID and classification. If there is a callback and re-registration succeeds, a `PRESENT` notification is sent even for a built-in camera.
-
-A camera classified as built-in does not increase the number of cameras reported by the adapter again, even when it reconnects. Removing a built-in camera does not send a `NOT_PRESENT` notification, and the reported number of cameras does not decrease either.
-
-## PRESENT notification versus successful opening
-
-### Registration conditions for PRESENT delivery
-
-Registration must succeed before a notification can be sent. During registration, the adapter briefly acquires the camera and reads its capability information. At this time, it also initializes the streams and metadata.
-
-A stream is one output through which a camera delivers video. Metadata here is information that holds the characteristics of the camera.
-
-If acquisition or initialization fails, the camera is not added to the list and there is no notification.
-
-If a callback already exists at registration, it receives `PRESENT` immediately. An external camera registered before the callback receives `PRESENT` when the callback is registered, if the camera is still in the list. Therefore, the notification is not missed merely because the camera was connected first.
-
-### Open-time checks of callback, camera list, and access
-
-When the adapter receives an open request, it checks the following conditions again.
-
-1. The notification callback must be registered.
-2. The camera with the requested ID must still be in the list.
-3. Exclusive use of the camera must be newly obtained at that time.
+If no notification arrives, check registration and configuration logs. `Invalid` configuration content produces HAL configuration file is not valid and causes camera manager initialization to fail, even though module init returns 0.
 
 ### <a id="d1-fig-vendor-present-not-open"></a>Notification timing and open outcomes
-
-The diagram applies only if the external camera stays registered until `setCallbacks`. Opening fails if the camera ID is no longer listed or exclusive access cannot be acquired. Acquisition or initialization failure during registration sends no notification. If a previously registered external camera with an ID of 1000 or higher is removed before callback registration, `cameraRemoved` risks accessing the callback without a null check.
 
 > Notification timing and open outcomes  
 > Adapter · External camera registration  
@@ -181,52 +51,157 @@ The diagram applies only if the external camera stays registered until `setCallb
 > v5 · Adapter · Open succeeds  
 > v6 · Adapter · Return error
 
-### Separate tests for notification and opening
+## Access for registration and opening
 
-Connect the camera on the target product, then try to open the same ID. Record `PRESENT` and the open result separately. Both must succeed for the test to pass.
+`CameraDevice::initialize()` briefly acquires access to prepare camera characteristics and video output configurations, then releases it. If acquisition or initialization fails, the camera is not added to the list and no PRESENT notification is sent. For an internal camera, the configuration needs facing when the location property is absent and rotation when the rotation property is absent.
 
-If no notification arrives, check registration logs. If opening fails after notification, compare the error code with the connection and ownership state at that moment. · [Access during registration and opening](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-developers.html#dev-temporary-acquire)
+On opening, `CameraHalManager::open()` checks the callback and camera list, and `CameraDevice::open()` reacquires access and holds it until close. Opening fails if the device is removed after notification or access cannot be acquired, and the adapter neither retries automatically nor withdraws the notification.
 
-### Product behavior for open failures after notification
+For `-ENODEV`, check callback registration, the ID, and whether the camera was removed. Do not assign a single cause to `-EUSERS`, which can indicate an already open camera, use by another process, or failure to acquire device resources. The vendor should record the error and logs and define product behavior for retries and user guidance.
 
-The product behavior must include the case where opening fails after the notification is received. The product must decide whether to retry and how to inform the user.
+### Registration and open paths by acquire result
 
-## Notification and opening failure diagnosis and release risks
+> Registration and open paths by acquire result  
+> `CameraDevice` · Temporary acquire  
+> During registration  
+> Success  
+> Failure  
+> Initialize capabilities ·  
+> release after info creation  
+> Acquisition succeeded  
+> CameraHalManager · Abort  
+> registration  
+> Acquisition failed  
+> Later open  
+> `CameraDevice` · acquire in open  
+> Open request after registration  
+> Success  
+> Failure  
+> `CameraDevice` · Keep  
+> acquisition  
+> Acquisition succeeded  
+> `CameraDevice` · Return error  
+> Acquisition failed  
+> v1 · `CameraDevice` · Temporary acquire  
+> v1 → v2 · Success  
+> v1 → v3 · Failure  
+> v2 · Initialize capabilities · release after info creation  
+> v3 · CameraHalManager · Abort registration  
+> v2 → v4 · Later open  
+> v4 · `CameraDevice` · acquire in open  
+> v4 → v5 · Success  
+> v4 → v6 · Failure  
+> v5 · `CameraDevice` · Keep acquisition  
+> v6 · `CameraDevice` · Return error
 
-### Registration logs for missing notifications
+[Application acquisition and release](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#ownership-release-duty)
 
-Check whether the following logs are present. Each log tells you at which stage registration stopped.
+## Removal and locking risks
 
-- `Failed to temporarily acquire the camera`: The camera could not be acquired temporarily during registration.
-- `Failed to initialize camera`: Camera initialization failed, so adding to the list and notification were skipped.
-- `HAL configuration file is not valid`: The configuration file is invalid and internal initialization was aborted. Even then, the module `init` returns success (0).
+`CameraHalManager::cameraRemoved()` returns if the camera is absent from its list and deletes an internal camera without notification regardless of whether a callback exists. In the figure, the callback-present and callback-absent branches apply only to external cameras. For an external camera it sends NOT_PRESENT before deletion, but does not check whether the callback exists, so removal before callback registration can cause invalid memory access. It also does not check whether the camera is open or capturing, leaving a risk that the framework points to a deleted `CameraDevice`.
 
-### Checks by open error code
+The adapter invokes callbacks while holding mutex\_, the lock protecting its list. Reentry occurs when a callback calls the same object before the original call finishes, and a synchronous call to open or getCameraInfo there is unsafe. A deadlock can also occur if opening holds the lock while waiting for an acquisition on the manager thread and that thread is waiting for the same lock.
 
-Collect both the error code at the time of failure and the log just before it. The left column of the table below is the value the adapter returned for the open request, and the right column is what to check first.
+Temporary acquisition during registration runs directly on the manager thread, so it does not follow that deadlock sequence, but the reentry risk remains. The vendor should test removal without a callback, removal of an open device, and overlapping open and removal, then examine both callback checks and object lifetime.
 
-| Result of the open request | What to check first |
-| --- | --- |
-| `-EUSERS` | Check whether the camera is already open, whether another process is using it, or whether acquiring device resources failed. |
-| `-ENODEV` | Check callback registration, the ID, and whether the camera was disconnected. |
-| Any other value | Record the value as is and pass it to the development team. |
+### Removal by registration, class and callback
 
-Do not conclude from the value `-EUSERS` alone that another app is using the camera. This is because several causes are converted to the same value.
+> Removal by registration, class and callback  
+> CameraHalManager · Search list  
+> cameraRemoved received  
+> Not registered  
+> Return immediately  
+> Not in list  
+> Internal  
+> Delete without notification  
+> ID below 1000  
+> Callback exists  
+> NOT_PRESENT, then delete  
+> External, callbacks set  
+> No callback  
+> Null dereference  
+> External, no callbacks  
+> v1 · CameraHalManager · Search list  
+> v1 → v2 · Not registered  
+> v2 · CameraHalManager · Return immediately  
+> v1 → v3 · Internal  
+> v3 · CameraHalManager · Delete without notification  
+> v1 → v4 · Callback exists  
+> v4 · CameraHalManager · NOT_PRESENT, then delete  
+> v1 → v5 · No callback  
+> v5 · CameraHalManager · Null dereference
 
-### Test records from connection through reconnection
+## Capture completion and JPEG output
 
-Ask the development team to run connection, notification, open, disconnection, and reconnection once in that order on the target product, and to record the following items for each connection.
+When a Request representing one capture completes successfully, the adapter reports the shutter, creates result metadata, and starts any required post-processing. Camera3RequestDescriptor records each output buffer and its status and waits until all output work is finished. PostProcessorWorker handles JPEG conversion, so picture data may still be unavailable when the shutter notification arrives.
 
-- Camera identifiers
-- HAL ID
-- Notification received
-- Error codes and logs
+A Direct output captures into the Android buffer, while Internal and Mapped outputs read a source and write to a destination buffer. For the latter outputs, a Fence signals when the destination can be used. The adapter waits up to 300 ms before processing and returns a remaining Fence as release_fence if the wait fails.
 
-For the HAL ID to appear in the log, you must enable the HAL's Debug log.
+If the source is missing or fence waiting, destination preparation, or encoding fails, the adapter marks that buffer as erroneous and reports CAMERA3_MSG_ERROR_BUFFER. Other output buffers retain their individual statuses, but the request descriptor is also marked as erroneous and partial_result is not set to 1. On the libjpeg path, insufficient space may not be reported as an error, so the vendor should check JPEG size and actual decoding as well as buffer status. The ChromeOS JEA encoder uses a separate path and needs its own check.
 
-### Risks of removal before callback registration or during use
+### Post-processing flow for JPEG output
 
-The following two risks must be reviewed before release.
+> Post-processing flow for JPEG output  
+> Shutter notification  
+> The capture time is reported before the  
+> post-processing result.  
+> 1  
+> Complete  
+> Source and destination check  
+> The destination fence is awaited and the buffer is  
+> prepared.  
+> 2  
+> Prepare  
+> JPEG conversion by the worker  
+> The worker thread reads the source and produces the  
+> JPEG.  
+> 3  
+> Encode  
+> Buffer status update  
+> A detected failure becomes a buffer error, and the  
+> descriptor completes when no work remains.  
+> 4  
+> Notify  
+> Assumes a request whose libcamera Request completed normally.  
+> v1 · Complete · Shutter notification · The capture time is reported before the post-processing result.  
+> v2 v1 → v2 · Prepare · Source and destination check · The destination fence is awaited and the buffer is prepared. · v1\>v2  
+> v3 v2 → v3 · Encode · JPEG conversion by the worker · The worker thread reads the source and produces the JPEG. · v2\>v3  
+> v4 v3 → v4 · Notify · Buffer status update · A detected failure becomes a buffer error, and the descriptor completes when no work remains. · v3\>v4
 
-- If an external camera is disconnected before the notification callback is registered, the code has a path that performs an invalid memory access.
-- Safe shutdown when an open camera is disconnected is marked as remaining implementation work.
+[Buffer completion and request notification order](https://ttolsun.github.io/libcamera-sdd/en/request-queue-completion-developers.html#order)
+
+## Result ordering and lifetime during stop
+
+If A needs JPEG and B needs only preview, B's result waits for A's post-processing even when B finishes first. B's shutter notification is sent when B's capture completes and can arrive before A's result. If the whole Request fails, the adapter reports a request error and returns all output buffers as erroneous without shutter notification or post-processing. However, the adapter does not check the return value of `Camera::queueRequest` after placing the descriptor in the queue. If the request is rejected immediately, its descriptor and later results may remain waiting.
+
+`flush()` stops the camera but does not call `CameraStream::flush`, so its return alone does not establish that all post-processing results were delivered. `CameraDevice::stop` clears the descriptors and then releases the streams, with internal buffers also released before the worker is joined. Access by active post-processing to a freed descriptor or buffer is a risk identified by code inspection, not a defect reproduced at runtime.
+
+The vendor should repeatedly test flush, close, and reconfiguration during post-processing, checking each request result, buffer return, and remaining fence. When changing the shutdown path, check the sequence for blocking new work, finishing active work and result handling, and then releasing descriptors and buffers.
+
+### Waiting order of an earlier-finished request
+
+> Waiting order of an earlier-finished request  
+> A then B  
+> The two descriptors are queued in acceptance order.  
+> 1  
+> Accept  
+> Shutter and post-processing of A  
+> A waits for the JPEG conversion to finish.  
+> 2  
+> A done  
+> Shutter of B  
+> B is complete, but its result stays behind A.  
+> 3  
+> B done  
+> Delivery of A and B  
+> The result of A is sent, followed by the result of B.  
+> 4  
+> A end  
+> The case where A and B were accepted in that order and both captures  
+> succeeded.  
+> v1 · Accept · A then B · The two descriptors are queued in acceptance order.  
+> v2 v1 → v2 · A done · Shutter and post-processing of A · A waits for the JPEG conversion to finish. · v1\>v2  
+> v3 v2 → v3 · B done · Shutter of B · B is complete, but its result stays behind A. · v2\>v3  
+> v4 v3 → v4 · A end · Delivery of A and B · The result of A is sent, followed by the result of B. · v3\>v4
+
+[Restart after stopping or changing configuration](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#stop)

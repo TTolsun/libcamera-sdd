@@ -1,165 +1,61 @@
-# Handlers and IPA for new boards
+# Existing board support and handler and IPA implementation
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A pipeline handler manages device-specific control. An image processing algorithm module, or `IPA`, performs image quality calculations. For example, the RkISP1 IPA uses image statistics to calculate exposure. If an existing handler can manage the new board's device, try that handler. If none can, implement and register a class derived from `PipelineHandler`.
+On a new board, even a request for a single photo can start with an empty camera list. A device-specific handler must match the hardware, and the image-processing algorithm module must provide the calculations the camera needs.
 
-To see whether libcamera tried the handler included in the build, first run `LIBCAMERA_LOG_LEVELS=Camera:DEBUG cam -l` in the current environment. Save the log and camera list together, and record the preferred list with `printenv LIBCAMERA_PIPELINES_MATCH_LIST` before changing any settings.
+[Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
-`Found listed` identifies a candidate from the preferred list and `Found registered` one from the full registry. Neither proves camera registration. If the name is missing, check the build and preferred list. If present, check device matching and camera registration next. If names collide, check which implementation the first matching factory creates.
+## Checking existing support and the first frame
 
-If an existing Handler can take on the target device, set the names and order to try with `LIBCAMERA_PIPELINES_MATCH_LIST` or `pipelines_match_list` in the configuration file. When a list is present, Handlers not on it are not tried.
+First check whether an existing pipeline handler can manage the board's device. The official documentation lists dedicated handlers for platforms including Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on a particular device.
 
-If no handler can take the device on, implement `match()` in a class derived from libcamera's `PipelineHandler` and register it with `REGISTER_PIPELINE_HANDLER`.
+If cam -l shows a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates success in both steps, while Failed to get default stream configuration means acquisition succeeded but configuration creation failed. Then check for a completion line from cam -c 1 `--capture=1`, without counting the capture start message or a cancelled request as completion.
 
-`match()` must find and acquire the required Media Device and return `true` if camera setup succeeds, or `false` if there is nothing more to take on or setup fails. After a `true` result, matching is tried again with a new Handler object.
+An empty list or exit code 0 alone does not establish that a device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again. The first completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately.
 
-Even if the target handler logs `matched`, look for the expected camera ID in the `cam -l` output. Matching a device and registering its camera with the manager are separate outcomes. If several handlers match, read the camera ID and the name after `for pipeline handler` on the same `Adding camera` log line.
+### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
 
-[From Camera Discovery to Capture Start · Handler matching](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Factory iteration by list presence and return value](#d1-fig-preferred-list)
+> cam -l startup and list results  
+> CamApp (calling thread) · Call to `start()`  
+> Always  
+> Startup failed  
+> Startup OK, -l specified  
+> CamApp (calling thread) ·  
+> Startup error and failure  
+> Negative return value  
+> CamApp (calling thread) ·  
+> Heading and list lookup  
+> Startup OK, -l specified  
+> No entries  
+> Entries present  
+> CamApp (calling thread) ·  
+> Empty list with no entries  
+> Zero entries printed  
+> CamApp (calling thread) ·  
+> Number and name per entry  
+> One or more entries  
+> v1 · CamApp (calling thread) · Call to `start()`  
+> v1 → v2 · Startup failed  
+> v1 → v3 · Startup OK, -l specified  
+> v2 · CamApp (calling thread) · Startup error and failure  
+> v3 · CamApp (calling thread) · Heading and list lookup  
+> v3 → v4 · No entries  
+> v3 → v5 · Entries present  
+> v4 · CamApp (calling thread) · Empty list with no entries  
+> v5 · CamApp (calling thread) · Number and name per entry
 
-[Handler selection](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-developers.html) · [Media Links and Formats](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html)
+## Handler registration and return values
 
-## Vendor handler registration and return conditions
+When an existing handler cannot manage a device on a new board, derive from `PipelineHandler`, implement `match()`, and register a name with `REGISTER_PIPELINE_HANDLER`. The code does not check for duplicate registration names, so the vendor must check them.
 
-A vendor handler must inherit from `PipelineHandler` and be registered with a name using `REGISTER_PIPELINE_HANDLER` to be considered for matching. Registration adds a factory that creates the handler to the list.
+Return `true` from `match()` when it has acquired the required media devices and created and registered a camera. Return `false` when there is no further device to handle or a camera cannot be configured, so iteration stops.
 
-### Build inclusion, registration name and camera ID checks
+After a `true` return, the manager creates a new handler from the same factory and tries again. Returning `true` without acquiring a device or registering a camera, or having every registered camera rejected because of duplicate IDs, can cause the same conditions to recur.
 
-| Check order | What to check | Related views and behavior |
-| --- | --- | --- |
-| 1 | Check that the handler is included in the build. | The name does not appear in the `Found registered` logs even when run without a list. |
-| 2 | Check that the registered name does not collide with another handler. | Name lookup picks only the first matching factory. |
-| 3 | If you use a preference list, check that the same name is in it. | It is passed over with no attempt log. |
-| 4 | Check the `matched` log and the camera ID. | It may have been tried, but no device met the conditions or initialization failed. |
-
-The code does not check whether names collide, so the vendor must manage this.
-
-### The true and false return contract of match()
-
-The vendor's `match()` must do work that matches its return value. This is because the manager keeps creating a new handler and repeating the call until `false` is returned.
-
-To succeed and return `true`, the handler must acquire the devices it needs, then create and register a camera. Then a new handler from the same factory tries again.
-
-If the handler could not create a camera, it must return `false`. The loop then ends, and the handler returns the devices it acquired as it is destroyed.
-
-### True returns that can prolong retries indefinitely
-
-- If it returns `true` without reserving a device, the next handler may return `true` again under the same conditions.
-- If it returns `true` without creating a camera, the handler releases the device as it is destroyed, so the next handler can reserve the same device again.
-- The same symptom can also occur if all registered cameras are rejected because of a duplicate ID.
-
-### Failure and success returns in the RkISP1 handler
-
-`PipelineHandlerRkISP1::match` first acquires a matching device, checks its hardware revision, and initializes the device nodes and output paths. It returns `false` if any of these steps fails. After initialization, it attempts to create a camera for each connected sensor and returns `true` if it creates at least one.
-
-## Vendor IPA implementation and deployment
-
-An IPA calculates settings such as exposure and colour from image statistics. Reuse an existing module if its name and version match the handler and it meets the hardware, sensor and image quality requirements. For a sensor change, check the sensor helper and tuning file first. Implement or adapt the handler’s IPA interface if no compatible module exists or a required calculation is missing.
-
-For reuse, check gain conversion and tuning data for the sensor. Measure exposure and colour against product criteria on a repeatable scene. Isolation requires an executable worker and permission to create user and network namespaces. After initialization and registration, check result signals and completion for each request. Completion alone proves neither frame alignment between image and statistics nor metadata accuracy. · [Checking gain conversion and tuning files](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-helper-tuning)
-
-### Identification and entry point a vendor IPA module provides
-
-A vendor must export `ipaModuleInfo` and `ipaCreate` with C linkage from the IPA shared object. `ipaModuleInfo` holds the module API version, handler version and name. In the RkISP1 example, the API version is IPA_MODULE_API_VERSION, which is 1, the handler version is 1 and the name is `rkisp1`.
-
-`ipaCreate` must create and return an object that implements `ipa::rkisp1::IPARkISP1Interface`. This interface is generated from `rkisp1.mojom`, and IPARkISP1 is the implementation class to use as a reference.
-
-Implement setup and execution in init, configure, start and stop, buffer mapping and unmapping in mapBuffers and unmapBuffers, and frame processing in `queueRequest`, computeParams and processStats. Results go back to the handler through the paramsComputed, setSensorControls and metadataReady signals.
-
-| Connection point | Work for existing or new interfaces |
-| --- | --- |
-| Interface and generated targets | For an existing interface, implement the one in its mojom. Define a new one in a mojom. For a new handler, in either case, register the handler name and mojom file in pipeline_ipa_mojom_mapping in the IPA header meson.build. |
-| IPA build selection | Map the handler to the IPA name in supported_ipas in the top IPA source meson.build. Also add a new IPA name to the ipas choices in meson_options.txt and make sure the build selects it. |
-| Module install and signing targets | In the new module meson.build, install a shared_module to ipa_install_dir and add its name to ipa_names. When ipa_sign_module is `true`, add a signing custom_target too. ipa_names feeds the post-install re-signing list. |
-| IPA request in the handler | Specify the proxy class as the template argument of createIPA, and pass the minimum version, then the maximum version. The module name must equal the value of `name()` for the proxy class. The overload that takes an IPA name as its first argument is deprecated and must not be used in new handlers. The example `RkISP1CameraData::loadIPA` uses `ipa::rkisp1::IPAProxyRkISP1` as the template argument and passes a minimum version of 1 and a maximum version of 1. |
-| Signal connection order | First check for a missing proxy, then connect the event interface signals and call init. RkISP1 connects setSensorControls, paramsComputed and metadataReady. |
-
-### Module installation and selection path
-
-The RkISP1 Meson build installs `ipa_rkisp1.so` in `libdir/libcamera/ipa`, where libdir is the installation library directory. Selection is based on the name and version in `ipaModuleInfo`, not on the file name.
-
-If your product sets `ipa.module_paths`, those paths come before the install location. An old module with the same name and version left there is selected instead of the new installation, so check the paths on the target device.
-
-### Signing and worker setup
-
-A verified IPA runs in a separate thread in the same process. A missing signature or failed verification isolates it in a separate process, as does `ipa.force_isolation` set to `true`. A build without signature verification support always isolates it, regardless of that setting.
-
-The libcamera library embeds the public key that corresponds to the private key of its build, so a module passes verification only when signed with that same private key. Place the signature file next to the installed module, as in `ipa_rkisp1.so.sign`. Automatic re-signing after installation applies only to modules built as part of that libcamera build. A module built separately outside the tree is not signed automatically, and it is isolated if it has no matching signature.
-
-If you use isolation, you must also deploy the `rkisp1_ipa_proxy` worker with execute permission. An installed run searches `ipa.proxy_paths` first and then IPA_PROXY_DIR. The code does not check licenses, so verify license conditions through a separate procedure.
-
-Applies to modules built as part of a Meson build in which ipa_sign_module is `true`.
-
-### Timing of signature checks on the installed copy
-
-> Timing of signature checks on the installed copy  
-> RPATH cleanup  
-> The binary changes during installation, which  
-> invalidates the signature made at build time.  
-> 1  
-> Install  
-> Re-sign installed module  
-> The .sign file is generated again for the installed  
-> module.  
-> 2  
-> After  
-> Compare outputs  
-> If the binary was changed afterward, check that the  
-> signature still matches.  
-> 3  
-> Package  
-> Signature verification  
-> The verification result decides the execution mode.  
-> 4  
-> Run  
-> Applies to modules built as part of a Meson build in which  
-> ipa_sign_module is `true`.  
-> v1 · Install · RPATH cleanup · The binary changes during installation, which invalidates the signature made at build time.  
-> v2 v1 → v2 · After · Re-sign installed module · The .sign file is generated again for the installed module. · v1\>v2  
-> v3 v2 → v3 · Package · Compare outputs · If the binary was changed afterward, check that the signature still matches. · v2\>v3  
-> v4 v3 → v4 · Run · Signature verification · The verification result decides the execution mode. · v3\>v4
-
-### Selection results and failure signs to check on the target device
-
-Record the selected module and execution mode on the target device, then verify IPA initialization and registration of the expected camera ID separately.
-
-| Situation to judge | Acceptance evidence and next check |
-| --- | --- |
-| Missing entry point | Being in the module list does not confirm ipaCreate. Check that it is exported with C linkage, then look for an ipaCreate load error or the worker standard error, depending on the execution mode. |
-| No matching module | createIPA returns `nullptr` without a dedicated log, and RkISP1 turns this into `-ENOENT`. Compare the ipaModuleInfo name and version and the module search paths. |
-| Signature found versus verified | is signed only means the signature file was opened. If you expect threaded execution, confirm signature is valid in the Debug log. If it says not valid, recheck the installed signature. |
-| Isolated worker requirements | Deploy an executable worker and confirm that the target allows new user and network namespaces. A LIBCAMERA_LOG_FILE other than syslog is unset for the worker, so capture its standard error. |
-| Initialization versus registration | Do not accept on proxy creation or the worker successfully initialized log alone. Confirm that IPA init succeeded, and separately that the expected camera ID is registered. |
-
-[Threaded or isolated proxy decision from signature verification](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#proxy-decision) · [Load and isolation log signals](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#ipa-diagnostics)
-
-## Result obligations of a vendor IPA and completion checks
-
-If a vendor IPA finishes its computation but does not emit the result signal, the Request may not complete. Check that, like the reference implementation IPARkISP1, it returns a result with the requested frame number on every normal path.
-
-The tests below are items to perform at acceptance, not a record that they have already passed. Confirming the signal return and Request completion does not prove that the metadata values are accurate, that the image and statistics belong to the same frame, or that stopping is safe at every point in time.
-
-| Situation | Return signal and frame | Test and limits of the verdict |
-| --- | --- | --- |
-| Non-RAW computeParams | paramsComputed and bytesused for the same frame | Check that it leads to buffer queuing; judge the accuracy of parameter values separately |
-| Non-RAW processStats | metadataReady and metadata for the same frame | Check through to Request completion; judge metadata validity separately |
-| RAW processStats | metadataReady and metadata for the same frame | Check that bufferId 0 is handled without a statistics buffer |
-| Statistics buffer cancellation | No IPA call and no metadataReady | Do not pass IPA processing on RequestComplete alone |
-| Injected missing result signal | Failure case with no normal return | Observe persistent `Pending` and stalled later notifications, and do not expect automatic recovery. Stopping while a Request remains can fail an assertion in a build with assertions enabled (inferred from the code, not observed on hardware), so run this in an isolated test environment where a process abort is acceptable. |
-| Repeated capture | Record whether each request's frame is returned exactly once | Check for omissions and duplicates, but do not assume the handler detects every duplicate |
-
-[ISP completion conditions](https://ttolsun.github.io/libcamera-sdd/en/isp-completion-conditions-developers.html)
-
-## Attempt scope set by the preference list
-
-The list is specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST` or the `pipelines_match_list` item in the configuration file. If the Environment variable has a value, it takes priority over the list in the configuration file.
-
-If a list is in effect, check that it contains the registered name of your handler. The manager tries registered names in list order and skips unknown names. Without a list, it considers all registered factories.
-
-### <a id="d1-fig-preferred-list"></a>Factory iteration by list presence and return value
+### Factory iteration by list presence and return value
 
 > Factory iteration by list presence and return value  
 > Manager · A / Check the preference list value.  
@@ -209,110 +105,56 @@ If a list is in effect, check that it contains the registered name of your handl
 > v4 → v3 · `false`, no list  
 > v5 · Manager · End the search.
 
-### Environment variable and configuration file lookup
+[Factory selection and device ownership](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#match-loop)
 
-Do not change any Environment variable, and check in the order below, in the same execution environment as the application.
+## IPA implementation and installation
 
-1. Run `LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` to see which method was used for the attempts. `Found listed` means that the attempts used the list, and `Found registered` means that the named factory was found in the full registry. This line precedes the matching attempt and proves neither that iteration finished nor that a camera was registered. If neither appears, check whether none of the names in the list are registered.
-2. Run `printenv LIBCAMERA_PIPELINES_MATCH_LIST; echo $?` to see the state of the environment variable. If it is not set, the exit code is 1. If it is an empty string, an empty line is printed and the exit code is 0.
-3. Check the user configuration file `$XDG_CONFIG_HOME/libcamera/configuration.yaml`. `XDG_CONFIG_HOME` is an environment variable that sets the location of the user configuration file. If this variable is not set, check `~/.config/libcamera/configuration.yaml`.
-4. If there is no user configuration file, check the system configuration file. The user configuration file is also not read if `XDG_CONFIG_HOME` is an empty string.
+An IPA calculates values such as exposure and colour from image statistics. An existing module can be used if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in `CameraSensorHelper` and the tuning file, and implement or modify the IPA if the required calculations are missing.
 
-The system configuration file location depends on the build's install location settings (`prefix`, `sysconfdir`, `datadir`). For example, a build using the `etc` and `share` directories under the install location searches first for `libcamera/configuration.yaml` under `etc`, then, if the file is absent, for `libcamera/configuration.yaml` under `share`.
+The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call createIPA from the handler with the proxy class and minimum and maximum versions.
 
-If the first file exists, the search does not move on to the second file, even if opening or parsing fails or `version` is not 1.
+Check ipa.module_paths and the module name and version to confirm that the installed copy is selected. When signature verification is available and succeeds, the IPA runs in a separate thread in the same process. It is nevertheless isolated if ipa.force_isolation is `true`; it is also isolated in a separate process when the build does not support signature verification or when the signature is missing or invalid. The installation-time re-signing shown below applies to modules included in signing and built together with libcamera. Recheck the signature if the installed binary changes. Separately built modules are not signed automatically, so also prepare an executable worker and the user and network namespace environment needed for isolation.
 
-To find the actual location, use the command below to query the generated configuration of the build that produced the libcamera used by the application. If the build directory is not `build`, you must change the path written in the command.
+### Timing of signature checks on the installed copy
 
-```
-grep -E "LIBCAMERA_(SYSCONF|DATA)_DIR" build/config.h
-```
+> Timing of signature checks on the installed copy  
+> RPATH cleanup  
+> The binary changes during installation, which  
+> invalidates the signature made at build time.  
+> 1  
+> Install  
+> Re-sign installed module  
+> The .sign file is generated again for the installed  
+> module.  
+> 2  
+> After  
+> Compare outputs  
+> If the binary was changed afterward, check that the  
+> signature still matches.  
+> 3  
+> Package  
+> Signature verification  
+> The verification result decides the execution mode.  
+> 4  
+> Run  
+> Applies to modules built as part of a Meson build in which  
+> ipa_sign_module is `true`.  
+> v1 · Install · RPATH cleanup · The binary changes during installation, which invalidates the signature made at build time.  
+> v2 v1 → v2 · After · Re-sign installed module · The .sign file is generated again for the installed module. · v1\>v2  
+> v3 v2 → v3 · Package · Compare outputs · If the binary was changed afterward, check that the signature still matches. · v2\>v3  
+> v4 v3 → v4 · Run · Signature verification · The verification result decides the execution mode. · v3\>v4
 
-First look for `configuration.yaml` under the printed `LIBCAMERA_SYSCONF_DIR`; if the file is absent, look for `configuration.yaml` under `LIBCAMERA_DATA_DIR`.
+[Signature verification and execution mode](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#proxy-decision)
 
-Write the configuration file in the format below.
+## Result delivery and actual device state
 
-```
-version: 1
-configuration:
-  pipelines_match_list:
-    - vimc
-    - uvcvideo
-```
+On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady.
 
-### Factory attempts for each list state
+A missing result signal can leave a request incomplete, so compare each frame's returned signals and completion during repeated capture. When a statistics buffer is cancelled, there is no IPA call or metadataReady signal, so request completion alone does not prove successful IPA processing. Signal delivery and completion also do not prove that image and statistics belong to the same frame or that metadata is accurate.
 
-| Configuration state | Behavior | Caution |
-| --- | --- | --- |
-| No list value | All registered factories are tried. | Do not assume the registration order is part of the specification. |
-| List value present | Tried in list order. | Factories outside the list are not tried. |
-| Unknown name | Skipped. | There is no warning log. |
-| Same name repeated | Tried again as many times as it is listed. | Duplicates are not removed. |
-| Environment variable is an empty string | Does not override. | If the configuration file has a list, that list remains in effect. |
+For the ISI path, read the crossbar route from the device after successful acquisition, then read media links and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect.
 
-### Exceptions for typos, empty lists and secure execution
-
-On the other hand, if the list in the configuration file is `[]`, with not even one name, and the Environment variable has no value, all registered factories are tried. Even in this case, if the Environment variable has a value, that value is followed.
-
-If a user configuration file exists, the search does not move on to the system configuration file, even if parsing fails or `version` is not 1. In that case, check the `Configuration` error logs.
-
-In a secure execution environment, environment variables may not be read. A secure execution environment is a state in which Linux restricts some features, for example when a program runs with higher privileges than the user who started it.
-
-## Pass criteria with exit code 0 and camera IDs
-
-Two runs can try different handlers and both exit with code 0, even if one finds no cameras.
-
-For board acceptance, record the exit code and **camera ID list** together and check for the expected ID. · [How startup can yield an empty list](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#empty-snapshot-path)
-
-### Test commands for preference list values
-
-The preference list can be specified with the Environment variable `LIBCAMERA_PIPELINES_MATCH_LIST`. An Environment variable is a setting passed as a name and a value when a program is run.
-
-In the command below, `uvcvideo` is the handler for USB video class cameras, and `vimc` is the handler for a virtual media driver used to test without a real camera. `invalid` is a value for testing an unregistered name.
-
-The left column of the table is the command to run, and the right column is the expected range of attempts. Run them in order from the top. The two handlers must be included in the build to be tried.
-
-| Command | Expected range of attempts |
-| --- | --- |
-| `unset LIBCAMERA_PIPELINES_MATCH_LIST; LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | All registered handlers if the configuration file has no list |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | No attempt |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=invalid,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | `uvcvideo` |
-| `LIBCAMERA_PIPELINES_MATCH_LIST=vimc,uvcvideo,uvcvideo LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | Order: `vimc`, `uvcvideo`, `uvcvideo` |
-| `LIBCAMERA_PIPELINES_MATCH_LIST= LIBCAMERA_LOG_LEVELS='*:DEBUG' cam -l; echo $?` | The list in the configuration file if there is one; otherwise, all registered handlers |
-
-### Failure verdict for missing matched logs
-
-For each run, write down the `Found` log, the `matched` log, the list under `Available cameras:`, and the Exit code.
-
-In a test expected to succeed, if the `matched` log never appears, interpret this as meaning that no `match()` succeeded, and do not judge it as a pass even if the exit code is 0. In a negative control using only invalid, no attempt is expected. Defer the verdict if log collection and filters cannot be verified.
-
-### Configuration file state in test records
-
-The range of attempts also varies with the list in the configuration file. So you must record the state of the configuration file together with the run results to compare them.
-
-## Active path verification
-
-If path setup fails once and you try again, a required link may still be disabled. So check the actual state of the device before increasing the number of retries.
-
-[Connection elements and processing order from sensor to ISI](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#parts-and-connections)
-
-## Candidate paths checked against actual device state
-
-### Candidate paths versus link activation
-
-A successful path search alone does not show that the routes are set correctly. If the sink pad reached by the search has no active route, every source pad becomes a candidate, even when another sink pad has an active route.
-
-[Sensor path search and active routes](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-route-candidates-and-call-order)
-
-### Board link and format test
-
-For example, on a board with a formatter in the path, acquire and configure the camera, then query the routes, links, and each pad format from the device again and compare them with the intended values. Common format propagation compares only code and size, so the color space can differ from the requirement even when configuration succeeds. Fail the test if an unintended path is enabled or a format does not meet the requirement.
-
-### Timing of ISI route, link and format setup
-
-If applying the routing table fails, camera acquisition also fails. If there is already an acquired camera, the routing table is not applied again.
-
-Therefore, read and judge the routes of `crossbar` after acquisition succeeds, and the links and formats after `configure` succeeds. A disabled link before `configure` is not by itself evidence of a defect.
+If configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with `flags()`, which returns cached state, and then decide how to retry. The rkisp1 disableLinks approach turns off changeable links before setting them again, but it affects the whole media device, so first check whether another camera is using it.
 
 ### Route and Format Application
 
@@ -351,103 +193,4 @@ Therefore, read and judge the routes of `crossbar` after acquisition succeeds, a
 > v4 · v2 → v4 · v3 → v4 · Configure · Set links and formats · Links are enabled first and the sensor format is passed to downstream devices. · v2\>v4 · v3\>v4  
 > v5 v4 → v5 · Check · Determine state after success · Routes are checked after successful acquisition and links and formats after successful configuration. · v4\>v5
 
-### Route, link, and actual format criteria
-
-The Kernel is the central part of the operating system and operates the hardware through drivers. A method that queries the Kernel again, such as `media-ctl -p`, can reveal the actual link state.
-
-The `MEDIA_LNK_FL_ENABLED` flag indicates that the link is enabled; the `MEDIA_LNK_FL_IMMUTABLE` flag indicates that a program cannot change its enabled state.
-
-A format contains a code, which is a value that indicates how the data is represented. A color space is information that defines things such as the color reference and the value range.
-
-| Values to check | What to look at |
-| --- | --- |
-| Route state | Sink pad and source pad that are actively connected inside a device |
-| Link state | Two flags of a link between devices |
-| Actual Format | Code, size, and color space read back from each pad |
-
-### Color space omitted from format propagation checks
-
-If there is a required color space, you must read and compare the format on each pad. What you read here is the format currently applied on the device, which the code refers to as `ActiveFormat`.
-
-### Color space verification
-
-If the color space is empty, or a warning shows that libcamera assumed RGB encoding for an unknown code, do not treat the required color space as confirmed; check the driver's support and the actual output.
-
-[Code, size, and color space handling during format propagation](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)
-
-## Retry conditions and test coverage after setup failure
-
-### Partially applied settings and cached link state
-
-Links enabled and formats applied before failure can persist. Before retrying the same settings, compare the kernel’s report with the handler’s cached state.
-
-[Settings left after configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure)
-
-libcamera keeps its own stored copy of the link state. This stored value is called the cache here. `flags()` returns the cached link state without querying the device again.
-
-The cache is updated when libcamera succeeds in enabling or disabling a link. So checking only `flags()` cannot reveal a device state that another party has changed.
-
-### Failure stage identification and device state requery
-
-Check in the following order.
-
-1. Identify the failed step from the log and the return value. For example, the handler in charge of the ISI leaves the log `Failed to set up pipe links` if it cannot enable a link.
-2. Check the actual link state by a method that queries the kernel again, such as `media-ctl -p`. Query routes and active formats again from the device as well.
-3. Compare the queried link state with the `flags()` values.
-4. Check how the handler you use treats links on retry.
-
-### Kernel query, cache check, recovery review
-
-A recommended inspection order, not a recovery procedure that the code performs automatically.
-
-In particular, check whether `flags()` marks a link as enabled while the kernel reports it disabled.
-
-> Kernel query, cache check, recovery review  
-> UML / Activity  
-> Developer · Check failed step and return  
-> value  
-> Configure call fails  
-> \[Re-query device\]  
-> Developer · Re-query links, routes and  
-> formats from kernel  
-> Failed step identified  
-> \[Compare cache\]  
-> Developer · Compare queried link state with  
-> `flags()` cache  
-> Actual device state known  
-> \[Review recovery method\]  
-> Developer · Check how handler resets links  
-> Cache/device agreement known  
-> v1 · Developer · Check failed step and return value  
-> v1 → v2 · Re-query device  
-> v2 · Developer · Re-query links, routes and formats from kernel  
-> v2 → v3 · Compare cache  
-> v3 · Developer · Compare queried link state with `flags()` cache  
-> v3 → v4 · Review recovery method  
-> v4 · Developer · Check how handler resets links
-
-### Recovery from mismatched cached and device link states
-
-`initLinks` skips links that are recorded as enabled in the cache. So if the cache says enabled but the device is disabled, retrying only `initLinks` may not enable that link again.
-
-In this case, review the approach of the `rkisp1` handler. This handler is responsible for Rockchip's image processing device.
-
-This method uses `disableLinks` to disable all changeable links, which brings the device state and the cache into agreement, and then enables the required links again.
-
-However, `disableLinks` applies to the entire media device. A media device is a device through which the Kernel groups and manages related devices and their connections. Therefore, you must first check whether another camera is using the same media device.
-
-### Test-specific coverage and unexecuted checks
-
-Trust each test result only within its scope. For example, the `color-space` test checks only conversion between color space values and strings, not the process of matching formats between pads.
-
-If required conditions prevent a test from performing its check, do not treat the result as a pass. For example, if `media_device_link_test` cannot check media link flag changes, that behavior is unverified. The same applies to `test_formats`, which checks size adjustment.
-
-On your own company's board, you should make each of the following three a separate test item.
-
-- Activation failure
-- Inactive route
-- Format that differs only in color space
-
-### Handler-specific residual state and limits of object state
-
-A failed `configure()` can leave the camera marked `Configured`. That state alone cannot establish that the device has recovered its previous configuration.
+[Accepting preview and RAW outputs](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-basics)

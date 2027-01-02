@@ -1,85 +1,22 @@
-# Stream Candidates and Path Assignment
+# Stream candidates and path assignment
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You may receive a candidate configuration for preview, change one size, apply it and have it rejected. A candidate is not a finalized configuration but a starting point for validation.
+A request for preview and raw photo data together may produce no configuration candidate, depending on the device. Even after a candidate is returned or entries are added directly, validation may remove an output or change its format. Before capture, the camera checks the combination against the device's capabilities and assigns output paths.
 
-`Camera::generateConfiguration()` takes a list of StreamRole values expressing the intended uses and returns a `CameraConfiguration` candidate created by the Handler. A Stream is one video output of a camera. After modifying the candidate, the application checks its status with `validate()`.
+[Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Branches from role-list trials to configuration storage](#d1-fig-dev-candidate-flow)
 
-Save the original request because the handler may already adjust the candidate during generation. Stop if `validate()` returns `Invalid`. Compare the result with the original request for both `Adjusted` and `Valid`, since earlier adjustments can otherwise go unnoticed.
+## From capture roles to a candidate
 
-`Camera::configure()` clears the stream associations before validating again. Either `Adjusted` or `Invalid` now returns `-EINVAL`. The configuration object may have changed, but device configuration has not begun. Only `Valid` reaches the handler.
+A stream represents one video output from the camera. The application passes desired uses as StreamRole values to `Camera::generateConfiguration()`, such as Viewfinder for preview and Raw for sensor data. Camera checks its state and stream count, then asks the device-specific handler to create a candidate.
 
-Camera handles state checks, while the device-specific Handler handles output combinations and path assignment. Look for the cause of a rejection in these two stages separately.
+The candidate is a `CameraConfiguration` containing values such as format and size, and it is not yet a final configuration. The rkisp1 and imx8-isi handlers may already validate and adjust it during creation, so keep the original request separately. If no candidate is available, the call returns `nullptr`.
 
-[From Camera Discovery to Capture Start · Apply config](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-discovery) · [Rejection paths and active stream updates in configure](#d1-fig-dev-configure-revalidation)
+When no stream option is supplied, the cam example program tries Viewfinder first and then tries Raw separately if that fails. With stream options it tries only the resulting role list, and a matching number of entries does not mean their formats and sizes match the request.
 
-[Output combinations and Streams](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html)
-
-## Stream configuration objects and application order
-
-### Raw and processed image data
-
-The sensor converts light into image data, and Raw is sensor Bayer data before processing. Bayer describes an arrangement of red, green, and blue pixels. The ISP applies color correction, noise reduction, and other processing to the raw data to produce processed video.
-
-### Links between Camera, stream configurations, and handlers
-
-libcamera is the camera software that provides the objects in this chapter. The object an application calls when it works with one camera is `Camera`.
-
-One video output of a camera is represented by an object called `Stream`.
-
-The intended use is indicated by a value called `StreamRole`. Below, this value is called a role. The preview role is `Viewfinder`. The video recording role is `VideoRecording`. The still image role is `StillCapture`. The raw data role is `Raw`.
-
-The object that holds stream configurations in order and validates them together is `CameraConfiguration`. One configuration inside the object is called an entry. An entry contains the Format, size, and Buffer count. A Buffer is the memory that holds one captured image.
-
-A pipeline handler is an object that takes care of processing that differs by device type, and it is called a handler for short. `Camera` receives the application's request and calls the handler.
-
-The `rkisp1` handler in this chapter manages an ISP that has output paths called the main path and the self path.
-
-The ISI is a device in the i.MX8 family that takes video input and processes its size and Format. The `imx8-isi` handler is in charge of this device.
-
-### Steps from camera acquisition to request queuing
-
-```
-Acquire the right to use the camera
-generateConfiguration(): create candidate settings that fit the roles
-The application changes candidate values if needed
-validate(): check the configuration and adjust it if needed
-configure(): apply the validated configuration to the device
-Start capture and put requests in the queue
-```
-
-A request is a unit of work that asks the camera to capture an image. A queue is a list where work waits to be processed in the order it was put in.
-
-Use `acquire()` to acquire the right to use the camera. A camera appearing in the list does not mean it has been acquired.
-
-`validate()` has three possible results.
-
-1. `Valid` means that the configuration can be used as it is.
-2. `Adjusted` means that values were changed.
-3. `Invalid` means that the configuration cannot be accepted.
-
-## Generation and selection of role-based configurations
-
-### Camera prechecks and handler candidate generation
-
-Camera's `generateConfiguration()` checks the camera state and then returns `nullptr` if the number of roles exceeds the size of `streams()`. The request must pass this preliminary check to reach the handler's candidate generation and its upper limit check.
-
-`rkisp1` and `imx8-isi` call `validate()` internally after creating the candidate, and discard the returned status. So the returned object may already have adjustments applied. An object that is `Invalid` may also be returned.
-
-### Role retries and candidate acceptance in cam
-
-`cam` is a program that takes command-line options, configures a camera, and captures. Among them, the stream option is where you write the role and settings of each stream you want.
-
-1. If there is at least one stream option, only the one role list built from those options is tried. A code comment explains that when roles are specified, there is no need to try other roles. The role of an entry whose role is omitted or written wrongly becomes `Viewfinder`.
-2. If there are no stream options at all, a single `Viewfinder` is tried first. If that fails, a single `Raw` is tried. The two roles are not requested together.
-3. It is accepted if there are candidates and the number of entries equals the number of roles. Formats and sizes are not compared at this stage.
-4. After the video orientation option and the stream options are applied to the candidate, `validate()` is called.
-5. If the result is `Invalid`, it stops. If it is `Adjusted`, it stops only when the `--strict-formats` option is present.
-
-### Branches from role-list trials to configuration storage
+### <a id="d1-fig-dev-candidate-flow"></a>Branches from role-list trials to configuration storage
 
 > Branches from role-list trials to configuration storage  
 > cam · A / Decide role lists  
@@ -121,45 +58,15 @@ Camera's `generateConfiguration()` checks the camera state and then returns `nul
 > v5 · cam · Keep configuration  
 > v6 · cam · Stop
 
-### Empty role lists and hidden format adjustments
+## Adjustment and revalidation before application
 
-Given an empty role list, `rkisp1` and `imx8-isi` return an empty configuration, and this is not a failure.
+The application can edit the candidate or add entries with `addConfiguration()` before calling `validate()`. Addition itself performs no check, and an `Invalid` result means the application must stop. Compare an `Adjusted` result with the original request, and make the same comparison for `Valid` because candidate creation may already have changed values.
 
-Specifying only a size still counts as having a stream option. In this case, `Raw` is not tried again. If you need Raw, you must specify `raw` directly in the role.
+Revalidate the accepted configuration to confirm it is `Valid`, then call `Camera::configure()` on an acquired camera. Camera checks its state, clears the existing stream associations and validates again. An `Adjusted` or `Invalid` result at this point returns `-EINVAL` before device configuration begins.
 
-Adjustments already made during the handler's internal validation may not appear again as `Adjusted` during validation by cam. Therefore, even if `--strict-formats` passes, compare each entry's pixel format (`pixelFormat`) and size (`size`) with the original request.
+A disconnected camera returns `-ENODEV`, while a state that does not permit configuration returns `-EACCES`. After revalidation the handler applies the configuration, and a failure may leave the device partly changed, so inspect its logs and state. Camera updates the active streams only after the handler succeeds.
 
-For example, on `imx8-isi`, a Raw request can become a candidate with the processed format `YUYV`, which uses YUV to represent color as brightness and color-difference components. Such a candidate can be accepted if its entry count stays the same. The same is `true` for a candidate with Raw in a processed video role.
-
-`cam` may also be built to support the display output option `--display`. With this option, it allows only one `Viewfinder` stream.
-
-## Validation of added configurations and configure rechecks
-
-`addConfiguration()` is a function that adds an entry directly to the configuration object. It appends to the end of the list without any check. So you can still build by hand a combination for which a role request gives no candidate. That combination is judged in `validate()`.
-
-### Preserving requests and accepting adjusted results
-
-When building a configuration directly, we recommend the following order.
-
-1. The number of entries, format, size, and buffer count of the original request are saved separately. This is because `validate()` modifies the object's values in place.
-2. Call `validate()`, and stop if the result is `Invalid`.
-3. The result is compared with the saved request to decide whether to accept it.
-4. The accepted object is validated again to check that the result is `Valid`.
-5. Call `configure()` on the acquired camera and check the return value.
-
-### State checks and Valid-only revalidation
-
-`configure()` applies a validated configuration to the device, first checking the camera state. It returns `-ENODEV` if the camera is disconnected and `-EACCES` if configuration is not allowed, such as before acquisition.
-
-It then removes the `Stream` link from all entries and calls `validate()` again.
-
-Only `Valid` passes here. `Adjusted` also becomes a `-EINVAL` error. This error means that the passed value or the request is not valid.
-
-The libcamera handler writing guide explains that `validate()` must not trust its input. The revalidation in `configure()` can also be interpreted as having the same intent. However, this is an interpretation, and the guide does not directly state the reason for the revalidation.
-
-If revalidation passes, the handler configures the hardware. After the handler succeeds, `Camera` updates the list of active streams. An active stream is a stream that takes part in this configuration. At this point, the camera state also becomes `Configured`, which means that configuration is complete. A handler failure returns its error. Unlike rejection during revalidation, this can leave the device partly configured.
-
-### <a id="d1-fig-dev-configure-revalidation"></a>Rejection paths and active stream updates in configure
+### Rejection paths and active stream updates in configure
 
 > Rejection paths and active stream updates in configure  
 > Application · A / Call configure  
@@ -201,73 +108,15 @@ If revalidation passes, the handler configures the hardware. After the handler s
 > v5 · Camera · Update active streams  
 > v6 · Camera · Return error
 
-### Added Raw entry outcomes by hardware and first entry
+[Accepting preview and RAW outputs](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-basics)
 
-If you directly add a Raw entry to the preview candidate, the outcome differs as follows.
+## RkISP1 output path assignment
 
-| Condition | The added Raw entry |
-| --- | --- |
-| `rkisp1`, first entry is processed video | Removed |
-| `imx8-isi`, camera has 1 stream | Truncated because it exceeds the limit |
-| `imx8-isi`, 2 or more streams and first entry is processed video | Changed to `YUYV` |
-| `imx8-isi`, 2 or more streams and first entry is Raw | Matched to the first entry's Raw format and size |
+The rkisp1 handler assigns configurations to Main Path and Self Path on the image processing device. There are two paths when the device graph contains rkisp1_selfpath and one otherwise. Two streams registered with Camera do not guarantee two simultaneous outputs.
 
-In `imx8-isi`, the preview candidate for a Sensor that outputs only Bayer data can be Raw. So you must check the Format of the first entry before adding an entry.
+RkISP1 returns no candidate when preview and Raw are requested together as roles. For a configuration created or modified directly, `RkISP1CameraConfiguration::validate()` first removes trailing entries beyond the path count, then resolves the raw and processed mixture. With two paths, a processed, Raw, processed sequence loses its last entry first and then loses Raw, leaving one processed output. If the first entry is Raw, only that entry remains.
 
-When there are two entries, the upper limit on width drops to 2048. If there is no suitable Sensor size at that point, the result is `Invalid`.
-
-### Errors and checks for configure failures
-
-| Failure point | Result | What to check |
-| --- | --- | --- |
-| Camera disconnected | `-ENODEV` | Device state |
-| Not yet acquired or a disallowed state | `-EACCES` | Whether `acquire()` was called |
-| Revalidation result is not `Valid` | `-EINVAL` | Compare whether the object changed |
-| Handler's `configure` fails | The handler's error value | Handler log and device state |
-| Handler does not associate a `Stream` | Logs `Fatal` | Handler implementation error |
-
-Both `rkisp1` and `imx8-isi` judge an empty configuration as `Invalid`.
-
-## <a id="d1-dev-rkisp1-paths"></a>Main and self path assignment in rkisp1
-
-The `validate()` of `rkisp1` assigns each entry to the main path or the self path. The two paths can differ in the formats and sizes they accept.
-
-The order of entries does not directly determine their paths. When candidates are created from roles, the first entry is based on the main path and the second entry on the self path. `validate()` decides the final assignment again.
-
-### Self path availability and concurrent output limit
-
-The operating system represents the connections between the devices that make up a camera as a graph called a media device. One component of this graph is called an entity.
-
-If there is an entity named `rkisp1_selfpath`, 2 paths are available. If not, there is 1 path, the main path.
-
-`createCamera()` creates a camera and registers the streams of both paths with it even if there is no self path. Therefore, a size of 2 for `streams()` does not mean that both streams can be received together.
-
-### Limit truncation and Raw mixing removal
-
-`validate()` first tidies the list. The Sensor configuration that appears here is a set of settings with which the application specifies things such as the Sensor's bit depth or output size. Bit depth is the number of bits that represent one pixel value.
-
-1. An empty configuration or a wrong Sensor configuration is `Invalid`. Only 8, 10, and 12 are accepted as the bit depth of the Sensor configuration.
-2. Entries beyond the path count are truncated from the end and marked `Adjusted`. With one path, only the first entry remains.
-3. If the first remaining entry is Raw, only that one is kept. Otherwise, all Raw entries are removed.
-
-The reason for number 3 is that Raw and processed images cannot be captured at the same time. A code comment explains that the first stream is made to decide the type.
-
-Truncation to the upper limit comes before Raw cleanup. So if you put in `[YUV, Raw, YUV]` when there are two paths, the third is cut first. Then Raw is removed and only one `YUV` remains. So even if you put in two processed images and one Raw, only one processed image may remain. If you put in `[Raw, YUV]`, only Raw remains.
-
-### Entry evaluation order and path adjustment attempts
-
-If there are two entries and the first entry fits both paths, evaluation starts with the second entry. This is because the first entry can also be handled on whichever path the second entry does not use. If both entries fit either path, the second gets the main path and the first gets the self path.
-
-If there is no self path, test only the main path in the following order; otherwise, test each entry in that order.
-
-1. Tests the main path without adjusting any values.
-2. Tests the self path without adjustment.
-3. Tests the main path with adjustment allowed.
-4. Tests the self path with adjustment allowed.
-
-If all remaining paths reject it, the result is `Invalid`; no code reverses earlier assignments and searches again. Building the first candidate for the Main Path does not fix its eventual assignment. This order applies to RkISP1.
-
-An entry with a buffer count below 4 does not pass an attempt without adjustment. In an attempt with adjustment, the buffer count is raised to 4 and the result is `Adjusted`.
+Each remaining entry is tested on Main Path and then Self Path. Validation first tries without adjustment and, if necessary, repeats in the same order with adjustment allowed. Without the Dewarper, a no-adjustment attempt fails if the path check changes a value. With the Dewarper, a change in the path check alone does not fail the attempt; a change in the Dewarper output check does. If the first of two entries fits both paths, the second is evaluated first. Rejection by every remaining path yields `Invalid`. Earlier assignments are not undone to search for another combination, so evaluation order affects the result.
 
 ### Path acceptance, adjustment, and rejection branches
 
@@ -310,466 +159,14 @@ An entry with a buffer count below 4 does not pass an attempt without adjustment
 > v5 → v3 · Next entry exists  
 > v6 · validate · Return `Invalid`
 
-### Adjustment checks with a dewarper
+[Video node trial and sensor application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html#developer-try-versus-set-format)
 
-The dewarper is a device that processes the video again after the ISP output, for purposes such as lens distortion correction. For processed images that use the dewarper, different decision criteria apply in attempts 1 and 2 above. This chapter calls these two attempts the attempts without adjustment.
+## Device differences and frame verification
 
-First, the main or self path checks the ISP output values. Then the dewarper checks the values of the video it will output. Because the dewarper output is separate from the ISP path, its size is restored to the originally requested value before the check.
+In imx8-isi, a raw first entry causes the other entries to use the same raw format and size, while a processed first entry converts raw entries to YUYV. Two or more entries limit input width to 2048, and the result is `Invalid` if no suitable sensor size exists. Raspberry Pi VC4 and PiSP allow one raw and one processed entry through their count checks, but later format checks must also pass.
 
-How an attempt without adjustment is judged depends on whether the dewarper is used. When the dewarper is not used, the attempt fails if a value changes in the check by the path, and the dewarper output is not checked.
+After configuration succeeds, the application queues a Request containing capture buffers and controls. In imx8-isi, `bufferReady()` receives each completed buffer and reports the Request complete only after the last buffer finishes. When checking frames from two outputs, one arriving buffer does not mean the whole capture is complete.
 
-When the dewarper is used, a changed value in the path's check does not cause failure. Instead, the attempt fails if a value is changed in the check of the dewarper output.
+Start with `RkISP1CameraConfiguration::validate()` and follow the removal and path assignment order, then inspect `PipelineHandlerRkISP1::configure()` for application to the device. To change an imx8-isi combination, inspect both `ISICameraConfiguration::validate()` and `PipelineHandlerISI::configure()`, and check the device's path support. On the target board, compare the request with the final entry count, formats and sizes, check the `configure()` return value and inspect each buffer's frame status.
 
-An attempt in which the path judges an entry as `Invalid` fails even if the dewarper is used.
-
-A failed attempt does not immediately make the configuration `Invalid`; the next attempt follows the order above. Attempts 3 and 4 allow adjustment and do not fail because the dewarper output was adjusted.
-
-### Role request rejection by count and Raw mixing
-
-Where the rejection happens and what is logged depend on the number of roles and the number of paths. The table below assumes requests that have passed the camera state check.
-
-| Request | Where it is rejected first | `rkisp1` log |
-| --- | --- | --- |
-| One path and two roles | The path count check in `rkisp1`'s `generateConfiguration()` | `Too many stream roles requested` |
-| Two paths, one Raw and one other role | The Raw role check in the same function | `Can't capture both raw and processed streams` |
-| Three or more roles | The stream count check in `Camera` | None, because the handler is not called |
-
-All three cases return `nullptr`. For example, a `[Viewfinder, Raw]` request leaves a Raw mixing log on a device with two paths. On a device with one path, it is caught by the path count check first.
-
-Neither side returns an adjusted candidate. Therefore, the Raw cleanup rules above apply to configurations that are created or modified directly.
-
-A code comment in `configure()` explains that the i.MX8MP, one of the i.MX8 family, has only one path. However, the code that calculates the upper limit checks whether `rkisp1_selfpath` is present, not the chip revision, that is, the hardware version.
-
-## Pipe allocation and unsupported combinations in imx8-isi
-
-`imx8-isi` fixes the per-camera stream limit during matching, before checking configuration combinations.
-
-### Per-camera pipe share and stream limit
-
-A pipe is the unit in the ISI that receives and processes a stream's buffers. Each camera's share is the number of pipes divided by the number of cameras, using integer division.
-
-The object that holds the data of one camera is `ISICameraData`. This object creates as many streams as the smaller of the per-camera share and the value 3 of the constant `kNumStreams`.
-
-The crossbar is a switching device that connects multiple sensor inputs to ISI pipes. For each camera, the handler picks a non-overlapping start position for the crossbar outputs and registers the routes. If there are more cameras than pipes, matching fails.
-
-### Raw and YUV validation by first entry format
-
-The `validate()` of `imx8-isi` cuts off the entries that exceed the limit and marks the result as `Adjusted`. It then selects the validation method based on the format of the first remaining entry. So changing the order of the entries changes the result.
-
-If the first entry is Raw, the `validateRaw` function validates it. If the first entry is processed video, the `validateYuv` function handles it.
-
-A media bus code represents the data Format exchanged between the Sensor and hardware blocks; below, it is called code. RGB is a way of representing color with red, green, and blue components.
-
-| Item | First entry is Raw (`validateRaw`) | First entry is processed video (`validateYuv`) |
-| --- | --- | --- |
-| First entry check | `Adjusted` to a supported Raw format only when changed; no format adjustment if unchanged; `Invalid` if there is no corresponding code | `Invalid` if the sensor has no suitable YUV or RGB code |
-| Format of other entries | All take the first entry's Raw format | Raw and unsupported formats become `YUYV`; supported processed formats are kept |
-| Size | The first entry's size is fitted to the limit, then all are set to the same size | Each entry is fitted to the limit separately |
-
-If any value changes, the result is `Adjusted`. Streams are associated in entry order.
-
-### Multistream width limit and sensor size selection
-
-If there are two or more entries, the upper limit of the input width becomes 2048. The size limit applies to width and height separately. So if you request a large size, only the width may be reduced while the height stays the same. You therefore need to check the aspect ratio as well.
-
-After validation, imx8-isi compares the entry sizes and selects one `maxSize`; it does not combine the maximum width and height from different entries. When aspect ratios differ, it compares area, then width if the areas are equal. The sensor size is chosen within the code matching the first entry's format. The first size in the list that is at least the selected size in both width and height and within the width limit is chosen.
-
-### Format adjustment and sensor size checks by first entry
-
-> Format adjustment and sensor size checks by first entry  
-> validate · A / Count and width limits  
-> 2048 if two or more  
-> First entry Raw  
-> Go to B  
-> First entry processed  
-> Go to C  
-> validateRaw · B / Match all to the first Raw  
-> First entry is Raw  
-> Raw code exists  
-> Go to D  
-> No Raw code  
-> Go to F  
-> validateYuv · C / Adjust processed format per entry  
-> First entry is processed  
-> YUV/RGB code exists  
-> Go to D  
-> No YUV/RGB code  
-> Go to F  
-> validate · D / Search sensor sizes  
-> Format validation passed  
-> Size exists  
-> Go to E  
-> No size  
-> Go to F  
-> validate · E / `Valid` or `Adjusted`  
-> Suitable size exists  
-> validate · F / Return `Invalid`  
-> No code or size  
-> v1 · validate · Count and width limits  
-> v1 → v2 · First entry Raw  
-> v1 → v3 · First entry processed  
-> v2 · validateRaw · Match all to the first Raw  
-> v2 → v4 · Raw code exists  
-> v2 → v6 · No Raw code  
-> v3 · validateYuv · Adjust processed format per entry  
-> v3 → v4 · YUV/RGB code exists  
-> v3 → v6 · No YUV/RGB code  
-> v4 · validate · Search sensor sizes  
-> v4 → v5 · Size exists  
-> v4 → v6 · No size  
-> v5 · validate · `Valid` or `Adjusted`  
-> v6 · validate · Return `Invalid`
-
-### The 2048 width limit and Raw candidate fallback
-
-If two streams are requested and the sensor's output widths are all greater than 2048, there is no suitable size, so the result is `Invalid`.
-
-When candidates are created from roles, there are cases where a processed video configuration cannot be created. One example is when the sensor does not provide any YUV-family code. In this case, the `StillCapture`, `Viewfinder`, and `VideoRecording` roles also get a Raw configuration. Therefore, you need to check the format of the candidates you receive.
-
-Applying the 2048 limit when there are two or more entries is based on the i.MX8MP, which has 2 channels. A channel is a hardware unit inside the ISI that processes video input. This point remains in the code as a to-do comment. So do not generalize the same conclusion to chips with more channels.
-
-## Raw and processed stream mixing on Raspberry Pi
-
-This chapter divides the Raspberry Pi camera Platform into VC4 and PiSP. VC4 is a family of video processing hardware in some models, and PiSP is the video processing hardware of the Raspberry Pi 5.
-
-One directly added Raw entry and one processed video entry pass the count checks of both Platforms. This check does not remove entries, so it differs from `rkisp1`, which removes Raw.
-
-### Sensor format selection and platform check order
-
-The judgment uses `validate()`, which is common to both Platforms. Inside this function, `platformValidate()`, which performs the Platform-specific checks, is called.
-
-1. If the configuration is empty or the sensor configuration is wrong, the result is `Invalid`.
-2. Entries are split into a Raw list and an output list, and each list is sorted from the largest size.
-3. The sensor format is chosen. If the sensor configuration is not specified and there is a Raw, the bit depth and size of the Raw become the reference. If the bit depth or size of an explicitly specified sensor configuration differs from the selection result, the result is `Invalid`.
-4. It performs the count check and Raw adjustment that suit the platform.
-5. The Raw and processed video formats are tried on the device, and changed values are applied to the configuration.
-
-### Per-check accept/reject for mixed configs
-
-> Per-check accept/reject for mixed configs  
-> validate · Basic checks  
-> Configuration and sensor  
-> configuration  
-> Empty or invalid  
-> configuration  
-> Passed  
-> validate · Classify entries  
-> and select sensor format  
-> Basic checks passed  
-> Sensor configuration  
-> mismatch  
-> Sensor configuration matches  
-> platformValidate · Count  
-> check and Raw adjustment  
-> VC4 or PiSP  
-> Count exceeded  
-> 1 Raw, at most 2 outputs  
-> validate · Try device format  
-> Platform checks passed  
-> Format try failed  
-> Success  
-> validate · `Valid` or `Adjusted`  
-> Try succeeded  
-> validate · `Invalid`  
-> Check failed  
-> v1 · validate · Basic checks  
-> v1 → v6 · Empty or invalid configuration  
-> v1 → v2 · Passed  
-> v2 · validate · Classify entries and select sensor format  
-> v2 → v6 · Sensor configuration mismatch  
-> v2 → v3 · Sensor configuration matches  
-> v3 · platformValidate · Count check and Raw adjustment  
-> v3 → v6 · Count exceeded  
-> v3 → v4 · 1 Raw, at most 2 outputs  
-> v4 · validate · Try device format  
-> v4 → v6 · Format try failed  
-> v4 → v5 · Success  
-> v5 · validate · `Valid` or `Adjusted`  
-> v6 · validate · `Invalid`
-
-### Unvalidated candidates and role-specific buffer defaults
-
-The size and format of Raw can change to fit the sensor format and platform constraints, in which case the result is `Adjusted`. If the later format test on the device fails, the result is `Invalid`.
-
-The process of creating candidates also differs from `rkisp1` and `imx8-isi`. Raspberry Pi's `generateConfiguration()` does not call `validate()` before returning the candidates. So even if the two `[Viewfinder, Raw]` candidates come back, this does not mean they have passed the platform checks. The application must call the validation function.
-
-The initial buffer count also differs by role: `Raw` is 2, `StillCapture` is 1, and `VideoRecording` and `Viewfinder` are 4.
-
-The VC4 code comment says one Raw "or" two processed images. However, the count check condition itself does not reject a mix of 1 Raw and processed images.
-
-## Request queue limits and stream buffer counts
-
-A `Request` is a unit of work that holds the Buffers and control values used for capture and is put into the camera queue. This chapter also calls it a request. The number of requests handled after configuration is complete is a value separate from the number of streams.
-
-### Device dispatch by readiness and queue order
-
-An application can queue as many requests as it wants. The handler puts the requests in a waiting queue and sends the ones that are ready to the device in the order they were queued. If the request at the front is not ready, later requests do not overtake it.
-
-The handler keeps, in `maxQueuedRequestsDevice_`, the limit on requests sent to the device at the same time. When the requests inside the device reach this value, the rest wait.
-
-```
-It puts the request at the back of the waiting queue
-If the number of requests in the device is at the limit, it waits
-If the front request has not finished preparing, it waits
-It takes out the front request and sends it to the device
-If delivery fails, it cancels that request
-```
-
-### Wait-queue to device dispatch conditions
-
-> Wait-queue to device dispatch conditions  
-> Application · A / Request queueing  
-> App decides the count  
-> Accept  
-> handler · B / Hold in waiting queue  
-> Keep queueing order  
-> Front request  
-> handler · C / Check dispatch conditions  
-> Ready and capacity available  
-> Not ready or limit reached  
-> Back to B  
-> Ready, capacity available  
-> Go to D  
-> Device · D / Process request  
-> rkisp1 limit 4  
-> v1 · Application · Request queueing  
-> v1 → v2 · Accept  
-> v2 · handler · Hold in waiting queue  
-> v2 → v3 · Front request  
-> v3 · handler · Check dispatch conditions  
-> v3 → v2 · Not ready or limit reached  
-> v3 → v4 · Ready, capacity available  
-> v4 · Device · Process request
-
-### Request limits and bufferCount by handler
-
-The number of buffers used for one stream is given by a setting value called `bufferCount`.
-
-`rkisp1` sets both the request limit for the device and the minimum buffer count to 4, but the constants have different roles. It sets the candidate's `bufferCount` to 4 and raises smaller values to 4 during validation.
-
-`imx8-isi` does not set a separate request limit in its constructor. It sets the candidate's `bufferCount` to 4, but the processed image validation has no minimum value check. When Buffers are exported and imported, each stream's `bufferCount` is used as it is.
-
-### Request cancellation and partial stream start failure
-
-A request that fails during preparation or delivery to the device is cancelled.
-
-`start()` of `imx8-isi` is a function that starts the active streams one by one. If it fails partway, it returns an error without rolling back, within this function, the streams it already started. So the state after a failure must be checked with a fault injection test, which causes an error on purpose.
-
-## Request creation and reuse in cam
-
-`cam` creates a fixed number of requests and reuses completed requests. The number of requests is `nbuffers`, which is the minimum of the buffer counts allocated per stream.
-
-One request holds the buffer with the same index from each stream. In streams with more buffers, the leftover buffers are not placed in these requests.
-
-### Setup from buffer allocation to initial queuing
-
-A sink is an object that receives completed requests from `cam` and processes them. For example, it is created when the screen output or file option is used.
-
-1. Buffers are allocated for each stream, and the number of requests is decided.
-2. A request is created and a Buffer is put into it. If there is a sink, the Buffer is mapped to the sink. A mapping is the work of connecting a Buffer so that a program or an output device can use it.
-3. Start the sink, then start the camera.
-4. Queue the requests. On failure here, stop the camera and the sink.
-
-### Cancellation, capture limit, and sink retention checks
-
-In `cam`, you can set a limit on the number of captures. The signal sent when this limit is reached is `captureDone`.
-
-The sink can hold a request passed to it for a while. When it releases the request, this leads to the `sinkRelease()` function of `cam`.
-
-| Order | Condition | Behavior |
-| --- | --- | --- |
-| 1 | The request was cancelled | Neither processes nor requeues it |
-| 2 | The capture limit was already reached | Returns immediately |
-| 3 | There is a sink | Passes the request to it and records whether the sink holds it |
-| 4 | Incrementing the completion count reaches the limit | Sends `captureDone` and returns |
-| 5 | The sink holds the request | Returns, and attempts requeuing in `sinkRelease()` |
-| 6 | Otherwise | Calls `reuse(Request::ReuseBuffers)`, then tries to queue it again |
-
-The call in the last row of the table makes the request be reused while keeping the Buffers.
-
-Requests held by the sink are also included in the completion count. So the termination signal is sent even if the sink holds the last request.
-
-### Stop signal and requeue branches for completed requests
-
-The limit check comes before the held-request check, and the queueing limit is also checked when queueing again.
-
-> Stop signal and requeue branches for completed requests  
-> cam · A / Queue request  
-> Queue count within limit  
-> Completion notification  
-> cam · B / Deliver to sink, increment completion count  
-> Not cancelled, limit not yet reached  
-> Limit reached  
-> Go to C  
-> Not reached, held  
-> Go to D  
-> Not reached, not held  
-> Go to E  
-> cam · C / Emit captureDone  
-> Completion count reaches limit  
-> sink · D / Hold request  
-> Limit not reached, returns `false`  
-> sinkRelease  
-> cam · E / Attempt reuse and queueing  
-> Immediately or on sinkRelease  
-> Queue count below limit  
-> Back to A  
-> v1 · cam · Queue request  
-> v1 → v2 · Completion notification  
-> v2 · cam · Deliver to sink, increment completion count  
-> v2 → v3 · Limit reached  
-> v2 → v4 · Not reached, held  
-> v2 → v5 · Not reached, not held  
-> v3 · cam · Emit captureDone  
-> v4 · sink · Hold request  
-> v4 → v5 · sinkRelease  
-> v5 · cam · Attempt reuse and queueing  
-> v5 → v1 · Queue count below limit
-
-### Queue count limit and unchecked return values
-
-The number of times `cam` has queued a request is `queueCount_`. This is a different value from `captureCount_`, which counts completions.
-
-When the number of times queued reaches the limit, `queueRequest()` of `cam` queues nothing and returns 0. The same applies when it is called from `sinkRelease()`. So if the limit is smaller than the number of requests, some requests are not queued, but this is not an error. If the limit is 0, capture continues until the user stops it.
-
-The return value of queuing it again is not checked. The queued count is also increased before it is known whether passing to the device succeeded. When investigating a drop in the number of requests, check these two points.
-
-## Partial buffer delivery failure in imx8-isi
-
-`imx8-isi` queues the buffers in one request to the per-stream pipes, one after another. It returns immediately on the first failure.
-
-### Buffer completion and request completion condition
-
-Normal completion arrives for each Buffer. The function that receives a completed Buffer is `bufferReady()`, and it finds the request that the Buffer belongs to. Request completion is reported when the last Buffer has completed. Therefore, the arrival of the Buffer of one stream alone does not finish the request.
-
-### Crossbar source offset and pipe index
-
-The start position that each camera uses in the crossbar is stored in `xbarSourceOffset_`. This value is the number of previously registered cameras multiplied by the number of streams per camera.
-
-In imx8-isi, `pipeIndex()` adds the stream index to the camera’s `xbarSourceOffset_`. With an offset of 2, streams 0 and 1 use pipes 2 and 3 respectively.
-
-The crossbar routes for all cameras are applied together when the device is acquired while the use count is 0. If applying them fails, the acquisition fails. Therefore, a product that uses two cameras must verify concurrent capture in addition to the results of testing one camera at a time.
-
-### Return timing of already delivered buffers
-
-Here, configuration succeeded and delivery failed later. If the second pipe rejects its buffer, the submission function does not retrieve the buffer already queued to the first pipe. · [Links and formats left after a configuration failure](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-state-after-configure-failure)
-
-According to the description of the common handler, a request that fails to be passed to the device is cancelled. To find out when the buffers already in the device are returned in this case, a fault injection test is needed that makes passing the second of the two streams fail.
-
-### Sequential buffer delivery and first-failure return
-
-Even when an error is returned, previously accepted buffers can remain in the device.
-
-> Sequential buffer delivery and first-failure return  
-> handler · A / Deliver next buffer  
-> Request's per-stream buffers  
-> Success  
-> Go to B  
-> Failure  
-> Go to C  
-> Pipe · B / Buffer accepted  
-> queueBuffer succeeds  
-> Buffers remaining  
-> Back to A  
-> No buffers remaining  
-> Go to D  
-> handler · C / Return error  
-> queueBuffer fails  
-> handler · D / Wait for request completion  
-> All buffers delivered  
-> v1 · handler · Deliver next buffer  
-> v1 → v2 · Success  
-> v1 → v3 · Failure  
-> v2 · Pipe · Buffer accepted  
-> v2 → v1 · Buffers remaining  
-> v2 → v4 · No buffers remaining  
-> v3 · handler · Return error  
-> v4 · handler · Wait for request completion
-
-## Existing test coverage and additional board tests
-
-### Limits of configuration tests on vimc
-
-| Test | Checks written | Not covered |
-| --- | --- | --- |
-| `configuration_default` | One `VideoRecording` and an empty role list | Multiple streams and Raw mixing |
-| `configuration_set` | Rejection before acquisition, doubled size setting, `0x0` rejection | Per-platform limits |
-| `camera_reconfigure` | 10 single-stream reconfigurations and file descriptor count | Path assignment and pipe distribution |
-
-A File descriptor is a number that refers to a file or device that a program has opened.
-
-The target of these three tests is `vimc`. This is a virtual media driver used for testing without a real camera. A driver is a program that operates a device inside the operating system. Therefore, even if the three tests pass, they do not guarantee the behavior of `rkisp1` or `imx8-isi`.
-
-`camera_reconfigure` does not check the return value of `startAndStop()`. If that call returns a failure, the test will not detect it from the return value.
-
-The `camera-sensor` test also checks the `vimc` sensor. What it checks is the code, size, resolution, and the selection by `getFormat()`; it does not cover the pipeline's stream decisions.
-
-### Role combinations and capture coverage in lc-compliance
-
-`lc-compliance` is a command-line program that tests whether a camera behaves as libcamera expects. The capture tests are as follows.
-
-1. It tests four single roles and four two-role combinations.
-2. With request counts of 1, 2, 3, 5, 8, and 89, they test capture, repeated start and stop, and stop with requests outstanding.
-3. The number of entries in the candidates must equal the number of roles.
-4. The buffer count is set to the largest value among the streams. The buffer policy therefore differs from that of `cam`.
-
-`[Viewfinder, Raw]` and the three-role combination are not in the test list.
-
-For a role combination that received no candidate, capture behavior is not verified. Therefore, such a result must not be regarded as confirming support for that combination.
-
-### Viewfinder–Raw and concurrent camera verification
-
-Test on one target board in the following order. If the product has two cameras, we also recommend testing simultaneous capture in the app. When the app receives `requestCompleted` from either camera, check that the corresponding request is `Request::RequestComplete` and every buffer for each camera has frame status `FrameMetadata::FrameSuccess`.
-
-1. Request `[Viewfinder, Raw]` and record whether there is a candidate, the number of entries, the Format, and the size.
-2. Build the same combination by hand and compare the results of `validate()` and `configure()`.
-
-### From candidate request to manual comparison
-
-> From candidate request to manual comparison  
-> UML / Activity  
-> Test app · Request a two-role candidate  
-> Request Viewfinder and Raw on an acquired camera  
-> on the target board  
-> \[With or without a candidate\]  
-> Test app · Record the candidate  
-> Presence, entry count, formats and sizes  
-> \[After recording the candidate\]  
-> Test app · Build the same combination  
-> directly  
-> Set the requested values to compare in the entries  
-> \[After building the configuration\]  
-> Test app · Compare the validate result  
-> In the success case, `Valid` with requested values  
-> kept  
-> \[When the result is `Valid`\]  
-> Test app · Compare the configure result  
-> Check for a return of 0 and compare applied values  
-> with the request  
-> v1 · Test app · Request a two-role candidate  
-> v1 → v2 · With or without a candidate  
-> v2 · Test app · Record the candidate  
-> v2 → v3 · After recording the candidate  
-> v3 · Test app · Build the same combination directly  
-> v3 → v4 · After building the configuration  
-> v4 · Test app · Compare the validate result  
-> v4 → v5 · When the result is `Valid`  
-> v5 · Test app · Compare the configure result
-
-## Impact and regression tests for rkisp1 cleanup changes
-
-| What to check | In this chapter |
-| --- | --- |
-| Effects of dividing responsibilities | Separating candidate generation, adjustment by `validate()`, and revalidation by `configure()` helps narrow down the stage at which the request was changed or rejected. |
-| Code to open first | Open `validate()` of `rkisp1` first, then follow the order of truncating entries that exceed the number of paths, handling Raw, and assigning paths. |
-| Example change | If the priority of retained entries needs to change, review the order of truncation and Raw handling, and also check the number of paths with and without `rkisp1_selfpath`. |
-| Scope of impact | Changing the cleanup order can change which entries remain in a configuration you created or modified yourself, and how the main and self paths are assigned. Role requests that exceed the number of paths, and mixed-role requests that include Raw, are rejected with `nullptr`, so do not use candidate acceptance by `cam` as the means of verifying this change. |
-| Regression tests | If the current behavior is to be kept, test on a device with two paths whether `[YUV, Raw, YUV]` leaves one `YUV` and `[Raw, YUV]` leaves one Raw. |
-
-[Main and self path assignment in rkisp1](#d1-dev-rkisp1-paths)
-
-[cam calls and file output](https://ttolsun.github.io/libcamera-sdd/en/native-app-cam-output-developers.html)
-
-[GStreamer renegotiation](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
-
-[Android requests and results](https://ttolsun.github.io/libcamera-sdd/en/android-hal-request-lifetime-developers.html)
+[State after the second link fails](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-link-activation-callers)
