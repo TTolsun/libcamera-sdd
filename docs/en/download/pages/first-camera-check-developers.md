@@ -46,6 +46,8 @@ A factory creates handlers, but a registered factory does not mean a device has 
 
 For each attempt, `pipelineFactoryMatch()` creates a new handler and calls `match()`. It retries on `true` and ends that factory's loop on `false`. A device marked as claimed by a handler is skipped by the next search, but if initialization of a UVC candidate returns `false`, later candidates are not tried in that loop.
 
+Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
+
 ### Retry or exit based on the match() result
 
 > Retry or exit based on the `match()` result  

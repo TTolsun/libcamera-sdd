@@ -58,9 +58,9 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 
 [RkISP1 output path assignment](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-rkisp1-paths)
 
-## External buffer plane layout
+## <a id="d1-vendor-plane-layout"></a>External buffer plane layout
 
-Before handing the buffer previously held by the display to the camera, confirm that display use has ended or pass a signal indicating when it ends. Agree with the supplier on who provides, deletes and recovers the buffer.
+Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides and deletes buffers. Specify in the supply contract who takes external buffers back and when. Recovering a Fence is separate from returning the memory. Before returning memory to the supplier, confirm that the camera and all other users are done with the buffer and that the contractual return conditions are met. If either is unclear, defer the return.
 
 Compare the fd, starting offset and length of each plane, a region holding part of the image memory, with the device format. If the buffer has two planes and the device requires one, the first offset must be 0, the second offset must equal the first length, and both fd values must refer to the same memory.
 
@@ -119,6 +119,8 @@ In the product test, signal only one Fence and leave the other unsignalled for 3
 > v3 · Application · Reclaiming A returns null  
 > v4 · Application · Reclaim fence B
 
+[Who takes back external buffers?](#d1-vendor-plane-layout)
+
 [Signal arrival, expiry and cancellation](https://ttolsun.github.io/libcamera-sdd/en/fence-ownership-developers.html#dev-signal-cancel)
 
 ## Capture success and concurrent capacity
@@ -171,6 +173,8 @@ Store the capture run identifier with work placed on the product's queue at subm
 A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera. Find the reconnected camera and obtain access with `acquire()`.
 
 Choose and revalidate a recovery configuration and check its required outputs. Once `configure()` returns 0, prepare new streams, buffers and Requests, confirm that `start()` succeeds and then submit them. In product tests, check this sequence after configuration application failure and disconnection.
+
+In the product recovery test after a failed switch, withhold Request submission if either `configure()` or `start()` fails. Check that each required output is produced and compare its actual size and pixel format with its own applied configuration. Treat recovery as unsuccessful if any required output is missing or its size or pixel format does not match, even if the Request completes.
 
 ### Two ways of handling work from a previous run
 

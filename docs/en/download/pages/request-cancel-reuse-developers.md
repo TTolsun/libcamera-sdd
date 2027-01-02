@@ -136,6 +136,8 @@ In UVC, the USB video device standard, a returned format that differs from the r
 
 `Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call.
 
+[Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#stop)
+
 A return value of 0 means the Request was passed asynchronously to the pipeline. If queueRequestDevice later fails, cancelRequest cancels and completes it through `completeRequest`, and the notification waits if an earlier Request has not finished.
 
 In UVC, `streamOff` can fail without producing cancellation notifications, yet releaseBuffers is still called. Do not reuse an uncompleted Request or its buffers until the device has stopped and its use of those buffers has ended. Inspect `stopDevice` and `imageBufferReady` next, and coordinate stopping and resubmission in the application.

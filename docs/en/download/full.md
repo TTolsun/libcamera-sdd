@@ -987,8 +987,6 @@ Once an existing handler is confirmed unable to manage the device, derive from `
 
 UVC registers PipelineHandlerUVC under the name uvcvideo. Check that the new name does not duplicate an existing registration name.
 
-Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
-
 If the same device is repeatedly tried, check device claims and camera registration, and inspect the logs for registration rejected due to a duplicate camera ID.
 
 ### Factory iteration by list presence and return value
@@ -1134,9 +1132,7 @@ Check ipa.module_paths and the module name and version to confirm that the insta
 
 Do not judge the field of view and sensor mode required by the product from configuration success alone. After success, compare the size and format code returned by the driver and the crop, which selects the sensor area to read, with the request. Verify binning, which combines neighbouring pixels, and skipping, which skips pixels, against the driver information.
 
-Sensor configuration matches bit depth and output size, so verify the required field of view and reduction method even when the output size matches. If they do not match, check the modes supported by the driver and the actual applied state, then configure again to meet the product requirements.
-
-If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again. A flip or RkISP1 media links may remain changed. On Raspberry Pi, released buffers and the cleared External flag may not be restored, so configure the pipeline and allocate buffers again.
+If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again.
 
 ### Bit depth and size matching to apply format
 
@@ -1324,7 +1320,7 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 
 ## <a id="d4-vendor-plane-layout"></a>External buffer plane layout
 
-Before handing the buffer previously held by the display to the camera, confirm that display use has ended or pass a signal indicating when it ends. Agree with the supplier on who provides, deletes and recovers the buffer.
+Before handing a display buffer to the camera, confirm that the previous use has ended or pass a signal that indicates when it ends. Agree with the supplier on who provides and deletes buffers. Specify in the supply contract who takes external buffers back and when. Recovering a Fence is separate from returning the memory. Before returning memory to the supplier, confirm that the camera and all other users are done with the buffer and that the contractual return conditions are met. If either is unclear, defer the return.
 
 Compare the fd, starting offset and length of each plane, a region holding part of the image memory, with the device format. If the buffer has two planes and the device requires one, the first offset must be 0, the second offset must equal the first length, and both fd values must refer to the same memory.
 
@@ -1383,6 +1379,8 @@ In the product test, signal only one Fence and leave the other unsignalled for 3
 > v3 · Application · Reclaiming A returns null  
 > v4 · Application · Reclaim fence B
 
+[Who takes back external buffers?](#d4-vendor-plane-layout)
+
 [Signal arrival, expiry and cancellation](#d15-dev-signal-cancel)
 
 ## <a id="d4-outcome"></a>Capture success and concurrent capacity
@@ -1435,6 +1433,8 @@ Store the capture run identifier with work placed on the product's queue at subm
 A failed configuration change does not mean the device returned to its previous configuration. Keep capture stopped and check the logs. If applying the configuration failed, read back the affected links and formats and correct the cause if the path differs from the intended one. If the camera was disconnected, do not retry with the old Camera. Find the reconnected camera and obtain access with `acquire()`.
 
 Choose and revalidate a recovery configuration and check its required outputs. Once `configure()` returns 0, prepare new streams, buffers and Requests, confirm that `start()` succeeds and then submit them. In product tests, check this sequence after configuration application failure and disconnection.
+
+In the product recovery test after a failed switch, withhold Request submission if either `configure()` or `start()` fails. Check that each required output is produced and compare its actual size and pixel format with its own applied configuration. Treat recovery as unsuccessful if any required output is missing or its size or pixel format does not match, even if the Request completes.
 
 ### Two ways of handling work from a previous run
 
@@ -2079,6 +2079,8 @@ A pipeline handler handles a particular kind of device. When it finds a device i
 A factory creates handlers, but a registered factory does not mean a device has been found. When `pipelines_match_list` is set, the manager selects factories by its names and order. Otherwise it tries all registered factories in registration order. It skips unknown names and does not try factories outside a configured list.
 
 For each attempt, `pipelineFactoryMatch()` creates a new handler and calls `match()`. It retries on `true` and ends that factory's loop on `false`. A device marked as claimed by a handler is skipped by the next search, but if initialization of a UVC candidate returns `false`, later candidates are not tried in that loop.
+
+Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
 
 ### Retry or exit based on the match() result
 
@@ -2918,6 +2920,8 @@ In UVC, the USB video device standard, a returned format that differs from the r
 ## Immediate rejection and cancellation after acceptance
 
 `Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call.
+
+[Point at which request resumption is allowed](#d4-stop)
 
 A return value of 0 means the Request was passed asynchronously to the pipeline. If queueRequestDevice later fails, cancelRequest cancels and completes it through `completeRequest`, and the notification waits if an earlier Request has not finished.
 

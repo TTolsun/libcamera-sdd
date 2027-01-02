@@ -57,8 +57,6 @@ Once an existing handler is confirmed unable to manage the device, derive from `
 
 UVC registers PipelineHandlerUVC under the name uvcvideo. Check that the new name does not duplicate an existing registration name.
 
-Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
-
 If the same device is repeatedly tried, check device claims and camera registration, and inspect the logs for registration rejected due to a duplicate camera ID.
 
 ### Factory iteration by list presence and return value
@@ -204,9 +202,7 @@ Check ipa.module_paths and the module name and version to confirm that the insta
 
 Do not judge the field of view and sensor mode required by the product from configuration success alone. After success, compare the size and format code returned by the driver and the crop, which selects the sensor area to read, with the request. Verify binning, which combines neighbouring pixels, and skipping, which skips pixels, against the driver information.
 
-Sensor configuration matches bit depth and output size, so verify the required field of view and reduction method even when the output size matches. If they do not match, check the modes supported by the driver and the actual applied state, then configure again to meet the product requirements.
-
-If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again. A flip or RkISP1 media links may remain changed. On Raspberry Pi, released buffers and the cleared External flag may not be restored, so configure the pipeline and allocate buffers again.
+If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again.
 
 ### Bit depth and size matching to apply format
 
