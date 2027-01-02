@@ -8,6 +8,8 @@ Before reusing a buffer held by the display for the next preview capture, the pr
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Test paths by candidate and check results](#d1-fig-vendor-raw-and-preview)
 
+[Streams retained after reconfiguration failure](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#configure-failures)
+
 ## Accepting preview and RAW outputs
 
 If the product requires preview and RAW, the unprocessed sensor data, it needs both outputs. If `Camera::generateConfiguration()` returns `nullptr` for the combination, stop using that combination. Run the direct addition test shown in the figure only if candidates are available for every required individual role, and skip it if any candidate is unavailable.
