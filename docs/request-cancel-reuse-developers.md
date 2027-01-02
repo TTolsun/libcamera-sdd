@@ -59,6 +59,8 @@ flowchart TB
 
 USB 영상 장치 규격인 UVC에서는 `setFormat()`이 성공해도 반환 포맷이 요청과 다르면 오류를 내며 이전 포맷으로 되돌리는 처리가 없습니다. 이전 객체를 실제 장치에 다시 제출하지 말고 사용할 설정의 `configure()`가 성공한 뒤 그 스트림으로 버퍼와 Request를 새로 준비합니다. `start()`까지 성공하면 제출할 수 있습니다.
 
+[재시작 후 실제 출력 확인하기](stream-candidates-pipeline-limits-vendors.md#stop)
+
 ### configure 내부의 갱신 경계 {#fig-developers-configure-failures}
 
 ~~~mermaid
