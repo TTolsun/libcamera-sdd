@@ -2,9 +2,10 @@
 
 17 pages
 
+- **Analyzed source commit**: `9b18b4427c28a51ceb895f92847adc5f60cfbdfd`
 - **Source site**: [https://ttolsun.github.io/libcamera-sdd/en/](https://ttolsun.github.io/libcamera-sdd/en/)
 
-This copy reflects the documentation at export time. Automated checks do not imply human approval.
+This file combines every page of the site into one copy. Code and documents changed after it was made are not included, so check the analyzed source commit. Automated checks such as citation checks are not human review approval. Each page ends with its generation and review record.
 
 ## Contents
 
@@ -44,7 +45,7 @@ English translation · human review pending. Review states below refer to the Ko
 
 When an app asks for a photo, it might expect an image immediately. In practice, it must first find a camera, acquire it, and prepare a place for the image to return. libcamera handles device-specific work so the app can use cameras through a consistent interface.
 
-## A capture interface that handles device differences
+## <a id="d1-product-overview"></a>A capture interface that handles device differences
 
 The app selects a camera, chooses how to receive images, and requests a capture. A camera sensor turns light into image data, and an image signal processor, or ISP, converts raw sensor data into a usable image.
 
@@ -128,7 +129,7 @@ An app can use the public C++ interface directly or use the optional Python bind
 > v2 → v12 · Controls video devices  
 > v2 → v13 · Controls subdevices
 
-## Separating device-specific processing for a consistent API
+## <a id="d1-architecture"></a>Separating device-specific processing for a consistent API
 
 Start with `CameraManager`, which manages the camera list, and inspect `CameraManager::start` and `CameraManager::cameras`. A Camera represents the selected device and is the app's entry point for configuration and capture. The common core passes work to a `PipelineHandler` that handles a particular kind of device, while support classes help with kernel communication and buffer management.
 
@@ -149,7 +150,7 @@ Other platforms may need an image signal processor, or ISP, to process raw senso
 > Devices and connections  
 > App  
 > Public API  
-> `CameraManager`  
+> CameraManager  
 > Camera  
 > Manager thread  
 > IPA manager  
@@ -183,7 +184,7 @@ Other platforms may need an image signal processor, or ISP, to process raw senso
 > necessarily direct calls.  
 > v1 · App  
 > v2 · Public API  
-> v3 · `CameraManager`  
+> v3 · CameraManager  
 > v4 · Camera  
 > v5 · Manager thread  
 > v11 · IPA manager  
@@ -224,7 +225,7 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > Optional  
 > Statistics and metadata  
 > Camera and Configuration  
-> `CameraManager`  
+> CameraManager  
 > Camera  
 > Shared camera reference  
 > Camera  
@@ -253,17 +254,17 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > Stream  
 > Attaches buffer per stream  
 > Request  
-> `FrameBuffer`  
+> FrameBuffer  
 > References until completion  
 > Buffer allocator  
-> `FrameBuffer`  
+> FrameBuffer  
 > Optionally allocates buffers  
 > Request  
 > Metadata  
 > Provides request results  
 > Stream capability information may be insufficient. The diagram does not  
 > show every state transition.  
-> v1 → v2 v1 v2 · Shared camera reference · `CameraManager` · Camera  
+> v1 → v2 v1 v2 · Shared camera reference · CameraManager · Camera  
 > v2 → v3 v3 · Generates config candidate · Camera config  
 > v3 → v4 v4 · Contains stream configs · Stream config  
 > v4 → v5 v5 · Links applied stream · Stream  
@@ -272,7 +273,7 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > v2 → v7 v7 · Provides supported controls · Control list  
 > v2 → v8 v8 · Creates caller-owned request · Request  
 > v8 → v5 · Attaches buffer per stream  
-> v8 → v9 v9 · References until completion · `FrameBuffer`  
+> v8 → v9 v9 · References until completion · FrameBuffer  
 > v10 → v9 v10 · Optionally allocates buffers · Buffer allocator  
 > v8 → v11 v11 · Provides request results · Metadata
 
@@ -291,7 +292,7 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Buffer link  
 > Notification  
 > 1  
-> `CameraManager`  
+> CameraManager  
 > Device discovery  
 > Starts device discovery  
 > 2  
@@ -316,7 +317,7 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Checks and adjusts config  
 > Config validation  
 > Check failure  
-> `Invalid` candidate  
+> Invalid candidate  
 > 7  
 > Config validation  
 > Apply config  
@@ -334,13 +335,13 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Returns start failure  
 > The diagram alone cannot establish the complete state after configuration  
 > fails.  
-> v1 → v2 v1 v2 · Starts device discovery · `CameraManager` · Device discovery  
+> v1 → v2 v1 v2 · Starts device discovery · CameraManager · Device discovery  
 > v2 → v3 v3 · Tries handler matching · Handler matching  
 > v3 → v4 v4 · Registers matching camera · Camera register  
 > v4 → v5 v5 · Acquires exclusive access · Exclusive access  
 > v5 → v6 v6 · Generates stream config · Config candidate  
 > v6 → v7 v7 · Checks and adjusts config · Config validation  
-> v7 → v11 v11 · `Invalid` candidate · Check failure  
+> v7 → v11 v11 · Invalid candidate · Check failure  
 > v7 → v8 v8 · Applies valid config · Apply config  
 > v8 → v9 v9 · Prepares active buffers · Buffer setup  
 > v9 → v10 v10 · Start capture · Start capture  
@@ -381,12 +382,12 @@ When a buffer has a Fence, a synchronization signal that marks when it may be us
 > queues the buffer  
 > 5  
 > Camera hardware  
-> `FrameBuffer`  
+> FrameBuffer  
 > image ends up in buffer  
 > 6  
 > V4L2 driver  
 > Pipeline Handler  
-> dequeue, then `bufferReady`  
+> dequeue, then bufferReady  
 > 7  
 > Pipeline Handler  
 > Camera  
@@ -402,8 +403,8 @@ When a buffer has a Fence, a synchronization signal that marks when it may be us
 > v1 → v3 v3 · queues the request · Camera  
 > v3 → v4 v4 · hands off asynchronously · Pipeline Handler  
 > v4 → v5 v5 · queues the buffer · V4L2 driver  
-> v6 → v7 v6 v7 · image ends up in buffer · Camera hardware · `FrameBuffer`  
-> v5 → v4 · dequeue, then `bufferReady`  
+> v6 → v7 v6 v7 · image ends up in buffer · Camera hardware · FrameBuffer  
+> v5 → v4 · dequeue, then bufferReady  
 > v4 → v3 · completes the request  
 > v3 → v1 · signals completion
 
@@ -435,7 +436,7 @@ DelayedControls applies controls with sensor-specific delays and frame starts in
 > ISP input if receiver  
 > connected  
 > Image processor  
-> `FrameBuffer`  
+> FrameBuffer  
 > Processed image output  
 > Image processor  
 > Image statistics  
@@ -469,7 +470,7 @@ DelayedControls applies controls with sensor-specific delays and frame starts in
 > reach the hardware.  
 > v1 → v2 v1 v2 · Sensor signal if receiver connected · Sensor · CSI receiver  
 > v2 → v3 v3 · ISP input if receiver connected · Image processor  
-> v3 → v4 v4 · Processed image output · `FrameBuffer`  
+> v3 → v4 v4 · Processed image output · FrameBuffer  
 > v3 → v5 v5 · Non-RAW image statistics · Image statistics  
 > v5 → v6 v6 · Passes statistics · IPA  
 > v7 → v6 v7 · Passes request controls · Request  
@@ -516,14 +517,80 @@ English translation · human review pending. Review states below refer to the Ko
 
 Click an underlined term in the body text to see its meaning right there. You can also search by term name in the document search.
 
+<details open>
+<summary>Browse by topic</summary>
+
+<details open>
+<summary>Camera architecture · 81</summary>
+
+[Active Route](#d2-term-active-route)[AF](#d2-term-af)[AGC](#d2-term-agc)[Android Framework](#d2-term-android-프레임워크)[AWB](#d2-term-awb)[Bridge](#d2-term-bridge)[bufferCount](#d2-term-buffercount)[Camera List (Snapshot)](#d2-term-camera-list-snapshot)[CameraConfiguration](#d2-term-cameraconfiguration)[CameraManager](#d2-term-cameramanager)[Candidate Path](#d2-term-candidate-path)[Channel](#d2-term-channel)[Competing Link](#d2-term-경쟁-링크)[Control](#d2-term-control)[ControlList](#d2-term-controllist)[Crossbar](#d2-term-crossbar)[CSI](#d2-term-csi)[D-PHY](#d2-term-d-phy)[Dedicated Handler](#d2-term-전용-handler)[DeviceMatch](#d2-term-devicematch)[DQBUF](#d2-term-dqbuf)[EXTERNAL](#d2-term-external)[Facing](#d2-term-facing)[Frame](#d2-term-frame)[Frame Rate](#d2-term-frame-rate)[Generic Handler](#d2-term-범용-handler)[GlobalConfiguration](#d2-term-globalconfiguration)[Graph](#d2-term-graph)[HAL](#d2-term-hal)[Immutable Link](#d2-term-immutable-link)[Internal Pipe](#d2-term-내부-pipe)[IPA](#d2-term-ipa)[IPU3](#d2-term-ipu3)[IPU6](#d2-term-ipu6)[ISI](#d2-term-isi)[ISI Channel](#d2-term-isi-채널)[ISP](#d2-term-isp)[lc-compliance](#d2-term-lc-compliance)[libcamera](#d2-term-libcamera)[Main Path / Self Path](#d2-term-main-path-self-path)[Media Bus Code](#d2-term-media-bus-code)[Media Device](#d2-term-media-device)[Media Entity](#d2-term-media-entity)[Media Graph](#d2-term-media-graph)[Media Link](#d2-term-media-link)[MediaDevice](#d2-term-mediadevice)[Metadata](#d2-term-metadata)[MIPI](#d2-term-mipi)[Mode](#d2-term-mode)[NOT_PRESENT](#d2-term-not_present)[NXP](#d2-term-nxp)[Pad](#d2-term-pad)[params](#d2-term-params)[Params Block](#d2-term-params-block)[Pipe](#d2-term-pipe)[Pipeline](#d2-term-pipeline)[Pipeline Handler](#d2-term-pipeline-handler)[PiSP](#d2-term-pisp)[Preferred Pipeline List](#d2-term-preferred-pipeline-list)[PRESENT](#d2-term-present)[REGISTER_PIPELINE_HANDLER](#d2-term-register_pipeline_handler)[Resource Cost](#d2-term-자원-비용)[RK3399](#d2-term-rk3399)[RkISP1](#d2-term-rkisp1)[Route](#d2-term-route)[Selection API](#d2-term-selection-api)[Sink](#d2-term-sink)[Sink Pad](#d2-term-sink-pad)[SoC](#d2-term-soc)[Source Pad](#d2-term-source-pad)[stats](#d2-term-stats)[StreamConfiguration](#d2-term-streamconfiguration)[Streaming](#d2-term-streaming)[STREAMOFF](#d2-term-streamoff)[Subdev Stream](#d2-term-subdev-stream)[TryFormat](#d2-term-tryformat)[Tuning File](#d2-term-tuning-file)[USB](#d2-term-usb)[UVC](#d2-term-uvc)[V4L2 Control](#d2-term-v4l2-control)[VC4](#d2-term-vc4)
+
+</details>
+
+<details open>
+<summary>Capture and requests · 52</summary>
+
+[Acquisition (acquire)](#d2-term-acquisition-acquire)[Algorithm](#d2-term-algorithm)[API](#d2-term-api)[Application](#d2-term-application)[bind](#d2-term-bind)[Callback](#d2-term-callback)[CameraConfigured](#d2-term-cameraconfigured)[CameraRunning](#d2-term-camerarunning)[CameraSession](#d2-term-camerasession)[CameraStopping](#d2-term-camerastopping)[Capture](#d2-term-capture)[CPU](#d2-term-cpu)[DEBUG](#d2-term-debug)[Dependency Node](#d2-term-의존-노드)[Exit Code](#d2-term-종료-코드)[Export](#d2-term-export)[Flag](#d2-term-flag)[Formatter](#d2-term-포매터)[Frame Completion](#d2-term-frame-completion)[Framework](#d2-term-framework)[Handler](#d2-term-handler)[Hardware](#d2-term-hardware)[Hardware Revision](#d2-term-하드웨어-리비전)[ID](#d2-term-id)[Import](#d2-term-import)[Index](#d2-term-index)[Interface](#d2-term-interface)[LIBCAMERA_LOG_LEVELS](#d2-term-libcamera_log_levels)[Library](#d2-term-library)[LOG](#d2-term-log)[match](#d2-term-match)[Meson](#d2-term-meson)[Module](#d2-term-module)[Node](#d2-term-node)[Open Source](#d2-term-open-source)[Parameter](#d2-term-parameter)[Platform](#d2-term-플랫폼)[Queueing](#d2-term-queueing)[Register](#d2-term-register)[Regular Expression](#d2-term-정규식)[Release (release)](#d2-term-release-release)[Request](#d2-term-request)[RequestCancelled](#d2-term-requestcancelled)[RequestComplete](#d2-term-requestcomplete)[Requeueing](#d2-term-requeueing)[SDD](#d2-term-sdd)[Secure Execution Environment](#d2-term-보안-실행-환경)[SKIP](#d2-term-skip)[Software](#d2-term-software)[Stream](#d2-term-stream)[StreamRole](#d2-term-streamrole)[unbind](#d2-term-unbind)
+
+</details>
+
+<details open>
+<summary>Memory and buffers · 22</summary>
+
+[Buffer](#d2-term-버퍼)[Buffer Cache](#d2-term-buffer-cache)[Byte](#d2-term-byte)[Cache](#d2-term-cache)[Deferred Deletion](#d2-term-deferred-deletion)[DMA](#d2-term-dma)[DMA-BUF](#d2-term-dmabuf)[Fence](#d2-term-fence)[File Descriptor](#d2-term-파일-디스크립터)[FrameBuffer](#d2-term-framebuffer)[FrameBuffer::Plane](#d2-term-framebuffer-plane)[FrameBufferAllocator](#d2-term-framebufferallocator)[FrameMetadata](#d2-term-framemetadata)[FrameMetadata::Plane](#d2-term-framemetadata-plane)[Mapping](#d2-term-mapping)[Memory](#d2-term-memory)[MMAP](#d2-term-mmap)[Offset](#d2-term-offset)[Plane](#d2-term-plane)[ReuseBuffers](#d2-term-reusebuffers)[Shared Pointer](#d2-term-공유-포인터)[UniqueFD](#d2-term-uniquefd)
+
+</details>
+
+<details open>
+<summary>Image processing · 29</summary>
+
+[AI](#d2-term-ai)[Bayer Pattern](#d2-term-bayer-pattern)[Bit Depth](#d2-term-bit-depth)[Color Space](#d2-term-color-space)[CSC](#d2-term-csc)[Dewarper](#d2-term-dewarper)[Digital Crop](#d2-term-digital-crop)[DW100](#d2-term-dw100)[EGL](#d2-term-egl)[Field of View](#d2-term-화각)[Flip](#d2-term-flip)[Format](#d2-term-형식)[FourCC](#d2-term-fourcc)[FrameStartup](#d2-term-framestartup)[FrameSuccess](#d2-term-framesuccess)[NV12](#d2-term-nv12)[Packing](#d2-term-packing)[Pixel](#d2-term-pixel)[Pixel Format](#d2-term-pixel-format)[RAW](#d2-term-raw)[Resizer](#d2-term-resizer)[Resolution](#d2-term-resolution)[RGB](#d2-term-rgb)[ScalerCropMaximum](#d2-term-scalercropmaximum)[Stride](#d2-term-stride)[Transform](#d2-term-transform)[V4L2_COLORSPACE_DEFAULT](#d2-term-v4l2_colorspace_default)[YUV](#d2-term-yuv)[YUYV](#d2-term-yuyv)
+
+</details>
+
+<details open>
+<summary>Sensors and exposure · 14</summary>
+
+[Analog Crop](#d2-term-analog-crop)[Binning](#d2-term-binning)[CameraSensorHelper](#d2-term-camerasensorhelper)[DelayedControls](#d2-term-delayedcontrols)[Frame Length](#d2-term-frame-length)[HBLANK](#d2-term-hblank)[Line Length](#d2-term-line-length)[Pixel Array](#d2-term-pixel-array)[Pixel Rate](#d2-term-pixel-rate)[Sensor](#d2-term-센서)[SensorConfiguration](#d2-term-sensorconfiguration)[SensorTimestamp](#d2-term-sensortimestamp)[Skipping](#d2-term-skipping)[VBLANK](#d2-term-vblank)
+
+</details>
+
+<details open>
+<summary>Linux media devices · 24</summary>
+
+[ActiveFormat](#d2-term-activeformat)[Descriptor](#d2-term-descriptor)[Device Node](#d2-term-device-node)[Driver](#d2-term-driver)[Environment Variable](#d2-term-환경-변수)[eventfd](#d2-term-eventfd)[Hotplug](#d2-term-hotplug)[inode](#d2-term-inode)[Kernel](#d2-term-커널)[Linux](#d2-term-linux)[lockf](#d2-term-lockf)[MEDIA_LNK_FL_ENABLED](#d2-term-media_lnk_fl_enabled)[QBUF](#d2-term-qbuf)[Root Privileges](#d2-term-root-권한)[S_FMT](#d2-term-s_fmt)[STREAMON](#d2-term-streamon)[subdev](#d2-term-subdev)[sync_file](#d2-term-sync_file)[SystemDevices](#d2-term-systemdevices)[udev](#d2-term-udev)[V4L2](#d2-term-v4l2)[Video Node](#d2-term-video-node)[vimc](#d2-term-vimc)[XDG_CONFIG_HOME](#d2-term-xdg_config_home)
+
+</details>
+
+<details open>
+<summary>C++ and programming · 21</summary>
+
+[Adapter](#d2-term-adapter)[Argument](#d2-term-argument)[Class](#d2-term-class)[Constant](#d2-term-constant)[Constructor](#d2-term-constructor)[Destructor](#d2-term-destructor)[Factory](#d2-term-factory)[Factory Registration](#d2-term-factory-registration)[Function](#d2-term-function)[Inheritance](#d2-term-상속)[Instance](#d2-term-instance)[Macro](#d2-term-매크로)[null](#d2-term-null)[Object](#d2-term-object)[Pointer](#d2-term-pointer)[std::move](#d2-term-std-move)[std::unique_ptr](#d2-term-std-unique_ptr)[Struct](#d2-term-struct)[Variable](#d2-term-variable)[Virtual Function](#d2-term-virtual-function)[Weak Reference](#d2-term-weak-reference)
+
+</details>
+
+<details open>
+<summary>Concurrency and synchronization · 11</summary>
+
+[Deadlock](#d2-term-deadlock)[Device Lock](#d2-term-device-lock)[Event Loop](#d2-term-이벤트-루프)[Message](#d2-term-message)[Mutex](#d2-term-mutex)[Process](#d2-term-프로세스)[Queue](#d2-term-queue)[Reentrancy](#d2-term-reentrancy)[Signal](#d2-term-signal)[Slot](#d2-term-slot)[Thread](#d2-term-스레드)
+
+</details>
+
+<details open>
+<summary>Errors and recovery · 16</summary>
+
+[ASSERT](#d2-term-assert)[EACCES](#d2-term-eacces)[EBUSY](#d2-term-ebusy)[EEXIST](#d2-term-eexist)[EINVAL](#d2-term-einval)[ENODEV](#d2-term-enodev)[ENOENT](#d2-term-enoent)[ENOLINK](#d2-term-enolink)[ENOMEM](#d2-term-enomem)[ESHUTDOWN](#d2-term-eshutdown)[EUSERS](#d2-term-eusers)[EXDEV](#d2-term-exdev)[FrameCancelled](#d2-term-framecancelled)[FrameError](#d2-term-frameerror)[NDEBUG](#d2-term-ndebug)[Timeout](#d2-term-timeout)
+
+</details>
+
+</details>
+
 Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cache) · [D](#d2-term-d-phy) · [E](#d2-term-eacces) · [F](#d2-term-facing) · [G](#d2-term-범용-handler) · [H](#d2-term-hal) · [I](#d2-term-id) · [J](#d2-term-jea) · [K](#d2-term-커널) · [L](#d2-term-lc-compliance) · [M](#d2-term-매크로) · [N](#d2-term-ndebug) · [O](#d2-term-object) · [P](#d2-term-packing) · [Q](#d2-term-qbuf) · [R](#d2-term-raw) · [S](#d2-term-s_fmt) · [T](#d2-term-스레드) · [U](#d2-term-udev) · [V](#d2-term-v4l2) · [W](#d2-term-weak-reference) · [X](#d2-term-xdg_config_home) · [Y](#d2-term-yuv)
 
 - <a id="d2-term-abi"></a>**ABI**: Application Binary Interface: the binary-level contract for function calls, data layout and symbol names between compiled programs and libraries.
 - <a id="d2-term-acquisition-acquire"></a>**Acquisition (acquire)**: The stage in which you obtain the right to use a camera chosen from the list. A camera that is visible in the list has not thereby been acquired.
 - <a id="d2-term-active-route"></a>**Active Route**: A route inside one subdev, currently set to connect a sink-side stream to a source-side stream.
-- <a id="d2-term-activeformat"></a>**ActiveFormat**: This option makes a V4L2 Subdevice Format query or update target the active state. It reads or changes the active Format instead of the trial state selected by TryFormat.  
-  Related · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)  
-  Code · `V4L2Subdevice::setFormat`
+- <a id="d2-term-activeformat"></a>**ActiveFormat**: This option makes a V4L2 Subdevice Format query or update target the active state. It reads or changes the active Format instead of the trial state selected by TryFormat.<br>Related · [TryFormat](#d2-term-tryformat) · [Format](#d2-term-형식)<br>Code · `V4L2Subdevice::setFormat`<br>[Format propagation and color space checks →](#d14-dev-format-propagation-and-color-space)
 - <a id="d2-term-adapter"></a>**Adapter**: A component that connects different interfaces or components so they can work together.
 - <a id="d2-term-af"></a>**AF**: AF, short for Auto Focus, is the function that automatically adjusts focus so that the subject appears sharp.
 - <a id="d2-term-agc"></a>**AGC**: An automatic exposure algorithm that sets exposure time and sensor gain to match the scene brightness. Exposure time is the time spent receiving light, and gain is a multiplier applied to the signal.
@@ -534,43 +601,28 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-api"></a>**API**: A defined interface through which a program requests and uses the functions of other software.
 - <a id="d2-term-application"></a>**Application**: A program that performs tasks for a user. A camera application can capture or process images.
 - <a id="d2-term-argument"></a>**Argument**: A value passed to a function when it is called.
-- <a id="d2-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.  
-  Related · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)
+- <a id="d2-term-assert"></a>**ASSERT**: A debug assertion macro that logs a Fatal message and aborts the process when its condition is false, but does not evaluate the condition in builds that define NDEBUG.<br>Related · [NDEBUG](#d2-term-ndebug) · [LOG](#d2-term-log)<br>[Plane positions and memory contiguity →](#d10-dev-offset-contiguity)
 - <a id="d2-term-awb"></a>**AWB**: Short for Auto White Balance, a function that automatically adjusts an image's color balance to suit the color of the lighting.
 - <a id="d2-term-bayer-pattern"></a>**Bayer Pattern**: The order in which red, green, and blue pixels are arranged in a RAW sensor.
-- <a id="d2-term-bgr888"></a>**BGR888**: A libcamera pixel format name that represents each pixel with 8 bits each of blue, green and red. The order in the name is the reverse of the byte order in memory, so it corresponds to the RGB format in GStreamer.
+- **BGR888**: A libcamera pixel format name that represents each pixel with 8 bits each of blue, green and red. The order in the name is the reverse of the byte order in memory, so it corresponds to the RGB format in GStreamer.
 - <a id="d2-term-bind"></a>**bind**: Connecting a device to a Kernel driver. The Hotplug test uses this operation instead of physically plugging the camera back in.
 - <a id="d2-term-binning"></a>**Binning**: A method that reduces image size by averaging or summing the values of adjacent pixels of the same color.
 - <a id="d2-term-bit-depth"></a>**Bit Depth**: The number of bits used to represent one pixel value.
 - <a id="d2-term-bridge"></a>**Bridge**: An intermediate device placed between the Sensor and the video receiver that carries video data from one to the other. In Raspberry Pi configurations, several of them may be chained.
-- <a id="d2-term-버퍼"></a>**Buffer**: A region of memory used to hold data. In capture, it provides space for image data. Do not assume that one Buffer always contains a whole image. Check what it stores and transfers for the chosen use and image format.  
-  Related · [FrameBuffer](#d2-term-framebuffer) · [Fence](#d2-term-fence)  
-  Code · `FrameBufferAllocator::allocate`
+- <a id="d2-term-버퍼"></a>**Buffer**: A region of memory used to hold data. In capture, it provides space for image data. Do not assume that one Buffer always contains a whole image. Check what it stores and transfers for the chosen use and image format.<br>Related · [FrameBuffer](#d2-term-framebuffer) · [Fence](#d2-term-fence)<br>Code · `FrameBufferAllocator::allocate`<br>[Memory and slots for a UVC frame →](#d10-dev-allocation)
 - <a id="d2-term-buffer-cache"></a>**Buffer Cache**: A data structure that records the association between a V4L2 buffer index and a dmabuf, and whether it is in use.
 - <a id="d2-term-buffercount"></a>**bufferCount**: A configuration value giving the number of buffers to use for one stream.
 - <a id="d2-term-byte"></a>**Byte**: A unit used to express data size or position. In a buffer, a plane's starting position or length can be expressed in bytes.
 - <a id="d2-term-cache"></a>**Cache**: A place where information is kept for convenient reuse or lookup. A Buffer Cache records the dmabuf and usage status associated with each device buffer index.
 - <a id="d2-term-callback"></a>**Callback**: A function registered in advance to be called when a state change occurs.
-- <a id="d2-term-camera-list-snapshot"></a>**Camera List (Snapshot)**: A copy of the list as it was at the moment `cameras()` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
-- <a id="d2-term-cameraconfiguration"></a>**CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.  
-  Related · [StreamConfiguration](#d2-term-streamconfiguration) · [CameraConfigured](#d2-term-cameraconfigured)  
-  Code · `CameraConfiguration::validate`
-- <a id="d2-term-cameraconfigured"></a>**CameraConfigured**: This internal state indicates that the Camera is configured and can be started. start proceeds from this state, and the Camera returns to it after stopping from the running state.  
-  Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfiguration](#d2-term-cameraconfiguration)  
-  Code · `Camera::start`
-- <a id="d2-term-cameramanager"></a>**CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.  
-  Related · [CameraSession](#d2-term-camerasession) · [Pipeline Handler](#d2-term-pipeline-handler)  
-  Code · `CameraManager::start`
-- <a id="d2-term-camerarunning"></a>**CameraRunning**: This internal state indicates that the Camera's Pipeline has started. The Camera enters it when the Pipeline starts successfully during start, and stop begins the stopping procedure.  
-  Related · [Capture](#d2-term-capture) · [Request](#d2-term-request)  
-  Code · `Camera::start`
+- <a id="d2-term-camera-list-snapshot"></a>**Camera List (Snapshot)**: A copy of the list as it was at the moment \`cameras()\` was called. It is like a photograph: if devices are added or removed later, the copy you already received does not change.
+- <a id="d2-term-cameraconfiguration"></a>**CameraConfiguration**: CameraConfiguration holds StreamConfiguration objects in order and validates them together. If CameraConfiguration::validate returns Adjusted, check what changed before applying the configuration.<br>Related · [StreamConfiguration](#d2-term-streamconfiguration) · [CameraConfigured](#d2-term-cameraconfigured)<br>Code · `CameraConfiguration::validate`<br>[From capture roles to a candidate →](#d9-dev-basic-parts)
+- <a id="d2-term-cameraconfigured"></a>**CameraConfigured**: This internal state indicates that the Camera is configured and can be started. start proceeds from this state, and the Camera returns to it after stopping from the running state.<br>Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfiguration](#d2-term-cameraconfiguration)<br>Code · `Camera::start`<br>[Cancelling device and waiting requests →](#d12-stop)
+- <a id="d2-term-cameramanager"></a>**CameraManager**: CameraManager is the entry point a program uses to find cameras and manage the camera list in libcamera, and it runs on a dedicated Thread. Initialization can succeed even when the list is empty, so check device matching and camera registration when no cameras appear.<br>Related · [CameraSession](#d2-term-camerasession) · [Pipeline Handler](#d2-term-pipeline-handler)<br>Code · `CameraManager::start`<br>[Successful startup and an empty list →](#d8-normal-flow)
+- <a id="d2-term-camerarunning"></a>**CameraRunning**: This internal state indicates that the Camera's Pipeline has started. The Camera enters it when the Pipeline starts successfully during start, and stop begins the stopping procedure.<br>Related · [Capture](#d2-term-capture) · [Request](#d2-term-request)<br>Code · `Camera::start`<br>[Cancelling device and waiting requests →](#d12-stop)
 - <a id="d2-term-camerasensorhelper"></a>**CameraSensorHelper**: A component that converts between a sensor-specific gain code and the actual gain multiplier.
-- <a id="d2-term-camerasession"></a>**CameraSession**: An object in the cam program that selects, acquires, and configures one camera. Choosing a camera from the list and obtaining the right to use it are separate steps. If an operation fails, check the error message to identify the step.  
-  Related · [CameraManager](#d2-term-cameramanager) · [Request](#d2-term-request)  
-  Code · `CameraSession::start`
-- <a id="d2-term-camerastopping"></a>**CameraStopping**: This internal state indicates that a running Camera is being stopped. Once the Pipeline's stop operation finishes, the state changes to CameraConfigured.  
-  Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfigured](#d2-term-cameraconfigured)  
-  Code · `Camera::stop`
+- <a id="d2-term-camerasession"></a>**CameraSession**: An object in the cam program that selects, acquires, and configures one camera. Choosing a camera from the list and obtaining the right to use it are separate steps. If an operation fails, check the error message to identify the step.<br>Related · [CameraManager](#d2-term-cameramanager) · [Request](#d2-term-request)<br>Code · `CameraSession::start`<br>[cam completion and resubmission →](#d11-app-handoff)
+- <a id="d2-term-camerastopping"></a>**CameraStopping**: This internal state indicates that a running Camera is being stopped. Once the Pipeline's stop operation finishes, the state changes to CameraConfigured.<br>Related · [CameraRunning](#d2-term-camerarunning) · [CameraConfigured](#d2-term-cameraconfigured)<br>Code · `Camera::stop`<br>[Cancelling device and waiting requests →](#d12-stop)
 - <a id="d2-term-candidate-path"></a>**Candidate Path**: A connection examined during path discovery. It does not mean the link is enabled or that data is flowing.
 - <a id="d2-term-capture"></a>**Capture**: The act of receiving image data from a camera or similar device.
 - <a id="d2-term-channel"></a>**Channel**: A path or unit used to distinguish, transmit, or process data.
@@ -580,11 +632,9 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-constant"></a>**Constant**: A value used as fixed data that does not change.
 - <a id="d2-term-constructor"></a>**Constructor**: A special function used to initialize an object when it is created.
 - <a id="d2-term-control"></a>**Control**: A value used to represent or adjust camera behavior or capture settings.
-- <a id="d2-term-controllist"></a>**ControlList**: This list associates Controls exposed by an object with their values. For a Request, use Controls supported by its Camera; adding unsupported entries results in undefined behavior.  
-  Related · [Control](#d2-term-control) · [Request](#d2-term-request)  
-  Code · `Request::controls`
+- <a id="d2-term-controllist"></a>**ControlList**: This list associates Controls exposed by an object with their values. For a Request, use Controls supported by its Camera; adding unsupported entries results in undefined behavior.<br>Related · [Control](#d2-term-control) · [Request](#d2-term-request)<br>Code · `Request::controls`<br>[UVC request acceptance and submission →](#d11-request)
 - <a id="d2-term-cpu"></a>**CPU**: The central processing unit that executes a computer program's instructions.
-- <a id="d2-term-crop"></a>**CROP**: CROP is the current rectangular area selected from a sensor’s full pixel array, which is queried from the driver during RAW sensor initialization.
+- **CROP**: CROP is the current rectangular area selected from a sensor’s full pixel array, which is queried from the driver during RAW sensor initialization.
 - <a id="d2-term-crossbar"></a>**Crossbar**: A switching device that connects multiple sensor inputs to ISI pipes.
 - <a id="d2-term-csc"></a>**CSC**: Color space conversion. Here it relates to the flag that requests a color space setting on a source pad.
 - <a id="d2-term-csi"></a>**CSI**: CSI is a camera serial interface that carries video signals from a camera sensor to a receiver.
@@ -593,9 +643,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-debug"></a>**DEBUG**: A logging level that records detailed internal program activity to help find the cause of a problem.
 - <a id="d2-term-전용-handler"></a>**Dedicated Handler**: A pipeline handler made separately for a specific hardware platform. It is listed with its target platform in the support list of the official documentation.
 - <a id="d2-term-deferred-deletion"></a>**Deferred Deletion**: A method that does not delete an object immediately, but requests that its owning thread delete it later.
-- <a id="d2-term-delayedcontrols"></a>**DelayedControls**: This Class helps handle Sensor Controls whose effects are delayed. It considers control delays and Frame starts when managing the relationship between settings and Frames.  
-  Related · [Control](#d2-term-control) · [Frame](#d2-term-frame)  
-  Code · `DelayedControls`
+- <a id="d2-term-delayedcontrols"></a>**DelayedControls**: This Class helps handle Sensor Controls whose effects are delayed. It considers control delays and Frame starts when managing the relationship between settings and Frames.<br>Related · [Control](#d2-term-control) · [Frame](#d2-term-frame)<br>Code · `DelayedControls`<br>[Separating device-specific processing for a consistent API →](#d1-architecture)
 - <a id="d2-term-의존-노드"></a>**Dependency Node**: A device node that must be ready before a media device is used. Each component of a media device may have a corresponding node, and if any node does not exist yet, libcamera postpones adding that media device.
 - <a id="d2-term-descriptor"></a>**Descriptor**: A value or structure used to describe an object or resource, or to refer to a resource.
 - <a id="d2-term-destructor"></a>**Destructor**: A special function used for cleanup when an object's lifetime ends.
@@ -605,61 +653,45 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-dewarper"></a>**Dewarper**: A device that processes video again after the ISP output, for tasks such as lens distortion correction.
 - <a id="d2-term-digital-crop"></a>**Digital Crop**: Digital Crop selects a portion of image data.
 - <a id="d2-term-dma"></a>**DMA**: Direct Memory Access: a way for devices to transfer data to or from memory with minimal CPU involvement. The CPU debayer measurement includes DMA synchronization.
-- <a id="d2-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.  
-  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [File Descriptor](#d2-term-파일-디스크립터)  
-  Code · `FrameBuffer::Plane`
-- <a id="d2-term-dng"></a>**DNG**: Digital Negative: a TIFF-based raw image file format published by Adobe that stores raw sensor data and the metadata needed to interpret it.
+- <a id="d2-term-dmabuf"></a>**DMA-BUF**: A dmabuf is a Linux Buffer Object that lets devices and Processes share the same Memory through a File Descriptor. Distinguish between exporting a Buffer created by a device and importing an existing dmabuf.<br>Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [File Descriptor](#d2-term-파일-디스크립터)<br>Code · `FrameBuffer::Plane`<br>[Plane positions and memory contiguity →](#d10-dev-offset-contiguity)
+- **DNG**: Digital Negative: a TIFF-based raw image file format published by Adobe that stores raw sensor data and the metadata needed to interpret it.
 - <a id="d2-term-dqbuf"></a>**DQBUF**: DQBUF is the call an app uses to get back information about a finished video buffer.
 - <a id="d2-term-driver"></a>**Driver**: Software that controls a hardware device in the operating system. libcamera requests or registers buffers with drivers to exchange data with video devices.
-- <a id="d2-term-dup"></a>**dup**: dup is a call that creates a new fd referring to the same already open item.
+- **dup**: dup is a call that creates a new fd referring to the same already open item.
 - <a id="d2-term-dw100"></a>**DW100**: The model name of a hardware unit used to correct image shapes that a lens has bent or distorted.
-- <a id="d2-term-eacces"></a>**EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.  
-  Related · [ENODEV](#d2-term-enodev) · [CameraRunning](#d2-term-camerarunning)  
-  Code · `Camera::queueRequest`
-- <a id="d2-term-eagain"></a>**EAGAIN**: EAGAIN is an error that DQBUF can return on a nonblocking device when no frame is ready yet.
+- <a id="d2-term-eacces"></a>**EACCES**: Camera::queueRequest returns -EACCES without queuing the Request when the camera is not in the Running state. It checks for disconnection first, however, and returns -ENODEV if the camera is disconnected.<br>Related · [ENODEV](#d2-term-enodev) · [CameraRunning](#d2-term-camerarunning)<br>Code · `Camera::queueRequest`<br>[Immediate rejection and cancellation after acceptance →](#d12-resubmit-failure)
+- **EAGAIN**: EAGAIN is an error that DQBUF can return on a nonblocking device when no frame is ready yet.
 - <a id="d2-term-ebusy"></a>**EBUSY**: EBUSY is an error returned when a request cannot be handled in the current state. In the Android camera open path, it is passed up from a lower layer when the camera is not in the Available state or PipelineHandler fails to acquire the camera. In the V4L2 compatibility layer, for example, it can be returned when a file without buffer control calls QBUF, when S_FMT is called while a file with higher priority exists, or when REQBUFS with count 0 is called while mappings or streaming remain.
 - <a id="d2-term-eexist"></a>**EEXIST**: An error code used to reject an operation because an item already exists.
 - <a id="d2-term-egl"></a>**EGL**: An interface connecting graphics processing with the display environment. Here it relates to the GPU debayer path; actual use must be verified even when EGL is supported.
 - <a id="d2-term-einval"></a>**EINVAL**: An error name indicating that a value or request passed to a function is not valid, often shown with a minus sign when used as a return value.
-- <a id="d2-term-elf"></a>**ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
-- <a id="d2-term-encoded"></a>**ENCODED**: A GstVideoFormat value for compressed video whose pixel layout is not directly described. In this chapter, no video pool for copying is created for an ENCODED format, even if the strides differ.
-- <a id="d2-term-enobufs"></a>**ENOBUFS**: An error code meaning that there is not enough buffer space. In the request submission step of this chapter, it is returned as a negative value when a buffer cannot be obtained from a pool and the request is not submitted. Completed request processing also uses it to mean that there is no further completed request ready to process.
-- <a id="d2-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.  
-  Related · [EACCES](#d2-term-eacces) · [Hotplug](#d2-term-hotplug)  
-  Code · `Camera::queueRequest`
+- **ELF**: Short for Executable and Linkable Format, the file format Linux uses for executables and shared objects. Before running an IPA module, libcamera reads the ipaModuleInfo symbol from this format to check its identification data.
+- **ENCODED**: A GstVideoFormat value for compressed video whose pixel layout is not directly described. In this chapter, no video pool for copying is created for an ENCODED format, even if the strides differ.
+- **ENOBUFS**: An error code meaning that there is not enough buffer space. In the request submission step of this chapter, it is returned as a negative value when a buffer cannot be obtained from a pool and the request is not submitted. Completed request processing also uses it to mean that there is no further completed request ready to process.
+- <a id="d2-term-enodev"></a>**ENODEV**: In Camera::queueRequest, -ENODEV is returned when the camera is disconnected. The function checks for disconnection before checking the Running state, so first check the camera connection when you receive this error.<br>Related · [EACCES](#d2-term-eacces) · [Hotplug](#d2-term-hotplug)<br>Code · `Camera::queueRequest`<br>[Immediate rejection and cancellation after acceptance →](#d12-resubmit-failure)
 - <a id="d2-term-enoent"></a>**ENOENT**: ENOENT is an error code indicating that something required could not be found or obtained. It is returned when a request has no matching buffer, when there is no buffer cache or free buffer index, and when RkISP1CameraData::loadIPA receives no IPA proxy.
-- <a id="d2-term-enolink"></a>**ENOLINK**: The negative error value that `MediaPipeline::init` returns when it finds no path to the target device.
+- <a id="d2-term-enolink"></a>**ENOLINK**: The negative error value that \`MediaPipeline::init\` returns when it finds no path to the target device.
 - <a id="d2-term-enomem"></a>**ENOMEM**: An error code indicating that the required memory or buffers could not be obtained.
-- <a id="d2-term-enotty"></a>**ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.
-- <a id="d2-term-enuminput"></a>**ENUMINPUT**: In this compatibility layer, ENUMINPUT (VIDIOC_ENUMINPUT) reports only one input, at index 0, with the camera type (V4L2_INPUT_TYPE_CAMERA) and the QUERYCAP card value as its name, and fails with EINVAL for any other index.
+- **ENOTTY**: ENOTTY is the error the compatibility layer returns for an ioctl request it does not support.
+- **ENUMINPUT**: In this compatibility layer, ENUMINPUT (VIDIOC_ENUMINPUT) reports only one input, at index 0, with the camera type (V4L2_INPUT_TYPE_CAMERA) and the QUERYCAP card value as its name, and fails with EINVAL for any other index.
 - <a id="d2-term-환경-변수"></a>**Environment Variable**: A setting passed to a program as a name and a value when the program is run.
-- <a id="d2-term-error"></a>**ERROR**: The ERROR flag marks a returned buffer whose frame has an error and should not be used as a good result.
+- **ERROR**: The ERROR flag marks a returned buffer whose frame has an error and should not be used as a good result.
 - <a id="d2-term-eshutdown"></a>**ESHUTDOWN**: An error code indicating that an operation was requested on a target that is stopping.
 - <a id="d2-term-eusers"></a>**EUSERS**: EUSERS is what the Android open entry point returns in place of EBUSY, and it does not prove that another process is using the camera.
-- <a id="d2-term-이벤트-루프"></a>**Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.  
-  Related · [Thread](#d2-term-스레드) · [Deferred Deletion](#d2-term-deferred-deletion)  
-  Code · `Thread::exec`
+- <a id="d2-term-이벤트-루프"></a>**Event Loop**: An Event Loop repeatedly takes and processes Events and Messages arriving on a Thread. Deferred deletions assigned to that Thread are not processed automatically while its Event Loop is stopped, so check the shutdown order.<br>Related · [Thread](#d2-term-스레드) · [Deferred Deletion](#d2-term-deferred-deletion)<br>Code · `Thread::exec`<br>[Registration timing and duplicate IDs →](#d8-startup-notification-order)
 - <a id="d2-term-eventfd"></a>**eventfd**: A Linux fd that produces a read event when a value is written to it. Tests use it as a stand-in for a fence.
-- <a id="d2-term-exdev"></a>**EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.  
-  Related · [Request](#d2-term-request) · [EACCES](#d2-term-eacces)  
-  Code · `Camera::queueRequest`
+- <a id="d2-term-exdev"></a>**EXDEV**: EXDEV is an error code indicating here that a Request was submitted to a Camera other than the one that created it.<br>Related · [Request](#d2-term-request) · [EACCES](#d2-term-eacces)<br>Code · `Camera::queueRequest`
 - <a id="d2-term-종료-코드"></a>**Exit Code**: A number that a program returns when it ends. Usually, 0 means that it finished without an error.
-- <a id="d2-term-expbuf"></a>**EXPBUF**: EXPBUF is a call that asks for a separate fd so a video buffer can be shared with another component.
+- **EXPBUF**: EXPBUF is a call that asks for a separate fd so a video buffer can be shared with another component.
 - <a id="d2-term-export"></a>**Export**: The operation that exports buffers created by the device as dmabufs so that they can be used elsewhere.
 - <a id="d2-term-external"></a>**EXTERNAL**: A facing value indicating that a camera is classified as attached outside the device rather than on its front or back.
 - <a id="d2-term-facing"></a>**Facing**: A value indicating whether a camera is reported as front, back, or external.
 - <a id="d2-term-factory"></a>**Factory**: An object responsible for creating other objects. In libcamera, registered factories are used to create Pipeline Handlers for devices.
 - <a id="d2-term-factory-registration"></a>**Factory Registration**: The state of being on the roster of handlers that can be created. Being on the roster does not mean that a device for the handler has been found.
-- <a id="d2-term-fd"></a>**fd**: An fd is a number a program uses to refer to an open file or device.
-- <a id="d2-term-fence"></a>**Fence**: A Fence is an Object that wraps a File Descriptor carrying a signal that earlier work has finished. Request::addBuffer() can return -EEXIST when a Fence is already present, so check for one before registering the Buffer again.  
-  Related · [ReuseBuffers](#d2-term-reusebuffers) · [FrameBuffer](#d2-term-framebuffer)  
-  Code · `Request::addBuffer`
-- <a id="d2-term-화각"></a>**Field of View**: Field of View is the extent of the scene a camera captures at one time. The same output size can cover a different area of the scene if a different part of the Sensor is read, so do not judge the captured view by Resolution alone.  
-  Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)  
-  Code · `SensorConfiguration`
-- <a id="d2-term-파일-디스크립터"></a>**File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.  
-  Related · [DMA-BUF](#d2-term-dmabuf) · [Fence](#d2-term-fence)  
-  Code · `UniqueFD`
+- **fd**: An fd is a number a program uses to refer to an open file or device.
+- <a id="d2-term-fence"></a>**Fence**: A Fence is an Object that wraps a File Descriptor carrying a signal that earlier work has finished. Request::addBuffer() can return -EEXIST when a Fence is already present, so check for one before registering the Buffer again.<br>Related · [ReuseBuffers](#d2-term-reusebuffers) · [FrameBuffer](#d2-term-framebuffer)<br>Code · `Request::addBuffer`<br>[Buffer registration and conditional ownership transfer →](#d15-dev-add-buffer)
+- <a id="d2-term-화각"></a>**Field of View**: Field of View is the extent of the scene a camera captures at one time. The same output size can cover a different area of the scene if a different part of the Sensor is read, so do not judge the captured view by Resolution alone.<br>Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)<br>Code · `SensorConfiguration`<br>[Selecting and applying sensor configuration →](#d13-developer-sensor-mode-model)
+- <a id="d2-term-파일-디스크립터"></a>**File Descriptor**: A File Descriptor is a number referring to a file or device opened by a program. When sharing a dmabuf or passing an already opened device, check what the File Descriptor refers to.<br>Related · [DMA-BUF](#d2-term-dmabuf) · [Fence](#d2-term-fence)<br>Code · `UniqueFD`<br>[Memory and slots for a UVC frame →](#d10-dev-allocation)
 - <a id="d2-term-flag"></a>**Flag**: A value or indicator that represents a state or selection.
 - <a id="d2-term-flip"></a>**Flip**: Flipping the image horizontally or vertically. Depending on the sensor, this can change the Bayer order.
 - <a id="d2-term-형식"></a>**Format**: The size and data representation that must match when devices exchange images. The formats of two connected pads must match before images can flow between them.
@@ -669,58 +701,39 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-frame-completion"></a>**Frame Completion**: The state in which one requested image has finished processing and has been returned to the program.
 - <a id="d2-term-frame-length"></a>**Frame Length**: The total length of one frame, in lines. It is the sum of the output height and VBLANK.
 - <a id="d2-term-frame-rate"></a>**Frame Rate**: The number of frames captured or delivered per second.
-- <a id="d2-term-framebuffer"></a>**FrameBuffer**: An object that records the layout of storage regions for one image and the capture result information called Metadata. The storage regions are described by FrameBuffer::Plane. Check the storage layout and capture result separately because they describe different things.  
-  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata) · [Fence](#d2-term-fence)  
-  Code · `FrameBuffer::planes`
-- <a id="d2-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset, and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets and Lengths must not overlap.  
-  Related · [FrameMetadata::Plane](#d2-term-framemetadata-plane) · [DMA-BUF](#d2-term-dmabuf)  
-  Code · `FrameBuffer::planes`
+- <a id="d2-term-framebuffer"></a>**FrameBuffer**: An object that records the layout of storage regions for one image and the capture result information called Metadata. The storage regions are described by FrameBuffer::Plane. Check the storage layout and capture result separately because they describe different things.<br>Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata) · [Fence](#d2-term-fence)<br>Code · `FrameBuffer::planes`<br>[Plane positions and memory contiguity →](#d10-dev-offset-contiguity)
+- <a id="d2-term-framebuffer-plane"></a>**FrameBuffer::Plane**: FrameBuffer::Plane describes the storage region for one Plane of a Frame using a dmabuf File Descriptor, an Offset, and a Length. When multiple Planes share a dmabuf, their Offsets must differ and the regions defined by their Offsets and Lengths must not overlap.<br>Related · [FrameMetadata::Plane](#d2-term-framemetadata-plane) · [DMA-BUF](#d2-term-dmabuf)<br>Code · `FrameBuffer::planes`<br>[Plane positions and memory contiguity →](#d10-dev-offset-contiguity)
 - <a id="d2-term-framebufferallocator"></a>**FrameBufferAllocator**: An optional allocator that creates buffers through the camera when it is difficult for the application to obtain buffers elsewhere.
-- <a id="d2-term-framecancelled"></a>**FrameCancelled**: This FrameMetadata status indicates that capture stopped before the Frame completed. The image data and all Metadata fields except status are invalid.  
-  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
-  Code · `FrameMetadata`
-- <a id="d2-term-frameerror"></a>**FrameError**: This FrameMetadata status indicates that Frame data is partly or fully corrupted, missing, or otherwise invalid. The status, sequence, and timestamp fields are valid, but other Metadata fields may be invalid.  
-  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
-  Code · `FrameMetadata`
-- <a id="d2-term-framemetadata"></a>**FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.  
-  Related · [FrameSuccess](#d2-term-framesuccess) · [FrameError](#d2-term-frameerror) · [FrameCancelled](#d2-term-framecancelled) · [FrameStartup](#d2-term-framestartup)  
-  Code · `FrameBuffer::metadata`
-- <a id="d2-term-framemetadata-plane"></a>**FrameMetadata::Plane**: The bytesused field in FrameMetadata::Plane counts the Bytes occupied by a Plane's data, including Line Padding, and can vary between Frames in a compressed Format. Distinguish it from FrameBuffer::Plane, which describes the storage region, and check both whether the field is valid for the FrameMetadata status and whether the FrameBuffer has been reused or deleted.  
-  Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata)  
-  Code · `FrameMetadata::planes`
-- <a id="d2-term-framestartup"></a>**FrameStartup**: This FrameMetadata status indicates that the Frame was captured while the IPA was in a cold-start or reset phase. All Metadata fields are valid, but applications are advised not to consume the Frame because of its image quality.  
-  Related · [FrameMetadata](#d2-term-framemetadata) · [IPA](#d2-term-ipa)  
-  Code · `FrameMetadata`
-- <a id="d2-term-framesuccess"></a>**FrameSuccess**: This FrameMetadata status indicates that the Frame was captured successfully and contains valid data. All FrameMetadata fields are valid in this state.  
-  Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)  
-  Code · `FrameMetadata`
+- <a id="d2-term-framecancelled"></a>**FrameCancelled**: This FrameMetadata status indicates that capture stopped before the Frame completed. The image data and all Metadata fields except status are invalid.<br>Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)<br>Code · `FrameMetadata`<br>[Buffer completion and request notification order →](#d11-order)
+- <a id="d2-term-frameerror"></a>**FrameError**: This FrameMetadata status indicates that Frame data is partly or fully corrupted, missing, or otherwise invalid. The status, sequence, and timestamp fields are valid, but other Metadata fields may be invalid.<br>Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)<br>Code · `FrameMetadata`<br>[Buffer completion and request notification order →](#d11-order)
+- <a id="d2-term-framemetadata"></a>**FrameMetadata**: FrameMetadata holds a Buffer's completion status, sequence number, timestamp, and Bytes used per Plane. Do not judge a Frame's validity from the Request status alone; check the FrameMetadata status too.<br>Related · [FrameSuccess](#d2-term-framesuccess) · [FrameError](#d2-term-frameerror) · [FrameCancelled](#d2-term-framecancelled) · [FrameStartup](#d2-term-framestartup)<br>Code · `FrameBuffer::metadata`<br>[Buffer completion and request notification order →](#d11-order)
+- <a id="d2-term-framemetadata-plane"></a>**FrameMetadata::Plane**: The bytesused field in FrameMetadata::Plane counts the Bytes occupied by a Plane's data, including Line Padding, and can vary between Frames in a compressed Format. Distinguish it from FrameBuffer::Plane, which describes the storage region, and check both whether the field is valid for the FrameMetadata status and whether the FrameBuffer has been reused or deleted.<br>Related · [FrameBuffer::Plane](#d2-term-framebuffer-plane) · [FrameMetadata](#d2-term-framemetadata)<br>Code · `FrameMetadata::planes`<br>[Completion and valid metadata →](#d10-dev-completion)
+- <a id="d2-term-framestartup"></a>**FrameStartup**: This FrameMetadata status indicates that the Frame was captured while the IPA was in a cold-start or reset phase. All Metadata fields are valid, but applications are advised not to consume the Frame because of its image quality.<br>Related · [FrameMetadata](#d2-term-framemetadata) · [IPA](#d2-term-ipa)<br>Code · `FrameMetadata`<br>[Buffer completion and request notification order →](#d11-order)
+- <a id="d2-term-framesuccess"></a>**FrameSuccess**: This FrameMetadata status indicates that the Frame was captured successfully and contains valid data. All FrameMetadata fields are valid in this state.<br>Related · [FrameMetadata](#d2-term-framemetadata) · [Frame](#d2-term-frame)<br>Code · `FrameMetadata`<br>[Buffer completion and request notification order →](#d11-order)
 - <a id="d2-term-framework"></a>**Framework**: A foundation that provides common functionality and structure for building or running software.
 - <a id="d2-term-function"></a>**Function**: A named block of code that performs a specific task.
 - <a id="d2-term-범용-handler"></a>**Generic Handler**: A pipeline handler that is not for one specific platform, but handles multiple devices that can be treated in the same way, such as USB cameras.
-- <a id="d2-term-globalconfiguration"></a>**GlobalConfiguration**: This component reads and manages global libcamera settings, looking for a configuration file in the user location first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting can override the file's value.  
-  Related · [Environment Variable](#d2-term-환경-변수) · [Preferred Pipeline List](#d2-term-preferred-pipeline-list)  
-  Code · `GlobalConfiguration`
-- <a id="d2-term-gpu"></a>**GPU**: Graphics Processing Unit: a device that processes many pieces of data in parallel, such as image data. It can perform debayering here, but a gpu setting alone does not prove it was used.
+- <a id="d2-term-globalconfiguration"></a>**GlobalConfiguration**: This component reads and manages global libcamera settings, looking for a configuration file in the user location first. It uses only the first file found without merging, and a nonempty Environment Variable for a particular setting can override the file's value.<br>Related · [Environment Variable](#d2-term-환경-변수) · [Preferred Pipeline List](#d2-term-preferred-pipeline-list)<br>Code · `GlobalConfiguration`
+- **GPU**: Graphics Processing Unit: a device that processes many pieces of data in parallel, such as image data. It can perform debayering here, but a gpu setting alone does not prove it was used.
 - <a id="d2-term-graph"></a>**Graph**: A structure representing elements and the connections between them.
 - <a id="d2-term-hal"></a>**HAL**: A hardware abstraction layer that connects the Android framework to the camera implementation.
 - <a id="d2-term-handler"></a>**Handler**: An object responsible for handling a particular device or task. For example, a Pipeline Handler handles device-specific camera operations.
 - <a id="d2-term-hardware"></a>**Hardware**: The physical devices that make up a computer or camera.
 - <a id="d2-term-하드웨어-리비전"></a>**Hardware Revision**: A value that indicates the hardware version. It is read from the media device, and the format of the value differs from driver to driver.
 - <a id="d2-term-hblank"></a>**HBLANK**: The horizontal blanking added after the visible pixels in one line.
-- <a id="d2-term-home"></a>**HOME**: An environment variable containing the user's home directory path. Here, HOME/.config is used to look for user configuration when XDG_CONFIG_HOME is undefined.
+- **HOME**: An environment variable containing the user's home directory path. Here, HOME/.config is used to look for user configuration when XDG_CONFIG_HOME is undefined.
 - <a id="d2-term-hotplug"></a>**Hotplug**: Connecting or disconnecting a device while the system is running.
 - <a id="d2-term-id"></a>**ID**: A name or number assigned to distinguish one particular item from others.
-- <a id="d2-term-immutable-link"></a>**Immutable Link**: A link whose enabled state cannot be changed from user space.  
-  Related · [MEDIA_LNK_FL_ENABLED](#d2-term-media_lnk_fl_enabled)
+- <a id="d2-term-immutable-link"></a>**Immutable Link**: A link whose enabled state cannot be changed from user space.<br>Related · [MEDIA_LNK_FL_ENABLED](#d2-term-media_lnk_fl_enabled)<br>[State after the second link fails →](#d14-dev-link-activation-callers)
 - <a id="d2-term-import"></a>**Import**: The operation that prepares buffer management so that the device can receive and use existing dmabufs.
 - <a id="d2-term-index"></a>**Index**: A number used to identify an item among others. A Buffer Cache uses device buffer indices to manage associated dmabufs and usage status.
-- <a id="d2-term-info"></a>**INFO**: A log level for general operational information. Here, Benchmark:INFO specifies the INFO level for the Benchmark category; unlike HOME, it is not an environment variable containing a directory path.
+- **INFO**: A log level for general operational information. Here, Benchmark:INFO specifies the INFO level for the Benchmark category; unlike HOME, it is not an environment variable containing a directory path.
 - <a id="d2-term-상속"></a>**Inheritance**: A C++ method of creating a new class that inherits the functionality of an existing class.
 - <a id="d2-term-inode"></a>**inode**: A number that identifies a file object. It is used when comparing whether different fds refer to the same object.
 - <a id="d2-term-instance"></a>**Instance**: An individual occurrence of a program or object created to run or be used. Multiple libcamera instances may try to access the same device, so device access rights are checked.
 - <a id="d2-term-interface"></a>**Interface**: A defined boundary through which components use functions or exchange information.
 - <a id="d2-term-내부-pipe"></a>**Internal Pipe**: In RkISP1, the set of devices and links that video data passes through from the Sensor to the ISP. The pipeline handler propagates the Format set on the Sensor along this path to the ISP.
-- <a id="d2-term-ioctl"></a>**ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
+- **ioctl**: ioctl is a call a program uses to send setup or control requests to a device.
 - <a id="d2-term-ipa"></a>**IPA**: A software component that uses image statistics from the camera to calculate image quality settings such as exposure and color. Image processing algorithms perform these calculations. Distinguish its role from the ISP, which turns raw image data into images through processing such as color correction and noise reduction.
 - <a id="d2-term-ipu3"></a>**IPU3**: The third generation of Intel hardware that processes camera image signals on certain processor platforms.
 - <a id="d2-term-ipu6"></a>**IPU6**: The sixth generation of Intel hardware that processes camera image signals on certain processor platforms.
@@ -728,19 +741,17 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-isi-채널"></a>**ISI Channel**: A hardware unit inside the ISI that processes video input. The ISI on i.MX8MP has two of them.
 - <a id="d2-term-isp"></a>**ISP**: A processor that turns raw data from an image sensor into usable images through steps such as color correction and noise reduction.
 - <a id="d2-term-jea"></a>**JEA**: The CrOS path that EncoderJea uses for JPEG encoding in ChromeOS builds. EncoderJea calls cros::JpegCompressor.
-- <a id="d2-term-jpeg"></a>**JPEG**: A compressed image format. In this chapter, it is the still-image output that post-processing encodes from a captured source into the Android destination buffer.
+- **JPEG**: A compressed image format. In this chapter, it is the still-image output that post-processing encodes from a captured source into the Android destination buffer.
 - <a id="d2-term-커널"></a>**Kernel**: The central part of the operating system. It receives requests from programs and operates the hardware through drivers.
 - <a id="d2-term-lc-compliance"></a>**lc-compliance**: A libcamera command-line program that tests whether a camera behaves as libcamera expects.
 - <a id="d2-term-libcamera"></a>**libcamera**: An open source software library for handling cameras with complex structures on Linux, Android, and ChromeOS. It lets a program find cameras and request capture, while the appropriate Pipeline Handler manages the image processing path for the device.
-- <a id="d2-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select detailed Logs for troubleshooting.  
-  Related · [Environment Variable](#d2-term-환경-변수) · [DEBUG](#d2-term-debug)
-- <a id="d2-term-libcamerify"></a>**libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
+- <a id="d2-term-libcamera_log_levels"></a>**LIBCAMERA_LOG_LEVELS**: This Environment Variable sets libcamera Log levels by category. Specifying categories and levels lets you select detailed Logs for troubleshooting.<br>Related · [Environment Variable](#d2-term-환경-변수) · [DEBUG](#d2-term-debug)
+- **libcamerify**: libcamerify is a script that runs an app with the V4L2 compatibility layer preloaded.
 - <a id="d2-term-library"></a>**Library**: Software that provides reusable functionality to other programs.
 - <a id="d2-term-line-length"></a>**Line Length**: The length of one line as processed by the sensor, in pixels. It is the sum of the output width and HBLANK.
 - <a id="d2-term-linux"></a>**Linux**: An operating system kernel that manages a computer's devices and resources.
 - <a id="d2-term-lockf"></a>**lockf**: A function that places or releases a lock on a file or device. libcamera uses it to prevent multiple libcamera instances from using the same media device together.
-- <a id="d2-term-log"></a>**LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.  
-  Related · [ASSERT](#d2-term-assert) · [NDEBUG](#d2-term-ndebug)
+- <a id="d2-term-log"></a>**LOG**: A macro that records a message at a given severity, where Fatal severity aborts the process regardless of whether NDEBUG is defined, unlike a debug assertion.<br>Related · [ASSERT](#d2-term-assert) · [NDEBUG](#d2-term-ndebug)<br>[Streams retained after reconfiguration failure →](#d12-configure-failures)
 - <a id="d2-term-매크로"></a>**Macro**: A name that expands into tokens according to its definition during preprocessing. Macros are used in C and C++ and can represent values or code fragments, or accept arguments.
 - <a id="d2-term-main-path-self-path"></a>**Main Path / Self Path**: The two output paths of the rkisp1 ISP; the formats and sizes each can accept may differ.
 - <a id="d2-term-mapping"></a>**Mapping**: Connecting a Buffer so that a program or an output device can use it. For example, when cam saves to a file, it maps the Buffer to a memory address of the program so that its contents can be read.
@@ -750,9 +761,7 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-media-entity"></a>**Media Entity**: A building block of the graph of a media device.
 - <a id="d2-term-media-graph"></a>**Media Graph**: A graph showing how the devices, pads and links that make up a camera are connected.
 - <a id="d2-term-media-link"></a>**Media Link**: A connection from a source pad of one device to a sink pad of another, with its enabled state expressed as a flag.
-- <a id="d2-term-media_lnk_fl_enabled"></a>**MEDIA_LNK_FL_ENABLED**: This Flag indicates that a Media Link is enabled. It can be checked when configuring an image path to see whether the Link is active.  
-  Related · [Media Link](#d2-term-media-link) · [Flag](#d2-term-flag)  
-  Code · `MediaLink::setEnabled`
+- <a id="d2-term-media_lnk_fl_enabled"></a>**MEDIA_LNK_FL_ENABLED**: This Flag indicates that a Media Link is enabled. It can be checked when configuring an image path to see whether the Link is active.<br>Related · [Media Link](#d2-term-media-link) · [Flag](#d2-term-flag)<br>Code · `MediaLink::setEnabled`<br>[State after the second link fails →](#d14-dev-link-activation-callers)
 - <a id="d2-term-mediadevice"></a>**MediaDevice**: An object that represents one kernel media device inside libcamera.
 - <a id="d2-term-memory"></a>**Memory**: Space where programs and devices store data and values needed for their work. Video buffer memory holds image data and can be shared between devices and processes through dmabuf.
 - <a id="d2-term-meson"></a>**Meson**: A build tool that configures how source code is turned into executables and libraries. libcamera uses this tool to build and to run tests.
@@ -763,18 +772,15 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-mode"></a>**Mode**: A set of conditions or a way in which a device or program operates.
 - <a id="d2-term-module"></a>**Module**: A software component organized around a particular function.
 - <a id="d2-term-mutex"></a>**Mutex**: A synchronization mechanism that prevents multiple threads from accessing a protected resource simultaneously.
-- <a id="d2-term-ndebug"></a>**NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.  
-  Related · [ASSERT](#d2-term-assert) · [LOG](#d2-term-log)
+- <a id="d2-term-ndebug"></a>**NDEBUG**: A build macro that, when defined, disables ASSERT debug checks but does not disable the Fatal abort behavior of LOG.<br>Related · [ASSERT](#d2-term-assert) · [LOG](#d2-term-log)
 - <a id="d2-term-node"></a>**Node**: An element in a graph of connections. A device node can also mean an operating system access point for a device.
 - <a id="d2-term-not_present"></a>**NOT_PRESENT**: A status value that tells the framework a camera is gone.
 - <a id="d2-term-null"></a>**null**: An expression indicating the absence of a value or reference.
-- <a id="d2-term-nv12"></a>**NV12**: This YUV 4:2:0 Pixel Format divides luminance and interleaved Cb and Cr chroma into two logical Planes. Chroma is subsampled horizontally and vertically, and the Planes' storage arrangement in the actual Buffer must be checked separately.  
-  Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)  
-  Code · `StreamConfiguration`
+- <a id="d2-term-nv12"></a>**NV12**: This YUV 4:2:0 Pixel Format divides luminance and interleaved Cb and Cr chroma into two logical Planes. Chroma is subsampled horizontally and vertically, and the Planes' storage arrangement in the actual Buffer must be checked separately.<br>Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)<br>Code · `StreamConfiguration`
 - <a id="d2-term-nxp"></a>**NXP**: The name of a company that makes processors and other semiconductors for products such as vehicles and industrial equipment.
 - <a id="d2-term-object"></a>**Object**: A program component that combines data with operations on that data. For example, a video device object represents a V4L2 video device.
 - <a id="d2-term-offset"></a>**Offset**: The distance from a reference position to a particular position, usually expressed in bytes for a buffer.
-- <a id="d2-term-ok"></a>**OK**: The Android result buffer status CAMERA3_BUFFER_STATUS_OK. It means the adapter recorded the buffer as successful, not that its data is guaranteed to be intact.
+- **OK**: The Android result buffer status CAMERA3_BUFFER_STATUS_OK. It means the adapter recorded the buffer as successful, not that its data is guaranteed to be intact.
 - <a id="d2-term-open-source"></a>**Open Source**: An approach that makes source code available for use and modification under a license.
 - <a id="d2-term-packing"></a>**Packing**: The way pixel values are stored in memory. There is a method that stores bits contiguously without gaps, a method that stores them compressed, and a method that does not pack them together. Even with the same bit depth, the data layout differs if this method differs.
 - <a id="d2-term-pad"></a>**Pad**: A connection point where data enters or leaves a device. The entering side is a sink pad and the leaving side is a source pad.
@@ -783,80 +789,54 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-params-block"></a>**Params Block**: A group of processing settings passed to the ISP of RkISP1, divided by function. The kinds of groups the driver supports can differ.
 - <a id="d2-term-pipe"></a>**Pipe**: A channel that carries data from one place to another.
 - <a id="d2-term-pipeline"></a>**Pipeline**: The flow of image data from a sensor through devices that process and deliver it. In libcamera, a Pipeline Handler manages this flow for a particular device.
-- <a id="d2-term-pipeline-handler"></a>**Pipeline Handler**: An object that manages the image processing path, or Pipeline, for a device type. It finds devices, builds a camera from them, and handles device-specific operations. To investigate behavior, start with the Handler responsible for the device. For example, PipelineHandlerUVC handles UVC cameras.  
-  Related · [Factory Registration](#d2-term-factory-registration) · [REGISTER_PIPELINE_HANDLER](#d2-term-register_pipeline_handler)  
-  Code · `PipelineHandler::match`
+- <a id="d2-term-pipeline-handler"></a>**Pipeline Handler**: An object that manages the image processing path, or Pipeline, for a device type. It finds devices, builds a camera from them, and handles device-specific operations. To investigate behavior, start with the Handler responsible for the device. For example, PipelineHandlerUVC handles UVC cameras.<br>Related · [Factory Registration](#d2-term-factory-registration) · [REGISTER_PIPELINE_HANDLER](#d2-term-register_pipeline_handler)<br>Code · `PipelineHandler::match`<br>[Successful startup and an empty list →](#d8-normal-flow)
 - <a id="d2-term-pisp"></a>**PiSP**: The name of the image processing hardware used in Raspberry Pi 5. libcamera handles it with a pipeline handler separate from the one for the VC4 family.
 - <a id="d2-term-pixel"></a>**Pixel**: A small unit of an image that represents color or brightness at a position.
 - <a id="d2-term-pixel-array"></a>**Pixel Array**: The grid of all pixels placed on the sensor. It also includes pixels that are not used for the image.
-- <a id="d2-term-pixel-format"></a>**Pixel Format**: A Pixel Format describes how an image's Pixel values are represented as data. It affects how color components are arranged in Buffer Planes, so do not assume a Memory layout from the image size alone.  
-  Related · [YUYV](#d2-term-yuyv) · [NV12](#d2-term-nv12)  
-  Code · `StreamConfiguration`
+- <a id="d2-term-pixel-format"></a>**Pixel Format**: A Pixel Format describes how an image's Pixel values are represented as data. It affects how color components are arranged in Buffer Planes, so do not assume a Memory layout from the image size alone.<br>Related · [YUYV](#d2-term-yuyv) · [NV12](#d2-term-nv12)<br>Code · `StreamConfiguration`<br>[Video node trial and sensor application →](#d13-developer-try-versus-set-format)
 - <a id="d2-term-pixel-rate"></a>**Pixel Rate**: The number of pixels per second used to calculate sensor output timing.
 - <a id="d2-term-plane"></a>**Plane**: A part distinguished when image data is divided for representation or storage. Depending on the image format, brightness and color components may be divided into separate logical Planes. Check the layout of the storage regions in the actual Buffer separately.
 - <a id="d2-term-플랫폼"></a>**Platform**: A term that refers collectively to the chip and board on which the camera will be used, and the drivers that run on them.
 - <a id="d2-term-pointer"></a>**Pointer**: A value that points to an object in memory. A null Stream pointer, for example, points to no object.
-- <a id="d2-term-ppm"></a>**PPM**: Portable Pixmap: a simple color image file format that stores RGB pixel values after a short text header.
+- **PPM**: Portable Pixmap: a simple color image file format that stores RGB pixel values after a short text header.
 - <a id="d2-term-preferred-pipeline-list"></a>**Preferred Pipeline List**: A setting that defines the names and order of the handlers to try. If it has a value, handlers outside the list are not tried.
 - <a id="d2-term-present"></a>**PRESENT**: A status value with which the Android adapter tells the framework that a camera exists. It does not guarantee that opening succeeds.
 - <a id="d2-term-프로세스"></a>**Process**: A single running program. If you run the same program twice, there are also two processes.
-- <a id="d2-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.  
-  Related · [V4L2](#d2-term-v4l2) · [STREAMON](#d2-term-streamon)
-- <a id="d2-term-querybuf"></a>**QUERYBUF**: QUERYBUF is a call that reports a buffer's length, offset, and state.
-- <a id="d2-term-querycap"></a>**QUERYCAP**: QUERYCAP is a call that reports a device's driver name and capabilities.
-- <a id="d2-term-queryctrl"></a>**QUERYCTRL**: QUERYCTRL (VIDIOC_QUERYCTRL) is the V4L2 ioctl for querying control information, but it is not on this compatibility layer's supported list, so calling it on a camera fd opened through the layer fails with ENOTTY.
+- <a id="d2-term-qbuf"></a>**QBUF**: A V4L2 operation that queues a Buffer, which the compatibility layer attaches to a Request and either submits immediately or holds until streaming starts.<br>Related · [V4L2](#d2-term-v4l2) · [STREAMON](#d2-term-streamon)<br>[Supported Applications and Capture Sequence →](#d6-normal-capture-flow)
+- **QUERYBUF**: QUERYBUF is a call that reports a buffer's length, offset, and state.
+- **QUERYCAP**: QUERYCAP is a call that reports a device's driver name and capabilities.
+- **QUERYCTRL**: QUERYCTRL (VIDIOC_QUERYCTRL) is the V4L2 ioctl for querying control information, but it is not on this compatibility layer's supported list, so calling it on a camera fd opened through the layer fails with ENOTTY.
 - <a id="d2-term-queue"></a>**Queue**: A collection of items waiting to be processed. For example, a buffer queued to a device can be used to process image data.
 - <a id="d2-term-queueing"></a>**Queueing**: The act of placing an item in a queue for processing.
 - <a id="d2-term-raw"></a>**RAW**: RAW is image data from a Sensor before it is processed into a finished image format. Depending on the Sensor, it may contain Bayer or monochrome data.
-- <a id="d2-term-reentrancy"></a>**Reentrancy**: Reentrancy occurs when execution enters the same Function or another Function of the same Object before an earlier operation has finished. For example, if CameraHalManager calls a Callback while holding a Mutex and the Callback calls open or getCameraInfo on the same Manager, it can deadlock while waiting for that Mutex.  
-  Related · [Mutex](#d2-term-mutex) · [Deadlock](#d2-term-deadlock) · [Callback](#d2-term-callback)  
-  Code · `CameraHalManager::open`
+- <a id="d2-term-reentrancy"></a>**Reentrancy**: Reentrancy occurs when execution enters the same Function or another Function of the same Object before an earlier operation has finished. For example, if CameraHalManager calls a Callback while holding a Mutex and the Callback calls open or getCameraInfo on the same Manager, it can deadlock while waiting for that Mutex.<br>Related · [Mutex](#d2-term-mutex) · [Deadlock](#d2-term-deadlock) · [Callback](#d2-term-callback)<br>Code · `CameraHalManager::open`<br>[Removal and locking risks →](#d5-dev-removal-branches)
 - <a id="d2-term-register"></a>**Register**: A small hardware storage location that holds a device setting or status value.
-- <a id="d2-term-register_pipeline_handler"></a>**REGISTER_PIPELINE_HANDLER**: This Macro registers a Pipeline Handler implementation with libcamera. Registering a new implementation adds its creation Factory to the list.  
-  Related · [Pipeline Handler](#d2-term-pipeline-handler) · [Factory Registration](#d2-term-factory-registration)  
-  Code · `PipelineHandler`
+- <a id="d2-term-register_pipeline_handler"></a>**REGISTER_PIPELINE_HANDLER**: This Macro registers a Pipeline Handler implementation with libcamera. Registering a new implementation adds its creation Factory to the list.<br>Related · [Pipeline Handler](#d2-term-pipeline-handler) · [Factory Registration](#d2-term-factory-registration)<br>Code · `PipelineHandler`<br>[Factory selection and device ownership →](#d8-match-loop)
 - <a id="d2-term-정규식"></a>**Regular Expression**: A notation that uses symbols to describe the shape of the strings you want to find.
 - <a id="d2-term-release-release"></a>**Release (release)**: The stage in which the acquired right of use is handed back.
-- <a id="d2-term-reqbufs"></a>**REQBUFS**: REQBUFS is a call that requests video buffers, or asks to release them when the count is zero.
-- <a id="d2-term-request"></a>**Request**: A unit of work submitted to a camera containing Buffers for capture and Control values for capture settings. The Buffers provide space for the resulting image data. A return value of 0 from Camera::queueRequest means submission succeeded, not that capture has finished. Check the completed Request and the status of each Frame separately.  
-  Related · [Stream](#d2-term-stream) · [FrameBuffer](#d2-term-framebuffer) · [RequestComplete](#d2-term-requestcomplete) · [RequestCancelled](#d2-term-requestcancelled)  
-  Code · `Camera::queueRequest`
-- <a id="d2-term-requestcancelled"></a>**RequestCancelled**: This status indicates that a Request completed after being cancelled because capture stopped. If any associated Buffer was cancelled, the completed Request receives this status instead of RequestComplete.  
-  Related · [RequestComplete](#d2-term-requestcomplete) · [FrameCancelled](#d2-term-framecancelled)  
-  Code · `Request::status`
-- <a id="d2-term-requestcomplete"></a>**RequestComplete**: This status indicates that Request processing completed without a cancelled Buffer. It does not guarantee valid image data, so the status of each Frame must be checked.  
-  Related · [FrameMetadata](#d2-term-framemetadata) · [FrameError](#d2-term-frameerror)  
-  Code · `Request::status`
+- **REQBUFS**: REQBUFS is a call that requests video buffers, or asks to release them when the count is zero.
+- <a id="d2-term-request"></a>**Request**: A unit of work submitted to a camera containing Buffers for capture and Control values for capture settings. The Buffers provide space for the resulting image data. A return value of 0 from Camera::queueRequest means submission succeeded, not that capture has finished. Check the completed Request and the status of each Frame separately.<br>Related · [Stream](#d2-term-stream) · [FrameBuffer](#d2-term-framebuffer) · [RequestComplete](#d2-term-requestcomplete) · [RequestCancelled](#d2-term-requestcancelled)<br>Code · `Camera::queueRequest`<br>[UVC request acceptance and submission →](#d11-request)
+- <a id="d2-term-requestcancelled"></a>**RequestCancelled**: This status indicates that a Request completed after being cancelled because capture stopped. If any associated Buffer was cancelled, the completed Request receives this status instead of RequestComplete.<br>Related · [RequestComplete](#d2-term-requestcomplete) · [FrameCancelled](#d2-term-framecancelled)<br>Code · `Request::status`<br>[Buffer completion and request notification order →](#d11-order)
+- <a id="d2-term-requestcomplete"></a>**RequestComplete**: This status indicates that Request processing completed without a cancelled Buffer. It does not guarantee valid image data, so the status of each Frame must be checked.<br>Related · [FrameMetadata](#d2-term-framemetadata) · [FrameError](#d2-term-frameerror)<br>Code · `Request::status`<br>[Buffer completion and request notification order →](#d11-order)
 - <a id="d2-term-requeueing"></a>**Requeueing**: The act of placing a processed item back in a queue for reuse.
 - <a id="d2-term-resizer"></a>**Resizer**: A device on an output path of RkISP1 that crops or resizes the video sent by the ISP. It sits in front of the video node that receives the video. Some chips, such as i.MX8MP, do not support cropping here.
 - <a id="d2-term-resolution"></a>**Resolution**: The width and height of an image expressed in pixels.
 - <a id="d2-term-자원-비용"></a>**Resource Cost**: An estimate, from 0 to 100, of how much of the shared hardware is taken up when a camera is used. A larger value means more use. The HAL reports it for each camera. If the sum for cameras that are not reported as conflicting devices is 100 or less, Android considers that they can be opened at the same time.
-- <a id="d2-term-reusebuffers"></a>**ReuseBuffers**: This option retains Buffers previously added with addBuffer() when reusing a Request. Fences are not reused and may remain attached to Buffers after cancellation, so this option should not be used when Fences are used.  
-  Related · [Request](#d2-term-request) · [Fence](#d2-term-fence)  
-  Code · `Request::reuse`
+- <a id="d2-term-reusebuffers"></a>**ReuseBuffers**: This option retains Buffers previously added with addBuffer() when reusing a Request. Fences are not reused and may remain attached to Buffers after cancellation, so this option should not be used when Fences are used.<br>Related · [Request](#d2-term-request) · [Fence](#d2-term-fence)<br>Code · `Request::reuse`<br>[Late completion notifications and buffer reuse →](#d12-reuse-fence)
 - <a id="d2-term-rgb"></a>**RGB**: A way of representing the color of each pixel by combining red, green, and blue components.
 - <a id="d2-term-rk3399"></a>**RK3399**: A Rockchip processor model that combines computing and imaging functions on a single chip.
 - <a id="d2-term-rkisp1"></a>**RkISP1**: The name of the ISP found in, for example, some Rockchip chips, and of the Kernel driver that operates it. libcamera has a pipeline handler of the same name that is responsible for this ISP.
 - <a id="d2-term-root-권한"></a>**Root Privileges**: The highest administrator privilege on Linux, which can change every setting and device on the system.
 - <a id="d2-term-route"></a>**Route**: A configuration that connects a stream on a sink pad to a stream on a source pad within a subdevice. A route configured for use is called an active route.
-- <a id="d2-term-s_fmt"></a>**S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.  
-  Related · [V4L2](#d2-term-v4l2) · [Format](#d2-term-형식)
-- <a id="d2-term-scalercropmaximum"></a>**ScalerCropMaximum**: This Camera property describes the maximum rectangle in the Sensor's active pixel array that can be used for controls::ScalerCrop. It is valid only after successful Camera configuration and may change when a new configuration is applied.  
-  Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)  
-  Code · `properties::ScalerCropMaximum`
+- <a id="d2-term-s_fmt"></a>**S_FMT**: A V4L2 operation that sets the video format, which the compatibility layer checks and then applies through the Camera configure() function.<br>Related · [V4L2](#d2-term-v4l2) · [Format](#d2-term-형식)<br>[Supported Applications and Capture Sequence →](#d6-normal-capture-flow)
+- <a id="d2-term-scalercropmaximum"></a>**ScalerCropMaximum**: This Camera property describes the maximum rectangle in the Sensor's active pixel array that can be used for controls::ScalerCrop. It is valid only after successful Camera configuration and may change when a new configuration is applied.<br>Related · [Digital Crop](#d2-term-digital-crop) · [Sensor](#d2-term-센서)<br>Code · `properties::ScalerCropMaximum`
 - <a id="d2-term-sdd"></a>**SDD**: A design document that describes the structure of software, the relationships among its parts, how it behaves, and the reasons behind its design.
 - <a id="d2-term-보안-실행-환경"></a>**Secure Execution Environment**: A state in which Linux restricts some features for security, such as when an executable runs with higher privileges than the user who ran it. In this state, libcamera may not read some environment variables. In environments that do not check for this state, such as Android, it reads them as usual.
 - <a id="d2-term-selection-api"></a>**Selection API**: A V4L2 interface for querying or setting rectangular areas such as a sensor's readable area, active area, and crop area.
-- <a id="d2-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and outputs image data.  
-  Related · [SensorTimestamp](#d2-term-sensortimestamp) · [SensorConfiguration](#d2-term-sensorconfiguration)
-- <a id="d2-term-sensorconfiguration"></a>**SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.  
-  Related · [Sensor](#d2-term-센서) · [ScalerCropMaximum](#d2-term-scalercropmaximum)
-- <a id="d2-term-sensortimestamp"></a>**SensorTimestamp**: This value is returned in Metadata and represents the time when the first row of the Sensor's active pixel array is exposed. It is expressed in nanoseconds since system boot, and may be invalid if copied from the timestamp of a cancelled Buffer.  
-  Related · [Metadata](#d2-term-metadata) · [Sensor](#d2-term-센서)  
-  Code · `Request::metadata`
-- <a id="d2-term-공유-포인터"></a>**Shared Pointer**: A Shared Pointer is a C++ tool for sharing ownership of an Object. The Object remains alive while a shared owner exists, and its deleter runs when the last owner is gone, so check for retained Shared Pointers if an Object lives longer than expected.  
-  Related · [Weak Reference](#d2-term-weak-reference) · [std::unique_ptr](#d2-term-std-unique_ptr)  
-  Code · `std::shared_ptr`
+- <a id="d2-term-센서"></a>**Sensor**: A component that receives light, converts it into pixel values, and outputs image data.<br>Related · [SensorTimestamp](#d2-term-sensortimestamp) · [SensorConfiguration](#d2-term-sensorconfiguration)<br>[Output size and sensor mode →](#d13-developer-sensor-format-overview)
+- <a id="d2-term-sensorconfiguration"></a>**SensorConfiguration**: A set of settings with which an application specifies the sensor's bit depth, crop, downscaling method, and output size.<br>Related · [Sensor](#d2-term-센서) · [ScalerCropMaximum](#d2-term-scalercropmaximum)<br>[Selecting and applying sensor configuration →](#d13-developer-sensor-mode-model)
+- <a id="d2-term-sensortimestamp"></a>**SensorTimestamp**: This value is returned in Metadata and represents the time when the first row of the Sensor's active pixel array is exposed. It is expressed in nanoseconds since system boot, and may be invalid if copied from the timestamp of a cancelled Buffer.<br>Related · [Metadata](#d2-term-metadata) · [Sensor](#d2-term-센서)<br>Code · `Request::metadata`<br>[Completion and valid metadata →](#d10-dev-completion)
+- <a id="d2-term-공유-포인터"></a>**Shared Pointer**: A Shared Pointer is a C++ tool for sharing ownership of an Object. The Object remains alive while a shared owner exists, and its deleter runs when the last owner is gone, so check for retained Shared Pointers if an Object lives longer than expected.<br>Related · [Weak Reference](#d2-term-weak-reference) · [std::unique_ptr](#d2-term-std-unique_ptr)<br>Code · `std::shared_ptr`<br>[Registration timing and duplicate IDs →](#d8-startup-notification-order)
 - <a id="d2-term-signal"></a>**Signal**: A mechanism that notifies connected slots when an event occurs.
 - <a id="d2-term-sink"></a>**Sink**: The receiving side of data flow. In a media graph, a sink pad is a connection point where data enters.
 - <a id="d2-term-sink-pad"></a>**Sink Pad**: A connection point where image data enters a device. A Link connects an upstream device's Source Pad to a downstream device's Sink Pad.
@@ -869,60 +849,43 @@ Shortcuts: [A](#d2-term-abi) · [B](#d2-term-bayer-pattern) · [C](#d2-term-cach
 - <a id="d2-term-stats"></a>**stats**: A device node that receives the image statistics produced by the ISP of RkISP1. The IPA looks at these statistics and calculates the next setting values.
 - <a id="d2-term-std-move"></a>**std::move**: A cast that turns an object into one that can be moved from. It does not perform the move by itself.
 - <a id="d2-term-std-unique_ptr"></a>**std::unique_ptr**: A C++ smart pointer that solely owns one object.
-- <a id="d2-term-stream"></a>**Stream**: An object representing one camera output. Preview and recording, for example, are different output uses. A Request is a separate unit of work submitted with capture settings and Buffers for outputs. Distinguish it also from a Subdev Stream, which identifies a flow through a subdev pad.  
-  Related · [StreamConfiguration](#d2-term-streamconfiguration) · [Request](#d2-term-request)  
-  Code · `Camera::generateConfiguration`
-- <a id="d2-term-streamconfiguration"></a>**StreamConfiguration**: This structure holds configuration parameters for one video Stream. Its Pixel Format, size, stride, frameSize, and bufferCount help identify the applied settings and required Buffer configuration.  
-  Related · [Stream](#d2-term-stream) · [CameraConfiguration](#d2-term-cameraconfiguration)  
-  Code · `StreamConfiguration`
+- <a id="d2-term-stream"></a>**Stream**: An object representing one camera output. Preview and recording, for example, are different output uses. A Request is a separate unit of work submitted with capture settings and Buffers for outputs. Distinguish it also from a Subdev Stream, which identifies a flow through a subdev pad.<br>Related · [StreamConfiguration](#d2-term-streamconfiguration) · [Request](#d2-term-request)<br>Code · `Camera::generateConfiguration`<br>[From capture roles to a candidate →](#d9-dev-basic-parts)
+- <a id="d2-term-streamconfiguration"></a>**StreamConfiguration**: This structure holds configuration parameters for one video Stream. Its Pixel Format, size, stride, frameSize, and bufferCount help identify the applied settings and required Buffer configuration.<br>Related · [Stream](#d2-term-stream) · [CameraConfiguration](#d2-term-cameraconfiguration)<br>Code · `StreamConfiguration`<br>[From capture roles to a candidate →](#d9-dev-basic-parts)
 - <a id="d2-term-streaming"></a>**Streaming**: The continuous transfer of data, such as video.
 - <a id="d2-term-streamoff"></a>**STREAMOFF**: STREAMOFF is a call that asks video streaming to stop.
-- <a id="d2-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.  
-  Related · [QBUF](#d2-term-qbuf) · [Request](#d2-term-request)
-- <a id="d2-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.  
-  Related · [StreamConfiguration](#d2-term-streamconfiguration)
+- <a id="d2-term-streamon"></a>**STREAMON**: A V4L2 operation that starts video streaming, for which the compatibility layer starts the Camera and then submits pending Requests.<br>Related · [QBUF](#d2-term-qbuf) · [Request](#d2-term-request)<br>[Partial Failure and Two Release Paths →](#d6-release-and-errors)
+- <a id="d2-term-streamrole"></a>**StreamRole**: A value stating the intended use, such as preview, recording, still image, or Raw.<br>Related · [StreamConfiguration](#d2-term-streamconfiguration)<br>[From capture roles to a candidate →](#d9-dev-basic-parts)
 - <a id="d2-term-stride"></a>**Stride**: The number of bytes in memory from the start of one image line to the start of the next.
 - <a id="d2-term-struct"></a>**Struct**: A data type that groups related values together.
 - <a id="d2-term-subdev"></a>**subdev**: A V4L2 device that exposes a component of a video device, such as a sensor, so that user space can control it individually.
 - <a id="d2-term-subdev-stream"></a>**Subdev Stream**: A unit that distinguishes a data flow passing through one pad of a subdev. It refers to a pad number and a stream number together.
 - <a id="d2-term-sync_file"></a>**sync_file**: This is how the Linux Kernel passes a fence as an fd.
-- <a id="d2-term-systemdevices"></a>**SystemDevices**: This property contains the major and minor numbers of system devices used by a Camera. The V4L2 compatibility layer uses these numbers to map Device Nodes to Cameras, and multiple Cameras may report the same device.  
-  Related · [Device Node](#d2-term-device-node) · [V4L2](#d2-term-v4l2)  
-  Code · `CameraManager`
+- <a id="d2-term-systemdevices"></a>**SystemDevices**: This property contains the major and minor numbers of system devices used by a Camera. The V4L2 compatibility layer uses these numbers to map Device Nodes to Cameras, and multiple Cameras may report the same device.<br>Related · [Device Node](#d2-term-device-node) · [V4L2](#d2-term-v4l2)<br>Code · `CameraManager`<br>[Supported Applications and Capture Sequence →](#d6-normal-capture-flow)
 - <a id="d2-term-스레드"></a>**Thread**: A flow of execution within a process that runs tasks in order. One process can have several of them.
-- <a id="d2-term-tiff"></a>**TIFF**: Tag Image File Format: a file format that stores image data and its properties in a tagged structure and serves as the basis for DNG.
+- **TIFF**: Tag Image File Format: a file format that stores image data and its properties in a tagged structure and serves as the basis for DNG.
 - <a id="d2-term-timeout"></a>**Timeout**: The situation in which a set waiting time passes and expires.
 - <a id="d2-term-transform"></a>**Transform**: A transform to apply to the image orientation, such as rotation or flipping.
-- <a id="d2-term-tryformat"></a>**TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.  
-  Related · [ActiveFormat](#d2-term-activeformat)
+- <a id="d2-term-tryformat"></a>**TryFormat**: A configuration mode that tries which format a subdev accepts without changing the active state.<br>Related · [ActiveFormat](#d2-term-activeformat)<br>[Video node trial and sensor application →](#d13-developer-try-versus-set-format)
 - <a id="d2-term-tuning-file"></a>**Tuning File**: A file containing values that tune image processing for a particular sensor and platform.
 - <a id="d2-term-udev"></a>**udev**: A system component on Linux that detects when devices are connected or disconnected and manages the nodes used to access them. libcamera uses it to find devices and to be notified of changes.
 - <a id="d2-term-unbind"></a>**unbind**: Disconnecting a device from its Kernel driver. The Hotplug test uses this operation instead of physically unplugging the camera.
 - <a id="d2-term-uniquefd"></a>**UniqueFD**: An object that solely owns one fd and closes it when destroyed.
 - <a id="d2-term-usb"></a>**USB**: A standard for connecting computers and peripheral devices so they can exchange data and supply power.
-- <a id="d2-term-userptr"></a>**USERPTR**: USERPTR is a method that uses app-provided memory for video buffers, and this compatibility layer does not support it.
+- **USERPTR**: USERPTR is a method that uses app-provided memory for video buffers, and this compatibility layer does not support it.
 - <a id="d2-term-uvc"></a>**UVC**: A standard that defines how video devices such as webcams communicate with a computer over a Universal Serial Bus connection.
-- <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.  
-  Related · [V4L2 Control](#d2-term-v4l2-control) · [Device Node](#d2-term-device-node)
+- <a id="d2-term-v4l2"></a>**V4L2**: The Linux kernel interface that programs use to control video devices such as cameras and exchange video data with them.<br>Related · [V4L2 Control](#d2-term-v4l2-control) · [Device Node](#d2-term-device-node)<br>[A capture interface that handles device differences →](#d1-product-overview)
 - <a id="d2-term-v4l2-control"></a>**V4L2 Control**: A V4L2 item for reading or changing a driver setting such as exposure or gain.
-- <a id="d2-term-v4l2_colorspace_default"></a>**V4L2_COLORSPACE_DEFAULT**: This V4L2 value represents a default Color Space. When a Subdevice returns it, libcamera represents the Color Space as unspecified.  
-  Related · [V4L2](#d2-term-v4l2) · [Color Space](#d2-term-color-space)  
-  Code · `V4L2Subdevice::getFormat`
+- <a id="d2-term-v4l2_colorspace_default"></a>**V4L2_COLORSPACE_DEFAULT**: This V4L2 value represents a default Color Space. When a Subdevice returns it, libcamera represents the Color Space as unspecified.<br>Related · [V4L2](#d2-term-v4l2) · [Color Space](#d2-term-color-space)<br>Code · `V4L2Subdevice::getFormat`<br>[Format propagation and color space checks →](#d14-dev-format-propagation-and-color-space)
 - <a id="d2-term-variable"></a>**Variable**: A named location used to store and refer to a value in a program.
 - <a id="d2-term-vblank"></a>**VBLANK**: The vertical blanking added after the visible lines in one frame.
 - <a id="d2-term-vc4"></a>**VC4**: A name for a family of Broadcom graphics and imaging hardware found in some Raspberry Pi models, used in this chapter to identify the camera platform for that family.
 - <a id="d2-term-video-node"></a>**Video Node**: A V4L2 device node that a program opens to exchange video data.
 - <a id="d2-term-vimc"></a>**vimc**: A virtual media driver used for testing without a physical camera.
 - <a id="d2-term-virtual-function"></a>**Virtual Function**: A function declared in a base class whose behavior can be overridden in a derived class.
-- <a id="d2-term-weak-reference"></a>**Weak Reference**: A Weak Reference points to an Object without extending its lifetime. The Object can disappear when no strong references remain, so do not assume it is still alive merely because a Weak Reference exists.  
-  Related · [Shared Pointer](#d2-term-공유-포인터)  
-  Code · `std::weak_ptr`
-- <a id="d2-term-xdg_config_home"></a>**XDG_CONFIG_HOME**: This Environment Variable specifies the user's configuration directory. If it is present, libcamera uses its value as the user configuration location; otherwise, it derives the location from HOME.  
-  Related · [Environment Variable](#d2-term-환경-변수) · [libcamera](#d2-term-libcamera)  
-  Code · `GlobalConfiguration::load`
+- <a id="d2-term-weak-reference"></a>**Weak Reference**: A Weak Reference points to an Object without extending its lifetime. The Object can disappear when no strong references remain, so do not assume it is still alive merely because a Weak Reference exists.<br>Related · [Shared Pointer](#d2-term-공유-포인터)<br>Code · `std::weak_ptr`<br>[Registration timing and duplicate IDs →](#d8-startup-notification-order)
+- <a id="d2-term-xdg_config_home"></a>**XDG_CONFIG_HOME**: This Environment Variable specifies the user's configuration directory. If it is present, libcamera uses its value as the user configuration location; otherwise, it derives the location from HOME.<br>Related · [Environment Variable](#d2-term-환경-변수) · [libcamera](#d2-term-libcamera)<br>Code · `GlobalConfiguration::load`
 - <a id="d2-term-yuv"></a>**YUV**: A way of representing image color as one brightness component and two color difference components.
-- <a id="d2-term-yuyv"></a>**YUYV**: This YUV 4:2:2 Pixel Format stores luminance and chroma together in one logical Plane, with each pair of Pixels sharing a chroma pair. Because Pixels are grouped in pairs, the final group of an odd-width image needs a padded luminance sample.  
-  Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)
+- <a id="d2-term-yuyv"></a>**YUYV**: This YUV 4:2:2 Pixel Format stores luminance and chroma together in one logical Plane, with each pair of Pixels sharing a chroma pair. Because Pixels are grouped in pairs, the final group of an odd-width image needs a padded luminance sample.<br>Related · [Pixel Format](#d2-term-pixel-format) · [YUV](#d2-term-yuv)<br>[Device differences and frame verification →](#d9-limits)
 
 <a id="doc-3"></a>
 
@@ -951,7 +914,7 @@ An empty list or exit code 0 alone does not establish that the device is unsuppo
 ### <a id="d3-fig-empty-list-verdict"></a>cam -l startup and list results
 
 > cam -l startup and list results  
-> CamApp (calling thread) · Call to `start()`  
+> CamApp (calling thread) · Call to start()  
 > Always  
 > Startup failed  
 > Startup OK, -l specified  
@@ -969,7 +932,7 @@ An empty list or exit code 0 alone does not establish that the device is unsuppo
 > CamApp (calling thread) ·  
 > Number and name per entry  
 > One or more entries  
-> v1 · CamApp (calling thread) · Call to `start()`  
+> v1 · CamApp (calling thread) · Call to start()  
 > v1 → v2 · Startup failed  
 > v1 → v3 · Startup OK, -l specified  
 > v2 · CamApp (calling thread) · Startup error and failure  
@@ -1013,13 +976,13 @@ If the same device is repeatedly tried, check device claims and camera registrat
 > No factories left  
 > Go to E  
 > D / Create a new handler with the selected factory, then call  
-> `match()`.  
+> match().  
 > Factory selection  
-> Repeat if `true`  
+> Repeat if true  
 > Back to D  
-> `false`, list exists  
+> false, list exists  
 > Back to B  
-> `false`, no list  
+> false, no list  
 > Back to C  
 > E / End the search.  
 > No targets left  
@@ -1033,10 +996,10 @@ If the same device is repeatedly tried, check device claims and camera registrat
 > v3 · Manager · Pick the next registered factory.  
 > v3 → v4 · Factory present  
 > v3 → v5 · No factories left  
-> v4 · Manager · Create a new handler with the selected factory, then call `match()`.  
-> v4 → v4 · Repeat if `true`  
-> v4 → v2 · `false`, list exists  
-> v4 → v3 · `false`, no list  
+> v4 · Manager · Create a new handler with the selected factory, then call match().  
+> v4 → v4 · Repeat if true  
+> v4 → v2 · false, list exists  
+> v4 → v3 · false, no list  
 > v5 · Manager · End the search.
 
 [Factory selection and device ownership](#d8-match-loop)
@@ -1054,32 +1017,32 @@ The check only verifies that the exposure control exists, so also ask the suppli
 ### RAW sensor crop query and control checks
 
 > RAW sensor crop query and control checks  
-> `CameraSensorRaw` · Query crop areas  
+> CameraSensorRaw · Query crop areas  
 > Initializing  
 > Query OK  
 > Query failed  
-> `CameraSensorRaw` · Check  
+> CameraSensorRaw · Check  
 > mandatory controls  
 > Area query OK  
-> `CameraSensorRaw` · Init failed  
+> CameraSensorRaw · Init failed  
 > Area query failed  
 > All present  
 > Any missing  
-> `CameraSensorRaw` · Continue  
+> CameraSensorRaw · Continue  
 > init  
 > All six controls present  
-> `CameraSensorRaw` · Return  
+> CameraSensorRaw · Return  
 > error  
 > Control missing  
-> v1 · `CameraSensorRaw` · Query crop areas  
+> v1 · CameraSensorRaw · Query crop areas  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
-> v2 · `CameraSensorRaw` · Check mandatory controls  
-> v3 · `CameraSensorRaw` · Init failed  
+> v2 · CameraSensorRaw · Check mandatory controls  
+> v3 · CameraSensorRaw · Init failed  
 > v2 → v4 · All present  
 > v2 → v5 · Any missing  
-> v4 · `CameraSensorRaw` · Continue init  
-> v5 · `CameraSensorRaw` · Return error
+> v4 · CameraSensorRaw · Continue init  
+> v5 · CameraSensorRaw · Return error
 
 ## CameraSensorHelper and tuning
 
@@ -1120,7 +1083,7 @@ Check ipa.module_paths and the module name and version to confirm that the insta
 > 4  
 > Run  
 > Applies to modules built as part of a Meson build in which  
-> ipa_sign_module is `true`.  
+> ipa_sign_module is true.  
 > v1 · Install · RPATH cleanup · The binary changes during installation, which invalidates the signature made at build time.  
 > v2 v1 → v2 · After · Re-sign installed module · The .sign file is generated again for the installed module. · v1\>v2  
 > v3 v2 → v3 · Package · Compare outputs · If the binary was changed afterward, check that the signature still matches. · v2\>v3  
@@ -1143,7 +1106,7 @@ If configuration fails, identify whether validation, flip, or format setting fai
 > Reject  
 > Sensor implementation · Match  
 > bit depth and output size  
-> `Valid`  
+> Valid  
 > Sensor implementation · Return  
 > -EINVAL: validity check  
 > failed  
@@ -1285,7 +1248,7 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 > Camera is acquired  
 > Candidate exists  
 > Go to B  
-> `nullptr`  
+> nullptr  
 > Go to C  
 > B / Compare candidate with original request, entry by entry  
 > Candidate received  
@@ -1293,28 +1256,28 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 > C / Directly add another entry to a single-role candidate  
 > Role request results recorded  
 > Each of the two orders  
-> D / Call `validate()` on each configuration and compare  
+> D / Call validate() on each configuration and compare  
 > Entry added  
 > Requirements met  
 > Go to E  
-> `Invalid` or requirements not met  
+> Invalid or requirements not met  
 > Go to F  
-> E / Call `configure()`  
+> E / Call configure()  
 > Result meets product requirements  
 > Return value is not 0  
 > F / Stop test for that configuration  
-> `Invalid`, requirements not met, or `configure()` failed  
+> Invalid, requirements not met, or configure() failed  
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
-> v1 → v3 · `nullptr`  
+> v1 → v3 · nullptr  
 > v2 · Tester · Compare candidate with original request, entry by entry  
 > v2 → v3 · After comparison recorded  
 > v3 · Tester · Directly add another entry to a single-role candidate  
 > v3 → v4 · Each of the two orders  
-> v4 · Tester · Call `validate()` on each configuration and compare  
+> v4 · Tester · Call validate() on each configuration and compare  
 > v4 → v5 · Requirements met  
-> v4 → v6 · `Invalid` or requirements not met  
-> v5 · Tester · Call `configure()`  
+> v4 → v6 · Invalid or requirements not met  
+> v5 · Tester · Call configure()  
 > v5 → v6 · Return value is not 0  
 > v6 · Tester · Stop test for that configuration
 
@@ -1397,7 +1360,7 @@ In product tests, check the number of Requests registered with the device at the
 
 > Two Outcomes After Acceptance  
 > Request Acceptance  
-> `Camera::queueRequest()` returns 0 if the request passes  
+> Camera::queueRequest() returns 0 if the request passes  
 > the upper-level checks.  
 > 1  
 > Accept  
@@ -1419,7 +1382,7 @@ In product tests, check the number of Requests registered with the device at the
 > Complete  
 > A request accepted at the upper level subsequently succeeds or fails at  
 > device registration.  
-> v1 · Accept · Request Acceptance · `Camera::queueRequest()` returns 0 if the request passes the upper-level checks.  
+> v1 · Accept · Request Acceptance · Camera::queueRequest() returns 0 if the request passes the upper-level checks.  
 > v2 v1 → v2 · Register · Successful Device Registration · If the device accepts the buffer, wait for buffer completion. · v1\>v2  
 > v3 v1 → v3 · Register · Failed Device Registration · If registration fails, the common pipeline cancels the request. · v1\>v3  
 > v4 · v2 → v4 · v3 → v4 · Complete · Result Check · Check the request status and frame status separately in the completion notification. · v2\>v4 · v3\>v4
@@ -1541,7 +1504,7 @@ For `-ENODEV`, check callback registration, the ID, and whether the camera was r
 ### Registration and open paths by acquire result
 
 > Registration and open paths by acquire result  
-> `CameraDevice` · Temporary acquire  
+> CameraDevice · Temporary acquire  
 > During registration  
 > Success  
 > Failure  
@@ -1552,30 +1515,30 @@ For `-ENODEV`, check callback registration, the ID, and whether the camera was r
 > registration  
 > Acquisition failed  
 > Later open  
-> `CameraDevice` · acquire in open  
+> CameraDevice · acquire in open  
 > Open request after registration  
 > Success  
 > Failure  
-> `CameraDevice` · Keep  
+> CameraDevice · Keep  
 > acquisition  
 > Acquisition succeeded  
-> `CameraDevice` · Return error  
+> CameraDevice · Return error  
 > Acquisition failed  
-> v1 · `CameraDevice` · Temporary acquire  
+> v1 · CameraDevice · Temporary acquire  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
 > v2 · Initialize capabilities · release after info creation  
 > v3 · CameraHalManager · Abort registration  
 > v2 → v4 · Later open  
-> v4 · `CameraDevice` · acquire in open  
+> v4 · CameraDevice · acquire in open  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
-> v5 · `CameraDevice` · Keep acquisition  
-> v6 · `CameraDevice` · Return error
+> v5 · CameraDevice · Keep acquisition  
+> v6 · CameraDevice · Return error
 
 [Application acquisition and release](#d8-ownership-release-duty)
 
-## Removal and locking risks
+## <a id="d5-dev-removal-branches"></a>Removal and locking risks
 
 `CameraHalManager::cameraRemoved()` returns if the camera is absent from its list and deletes an internal camera without notification regardless of whether a callback exists. In the figure, the callback-present and callback-absent branches apply only to external cameras. For an external camera it sends NOT_PRESENT before deletion, but does not check whether the callback exists, so removal before callback registration can cause invalid memory access. It also does not check whether the camera is open or capturing, leaving a risk that the framework points to a deleted `CameraDevice`.
 
@@ -1699,7 +1662,7 @@ An application that already shows a preview may not produce the same image as so
 
 [Connection Paths from Apps to Cameras](#d1-fig-stack) · [Capture Flow on One Original fd](#d6-fig-vendors-normal-capture-flow)
 
-## Supported Applications and Capture Sequence
+## <a id="d6-normal-capture-flow"></a>Supported Applications and Capture Sequence
 
 The compatibility layer supports single-plane VIDEO_CAPTURE, MMAP memory, and one stream. Applications requiring USERPTR, DMABUF input, multi-plane capture, or multiple streams cannot use it unchanged. With the VIDIOC\_ prefix omitted, the supported ioctls are QUERYCAP, ENUMINPUT, G_INPUT, S_INPUT, G_PRIORITY, S_PRIORITY, ENUM_FMT, ENUM_FRAMESIZES, G_FMT, TRY_FMT, `S_FMT`, `REQBUFS`, QUERYBUF, PREPARE_BUF, `QBUF`, `DQBUF`, EXPBUF, `STREAMON`, `STREAMOFF`, G_PARM, and S_PARM. Ioctls outside this list, including QUERYCTRL, G_CTRL, and S_CTRL, fail with ENOTTY.
 
@@ -1714,35 +1677,35 @@ A successful open and the QUERYCAP result do not establish that the camera was a
 > Capture Flow on One Original fd  
 > Device and format setup  
 > Call open, QUERYCAP, format and size enumeration,  
-> and `S_FMT` in that order.  
+> and S_FMT in that order.  
 > 1  
 > Prepare  
 > MMAP buffer setup  
-> After `REQBUFS`, call QUERYBUF and mmap for each  
+> After REQBUFS, call QUERYBUF and mmap for each  
 > buffer, specifying PROT_READ and MAP_SHARED.  
 > 2  
 > Buffers  
 > Buffer queuing and start  
-> `QBUF` from index 0, then call `STREAMON`.  
+> QBUF from index 0, then call STREAMON.  
 > 3  
 > Start  
 > Frame reception and return  
-> Repeat poll, `DQBUF`, frame processing, and `QBUF` of  
+> Repeat poll, DQBUF, frame processing, and QBUF of  
 > the same index.  
 > 4  
 > Loop  
 > Stop and resource release  
-> Call `STREAMOFF`, every munmap, `REQBUFS` with count  
+> Call STREAMOFF, every munmap, REQBUFS with count  
 > 0, and close in that order.  
 > 5  
 > Teardown  
 > This shows the case where every call succeeds, and the return value of  
 > each step must be checked separately.  
-> v1 · Prepare · Device and format setup · Call open, QUERYCAP, format and size enumeration, and `S_FMT` in that order.  
-> v2 v1 → v2 · Buffers · MMAP buffer setup · After `REQBUFS`, call QUERYBUF and mmap for each buffer, specifying PROT_READ and MAP_SHARED. · v1\>v2  
-> v3 v2 → v3 · Start · Buffer queuing and start · `QBUF` from index 0, then call `STREAMON`. · v2\>v3  
-> v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, `DQBUF`, frame processing, and `QBUF` of the same index. · v3\>v4  
-> v5 v4 → v5 · Teardown · Stop and resource release · Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, and close in that order. · v4\>v5
+> v1 · Prepare · Device and format setup · Call open, QUERYCAP, format and size enumeration, and S_FMT in that order.  
+> v2 v1 → v2 · Buffers · MMAP buffer setup · After REQBUFS, call QUERYBUF and mmap for each buffer, specifying PROT_READ and MAP_SHARED. · v1\>v2  
+> v3 v2 → v3 · Start · Buffer queuing and start · QBUF from index 0, then call STREAMON. · v2\>v3  
+> v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, DQBUF, frame processing, and QBUF of the same index. · v3\>v4  
+> v5 v4 → v5 · Teardown · Stop and resource release · Call STREAMOFF, every munmap, REQBUFS with count 0, and close in that order. · v4\>v5
 
 ## Per-File Control and the Shared Pool
 
@@ -1756,25 +1719,25 @@ V4L2CameraProxy manages buffer control by file object, so a duplicate of A share
 
 > Changes in File Objects and Reference Count  
 > First file object creation  
-> The `refcount_` of Proxy becomes 1, and at this point  
-> the open of `V4L2Camera` acquires the camera.  
+> The refcount\_ of Proxy becomes 1, and at this point  
+> the open of V4L2Camera acquires the camera.  
 > 1  
 > Open A  
 > Sharing of the same object  
 > The duplicate fd points to the file object of A, and  
-> `refcount_` remains 1.  
+> refcount\_ remains 1.  
 > 2  
 > Dup A  
 > Separate object creation  
-> B has a new file object and eventfd, and the `refcount_`  
+> B has a new file object and eventfd, and the refcount\_  
 > of the same Proxy becomes 2.  
 > 3  
 > Open B  
 > This is the case where camera acquisition succeeds, and A and B are  
 > names used to aid understanding.  
-> v1 · Open A · First file object creation · The `refcount_` of Proxy becomes 1, and at this point the open of `V4L2Camera` acquires the camera.  
-> v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and `refcount_` remains 1. · v1\>v2  
-> v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the `refcount_` of the same Proxy becomes 2. · v2\>v3
+> v1 · Open A · First file object creation · The refcount\_ of Proxy becomes 1, and at this point the open of V4L2Camera acquires the camera.  
+> v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and refcount\_ remains 1. · v1\>v2  
+> v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the refcount\_ of the same Proxy becomes 2. · v2\>v3
 
 [Memory and slots for a UVC frame](#d10-dev-allocation)
 
@@ -1790,13 +1753,13 @@ Requeue the same indices in the order received and test that each returned index
 
 > Path of a Request Result to the Application  
 > Holding in the pending list  
-> `QBUF` attaches the Buffer to the Request for the  
-> index and puts it in `pendingRequests_`.  
+> QBUF attaches the Buffer to the Request for the  
+> index and puts it in pendingRequests\_.  
 > 1  
 > Queue  
 > Submission to Camera  
 > streamOn starts the Camera and then calls  
-> `queueRequest`.  
+> queueRequest.  
 > 2  
 > Start  
 > Result storage and notification  
@@ -1805,18 +1768,18 @@ Requeue the same indices in the order received and test that each returned index
 > 3  
 > Done  
 > Return of the cycling index  
-> `DQBUF` applies the result to the state array and  
-> returns the entry at `currentBuf_`.  
+> DQBUF applies the result to the state array and  
+> returns the entry at currentBuf\_.  
 > 4  
 > Reclaim  
-> This is the flow of one Buffer queued before `STREAMON` and completed  
+> This is the flow of one Buffer queued before STREAMON and completed  
 > normally.  
-> v1 · Queue · Holding in the pending list · `QBUF` attaches the Buffer to the Request for the index and puts it in `pendingRequests_`.  
-> v2 v1 → v2 · Start · Submission to Camera · streamOn starts the Camera and then calls `queueRequest`. · v1\>v2  
+> v1 · Queue · Holding in the pending list · QBUF attaches the Buffer to the Request for the index and puts it in pendingRequests\_.  
+> v2 v1 → v2 · Start · Submission to Camera · streamOn starts the Camera and then calls queueRequest. · v1\>v2  
 > v3 v2 → v3 · Done · Result storage and notification · requestComplete stores the result, writes to the eventfd, calls reuse, and wakes waiters in turn. · v2\>v3  
-> v4 v3 → v4 · Reclaim · Return of the cycling index · `DQBUF` applies the result to the state array and returns the entry at `currentBuf_`. · v3\>v4
+> v4 v3 → v4 · Reclaim · Return of the cycling index · DQBUF applies the result to the state array and returns the entry at currentBuf\_. · v3\>v4
 
-## Partial Failure and Two Release Paths
+## <a id="d6-release-and-errors"></a>Partial Failure and Two Release Paths
 
 If the second Request submission fails during `STREAMON`, the camera can remain running and the first Request can remain in the pending list. A later `STREAMON` returning 0 does not mean the remaining requests were recovered, so check the results of `STREAMOFF` and the release calls.
 
@@ -1830,7 +1793,7 @@ If a buffer-allocation `REQBUFS` fails, stop buffer ioctls and MMAP on every des
 
 > Residual State After a Second Submission Failure  
 > Successful Camera start  
-> `isRunning_` becomes `true`.  
+> isRunning\_ becomes true.  
 > 1  
 > Start  
 > Successful first submission  
@@ -1843,22 +1806,22 @@ If a buffer-allocation `REQBUFS` fails, stop buffer ioctls and MMAP on every des
 > 3  
 > 2nd  
 > Response that looks like success  
-> `STREAMON` returns 0 but does not submit the  
+> STREAMON returns 0 but does not submit the  
 > remaining Request.  
 > 4  
 > Retry  
-> `Running` state cleanup  
-> `STREAMOFF` clears the pending list and calls stop,  
+> Running state cleanup  
+> STREAMOFF clears the pending list and calls stop,  
 > and the result must be checked.  
 > 5  
 > Stop  
 > This is a hypothetical case traced by reading the code, not an execution  
 > result.  
-> v1 · Start · Successful Camera start · `isRunning_` becomes `true`.  
+> v1 · Start · Successful Camera start · isRunning\_ becomes true.  
 > v2 v1 → v2 · 1st · Successful first submission · The first Request is delivered to the Camera. · v1\>v2  
 > v3 v2 → v3 · 2nd · Submission error return · The running state and the two entries in the pending list remain as they were. · v2\>v3  
-> v4 v3 → v4 · Retry · Response that looks like success · `STREAMON` returns 0 but does not submit the remaining Request. · v3\>v4  
-> v5 v4 → v5 · Stop · `Running` state cleanup · `STREAMOFF` clears the pending list and calls stop, and the result must be checked. · v4\>v5
+> v4 v3 → v4 · Retry · Response that looks like success · STREAMON returns 0 but does not submit the remaining Request. · v3\>v4  
+> v5 v4 → v5 · Stop · Running state cleanup · STREAMOFF clears the pending list and calls stop, and the result must be checked. · v4\>v5
 
 [Cancelling device and waiting requests](#d12-stop)
 
@@ -1894,7 +1857,7 @@ If validation removes output configurations and leaves fewer than the number of 
 > 1  
 > Validate  
 > Camera configuration  
-> `Camera::configure` applies the adjusted configuration.  
+> Camera::configure applies the adjusted configuration.  
 > 2  
 > Apply  
 > Pad acceptance  
@@ -1912,9 +1875,9 @@ If validation removes output configurations and leaves fewer than the number of 
 > Allocation must succeed for negotiation to finish.  
 > 5  
 > Allocate  
-> The case where the validate result is `Adjusted`.  
+> The case where the validate result is Adjusted.  
 > v1 · Validate · Candidate adjustment · validate changes some requested values.  
-> v2 v1 → v2 · Apply · Camera configuration · `Camera::configure` applies the adjusted configuration. · v1\>v2  
+> v2 v1 → v2 · Apply · Camera configuration · Camera::configure applies the adjusted configuration. · v1\>v2  
 > v3 v2 → v3 · Query · Pad acceptance · Query each pad for acceptance. A later pad may reject after an earlier pad has received the event. · v2\>v3  
 > v4 v3 → v4 · Send · caps event delivery · Immediately after acceptance, send new caps to that pad, then repeat the query and delivery for the next pad. · v3\>v4  
 > v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
@@ -1949,7 +1912,7 @@ If initial negotiation fails, the source reports an error, stops the task, and r
 > The task function keeps running.  
 > 4  
 > Submit  
-> The case where the negotiation function returns `false` at runtime.  
+> The case where the negotiation function returns false at runtime.  
 > v1 · Stop · Capture stop · The camera is stopped and the completion queue is emptied.  
 > v2 v1 → v2 · Failure · Error and stop request · The error is reported and a task stop is requested. · v1\>v2  
 > v3 v2 → v3 · Start · Camera start call · The return value is not checked. · v2\>v3  
@@ -1977,7 +1940,7 @@ The source copies into a separate pool when the camera and GStreamer row strides
 > The cookie holds the GstBuffer pointer.  
 > 2  
 > Prequeue  
-> `requestCompleted` handling  
+> requestCompleted handling  
 > The RequestWrap moves to the completed queue.  
 > 3  
 > Complete  
@@ -1989,7 +1952,7 @@ The source copies into a separate pool when the camera and GStreamer row strides
 > The case in which a request is submitted and completes normally.  
 > v1 · Acquire · Buffer taken from the pool · The memory of all planes of the frame is attached to the GstBuffer.  
 > v2 v1 → v2 · Prequeue · attachBuffer call · The cookie holds the GstBuffer pointer. · v1\>v2  
-> v3 v2 → v3 · Complete · `requestCompleted` handling · The RequestWrap moves to the completed queue. · v2\>v3  
+> v3 v2 → v3 · Complete · requestCompleted handling · The RequestWrap moves to the completed queue. · v2\>v3  
 > v4 v3 → v4 · Process · detachBuffer call · The pointer is taken over and the cookie is changed to 0. · v3\>v4
 
 ## Reference release and read limits after shutdown
@@ -2061,7 +2024,7 @@ A pipeline handler handles a particular kind of device. When it finds a device i
 > Responsibility  
 > Camera  
 > Enumerator  
-> `CameraManager`  
+> CameraManager  
 > handler  
 > creates  
 > registers cameras with  
@@ -2070,7 +2033,7 @@ A pipeline handler handles a particular kind of device. When it finds a device i
 > than call order.  
 > v2 · Camera  
 > v4 · Enumerator  
-> v3 · `CameraManager`  
+> v3 · CameraManager  
 > v1 · handler  
 > v1 → v2 · creates  
 > v1 → v3 · registers cameras with  
@@ -2086,34 +2049,34 @@ Return `true` from `match()` only after claiming the required devices and creati
 
 ### Retry or exit based on the match() result
 
-> Retry or exit based on the `match()` result  
+> Retry or exit based on the match() result  
 > Factory · A / Create new handler  
 > Factory selected  
 > Call  
 > handler · B / match decision  
 > Created  
-> `true`  
+> true  
 > Go to C  
-> `false`  
+> false  
 > Go to D  
 > Manager · C / Success log  
-> `true`  
+> true  
 > Try again  
 > Back to A  
 > Manager · D / End repetition  
-> `false`  
+> false  
 > v1 · Factory · Create new handler  
 > v1 → v2 · Call  
 > v2 · handler · match decision  
-> v2 → v3 · `true`  
-> v2 → v4 · `false`  
+> v2 → v3 · true  
+> v2 → v4 · false  
 > v3 · Manager · Success log  
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
 
 [PipelineHandler registration and implementation](#d3-vendor-registration)
 
-## Registration timing and duplicate IDs
+## <a id="d8-startup-notification-order"></a>Registration timing and duplicate IDs
 
 The handler's `registerCamera()` calls `addCamera()` on the manager thread. Cameras registered during initial matching enter the list before `start()` returns, and `cameras()` returns a copy of the current list under a lock. Reading the list does not restart device discovery.
 
@@ -2156,40 +2119,40 @@ A capture request submitted through an acquired camera returns to the applicatio
 > Go to D  
 > Checks passed  
 > Go to B  
-> 05 `PipelineHandler` · B / Lock media devices  
-> Checks OK, `useCount_`==0  
+> 05 PipelineHandler · B / Lock media devices  
+> Checks OK, useCount\_==0  
 > Locking failed  
 > Go to E  
 > Locking succeeded or existing user  
 > present  
 > Go to C  
-> 06 `PipelineHandler` · C / Call `acquireDevice()`  
-> Locked or `useCount_`\>0  
-> Failure, `useCount_`==0  
+> 06 PipelineHandler · C / Call acquireDevice()  
+> Locked or useCount\_\>0  
+> Failure, useCount\_==0  
 > Go to E  
-> Failure, `useCount_`\>0  
+> Failure, useCount\_\>0  
 > Go to D  
 > Success  
 > Go to F  
 > 09 CameraSession · D / Print failure, return  
 > Continuation  
-> 07 `PipelineHandler` · E / Unlock media devices  
+> 07 PipelineHandler · E / Unlock media devices  
 > Continuation  
-> 08 `PipelineHandler` · F / ++`useCount_`, return `true`  
+> 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
 > v1 → v2 · Checks passed  
-> v2 · 05 `PipelineHandler` · Lock media devices  
+> v2 · 05 PipelineHandler · Lock media devices  
 > v2 → v5 · Locking failed  
 > v2 → v3 · Locking succeeded or existing user present  
-> v3 · 06 `PipelineHandler` · Call `acquireDevice()`  
-> v3 → v5 · Failure, `useCount_`==0  
-> v3 → v4 · Failure, `useCount_`\>0  
+> v3 · 06 PipelineHandler · Call acquireDevice()  
+> v3 → v5 · Failure, useCount\_==0  
+> v3 → v4 · Failure, useCount\_\>0  
 > v3 → v6 · Success  
 > v4 · 09 CameraSession · Print failure, return  
-> v5 · 07 `PipelineHandler` · Unlock media devices  
-> v6 · 08 `PipelineHandler` · ++`useCount_`, return `true`
+> v5 · 07 PipelineHandler · Unlock media devices  
+> v6 · 08 PipelineHandler · ++useCount\_, return true
 
 [From capture roles to a candidate](#d9-dev-basic-parts)
 
@@ -2234,13 +2197,13 @@ When no stream option is supplied, the cam example program tries Viewfinder firs
 > Go to F  
 > cam · D / Apply options, validate  
 > Accepted candidate only  
-> `Valid` or `Adjusted` allowed  
+> Valid or Adjusted allowed  
 > Go to E  
-> Apply failure, `Invalid`, strict  
-> `Adjusted`  
+> Apply failure, Invalid, strict  
+> Adjusted  
 > Go to F  
 > cam · E / Keep configuration  
-> `Valid` or allowed `Adjusted`  
+> Valid or allowed Adjusted  
 > cam · F / Stop  
 > No candidate or rejected  
 > v1 · cam · Decide role lists  
@@ -2252,8 +2215,8 @@ When no stream option is supplied, the cam example program tries Viewfinder firs
 > v3 → v4 · Count matches  
 > v3 → v6 · No lists left  
 > v4 · cam · Apply options, validate  
-> v4 → v5 · `Valid` or `Adjusted` allowed  
-> v4 → v6 · Apply failure, `Invalid`, strict `Adjusted`  
+> v4 → v5 · Valid or Adjusted allowed  
+> v4 → v6 · Apply failure, Invalid, strict Adjusted  
 > v5 · cam · Keep configuration  
 > v6 · cam · Stop
 
@@ -2272,16 +2235,16 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > Acquired camera  
 > State check  
 > Camera · B / Check state  
-> Acquired or `Configured`  
+> Acquired or Configured  
 > Allowed state  
 > Go to C  
-> `EACCES` or `ENODEV`  
+> EACCES or ENODEV  
 > Go to F  
 > Camera · C / Revalidate  
-> Only `Valid` passes  
-> `Valid`  
+> Only Valid passes  
+> Valid  
 > Go to D  
-> `Adjusted` or `Invalid`  
+> Adjusted or Invalid  
 > Go to F  
 > handler · D / Configure hardware  
 > Revalidation passed  
@@ -2297,10 +2260,10 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > v1 → v2 · State check  
 > v2 · Camera · Check state  
 > v2 → v3 · Allowed state  
-> v2 → v6 · `EACCES` or `ENODEV`  
+> v2 → v6 · EACCES or ENODEV  
 > v3 · Camera · Revalidate  
-> v3 → v4 · `Valid`  
-> v3 → v6 · `Adjusted` or `Invalid`  
+> v3 → v4 · Valid  
+> v3 → v6 · Adjusted or Invalid  
 > v4 · handler · Configure hardware  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
@@ -2344,7 +2307,7 @@ Each remaining entry is tested on Main Path and then Self Path. Validation first
 > Acceptable  
 > Next entry exists  
 > Back to C  
-> F / Return `Invalid`  
+> F / Return Invalid  
 > Reject all remaining paths  
 > v1 · validate · Count and Raw cleanup  
 > v1 → v2 · Remaining entries  
@@ -2358,11 +2321,11 @@ Each remaining entry is tested on Main Path and then Self Path. Validation first
 > v4 → v6 · Reject all  
 > v5 · validate · Path fixed  
 > v5 → v3 · Next entry exists  
-> v6 · validate · Return `Invalid`
+> v6 · validate · Return Invalid
 
 [Video node trial and sensor application](#d13-developer-try-versus-set-format)
 
-## Device differences and frame verification
+## <a id="d9-limits"></a>Device differences and frame verification
 
 In imx8-isi, a raw first entry causes the other entries to use the same raw format and size, while a processed first entry converts raw entries to YUYV. Two or more entries limit input width to 2048, and the result is `Invalid` if no suitable sensor size exists. Raspberry Pi VC4 and PiSP allow one raw and one processed entry through their count checks, but later format checks must also pass.
 
@@ -2401,7 +2364,7 @@ If the allocator already has a list for the same stream, `allocate()` returns `-
 > Video device · Request MMAP buffers  
 > No existing cache  
 > \[Buffers obtained\]  
-> Video device · Create `FrameBuffer`  
+> Video device · Create FrameBuffer  
 > Requested count obtained  
 > \[Creation succeeded\]  
 > Video device · Clear device buffer  
@@ -2409,7 +2372,7 @@ If the allocator already has a list for the same stream, `allocate()` returns `-
 > All buffers created successfully  
 > v1 · Video device · Request MMAP buffers  
 > v1 → v2 · Buffers obtained  
-> v2 · Video device · Create `FrameBuffer`  
+> v2 · Video device · Create FrameBuffer  
 > v2 → v3 · Creation succeeded  
 > v3 · Video device · Clear device buffer management
 
@@ -2424,11 +2387,11 @@ The constructor asserts that each offset it visits is initialized, but stops at 
 ### Plane contiguity: offset and memory checks
 
 > Plane contiguity: offset and memory checks  
-> `FrameBuffer` · A / Assert offset is not invalid  
+> FrameBuffer · A / Assert offset is not invalid  
 > Plane loop  
-> `Valid` offset  
+> Valid offset  
 > B / Compare offset with running sum (starts at 0)  
-> `Valid` offset  
+> Valid offset  
 > Matches running sum  
 > Go to C  
 > Differs from running sum  
@@ -2449,19 +2412,19 @@ The constructor asserts that each offset it visits is initialized, but stops at 
 > Differs from running sum / Different inode  
 > F / Add length, move to next plane  
 > Same fd / Same inode  
-> v1 · `FrameBuffer` · Assert offset is not invalid  
-> v1 → v2 · `Valid` offset  
-> v2 · `FrameBuffer` · Compare offset with running sum (starts at 0)  
+> v1 · FrameBuffer · Assert offset is not invalid  
+> v1 → v2 · Valid offset  
+> v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
 > v2 → v3 · Matches running sum  
 > v2 → v5 · Differs from running sum  
-> v3 · `FrameBuffer` · Compare fd with first fd  
+> v3 · FrameBuffer · Compare fd with first fd  
 > v3 → v4 · Different fd  
 > v3 → v6 · Same fd  
-> v4 · `FrameBuffer` · Compare inode with first fd  
+> v4 · FrameBuffer · Compare inode with first fd  
 > v4 → v5 · Different inode  
 > v4 → v6 · Same inode  
-> v5 · `FrameBuffer` · Mark non-contiguous and stop loop  
-> v6 · `FrameBuffer` · Add length, move to next plane
+> v5 · FrameBuffer · Mark non-contiguous and stop loop  
+> v6 · FrameBuffer · Add length, move to next plane
 
 [External buffer plane layout](#d4-vendor-plane-layout)
 
@@ -2483,9 +2446,9 @@ Even if `Camera::queueRequest()` returns 0, later device queueing can fail. Unfi
 > Failure  
 > Success  
 > Cache index · Return to free  
-> Plane check or `QBUF` fails  
+> Plane check or QBUF fails  
 > Cache index · Queued to device  
-> `QBUF` succeeds  
+> QBUF succeeds  
 > v1 · Cache index · Occupied  
 > v1 → v2 · Failure  
 > v1 → v3 · Success  
@@ -2494,7 +2457,7 @@ Even if `Camera::queueRequest()` returns 0, later device queueing can fail. Unfi
 
 [Buffer registration and conditional ownership transfer](#d15-dev-add-buffer)
 
-## Completion and valid metadata
+## <a id="d10-dev-completion"></a>Completion and valid metadata
 
 After device processing, `dequeueBuffer()` retrieves the buffer, clears its cache index and queue record, and records the result status, sequence, timestamp, and bytes used per plane. UVC `imageBufferReady()` receives the completion signal and completes the request. The application learns that the Request is complete through the `requestCompleted` notification. Ownership of the Request created by `Camera::createRequest()` belongs to the caller, so the application can delete it in the completion handler or reset it with `Request::reuse()` and use it again.
 
@@ -2508,7 +2471,7 @@ Because `imageBufferReady()` copies timestamp into `SensorTimestamp` without che
 > UML / Activity  
 > video device · Dequeue completed buffer  
 > Completion notification  
-> \[`Valid`\]  
+> \[Valid\]  
 > video device · Clear index and queue record  
 > Index is queued  
 > \[Next\]  
@@ -2516,9 +2479,9 @@ Because `imageBufferReady()` copies timestamp into `SensorTimestamp` without che
 > Cleanup done  
 > \[Completion signal\]  
 > UVC handler · Complete request  
-> `bufferReady` received  
+> bufferReady received  
 > v1 · video device · Dequeue completed buffer  
-> v1 → v2 · `Valid`  
+> v1 → v2 · Valid  
 > v2 · video device · Clear index and queue record  
 > v2 → v3 · Next  
 > v3 · video device · Record status and timestamp  
@@ -2543,10 +2506,10 @@ In that state, a late completion or a later successful `streamOff()` cleanup can
 > Success  
 > Failure  
 > video device · Normal stop  
-> `STREAMOFF` succeeds  
+> STREAMOFF succeeds  
 > video device · Stop-failure  
 > state persists  
-> `STREAMOFF` fails  
+> STREAMOFF fails  
 > UVC release  
 > video device · Queue records remain without  
 > cache  
@@ -2585,12 +2548,12 @@ The doQueueRequests method passes ready requests from the head of the queue to q
 
 > From Acceptance to Submission  
 > Processing Scheduled  
-> `Camera::queueRequest` validates the request and  
+> Camera::queueRequest validates the request and  
 > schedules processing.  
 > 1  
 > Accept  
 > Queue Entry  
-> `PipelineHandler::queueRequest` queues and prepares A.  
+> PipelineHandler::queueRequest queues and prepares A.  
 > 2  
 > Prepare  
 > Preparation Complete  
@@ -2604,8 +2567,8 @@ The doQueueRequests method passes ready requests from the head of the queue to q
 > Submit  
 > The figure shows A's path when it has no fences and the device request  
 > limit has spare capacity.  
-> v1 · Accept · Processing Scheduled · `Camera::queueRequest` validates the request and schedules processing.  
-> v2 v1 → v2 · Prepare · Queue Entry · `PipelineHandler::queueRequest` queues and prepares A. · v1\>v2  
+> v1 · Accept · Processing Scheduled · Camera::queueRequest validates the request and schedules processing.  
+> v2 v1 → v2 · Prepare · Queue Entry · PipelineHandler::queueRequest queues and prepares A. · v1\>v2  
 > v3 v2 → v3 · Signal · Preparation Complete · The prepared signal wakes submission processing. · v2\>v3  
 > v4 v3 → v4 · Submit · Device Submission · doQueueRequests removes A from the head and attempts device registration. · v3\>v4
 
@@ -2654,7 +2617,7 @@ If A and B are submitted in order without Fences, B may finish first, but its re
 
 [Capture success and concurrent capacity](#d4-outcome)
 
-## cam completion and resubmission
+## <a id="d11-app-handoff"></a>cam completion and resubmission
 
 To find where cam receives completion, start with `CameraSession::start`. It connects the `Camera::requestCompleted` signal to `CameraSession::requestComplete`. The common pipeline calls `Camera::requestComplete` in submission order. That Camera method emits the signal, and cam receives the completed request in `CameraSession::requestComplete`.
 
@@ -2669,7 +2632,7 @@ When the number of processed frames reaches the capture limit, processRequest em
 ### cam request completion
 
 > cam request completion  
-> `requestCompleted`  
+> requestCompleted  
 > Camera signals the completed request to the session  
 > 1  
 > Signal  
@@ -2692,19 +2655,19 @@ When the number of processed frames reaches the capture limit, processRequest em
 > session can reuse it  
 > 5  
 > Release  
-> `queueRequest`  
+> queueRequest  
 > The session reuses the buffers and queues the request  
 > if the capture limit permits  
 > 6  
 > Requeue  
 > Cancelled requests are ignored and requests held by the sink are released  
 > later  
-> v1 · Signal · `requestCompleted` · Camera signals the completed request to the session  
+> v1 · Signal · requestCompleted · Camera signals the completed request to the session  
 > v2 v1 → v2 · Receive · requestComplete · CameraSession receives the completed request · v1\>v2  
 > v3 v2 → v3 · Defer · callLater · The event loop takes over processing to avoid blocking the manager thread · v2\>v3  
 > v4 v3 → v4 · Process · processRequest · CameraSession processes request information and passes the request to the sink · v3\>v4  
 > v5 v4 → v5 · Release · processRequest · If the sink returns the request immediately the session can reuse it · v4\>v5  
-> v6 v5 → v6 · Requeue · `queueRequest` · The session reuses the buffers and queues the request if the capture limit permits · v5\>v6
+> v6 v5 → v6 · Requeue · queueRequest · The session reuses the buffers and queues the request if the capture limit permits · v5\>v6
 
 [Late completion notifications and buffer reuse](#d12-reuse-fence)
 
@@ -2720,7 +2683,7 @@ RAW does not wait for a parameter buffer and waits for metadataReady when the im
 
 > Join case where the parameter return is last  
 > Image buffer completes  
-> No buffers remain, but both states are `false`.  
+> No buffers remain, but both states are false.  
 > 1  
 > First  
 > Statistics buffer arrives  
@@ -2729,20 +2692,20 @@ RAW does not wait for a parameter buffer and waits for metadataReady when the im
 > 2  
 > Second  
 > IPA metadata arrives  
-> Only metadataProcessed becomes `true`, so the Request  
+> Only metadataProcessed becomes true, so the Request  
 > still remains.  
 > 3  
 > Third  
 > Parameter buffer returns  
-> paramDequeued becomes `true` and all conditions are  
+> paramDequeued becomes true and all conditions are  
 > satisfied.  
 > 4  
 > Fourth  
 > One possible order for non-RAW without the dewarper is assumed.  
-> v1 · First · Image buffer completes · No buffers remain, but both states are `false`.  
+> v1 · First · Image buffer completes · No buffers remain, but both states are false.  
 > v2 v1 → v2 · Second · Statistics buffer arrives · It only requests processStats, and the states are unchanged. · v1\>v2  
-> v3 v2 → v3 · Third · IPA metadata arrives · Only metadataProcessed becomes `true`, so the Request still remains. · v2\>v3  
-> v4 v3 → v4 · Fourth · Parameter buffer returns · paramDequeued becomes `true` and all conditions are satisfied. · v3\>v4
+> v3 v2 → v3 · Third · IPA metadata arrives · Only metadataProcessed becomes true, so the Request still remains. · v2\>v3  
+> v4 v3 → v4 · Fourth · Parameter buffer returns · paramDequeued becomes true and all conditions are satisfied. · v3\>v4
 
 [Boundary between device control and image calculations](#d16-call-boundary)
 
@@ -2756,7 +2719,7 @@ First check the `--file` option, the working directory, and file open or write e
 
 > Request retention and return in the display sink  
 > Display request  
-> processRequest returns `false` and the sink retains the  
+> processRequest returns false and the sink retains the  
 > Request.  
 > 1  
 > Accept  
@@ -2776,7 +2739,7 @@ First check the `--file` option, the working directory, and file open or write e
 > 4  
 > Return  
 > This is the case where KMSSink has accepted a Request for display.  
-> v1 · Accept · Display request · processRequest returns `false` and the sink retains the Request.  
+> v1 · Accept · Display request · processRequest returns false and the sink retains the Request.  
 > v2 v1 → v2 · Display · Display update completion · That Request remains as the buffer of the current screen. · v1\>v2  
 > v3 v2 → v3 · Replace · Completion of the next display update · The sink sends requestProcessed for the previous Request. · v2\>v3  
 > v4 v3 → v4 · Return · Request requeue · If the limit has not been reached, it is queued to the camera again through sinkRelease. · v3\>v4
@@ -2809,11 +2772,11 @@ A cancelled waiting Request receives a sequence number and enters `queuedRequest
 
 > Cleanup order of the common stop function  
 > Queue separation  
-> `Pending` requests are moved to a local queue so that  
+> Pending requests are moved to a local queue so that  
 > completion handling cannot submit them again.  
 > 1  
 > Entry  
-> `stopDevice` call  
+> stopDevice call  
 > The device-specific implementation first completes the  
 > requests handed to the device.  
 > 2  
@@ -2828,10 +2791,10 @@ A cancelled waiting Request receives a sequence number and enters `queuedRequest
 > request sequence number returns to 0.  
 > 4  
 > Exit  
-> Function order on the condition that `stopDevice` completes all requests  
+> Function order on the condition that stopDevice completes all requests  
 > handed to the device before returning.  
-> v1 · Entry · Queue separation · `Pending` requests are moved to a local queue so that completion handling cannot submit them again.  
-> v2 v1 → v2 · Device · `stopDevice` call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
+> v1 · Entry · Queue separation · Pending requests are moved to a local queue so that completion handling cannot submit them again.  
+> v2 v1 → v2 · Device · stopDevice call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
 > v3 v2 → v3 · Waiting · Sequential cancellation of remaining requests · cancel and doQueueRequest are called in local queue order. · v2\>v3  
 > v4 v3 → v4 · Exit · Empty queue check · Both request queues are checked to be empty, and the request sequence number returns to 0. · v3\>v4
 
@@ -2849,7 +2812,7 @@ A Fence signals whether a buffer's previous use has finished, and it may remain 
 
 ### Fence branches on the ReuseBuffers path
 
-> Fence branches on the `ReuseBuffers` path  
+> Fence branches on the ReuseBuffers path  
 > Request state reset  
 > The reuse function reattaches the same buffers to the  
 > request.  
@@ -2890,17 +2853,17 @@ In UVC, the USB video device standard, a returned format that differs from the r
 
 > Update boundary inside configure  
 > State condition check  
-> Only a connected Camera in the Acquired or `Configured`  
+> Only a connected Camera in the Acquired or Configured  
 > state proceeds.  
 > 1  
 > Entry  
 > Stream pointer removal  
 > The Stream links of the input configuration are  
-> changed to `nullptr`.  
+> changed to nullptr.  
 > 2  
 > Reset  
 > Input configuration revalidation  
-> Only a `Valid` result is passed to the handler.  
+> Only a Valid result is passed to the handler.  
 > 3  
 > Validate  
 > Handler configuration  
@@ -2910,20 +2873,20 @@ In UVC, the USB video device standard, a returned format that differs from the r
 > Active list replacement  
 > The list and configuration are filled with the Stream  
 > objects of the successful handler, then the state  
-> changes to `Configured`.  
+> changes to Configured.  
 > 5  
 > Update  
 > The success path after passing the state check; an intermediate failure  
 > does not reach the later Camera state update.  
-> v1 · Entry · State condition check · Only a connected Camera in the Acquired or `Configured` state proceeds.  
-> v2 v1 → v2 · Reset · Stream pointer removal · The Stream links of the input configuration are changed to `nullptr`. · v1\>v2  
-> v3 v2 → v3 · Validate · Input configuration revalidation · Only a `Valid` result is passed to the handler. · v2\>v3  
+> v1 · Entry · State condition check · Only a connected Camera in the Acquired or Configured state proceeds.  
+> v2 v1 → v2 · Reset · Stream pointer removal · The Stream links of the input configuration are changed to nullptr. · v1\>v2  
+> v3 v2 → v3 · Validate · Input configuration revalidation · Only a Valid result is passed to the handler. · v2\>v3  
 > v4 v3 → v4 · Apply · Handler configuration · A nonzero value is returned to the caller unchanged. · v3\>v4  
-> v5 v4 → v5 · Update · Active list replacement · The list and configuration are filled with the Stream objects of the successful handler, then the state changes to `Configured`. · v4\>v5
+> v5 v4 → v5 · Update · Active list replacement · The list and configuration are filled with the Stream objects of the successful handler, then the state changes to Configured. · v4\>v5
 
 [Adjustment and revalidation before application](#d9-dev-configure-revalidation)
 
-## Immediate rejection and cancellation after acceptance
+## <a id="d12-resubmit-failure"></a>Immediate rejection and cancellation after acceptance
 
 `Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, its control list, buffers, and streams. The control list holds capture settings such as exposure time. If its infoMap does not point to this camera's control information map, the call rejects the Request with `-EINVAL`. Set the required values in the Request's existing control list instead of replacing the list. If the call immediately returns a negative error, handle the return value rather than waiting for a completion notification for that call.
 
@@ -2937,7 +2900,7 @@ In UVC, `streamOff` can fail without producing cancellation notifications, yet r
 
 > Two observation paths for resubmission failure  
 > Acceptance checks  
-> `queueRequest` checks the state and request contents.  
+> queueRequest checks the state and request contents.  
 > 1  
 > Call  
 > At once · Call error return  
@@ -2954,7 +2917,7 @@ In UVC, `streamOff` can fail without producing cancellation notifications, yet r
 > 2  
 > Assumes that a reset request is submitted again and there is no race with  
 > an ongoing stop call.  
-> v1 · Call · Acceptance checks · `queueRequest` checks the state and request contents.  
+> v1 · Call · Acceptance checks · queueRequest checks the state and request contents.  
 > v2 v1 → v2 · At once · Call error return · If a check fails, a negative value is returned and the completion notification path is not entered. · v1\>v2  
 > v3 v1 → v3 · Accepted · Device queuing cancellation · If device queuing fails after a 0 return, it leads to request completion with cancelled status. · v1\>v3
 
@@ -2972,7 +2935,7 @@ A 1920×1080 preview request can still make the sensor output a larger image. Se
 
 [Configuration and Request Lifetimes](#d1-fig-objects) · [Image area changes from pixel array to frame output](#d13-fig-developer-sensor-mode-model)
 
-## Output size and sensor mode
+## <a id="d13-developer-sensor-format-overview"></a>Output size and sensor mode
 
 A stream is one camera output delivered to the application. A sensor mode describes the conditions, such as size and format, of each frame the sensor outputs. The image signal processor, or ISP, turns raw sensor data into a usable image, so the stream size alone does not establish the sensor mode.
 
@@ -3021,28 +2984,28 @@ Separating the handler's selection from `CameraSensor`'s application helps narro
 ### Setup and error paths by format availability
 
 > Setup and error paths by format availability  
-> `CameraSensor` · Check configuration  
+> CameraSensor · Check configuration  
 > isValid  
-> `Valid`  
-> `CameraSensor` · Select code and size  
+> Valid  
+> CameraSensor · Select code and size  
 > Configuration valid  
 > Candidate found  
 > No candidate  
-> `CameraSensor` · Set flip  
+> CameraSensor · Set flip  
 > Candidate exists, flip supported  
-> `CameraSensor` · Return  
-> `-EINVAL`  
+> CameraSensor · Return  
+> -EINVAL  
 > No candidate  
 > Continue setup  
 > subdev · Set format  
 > Flip step succeeded  
-> v1 · `CameraSensor` · Check configuration  
-> v1 → v2 · `Valid`  
-> v2 · `CameraSensor` · Select code and size  
+> v1 · CameraSensor · Check configuration  
+> v1 → v2 · Valid  
+> v2 · CameraSensor · Select code and size  
 > v2 → v3 · Candidate found  
 > v2 → v5 · No candidate  
-> v3 · `CameraSensor` · Set flip  
-> v5 · `CameraSensor` · Return `-EINVAL`  
+> v3 · CameraSensor · Set flip  
+> v5 · CameraSensor · Return -EINVAL  
 > v3 → v4 · Continue setup  
 > v4 · subdev · Set format
 
@@ -3071,7 +3034,7 @@ Raspberry Pi uses the sensor configuration as the reference for `findBestFormat(
 > When sensor configuration is present  
 > \[Continue validation\]  
 > Platform · platformValidate  
-> Not `Invalid`  
+> Not Invalid  
 > \[Stream trial\]  
 > video device · tryFormat and update  
 > Platform validation passed  
@@ -3101,7 +3064,7 @@ Raspberry Pi's `PipelineHandlerBase::configure` releases buffers, the memory hol
 > pipeline · initLinks  
 > Enter configure  
 > Sensor after links  
-> `CameraSensor` · Apply to sensor  
+> CameraSensor · Apply to sensor  
 > Link step succeeded  
 > Failure  
 > Pass  
@@ -3116,7 +3079,7 @@ Raspberry Pi's `PipelineHandlerBase::configure` releases buffers, the memory hol
 > ISP stage succeeded  
 > v1 · pipeline · initLinks  
 > v1 → v2 · Sensor after links  
-> v2 · `CameraSensor` · Apply to sensor  
+> v2 · CameraSensor · Apply to sensor  
 > v2 → v3 · Failure  
 > v2 → v4 · Pass  
 > v3 · pipeline · Abort, no link restore seen  
@@ -3202,7 +3165,7 @@ If no path is found, `MediaPipeline::init()` returns `-ENOLINK` and match skips 
 > MediaPipeline · Enable links with initLinks  
 > configure called after successful acquisition  
 > \[Success\]  
-> `CameraSensor` · Set sensor format  
+> CameraSensor · Set sensor format  
 > Link enabling succeeds  
 > \[Success\]  
 > MediaPipeline · Propagate format from first  
@@ -3214,7 +3177,7 @@ If no path is found, `MediaPipeline::init()` returns `-ENOLINK` and match skips 
 > v2 → v3 · Acquisition succeeds  
 > v3 · MediaPipeline · Enable links with initLinks  
 > v3 → v4 · Success  
-> v4 · `CameraSensor` · Set sensor format  
+> v4 · CameraSensor · Set sensor format  
 > v4 → v5 · Success  
 > v5 · MediaPipeline · Propagate format from first link
 
@@ -3256,10 +3219,10 @@ After a failure, read the enabled links and the sensor and earlier pad formats f
 
 ### Continuation or -EINVAL return after format comparison
 
-> Continuation or `-EINVAL` return after format  
+> Continuation or -EINVAL return after format  
 > comparison  
 > MediaPipeline · Set format on sink pad  
-> `setFormat` call succeeds  
+> setFormat call succeeds  
 > Match  
 > Mismatch  
 > MediaPipeline · Allow color  
@@ -3267,13 +3230,13 @@ After a failure, read the enabled links and the sensor and earlier pad formats f
 > Code and size both match  
 > MediaPipeline · Leave  
 > adjusted format, return  
-> `-EINVAL`  
+> -EINVAL  
 > Code or size differs  
 > v1 · MediaPipeline · Set format on sink pad  
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
 > v2 · MediaPipeline · Allow color space difference and continue  
-> v3 · MediaPipeline · Leave adjusted format, return `-EINVAL`
+> v3 · MediaPipeline · Leave adjusted format, return -EINVAL
 
 <a id="doc-15"></a>
 
@@ -3299,14 +3262,14 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 
 ### <a id="d15-fig-dev-add-buffer"></a>addBuffer rejection and acceptance paths
 
-> `addBuffer` rejection and acceptance paths  
+> addBuffer rejection and acceptance paths  
 > Request · Check input  
-> `addBuffer` call  
+> addBuffer call  
 > No stream  
 > Existing entry  
 > Checks pass  
 > Request · Return  
-> `EINVAL`  
+> EINVAL  
 > Null stream  
 > Request · Return  
 > EEXIST  
@@ -3315,11 +3278,11 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 > Request · Register  
 > buffer  
 > All three checks pass  
-> isValid `true`  
+> isValid true  
 > No fence or invalid  
-> `FrameBuffer` · Own fence,  
+> FrameBuffer · Own fence,  
 > return 0  
-> `Valid` fence  
+> Valid fence  
 > Request · Return 0 without  
 > move  
 > Null or invalid fence  
@@ -3327,12 +3290,12 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 > v1 → v2 · No stream  
 > v1 → v3 · Existing entry  
 > v1 → v4 · Checks pass  
-> v2 · Request · Return `EINVAL`  
+> v2 · Request · Return EINVAL  
 > v3 · Request · Return EEXIST  
 > v4 · Request · Register buffer  
-> v4 → v5 · isValid `true`  
+> v4 → v5 · isValid true  
 > v4 → v6 · No fence or invalid  
-> v5 · `FrameBuffer` · Own fence, return 0  
+> v5 · FrameBuffer · Own fence, return 0  
 > v6 · Request · Return 0 without move
 
 [Recovering fences after a partial signal](#d4-vendor-partial-signal)
@@ -3348,7 +3311,7 @@ If `prepare()` is called with 0ms, it waits for signals or cancellation without 
 ### Monitoring branches in prepare
 
 > Monitoring branches in prepare  
-> `PipelineHandler` · prepare call  
+> PipelineHandler · prepare call  
 > Pass 300ms  
 > No fence  
 > Fence present  
@@ -3358,7 +3321,7 @@ If `prepare()` is called with 0ms, it waits for signals or cancellation without 
 > Request · Wait for signals and  
 > Timer  
 > Watcher exists  
-> v1 · `PipelineHandler` · prepare call  
+> v1 · PipelineHandler · prepare call  
 > v1 → v2 · No fence  
 > v1 → v3 · Fence present  
 > v2 · Request · Emit prepared immediately  
@@ -3386,7 +3349,7 @@ The request's final status is not set at that point. When its turn in the queue 
 > prepared  
 > Timer expiry  
 > Skip device submission  
-> `PipelineHandler` · Finalize `RequestCancelled`  
+> PipelineHandler · Finalize RequestCancelled  
 > Cancelled request's queue turn  
 > v1 · Request · Watch fence  
 > v1 → v2 · Last signal  
@@ -3394,7 +3357,7 @@ The request's final status is not set at that point. When its turn in the queue 
 > v2 · Request · Close fences, prepared  
 > v3 · Request · Cancel buffers, prepared  
 > v3 → v4 · Skip device submission  
-> v4 · `PipelineHandler` · Finalize `RequestCancelled`
+> v4 · PipelineHandler · Finalize RequestCancelled
 
 ## <a id="d15-dev-release-reuse"></a>Recovering remaining fences and reusing buffers
 
@@ -3412,18 +3375,18 @@ Start with the order in which `notifierActivated()` closes the fence, then inspe
 > Buffer list cleared  
 > Buffer list kept  
 > Application · Retrieve, then  
-> `addBuffer`  
+> addBuffer  
 > Default reuse  
 > Request · Re-add buffers  
 > without check  
-> `ReuseBuffers`  
+> ReuseBuffers  
 > Fence remains  
 > Request · Rewatch leftover fence  
 > Next prepare without retrieval  
 > v1 · Application · Select reuse  
 > v1 → v2 · Buffer list cleared  
 > v1 → v3 · Buffer list kept  
-> v2 · Application · Retrieve, then `addBuffer`  
+> v2 · Application · Retrieve, then addBuffer  
 > v3 · Request · Re-add buffers without check  
 > v3 → v4 · Fence remains  
 > v4 · Request · Rewatch leftover fence
@@ -3555,7 +3518,7 @@ When processStats later calculates the next automatic values from valid statisti
 
 > Creation and Use Points of Exposure Values  
 > Control state recording  
-> `queueRequest` applies the modes and manual values.  
+> queueRequest applies the modes and manual values.  
 > 1  
 > Intake  
 > Current value finalization  
@@ -3575,7 +3538,7 @@ When processStats later calculates the next automatic values from valid statisti
 > Later  
 > The case where valid statistics arrive in a non-RAW configuration with  
 > Agc active.  
-> v1 · Intake · Control state recording · `queueRequest` applies the modes and manual values.  
+> v1 · Intake · Control state recording · queueRequest applies the modes and manual values.  
 > v2 v1 → v2 · Prepare · Current value finalization · prepare fills the auto items with the auto values in activeState. · v1\>v2  
 > v3 v2 → v3 · Stats · Auto state update · processStats computes the next values and sends the current values to metadata and sensor controls. · v2\>v3  
 > v4 v3 → v4 · Later · Updated value use · A prepare that runs afterward reads the new auto values. · v3\>v4
@@ -3594,7 +3557,7 @@ When a request switches from Auto to Manual without a value, prepare copies the 
 
 > Value Copy in a Manual Transition without Values  
 > Transition flag recording  
-> `queueRequest` records in frameContext that this is a  
+> queueRequest records in frameContext that this is a  
 > transition without values.  
 > 1  
 > Intake  
@@ -3610,7 +3573,7 @@ When a request switches from Auto to Manual without a value, prepare copies the 
 > Next  
 > A non-RAW Request that changes only the mode from the auto state  
 > without supplying manual values.  
-> v1 · Intake · Transition flag recording · `queueRequest` records in frameContext that this is a transition without values.  
+> v1 · Intake · Transition flag recording · queueRequest records in frameContext that this is a transition without values.  
 > v2 v1 → v2 · Prepare · Auto value copy · prepare writes the current auto values to the manual state and the current frame. · v1\>v2  
 > v3 v2 → v3 · Next · Manual value retention · Following Requests use the copied values until new values are given. · v2\>v3
 

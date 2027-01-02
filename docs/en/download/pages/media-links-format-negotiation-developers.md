@@ -70,7 +70,7 @@ If no path is found, `MediaPipeline::init()` returns `-ENOLINK` and match skips 
 > MediaPipeline · Enable links with initLinks  
 > configure called after successful acquisition  
 > \[Success\]  
-> `CameraSensor` · Set sensor format  
+> CameraSensor · Set sensor format  
 > Link enabling succeeds  
 > \[Success\]  
 > MediaPipeline · Propagate format from first  
@@ -82,7 +82,7 @@ If no path is found, `MediaPipeline::init()` returns `-ENOLINK` and match skips 
 > v2 → v3 · Acquisition succeeds  
 > v3 · MediaPipeline · Enable links with initLinks  
 > v3 → v4 · Success  
-> v4 · `CameraSensor` · Set sensor format  
+> v4 · CameraSensor · Set sensor format  
 > v4 → v5 · Success  
 > v5 · MediaPipeline · Propagate format from first link
 
@@ -124,10 +124,10 @@ After a failure, read the enabled links and the sensor and earlier pad formats f
 
 ### Continuation or -EINVAL return after format comparison
 
-> Continuation or `-EINVAL` return after format  
+> Continuation or -EINVAL return after format  
 > comparison  
 > MediaPipeline · Set format on sink pad  
-> `setFormat` call succeeds  
+> setFormat call succeeds  
 > Match  
 > Mismatch  
 > MediaPipeline · Allow color  
@@ -135,10 +135,10 @@ After a failure, read the enabled links and the sensor and earlier pad formats f
 > Code and size both match  
 > MediaPipeline · Leave  
 > adjusted format, return  
-> `-EINVAL`  
+> -EINVAL  
 > Code or size differs  
 > v1 · MediaPipeline · Set format on sink pad  
 > v1 → v2 · Match  
 > v1 → v3 · Mismatch  
 > v2 · MediaPipeline · Allow color space difference and continue  
-> v3 · MediaPipeline · Leave adjusted format, return `-EINVAL`
+> v3 · MediaPipeline · Leave adjusted format, return -EINVAL

@@ -26,7 +26,7 @@ If validation removes output configurations and leaves fewer than the number of 
 > 1  
 > Validate  
 > Camera configuration  
-> `Camera::configure` applies the adjusted configuration.  
+> Camera::configure applies the adjusted configuration.  
 > 2  
 > Apply  
 > Pad acceptance  
@@ -44,9 +44,9 @@ If validation removes output configurations and leaves fewer than the number of 
 > Allocation must succeed for negotiation to finish.  
 > 5  
 > Allocate  
-> The case where the validate result is `Adjusted`.  
+> The case where the validate result is Adjusted.  
 > v1 · Validate · Candidate adjustment · validate changes some requested values.  
-> v2 v1 → v2 · Apply · Camera configuration · `Camera::configure` applies the adjusted configuration. · v1\>v2  
+> v2 v1 → v2 · Apply · Camera configuration · Camera::configure applies the adjusted configuration. · v1\>v2  
 > v3 v2 → v3 · Query · Pad acceptance · Query each pad for acceptance. A later pad may reject after an earlier pad has received the event. · v2\>v3  
 > v4 v3 → v4 · Send · caps event delivery · Immediately after acceptance, send new caps to that pad, then repeat the query and delivery for the next pad. · v3\>v4  
 > v5 v4 → v5 · Allocate · Buffer and pool setup · Allocation must succeed for negotiation to finish. · v4\>v5
@@ -81,7 +81,7 @@ If initial negotiation fails, the source reports an error, stops the task, and r
 > The task function keeps running.  
 > 4  
 > Submit  
-> The case where the negotiation function returns `false` at runtime.  
+> The case where the negotiation function returns false at runtime.  
 > v1 · Stop · Capture stop · The camera is stopped and the completion queue is emptied.  
 > v2 v1 → v2 · Failure · Error and stop request · The error is reported and a task stop is requested. · v1\>v2  
 > v3 v2 → v3 · Start · Camera start call · The return value is not checked. · v2\>v3  
@@ -109,7 +109,7 @@ The source copies into a separate pool when the camera and GStreamer row strides
 > The cookie holds the GstBuffer pointer.  
 > 2  
 > Prequeue  
-> `requestCompleted` handling  
+> requestCompleted handling  
 > The RequestWrap moves to the completed queue.  
 > 3  
 > Complete  
@@ -121,7 +121,7 @@ The source copies into a separate pool when the camera and GStreamer row strides
 > The case in which a request is submitted and completes normally.  
 > v1 · Acquire · Buffer taken from the pool · The memory of all planes of the frame is attached to the GstBuffer.  
 > v2 v1 → v2 · Prequeue · attachBuffer call · The cookie holds the GstBuffer pointer. · v1\>v2  
-> v3 v2 → v3 · Complete · `requestCompleted` handling · The RequestWrap moves to the completed queue. · v2\>v3  
+> v3 v2 → v3 · Complete · requestCompleted handling · The RequestWrap moves to the completed queue. · v2\>v3  
 > v4 v3 → v4 · Process · detachBuffer call · The pointer is taken over and the cookie is changed to 0. · v3\>v4
 
 ## Reference release and read limits after shutdown

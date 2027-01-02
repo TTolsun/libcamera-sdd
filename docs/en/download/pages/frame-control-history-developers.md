@@ -20,7 +20,7 @@ When processStats later calculates the next automatic values from valid statisti
 
 > Creation and Use Points of Exposure Values  
 > Control state recording  
-> `queueRequest` applies the modes and manual values.  
+> queueRequest applies the modes and manual values.  
 > 1  
 > Intake  
 > Current value finalization  
@@ -40,7 +40,7 @@ When processStats later calculates the next automatic values from valid statisti
 > Later  
 > The case where valid statistics arrive in a non-RAW configuration with  
 > Agc active.  
-> v1 · Intake · Control state recording · `queueRequest` applies the modes and manual values.  
+> v1 · Intake · Control state recording · queueRequest applies the modes and manual values.  
 > v2 v1 → v2 · Prepare · Current value finalization · prepare fills the auto items with the auto values in activeState. · v1\>v2  
 > v3 v2 → v3 · Stats · Auto state update · processStats computes the next values and sends the current values to metadata and sensor controls. · v2\>v3  
 > v4 v3 → v4 · Later · Updated value use · A prepare that runs afterward reads the new auto values. · v3\>v4
@@ -59,7 +59,7 @@ When a request switches from Auto to Manual without a value, prepare copies the 
 
 > Value Copy in a Manual Transition without Values  
 > Transition flag recording  
-> `queueRequest` records in frameContext that this is a  
+> queueRequest records in frameContext that this is a  
 > transition without values.  
 > 1  
 > Intake  
@@ -75,7 +75,7 @@ When a request switches from Auto to Manual without a value, prepare copies the 
 > Next  
 > A non-RAW Request that changes only the mode from the auto state  
 > without supplying manual values.  
-> v1 · Intake · Transition flag recording · `queueRequest` records in frameContext that this is a transition without values.  
+> v1 · Intake · Transition flag recording · queueRequest records in frameContext that this is a transition without values.  
 > v2 v1 → v2 · Prepare · Auto value copy · prepare writes the current auto values to the manual state and the current frame. · v1\>v2  
 > v3 v2 → v3 · Next · Manual value retention · Following Requests use the copied values until new values are given. · v2\>v3
 

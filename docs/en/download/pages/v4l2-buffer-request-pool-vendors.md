@@ -23,35 +23,35 @@ A successful open and the QUERYCAP result do not establish that the camera was a
 > Capture Flow on One Original fd  
 > Device and format setup  
 > Call open, QUERYCAP, format and size enumeration,  
-> and `S_FMT` in that order.  
+> and S_FMT in that order.  
 > 1  
 > Prepare  
 > MMAP buffer setup  
-> After `REQBUFS`, call QUERYBUF and mmap for each  
+> After REQBUFS, call QUERYBUF and mmap for each  
 > buffer, specifying PROT_READ and MAP_SHARED.  
 > 2  
 > Buffers  
 > Buffer queuing and start  
-> `QBUF` from index 0, then call `STREAMON`.  
+> QBUF from index 0, then call STREAMON.  
 > 3  
 > Start  
 > Frame reception and return  
-> Repeat poll, `DQBUF`, frame processing, and `QBUF` of  
+> Repeat poll, DQBUF, frame processing, and QBUF of  
 > the same index.  
 > 4  
 > Loop  
 > Stop and resource release  
-> Call `STREAMOFF`, every munmap, `REQBUFS` with count  
+> Call STREAMOFF, every munmap, REQBUFS with count  
 > 0, and close in that order.  
 > 5  
 > Teardown  
 > This shows the case where every call succeeds, and the return value of  
 > each step must be checked separately.  
-> v1 · Prepare · Device and format setup · Call open, QUERYCAP, format and size enumeration, and `S_FMT` in that order.  
-> v2 v1 → v2 · Buffers · MMAP buffer setup · After `REQBUFS`, call QUERYBUF and mmap for each buffer, specifying PROT_READ and MAP_SHARED. · v1\>v2  
-> v3 v2 → v3 · Start · Buffer queuing and start · `QBUF` from index 0, then call `STREAMON`. · v2\>v3  
-> v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, `DQBUF`, frame processing, and `QBUF` of the same index. · v3\>v4  
-> v5 v4 → v5 · Teardown · Stop and resource release · Call `STREAMOFF`, every munmap, `REQBUFS` with count 0, and close in that order. · v4\>v5
+> v1 · Prepare · Device and format setup · Call open, QUERYCAP, format and size enumeration, and S_FMT in that order.  
+> v2 v1 → v2 · Buffers · MMAP buffer setup · After REQBUFS, call QUERYBUF and mmap for each buffer, specifying PROT_READ and MAP_SHARED. · v1\>v2  
+> v3 v2 → v3 · Start · Buffer queuing and start · QBUF from index 0, then call STREAMON. · v2\>v3  
+> v4 v3 → v4 · Loop · Frame reception and return · Repeat poll, DQBUF, frame processing, and QBUF of the same index. · v3\>v4  
+> v5 v4 → v5 · Teardown · Stop and resource release · Call STREAMOFF, every munmap, REQBUFS with count 0, and close in that order. · v4\>v5
 
 ## Per-File Control and the Shared Pool
 
@@ -65,25 +65,25 @@ V4L2CameraProxy manages buffer control by file object, so a duplicate of A share
 
 > Changes in File Objects and Reference Count  
 > First file object creation  
-> The `refcount_` of Proxy becomes 1, and at this point  
-> the open of `V4L2Camera` acquires the camera.  
+> The refcount\_ of Proxy becomes 1, and at this point  
+> the open of V4L2Camera acquires the camera.  
 > 1  
 > Open A  
 > Sharing of the same object  
 > The duplicate fd points to the file object of A, and  
-> `refcount_` remains 1.  
+> refcount\_ remains 1.  
 > 2  
 > Dup A  
 > Separate object creation  
-> B has a new file object and eventfd, and the `refcount_`  
+> B has a new file object and eventfd, and the refcount\_  
 > of the same Proxy becomes 2.  
 > 3  
 > Open B  
 > This is the case where camera acquisition succeeds, and A and B are  
 > names used to aid understanding.  
-> v1 · Open A · First file object creation · The `refcount_` of Proxy becomes 1, and at this point the open of `V4L2Camera` acquires the camera.  
-> v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and `refcount_` remains 1. · v1\>v2  
-> v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the `refcount_` of the same Proxy becomes 2. · v2\>v3
+> v1 · Open A · First file object creation · The refcount\_ of Proxy becomes 1, and at this point the open of V4L2Camera acquires the camera.  
+> v2 v1 → v2 · Dup A · Sharing of the same object · The duplicate fd points to the file object of A, and refcount\_ remains 1. · v1\>v2  
+> v3 v2 → v3 · Open B · Separate object creation · B has a new file object and eventfd, and the refcount\_ of the same Proxy becomes 2. · v2\>v3
 
 [Memory and slots for a UVC frame](https://ttolsun.github.io/libcamera-sdd/en/buffer-planes-import-developers.html#dev-allocation)
 
@@ -99,13 +99,13 @@ Requeue the same indices in the order received and test that each returned index
 
 > Path of a Request Result to the Application  
 > Holding in the pending list  
-> `QBUF` attaches the Buffer to the Request for the  
-> index and puts it in `pendingRequests_`.  
+> QBUF attaches the Buffer to the Request for the  
+> index and puts it in pendingRequests\_.  
 > 1  
 > Queue  
 > Submission to Camera  
 > streamOn starts the Camera and then calls  
-> `queueRequest`.  
+> queueRequest.  
 > 2  
 > Start  
 > Result storage and notification  
@@ -114,16 +114,16 @@ Requeue the same indices in the order received and test that each returned index
 > 3  
 > Done  
 > Return of the cycling index  
-> `DQBUF` applies the result to the state array and  
-> returns the entry at `currentBuf_`.  
+> DQBUF applies the result to the state array and  
+> returns the entry at currentBuf\_.  
 > 4  
 > Reclaim  
-> This is the flow of one Buffer queued before `STREAMON` and completed  
+> This is the flow of one Buffer queued before STREAMON and completed  
 > normally.  
-> v1 · Queue · Holding in the pending list · `QBUF` attaches the Buffer to the Request for the index and puts it in `pendingRequests_`.  
-> v2 v1 → v2 · Start · Submission to Camera · streamOn starts the Camera and then calls `queueRequest`. · v1\>v2  
+> v1 · Queue · Holding in the pending list · QBUF attaches the Buffer to the Request for the index and puts it in pendingRequests\_.  
+> v2 v1 → v2 · Start · Submission to Camera · streamOn starts the Camera and then calls queueRequest. · v1\>v2  
 > v3 v2 → v3 · Done · Result storage and notification · requestComplete stores the result, writes to the eventfd, calls reuse, and wakes waiters in turn. · v2\>v3  
-> v4 v3 → v4 · Reclaim · Return of the cycling index · `DQBUF` applies the result to the state array and returns the entry at `currentBuf_`. · v3\>v4
+> v4 v3 → v4 · Reclaim · Return of the cycling index · DQBUF applies the result to the state array and returns the entry at currentBuf\_. · v3\>v4
 
 ## Partial Failure and Two Release Paths
 
@@ -139,7 +139,7 @@ If a buffer-allocation `REQBUFS` fails, stop buffer ioctls and MMAP on every des
 
 > Residual State After a Second Submission Failure  
 > Successful Camera start  
-> `isRunning_` becomes `true`.  
+> isRunning\_ becomes true.  
 > 1  
 > Start  
 > Successful first submission  
@@ -152,21 +152,21 @@ If a buffer-allocation `REQBUFS` fails, stop buffer ioctls and MMAP on every des
 > 3  
 > 2nd  
 > Response that looks like success  
-> `STREAMON` returns 0 but does not submit the  
+> STREAMON returns 0 but does not submit the  
 > remaining Request.  
 > 4  
 > Retry  
-> `Running` state cleanup  
-> `STREAMOFF` clears the pending list and calls stop,  
+> Running state cleanup  
+> STREAMOFF clears the pending list and calls stop,  
 > and the result must be checked.  
 > 5  
 > Stop  
 > This is a hypothetical case traced by reading the code, not an execution  
 > result.  
-> v1 · Start · Successful Camera start · `isRunning_` becomes `true`.  
+> v1 · Start · Successful Camera start · isRunning\_ becomes true.  
 > v2 v1 → v2 · 1st · Successful first submission · The first Request is delivered to the Camera. · v1\>v2  
 > v3 v2 → v3 · 2nd · Submission error return · The running state and the two entries in the pending list remain as they were. · v2\>v3  
-> v4 v3 → v4 · Retry · Response that looks like success · `STREAMON` returns 0 but does not submit the remaining Request. · v3\>v4  
-> v5 v4 → v5 · Stop · `Running` state cleanup · `STREAMOFF` clears the pending list and calls stop, and the result must be checked. · v4\>v5
+> v4 v3 → v4 · Retry · Response that looks like success · STREAMON returns 0 but does not submit the remaining Request. · v3\>v4  
+> v5 v4 → v5 · Stop · Running state cleanup · STREAMOFF clears the pending list and calls stop, and the result must be checked. · v4\>v5
 
 [Cancelling device and waiting requests](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#stop)

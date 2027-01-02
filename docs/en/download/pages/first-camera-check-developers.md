@@ -25,7 +25,7 @@ A pipeline handler handles a particular kind of device. When it finds a device i
 > Responsibility  
 > Camera  
 > Enumerator  
-> `CameraManager`  
+> CameraManager  
 > handler  
 > creates  
 > registers cameras with  
@@ -34,7 +34,7 @@ A pipeline handler handles a particular kind of device. When it finds a device i
 > than call order.  
 > v2 · Camera  
 > v4 · Enumerator  
-> v3 · `CameraManager`  
+> v3 · CameraManager  
 > v1 · handler  
 > v1 → v2 · creates  
 > v1 → v3 · registers cameras with  
@@ -50,27 +50,27 @@ Return `true` from `match()` only after claiming the required devices and creati
 
 ### Retry or exit based on the match() result
 
-> Retry or exit based on the `match()` result  
+> Retry or exit based on the match() result  
 > Factory · A / Create new handler  
 > Factory selected  
 > Call  
 > handler · B / match decision  
 > Created  
-> `true`  
+> true  
 > Go to C  
-> `false`  
+> false  
 > Go to D  
 > Manager · C / Success log  
-> `true`  
+> true  
 > Try again  
 > Back to A  
 > Manager · D / End repetition  
-> `false`  
+> false  
 > v1 · Factory · Create new handler  
 > v1 → v2 · Call  
 > v2 · handler · match decision  
-> v2 → v3 · `true`  
-> v2 → v4 · `false`  
+> v2 → v3 · true  
+> v2 → v4 · false  
 > v3 · Manager · Success log  
 > v3 → v1 · Try again  
 > v4 · Manager · End repetition
@@ -120,39 +120,39 @@ A capture request submitted through an acquired camera returns to the applicatio
 > Go to D  
 > Checks passed  
 > Go to B  
-> 05 `PipelineHandler` · B / Lock media devices  
-> Checks OK, `useCount_`==0  
+> 05 PipelineHandler · B / Lock media devices  
+> Checks OK, useCount\_==0  
 > Locking failed  
 > Go to E  
 > Locking succeeded or existing user  
 > present  
 > Go to C  
-> 06 `PipelineHandler` · C / Call `acquireDevice()`  
-> Locked or `useCount_`\>0  
-> Failure, `useCount_`==0  
+> 06 PipelineHandler · C / Call acquireDevice()  
+> Locked or useCount\_\>0  
+> Failure, useCount\_==0  
 > Go to E  
-> Failure, `useCount_`\>0  
+> Failure, useCount\_\>0  
 > Go to D  
 > Success  
 > Go to F  
 > 09 CameraSession · D / Print failure, return  
 > Continuation  
-> 07 `PipelineHandler` · E / Unlock media devices  
+> 07 PipelineHandler · E / Unlock media devices  
 > Continuation  
-> 08 `PipelineHandler` · F / ++`useCount_`, return `true`  
+> 08 PipelineHandler · F / ++useCount\_, return true  
 > Continuation  
 > v1 · 04 Camera · Check connection, state  
 > v1 → v4 · Rejected by checks  
 > v1 → v2 · Checks passed  
-> v2 · 05 `PipelineHandler` · Lock media devices  
+> v2 · 05 PipelineHandler · Lock media devices  
 > v2 → v5 · Locking failed  
 > v2 → v3 · Locking succeeded or existing user present  
-> v3 · 06 `PipelineHandler` · Call `acquireDevice()`  
-> v3 → v5 · Failure, `useCount_`==0  
-> v3 → v4 · Failure, `useCount_`\>0  
+> v3 · 06 PipelineHandler · Call acquireDevice()  
+> v3 → v5 · Failure, useCount\_==0  
+> v3 → v4 · Failure, useCount\_\>0  
 > v3 → v6 · Success  
 > v4 · 09 CameraSession · Print failure, return  
-> v5 · 07 `PipelineHandler` · Unlock media devices  
-> v6 · 08 `PipelineHandler` · ++`useCount_`, return `true`
+> v5 · 07 PipelineHandler · Unlock media devices  
+> v6 · 08 PipelineHandler · ++useCount\_, return true
 
 [From capture roles to a candidate](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-basic-parts)

@@ -111,7 +111,7 @@ Other platforms may need an image signal processor, or ISP, to process raw senso
 > Devices and connections  
 > App  
 > Public API  
-> `CameraManager`  
+> CameraManager  
 > Camera  
 > Manager thread  
 > IPA manager  
@@ -145,7 +145,7 @@ Other platforms may need an image signal processor, or ISP, to process raw senso
 > necessarily direct calls.  
 > v1 · App  
 > v2 · Public API  
-> v3 · `CameraManager`  
+> v3 · CameraManager  
 > v4 · Camera  
 > v5 · Manager thread  
 > v11 · IPA manager  
@@ -186,7 +186,7 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > Optional  
 > Statistics and metadata  
 > Camera and Configuration  
-> `CameraManager`  
+> CameraManager  
 > Camera  
 > Shared camera reference  
 > Camera  
@@ -215,17 +215,17 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > Stream  
 > Attaches buffer per stream  
 > Request  
-> `FrameBuffer`  
+> FrameBuffer  
 > References until completion  
 > Buffer allocator  
-> `FrameBuffer`  
+> FrameBuffer  
 > Optionally allocates buffers  
 > Request  
 > Metadata  
 > Provides request results  
 > Stream capability information may be insufficient. The diagram does not  
 > show every state transition.  
-> v1 → v2 v1 v2 · Shared camera reference · `CameraManager` · Camera  
+> v1 → v2 v1 v2 · Shared camera reference · CameraManager · Camera  
 > v2 → v3 v3 · Generates config candidate · Camera config  
 > v3 → v4 v4 · Contains stream configs · Stream config  
 > v4 → v5 v5 · Links applied stream · Stream  
@@ -234,7 +234,7 @@ Buffers made by the optional `FrameBufferAllocator` become invalid when that str
 > v2 → v7 v7 · Provides supported controls · Control list  
 > v2 → v8 v8 · Creates caller-owned request · Request  
 > v8 → v5 · Attaches buffer per stream  
-> v8 → v9 v9 · References until completion · `FrameBuffer`  
+> v8 → v9 v9 · References until completion · FrameBuffer  
 > v10 → v9 v10 · Optionally allocates buffers · Buffer allocator  
 > v8 → v11 v11 · Provides request results · Metadata
 
@@ -253,7 +253,7 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Buffer link  
 > Notification  
 > 1  
-> `CameraManager`  
+> CameraManager  
 > Device discovery  
 > Starts device discovery  
 > 2  
@@ -278,7 +278,7 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Checks and adjusts config  
 > Config validation  
 > Check failure  
-> `Invalid` candidate  
+> Invalid candidate  
 > 7  
 > Config validation  
 > Apply config  
@@ -296,13 +296,13 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 > Returns start failure  
 > The diagram alone cannot establish the complete state after configuration  
 > fails.  
-> v1 → v2 v1 v2 · Starts device discovery · `CameraManager` · Device discovery  
+> v1 → v2 v1 v2 · Starts device discovery · CameraManager · Device discovery  
 > v2 → v3 v3 · Tries handler matching · Handler matching  
 > v3 → v4 v4 · Registers matching camera · Camera register  
 > v4 → v5 v5 · Acquires exclusive access · Exclusive access  
 > v5 → v6 v6 · Generates stream config · Config candidate  
 > v6 → v7 v7 · Checks and adjusts config · Config validation  
-> v7 → v11 v11 · `Invalid` candidate · Check failure  
+> v7 → v11 v11 · Invalid candidate · Check failure  
 > v7 → v8 v8 · Applies valid config · Apply config  
 > v8 → v9 v9 · Prepares active buffers · Buffer setup  
 > v9 → v10 v10 · Start capture · Start capture  
@@ -343,12 +343,12 @@ When a buffer has a Fence, a synchronization signal that marks when it may be us
 > queues the buffer  
 > 5  
 > Camera hardware  
-> `FrameBuffer`  
+> FrameBuffer  
 > image ends up in buffer  
 > 6  
 > V4L2 driver  
 > Pipeline Handler  
-> dequeue, then `bufferReady`  
+> dequeue, then bufferReady  
 > 7  
 > Pipeline Handler  
 > Camera  
@@ -364,8 +364,8 @@ When a buffer has a Fence, a synchronization signal that marks when it may be us
 > v1 → v3 v3 · queues the request · Camera  
 > v3 → v4 v4 · hands off asynchronously · Pipeline Handler  
 > v4 → v5 v5 · queues the buffer · V4L2 driver  
-> v6 → v7 v6 v7 · image ends up in buffer · Camera hardware · `FrameBuffer`  
-> v5 → v4 · dequeue, then `bufferReady`  
+> v6 → v7 v6 v7 · image ends up in buffer · Camera hardware · FrameBuffer  
+> v5 → v4 · dequeue, then bufferReady  
 > v4 → v3 · completes the request  
 > v3 → v1 · signals completion
 
@@ -397,7 +397,7 @@ DelayedControls applies controls with sensor-specific delays and frame starts in
 > ISP input if receiver  
 > connected  
 > Image processor  
-> `FrameBuffer`  
+> FrameBuffer  
 > Processed image output  
 > Image processor  
 > Image statistics  
@@ -431,7 +431,7 @@ DelayedControls applies controls with sensor-specific delays and frame starts in
 > reach the hardware.  
 > v1 → v2 v1 v2 · Sensor signal if receiver connected · Sensor · CSI receiver  
 > v2 → v3 v3 · ISP input if receiver connected · Image processor  
-> v3 → v4 v4 · Processed image output · `FrameBuffer`  
+> v3 → v4 v4 · Processed image output · FrameBuffer  
 > v3 → v5 v5 · Non-RAW image statistics · Image statistics  
 > v5 → v6 v6 · Passes statistics · IPA  
 > v7 → v6 v7 · Passes request controls · Request  

@@ -35,13 +35,13 @@ When no stream option is supplied, the cam example program tries Viewfinder firs
 > Go to F  
 > cam · D / Apply options, validate  
 > Accepted candidate only  
-> `Valid` or `Adjusted` allowed  
+> Valid or Adjusted allowed  
 > Go to E  
-> Apply failure, `Invalid`, strict  
-> `Adjusted`  
+> Apply failure, Invalid, strict  
+> Adjusted  
 > Go to F  
 > cam · E / Keep configuration  
-> `Valid` or allowed `Adjusted`  
+> Valid or allowed Adjusted  
 > cam · F / Stop  
 > No candidate or rejected  
 > v1 · cam · Decide role lists  
@@ -53,8 +53,8 @@ When no stream option is supplied, the cam example program tries Viewfinder firs
 > v3 → v4 · Count matches  
 > v3 → v6 · No lists left  
 > v4 · cam · Apply options, validate  
-> v4 → v5 · `Valid` or `Adjusted` allowed  
-> v4 → v6 · Apply failure, `Invalid`, strict `Adjusted`  
+> v4 → v5 · Valid or Adjusted allowed  
+> v4 → v6 · Apply failure, Invalid, strict Adjusted  
 > v5 · cam · Keep configuration  
 > v6 · cam · Stop
 
@@ -73,16 +73,16 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > Acquired camera  
 > State check  
 > Camera · B / Check state  
-> Acquired or `Configured`  
+> Acquired or Configured  
 > Allowed state  
 > Go to C  
-> `EACCES` or `ENODEV`  
+> EACCES or ENODEV  
 > Go to F  
 > Camera · C / Revalidate  
-> Only `Valid` passes  
-> `Valid`  
+> Only Valid passes  
+> Valid  
 > Go to D  
-> `Adjusted` or `Invalid`  
+> Adjusted or Invalid  
 > Go to F  
 > handler · D / Configure hardware  
 > Revalidation passed  
@@ -98,10 +98,10 @@ A disconnected camera returns `-ENODEV`, while a state that does not permit conf
 > v1 → v2 · State check  
 > v2 · Camera · Check state  
 > v2 → v3 · Allowed state  
-> v2 → v6 · `EACCES` or `ENODEV`  
+> v2 → v6 · EACCES or ENODEV  
 > v3 · Camera · Revalidate  
-> v3 → v4 · `Valid`  
-> v3 → v6 · `Adjusted` or `Invalid`  
+> v3 → v4 · Valid  
+> v3 → v6 · Adjusted or Invalid  
 > v4 · handler · Configure hardware  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
@@ -145,7 +145,7 @@ Each remaining entry is tested on Main Path and then Self Path. Validation first
 > Acceptable  
 > Next entry exists  
 > Back to C  
-> F / Return `Invalid`  
+> F / Return Invalid  
 > Reject all remaining paths  
 > v1 · validate · Count and Raw cleanup  
 > v1 → v2 · Remaining entries  
@@ -159,7 +159,7 @@ Each remaining entry is tested on Main Path and then Self Path. Validation first
 > v4 → v6 · Reject all  
 > v5 · validate · Path fixed  
 > v5 → v3 · Next entry exists  
-> v6 · validate · Return `Invalid`
+> v6 · validate · Return Invalid
 
 [Video node trial and sensor application](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html#developer-try-versus-set-format)
 

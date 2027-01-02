@@ -23,7 +23,7 @@ If the allocator already has a list for the same stream, `allocate()` returns `-
 > Video device · Request MMAP buffers  
 > No existing cache  
 > \[Buffers obtained\]  
-> Video device · Create `FrameBuffer`  
+> Video device · Create FrameBuffer  
 > Requested count obtained  
 > \[Creation succeeded\]  
 > Video device · Clear device buffer  
@@ -31,7 +31,7 @@ If the allocator already has a list for the same stream, `allocate()` returns `-
 > All buffers created successfully  
 > v1 · Video device · Request MMAP buffers  
 > v1 → v2 · Buffers obtained  
-> v2 · Video device · Create `FrameBuffer`  
+> v2 · Video device · Create FrameBuffer  
 > v2 → v3 · Creation succeeded  
 > v3 · Video device · Clear device buffer management
 
@@ -46,11 +46,11 @@ The constructor asserts that each offset it visits is initialized, but stops at 
 ### Plane contiguity: offset and memory checks
 
 > Plane contiguity: offset and memory checks  
-> `FrameBuffer` · A / Assert offset is not invalid  
+> FrameBuffer · A / Assert offset is not invalid  
 > Plane loop  
-> `Valid` offset  
+> Valid offset  
 > B / Compare offset with running sum (starts at 0)  
-> `Valid` offset  
+> Valid offset  
 > Matches running sum  
 > Go to C  
 > Differs from running sum  
@@ -71,19 +71,19 @@ The constructor asserts that each offset it visits is initialized, but stops at 
 > Differs from running sum / Different inode  
 > F / Add length, move to next plane  
 > Same fd / Same inode  
-> v1 · `FrameBuffer` · Assert offset is not invalid  
-> v1 → v2 · `Valid` offset  
-> v2 · `FrameBuffer` · Compare offset with running sum (starts at 0)  
+> v1 · FrameBuffer · Assert offset is not invalid  
+> v1 → v2 · Valid offset  
+> v2 · FrameBuffer · Compare offset with running sum (starts at 0)  
 > v2 → v3 · Matches running sum  
 > v2 → v5 · Differs from running sum  
-> v3 · `FrameBuffer` · Compare fd with first fd  
+> v3 · FrameBuffer · Compare fd with first fd  
 > v3 → v4 · Different fd  
 > v3 → v6 · Same fd  
-> v4 · `FrameBuffer` · Compare inode with first fd  
+> v4 · FrameBuffer · Compare inode with first fd  
 > v4 → v5 · Different inode  
 > v4 → v6 · Same inode  
-> v5 · `FrameBuffer` · Mark non-contiguous and stop loop  
-> v6 · `FrameBuffer` · Add length, move to next plane
+> v5 · FrameBuffer · Mark non-contiguous and stop loop  
+> v6 · FrameBuffer · Add length, move to next plane
 
 [External buffer plane layout](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-plane-layout)
 
@@ -105,9 +105,9 @@ Even if `Camera::queueRequest()` returns 0, later device queueing can fail. Unfi
 > Failure  
 > Success  
 > Cache index · Return to free  
-> Plane check or `QBUF` fails  
+> Plane check or QBUF fails  
 > Cache index · Queued to device  
-> `QBUF` succeeds  
+> QBUF succeeds  
 > v1 · Cache index · Occupied  
 > v1 → v2 · Failure  
 > v1 → v3 · Success  
@@ -130,7 +130,7 @@ Because `imageBufferReady()` copies timestamp into `SensorTimestamp` without che
 > UML / Activity  
 > video device · Dequeue completed buffer  
 > Completion notification  
-> \[`Valid`\]  
+> \[Valid\]  
 > video device · Clear index and queue record  
 > Index is queued  
 > \[Next\]  
@@ -138,9 +138,9 @@ Because `imageBufferReady()` copies timestamp into `SensorTimestamp` without che
 > Cleanup done  
 > \[Completion signal\]  
 > UVC handler · Complete request  
-> `bufferReady` received  
+> bufferReady received  
 > v1 · video device · Dequeue completed buffer  
-> v1 → v2 · `Valid`  
+> v1 → v2 · Valid  
 > v2 · video device · Clear index and queue record  
 > v2 → v3 · Next  
 > v3 · video device · Record status and timestamp  
@@ -165,10 +165,10 @@ In that state, a late completion or a later successful `streamOff()` cleanup can
 > Success  
 > Failure  
 > video device · Normal stop  
-> `STREAMOFF` succeeds  
+> STREAMOFF succeeds  
 > video device · Stop-failure  
 > state persists  
-> `STREAMOFF` fails  
+> STREAMOFF fails  
 > UVC release  
 > video device · Queue records remain without  
 > cache  

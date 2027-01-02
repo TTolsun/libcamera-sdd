@@ -21,7 +21,7 @@ An empty list or exit code 0 alone does not establish that the device is unsuppo
 ### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
 
 > cam -l startup and list results  
-> CamApp (calling thread) · Call to `start()`  
+> CamApp (calling thread) · Call to start()  
 > Always  
 > Startup failed  
 > Startup OK, -l specified  
@@ -39,7 +39,7 @@ An empty list or exit code 0 alone does not establish that the device is unsuppo
 > CamApp (calling thread) ·  
 > Number and name per entry  
 > One or more entries  
-> v1 · CamApp (calling thread) · Call to `start()`  
+> v1 · CamApp (calling thread) · Call to start()  
 > v1 → v2 · Startup failed  
 > v1 → v3 · Startup OK, -l specified  
 > v2 · CamApp (calling thread) · Startup error and failure  
@@ -83,13 +83,13 @@ If the same device is repeatedly tried, check device claims and camera registrat
 > No factories left  
 > Go to E  
 > D / Create a new handler with the selected factory, then call  
-> `match()`.  
+> match().  
 > Factory selection  
-> Repeat if `true`  
+> Repeat if true  
 > Back to D  
-> `false`, list exists  
+> false, list exists  
 > Back to B  
-> `false`, no list  
+> false, no list  
 > Back to C  
 > E / End the search.  
 > No targets left  
@@ -103,10 +103,10 @@ If the same device is repeatedly tried, check device claims and camera registrat
 > v3 · Manager · Pick the next registered factory.  
 > v3 → v4 · Factory present  
 > v3 → v5 · No factories left  
-> v4 · Manager · Create a new handler with the selected factory, then call `match()`.  
-> v4 → v4 · Repeat if `true`  
-> v4 → v2 · `false`, list exists  
-> v4 → v3 · `false`, no list  
+> v4 · Manager · Create a new handler with the selected factory, then call match().  
+> v4 → v4 · Repeat if true  
+> v4 → v2 · false, list exists  
+> v4 → v3 · false, no list  
 > v5 · Manager · End the search.
 
 [Factory selection and device ownership](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#match-loop)
@@ -124,32 +124,32 @@ The check only verifies that the exposure control exists, so also ask the suppli
 ### RAW sensor crop query and control checks
 
 > RAW sensor crop query and control checks  
-> `CameraSensorRaw` · Query crop areas  
+> CameraSensorRaw · Query crop areas  
 > Initializing  
 > Query OK  
 > Query failed  
-> `CameraSensorRaw` · Check  
+> CameraSensorRaw · Check  
 > mandatory controls  
 > Area query OK  
-> `CameraSensorRaw` · Init failed  
+> CameraSensorRaw · Init failed  
 > Area query failed  
 > All present  
 > Any missing  
-> `CameraSensorRaw` · Continue  
+> CameraSensorRaw · Continue  
 > init  
 > All six controls present  
-> `CameraSensorRaw` · Return  
+> CameraSensorRaw · Return  
 > error  
 > Control missing  
-> v1 · `CameraSensorRaw` · Query crop areas  
+> v1 · CameraSensorRaw · Query crop areas  
 > v1 → v2 · Query OK  
 > v1 → v3 · Query failed  
-> v2 · `CameraSensorRaw` · Check mandatory controls  
-> v3 · `CameraSensorRaw` · Init failed  
+> v2 · CameraSensorRaw · Check mandatory controls  
+> v3 · CameraSensorRaw · Init failed  
 > v2 → v4 · All present  
 > v2 → v5 · Any missing  
-> v4 · `CameraSensorRaw` · Continue init  
-> v5 · `CameraSensorRaw` · Return error
+> v4 · CameraSensorRaw · Continue init  
+> v5 · CameraSensorRaw · Return error
 
 ## CameraSensorHelper and tuning
 
@@ -190,7 +190,7 @@ Check ipa.module_paths and the module name and version to confirm that the insta
 > 4  
 > Run  
 > Applies to modules built as part of a Meson build in which  
-> ipa_sign_module is `true`.  
+> ipa_sign_module is true.  
 > v1 · Install · RPATH cleanup · The binary changes during installation, which invalidates the signature made at build time.  
 > v2 v1 → v2 · After · Re-sign installed module · The .sign file is generated again for the installed module. · v1\>v2  
 > v3 v2 → v3 · Package · Compare outputs · If the binary was changed afterward, check that the signature still matches. · v2\>v3  
@@ -213,7 +213,7 @@ If configuration fails, identify whether validation, flip, or format setting fai
 > Reject  
 > Sensor implementation · Match  
 > bit depth and output size  
-> `Valid`  
+> Valid  
 > Sensor implementation · Return  
 > -EINVAL: validity check  
 > failed  

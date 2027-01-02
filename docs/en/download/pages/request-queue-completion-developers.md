@@ -20,12 +20,12 @@ The doQueueRequests method passes ready requests from the head of the queue to q
 
 > From Acceptance to Submission  
 > Processing Scheduled  
-> `Camera::queueRequest` validates the request and  
+> Camera::queueRequest validates the request and  
 > schedules processing.  
 > 1  
 > Accept  
 > Queue Entry  
-> `PipelineHandler::queueRequest` queues and prepares A.  
+> PipelineHandler::queueRequest queues and prepares A.  
 > 2  
 > Prepare  
 > Preparation Complete  
@@ -39,8 +39,8 @@ The doQueueRequests method passes ready requests from the head of the queue to q
 > Submit  
 > The figure shows A's path when it has no fences and the device request  
 > limit has spare capacity.  
-> v1 · Accept · Processing Scheduled · `Camera::queueRequest` validates the request and schedules processing.  
-> v2 v1 → v2 · Prepare · Queue Entry · `PipelineHandler::queueRequest` queues and prepares A. · v1\>v2  
+> v1 · Accept · Processing Scheduled · Camera::queueRequest validates the request and schedules processing.  
+> v2 v1 → v2 · Prepare · Queue Entry · PipelineHandler::queueRequest queues and prepares A. · v1\>v2  
 > v3 v2 → v3 · Signal · Preparation Complete · The prepared signal wakes submission processing. · v2\>v3  
 > v4 v3 → v4 · Submit · Device Submission · doQueueRequests removes A from the head and attempts device registration. · v3\>v4
 
@@ -104,7 +104,7 @@ When the number of processed frames reaches the capture limit, processRequest em
 ### cam request completion
 
 > cam request completion  
-> `requestCompleted`  
+> requestCompleted  
 > Camera signals the completed request to the session  
 > 1  
 > Signal  
@@ -127,19 +127,19 @@ When the number of processed frames reaches the capture limit, processRequest em
 > session can reuse it  
 > 5  
 > Release  
-> `queueRequest`  
+> queueRequest  
 > The session reuses the buffers and queues the request  
 > if the capture limit permits  
 > 6  
 > Requeue  
 > Cancelled requests are ignored and requests held by the sink are released  
 > later  
-> v1 · Signal · `requestCompleted` · Camera signals the completed request to the session  
+> v1 · Signal · requestCompleted · Camera signals the completed request to the session  
 > v2 v1 → v2 · Receive · requestComplete · CameraSession receives the completed request · v1\>v2  
 > v3 v2 → v3 · Defer · callLater · The event loop takes over processing to avoid blocking the manager thread · v2\>v3  
 > v4 v3 → v4 · Process · processRequest · CameraSession processes request information and passes the request to the sink · v3\>v4  
 > v5 v4 → v5 · Release · processRequest · If the sink returns the request immediately the session can reuse it · v4\>v5  
-> v6 v5 → v6 · Requeue · `queueRequest` · The session reuses the buffers and queues the request if the capture limit permits · v5\>v6
+> v6 v5 → v6 · Requeue · queueRequest · The session reuses the buffers and queues the request if the capture limit permits · v5\>v6
 
 [Late completion notifications and buffer reuse](https://ttolsun.github.io/libcamera-sdd/en/request-cancel-reuse-developers.html#reuse-fence)
 
@@ -155,7 +155,7 @@ RAW does not wait for a parameter buffer and waits for metadataReady when the im
 
 > Join case where the parameter return is last  
 > Image buffer completes  
-> No buffers remain, but both states are `false`.  
+> No buffers remain, but both states are false.  
 > 1  
 > First  
 > Statistics buffer arrives  
@@ -164,20 +164,20 @@ RAW does not wait for a parameter buffer and waits for metadataReady when the im
 > 2  
 > Second  
 > IPA metadata arrives  
-> Only metadataProcessed becomes `true`, so the Request  
+> Only metadataProcessed becomes true, so the Request  
 > still remains.  
 > 3  
 > Third  
 > Parameter buffer returns  
-> paramDequeued becomes `true` and all conditions are  
+> paramDequeued becomes true and all conditions are  
 > satisfied.  
 > 4  
 > Fourth  
 > One possible order for non-RAW without the dewarper is assumed.  
-> v1 · First · Image buffer completes · No buffers remain, but both states are `false`.  
+> v1 · First · Image buffer completes · No buffers remain, but both states are false.  
 > v2 v1 → v2 · Second · Statistics buffer arrives · It only requests processStats, and the states are unchanged. · v1\>v2  
-> v3 v2 → v3 · Third · IPA metadata arrives · Only metadataProcessed becomes `true`, so the Request still remains. · v2\>v3  
-> v4 v3 → v4 · Fourth · Parameter buffer returns · paramDequeued becomes `true` and all conditions are satisfied. · v3\>v4
+> v3 v2 → v3 · Third · IPA metadata arrives · Only metadataProcessed becomes true, so the Request still remains. · v2\>v3  
+> v4 v3 → v4 · Fourth · Parameter buffer returns · paramDequeued becomes true and all conditions are satisfied. · v3\>v4
 
 [Boundary between device control and image calculations](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#call-boundary)
 
@@ -191,7 +191,7 @@ First check the `--file` option, the working directory, and file open or write e
 
 > Request retention and return in the display sink  
 > Display request  
-> processRequest returns `false` and the sink retains the  
+> processRequest returns false and the sink retains the  
 > Request.  
 > 1  
 > Accept  
@@ -211,7 +211,7 @@ First check the `--file` option, the working directory, and file open or write e
 > 4  
 > Return  
 > This is the case where KMSSink has accepted a Request for display.  
-> v1 · Accept · Display request · processRequest returns `false` and the sink retains the Request.  
+> v1 · Accept · Display request · processRequest returns false and the sink retains the Request.  
 > v2 v1 → v2 · Display · Display update completion · That Request remains as the buffer of the current screen. · v1\>v2  
 > v3 v2 → v3 · Replace · Completion of the next display update · The sink sends requestProcessed for the previous Request. · v2\>v3  
 > v4 v3 → v4 · Return · Request requeue · If the limit has not been reached, it is queued to the camera again through sinkRelease. · v3\>v4

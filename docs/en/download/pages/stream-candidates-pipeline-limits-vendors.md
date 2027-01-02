@@ -25,7 +25,7 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 > Camera is acquired  
 > Candidate exists  
 > Go to B  
-> `nullptr`  
+> nullptr  
 > Go to C  
 > B / Compare candidate with original request, entry by entry  
 > Candidate received  
@@ -33,28 +33,28 @@ The current RkISP1 and imx8-isi configurations do not provide processed video an
 > C / Directly add another entry to a single-role candidate  
 > Role request results recorded  
 > Each of the two orders  
-> D / Call `validate()` on each configuration and compare  
+> D / Call validate() on each configuration and compare  
 > Entry added  
 > Requirements met  
 > Go to E  
-> `Invalid` or requirements not met  
+> Invalid or requirements not met  
 > Go to F  
-> E / Call `configure()`  
+> E / Call configure()  
 > Result meets product requirements  
 > Return value is not 0  
 > F / Stop test for that configuration  
-> `Invalid`, requirements not met, or `configure()` failed  
+> Invalid, requirements not met, or configure() failed  
 > v1 · Tester · Request role combinations in both orders  
 > v1 → v2 · Candidate exists  
-> v1 → v3 · `nullptr`  
+> v1 → v3 · nullptr  
 > v2 · Tester · Compare candidate with original request, entry by entry  
 > v2 → v3 · After comparison recorded  
 > v3 · Tester · Directly add another entry to a single-role candidate  
 > v3 → v4 · Each of the two orders  
-> v4 · Tester · Call `validate()` on each configuration and compare  
+> v4 · Tester · Call validate() on each configuration and compare  
 > v4 → v5 · Requirements met  
-> v4 → v6 · `Invalid` or requirements not met  
-> v5 · Tester · Call `configure()`  
+> v4 → v6 · Invalid or requirements not met  
+> v5 · Tester · Call configure()  
 > v5 → v6 · Return value is not 0  
 > v6 · Tester · Stop test for that configuration
 
@@ -137,7 +137,7 @@ In product tests, check the number of Requests registered with the device at the
 
 > Two Outcomes After Acceptance  
 > Request Acceptance  
-> `Camera::queueRequest()` returns 0 if the request passes  
+> Camera::queueRequest() returns 0 if the request passes  
 > the upper-level checks.  
 > 1  
 > Accept  
@@ -159,7 +159,7 @@ In product tests, check the number of Requests registered with the device at the
 > Complete  
 > A request accepted at the upper level subsequently succeeds or fails at  
 > device registration.  
-> v1 · Accept · Request Acceptance · `Camera::queueRequest()` returns 0 if the request passes the upper-level checks.  
+> v1 · Accept · Request Acceptance · Camera::queueRequest() returns 0 if the request passes the upper-level checks.  
 > v2 v1 → v2 · Register · Successful Device Registration · If the device accepts the buffer, wait for buffer completion. · v1\>v2  
 > v3 v1 → v3 · Register · Failed Device Registration · If registration fails, the common pipeline cancels the request. · v1\>v3  
 > v4 · v2 → v4 · v3 → v4 · Complete · Result Check · Check the request status and frame status separately in the completion notification. · v2\>v4 · v3\>v4

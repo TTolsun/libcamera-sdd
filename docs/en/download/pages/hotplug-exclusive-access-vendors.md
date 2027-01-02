@@ -62,7 +62,7 @@ For `-ENODEV`, check callback registration, the ID, and whether the camera was r
 ### Registration and open paths by acquire result
 
 > Registration and open paths by acquire result  
-> `CameraDevice` · Temporary acquire  
+> CameraDevice · Temporary acquire  
 > During registration  
 > Success  
 > Failure  
@@ -73,26 +73,26 @@ For `-ENODEV`, check callback registration, the ID, and whether the camera was r
 > registration  
 > Acquisition failed  
 > Later open  
-> `CameraDevice` · acquire in open  
+> CameraDevice · acquire in open  
 > Open request after registration  
 > Success  
 > Failure  
-> `CameraDevice` · Keep  
+> CameraDevice · Keep  
 > acquisition  
 > Acquisition succeeded  
-> `CameraDevice` · Return error  
+> CameraDevice · Return error  
 > Acquisition failed  
-> v1 · `CameraDevice` · Temporary acquire  
+> v1 · CameraDevice · Temporary acquire  
 > v1 → v2 · Success  
 > v1 → v3 · Failure  
 > v2 · Initialize capabilities · release after info creation  
 > v3 · CameraHalManager · Abort registration  
 > v2 → v4 · Later open  
-> v4 · `CameraDevice` · acquire in open  
+> v4 · CameraDevice · acquire in open  
 > v4 → v5 · Success  
 > v4 → v6 · Failure  
-> v5 · `CameraDevice` · Keep acquisition  
-> v6 · `CameraDevice` · Return error
+> v5 · CameraDevice · Keep acquisition  
+> v6 · CameraDevice · Return error
 
 [Application acquisition and release](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#ownership-release-duty)
 

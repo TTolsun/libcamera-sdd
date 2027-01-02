@@ -20,11 +20,11 @@ A cancelled waiting Request receives a sequence number and enters `queuedRequest
 
 > Cleanup order of the common stop function  
 > Queue separation  
-> `Pending` requests are moved to a local queue so that  
+> Pending requests are moved to a local queue so that  
 > completion handling cannot submit them again.  
 > 1  
 > Entry  
-> `stopDevice` call  
+> stopDevice call  
 > The device-specific implementation first completes the  
 > requests handed to the device.  
 > 2  
@@ -39,10 +39,10 @@ A cancelled waiting Request receives a sequence number and enters `queuedRequest
 > request sequence number returns to 0.  
 > 4  
 > Exit  
-> Function order on the condition that `stopDevice` completes all requests  
+> Function order on the condition that stopDevice completes all requests  
 > handed to the device before returning.  
-> v1 · Entry · Queue separation · `Pending` requests are moved to a local queue so that completion handling cannot submit them again.  
-> v2 v1 → v2 · Device · `stopDevice` call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
+> v1 · Entry · Queue separation · Pending requests are moved to a local queue so that completion handling cannot submit them again.  
+> v2 v1 → v2 · Device · stopDevice call · The device-specific implementation first completes the requests handed to the device. · v1\>v2  
 > v3 v2 → v3 · Waiting · Sequential cancellation of remaining requests · cancel and doQueueRequest are called in local queue order. · v2\>v3  
 > v4 v3 → v4 · Exit · Empty queue check · Both request queues are checked to be empty, and the request sequence number returns to 0. · v3\>v4
 
@@ -60,7 +60,7 @@ A Fence signals whether a buffer's previous use has finished, and it may remain 
 
 ### Fence branches on the ReuseBuffers path
 
-> Fence branches on the `ReuseBuffers` path  
+> Fence branches on the ReuseBuffers path  
 > Request state reset  
 > The reuse function reattaches the same buffers to the  
 > request.  
@@ -101,17 +101,17 @@ In UVC, the USB video device standard, a returned format that differs from the r
 
 > Update boundary inside configure  
 > State condition check  
-> Only a connected Camera in the Acquired or `Configured`  
+> Only a connected Camera in the Acquired or Configured  
 > state proceeds.  
 > 1  
 > Entry  
 > Stream pointer removal  
 > The Stream links of the input configuration are  
-> changed to `nullptr`.  
+> changed to nullptr.  
 > 2  
 > Reset  
 > Input configuration revalidation  
-> Only a `Valid` result is passed to the handler.  
+> Only a Valid result is passed to the handler.  
 > 3  
 > Validate  
 > Handler configuration  
@@ -121,16 +121,16 @@ In UVC, the USB video device standard, a returned format that differs from the r
 > Active list replacement  
 > The list and configuration are filled with the Stream  
 > objects of the successful handler, then the state  
-> changes to `Configured`.  
+> changes to Configured.  
 > 5  
 > Update  
 > The success path after passing the state check; an intermediate failure  
 > does not reach the later Camera state update.  
-> v1 · Entry · State condition check · Only a connected Camera in the Acquired or `Configured` state proceeds.  
-> v2 v1 → v2 · Reset · Stream pointer removal · The Stream links of the input configuration are changed to `nullptr`. · v1\>v2  
-> v3 v2 → v3 · Validate · Input configuration revalidation · Only a `Valid` result is passed to the handler. · v2\>v3  
+> v1 · Entry · State condition check · Only a connected Camera in the Acquired or Configured state proceeds.  
+> v2 v1 → v2 · Reset · Stream pointer removal · The Stream links of the input configuration are changed to nullptr. · v1\>v2  
+> v3 v2 → v3 · Validate · Input configuration revalidation · Only a Valid result is passed to the handler. · v2\>v3  
 > v4 v3 → v4 · Apply · Handler configuration · A nonzero value is returned to the caller unchanged. · v3\>v4  
-> v5 v4 → v5 · Update · Active list replacement · The list and configuration are filled with the Stream objects of the successful handler, then the state changes to `Configured`. · v4\>v5
+> v5 v4 → v5 · Update · Active list replacement · The list and configuration are filled with the Stream objects of the successful handler, then the state changes to Configured. · v4\>v5
 
 [Adjustment and revalidation before application](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-developers.html#dev-configure-revalidation)
 
@@ -148,7 +148,7 @@ In UVC, `streamOff` can fail without producing cancellation notifications, yet r
 
 > Two observation paths for resubmission failure  
 > Acceptance checks  
-> `queueRequest` checks the state and request contents.  
+> queueRequest checks the state and request contents.  
 > 1  
 > Call  
 > At once · Call error return  
@@ -165,6 +165,6 @@ In UVC, `streamOff` can fail without producing cancellation notifications, yet r
 > 2  
 > Assumes that a reset request is submitted again and there is no race with  
 > an ongoing stop call.  
-> v1 · Call · Acceptance checks · `queueRequest` checks the state and request contents.  
+> v1 · Call · Acceptance checks · queueRequest checks the state and request contents.  
 > v2 v1 → v2 · At once · Call error return · If a check fails, a negative value is returned and the completion notification path is not entered. · v1\>v2  
 > v3 v1 → v3 · Accepted · Device queuing cancellation · If device queuing fails after a 0 return, it leads to request completion with cancelled status. · v1\>v3

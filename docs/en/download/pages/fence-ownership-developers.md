@@ -18,14 +18,14 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 
 ### <a id="d1-fig-dev-add-buffer"></a>addBuffer rejection and acceptance paths
 
-> `addBuffer` rejection and acceptance paths  
+> addBuffer rejection and acceptance paths  
 > Request · Check input  
-> `addBuffer` call  
+> addBuffer call  
 > No stream  
 > Existing entry  
 > Checks pass  
 > Request · Return  
-> `EINVAL`  
+> EINVAL  
 > Null stream  
 > Request · Return  
 > EEXIST  
@@ -34,11 +34,11 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 > Request · Register  
 > buffer  
 > All three checks pass  
-> isValid `true`  
+> isValid true  
 > No fence or invalid  
-> `FrameBuffer` · Own fence,  
+> FrameBuffer · Own fence,  
 > return 0  
-> `Valid` fence  
+> Valid fence  
 > Request · Return 0 without  
 > move  
 > Null or invalid fence  
@@ -46,12 +46,12 @@ After the checks pass, the buffer is registered, but `setFence()` transfers owne
 > v1 → v2 · No stream  
 > v1 → v3 · Existing entry  
 > v1 → v4 · Checks pass  
-> v2 · Request · Return `EINVAL`  
+> v2 · Request · Return EINVAL  
 > v3 · Request · Return EEXIST  
 > v4 · Request · Register buffer  
-> v4 → v5 · isValid `true`  
+> v4 → v5 · isValid true  
 > v4 → v6 · No fence or invalid  
-> v5 · `FrameBuffer` · Own fence, return 0  
+> v5 · FrameBuffer · Own fence, return 0  
 > v6 · Request · Return 0 without move
 
 [Recovering fences after a partial signal](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-partial-signal)
@@ -67,7 +67,7 @@ If `prepare()` is called with 0ms, it waits for signals or cancellation without 
 ### Monitoring branches in prepare
 
 > Monitoring branches in prepare  
-> `PipelineHandler` · prepare call  
+> PipelineHandler · prepare call  
 > Pass 300ms  
 > No fence  
 > Fence present  
@@ -77,7 +77,7 @@ If `prepare()` is called with 0ms, it waits for signals or cancellation without 
 > Request · Wait for signals and  
 > Timer  
 > Watcher exists  
-> v1 · `PipelineHandler` · prepare call  
+> v1 · PipelineHandler · prepare call  
 > v1 → v2 · No fence  
 > v1 → v3 · Fence present  
 > v2 · Request · Emit prepared immediately  
@@ -105,7 +105,7 @@ The request's final status is not set at that point. When its turn in the queue 
 > prepared  
 > Timer expiry  
 > Skip device submission  
-> `PipelineHandler` · Finalize `RequestCancelled`  
+> PipelineHandler · Finalize RequestCancelled  
 > Cancelled request's queue turn  
 > v1 · Request · Watch fence  
 > v1 → v2 · Last signal  
@@ -113,7 +113,7 @@ The request's final status is not set at that point. When its turn in the queue 
 > v2 · Request · Close fences, prepared  
 > v3 · Request · Cancel buffers, prepared  
 > v3 → v4 · Skip device submission  
-> v4 · `PipelineHandler` · Finalize `RequestCancelled`
+> v4 · PipelineHandler · Finalize RequestCancelled
 
 ## Recovering remaining fences and reusing buffers
 
@@ -131,18 +131,18 @@ Start with the order in which `notifierActivated()` closes the fence, then inspe
 > Buffer list cleared  
 > Buffer list kept  
 > Application · Retrieve, then  
-> `addBuffer`  
+> addBuffer  
 > Default reuse  
 > Request · Re-add buffers  
 > without check  
-> `ReuseBuffers`  
+> ReuseBuffers  
 > Fence remains  
 > Request · Rewatch leftover fence  
 > Next prepare without retrieval  
 > v1 · Application · Select reuse  
 > v1 → v2 · Buffer list cleared  
 > v1 → v3 · Buffer list kept  
-> v2 · Application · Retrieve, then `addBuffer`  
+> v2 · Application · Retrieve, then addBuffer  
 > v3 · Request · Re-add buffers without check  
 > v3 → v4 · Fence remains  
 > v4 · Request · Rewatch leftover fence

@@ -57,28 +57,28 @@ Separating the handler's selection from `CameraSensor`'s application helps narro
 ### Setup and error paths by format availability
 
 > Setup and error paths by format availability  
-> `CameraSensor` · Check configuration  
+> CameraSensor · Check configuration  
 > isValid  
-> `Valid`  
-> `CameraSensor` · Select code and size  
+> Valid  
+> CameraSensor · Select code and size  
 > Configuration valid  
 > Candidate found  
 > No candidate  
-> `CameraSensor` · Set flip  
+> CameraSensor · Set flip  
 > Candidate exists, flip supported  
-> `CameraSensor` · Return  
-> `-EINVAL`  
+> CameraSensor · Return  
+> -EINVAL  
 > No candidate  
 > Continue setup  
 > subdev · Set format  
 > Flip step succeeded  
-> v1 · `CameraSensor` · Check configuration  
-> v1 → v2 · `Valid`  
-> v2 · `CameraSensor` · Select code and size  
+> v1 · CameraSensor · Check configuration  
+> v1 → v2 · Valid  
+> v2 · CameraSensor · Select code and size  
 > v2 → v3 · Candidate found  
 > v2 → v5 · No candidate  
-> v3 · `CameraSensor` · Set flip  
-> v5 · `CameraSensor` · Return `-EINVAL`  
+> v3 · CameraSensor · Set flip  
+> v5 · CameraSensor · Return -EINVAL  
 > v3 → v4 · Continue setup  
 > v4 · subdev · Set format
 
@@ -107,7 +107,7 @@ Raspberry Pi uses the sensor configuration as the reference for `findBestFormat(
 > When sensor configuration is present  
 > \[Continue validation\]  
 > Platform · platformValidate  
-> Not `Invalid`  
+> Not Invalid  
 > \[Stream trial\]  
 > video device · tryFormat and update  
 > Platform validation passed  
@@ -137,7 +137,7 @@ Raspberry Pi's `PipelineHandlerBase::configure` releases buffers, the memory hol
 > pipeline · initLinks  
 > Enter configure  
 > Sensor after links  
-> `CameraSensor` · Apply to sensor  
+> CameraSensor · Apply to sensor  
 > Link step succeeded  
 > Failure  
 > Pass  
@@ -152,7 +152,7 @@ Raspberry Pi's `PipelineHandlerBase::configure` releases buffers, the memory hol
 > ISP stage succeeded  
 > v1 · pipeline · initLinks  
 > v1 → v2 · Sensor after links  
-> v2 · `CameraSensor` · Apply to sensor  
+> v2 · CameraSensor · Apply to sensor  
 > v2 → v3 · Failure  
 > v2 → v4 · Pass  
 > v3 · pipeline · Abort, no link restore seen  
