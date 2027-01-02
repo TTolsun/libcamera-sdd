@@ -81,7 +81,7 @@
     "visual_dom.py": "a739ad491075e7f699748c38459ff56c79d15bd39777420ce78c1a6989a3b289",
     "visual_presentation.py": "ec37beca7236bed452026e8adec5f09752b817676f569d17885e2132eb4cbc45",
     "visuals.py": "8bff1dcf01338c043d57e3f7da88657d69af9bd199c99f24aa8c45796624d840",
-    "reading_paths.py": "16204f762aa1f0a65b276e052964956fc5fcc6992ab5171172a9caa1d1198da2",
+    "reading_paths.py": "4bf462fb4e58daf821c1a41bc727ffa4528911e97f6630fae886bd728f8d9e89",
     "chapter_lifecycle.py": "5cc7792a112e7eb0a6f0f29fc9fdf2c2e2e9467d88771cfbb78c5f45f517c5ea",
     "reader_projection.py": "e315ed77d485d6a37a78d4dd926cc20c529743fffca16bdb44950001e41b59a7"
   },
@@ -117,9 +117,10 @@
     "edition": {
       "source": "9b18b4427c28a51ceb895f92847adc5f60cfbdfd",
       "book": "68c93d38772ff63701acd20d0f093e23d96a0f09d084d46bea601d69c697a565",
+      "dependencies": "e95d32f9893b18db54eb53156d4735c21f02250e7ac37d6278dd0882bdb0ab95",
       "reading_paths": "44014503bf2bab19e7e0c48740fd8ca8b53e3a9a43665e3c24b25c6a4381ba73",
       "lifecycle": "53a8373f7916ae6e0dbfee7a26a53fae87fbbc60f547041516d59ddcdcda3ddb",
-      "renderer": "f4edc649f2a660fd773f538e780fe2dcdf43b091eefe85c06fb1e65afa16d1f8",
+      "renderer": "14f05c3033fe444e6a57e35b2638146a83bfd50f708cb895c052959ab5edd50b",
       "terms": "5d1775948a1ebdeeb01827cdef420493e916f724bdb584833f4b305bd3197ee5",
       "profile": "07dc84b45bc2e15745a1704dc1d8781a2baad55d33c8515ecc36eab27a520afb",
       "chapters": {
@@ -389,5 +390,5 @@
     "v4l2-buffer-request-pool-vendors.md": "1015fc76980929d80ae05dd2ea3dd4b9b4f24f4dd6f71e9d15f67a1fdba161b2"
   },
   "schema": 1,
-  "build_id": "99af20d1d38a731d0d8d79b49e186cac643f9b1ab14f8412a17ec7fcb8d7c3c0"
+  "build_id": "9bf047bd470b0d013cb15845ed84e6be8b711b457d04911982bffa2aa602e3e8"
 }
