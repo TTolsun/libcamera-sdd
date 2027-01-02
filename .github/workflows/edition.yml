@@ -1,24 +1,95 @@
-name: Check bilingual edition
+name: Build and publish bilingual edition
 on:
   pull_request:
-    paths:
-      - "docs/**"
-      - ".github/workflows/edition.yml"
-      - "publication/**"
   push:
     branches: [main]
-    paths: ["docs/**", "publication/**", ".github/workflows/edition.yml"]
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: edition-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   edition:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           sparse-checkout: |
-            /docs/
-            /publication/
+            /publication/*.py
+            /publication/reading-pages.json
+            /publication/relocations.json
+            /publication/titles.sha256
+            /publication/generator.rev
           sparse-checkout-cone-mode: false
-      - run: python3 publication/check_edition.py
+      - name: Check inputs and reject generated files
+        id: version
+        run: |
+          python3 publication/check_sources.py
+          rev=$(cat publication/generator.rev)
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          echo "generator=$rev" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: TTolsun/camera-hal-sdd-generator
+          ref: ${{ steps.version.outputs.generator }}
+          path: generator
+          persist-credentials: false
+      - name: Read reviewed source revision
+        id: source
+        run: |
+          rev=$(jq -er .source generator/examples/libcamera/reader-edition/book.json)
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          echo "commit=$rev" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.source.outputs.commit }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install pinned build tools and verify Mermaid archive
+        working-directory: generator
+        run: |
+          python -m pip install --disable-pip-version-check uv==0.12.17
+          uv sync --frozen --extra browser --no-install-project --python 3.12
+          .venv/bin/python -m playwright install --with-deps chromium --only-shell
+          archive="$RUNNER_TEMP/mermaid.tgz"
+          curl -fsSL --retry 3 https://registry.npmjs.org/mermaid/-/mermaid-11.12.0.tgz -o "$archive"
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = 'ZudVx73BwrMJfCFmSSJT84y6u5brEoV8DOItdHomNLz32uBjNrelm7mg95X7g+C6UoQH/W6mBLGDEDv73JdxBg=='
+          .venv/bin/python tools/run_sdd.py --config examples/libcamera/sdd.yaml fetch-mermaid --tarball "$archive" --dest "$RUNNER_TEMP/mermaid"
+      - name: Render, test offline and stage the exact site
+        working-directory: generator
+        env:
+          PYTHONPATH: src
+        run: |
+          .venv/bin/python examples/libcamera/reader-edition/render.py ../upstream "$RUNNER_TEMP/mermaid" "$RUNNER_TEMP/edition"
+          .venv/bin/python tools/run_sdd.py --config examples/libcamera/sdd.yaml deploy-site --out "$RUNNER_TEMP/edition/site" --dest "$RUNNER_TEMP/pages" --browser --bilingual
+          .venv/bin/python ../publication/check_edition.py "$RUNNER_TEMP/pages"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/pages
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: edition
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pages
