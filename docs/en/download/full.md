@@ -2880,6 +2880,8 @@ With a test handler, a subsequent successful `start()` and an old Request that p
 
 In UVC, the USB video device standard, a returned format that differs from the requested format causes an error even if `setFormat()` succeeded, and the function does not restore the previous format. Do not resubmit the old objects to a real device. After `configure()` succeeds for the intended configuration, prepare new buffers and Requests for its streams and submit them only after `start()` succeeds.
 
+[Check actual outputs after capture restarts](#d4-stop)
+
 ### Update boundary inside configure
 
 > Update boundary inside configure  
