@@ -5,6 +5,8 @@
 [설정과 Request 객체의 참조와 수명](index.md#fig-objects) · [후보 유무와 검사 결과에 따른 시험 분기](#fig-vendor-raw-and-preview)
 {: .chapter-route}
 
+[재설정 실패 뒤 남은 스트림](request-cancel-reuse-developers.md#configure-failures)
+
 ## 미리보기와 RAW의 허용 조건 {#vendor-basics}
 
 제품이 미리보기와 함께 센서의 가공 전 데이터인 RAW도 요구한다면 영상 출력 두 개가 모두 필요합니다. `Camera::generateConfiguration()`이 해당 조합에 대해 `nullptr`을 반환하면 조합 사용을 중단합니다. 그림의 직접 추가 시험은 필요한 각 단일 역할의 후보를 모두 확보했을 때만 진행하고 하나라도 없으면 건너뜁니다.
