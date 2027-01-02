@@ -2,7 +2,9 @@
 
 검토용 문서
 
-RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보이는데 IPA 초기화는 실패할 수 있습니다. IPA는 `Image Processing Algorithm`의 줄임말로, 영상 통계로 화질 설정값을 계산하는 모듈입니다. 핵심은 모듈 선택, 프록시 생성, 초기화 성공을 서로 다른 판정으로 읽는 것입니다.
+장치 제어와 영상 통계를 바탕으로 한 화질 계산은 별도 모듈이 맡습니다. IPA는 `Image Processing Algorithm`의 줄임말로, 영상 통계에서 화질 설정값을 계산하는 모듈입니다. 프록시는 핸들러와 IPA 사이에서 호출을 연결하는 객체입니다. 프록시가 실행 방식의 차이를 맡으므로 핸들러가 방식마다 호출을 따로 구현하지 않아도 됩니다.
+
+RkISP1 로그에서 격리 프록시가 만들어진 것처럼 보여도 IPA 초기화는 실패할 수 있습니다. 따라서 모듈 선택, 프록시 생성, 초기화 성공을 각각 확인해야 합니다.
 
 [설정과 Request 객체의 참조와 수명](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [RkISP1 프록시의 선택 분기](#d1-fig-developers-proxy-decision)
 

@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
+Even when an app requests a 1920×1080 image, the sensor may output a larger image, so a sensor mode must be selected to determine the sensor output size and format. In RkISP1, `tryFormat()` tests the output format requested by the app on the video node, the device interface that supplies captured images. A successful test does not mean that the sensor output format has been applied.
 
 The test leaves the current configuration unchanged. During configuration, treat the video node and sensor separately. For each device, compare the size and format returned by `setFormat()` with the values requested for that device. On failure, identify the failing call. Earlier changes to flips or RkISP1 links can persist. Raspberry Pi releases buffers before sensor configuration, so check the reallocation path as well. The app should review any adjustments from `validate()` first. Revalidation in `configure()` accepts only `Valid` and rejects even `Adjusted` with `-EINVAL`.
 

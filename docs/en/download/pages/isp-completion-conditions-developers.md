@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-The image to be shown on screen has already arrived, but the application is still waiting for that Request to complete. A non-RAW RkISP1 Request does not complete just because its image buffers finish. The return of the parameter buffer and the IPA metadata processing that follows from the statistics must also come together. Which condition is satisfied last depends on the order in which the callbacks arrive.
+The image to be shown on screen has already arrived, but the application is still waiting for the Request representing that capture to complete. On RkISP1's normal non-RAW path, the Request does not complete just because its image buffers finish.
+
+The parameter buffer for the Image Signal Processor, or ISP, must also return. The Image Processing Algorithm module, or IPA, must finish the metadata processing that follows from the statistics. Checking all three conditions for the same Request lets the application distinguish image buffer completion from completion of the whole capture. Which condition is satisfied last depends on the order in which the callbacks arrive.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Processing path of one non-RAW Request](#d1-fig-developers-parameter-to-metadata)
 

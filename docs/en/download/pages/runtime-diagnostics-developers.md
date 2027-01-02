@@ -6,6 +6,8 @@ English translation · human review pending. Review states below refer to the Ko
 
 If latency remains unchanged after a configuration change, first check which configuration the running libcamera selected and which processing path it actually used. The existence of a configuration file and a change in measured values alone do not prove that the configuration was applied or that the measurement intervals match.
 
+The LTTng tracing tool records timestamps at specific points. The call interval for IPA, an image processing algorithm module, differs from overall app latency. Debayer produces color images from Bayer raw data. It can use a CPU path or an EGL path that uses the GPU. Check the actual path and the measurement start and end points before comparing results.
+
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Configuration file selection path](#d1-fig-developers-configuration-lookup)
 
 ## Configuration file lookup and effective values

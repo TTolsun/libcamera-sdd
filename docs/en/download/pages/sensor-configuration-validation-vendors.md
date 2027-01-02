@@ -4,7 +4,7 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-A Sensor that produced images in another program may stop at initialization in libcamera. This is because libcamera reads not only the image Format but also exposure, gain, timing and region information from the Driver.
+A sensor that produced images in another program may stop at initialization in libcamera. libcamera handles device-specific processing, so the app has less need to deal directly with driver differences, but libcamera reads exposure, gain, timing and region information from the driver as well as the image format. The customer must check that the driver provides the information required by the sensor implementation in use.
 
 The checks depend on which implementation libcamera selects for the sensor. First distinguish `CameraSensorRaw` for RAW sensors from the legacy implementation, `CameraSensorLegacy`.
 

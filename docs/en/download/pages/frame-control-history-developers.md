@@ -4,7 +4,9 @@ Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. That is because a sensor applies a new value only some frames later. RkISP1 queues the values it sends in DelayedControls, writes them to the sensor when a frame starts, and later retrieves the values for that frame by device sequence. Here we follow a single exposure value of 2000.
+You change the exposure to brighten the picture, yet the video from around the time you sent the value may look the same. The number of frames before a new value takes effect can vary by control and sensor. RkISP1 queues controls sent by the Image Processing Algorithm module, or IPA, in `DelayedControls`. These include exposure and VBLANK, the number of vertical blanking lines. At each frame start, it selects the values due to be written according to each control's delay and writes them to the sensor.
+
+On the RAW (original sensor image) path, RkISP1 uses the image buffer's device sequence to look up the frame's history if the buffer was not cancelled. On the non-RAW path, it uses the statistics buffer's device sequence if that buffer was not cancelled. It passes the retrieved values to the IPA's `processStats`; if the relevant buffer was cancelled, it skips the lookup and call. Here we follow a single exposure value of 2000.
 
 [Configuration and Request Lifetimes](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-objects) · [Write and effect order of exposure 2000 and gain 200](#d1-fig-developers-frame-start-write)
 

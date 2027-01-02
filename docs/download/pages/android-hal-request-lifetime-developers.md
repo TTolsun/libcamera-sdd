@@ -2,7 +2,9 @@
 
 검토용 문서
 
-사진을 찍자 셔터 알림이 왔고 libcamera Request도 완료되었는데 JPEG 결과는 아직 기다리는 중일 수 있습니다. 공개 libcamera의 Android 어댑터는 필요한 후처리가 끝나고 앞서 접수한 Request의 결과를 보낼 수 있어야 이 결과를 전달합니다. Request 하나의 버퍼와 상태는 요청 기술자 Camera3RequestDescriptor가 관리하고, JPEG 변환 같은 후처리는 출력 스트림에 딸린 작업 스레드 PostProcessorWorker가 맡습니다.
+사진을 찍자 셔터 알림이 왔고 촬영 한 건을 나타내는 libcamera Request도 완료되었는데, JPEG 결과는 아직 기다리는 중일 수 있습니다. 공개 libcamera의 Android 어댑터는 필요한 후처리가 끝나고 앞서 접수한 Request의 결과를 보낼 수 있어야 이 결과를 전달합니다.
+
+요청 기술자 `Camera3RequestDescriptor`는 Request 하나의 출력별 버퍼 정보와 상태를 기록해 아직 끝나지 않은 출력을 확인합니다. 출력 스트림에 딸린 작업 스레드 `PostProcessorWorker`는 JPEG 변환 같은 후처리를 맡으며, 대기 중인 출력이 모두 끝나야 기술자가 결과를 보낼 수 있는 상태가 됩니다.
 
 [설정과 Request 객체의 참조와 수명](https://ttolsun.github.io/libcamera-sdd/index.html#fig-objects) · [요청 기술자의 생성과 해제 과정](#d1-fig-developers-descriptor-ownership)
 
