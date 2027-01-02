@@ -1,12 +1,13 @@
 """Check release integrity and cross-language routes in the generated edition."""
 from editorial_titles import verify_titles
 import hashlib
+import sys
 import json
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1] / "docs"
+ROOT = Path(sys.argv[1]).resolve()
 SITE = "https://ttolsun.github.io/libcamera-sdd/"
 EXPECTED = set(json.loads(Path(__file__).with_name("reading-pages.json").read_bytes()))
 REDIRECTS = json.loads(Path(__file__).with_name("relocations.json").read_bytes())
@@ -35,7 +36,11 @@ class Page(HTMLParser):
         self.article = False
         self.in_article = False
         self.section_links = []
-        self.feed(path.read_text(encoding="utf8"))
+        text = path.read_text(encoding="utf8")
+        for name in ("full", "pages/" + path.stem):
+            if text.count(f'href="download/{name}.html?print"') != 1:
+                raise ValueError(f"Missing print action for {name} in {path}")
+        self.feed(text)
         self.close()
         if (not self.article or self.language != language
                 or self.languages != {"ko", "en"} or self.switches != self.languages):
@@ -102,6 +107,8 @@ def check():
         raise ValueError("Serve only the direct root publication")
     actual = {}
     for path in ROOT.rglob("*"):
+        if path.suffix.lower() == ".pdf":
+            raise ValueError(f"Unexpected prebuilt PDF {path}")
         if path.is_symlink():
             raise ValueError(f"Unexpected symbolic link {path}")
         if path.is_file() and path != ROOT / "site-manifest.json":

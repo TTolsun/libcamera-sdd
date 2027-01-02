@@ -46,6 +46,8 @@
 
 공개 libcamera 커밋 `9b18b4427c28a51ceb895f92847adc5f60cfbdfd` 기준입니다. 자동 검토와 사람의 승인을 구분합니다. 통합한 고객사용 문서의 기존 HTML 주소는 해당 언어의 새 절로 연결합니다.
 
-[생성기의 판본 빌드 안내](https://github.com/TTolsun/camera-hal-sdd-generator/tree/main/examples/libcamera/reader-edition)를 따라 빌드합니다. 공개 저장소에서 `python publication/check_edition.py`로 문서와 이동 경로를 확인합니다. PR 병합 후 GitHub Pages가 main의 docs 디렉터리를 발행합니다. 배포본의 파일과 해시를 대조합니다.
+[생성기의 판본 빌드 안내](https://github.com/TTolsun/camera-hal-sdd-generator/tree/main/examples/libcamera/reader-edition)에 따라 병합한 버전을 `publication/generator.rev`에 지정합니다. PR에서 Actions가 해당 버전과 검토한 libcamera 소스로 한영판을 빌드합니다. 본문과 인쇄 화면, 검색·언어 전환·이전 주소를 검증합니다.
+
+main에 병합하면 같은 검사를 거쳐 사이트를 GitHub Pages에 직접 전달합니다. HTML과 PDF는 커밋하지 않습니다. 배포용 임시 산출물의 보관 기간은 하루입니다. PDF를 선택하면 현재 페이지 또는 전체 문서의 인쇄 창이 열립니다. 브라우저에서 PDF로 저장하세요.
 
 사내 소스와 그로부터 파생된 자료는 이 저장소에 올리지 않습니다.
