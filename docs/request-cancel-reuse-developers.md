@@ -80,7 +80,7 @@ flowchart TB
 
 ## 즉시 거절과 접수 후 취소 {#resubmit-failure}
 
-`Camera::queueRequest`는 카메라 상태와 Request의 소속 및 `Pending` 상태, 카메라 제어 항목, 버퍼와 스트림을 검사합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.
+`Camera::queueRequest`는 카메라 상태와 Request의 소속 및 `Pending` 상태, 제어 목록, 버퍼와 스트림을 검사합니다. 제어 목록에는 노출 시간처럼 촬영에 적용할 제어 값을 담습니다. 목록의 infoMap이 이 카메라의 제어 정보 맵을 가리키지 않으면 `-EINVAL`로 거절하므로 Request의 제어 목록을 통째로 교체하지 말고 기존 목록에 필요한 값을 설정합니다. 여기서 음수로 거절되면 그 호출의 완료 통지를 기다리지 말고 반환값을 처리합니다.
 
 [Request 재개를 허용하는 시점](stream-candidates-pipeline-limits-vendors.md#stop)
 

@@ -136,7 +136,7 @@ In UVC, the USB video device standard, a returned format that differs from the r
 
 ## Immediate rejection and cancellation after acceptance
 
-`Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call.
+`Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, its control list, buffers, and streams. The control list holds capture settings such as exposure time. If its infoMap does not point to this camera's control information map, the call rejects the Request with `-EINVAL`. Set the required values in the Request's existing control list instead of replacing the list. If the call immediately returns a negative error, handle the return value rather than waiting for a completion notification for that call.
 
 [Point at which request resumption is allowed](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#stop)
 

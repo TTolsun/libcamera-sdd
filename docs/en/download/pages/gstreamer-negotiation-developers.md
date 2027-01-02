@@ -59,7 +59,7 @@ A request to change conditions during streaming does not immediately stop the ca
 
 If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop, but the same iteration continues to `Camera::start` and submission of a Request, which represents one capture. The start return value is not checked, so the call alone does not establish that the camera restarted.
 
-`GstLibcameraSrcState::queueRequest` obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. If Request creation fails, it reports a resource error and stops. The return value of `Camera::queueRequest` is not checked, so inspect both submission rejection logs and completion signals when frames are missing, and rebuild the pipeline with verified conditions after an error.
+`GstLibcameraSrcState::queueRequest` obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. `Pending` capture settings such as exposure time remain available for a retry. Only after obtaining all buffers does it transfer the settings to the Request and consume them from the pending list. If Request creation fails, it reports a resource error and stops. Because the return value of `Camera::queueRequest` is not checked, do not assume the settings will be retried automatically if submission is rejected. When frames are missing, inspect both submission rejection logs and completion signals. After an error, rebuild the pipeline with verified conditions and set the required controls again.
 
 ### Same iteration after renegotiation failure
 

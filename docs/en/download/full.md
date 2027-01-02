@@ -1927,7 +1927,7 @@ A request to change conditions during streaming does not immediately stop the ca
 
 If initial negotiation fails, the source reports an error, stops the task, and returns. If renegotiation fails during streaming, it reports an error and requests a task stop, but the same iteration continues to `Camera::start` and submission of a Request, which represents one capture. The start return value is not checked, so the call alone does not establish that the camera restarted.
 
-`GstLibcameraSrcState::queueRequest` obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. If Request creation fails, it reports a resource error and stops. The return value of `Camera::queueRequest` is not checked, so inspect both submission rejection logs and completion signals when frames are missing, and rebuild the pipeline with verified conditions after an error.
+`GstLibcameraSrcState::queueRequest` obtains a buffer from the pool that prepares buffers for each pad. If any buffer is unavailable, it releases those already obtained and may wait. `Pending` capture settings such as exposure time remain available for a retry. Only after obtaining all buffers does it transfer the settings to the Request and consume them from the pending list. If Request creation fails, it reports a resource error and stops. Because the return value of `Camera::queueRequest` is not checked, do not assume the settings will be retried automatically if submission is rejected. When frames are missing, inspect both submission rejection logs and completion signals. After an error, rebuild the pipeline with verified conditions and set the required controls again.
 
 ### Same iteration after renegotiation failure
 
@@ -2923,7 +2923,7 @@ In UVC, the USB video device standard, a returned format that differs from the r
 
 ## Immediate rejection and cancellation after acceptance
 
-`Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, controls, buffers, and streams. If it immediately returns a negative error, handle that return value rather than waiting for a completion notification for that call.
+`Camera::queueRequest` checks the camera state, the Request's camera and `Pending` state, its control list, buffers, and streams. The control list holds capture settings such as exposure time. If its infoMap does not point to this camera's control information map, the call rejects the Request with `-EINVAL`. Set the required values in the Request's existing control list instead of replacing the list. If the call immediately returns a negative error, handle the return value rather than waiting for a completion notification for that call.
 
 [Point at which request resumption is allowed](#d4-stop)
 
