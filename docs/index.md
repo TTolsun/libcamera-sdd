@@ -6,7 +6,7 @@
 
 앱은 카메라를 고르고 받을 영상의 설정을 정한 뒤 촬영을 요청합니다. 카메라의 센서는 빛을 영상 데이터로 바꾸고, 영상 처리 장치인 ISP는 센서의 원본 데이터를 사용할 수 있는 영상으로 바꿉니다.
 
-libcamera가 모든 카메라를 지원하는 것은 아닙니다. 장치를 움직이는 커널 드라이버와 장치별 처리를 맡는 핸들러가 있어야 하고, 사용하는 빌드에도 해당 핸들러가 포함되어야 합니다.
+USB 웹캠으로 미리보기를 할 때 앱은 카메라를 고르고 영상 설정과 촬영을 요청합니다. libcamera가 장치별 처리를 나누어 맡으므로 앱이 웹캠마다 다른 설정 방법을 직접 구현하지 않아도 같은 공개 인터페이스를 사용할 수 있습니다.
 
 앱은 C++ 공개 인터페이스를 직접 쓰거나 선택적인 Python 바인딩을 사용할 수 있습니다. 기존 V4L2 앱은 호환 공유 라이브러리를 `LD_PRELOAD`로 불러올 수 있지만, 호환층이 모든 V4L2 기능과 앱의 동작을 보장하지는 않습니다.
 
@@ -43,11 +43,15 @@ flowchart TB
 
 ## 일관된 API를 위한 장치별 처리 분리 {#architecture}
 
-카메라 목록을 관리하는 `CameraManager`에서 시작해 `CameraManager::start`와 `CameraManager::cameras`를 확인합니다. 목록에서 고른 카메라를 나타내는 Camera는 앱이 설정과 촬영을 요청하는 창구입니다.
+카메라 목록을 관리하는 `CameraManager`에서 시작해 `CameraManager::start`와 `CameraManager::cameras`를 확인합니다. 목록에서 고른 장치를 나타내는 Camera는 앱이 설정과 촬영을 요청하는 창구입니다. 공통 코어는 장치 종류별 처리를 맡는 `PipelineHandler`에 작업을 넘기고, 지원 클래스는 커널과의 통신과 버퍼 관리를 돕습니다.
 
-공통 코어는 장치마다 다른 처리를 `PipelineHandler`에 넘기고, 지원 클래스는 커널 인터페이스와 버퍼 관리 같은 공통 작업을 돕습니다. 새 보드에서는 기존 핸들러와 센서 지원으로 처리할 수 있는지 먼저 확인하고 부족한 부분을 확장합니다. 센서별 게인 변환은 `CameraSensorHelper`를, 화질 튜닝은 튜닝 파일을 확인합니다.
+USB 영상 장치 규격인 UVC를 따르는 웹캠에서 영상 한 장을 받는다고 생각해 보겠습니다. 앱은 촬영 작업과 영상이 담길 메모리인 버퍼를 준비해 Camera에 맡깁니다. 공통 코어를 거쳐 UVC 핸들러가 버퍼와 촬영 설정을 받아 처리하고, 영상 장치를 다루는 `V4L2VideoDevice`에 버퍼를 넘깁니다.
 
-화질 설정값을 계산하는 영상 처리 알고리즘 모듈인 IPA는 필요한 플랫폼에서 ISP 제어에 참여합니다. 모든 Request에 IPA가 필요한 것은 아니며 ISP가 내장된 센서는 IPA로 제어하지 않습니다.
+`V4L2VideoDevice`는 준비된 영상 메모리를 커널 드라이버가 사용할 수 있도록 등록합니다. 드라이버는 웹캠과 함께 촬영을 처리하고, 처리가 끝난 버퍼와 결과 정보를 돌려줍니다. `V4L2VideoDevice`가 이를 받아 핸들러에 알리면 libcamera가 완료를 앱에 통지합니다. 앱은 돌아온 영상의 상태를 확인한 뒤 사용할 수 있습니다.
+
+libcamera가 모든 카메라를 지원하는 것은 아닙니다. 새 보드에는 장치를 움직이는 커널 드라이버가 있어야 하고, 해당 장치를 맡을 핸들러가 빌드에 포함되어야 합니다. 기존 핸들러와 센서 지원으로 처리할 수 있는지 먼저 확인하고 부족한 부분을 확장합니다. 센서별 게인 변환은 `CameraSensorHelper`를, 화질 조정은 튜닝 파일을 확인합니다.
+
+다른 플랫폼에는 센서의 원본 데이터를 처리하는 영상 처리 장치 ISP와 화질 설정값을 계산하는 영상 처리 알고리즘 모듈 IPA가 필요할 수 있습니다. IPA는 필요한 플랫폼에서 ISP 제어에 참여하지만 모든 촬영에 필요한 것은 아닙니다. ISP가 내장된 센서는 IPA로 제어하지 않습니다.
 
 ### 공개 API와 장치별 처리의 책임 {#fig-architecture}
 
@@ -85,7 +89,7 @@ flowchart TB
 
 `Camera::generateConfiguration`은 영상 출력 방식의 후보를 만듭니다. `CameraConfiguration`에 담긴 `StreamConfiguration`을 검증하고 적용한 뒤 실제로 연결된 출력인 스트림을 확인합니다.
 
-`Camera::createRequest`가 만든 Request 객체인 Request는 호출자가 소유합니다. `Request::addBuffer`는 스트림마다 영상을 담을 메모리인 `FrameBuffer`를 최대 하나 참조하므로 Request가 완료될 때까지 버퍼를 유지해야 합니다.
+촬영 한 건을 나타내는 요청을 Request라고 합니다. 영상이 담길 메모리인 버퍼는 Request와 별개입니다. `Camera::createRequest`가 만든 Request는 호출자가 소유합니다. `Request::addBuffer`는 스트림마다 `FrameBuffer`를 최대 하나 참조하므로 Request가 완료될 때까지 버퍼를 유지해야 합니다.
 
 선택적으로 쓰는 `FrameBufferAllocator`가 만든 버퍼는 해당 스트림을 해제하거나 할당자를 파괴하면 무효가 됩니다. 버퍼의 완료 정보인 `FrameMetadata`도 버퍼를 재사용하거나 삭제하기 전까지만 유효합니다.
 
@@ -158,11 +162,11 @@ flowchart TB
 
 ## UVC 요청의 접수와 완료 {#frame}
 
-USB 영상 장치 규격인 UVC 카메라가 실행 중이고 단일 스트림에 동기화 신호가 없는 버퍼 하나를 보낸다고 가정합니다. `Camera::queueRequest`의 반환값 0은 비동기 처리에 넘겼다는 뜻이지 장치 제출이나 촬영 성공을 뜻하지는 않습니다.
+UVC 카메라가 실행 중이고 영상 출력 하나에 동기화 신호가 없는 버퍼 하나를 보낸다고 가정합니다. `Camera::queueRequest`가 0을 반환하면 촬영 작업을 비동기 처리에 넘긴 것입니다. 아직 장치 등록이나 촬영이 성공했다는 뜻은 아닙니다. 이후 장치 등록이 실패하면 끝나지 않은 버퍼와 Request는 취소되어 완료 처리됩니다.
 
 처리된 버퍼는 `V4L2VideoDevice`가 되돌려 받아 `bufferReady`로 핸들러에 알립니다. 핸들러는 `PipelineHandler::completeBuffer`로 버퍼 완료를 알리고 `PipelineHandler::completeRequest`로 요청을 별도로 완료합니다. 마지막 버퍼가 완료되어도 요청이 자동으로 완료되지는 않습니다. 앱은 `bufferCompleted`와 `requestCompleted` 통지를 받은 뒤에도 Request 상태와 `FrameBuffer` 메타데이터에서 취소나 오류를 확인해야 합니다.
 
-버퍼를 써도 되는 시점을 알리는 Fence가 있는 경우 앞 Request의 준비가 끝나지 않으면 뒤 Request도 기다립니다. 준비 실패나 시간 초과로 취소된 Request가 완료된 뒤 버퍼에 Fence가 남아 있다면 `FrameBuffer::releaseFence`로 회수해 처리합니다. 회수만으로 이전 버퍼 사용이 끝나는 것은 아닙니다.
+버퍼를 써도 되는 시점을 알리는 동기화 신호인 Fence가 있는 경우 앞 Request의 준비가 끝나지 않으면 뒤 Request도 기다립니다. 준비 실패나 시간 초과로 취소된 Request가 완료된 뒤 버퍼에 Fence가 남아 있다면 `FrameBuffer::releaseFence`로 회수해 처리합니다. 회수만으로 이전 버퍼 사용이 끝나는 것은 아니므로 안전하게 사용할 수 있는지 확인한 뒤 재사용합니다.
 
 ### UVC의 한 프레임 Request와 완료 {#fig-frame}
 
@@ -237,7 +241,7 @@ flowchart TB
 
 제품이 기본으로 처리하는 동작과 고객사가 장치에 맞게 구현할 지점을 구분합니다.
 
-[보드 지원과 구현](pipeline-factory-handler-lifetime-vendors.md) · [센서 연결과 튜닝](sensor-configuration-validation-vendors.md) · [설정·외부 버퍼 회수·재시작](stream-candidates-pipeline-limits-vendors.md) · [Android 카메라 연동](hotplug-exclusive-access-vendors.md) · [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md) · [GStreamer 출력](gstreamer-negotiation-developers.md)
+[보드 지원 범위와 구현 지점](pipeline-factory-handler-lifetime-vendors.md) · [설정·외부 버퍼 회수·재시작](stream-candidates-pipeline-limits-vendors.md) · [Android 카메라 연동](hotplug-exclusive-access-vendors.md) · [V4L2 앱 연결](v4l2-buffer-request-pool-vendors.md) · [GStreamer 출력](gstreamer-negotiation-developers.md)
 
 ## 신입 개발자의 한 프레임 경로 {#developer-path}
 

@@ -12,7 +12,7 @@ Stopping a preview does not necessarily make the buffer used for the last frame 
 
 A frame's Request may already have reached the device or may still be waiting its turn. Start with `PipelineHandler::stop()` in the pipeline handler, which handles device-specific configuration and capture, to see where responsibility for the two cases divides.
 
-The common code moves `waitingRequests_` into a local queue and calls `stopDevice()`. Once the device-specific implementation completes the Requests already passed to the device, the common code calls cancel and doQueueRequest on the waiting Requests in order.
+The common code moves `waitingRequests_` into a local queue and calls `stopDevice()`. Separating the waiting queue first prevents waiting Requests from being submitted to the device while `stopDevice()` handles completions. Once the device-specific implementation completes the Requests already passed to the device, the common code calls cancel and doQueueRequest on the waiting Requests in order.
 
 A cancelled waiting Request receives a sequence number and enters `queuedRequests_`, but `completeRequest` completes it without submitting it to the device. The ordering in which earlier device Requests are cleared first depends on `stopDevice` completing all Requests on the device side.
 

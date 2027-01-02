@@ -10,7 +10,7 @@ When an app asks for a photo, it might expect an image immediately. In practice,
 
 The app selects a camera, chooses how to receive images, and requests a capture. A camera sensor turns light into image data, and an image signal processor, or ISP, converts raw sensor data into a usable image.
 
-libcamera does not support every camera. The system needs a kernel driver for the device and a handler for its device-specific operations, and the handler must be included in the build.
+When previewing through a USB webcam, the app selects a camera and asks for an image configuration and capture. libcamera separates out device-specific operations, so the app can use the same public interface without implementing a different configuration method for each webcam.
 
 An app can use the public C++ interface directly or use the optional Python bindings. An existing V4L2 app can load the compatibility shared library with `LD_PRELOAD`, but the layer does not guarantee every V4L2 feature or application behavior.
 
@@ -92,11 +92,15 @@ An app can use the public C++ interface directly or use the optional Python bind
 
 ## Separating device-specific processing for a consistent API
 
-Start with `CameraManager`, which manages the camera list, and inspect `CameraManager::start` and `CameraManager::cameras`. A Camera represents the selected device and provides the app with access to configuration and capture.
+Start with `CameraManager`, which manages the camera list, and inspect `CameraManager::start` and `CameraManager::cameras`. A Camera represents the selected device and is the app's entry point for configuration and capture. The common core passes work to a `PipelineHandler` that handles a particular kind of device, while support classes help with kernel communication and buffer management.
 
-The common core delegates device-specific work to a `PipelineHandler`, while support classes help with shared tasks such as kernel interfaces and buffer management. For a new board, first check whether existing handler and sensor support covers the device, then extend what is missing. Inspect `CameraSensorHelper` for sensor-specific gain conversion and the tuning files for image quality tuning.
+Consider receiving one image from a webcam that follows UVC, a USB video device standard. The app prepares a capture operation and a buffer, the memory that will hold the image, and submits them to Camera. Through the common core, the UVC handler receives the buffer and capture settings, processes them, and passes the buffer to `V4L2VideoDevice`, which manages the video device.
 
-An Image Processing Algorithm module, or IPA, calculates image quality settings and participates in ISP control on platforms that need it. Not every request needs an IPA, and an IPA module does not control a sensor with an integrated ISP.
+`V4L2VideoDevice` registers the prepared image memory for use by the kernel driver. The driver works with the webcam to process the capture and returns the processed buffer and result information. `V4L2VideoDevice` receives them and notifies the handler, and libcamera then notifies the app of completion. The app can use the returned image after checking its status.
+
+libcamera does not support every camera. The new board needs a kernel driver for the device and a handler for that device included in the build. First check whether existing handler and sensor support covers the device, then extend what is missing. Inspect `CameraSensorHelper` for sensor-specific gain conversion and the tuning files for image quality adjustment.
+
+Other platforms may need an image signal processor, or ISP, to process raw sensor data and an Image Processing Algorithm module, or IPA, to calculate image quality settings. An IPA participates in ISP control on platforms that need it, but it is not needed for every capture. An IPA module does not control a sensor with an integrated ISP.
 
 ### Public API and Device Responsibilities
 
@@ -170,7 +174,7 @@ An Image Processing Algorithm module, or IPA, calculates image quality settings 
 
 `Camera::generateConfiguration` creates a candidate configuration for image output. Validate the `StreamConfiguration` in the `CameraConfiguration`, apply it, and check the resulting stream, the configured image output.
 
-The caller owns the Request returned by `Camera::createRequest`. `Request::addBuffer` references at most one `FrameBuffer` per stream, so the memory holding the image must remain valid until the request completes.
+A Request represents one capture operation. The buffer holding the image is separate from the Request. The caller owns the Request returned by `Camera::createRequest`. `Request::addBuffer` references at most one `FrameBuffer` per stream, so the buffer must remain valid until the request completes.
 
 Buffers made by the optional `FrameBufferAllocator` become invalid when that stream is freed or the allocator is destroyed. `FrameMetadata`, the buffer completion information, remains valid only until the buffer is reused or deleted.
 
@@ -308,11 +312,11 @@ Next check `Camera::configure`, buffer preparation, and `Camera::start`. Applyin
 
 ## UVC request submission and completion
 
-Consider a running UVC camera, which follows a USB video device standard, with one buffer and no synchronization fence on its single stream. A zero return from `Camera::queueRequest` means the request was passed on for asynchronous processing, not that it reached the device or captured an image.
+Consider a running UVC camera with one buffer and no synchronization fence on its single image output. A zero return from `Camera::queueRequest` means the capture operation was passed on for asynchronous processing. It does not yet mean that device registration or capture succeeded. If device registration fails later, unfinished buffers and the request are cancelled and completed.
 
 `V4L2VideoDevice` receives the processed buffer back and signals `bufferReady` to the handler. The handler signals buffer completion with `PipelineHandler::completeBuffer` and completes the request separately with `PipelineHandler::completeRequest`. Completing the last buffer does not automatically complete the request. After `bufferCompleted` and `requestCompleted`, the app must still check the Request status and `FrameBuffer` metadata for cancellation or errors.
 
-When a buffer has a fence, a synchronization signal that marks when it may be used, a request waiting at the front also holds up requests behind it. After a request cancelled by preparation failure or timeout completes, recover any fence remaining on its buffer with `FrameBuffer::releaseFence` and handle it. Recovery alone does not mean the previous use of the buffer has ended.
+When a buffer has a Fence, a synchronization signal that marks when it may be used, requests behind an unprepared request must also wait. After a request cancelled by preparation failure or timeout completes, recover any Fence remaining on its buffer with `FrameBuffer::releaseFence` and handle it. Recovery alone does not mean the previous use of the buffer has ended, so establish that it is safe to use before reusing it.
 
 ### UVC single-frame request and completion
 
@@ -452,7 +456,7 @@ This AI-generated unofficial design document describes public libcamera v0.8.0 a
 
 Distinguish the behavior provided by the product from the parts customers implement for their devices.
 
-[Board support and implementation](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) · [Sensor integration and tuning](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html) · [Configuration, external buffer recovery, and restart](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) · [Android camera integration](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) · [V4L2 app integration](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) · [GStreamer output](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
+[Board support and implementation](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html) · [Configuration, external buffer recovery, and restart](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html) · [Android camera integration](https://ttolsun.github.io/libcamera-sdd/en/hotplug-exclusive-access-vendors.html) · [V4L2 app integration](https://ttolsun.github.io/libcamera-sdd/en/v4l2-buffer-request-pool-vendors.html) · [GStreamer output](https://ttolsun.github.io/libcamera-sdd/en/gstreamer-negotiation-developers.html)
 
 ## New developer’s one-frame path
 

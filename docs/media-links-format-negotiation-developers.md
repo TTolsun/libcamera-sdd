@@ -11,6 +11,8 @@
 
 크로스바 뒤의 ISI는 영상 입력의 크기와 포맷을 처리합니다. 장치에서 데이터가 드나드는 지점을 패드라고 하며, 미디어 링크는 앞 장치의 출력 패드와 다음 장치의 입력 패드를 잇습니다.
 
+ISI는 센서의 빨강, 초록, 파랑 픽셀 배열을 담은 베이어 원시 데이터를 처리 영상으로 변환하지 못합니다. 따라서 처리 영상을 요청할 때 센서가 호환되는 YUV 또는 RGB 포맷을 내보내지 못하면 구성이 실패합니다. YUV와 RGB는 색을 나타내는 방식입니다. 이 조건은 `ISICameraData::getYuvMediaBusFormat`과 `ISICameraConfiguration::validateYuv`에서 확인할 수 있습니다.
+
 ### 영상이 지나는 장치 {#map-parts-and-connections}
 
 ~~~mermaid

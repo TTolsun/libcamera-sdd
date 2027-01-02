@@ -8,6 +8,10 @@
 
 ## 시작 성공과 빈 목록
 
+`CameraManager::start()`는 카메라를 찾고 목록을 준비하는 관리자를 시작합니다. `Camera::start()`는 앱이 고르고 획득한 개별 카메라에서 촬영을 시작합니다. 두 단계가 나뉘어 있으므로 관리자가 시작되어도 카메라를 찾거나 획득하고 촬영을 시작했는지는 각각 확인해야 합니다.
+
+첫 프레임을 받으려면 앱은 카메라를 획득한 뒤 출력 설정을 검증하고 적용합니다. 이어서 영상이 담길 버퍼를 준비하고 촬영 한 건을 나타내는 Request를 만들어 버퍼를 연결합니다. `Camera::start()`가 성공하면 Request를 제출하고 완료 신호로 결과를 받습니다. 준비 순서는 `CameraSession::start()`와 `CameraSession::startCapture()`에서 확인합니다.
+
 `CameraManager::start()`는 장치 조사와 초기화를 맡은 전용 관리 스레드의 결과를 기다립니다. 장치를 조사해 모으는 탐색기를 만들지 못하거나 장치 조사에 실패하면 오류를 반환하지만, 카메라를 하나도 만들지 못한 매칭 자체는 시작 실패가 아닙니다.
 
 장치 종류별 처리를 맡는 파이프라인 핸들러는 담당 장치를 찾으면 앱이 사용할 Camera를 만들어 관리자에 등록합니다. 목록이 비었다면 `CameraManager::start()`에서 시작해 핸들러의 `match()`와 등록을 살펴보십시오. 빈 목록만으로는 장치가 없었는지, 아직 준비 중인지, 매칭이 실패했는지 구분할 수 없습니다.
@@ -45,7 +49,7 @@ flowchart TB
   v3 -->|"다시 시도"| v1
 ```
 
-[핸들러 등록과 반환값](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-registration)
+[PipelineHandler 등록과 구현](https://ttolsun.github.io/libcamera-sdd/pipeline-factory-handler-lifetime-vendors.html#vendor-registration)
 
 ## 등록 시점과 중복 ID
 

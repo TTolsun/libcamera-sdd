@@ -12,7 +12,7 @@ When you increase exposure while watching a preview, the very next image may sti
 
 In RkISP1, automatic exposure control, or AGC, uses image brightness statistics to calculate exposure time and analogue gain. Exposure time is how long the sensor gathers light, while analogue gain is the multiplier applied to the sensor signal.
 
-In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request.
+RAW is the original image from the sensor. In a non-RAW capture with AGC enabled, queueRequestDevice accepts a request and then runs prepare. The prepare step reads activeState, which holds automatic state across requests, and sets values in frameContext, the record for this request.
 
 When processStats later calculates the next automatic values from valid statistics, requests already prepared do not change. In the same call, the values sent as sensor controls are the values already set in this request's frameContext, not the newly calculated values. Missing statistics leave the previous automatic values in place, while a cancelled statistics buffer skips processStats entirely.
 
@@ -113,7 +113,7 @@ This calculation assumes consecutive sequences and delays that match the actual 
 > v3 v2 → v3 · Seq 2 · Gain write · 200 is written, along with exposure 3000 of B. · v2\>v3  
 > v4 v3 → v4 · Seq 3 · A due to apply · Exposure 2000 and gain 200 line up on the same frame. · v3\>v4
 
-[Frame timing and control response](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-vendors.html#vendor-control-delay)
+[Frame timing and control response](https://ttolsun.github.io/libcamera-sdd/en/pipeline-factory-handler-lifetime-vendors.html#vendor-control-delay)
 
 ## Sequence numbers and history limits
 

@@ -1,20 +1,22 @@
-# Existing board support and handler and IPA implementation
+# Existing support and additions for a new board
 
 Review copy
 
 English translation · human review pending. Review states below refer to the Korean source.
 
-On a new board, even a request for a single photo can start with an empty camera list. A device-specific handler must match the hardware, and the image-processing algorithm module must provide the calculations the camera needs.
+To obtain the first frame on a new board, check the existing device and sensor support and implement only what is missing. Start with camera discovery, prepare sensor information and image calculations, and then use actual images to verify the mode and control response.
 
 [Connection Paths from Apps to Cameras](https://ttolsun.github.io/libcamera-sdd/en/index.html#fig-stack) · [cam -l startup and list results](#d1-fig-empty-list-verdict)
 
 ## Checking existing support and the first frame
 
-First check whether an existing pipeline handler can manage the board's device. The official documentation lists dedicated handlers for platforms including Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on a particular device.
+First check whether an existing pipeline handler, which manages device-specific camera processing, supports the board's device. The official documentation lists dedicated handlers for Intel IPU3 and Raspberry Pi 3, 4, and Zero, and generic handlers including uvcvideo for USB video class cameras and simple for devices including i.MX7. An unlisted device needs further investigation, and a listing does not guarantee operation on the target board.
 
-If cam -l shows a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates success in both steps, while Failed to get default stream configuration means acquisition succeeded but configuration creation failed. Then check for a completion line from cam -c 1 `--capture=1`, without counting the capture start message or a cancelled request as completion.
+If cam -l lists a numbered camera, use cam -c 1 to attempt acquisition and create a default configuration. Using camera … as cam0 indicates that both steps succeeded. Failed to get default stream configuration means acquisition succeeded but configuration creation failed, so investigate configuration before creating a new handler.
 
-An empty list or exit code 0 alone does not establish that a device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again. The first completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately.
+Then check for a completion line from cam -c 1 `--capture=1`. Do not count the start message or a cancelled request as completion. One completion line proves only that one uncancelled request completed, so check image content, display, and continuous capture separately.
+
+An empty list or exit code 0 alone does not establish that the device is unsupported. Check the device and kernel driver, whether the handler was built and allowed to run, and device permissions before testing again.
 
 ### <a id="d1-fig-empty-list-verdict"></a>cam -l startup and list results
 
@@ -47,13 +49,17 @@ An empty list or exit code 0 alone does not establish that a device is unsupport
 > v4 · CamApp (calling thread) · Empty list with no entries  
 > v5 · CamApp (calling thread) · Number and name per entry
 
-## Handler registration and return values
+[Successful startup and an empty list](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#normal-flow)
 
-When an existing handler cannot manage a device on a new board, derive from `PipelineHandler`, implement `match()`, and register a name with `REGISTER_PIPELINE_HANDLER`. The code does not check for duplicate registration names, so the vendor must check them.
+## PipelineHandler registration and implementation
 
-Return `true` from `match()` when it has acquired the required media devices and created and registered a camera. Return `false` when there is no further device to handle or a camera cannot be configured, so iteration stops.
+Once an existing handler is confirmed unable to manage the device, derive from `PipelineHandler`, implement `match()`, and register a name with `REGISTER_PIPELINE_HANDLER`.
 
-After a `true` return, the manager creates a new handler from the same factory and tries again. Returning `true` without acquiring a device or registering a camera, or having every registered camera rejected because of duplicate IDs, can cause the same conditions to recur.
+UVC registers PipelineHandlerUVC under the name uvcvideo. Check that the new name does not duplicate an existing registration name.
+
+Return `true` from `match()` only after claiming the required devices and creating and registering a camera. Return `false` when there are no more devices to handle or a camera cannot be configured.
+
+If the same device is repeatedly tried, check device claims and camera registration, and inspect the logs for registration rejected due to a duplicate camera ID.
 
 ### Factory iteration by list presence and return value
 
@@ -107,11 +113,59 @@ After a `true` return, the manager creates a new handler from the same factory a
 
 [Factory selection and device ownership](https://ttolsun.github.io/libcamera-sdd/en/first-camera-check-developers.html#match-loop)
 
+## RAW sensor driver requirements
+
+For RAW, the sensor data before image processing, check whether the sensor log names `CameraSensorRaw` after matched by. If initialization fails before that message appears, inspect earlier errors for the same sensor before Failed to create sensor.
+
+`CameraSensorRaw` queries CROP_BOUNDS for the pixel array crop limits, CROP_DEFAULT for the default area, and CROP for the current area. Initialization stops if any query fails, so ask the driver supplier to support all three.
+
+Exposure controls how long the sensor receives light, and analogue gain controls signal amplification. Horizontal and vertical blanking, pixel rate, and camera orientation are also required. Missing any of V4L2_CID_EXPOSURE, V4L2_CID_ANALOGUE_GAIN, V4L2_CID_HBLANK, V4L2_CID_VBLANK, V4L2_CID_PIXEL_RATE, or V4L2_CID_CAMERA_ORIENTATION causes an error and requires a kernel driver fix.
+
+The check only verifies that the exposure control exists, so also ask the supplier to confirm that exposure is expressed in image lines. If flipping is needed, confirm that its controls are writable and that the driver correctly reports changes to the colour pixel arrangement. CameraSensorLegacy does not fail solely for a missing orientation control and uses defaults when crop queries fail, so do not apply the same failure criteria to it.
+
+### RAW sensor crop query and control checks
+
+> RAW sensor crop query and control checks  
+> `CameraSensorRaw` · Query crop areas  
+> Initializing  
+> Query OK  
+> Query failed  
+> `CameraSensorRaw` · Check  
+> mandatory controls  
+> Area query OK  
+> `CameraSensorRaw` · Init failed  
+> Area query failed  
+> All present  
+> Any missing  
+> `CameraSensorRaw` · Continue  
+> init  
+> All six controls present  
+> `CameraSensorRaw` · Return  
+> error  
+> Control missing  
+> v1 · `CameraSensorRaw` · Query crop areas  
+> v1 → v2 · Query OK  
+> v1 → v3 · Query failed  
+> v2 · `CameraSensorRaw` · Check mandatory controls  
+> v3 · `CameraSensorRaw` · Init failed  
+> v2 → v4 · All present  
+> v2 → v5 · Any missing  
+> v4 · `CameraSensorRaw` · Continue init  
+> v5 · `CameraSensorRaw` · Return error
+
+## CameraSensorHelper and tuning
+
+The gain code written to a sensor is not the signal amplification multiplier, and the conversion differs by sensor. `CameraSensorHelper` converts in both directions, so check whether the model is registered in the libcamera version in use and implement the conversion if it is absent.
+
+Tuning adjusts image quality separately from gain conversion. Prepare a tuning file for the target platform and sensor, then evaluate image quality under the lighting and modes intended for the product. Support for the same sensor on another platform does not by itself justify reusing its tuning file.
+
+A model in the supported sensor list does not establish that the desired mode, tuning, or target board has been verified. A sensor absent from the list may still be added if the Linux kernel supports it, but the integration effort needs separate assessment.
+
 ## IPA implementation and installation
 
-An IPA calculates values such as exposure and colour from image statistics. An existing module can be used if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in `CameraSensorHelper` and the tuning file, and implement or modify the IPA if the required calculations are missing.
+An IPA is a separate module that calculates values such as exposure and colour from image statistics. Use an existing module if its name and version match the handler and it meets product requirements. If only the sensor has changed, first check gain conversion in `CameraSensorHelper` and the tuning file, and implement or modify the IPA for the handler's interface if the required calculations are missing.
 
-The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call createIPA from the handler with the proxy class and minimum and maximum versions.
+The shared object must export ipaModuleInfo and ipaCreate with C linkage. Register a new handler in pipeline_ipa_mojom_mapping, and connect a new IPA to supported_ipas and the ipas choices so it can be selected for the build. Configure shared_module installation and ipa_names, then call `IPAManager::createIPA` from the handler with the proxy class and minimum and maximum versions.
 
 Check ipa.module_paths and the module name and version to confirm that the installed copy is selected. When signature verification is available and succeeds, the IPA runs in a separate thread in the same process. It is nevertheless isolated if ipa.force_isolation is `true`; it is also isolated in a separate process when the build does not support signature verification or when the signature is missing or invalid. The installation-time re-signing shown below applies to modules included in signing and built together with libcamera. Recheck the signature if the installed binary changes. Separately built modules are not signed automatically, so also prepare an executable worker and the user and network namespace environment needed for isolation.
 
@@ -146,15 +200,57 @@ Check ipa.module_paths and the module name and version to confirm that the insta
 
 [Signature verification and execution mode](https://ttolsun.github.io/libcamera-sdd/en/ipa-loading-isolation-developers.html#proxy-decision)
 
+## Sensor mode checks and failure response
+
+Do not judge the field of view and sensor mode required by the product from configuration success alone. After success, compare the size and format code returned by the driver and the crop, which selects the sensor area to read, with the request. Verify binning, which combines neighbouring pixels, and skipping, which skips pixels, against the driver information.
+
+Sensor configuration matches bit depth and output size, so verify the required field of view and reduction method even when the output size matches. If they do not match, check the modes supported by the driver and the actual applied state, then configure again to meet the product requirements.
+
+If configuration fails, identify whether validation, flip, or format setting failed and inspect the actual device state before configuring again. A flip or RkISP1 media links may remain changed. On Raspberry Pi, released buffers and the cleared External flag may not be restored, so configure the pipeline and allocate buffers again.
+
+### Bit depth and size matching to apply format
+
+> Bit depth and size matching to apply format  
+> Sensor implementation · Basic validity check  
+> Request configuration apply  
+> Pass  
+> Reject  
+> Sensor implementation · Match  
+> bit depth and output size  
+> `Valid`  
+> Sensor implementation · Return  
+> -EINVAL: validity check  
+> failed  
+> Not valid  
+> Match  
+> Mismatch  
+> Sensor implementation · Try  
+> flip and format setup  
+> Match found  
+> Sensor implementation · Return  
+> -EINVAL: no match  
+> No match  
+> v1 · Sensor implementation · Basic validity check  
+> v1 → v2 · Pass  
+> v1 → v3 · Reject  
+> v2 · Sensor implementation · Match bit depth and output size  
+> v3 · Sensor implementation · Return -EINVAL: validity check failed  
+> v2 → v4 · Match  
+> v2 → v5 · Mismatch  
+> v4 · Sensor implementation · Try flip and format setup  
+> v5 · Sensor implementation · Return -EINVAL: no match
+
+[Selecting and applying sensor configuration](https://ttolsun.github.io/libcamera-sdd/en/sensor-configuration-validation-developers.html#developer-sensor-mode-model)
+
 ## Result delivery and actual device state
 
-On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady.
+On normal paths, the RkISP1 IPA must return results with the requested frame number. For non-RAW frames that produce processed images, computeParams returns paramsComputed with bytesused, and processStats returns metadataReady with metadata. For RAW frames, check that processStats handles bufferId 0 without a statistics buffer and returns metadataReady.
 
 A missing result signal can leave a request incomplete, so compare each frame's returned signals and completion during repeated capture. When a statistics buffer is cancelled, there is no IPA call or metadataReady signal, so request completion alone does not prove successful IPA processing. Signal delivery and completion also do not prove that image and statistics belong to the same frame or that metadata is accurate.
 
-For the ISI path, read the crossbar route from the device after successful acquisition, then read media links and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect.
+Check the ISI path separately. Read the crossbar route from the device after successful acquisition, then read media links, which connect devices, and each pad's format after configure succeeds. Common format propagation compares only code and size, so also compare any required colour space. A disabled link before configuration is not by itself evidence of a defect.
 
-If configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with `flags()`, which returns cached state, and then decide how to retry. The rkisp1 disableLinks approach turns off changeable links before setting them again, but it affects the whole media device, so first check whether another camera is using it.
+If ISI configuration fails partway through, previously applied links and formats can remain. Check actual links with media-ctl -p, compare them with `flags()`, which returns cached state, and then decide how to retry. The disableLinks approach used on the separate RkISP1 path turns off changeable links before setting them again, but affects the whole media device, so check whether another camera is using it before considering that approach.
 
 ### Route and Format Application
 
@@ -193,4 +289,41 @@ If configuration fails partway through, previously applied links and formats can
 > v4 · v2 → v4 · v3 → v4 · Configure · Set links and formats · Links are enabled first and the sensor format is passed to downstream devices. · v2\>v4 · v3\>v4  
 > v5 v4 → v5 · Check · Determine state after success · Routes are checked after successful acquisition and links and formats after successful configuration. · v4\>v5
 
-[Accepting preview and RAW outputs](https://ttolsun.github.io/libcamera-sdd/en/stream-candidates-pipeline-limits-vendors.html#vendor-basics)
+[Format propagation and color space checks](https://ttolsun.github.io/libcamera-sdd/en/media-links-format-negotiation-developers.html#dev-format-propagation-and-color-space)
+
+## Frame timing and control response
+
+A frame is one image. In an example without separate digital cropping, calculate its duration by multiplying output width plus horizontal blanking by output height plus vertical blanking, then dividing by pixel rate. Read the current V4L2_CID_HBLANK, V4L2_CID_VBLANK, and V4L2_CID_PIXEL_RATE, calculate the duration, and compare it with measured intervals between consecutive images. For other modes, check the dimensions and conditions used in the calculation against the driver information. The `CameraSensorRaw` timing range uses minimum and maximum blanking values, not the current blanking.
+
+Fix the lighting and other automatic controls, change exposure and gain one at a time, and use the image buffer sequence to find the frame where brightness changes. Measure the total delay from request to change separately from the number of frames between the sensor write attempt and the change, then compare the total delay with the product limit.
+
+In the DelayedControls DEBUG log, use the frame start sequence immediately before Setting to locate the write attempt, but do not treat Setting as proof of a successful write. If the delay after writing repeatedly differs, check write success first. When the sensor specification agrees with measurement, adjust the model exposureDelay or gainDelay in CameraSensorProperties and test again.
+
+If sensor delay information is absent or all four values are zero, the defaults are exposure 2, gain 1, VBLANK 2, and HBLANK 2, but those values are not verified. RkISP1 does not register HBLANK for delayed control, and exposure and gain metadata alone cannot identify the frame where a change took effect. Check image brightness changes again after dropped frames, restart, and mode reconfiguration.
+
+### From request records to frame interval measurement
+
+> From request records to frame interval measurement  
+> UML / Activity  
+> Reviewer · Record requested values  
+> After mode selection  
+> \[After apply\]  
+> Reviewer · Check applied format and regions  
+> Configure succeeded  
+> \[Check conditions\]  
+> Reviewer · Calculate from current timing  
+> values  
+> After format check  
+> \[Compare with measurement\]  
+> Reviewer · Measure and compare frame  
+> interval  
+> During video output  
+> v1 · Reviewer · Record requested values  
+> v1 → v2 · After apply  
+> v2 · Reviewer · Check applied format and regions  
+> v2 → v3 · Check conditions  
+> v3 · Reviewer · Calculate from current timing values  
+> v3 → v4 · Compare with measurement  
+> v4 · Reviewer · Measure and compare frame interval
+
+[Sequence numbers and history limits](https://ttolsun.github.io/libcamera-sdd/en/frame-control-history-developers.html#history-read)

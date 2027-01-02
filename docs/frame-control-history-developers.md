@@ -9,7 +9,7 @@
 
 RkISP1의 자동 노출 제어인 AGC는 영상의 밝기 통계를 이용해 노출 시간과 아날로그 게인을 계산합니다. 노출 시간은 센서가 빛을 모으는 시간이고, 아날로그 게인은 센서 신호를 증폭하는 배율입니다.
 
-AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.
+RAW는 센서 원본 영상입니다. AGC가 활성인 비RAW 촬영에서 queueRequestDevice는 요청을 접수한 뒤 prepare를 실행합니다. prepare는 여러 요청에 걸친 자동 상태인 activeState를 읽어 이번 요청의 기록인 frameContext에 값을 정합니다.
 
 이후 processStats가 유효한 통계로 다음 자동값을 계산해도 이미 준비된 Request는 바뀌지 않습니다. 같은 호출에서 센서 제어로 보내는 값도 새 계산값이 아니라 이번 frameContext에 이미 정한 값입니다. 통계 항목이 빠지면 이전 자동값을 유지하고, 통계 버퍼가 취소되면 processStats 자체를 호출하지 않습니다.
 
@@ -68,7 +68,7 @@ flowchart TB
   v3 --> v4
 ~~~
 
-[프레임 시간과 제어 반영 확인](sensor-configuration-validation-vendors.md#vendor-control-delay)
+[프레임 시간과 제어 반영 확인](pipeline-factory-handler-lifetime-vendors.md#vendor-control-delay)
 
 ## 번호와 이력의 한계 {#history-read}
 

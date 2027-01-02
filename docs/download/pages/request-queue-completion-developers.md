@@ -31,7 +31,7 @@ flowchart TB
 
 ## 버퍼 완료와 요청 알림 순서
 
-UVC에서 정상적으로 버퍼가 돌아오면 `imageBufferReady`가 시각을 기록하고 completeBuffer와 `completeRequest`를 차례로 호출합니다. completeBuffer는 버퍼 완료를 알리지만 마지막 버퍼가 끝나더라도 요청을 자동으로 완료하지는 않습니다. RequestComplete는 처리가 끝났다는 뜻이지 영상이 유효하다는 보장은 아니므로 Request 상태와 각 버퍼의 `FrameMetadata` 상태를 따로 확인해야 합니다.
+UVC에서 정상적으로 버퍼가 돌아오면 `UVCCameraData::imageBufferReady`가 시각을 기록하고 completeBuffer와 `completeRequest`를 차례로 호출합니다. completeBuffer는 버퍼 완료를 알리지만 마지막 버퍼가 끝나더라도 요청을 자동으로 완료하지는 않습니다. RequestComplete는 처리가 끝났다는 뜻이지 영상이 유효하다는 보장은 아니므로 Request 상태와 각 버퍼의 `FrameMetadata` 상태를 따로 확인해야 합니다.
 
 취소 경로의 cancelRequest는 남은 버퍼를 각각 취소하고 완료를 알린 뒤 Request를 완료 처리합니다. 접수 후 장치 등록이 실패한 경우에도 이 경로를 타지만, 처음 접수에서 거절된 요청은 다릅니다.
 
@@ -55,6 +55,37 @@ flowchart TB
 ```
 
 [촬영 성공과 동시 처리량](https://ttolsun.github.io/libcamera-sdd/stream-candidates-pipeline-limits-vendors.html#outcome)
+
+## cam의 완료 수신과 재제출
+
+cam에서 완료 수신 지점을 찾으려면 `CameraSession::start`를 엽니다. 이 함수는 `Camera::requestCompleted` 신호를 `CameraSession::requestComplete`에 연결합니다. 공통 파이프라인이 제출 순서에 맞춰 `Camera::requestComplete`를 호출하면 이 함수가 신호를 발신하고, cam의 `CameraSession::requestComplete`가 완료된 Request를 받습니다.
+
+`CameraSession::requestComplete`는 취소된 요청이면 바로 반환합니다. 그 외에는 `CameraManager` 스레드가 후속 처리에 막히지 않도록 `EventLoop::callLater`로 `CameraSession::processRequest`를 이벤트 루프에 맡겨 나중에 실행합니다. 이벤트 루프는 전달받은 작업을 실행하는 곳입니다.
+
+`CameraSession::processRequest`는 버퍼 정보를 살피고 싱크가 있으면 요청을 넘깁니다. 싱크는 프레임을 파일이나 화면 같은 목적지에 전달하는 구성 요소입니다. 싱크가 `true`를 반환하거나 싱크가 없으면 요청을 즉시 재사용할 수 있습니다. `false`를 반환하면 싱크가 요청을 돌려줄 때까지 기다립니다.
+
+정상 미리보기에서 화면 장치가 이전 버퍼를 아직 표시하는 동안 카메라에 그 버퍼를 다시 제출하면 표시 중인 영상이 덮어써질 수 있습니다. 화면 싱크는 사용 중인 Request를 보유했다가 버퍼를 놓으면 requestProcessed 신호로 돌려줍니다. `CameraSession::start`는 이 신호를 `CameraSession::sinkRelease`에 연결하며, 세션은 반환된 Request와 버퍼를 다시 사용할 수 있습니다.
+
+처리한 프레임이 촬영 한도에 도달하면 processRequest는 captureDone을 발신하고 재제출하지 않습니다. 한도가 남았고 싱크가 즉시 재사용을 허용하면 `Request::ReuseBuffers`로 버퍼를 유지한 채 Request를 초기화하고 `CameraSession::queueRequest`로 보냅니다. 싱크가 나중에 돌려준 요청은 sinkRelease가 같은 방식으로 재사용합니다. `queueRequest`는 제출 횟수가 설정된 한도에 도달했으면 카메라에 다시 보내지 않습니다. 한도가 0이면 이 횟수 제한을 적용하지 않습니다.
+
+### cam Request 완료 흐름
+
+```mermaid
+flowchart TB
+  v1["완료신호 · requestCompleted · Camera가 완료된 Request를 세션에 알린다"]
+  v2["완료접수 · requestComplete · CameraSession이 완료된 Request를 받는다"]
+  v1 --> v2
+  v3["처리위임 · callLater · 관리 스레드를 막지 않도록 이벤트 루프에 처리를 맡긴다"]
+  v2 --> v3
+  v4["요청처리 · processRequest · CameraSession이 요청 정보를 처리하고 싱크에 넘긴다"]
+  v3 --> v4
+  v5["즉시반환 · processRequest · 싱크가 요청을 즉시 돌려주면 세션이 재사용을 이어간다"]
+  v4 --> v5
+  v6["재등록 · queueRequest · 세션은 버퍼를 재사용하고 촬영 한도가 남으면 요청을 등록한다"]
+  v5 --> v6
+```
+
+[늦은 완료 통지와 버퍼 재사용](https://ttolsun.github.io/libcamera-sdd/request-cancel-reuse-developers.html#reuse-fence)
 
 ## RkISP1 영상 뒤의 완료 조건
 
@@ -81,11 +112,9 @@ flowchart TB
 
 ## 파일 저장과 버퍼 반환
 
-cam에서 촬영 완료를 봤는데 파일이 없다면 완료 알림과 저장 결과를 따로 살펴봐야 합니다. 파일을 소비하는 FileSink는 열기나 쓰기에 실패하면 오류 출력에 메시지를 남기지만 처리 결과로는 여전히 `true`를 반환하므로 종료 코드가 0이어도 파일이 없을 수 있습니다.
+cam에서 촬영 완료를 봤는데 파일이 없다면 완료 알림과 저장 결과를 따로 살펴봐야 합니다. 파일 싱크인 FileSink는 열기나 쓰기에 실패하면 표준 오류에 메시지를 남기지만 처리 결과로는 여전히 `true`를 반환하므로 종료 코드가 0이어도 파일이 없을 수 있습니다.
 
-FileSink가 처리를 마치면 촬영 한도가 남은 경우 cam은 버퍼를 유지하는 `ReuseBuffers` 옵션으로 Request를 다시 등록합니다. 먼저 `--file` 지정과 실행 위치, 파일 열기 오류를 확인하고 부분 쓰기 뒤에는 불완전한 파일이 남을 수 있다는 점도 살펴봅니다.
-
-화면에 프레임을 표시하는 KMSSink가 `false`를 반환한 경우에는 싱크가 Request와 버퍼를 보유합니다. 다음 화면이 완료되면 이전 Request에 대한 requestProcessed가 발신되고, 한도가 남아 있으면 sinkRelease가 다시 등록합니다.
+먼저 `--file` 지정과 실행 위치, 파일 열기나 쓰기 오류를 확인합니다. 부분 쓰기 뒤에는 불완전한 파일이 남을 수 있습니다. 화면에 프레임을 표시하는 KMSSink는 파일 저장과 다른 출력 경로이며, 화면 장치가 버퍼를 사용하는 동안 Request를 보유했다가 나중에 반환합니다.
 
 ### 화면 싱크의 Request 보유와 반환
 

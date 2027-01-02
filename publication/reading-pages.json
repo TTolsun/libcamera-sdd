@@ -2,7 +2,6 @@
   "index.html",
   "glossary.html",
   "pipeline-factory-handler-lifetime-vendors.html",
-  "sensor-configuration-validation-vendors.html",
   "stream-candidates-pipeline-limits-vendors.html",
   "hotplug-exclusive-access-vendors.html",
   "v4l2-buffer-request-pool-vendors.html",

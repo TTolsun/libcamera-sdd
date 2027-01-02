@@ -85,7 +85,7 @@ If `prepare()` is called with 0ms, it waits for signals or cancellation without 
 
 ## Signal arrival, expiry and cancellation
 
-When a fence signals, `notifierActivated()` takes it from the buffer with `releaseFence()`, closes it and removes its notifier. Once the last notifier is gone, it removes the timer and reports preparation complete. A fence signal alone does not complete the buffer, which is handled separately by `completeBuffer()`.
+When a fence signals, `notifierActivated()` takes it from the buffer with `releaseFence()`, closes it and removes its notifier. Once the last notifier is gone, it removes the timer and reports preparation complete. A fence signal alone does not complete the buffer, which is handled separately by `completeBuffer()`. After the prepared Request has been processed by the device, the application receives the result through the Request completion callback.
 
 When time expires, `timeout()` removes the notifiers, calls `cancel()` and reports preparation complete. Every buffer still in pending\_ is cancelled and emits `bufferCompleted`, including buffers whose fences have already signalled and buffers without fences.
 
